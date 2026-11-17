@@ -1,0 +1,444 @@
+<template>
+  <view class="page-root">
+    <view class="pad safe-bottom">
+      <view class="card">
+        <text class="card-title">战绩验真</text>
+        <text class="muted" style="display: block">
+          战斗是完全确定性的：同样的<b>关卡 + 随机种子 + 构筑</b> → 同样的事件序列 →
+          同样的回放哈希。任何人都能用 battle_id 取回这三样东西并本地重放，
+          <b>证伪</b>一个可疑分数。
+        </text>
+        <text class="muted" style="display: block; margin-top: 10rpx">
+          注意第三样：<b>构筑</b>。缺了构筑就算不出正确哈希 ——
+          所以服务端在结算时把当时的构筑冻结进了 build_snapshot。
+        </text>
+      </view>
+
+      <!-- R21 流程步骤条：把「填 ID → 取信息 → 出裁定」三段进度显性化，
+           与全端页签/step chip 的视觉语言一致。 -->
+      <view class="steps">
+        <view class="step" :class="{ on: !!battleId }">
+          <text class="step-no">1</text>
+          <text class="step-label">填 ID</text>
+        </view>
+        <view class="step" :class="{ on: !!replayInfo }">
+          <text class="step-no">2</text>
+          <text class="step-label">取信息</text>
+        </view>
+        <view class="step" :class="{ on: !!result }">
+          <text class="step-no">3</text>
+          <text class="step-label">出裁定</text>
+        </view>
+      </view>
+
+      <view class="card">
+        <text class="card-title">输入 battle_id</text>
+        <view class="row" style="gap: 12rpx">
+          <input
+            v-model="battleId"
+            class="inp"
+            :class="{ 'input-error': !!errMsg }"
+            type="number"
+            placeholder="例如 1"
+            placeholder-class="ph"
+          />
+          <!-- 第六批 R38：此前 fetchReplay 是 async 却无任何在途反馈，
+               与同页 doReplay 的 spinner 不一致；现在显示「获取中…」并禁用重复点。 -->
+          <view
+            class="btn"
+            :class="{ 'btn-disabled': fetching }"
+            style="width: 180rpx; height: 72rpx"
+            @click="fetchReplay"
+          >
+            {{ fetching ? '获取中…' : '取复现信息' }}
+          </view>
+        </view>
+        <text v-if="errMsg" :key="errMsg" class="muted shake" style="display: block; margin-top: 12rpx; color: var(--bad)">
+          {{ errMsg }}
+        </text>
+      </view>
+
+      <view v-if="replayInfo" class="card">
+        <text class="card-title">复现信息</text>
+        <view class="kv"><text class="muted">battle_id</text><text class="mono">{{ replayInfo.battle_id }}</text></view>
+        <view class="kv"><text class="muted">关卡</text><text class="mono">第 {{ replayInfo.level_id }} 关</text></view>
+        <view class="kv"><text class="muted">波次</text><text class="mono">{{ replayInfo.level.wave_count }}</text></view>
+        <view class="kv"><text class="muted">随机种子</text><text class="mono">{{ replayInfo.seed }}</text></view>
+        <view class="kv">
+          <text class="muted">构筑技能</text>
+          <text class="mono">{{ buildText }}</text>
+        </view>
+        <view class="kv">
+          <text class="muted">攻方攻击力</text>
+          <text class="mono">{{ attackerText }}</text>
+        </view>
+        <view class="kv"><text class="muted">记录时间</text><text class="mono">{{ replayInfo.created_at }}</text></view>
+        <view class="kv">
+          <text class="muted">服务端记录的哈希</text>
+          <text class="mono hash">{{ pretty(replayInfo.expected_hash) }}</text>
+        </view>
+      </view>
+
+      <view v-if="replayInfo" class="card">
+        <text class="card-title">本地重放</text>
+        <text class="muted" style="display: block; margin-bottom: 16rpx">
+          用上面的关卡、种子、构筑在本地重跑完整局（约 1 万 tick，毫秒级完成），
+          算出哈希后提交比对。
+        </text>
+
+        <view v-if="replaying" class="row" style="gap: 12rpx; align-items: center">
+          <view class="spinner" />
+          <text class="muted">重放中…</text>
+        </view>
+
+        <view v-else-if="outcome?.error" class="clamp-note">
+          无法重放：{{ outcome.error }}
+        </view>
+
+        <!-- R33 裁定出现时弹入：让「验真有结论」成为一个看得见的事件 -->
+        <view v-else-if="outcome" class="verdict-box pop-in" :class="outcome.matched ? 'ok' : 'bad'">
+          <view class="kv">
+            <text class="muted">本地重放哈希</text>
+            <text class="mono hash">{{ pretty(outcome.computedHash) }}</text>
+          </view>
+          <view class="verdict">{{ outcome.matched ? '一致 — 分数可复现' : '不一致 — 该分数无法被复现' }}</view>
+          <view class="stats">
+            <text>击杀 {{ outcome.stats.kills }}</text>
+            <text>漏怪 {{ outcome.stats.leaked }}</text>
+            <text>波次 {{ outcome.stats.waves }}</text>
+            <text>用时 {{ duration(outcome.stats.durationMs) }}</text>
+          </view>
+        </view>
+
+        <view class="btn btn-primary" style="margin-top: 16rpx" @click="doReplay">
+          本地重放并提交验真
+        </view>
+
+        <!-- 第六批 R64：提交在途给即时反馈，不必等裁定卡出现 -->
+        <view
+          class="btn"
+          :class="{ 'btn-disabled': falsifying }"
+          style="margin-top: 12rpx"
+          @click="doFalsify"
+        >
+          {{ falsifying ? '提交中…' : '提交伪造哈希（演示证伪）' }}
+        </view>
+        <text class="dim" style="display: block; margin-top: 12rpx">
+          「伪造哈希」提交全零值，必然不一致 —— 这正是「任何人可证伪」的含义：
+          分数正确性不靠信任，而靠可复现。
+        </text>
+      </view>
+
+      <view v-if="result" class="card pop-in" :style="{ borderColor: result.matched ? 'var(--ok)' : 'var(--bad)' }">
+        <text class="card-title">服务端裁定</text>
+        <view class="kv">
+          <text class="muted">你提交的哈希</text>
+          <text class="mono hash">{{ pretty(result.actual_hash) }}</text>
+        </view>
+        <view class="kv">
+          <text class="muted">服务端记录</text>
+          <text class="mono hash">{{ pretty(result.expected_hash) }}</text>
+        </view>
+        <text class="verdict" :class="result.matched ? 'ok' : 'bad'">
+          {{ result.matched ? '验真通过' : '验真失败 — 分数被判定为不可复现' }}
+        </text>
+        <text class="muted" style="display: block; margin-top: 12rpx">
+          验真记录已落库，可在运营后台「战斗记录与验真」页查看一致率统计。
+        </text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { ref, computed, onMounted } from 'vue'
+import { useGameStore } from '@/store/game'
+import * as api from '@/api/client'
+// import 时改别名：函数名 replay 与页面状态概念同名会遮蔽模板解析
+import {
+  replay as runReplay,
+  prettyHash,
+  prettyDuration,
+  type ReplayOutcome,
+  type ReplayInfo,
+} from '@/game/replay'
+import { scoreRulesFromServer } from '@/game/score'
+
+const store = useGameStore()
+/**
+ * 延迟回调的句柄（2026-10-21 P6-7）。
+ *
+ * 此前那个 `setTimeout(async () => { ...写请求... })` **从不清除**：
+ * 页面已经卸载了，回调照样跑、照样发 POST ——
+ * 症状是「离开了这个页面，它还在提交」，
+ * 而验真是一个**会改数据**的端点。
+ */
+let pendingTimer: ReturnType<typeof setTimeout> | null = null
+/** 页面是否已卸载。卸载后不再执行任何延迟回调。 */
+let pageUnloaded = false
+
+/** 延迟执行；若页面已卸载则**不执行**（P6-7）。 */
+function schedulePending(fn: () => void, ms: number): void {
+  if (pendingTimer) clearTimeout(pendingTimer)
+  pendingTimer = setTimeout(() => {
+    pendingTimer = null
+    if (pageUnloaded) return
+    fn()
+  }, ms)
+}
+
+const battleId = ref('')
+
+// 2026-10-31（实质优化第 35 轮）：从「我的战报」进入时自动填充 battle_id。
+// 2026-11-01（新一轮第 47 轮）：battle_id 合法时**自动拉取复现信息** ——
+// 战报页「去验真此局」跳转过来后无需再点一次按钮。
+onLoad((query) => {
+  const bid = query?.battle_id
+  if (bid) {
+    battleId.value = String(bid)
+    const id = Number(bid)
+    if (Number.isInteger(id) && id > 0) {
+      void fetchReplay()
+    }
+  }
+})
+const replayInfo = ref<ReplayInfo | null>(null)
+const outcome = ref<ReplayOutcome | null>(null)
+const result = ref<any>(null)
+const errMsg = ref('')
+const replaying = ref(false)
+
+const buildText = computed(() => {
+  const skills = Object.values((replayInfo.value?.build?.skills ?? {}) as Record<string, any>)
+  const on = skills.filter((s) => s && s.slot >= 0)
+  if (on.length === 0) return '无（全部未装备）'
+  return on
+    .slice()
+    .sort((a, b) => a.slot - b.slot)
+    .map((s) => `#${s.slot} ${s.name}(${s.element})`)
+    .join(' · ')
+})
+
+const attackerText = computed(() => {
+  const a = replayInfo.value?.build?.attacker
+  if (!a || typeof a.attack !== 'number') return '缺失 — 无法重放'
+  return `攻击 ${a.attack}‰ · 暴击 ${a.crit_permille}‰ · 元素系数 ${a.element_coef_permille}‰`
+})
+
+function pretty(h: string): string {
+  return prettyHash(h)
+}
+
+function duration(ms: number): string {
+  return prettyDuration(ms)
+}
+
+/** 第六批 R38：取复现信息的在途标记。 */
+const fetching = ref(false)
+
+async function fetchReplay() {
+  if (fetching.value) return
+  errMsg.value = ''
+  replayInfo.value = null
+  outcome.value = null
+  result.value = null
+  const id = Number(battleId.value)
+  if (!id || id < 1) {
+    errMsg.value = '请输入有效的 battle_id'
+    return
+  }
+  fetching.value = true
+  try {
+    replayInfo.value = await api.getReplay(id)
+  } catch (e) {
+    errMsg.value = (e as Error).message
+    // ⚠️ 2026-10-21（二轮审计 P2-11）：失败时**清掉上一次的结论** ——
+    // 否则页面同时显示「一致 —— 分数可复现」和一行错误，
+    // 玩家会以为验真通过了。
+    outcome.value = null
+  } finally {
+    fetching.value = false
+  }
+}
+
+async function submit(hash: string) {
+  const id = Number(battleId.value)
+  try {
+    result.value = await api.verifyReplay(id, hash)
+  } catch (e) {
+    errMsg.value = (e as Error).message
+  }
+}
+
+function doReplay() {
+  const ri = replayInfo.value
+  if (!ri) {
+    errMsg.value = '请先取复现信息'
+    return
+  }
+  replaying.value = true
+  errMsg.value = ''
+  // 先让 loading 态渲染出来，再做同步重放（约 1 万 tick，毫秒级）
+  schedulePending(async () => {
+    try {
+      const r = runReplay(ri, {
+        level: ri.level,
+        enemies: store.enemyMap,
+        skills: store.skillMap,
+        // 第 133 轮：重放用服务端下发的 score_rules，与原局开局同口径，
+        // 否则 I-6 会把「两端分数规则不同」误判成伪造。
+        scoreRules: store.config?.score_rules
+          ? scoreRulesFromServer(store.config.score_rules)
+          : undefined,
+      })
+      outcome.value = r
+      if (!r.error) await submit(r.computedHash)
+    } catch (e) {
+      errMsg.value = `重放异常：${(e as Error).message}`
+    } finally {
+      replaying.value = false
+    }
+  }, 30)
+}
+
+/** 第六批 R64：伪造哈希提交在途标记。 */
+const falsifying = ref(false)
+
+async function doFalsify() {
+  if (falsifying.value) return
+  if (!replayInfo.value) {
+    errMsg.value = '请先取复现信息'
+    return
+  }
+  outcome.value = null
+  falsifying.value = true
+  try {
+    await submit('0000000000000000')
+  } finally {
+    falsifying.value = false
+  }
+}
+
+onMounted(async () => {
+  if (!store.loggedIn) await store.login()
+})
+
+/**
+ * 页面卸载时取消待执行的延迟回调（P6-7）。
+ *
+ * 否则「离开这个页面之后它还在提交」——
+ * 对验真这种**会改数据**的端点，那是实打实的副作用。
+ */
+onUnload(() => {
+  pageUnloaded = true
+  if (pendingTimer) {
+    clearTimeout(pendingTimer)
+    pendingTimer = null
+  }
+})
+</script>
+
+<style scoped>
+/* R83 校验失败输入框红框 */
+.input-error {
+  border-color: var(--bad);
+}
+
+/* R21 流程步骤条 */
+.steps {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.step {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 22rpx;
+  color: var(--dim);
+}
+
+.step:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1rpx;
+  background: var(--border);
+  margin: 0 12rpx;
+}
+
+.step-no {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 1rpx solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  flex-shrink: 0;
+}
+
+.step.on {
+  color: var(--fire);
+}
+
+.step.on .step-no {
+  background: var(--fire-soft);
+  border-color: var(--fire);
+  color: var(--fire);
+  font-weight: 700;
+}
+
+.verdict-box {
+  border-radius: 10rpx;
+  padding: 16rpx;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.verdict-box.ok {
+  border: 1rpx solid var(--ok);
+}
+
+.verdict-box.bad {
+  border: 1rpx solid var(--bad);
+}
+
+.verdict {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-top: 12rpx;
+  /* R95 裁定文字加字距，结论更醒目 */
+  letter-spacing: 1rpx;
+}
+
+.verdict.ok {
+  color: var(--ok);
+}
+
+.verdict.bad {
+  color: var(--bad);
+}
+
+.stats {
+  display: flex;
+  flex-direction: row;
+  gap: 24rpx;
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.clamp-note {
+  font-size: 22rpx;
+  color: var(--warn);
+  background: rgba(255, 211, 61, 0.1);
+  padding: 14rpx 16rpx;
+  border-radius: 8rpx;
+}
+</style>
