@@ -1,0 +1,19 @@
+{
+  "name": "来一炮",
+  "description": "元素反应驱动的塔防射击 —— 用搭配而非堆数值取胜",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "h5": {
+    "title": "来一炮",
+    "router": {
+      "mode": "hash",
+      "base": "./"
+    },
+    "devServer": {
+      "port": 5174,
+      "host": "127.0.0.1"
+    }
+  },
+  "vueVersion": "3"
+}
