@@ -1,0 +1,348 @@
+<template>
+  <view class="page-root">
+    <view class="pad safe-bottom">
+      <!-- 加载中 / 空态（2026-10-21 P6-1）-->
+      <view v-if="store.configLoading" class="card">
+        <text class="muted">加载中…</text>
+      </view>
+      <view v-else-if="allReactions.length === 0" class="card">
+        <text class="muted">反应表还没加载出来</text>
+      </view>
+      <!-- 我的构筑能打出哪些反应 -->
+      <view class="card">
+        <text class="card-title">我的构筑能触发的反应</text>
+        <view v-if="myReactions.length" class="chip-row">
+          <view v-for="k in myReactions" :key="k" class="chip hit">{{ reactionName(k) }}</view>
+        </view>
+        <text v-else class="muted">
+          当前出战技能的元素凑不出任何反应链 —— 反应伤害与面板攻击力无关，
+          换一种元素搭配比堆面板更有效。
+        </text>
+        <text v-if="myReactions.length" class="muted" style="display: block; margin-top: 12rpx">
+          共 {{ myReactions.length }} / {{ allReactions.length }} 条，还差 {{ allReactions.length - myReactions.length }} 条未解锁。反应伤害里攻击力的权重被结构性限制在
+          30% 以内，所以「凑齐元素」比「堆攻击力」更决定胜负。
+        </text>
+      </view>
+
+      <!-- G74 元素反应覆盖矩阵：5×5，行=元素A、列=元素B，格子=反应名；可达高亮 -->
+      <view class="card">
+        <text class="card-title">元素反应覆盖矩阵</text>
+        <text class="dim" style="display: block; margin-bottom: 12rpx">
+          行 × 列 = 两元素组合；亮色格 = 当前构筑能触发的反应，灰格 = 暂不可达。
+        </text>
+        <view class="matrix">
+          <!-- 表头：列元素名 -->
+          <view class="matrix-row">
+            <view class="matrix-corner" />
+            <view v-for="b in ELEMENT_ORDER" :key="'h' + b" class="matrix-head" :style="{ color: ELEMENT_COLOR[b] }">
+              {{ ELEMENT_NAME[b] }}
+            </view>
+          </view>
+          <!-- 每行：行元素名 + 5 个格子 -->
+          <view v-for="row in reactionMatrix" :key="'r' + row[0]!.a" class="matrix-row">
+            <view class="matrix-head" :style="{ color: ELEMENT_COLOR[row[0]!.a] }">
+              {{ ELEMENT_NAME[row[0]!.a] }}
+            </view>
+            <view
+              v-for="cell in row"
+              :key="cell.a + '-' + cell.b"
+              class="matrix-cell"
+              :class="{ hit: cell.reachable, self: cell.self }"
+              :style="{ background: cellColor(cell) }"
+            >{{ cell.self ? '·' : cell.name }}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- G105 反应机制对照表：谁驱散/削甲/击退/增幅/持续，一眼扫完 -->
+      <view class="card">
+        <text class="card-title">反应机制对照</text>
+        <view class="mech-row mech-head">
+          <text class="dim mech-name">反应</text>
+          <text v-for="h in ['驱散','削甲','击退','增幅','持续']" :key="h" class="dim mech-cell">{{ h }}</text>
+        </view>
+        <view v-for="m in mechanismTable" :key="m.key" class="mech-row">
+          <text class="mech-name">{{ m.name }}</text>
+          <text v-for="(c, i) in m.cells" :key="i" class="mech-cell" :class="{ on: c.on }">{{ c.on ? '●' : '·' }}</text>
+        </view>
+      </view>
+
+      <!-- G123 反应基础强度排行 -->
+      <view class="card">
+        <view class="card-title">反应强度<text class="dim">基础强度，非实战伤害</text></view>
+        <view v-for="r in strengthRank" :key="r.key" class="sr-row">
+          <text class="sr-name">{{ r.name }}</text>
+          <view class="sr-track"><view class="sr-fill" :style="{ width: r.pct + '%' }" /></view>
+          <text class="mono sr-val">{{ r.label }}</text>
+        </view>
+      </view>
+
+      <!-- 反应图鉴（服务端下发的权威表） -->
+      <view class="card stagger-in">
+        <text class="card-title">反应图鉴</text>
+        <!-- 搜索（2026-11-01 新一轮第 77 轮）：按反应名过滤 -->
+        <input
+          v-model="keyword"
+          class="search-inp"
+          placeholder="搜索反应名称"
+          placeholder-class="ph"
+        />
+        <text class="muted" style="display: block; margin-bottom: 12rpx">
+          数值直接来自服务端 /config，与游戏内实际生效的一致。
+        </text>
+        <text class="result-count">显示 {{ filteredReactions.length }} / 共 {{ allReactions.length }} 条</text>
+        <view v-for="r in filteredReactions" :key="r.key" class="rxn">
+          <view class="rxn-head">
+            <!-- 反应图标：双环交叠（两个元素圈相碰的隐喻） -->
+            <view class="icon-badge" style="width: 64rpx; height: 64rpx">
+              <DefIcon name="reaction" :size="40" />
+            </view>
+            <text class="rxn-name">{{ r.name }}</text>
+            <!-- R66 可达反应加脉冲；第六批 R53：不可达也明示，不再只有色块需要对照 -->
+            <text v-if="reachable.has(r.key as ReactionKey)" class="rxn-hit reachable-pulse">可达</text>
+            <text v-else class="chip">当前不可达</text>
+          </view>
+          <!-- 触发元素对（本地由 lookupReaction 反查，与服务端反应表同源） -->
+          <view v-if="reactionPairs(r.key)" class="rxn-stats">
+            <view v-for="(pair, i) in reactionPairs(r.key)" :key="i" class="pair-chip">
+              <text class="tag" :class="'tag-' + pair[0]">{{ ELEMENT_NAME[pair[0]] }}</text>
+              <text class="dim">+</text>
+              <text class="tag" :class="'tag-' + pair[1]">{{ ELEMENT_NAME[pair[1]] }}</text>
+            </view>
+          </view>
+          <text class="rxn-descr">{{ r.descr || '（服务端未提供说明）' }}</text>
+          <view class="rxn-stats">
+            <text class="stat">系数 {{ r.base_coef }}</text>
+            <text class="stat">攻击力权重 {{ r.attack_weight_pct / 10 }}%</text>
+            <text v-if="r.status_duration_ms > 0" class="stat">
+              持续 {{ (r.status_duration_ms / 1000).toFixed(1) }}s
+            </text>
+            <text v-if="r.aoe_radius > 0" class="stat">溅射半径 {{ r.aoe_radius }}</text>
+            <text v-if="r.spread_stacks > 0" class="stat">层数传播 {{ r.spread_stacks }}</text>
+            <text v-if="r.dispel_shield" class="stat">驱散护盾</text>
+            <text v-if="r.amplify_pct > 0" class="stat">增幅 {{ r.amplify_pct / 10 }}%</text>
+            <text v-if="r.armor_shred_permille > 0" class="stat">
+              削甲 {{ r.armor_shred_permille }}‰
+            </text>
+            <text v-if="r.knockback > 0" class="stat">击退 {{ r.knockback / 1000 }}</text>
+          </view>
+        </view>
+        <text v-if="!allReactions.length" class="muted">反应表为空（配置未加载？）</text>
+        <!-- R28 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
+        <view v-if="keyword && allReactions.length && filteredReactions.length === 0" class="search-empty">
+          <text class="muted">没有匹配「{{ keyword }}」的反应</text>
+          <text class="clear-search" @click="keyword = ''">清除搜索</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { useGameStore } from '@/store/game'
+import { ELEMENT_NAME, ELEMENT_ORDER, ELEMENT_COLOR, lookupReaction, reachableReactions, type Element, type ReactionKey } from '@/game/elements'
+import { REACTION_PAIRS } from '@/utils/reactionPairs'
+import DefIcon from '@/components/DefIcon.vue'
+
+const store = useGameStore()
+
+/** 反应 → 触发元素对（派生表见 utils/reactionPairs，与图例共用）。 */
+function reactionPairs(key: string): Array<[Element, Element]> {
+  return REACTION_PAIRS[key as ReactionKey] ?? []
+}
+
+/**
+ * 反应表（服务端 /config 下发）。
+ *
+ * 2026-10-21（P4-2）：此前 `/config.reactions` **全客户端零消费** ——
+ * 服务端把 7 条反应的完整参数（系数 / 攻击力权重 / 持续时间 / 溅射半径 /
+ * 驱散 / 增幅 / 削甲 / 击退）都下发下来了，客户端一处都没读。
+ *
+ * 后果：玩家查不到「冰 + 雷 = 什么反应、伤害多少、持续多久」，
+ * 而反应驱动是这套设计的**核心机制**（I-1）。
+ * 数值在服务端、内容在服务端，唯独**解释**缺失。
+ */
+const allReactions = computed(() => store.config?.reactions ?? [])
+
+/** 图鉴搜索（2026-11-01 新一轮第 77 轮）：按反应名过滤。 */
+const keyword = ref('')
+
+const filteredReactions = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return allReactions.value
+  return allReactions.value.filter((r) => r.name.toLowerCase().includes(kw))
+})
+
+/**
+ * 我的构筑可达的反应（P4-3）。
+ *
+ * `reachableReactions` 此前也只有测试在调 —— 玩家看不到
+ * 「我这个构筑能打出哪些反应链」，只能打完一局才知道。
+ */
+const reachable = computed(() => reachableReactions(new Set(store.equippedElements)))
+
+/* -------------------------------------------------------------------------- */
+/* G74 元素反应覆盖矩阵（第七批）                                               */
+/* 5×5 穷举元素对 → 反应；可达的（当前构筑能触发）高亮，不可达的灰显。            */
+/* 数据来自引擎同款 lookupReaction + 服务端反应表，纯客户端派生，零契约改动。     */
+/* -------------------------------------------------------------------------- */
+interface MatrixCell {
+  a: Element
+  b: Element
+  key: ReactionKey | null
+  name: string
+  reachable: boolean
+  self: boolean
+}
+/** G123 反应基础强度排行：按 base_coef × 增幅 排（口径是基础强度，非实战伤害）。 */
+const strengthRank = computed(() => {
+  const arr = allReactions.value.map((r) => ({
+    key: r.key,
+    name: r.name,
+    score: Number(r.base_coef ?? 0) * (1 + Number(r.amplify_pct ?? 0) / 1000),
+  })).sort((a, b) => b.score - a.score)
+  const max = Math.max(1, ...arr.map((a) => a.score))
+  return arr.map((a) => ({ ...a, pct: Math.round(a.score / max * 100), label: Math.round(a.score * 100) / 100 }))
+})
+
+/** G105 反应机制对照表：7 种反应 × 5 种效果，有则点亮 —— 搭配前的速查表。 */
+const mechanismTable = computed(() =>
+  allReactions.value.map((r) => ({
+    key: r.key,
+    name: r.name,
+    cells: [
+      { on: !!r.dispel_shield, label: '驱散' },
+      { on: Number(r.armor_shred_permille ?? 0) > 0, label: '削甲' },
+      { on: Number(r.knockback ?? 0) > 0, label: '击退' },
+      { on: Number(r.amplify_pct ?? 0) > 0, label: '增幅' },
+      { on: Number(r.status_duration_ms ?? 0) > 0, label: '持续' },
+    ],
+  })),
+)
+
+const reactionMatrix = computed<MatrixCell[][]>(() =>
+  ELEMENT_ORDER.map((a) =>
+    ELEMENT_ORDER.map((b) => {
+      const key = a === b ? null : lookupReaction(a, b)
+      const def = key ? allReactions.value.find((r) => r.key === key) : null
+      return {
+        a, b, key,
+        name: def?.name ?? (a === b ? '—' : '无反应'),
+        reachable: !!key && reachable.value.has(key),
+        self: a === b,
+      }
+    }),
+  ),
+)
+function cellColor(cell: MatrixCell): string {
+  if (cell.self) return 'var(--panel-3)'
+  if (!cell.key) return 'var(--panel-2)'
+  return cell.reachable ? ELEMENT_COLOR[cell.a] : 'var(--panel-2)'
+}
+
+const myReactions = computed<ReactionKey[]>(() => {
+  const out: ReactionKey[] = []
+  for (const r of allReactions.value) {
+    if (reachable.value.has(r.key as ReactionKey)) out.push(r.key as ReactionKey)
+  }
+  return out
+})
+
+function reactionName(key: string): string {
+  return allReactions.value.find((r) => r.key === key)?.name ?? key
+}
+
+/**
+ * 加载本页需要的数据。
+ *
+ * ⚠️ 2026-10-21（P1-2）：此前这个页面**什么都不加载** ——
+ * 不 `login()`、不 `loadConfig()`、不 `loadLoadout()`。
+ *
+ * 后果：「我的构筑能触发的反应」**永远是空的**，
+ * 而空的时候页面会**一本正经地说**「当前出战技能的元素凑不出任何反应链」
+ * —— 一句**假话**（玩家明明是火+冰构筑）。
+ *
+ * 而且测试是绿的：测试自己手工调了 `store.loadLoadout()`，
+ * 替页面做了页面该做的事。
+ */
+async function loadPage(): Promise<void> {
+  if (!store.loggedIn) await store.login()
+  await store.loadConfig()
+  await store.loadLoadout()
+}
+
+onLoad(() => {
+  void loadPage()
+})
+
+onMounted(() => {
+  // onLoad 在 H5 上可能早于组件挂载，这里补一次（loadPage 本身幂等）。
+  void loadPage()
+})
+</script>
+
+<style scoped>
+/* G123 反应强度排行 */
+.sr-row { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin: 8rpx 0; }
+.sr-name { width: 160rpx; flex-shrink: 0; font-size: 22rpx; }
+.sr-track { flex: 1; height: 12rpx; background: var(--panel-3); border-radius: 999rpx; overflow: hidden; }
+.sr-fill { height: 100%; background: var(--corrosion); border-radius: 999rpx; }
+.sr-val { width: 80rpx; text-align: right; font-size: 22rpx; color: var(--corrosion); }
+
+/* G105 反应机制对照表 */
+.mech-row { display: flex; flex-direction: row; align-items: center; padding: 6rpx 0; }
+.mech-name { flex: 1.4; font-size: 22rpx; }
+.mech-cell { flex: 1; text-align: center; font-size: 24rpx; }
+.mech-cell.on { color: var(--ok); }
+.mech-head { border-bottom: 1rpx solid var(--border); }
+
+/* G74 元素反应覆盖矩阵 */
+.matrix { display: flex; flex-direction: column; gap: 4rpx; }
+.matrix-row { display: flex; flex-direction: row; gap: 4rpx; }
+.matrix-corner { width: 96rpx; flex-shrink: 0; }
+.matrix-head {
+  width: 96rpx;
+  flex: 1;
+  text-align: center;
+  font-size: 22rpx;
+  font-weight: 600;
+  padding: 8rpx 0;
+}
+.matrix-cell {
+  flex: 1;
+  min-height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18rpx;
+  text-align: center;
+  border-radius: 8rpx;
+  color: var(--muted);
+  opacity: 0.7;
+}
+.matrix-cell.hit {
+  color: #fff;
+  opacity: 1;
+  font-weight: 600;
+}
+.matrix-cell.self { opacity: 0.35; }
+
+/* 图鉴样式已下沉到 styles/common.css（跨 6 个图鉴页复用） */
+/* R66 可达反应脉冲 */
+.reachable-pulse { animation: reachable-pulse 2s ease-in-out infinite; }
+@keyframes reachable-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+/* 触发元素对：两个元素 tag + 加号的小胶囊组 */
+.pair-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: rgba(127, 127, 127, 0.12);
+}
+</style>
