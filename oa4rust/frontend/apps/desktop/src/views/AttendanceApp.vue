@@ -349,8 +349,8 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
     if (!unique.has(key)) unique.set(key, r)
   }
   const all = [...unique.values()]
-  const actual = all.filter((r) => Boolean(r.checkInTime ?? r.checkOutTime) || r.status === '1' || r.status === '2')
-  const late = all.filter((r) => r.isLate === true || r.status === '2')
+  const actual = all.filter((r) => Boolean(r.checkInTime ?? r.checkOutTime) || r.status === 'normal' || r.status === 'late' || r.status === '1' || r.status === '2')
+  const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
@@ -398,10 +398,17 @@ function fmtDate(d?: string) {
   return date ? date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) : String(d)
 }
 function statusTxt(s?: string) {
-  return s === '1' ? '正常' : s === '2' ? '迟到' : '—'
+  if (s === 'normal' || s === '1') return '正常'
+  if (s === 'late' || s === '2') return '迟到'
+  if (s === 'init') return '初始化'
+  if (s === 'nonesign') return '未签到'
+  return '—'
 }
 function statusClass(s?: string) {
-  return s === '1' ? 'normal' : s === '2' ? 'late' : ''
+  if (s === 'normal' || s === '1') return 'normal'
+  if (s === 'late' || s === '2') return 'late'
+  if (s === 'init' || s === 'nonesign') return 'pending'
+  return ''
 }
 function appealClass(s?: string) {
   return s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : s === 'pending' || s === 'appealed' ? 'pending' : ''
