@@ -50,7 +50,8 @@
             :key="c.key"
             class="chip r3-chip tap"
             :class="{ hit: categoryFilter === c.key, active: categoryFilter === c.key }"
-            @click="categoryFilter = c.key"
+            role="button" tabindex="0" :aria-pressed="categoryFilter === c.key"
+            @click="categoryFilter = c.key" @keydown.enter="categoryFilter = c.key"
           >{{ c.label }}</text>
         </view>
         <!-- G104 元素克制排行：堆某元素时先打谁 -->
@@ -63,7 +64,8 @@
               class="chip tap"
               :class="{ hit: counterElement === el }"
               :style="counterElement === el ? { background: ELEMENT_COLOR[el], color: '#fff' } : {}"
-              @click="counterElement = el"
+              role="button" tabindex="0" :aria-pressed="counterElement === el"
+              @click="counterElement = el" @keydown.enter="counterElement = el"
             >{{ ELEMENT_NAME[el] }}</text>
           </view>
           <view v-for="(c, i) in counterRanking" :key="c.id" class="counter-row">

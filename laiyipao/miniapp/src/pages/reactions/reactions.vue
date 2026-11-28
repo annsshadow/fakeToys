@@ -26,8 +26,8 @@
         <text class="r3-progress-num">已达成 {{ myReactions.length }}/{{ allReactions.length }}</text>
       </view>
       <view class="r3-filter" aria-label="按元素筛选反应">
-        <text class="r3-chip" :class="{ active: r3Element === '' }" @click="r3Element = ''">全部 {{ allReactions.length }}</text>
-        <text v-for="el in ELEMENT_ORDER" :key="'f' + el" class="r3-chip" :class="{ active: r3Element === el }" @click="r3Element = el">
+        <text class="r3-chip" :class="{ active: r3Element === '' }" role="button" tabindex="0" :aria-pressed="r3Element === ''" @click="r3Element = ''" @keydown.enter="r3Element = ''">全部 {{ allReactions.length }}</text>
+        <text v-for="el in ELEMENT_ORDER" :key="'f' + el" class="r3-chip" :class="{ active: r3Element === el }" role="button" tabindex="0" :aria-pressed="r3Element === el" @click="r3Element = el" @keydown.enter="r3Element = el">
           {{ ELEMENT_NAME[el] }}
         </text>
       </view>

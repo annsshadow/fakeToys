@@ -84,7 +84,8 @@
             :key="f.family"
             class="tab-chip"
             :class="{ active: curFamily === f.family }"
-            @click="curFamily = f.family"
+            role="button" tabindex="0" :aria-pressed="curFamily === f.family"
+            @click="curFamily = f.family" @keydown.enter="curFamily = f.family"
           >
             {{ f.name }}
             <!-- 第六批 R61：已投点数直接写在页签上，此前只有一个小圆点看不出多少 -->

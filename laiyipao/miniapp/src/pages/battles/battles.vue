@@ -31,7 +31,8 @@
           :key="f.key"
           class="filter-chip r3-chip"
           :class="{ active: filter === f.key }"
-          @click="filter = f.key"
+          role="button" tabindex="0" :aria-pressed="filter === f.key"
+          @click="filter = f.key" @keydown.enter="filter = f.key"
         >
           {{ f.label }}
         </view>

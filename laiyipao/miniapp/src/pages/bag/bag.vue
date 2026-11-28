@@ -55,7 +55,8 @@
           :key="t.key"
           class="chip r3-chip tap"
           :class="{ hit: bagTab === t.key, active: bagTab === t.key }"
-          @click="bagTab = t.key"
+          role="button" tabindex="0" :aria-pressed="bagTab === t.key"
+          @click="bagTab = t.key" @keydown.enter="bagTab = t.key"
         >{{ t.label }}<text class="tab-count">{{ tabCount(t.key) }}</text></text>
       </view>
       <!-- 技能槽配置 -->
