@@ -700,3 +700,8 @@ docs/laiyipao/audits/round113-a-visual/data/
 docs/laiyipao/audits/round113-b-play/data/
 docs/laiyipao/audits/round113-avg-duration-unit/data/
 docs/laiyipao/audits/round113-avg-duration-unit-postdeploy/data/
+# R115 登录表单错误态输入框红色反馈
+docs/laiyipao/audits/round115-a-visual/data/
+docs/laiyipao/audits/round115-b-play/data/
+docs/laiyipao/audits/round115-login-input-error/data/
+docs/laiyipao/audits/round115-login-input-error-postdeploy/data/
