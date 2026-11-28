@@ -130,7 +130,7 @@
           </view>
         </view>
 
-        <text class="result-count">显示 {{ filteredGems.length }} / 共 {{ gems.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ filteredGems.length }} / 共 {{ gems.length }} 条</text>
         <view class="r3-data-grid">
         <view v-for="g in filteredGems" :key="g.id" class="rxn gem list-row">
           <view class="rxn-head">

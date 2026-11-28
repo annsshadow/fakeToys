@@ -108,7 +108,7 @@
         <text class="dim" style="display: block; margin-bottom: 8rpx">
           当前版本皮肤暂无获得途径，图鉴用于了解被动机制。
         </text>
-        <text class="result-count">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
         <view class="r3-data-grid r4-grid">
         <view v-for="s in filteredSkins" :key="s.id" class="rxn skin list-row">
           <view class="rxn-head">

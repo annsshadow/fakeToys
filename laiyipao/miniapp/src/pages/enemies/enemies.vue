@@ -90,7 +90,7 @@
           </view>
         </view>
 
-        <text class="result-count">显示 {{ filteredEnemies.length }} / 共 {{ enemies.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ filteredEnemies.length }} / 共 {{ enemies.length }} 条</text>
         <view class="r3-data-grid r4-grid">
         <view v-for="en in filteredEnemies" :key="en.id" class="rxn enemy list-row">
           <view class="rxn-head">
