@@ -713,3 +713,6 @@ docs/laiyipao/audits/round118-r14-compare-keyboard-postdeploy/data/
 docs/laiyipao/audits/round120-a-filter-chip/data/
 docs/laiyipao/audits/round120-filter-chip-keyboard/data/
 docs/laiyipao/audits/round120-filter-chip-keyboard-postdeploy/data/
+# R121 结果数实时播报语义
+docs/laiyipao/audits/round121-result-count-live/data/
+docs/laiyipao/audits/round121-result-count-live-postdeploy/data/

@@ -190,7 +190,7 @@
           </view>
         </view>
 
-        <text class="result-count">显示 {{ r3FilteredItems.length }} / 共 {{ items.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ r3FilteredItems.length }} / 共 {{ items.length }} 条</text>
         <view class="r3-data-grid">
         <view v-for="e in r3FilteredItems" :key="e.id" class="rxn equip list-row">
           <view class="rxn-head">

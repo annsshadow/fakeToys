@@ -188,7 +188,7 @@
           </view>
         </view>
 
-        <text class="result-count">显示 {{ r3FilteredSkills.length }} / 共 {{ skills.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ r3FilteredSkills.length }} / 共 {{ skills.length }} 条</text>
         <view class="r3-data-grid">
         <view v-for="s in r3FilteredSkills" :key="s.id" class="rxn skill list-row">
           <view class="rxn-head">

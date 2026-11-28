@@ -193,7 +193,7 @@
         <text class="muted" style="display: block; margin-bottom: 12rpx">
           数值直接来自服务端 /config，与游戏内实际生效的一致。
         </text>
-        <text class="result-count">显示 {{ r3FilteredReactions.length }} / 共 {{ allReactions.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ r3FilteredReactions.length }} / 共 {{ allReactions.length }} 条</text>
         <view class="r3-data-grid">
         <view v-for="r in r3FilteredReactions" :key="r.key" class="rxn list-row">
           <view class="rxn-head">
