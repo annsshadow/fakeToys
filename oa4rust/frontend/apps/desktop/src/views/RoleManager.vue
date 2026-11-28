@@ -171,7 +171,7 @@ async function deleteRole(r: Role) {
   if (!(await confirmMsg(`确定删除角色「${r.name || r.flag}」？`))) return
   try {
     await api.delete(`/api/role/${r.flag || r.id}`)
-    roles.value = roles.value.filter((x) => x.flag !== r.flag)
+    roles.value = roles.value.filter((x) => (x.flag || x.id) !== (r.flag || r.id))
   } catch (e: any) {
     toast.error(`删除失败: : ${e?.message ?? ""}`)
   }
