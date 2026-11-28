@@ -10300,7 +10300,7 @@ pub async fn agent_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<V
 
     let rows = client
         .query(
-            "SELECT id, name, flag, description, creator_person, create_time FROM x_program_agent WHERE deleted_at IS NULL ORDER BY create_time DESC",
+            "SELECT id, name, flag, description, enable, creator_person, create_time FROM x_program_agent WHERE deleted_at IS NULL ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -10320,6 +10320,10 @@ pub async fn agent_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<V
                     Value::String(opt("creator_person")),
                 ),
                 ("createTime".to_string(), Value::String(opt("create_time"))),
+                (
+                    "enabled".to_string(),
+                    Value::Bool(row.get::<_, Option<bool>>("enable").unwrap_or(false)),
+                ),
             ]))
         })
         .collect();
