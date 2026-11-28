@@ -162,6 +162,7 @@
               <view v-if="selected.includes(n.id)" class="node-check">✓</view>
               <!-- R43 可选未点亮节点给「+」脉冲，强调这里还能点 -->
               <text v-else-if="!isLocked(n)" class="node-plus">+</text>
+              <text class="node-state">{{ selected.includes(n.id) ? '已点亮' : isLocked(n) ? '未解锁' : '可选' }}</text>
               <text class="node-name">{{ n.name }}</text>
               <text class="node-value">+{{ n.value }}</text>
             </view>
