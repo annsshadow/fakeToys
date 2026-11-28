@@ -37,8 +37,8 @@
         <text class="r3-progress-num">已拥有 {{ ownedCount }}/{{ items.length }}</text>
       </view>
       <view class="r3-filter" aria-label="按部位筛选装备">
-        <text class="r3-chip" :class="{ active: r3Slot === '' }" @click="r3Slot = ''">全部 {{ items.length }}</text>
-        <text v-for="b in bestPerSlot" :key="'f' + b.slot" class="r3-chip" :class="{ active: r3Slot === b.slot }" @click="r3Slot = b.slot">
+        <text class="r3-chip" :class="{ active: r3Slot === '' }" role="button" tabindex="0" :aria-pressed="r3Slot === ''" @click="r3Slot = ''" @keydown.enter="r3Slot = ''">全部 {{ items.length }}</text>
+        <text v-for="b in bestPerSlot" :key="'f' + b.slot" class="r3-chip" :class="{ active: r3Slot === b.slot }" role="button" tabindex="0" :aria-pressed="r3Slot === b.slot" @click="r3Slot = b.slot" @keydown.enter="r3Slot = b.slot">
           {{ b.label }} {{ b.count }}
         </text>
       </view>

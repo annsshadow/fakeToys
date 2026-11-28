@@ -74,14 +74,16 @@
           <text
             class="r3-chip"
             :class="{ active: !keyword }"
-            @click="keyword = ''"
+            role="button" tabindex="0" :aria-pressed="!keyword"
+            @click="keyword = ''" @keydown.enter="keyword = ''"
           >全部</text>
           <text
             v-for="r in RARITIES"
             :key="'f' + r"
             class="r3-chip"
             :class="{ active: keyword === rarityLabel(r) }"
-            @click="keyword = rarityLabel(r)"
+            role="button" tabindex="0" :aria-pressed="keyword === rarityLabel(r)"
+            @click="keyword = rarityLabel(r)" @keydown.enter="keyword = rarityLabel(r)"
           >{{ rarityLabel(r) }}</text>
         </view>
         <!-- 第六批 R50：与背包口径一致，明说当前版本无获得途径，避免误以为能抽到 -->
