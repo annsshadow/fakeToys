@@ -2,12 +2,43 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{extract::Extension, routing::get, Json, Router};
-use sea_orm::{DatabaseConnection, EntityTrait, QueryOrder, QuerySelect};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait, QueryFilter,
+    QueryOrder, QuerySelect, Statement,
+};
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 pub mod entities;
 pub mod routes;
+
+/// 会话门：无有效会话 → 401。置于首个 DB 访问之前。
+fn require_session(
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<shared::session::Session, AppError> {
+    session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
+}
+
+/// 管理员判定：与 shared::middleware::is_admin 同 SQL（unique_id 或 id 命中 admin
+/// 角色，角色未删且未停用）。本 crate 只有 SeaORM 连接无 deadpool Pool，就地实现；
+/// 查询失败按非管理员处理（fail-closed）。
+async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
+    let row = db
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT EXISTS(SELECT 1 FROM auth_person p \
+               LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
+               LEFT JOIN auth_role r ON r.id = pr.role_id \
+               WHERE (p.unique_id = $1 OR p.id = $1) \
+                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+            vec![person_unique.into()],
+        ))
+        .await;
+    match row {
+        Ok(Some(row)) => row.try_get::<bool>("", "is_admin").unwrap_or(false),
+        _ => false,
+    }
+}
 
 // AI 应用实体 - 存储 AI 应用的基本信息
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone)]
@@ -116,8 +147,15 @@ pub async fn model_list(
 /// 从数据库查询 x_ai_conversation 表，返回对话列表
 pub async fn conversation_list(
     db: Extension<DatabaseConnection>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let models = entities::ai_conversation::Entity::find()
+    let sess = require_session(session)?;
+    let admin = is_admin_db(&db.0, &sess.person_unique).await;
+    let mut query = entities::ai_conversation::Entity::find();
+    if !admin {
+        query = query.filter(entities::ai_conversation::Column::UserId.eq(&sess.person_unique));
+    }
+    let models = query
         .order_by_desc(entities::ai_conversation::Column::CreateTime)
         .limit(20)
         .all(&db.0)
