@@ -39,8 +39,8 @@
           <text class="r19-rdi-window">{{ rdiWindowText }}</text>
         </view>
         <view class="r19-view-toggle" aria-label="贡献视图切换">
-          <text class="r19-toggle-btn" :class="{ active: rdiView === 'count' }" @click="rdiView = 'count'">次数</text>
-          <text class="r19-toggle-btn" :class="{ active: rdiView === 'damage' }" @click="rdiView = 'damage'">伤害</text>
+          <text class="r19-toggle-btn" :class="{ active: rdiView === 'count' }" @click="rdiView = 'count'" role="button" tabindex="0" @keydown.enter="rdiView = 'count'" :aria-pressed="rdiView === 'count'">次数</text>
+          <text class="r19-toggle-btn" :class="{ active: rdiView === 'damage' }" @click="rdiView = 'damage'" role="button" tabindex="0" @keydown.enter="rdiView = 'damage'" :aria-pressed="rdiView === 'damage'">伤害</text>
         </view>
         <view v-if="!rdiAvailable || rdiItems.length === 0" class="r19-rdi-empty">近 30 天无逐次反应伤害记录</view>
         <view v-else class="r19-rdi-list">

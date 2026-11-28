@@ -81,6 +81,10 @@
             class="filter-chip"
             :class="{ active: annFilter === f.key }"
             @click="annFilter = f.key"
+            role="button"
+            tabindex="0"
+            @keydown.enter="annFilter = f.key"
+            :aria-pressed="annFilter === f.key"
           >{{ f.label }}</view>
         </view>
         <!-- G112 公告关键词搜索 -->

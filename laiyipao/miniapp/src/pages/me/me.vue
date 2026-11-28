@@ -152,6 +152,10 @@
           class="chip tap"
           :class="{ hit: meTab === t.key }"
           @click="meTab = t.key"
+          role="button"
+          tabindex="0"
+          @keydown.enter="meTab = t.key"
+          :aria-pressed="meTab === t.key"
         >{{ t.label }}</text>
       </view>
 
