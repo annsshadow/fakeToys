@@ -709,3 +709,7 @@ docs/laiyipao/audits/round115-login-input-error-postdeploy/data/
 docs/laiyipao/audits/round118-r14-compare-dialog/data/
 docs/laiyipao/audits/round118-r14-compare-keyboard/data/
 docs/laiyipao/audits/round118-r14-compare-keyboard-postdeploy/data/
+# R120 筛选/切换 chip 键盘可达性
+docs/laiyipao/audits/round120-a-filter-chip/data/
+docs/laiyipao/audits/round120-filter-chip-keyboard/data/
+docs/laiyipao/audits/round120-filter-chip-keyboard-postdeploy/data/
