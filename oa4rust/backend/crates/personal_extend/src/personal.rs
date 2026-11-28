@@ -145,10 +145,18 @@ pub async fn get_detail(
     // 验证当前请求者已登录
     let token =
         shared::middleware::extract_token_from_headers(&headers).ok_or(AppError::Unauthorized)?;
-    let _session = session_manager
+    let session = session_manager
         .validate_session(&token)
         .await
         .ok_or(AppError::Unauthorized)?;
+
+    // R652: 身份门——验会话后不得丢弃身份。查他人详情仅本人或 admin 放行;
+    // 跨人读他人 PII(mobile/email)一律 Forbidden,fail-closed。
+    if session.person_unique != id
+        && !shared::middleware::is_admin(&pool, &session.person_unique).await
+    {
+        return Err(AppError::Forbidden);
+    }
 
     let client = shared::db::acquire(&pool).await?;
     let row = client
