@@ -130,7 +130,7 @@
             <text>命中率 {{ r20Accuracy }}%</text>
             <text>平均峰值热量 {{ r20Heat }}</text>
             <text>场均漏怪 {{ r20Leak }}</text>
-            <text>场均时长 {{ r20Duration }}ms</text>
+            <text>场均时长 {{ r20Duration }}s</text>
           </view>
           <view class="r20-trend-list">
             <view
@@ -983,7 +983,7 @@ async function loadR20Efficiency(): Promise<void> {
 const r20Accuracy = computed(() => r20Num(r20Efficiency.value?.accuracy_pct).toFixed(1))
 const r20Heat = computed(() => r20Num(r20Efficiency.value?.avg_heat_max).toFixed(1))
 const r20Leak = computed(() => r20Num(r20Efficiency.value?.leaked_per_battle).toFixed(1))
-const r20Duration = computed(() => r20Num(r20Efficiency.value?.avg_duration_ms).toFixed(1))
+const r20Duration = computed(() => r20Num(r20Efficiency.value!.avg_duration_ms / 1000).toFixed(1))
 
 /** 结论只由服务端真实字段与趋势桶推导；空数据不产出结论。 */
 const r20Ai = computed(() => {
