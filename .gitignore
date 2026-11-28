@@ -716,3 +716,7 @@ docs/laiyipao/audits/round120-filter-chip-keyboard-postdeploy/data/
 # R121 结果数实时播报语义
 docs/laiyipao/audits/round121-result-count-live/data/
 docs/laiyipao/audits/round121-result-count-live-postdeploy/data/
+# R122 遗留筛选/切换 chip 键盘可达性
+docs/laiyipao/audits/round122-b-filter-chip-remnant/data/
+docs/laiyipao/audits/round122-filter-chip-remnant/data/
+docs/laiyipao/audits/round122-filter-chip-remnant-postdeploy/data/
