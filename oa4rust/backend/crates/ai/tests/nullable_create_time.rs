@@ -108,9 +108,12 @@ async fn ai_readers_decode_null_create_time() {
     drop(c);
 
     // 1) conversation_list。
-    let res = ai::conversation_list(Extension(pool.clone()))
-        .await
-        .expect("conversation_list 不得 500");
+    let res = ai::conversation_list(
+        Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("p1"))),
+    )
+    .await
+    .expect("conversation_list 不得 500");
     let arr = res
         .0
         .data
