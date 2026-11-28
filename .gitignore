@@ -695,3 +695,8 @@ docs/laiyipao/audits/round111-accent-ink-token-postdeploy/data/
 docs/laiyipao/audits/round112-a-interaction/data/
 docs/laiyipao/audits/round112-r7-compare-keyboard/data/
 docs/laiyipao/audits/round112-r7-compare-keyboard-postdeploy/data/
+# R113 场均时长单位跨端口径一致
+docs/laiyipao/audits/round113-a-visual/data/
+docs/laiyipao/audits/round113-b-play/data/
+docs/laiyipao/audits/round113-avg-duration-unit/data/
+docs/laiyipao/audits/round113-avg-duration-unit-postdeploy/data/
