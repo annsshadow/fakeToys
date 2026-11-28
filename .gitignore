@@ -705,3 +705,7 @@ docs/laiyipao/audits/round115-a-visual/data/
 docs/laiyipao/audits/round115-b-play/data/
 docs/laiyipao/audits/round115-login-input-error/data/
 docs/laiyipao/audits/round115-login-input-error-postdeploy/data/
+# R118 R14 对比弹层 dialog 语义补漏
+docs/laiyipao/audits/round118-r14-compare-dialog/data/
+docs/laiyipao/audits/round118-r14-compare-keyboard/data/
+docs/laiyipao/audits/round118-r14-compare-keyboard-postdeploy/data/
