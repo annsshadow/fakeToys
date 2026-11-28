@@ -328,7 +328,7 @@
         {{ loadingMore ? '加载中…' : '加载更多' }}
       </view>
     <!-- R14 §C.3：复用 R7 两步确认浮层；首次点击只预览，确认才写入 -->
-    <view v-if="r14CompareOpen" class="r7-compare-mask" @click="r14CompareOpen = false">
+    <view v-if="r14CompareOpen" class="r7-compare-mask" role="dialog" aria-modal="true" aria-label="当前 vs 推荐·确认替换" ref="r14CompareRef" @keydown.esc="closeR14Compare" @keydown.tab="trapR14CompareTab" @click="closeR14Compare">
       <view class="r7-compare r7-enter" @click.stop>
         <text class="r7-compare-title">当前 vs 推荐 · 确认替换</text>
         <view class="r7-vs-row">
@@ -343,8 +343,8 @@
         <text v-if="r14ApplyError" class="r7-error">{{ r14ApplyError }}</text>
         <text v-if="r14ApplyDone" class="apply-done" role="status" aria-live="polite">已替换为「{{ r14ApplyDone }}」，出战配置已更新。可点「完成」关闭。</text>
         <view class="r7-actions">
-          <text class="r7-btn" role="button" @click="r14CompareOpen = false" tabindex="0" @keydown.enter="r14CompareOpen = false">{{ r14ApplyDone ? '关闭' : '取消' }}</text>
-          <text v-if="r14ApplyDone" class="r7-btn primary" role="button" @click="r14CompareOpen = false" tabindex="0" @keydown.enter="r14CompareOpen = false">完成</text>
+          <text class="r7-btn" role="button" @click="closeR14Compare" tabindex="0" @keydown.enter="closeR14Compare">{{ r14ApplyDone ? '关闭' : '取消' }}</text>
+          <text v-if="r14ApplyDone" class="r7-btn primary" role="button" @click="closeR14Compare" tabindex="0" @keydown.enter="closeR14Compare">完成</text>
           <text v-else class="r7-btn primary" :class="{ 'btn-disabled': r14Applying }" role="button" @click="r14ConfirmApply()" tabindex="0" @keydown.enter="r14ConfirmApply()">{{ r14Applying ? '写入中…' : '确认替换' }}</text>
         </view>
       </view>
@@ -354,7 +354,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
@@ -768,6 +768,8 @@ function fmtSigned(n: number | null | undefined): string {
 /* R14 §C.1：战报建议 → 服务端权威可执行 CTA；元素取自战报权威 elements_used。 */
 const r14Advice = ref<R14AdviceAction | null>(null)
 const r14CompareOpen = ref(false)
+const r14CompareRef = ref<any>(null)
+const r14TriggerEl = ref<any>(null)
 const r14Applying = ref(false)
 const r14ApplyError = ref('')
 const r14ApplyDone = ref('')
@@ -786,7 +788,35 @@ function r14OpenCompare() {
   if (!r14Advice.value || r14Advice.value.status !== 'ready') return
   r14ApplyError.value = ''
   r14ApplyDone.value = ''
+  r14TriggerEl.value = typeof document !== 'undefined' ? document.activeElement : null
   r14CompareOpen.value = true
+  nextTick(() => {
+    const el: any = r14CompareRef.value
+    const node = (el && el.$el) || el
+    if (node && typeof node.focus === 'function') node.focus()
+  })
+}
+
+function closeR14Compare() {
+  r14CompareOpen.value = false
+  const t: any = r14TriggerEl.value
+  const node = (t && t.$el) || t
+  if (node && typeof node.focus === 'function') node.focus()
+  r14TriggerEl.value = null
+}
+
+function trapR14CompareTab(e: KeyboardEvent) {
+  const overlay: any = r14CompareRef.value
+  const root = (overlay && overlay.$el) || overlay
+  if (!root || typeof root.querySelectorAll !== 'function') return
+  const nodes = Array.from(root.querySelectorAll('[tabindex="0"], [role="button"]')) as HTMLElement[]
+  const focusables = nodes.filter(n => !n.hasAttribute('disabled'))
+  if (!focusables.length) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const active = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null
+  if (e.shiftKey && (active === first || !root.contains(active))) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && (active === last || !root.contains(active))) { e.preventDefault(); first.focus() }
 }
 
 function r14GoEmpty() {
