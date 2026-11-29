@@ -18,7 +18,7 @@
         </view>
         <text class="r3-ai-conclusion">{{ r4AiRank.conclusion }}</text>
         <text class="r3-ai-basis">{{ r4AiRank.basis }}</text>
-        <view class="r3-ai-cta" @click="r4GoRank()">去冲榜关卡 →</view>
+        <view class="r3-ai-cta" @click="r4GoRank()" role="button" tabindex="0" @keydown.enter="r4GoRank()">去冲榜关卡 →</view>
       </view>
       <view class="tabs r3-filter r4-filter">
         <view
@@ -59,7 +59,7 @@
         </view>
       </view>
 
-      <view v-if="loading" class="card">
+      <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
         <view v-for="n in 3" :key="n" class="skeleton-row">
           <view class="skeleton-bar" style="width: 48rpx; height: 48rpx; border-radius: 50%" />
