@@ -2878,6 +2878,19 @@ CI 全绿（#177–#181）。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B/C 相同且不涉及本轮源文件。
 - **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）与 `x_org_login_record.login_time TIMESTAMP`（022:129, organization_assemble_control/src/lib.rs:4580 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案需单独取证。
 
+### O37-E：loginrecord_stream 用裸 String 解码 x_org_login_record.login_time TIMESTAMP/NULL 500（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`022_create_org_assemble_tables.sql:125-132` 建表 `login_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP`（nullable，无 NOT NULL），迁移目录内无后续 ALTER 改列类型；集成测试 schema probe 实测 `information_schema.columns.udt_name='timestamp'`。`organization_assemble_control::loginrecord_stream`（`GET /api/organization/assemble/control/loginrecord/{stream}`，lib.rs:4555，路由 lib.rs:5542，无 session/权限门只 Extension<Pool>+Path<String>）SQL line4562 读裸 `login_time` 并 `Value::String(row.get("login_time"))`（line4580）→ TIMESTAMP 有值行解码失败、NULL 行 panic，必有行即 500；baseline FAIL `crates/organization_assemble_control/src/lib.rs x_org_login_record login_time` 吻合。此候选由 O37-D 段登记，本轮兑现其一。
+- **A 类缺陷**：nullable TIMESTAMP 列被裸 `String` 解码（既未 `::text` 转型、也未 `Option<String>` NULL 兜底），与同 handler `person_id`/`ip`/`device` 早已 `Option<String>.unwrap_or_default()` 的安全模式不一致。
+- **修复**：line4562 SQL 改 `login_time::text AS login_time`，line4580 解码改 `Value::String(row.get::<_, Option<String>>("login_time").unwrap_or_default())`——转型解决 TIMESTAMP→String panic，Option 兜底解决 NULL panic，双管齐下使扫描器判 OK。
+- **B 类守卫**：新增集成测试 `tests/loginrecord_timestamp.rs`（scratch DB `oa_o37e_org_login_ts`，schema probe 断言 login_time=timestamp，种一行 NOW() 有值 + 一行 NULL，经 loginrecord_stream 断言有值行 loginTime 非空、NULL 行解码为空串）；静态守卫 `loginrecord_stream_casts_login_time_to_text` 扩展为三条断言：必含 `login_time::text AS login_time`、必含 `FROM x_org_login_record WHERE`、禁裸 `Value::String(row.get("login_time"))` 且必含 `Option<String>` NULL 安全解码。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p organization_assemble_control --test loginrecord_timestamp` → `panicked at crates\organization_assemble_control\src\lib.rs:4580:39: error retrieving column login_time: error deserializing column 2`，0 passed; 2 failed（4.80s）。
+- **破坏实验（两轮均双红）**：① SQL 还原裸 `login_time` 强制重编 → 守卫 `tests/loginrecord_timestamp.rs:115:5` + 集成 `lib.rs:4580:39` 双红，0 passed; 2 failed（4.87s）；② 解码还原裸 `Value::String(row.get)`（保留 `::text`）强制重编 → 守卫 `tests/loginrecord_timestamp.rs:130:5` + 集成 `lib.rs:4580:39` 双红，0 passed; 2 failed（4.82s），证明 NULL 安全兜底同为 load-bearing。恢复双改后强制重编 → 2 passed; 0 failed（5.31s）。
+- **改后绿**：`cargo +1.98.1 test -p organization_assemble_control --test loginrecord_timestamp` = 2 passed; 0 failed（5.02s）；`rustfmt --check`（1.98.1）本轮两文件 lib.rs 与 tests/loginrecord_timestamp.rs 均 exit=0 干净；`git diff --check` exit=0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后对本 handler 无 +/- 漂移（由 FAIL 转 OK）；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移、不涉及本轮源文件。
+- **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案（chrono::DateTime<Utc>）需单独取证。
+
 
 
 
