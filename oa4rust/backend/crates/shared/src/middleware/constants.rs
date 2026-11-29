@@ -83,7 +83,7 @@ pub const AUTH_EXEMPT_PATHS: &[&str] = &[
     "/api/organization/assemble/personal/custom/manager/person/{person}/name/{name}/mockputtopost",
     "/api/organization/assemble/personal/definition/{name}",
     "/api/organization/assemble/personal/definition/{name}/mockputtopost",
-    "/api/organization/assemble/personal/icon/{person}",
+
     "/api/organization/assemble/personal/person/icon",
     "/api/organization/assemble/personal/person/icon/mockputtopost",
     // 系统初始化（仅系统未初始化时；见 system_uninitialized）
@@ -500,7 +500,6 @@ pub const AUTH_EXEMPT_PREFIXES: &[&str] = &[
     "/api/attendance/assemble/control/dingdingstatistic",
     "/api/attendance/assemble/control/qywxstatistic",
     "/api/meeting/assemble/control/config/system",
-    "/api/person/icon",
 ];
 
 // ── 豁免排除列表（A5 批，2026-10-29）─────────────────────────────────────────

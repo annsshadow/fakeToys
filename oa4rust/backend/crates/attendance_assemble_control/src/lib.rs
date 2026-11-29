@@ -1994,8 +1994,7 @@ pub async fn attendancedetail_recive(
     session: Option<Extension<shared::session::Session>>,
     Json(payload): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 考勤明细接收，person 从 body 取（冒名族，另记待修）⇒ 会话存在档。
-    require_session(session)?;
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let id = payload
@@ -2003,6 +2002,19 @@ pub async fn attendancedetail_recive(
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+
+    // R607a：按 id 查目标明细归属人；存在且有归属人时校验本人/管理员（管理员可代操作）。
+    // 记录不存在或 person_id 为空时维持原语义：继续 UPDATE（n==0 → received=0），不泄露存在性。
+    let owner_row = client
+        .query_opt(
+            "SELECT person_id FROM x_attendance_detail WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(person_id) = owner_row.and_then(|row| row.get::<_, Option<String>>("person_id")) {
+        shared::middleware::require_owner(&pool, &sess, &person_id).await?;
+    }
 
     let result = client
         .execute(
@@ -2026,8 +2038,7 @@ pub async fn attendancedetail_reciveSingle(
     session: Option<Extension<shared::session::Session>>,
     Json(payload): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 考勤明细接收，person 从 body 取（冒名族，另记待修）⇒ 会话存在档。
-    require_session(session)?;
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let id = payload
@@ -2035,6 +2046,19 @@ pub async fn attendancedetail_reciveSingle(
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+
+    // R607a：按 id 查目标明细归属人；存在且有归属人时校验本人/管理员（管理员可代操作）。
+    // 记录不存在或 person_id 为空时维持原语义：继续 UPDATE（n==0 → received=0），不泄露存在性。
+    let owner_row = client
+        .query_opt(
+            "SELECT person_id FROM x_attendance_detail WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(person_id) = owner_row.and_then(|row| row.get::<_, Option<String>>("person_id")) {
+        shared::middleware::require_owner(&pool, &sess, &person_id).await?;
+    }
 
     let result = client
         .execute(
@@ -6564,6 +6588,7 @@ pub async fn v2_record_list_page_size(
 /// POST /api/attendance/assemble/control/v2/detail/list/{page}/size/{size}
 pub async fn v2_detail_list_page_size(
     pool: Extension<Pool>,
+    session: Extension<shared::session::Session>,
     Path((page, size)): Path<(i64, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -6571,15 +6596,20 @@ pub async fn v2_detail_list_page_size(
     let client = shared::db::acquire(&pool).await?;
 
     let empty = String::new();
-    let filter_person = body
-        .as_ref()
-        .map(|Json(b)| {
-            b.get("personId")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string()
-        })
-        .unwrap_or(empty.clone());
+    // 非 admin 只能查看本人考勤明细（IDOR 读过滤）
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let filter_person = if admin {
+        body.as_ref()
+            .map(|Json(b)| {
+                b.get("personId")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            })
+            .unwrap_or_default()
+    } else {
+        session.person_unique.clone()
+    };
     let filter_status = body
         .as_ref()
         .map(|Json(b)| {
@@ -7830,14 +7860,14 @@ pub async fn v2_appeal_start_process(
     // 启动流程后修改状态：0 待处理 → 1 审批中
     let n = client
         .execute(
-            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = $3, update_time = NOW() WHERE id = $1",
-            &[&id, &1i32, &job_id],
+            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = $3, update_time = NOW() WHERE id = $1 AND status = $4",
+            &[&id, &1i32, &job_id, &0i32],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     if n == 0 {
-        return Ok(Json(ActionResult::error("appeal not found")));
+        return Ok(Json(ActionResult::error("appeal not in expected state")));
     }
 
     Ok(Json(ActionResult::success(Value::Object(
@@ -7866,14 +7896,14 @@ pub async fn v2_appeal_reset_status(
     // 还原数据状态，清除流程关联
     let n = client
         .execute(
-            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = NULL, send_status = FALSE, update_time = NOW() WHERE id = $1",
-            &[&id, &0i32],
+            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = NULL, send_status = FALSE, update_time = NOW() WHERE id = $1 AND status = $3",
+            &[&id, &0i32, &1i32],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     if n == 0 {
-        return Ok(Json(ActionResult::error("appeal not found")));
+        return Ok(Json(ActionResult::error("appeal not in expected state")));
     }
 
     Ok(Json(ActionResult::success(Value::Object(
@@ -7910,14 +7940,14 @@ pub async fn v2_appeal_end_process(
 
     let n = client
         .execute(
-            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = COALESCE($3, job_id), update_time = NOW() WHERE id = $1",
-            &[&id, &end_status, &job_id],
+            "UPDATE x_attendance_v2_appeal_info SET status = $2, job_id = COALESCE($3, job_id), update_time = NOW() WHERE id = $1 AND status = $4",
+            &[&id, &end_status, &job_id, &1i32],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     if n == 0 {
-        return Ok(Json(ActionResult::error("appeal not found")));
+        return Ok(Json(ActionResult::error("appeal not in expected state")));
     }
 
     Ok(Json(ActionResult::success(Value::Object(
@@ -8094,10 +8124,16 @@ async fn detail_statistic_aggregate(
 /// POST /api/attendance/assemble/control/v2/detail/statistic/filter
 pub async fn v2_detail_statistic_filter(
     pool: Extension<Pool>,
+    session: Extension<shared::session::Session>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let empty = String::new();
-    let (filter_person, filter_start, filter_end) = extract_stat_filter(body.as_ref(), &empty);
+    let (mut filter_person, filter_start, filter_end) = extract_stat_filter(body.as_ref(), &empty);
+    // 非 admin 只能聚合本人考勤明细（IDOR 读过滤）
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    if !admin {
+        filter_person = session.person_unique.clone();
+    }
 
     let data =
         detail_statistic_aggregate(&pool, &filter_person, &filter_start, &filter_end).await?;
@@ -8113,10 +8149,16 @@ pub async fn v2_detail_statistic_filter(
 /// POST /api/attendance/assemble/control/v2/detail/statistic/export/filter
 pub async fn v2_detail_statistic_export_filter(
     pool: Extension<Pool>,
+    session: Extension<shared::session::Session>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let empty = String::new();
-    let (filter_person, filter_start, filter_end) = extract_stat_filter(body.as_ref(), &empty);
+    let (mut filter_person, filter_start, filter_end) = extract_stat_filter(body.as_ref(), &empty);
+    // 非 admin 只能导出本人考勤明细（IDOR 读过滤）
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    if !admin {
+        filter_person = session.person_unique.clone();
+    }
 
     let data =
         detail_statistic_aggregate(&pool, &filter_person, &filter_start, &filter_end).await?;
