@@ -357,6 +357,12 @@ page,
   padding: 48rpx 0 32rpx;
 }
 
+.search-empty-text {
+  display: block;
+  max-width: 100%;
+  word-break: break-all;
+}
+
 .clear-search {
   font-size: var(--fs-sm);
   color: var(--fire);
@@ -904,6 +910,7 @@ uni-page-body {
 }
 
 /* LYP-a11y / R97 键盘焦点可见（WCAG 2.4.7）：与 admin 同判据 */
+[role="button"] { cursor: pointer; }
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 3rpx solid var(--accent);
   outline-offset: 2rpx;

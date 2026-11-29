@@ -532,3 +532,69 @@ docs/laiyipao/audits/round57-visual-truncation/admin-auth-init.js
 
 docs/laiyipao/audits/round57-postdeploy/data/
 docs/laiyipao/audits/round57-postdeploy/admin-auth-init.js
+
+# R58-B admin视觉走查审计临时真值不入库
+docs/laiyipao/audits/round58-b-admin-recon/data/
+docs/laiyipao/audits/round58-b-admin-recon/admin-auth-init.js
+
+# R59 第三路视觉走查审计临时真值不入库
+docs/laiyipao/audits/round59-visual-recon/data/
+docs/laiyipao/audits/round59-visual-recon/admin-auth-init.js
+
+# R60 无障碍(a11y)真浏览器走查临时真值不入库
+docs/laiyipao/audits/round60-a11y-recon/data/
+docs/laiyipao/audits/round60-a11y-recon/admin-auth-init.js
+
+# R60 键盘可达性修复审计临时真值不入库
+docs/laiyipao/audits/round60-a11y-keyboard/data/
+docs/laiyipao/audits/round60-a11y-keyboard/admin-auth-init.js
+docs/laiyipao/audits/round60-postdeploy/data/
+# R61 表单输入语义与错误播报审计真值（data/ 与鉴权脚本不入库）
+docs/laiyipao/audits/round61-form-a11y/data/
+docs/laiyipao/audits/round61-form-a11y/admin-auth-init.js
+docs/laiyipao/audits/round61-form-a11y-postdeploy/data/
+docs/laiyipao/audits/round61-form-a11y-postdeploy/admin-auth-init.js
+docs/laiyipao/audits/round60-postdeploy/admin-auth-init.js
+
+# R61-B admin表单A11Y走查临时真值不入库
+docs/laiyipao/audits/round61-b-admin-a11y/data/
+docs/laiyipao/audits/round61-b-admin-a11y/admin-auth-init.js
+docs/laiyipao/audits/round64-battles-detail-race/data/
+docs/laiyipao/audits/round64-battles-detail-race/admin-auth-init.js
+docs/laiyipao/audits/round64-battles-detail-race-postdeploy/data/
+docs/laiyipao/audits/round64-battles-detail-race-postdeploy/admin-auth-init.js
+
+# R66 宝石缓存损坏兜底修复与部署后真值不入库
+docs/laiyipao/audits/round66-gem-cache-guard/data/
+docs/laiyipao/audits/round66-gem-cache-guard/admin-auth-init.js
+docs/laiyipao/audits/round66-gem-cache-guard-postdeploy/data/
+docs/laiyipao/audits/round66-gem-cache-guard-postdeploy/admin-auth-init.js
+
+# R69 昵称提交在途反馈与防连点修复及部署后真值不入库
+docs/laiyipao/audits/round69-nickname-busy/data/
+docs/laiyipao/audits/round69-nickname-busy/admin-auth-init.js
+docs/laiyipao/audits/round69-nickname-busy-postdeploy/data/
+docs/laiyipao/audits/round69-nickname-busy-postdeploy/admin-auth-init.js
+
+# R71 验真页记录时间本地化修复及部署后真值不入库
+docs/laiyipao/audits/round71-verify-time-format/data/
+docs/laiyipao/audits/round71-verify-time-format/admin-auth-init.js
+docs/laiyipao/audits/round71-verify-time-format-postdeploy/data/
+docs/laiyipao/audits/round71-verify-time-format-postdeploy/admin-auth-init.js
+
+# R72 搜索空态极端值溢出修复及部署后真值不入库
+docs/laiyipao/audits/round72-search-empty-overflow/data/
+docs/laiyipao/audits/round72-search-empty-overflow/admin-auth-init.js
+docs/laiyipao/audits/round72-search-empty-overflow-postdeploy/data/
+docs/laiyipao/audits/round72-search-empty-overflow-postdeploy/admin-auth-init.js
+
+# R73 战场图例弹层焦点管理与键盘闭环及部署后真值不入库
+docs/laiyipao/audits/round73-legend-focus-trap/data/
+docs/laiyipao/audits/round73-legend-focus-trap/admin-auth-init.js
+docs/laiyipao/audits/round73-legend-focus-trap-postdeploy/data/
+docs/laiyipao/audits/round73-legend-focus-trap-postdeploy/admin-auth-init.js
+# R81 技能图鉴收集进度条一致性美化及部署后真值不入库
+docs/laiyipao/audits/round81-skill-collection-progress/data/
+docs/laiyipao/audits/round81-skill-collection-progress/admin-auth-init.js
+docs/laiyipao/audits/round81-skill-collection-progress-postdeploy/data/
+docs/laiyipao/audits/round81-skill-collection-progress-postdeploy/admin-auth-init.js
