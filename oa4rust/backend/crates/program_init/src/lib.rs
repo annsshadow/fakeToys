@@ -79,7 +79,7 @@ impl SecretCipher {
         nonce_bytes.copy_from_slice(&uuid.as_bytes()[..12]);
 
         let ciphertext = cipher
-            .encrypt(Nonce::from_slice(&nonce_bytes), plain.as_bytes())
+            .encrypt(&Nonce::from(nonce_bytes), plain.as_bytes())
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
         let mut out = nonce_bytes.to_vec();
@@ -104,8 +104,9 @@ impl SecretCipher {
         let (nonce_bytes, ciphertext) = raw.split_at(12);
         let cipher = Aes128Gcm::new_from_slice(&Self::key()?)
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let nonce: &Nonce<_> = nonce_bytes.try_into().map_err(|_| AppError::Internal)?;
         let plain = cipher
-            .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
+            .decrypt(nonce, ciphertext)
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
         String::from_utf8(plain)
