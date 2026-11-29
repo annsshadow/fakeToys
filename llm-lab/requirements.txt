@@ -1,3 +1,4 @@
 # minigrad 原理轨
-numpy>=1.24
-pytest>=9.1.1
+# 2026-11-29：对齐 PyPI 最新稳定版（numpy 2.5.5 要求 Python>=3.12，基线 3.12.10 满足）。
+numpy>=2.5.5
+pytest>=9.2.0
