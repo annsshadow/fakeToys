@@ -296,9 +296,9 @@ tower-http = { version = "0.7", features = ["cors", "trace", "fs", "limit"] }
 bcrypt = "0.19"
 base64 = "0.23"
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "ico", "png", "pnm", "tga", "tiff", "webp", "bmp", "hdr", "dds"] }
-aes-gcm = "0.10"
-aes = "0.8"
-cbc = { version = "0.1", features = ["alloc"] }
+aes-gcm = "0.11.1"
+aes = "0.9.4"
+cbc = { version = "0.2.1", features = ["alloc"] }
 uuid = { version = "1", features = ["v4"] }
 hmac = "0.13"
   sha2 = { version = "0.11", features = ["oid"] }
