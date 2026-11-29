@@ -108,7 +108,7 @@
 
     <!-- 发帖区：发起主题表单 -->
     <div v-if="showNewTopic" class="modal-overlay" @click.self="showNewTopic = false">
-      <section class="modal glass-card compose-panel" role="dialog" aria-label="发帖区" data-testid="bbs-compose-panel">
+      <section class="modal glass-card compose-panel" role="dialog" aria-label="发起新主题 · 发帖区" data-testid="bbs-compose-panel">
         <div class="modal-header">
           <h2 data-testid="bbs-compose-title">发起新主题</h2>
           <button class="close-btn" aria-label="关闭发帖区" @click="showNewTopic = false">✕</button>
@@ -197,7 +197,7 @@
             <input id="bbs-section-name" v-model="sectionName" class="form-input" placeholder="版块名称"
               maxlength="30" data-testid="bbs-section-name" />
           </div>
-          <div v-if="sectionError" class="error-msg">{{ sectionError }}</div>
+          <div v-if="sectionError" class="error-msg" data-oa-field-error>{{ sectionError }}</div>
           <div class="modal-footer">
             <button type="button" class="btn-cancel" @click="closeSectionModal">取消</button>
             <button type="submit" class="btn-submit" :disabled="!sectionName.trim() || sectionBusy" data-testid="bbs-section-save">
@@ -1376,7 +1376,7 @@ const api_control_list_top_720_data = ref<any[]>([])
 .bbs-view { display: flex; flex-direction: column; gap: 16px; height: 100%; }
 .bbs-header { background: var(--ai-gradient-surface); border: 1px solid var(--ai-glass-border) }
 .ai-panel{background:var(--ai-glass-bg);border-color:var(--ai-glass-border);box-shadow:var(--ai-shadow-2)}
-.ai-gradient-text{background:var(--ai-gradient-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ai-gradient-text.ai-gradient-text{background:var(--ai-gradient-text);-webkit-background-clip:text;background-clip:text;color:transparent}
 .topic-avatar{background:var(--ai-gradient-brand)}
 .new-topic-btn{gap:var(--ai-grid-1);transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
 .new-topic-btn:hover{transform:translateY(-1px)}
@@ -1488,6 +1488,7 @@ const api_control_list_top_720_data = ref<any[]>([])
 .empty-icon { font-size: 48px; opacity: 0.4; }
 .skeleton-row { height: 56px; border-radius: var(--radius-md); margin-bottom: 8px; background: linear-gradient(90deg, var(--ai-skeleton-base) 25%, var(--ai-skeleton-shine) 50%, var(--ai-skeleton-base) 75%); }
 .ai-page .bbs-header{background:var(--ai-glass-bg);border:1px solid var(--ai-glass-border);backdrop-filter:var(--ai-glass-blur);padding:var(--ai-grid-2)}
+.ai-page .bbs-header.bbs-header{background:var(--ai-gradient-surface)}
 .ai-page .topic-card{background:var(--ai-gradient-surface);border:1px solid var(--ai-glass-border)}
 
 /* 弹窗 */

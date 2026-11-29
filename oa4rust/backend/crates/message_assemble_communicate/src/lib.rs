@@ -464,7 +464,9 @@ pub async fn consume_type_type_mockputtopost(
     axum::extract::Path(msg_type): axum::extract::Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    require_session(session)?;
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
     // W12 收敛：对齐 o2server ActionUpdate（consume/type/{type}）——按 Wi.idList 定位
     // x_message、标记 consumed=true，WrapNumber 返回命中条数；空 body → 0。
@@ -481,6 +483,22 @@ pub async fn consume_type_type_mockputtopost(
     let found: i64 = if id_list.is_empty() {
         0
     } else {
+        // 消费是「本人对消息的已读态」，按 id 改他人行等于伪造他人已读 ⇒ 先授权后写。
+        // 属主取 sender（空 sender 只允许管理员），逐条校验，任一越权即 403。
+        for id in &id_list {
+            let owner = client
+                .query_opt(
+                    "SELECT coalesce(nullif(trim(sender), ''), '') AS owner FROM x_message WHERE id = $1",
+                    &[id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let Some(row) = owner else {
+                continue;
+            };
+            let owner: String = row.get("owner");
+            shared::middleware::require_owner(&pool, sess, &owner).await?;
+        }
         let n = client
             .execute(
                 "UPDATE x_message SET consumed = true WHERE id = ANY($1)",
@@ -2087,7 +2105,9 @@ pub async fn instant_currentperson_consumed_mockputtopost(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    require_session(session)?;
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
 
     let id_list = req
@@ -2101,6 +2121,21 @@ pub async fn instant_currentperson_consumed_mockputtopost(
         .unwrap_or_default();
 
     let result = if !id_list.is_empty() {
+        // 瞬时消息已读态属主取 person，先授权后写，逐条校验，任一越权即 403。
+        for id in &id_list {
+            let owner = client
+                .query_opt(
+                    "SELECT coalesce(nullif(trim(person), ''), '') AS owner FROM x_message_instant WHERE id = $1",
+                    &[id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let Some(row) = owner else {
+                continue;
+            };
+            let owner: String = row.get("owner");
+            shared::middleware::require_owner(&pool, sess, &owner).await?;
+        }
         Some(
             client
                 .execute(
@@ -2991,16 +3026,13 @@ pub async fn connector_create(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    require_session(session)?;
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
+    // R620a: person 身份绑定会话人, body.person 不再自证。
+    let person = sess.person_unique.clone();
     let msg_type = req
         .get("type")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string();
-    let person = req
-        .get("person")
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
@@ -3068,19 +3100,12 @@ pub async fn ws_create(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    require_session(session)?;
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
-    let person = req
-        .get("person")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string();
-    let sender = req
-        .get("sender")
-        .and_then(|v| v.as_str())
-        .unwrap_or("system")
-        .to_string();
+    // R620a: ws 查询的 person 与落库 sender 均绑定会话人, body 不再自证。
+    let person = sess.person_unique.clone();
+    let sender = sess.person_unique.clone();
     let body = match req.get("body") {
         Some(v) => v.to_string(),
         None => String::new(),
