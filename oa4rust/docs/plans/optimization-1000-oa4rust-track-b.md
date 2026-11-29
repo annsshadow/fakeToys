@@ -2904,6 +2904,18 @@ CI 全绿（#177–#181）。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后 FAIL=2（console xuptime 与 program_center create_time 仍在基线），本轮 xtimestamp 由 FAIL 转 OK；NULLRISK=170 与 O37-A..E 相同、既有漂移不涉及本轮源文件。
 - **同族候选已尽**：O37-A..F 已将台账登记的同族 TIMESTAMP/TIMESTAMPTZ 误解码候选全部修完；后续轮次须另找合规非低价值候选。
 
+### O38：get_status 把 VARCHAR x_console_status.xuptime 当 i64 解码（独立 A 类缺陷 + B 类守卫）
+
+- **独立候选取证（不再属 O37 时间戳族）**：t10 按 R99 标尺扫描 oa4rust/ 子系统，金额/f64 路径（general_core_entity amount、meeting bind 参数、parity coverage_pct）均安全或良性，历史 R317 message xconsumer 已被 custom_create 双写同值证伪；唯一确证候选为 console::get_status（`GET /api/console/status`，src/lib.rs:79，路由 routes.rs:19）SQL line83 读 `x_console_status.xuptime`，line112 用 `row.get::<_, Option<i64>>("xuptime")`，而 `034_create_x_schema_tables.sql:249-269` 定义该列 `VARCHAR` 且迁移目录无 ALTER TYPE；集成测试 schema probe 实测 `udt_name='varchar'`。baseline FAIL 第 4 行 `FAIL crates/console/src/lib.rs x_console_status xuptime` 完全吻合。与 O37 时间戳误解码不同族：这是数值/字符串类型错配。
+- **A 类缺陷**：只要存在 `xid='system'` 行，VARCHAR→i64 解码必 panic→500；无行时 0 兜底掩盖了缺陷。
+- **修复**：先尝试 SQL `xuptime::bigint AS xuptime` 转型（可破解码 panic），但对自由格式 VARCHAR 的非数字值仍会 500，故最终改为 Rust 侧安全解码：`Option<String>` 读列后 `trim().parse::<i64>().ok().unwrap_or(0)`（lib.rs:112-114），SQL 保持裸列；非数字/NULL 一律 0，数字字符串保数值语义。
+- **B 类守卫**：新增集成测试 `tests/status_uptime.rs`（scratch DB `oa_o38_console_uptime`，schema probe 断言 varchar，种 `xuptime='12345'` 行，断言 `uptime == 12345`）；静态守卫 `get_status_does_not_decode_varchar_uptime_as_i64` 用 include_str! 切 get_status 函数体（截止下一个 `pub async fn`），禁 `row.get::<_, Option<i64>>("xuptime")`，要求 `parse::<i64>` 或 `xuptime::bigint`。
+- **改前红**：`cargo +1.98.1 test -p console --test status_uptime` → 守卫 `tests/status_uptime.rs:100:5: xuptime 是 VARCHAR，禁用裸 Option<i64> 解码` + 集成 `src/lib.rs:112:25: error retrieving column xuptime: error deserializing column 2`，0 passed; 2 failed（4.95s）。
+- **破坏实验**：将 Rust 解码还原 `Option<i64>` 强制重编 → 守卫 + 集成双红（0 passed; 2 failed，4.80s），证明修复是 load-bearing；恢复 String+parse 后强制重编 → 2 passed; 0 failed（5.25s）。
+- **改后绿**：`cargo +1.98.1 test -p console --test status_uptime` = 2 passed; 0 failed（5.13s）；`cargo +1.98.1 fmt -p console -- --check` 与 `git diff --check` 均 0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；唯一剩余 FAIL 是 program_center create_time（基线内、待独立轮次）。
+
 
 
 
