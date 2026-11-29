@@ -14,12 +14,12 @@
     "@oa4rust/ui": "workspace:*",
     "@tanstack/vue-query": "^5.108.4",
     "naive-ui": "^2.45.3",
-    "pinia": "^2.3.1",
+    "pinia": "^4.1.0",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.0",
+    "@vitejs/plugin-vue": "^6.0.11",
     "@vue/tsconfig": "^0.9.1",
     "typescript": "^5.8.0",
     "unocss": "^66.13.0",
