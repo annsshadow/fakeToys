@@ -4559,7 +4559,7 @@ pub async fn loginrecord_stream(
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, person_id, login_time, ip, device FROM x_org_login_record WHERE stream = $1 ORDER BY login_time DESC LIMIT 100", &[&stream])
+        .query("SELECT id, person_id, login_time::text AS login_time, ip, device FROM x_org_login_record WHERE stream = $1 ORDER BY login_time DESC LIMIT 100", &[&stream])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -4577,7 +4577,10 @@ pub async fn loginrecord_stream(
                 ),
                 (
                     "loginTime".to_string(),
-                    Value::String(row.get("login_time")),
+                    Value::String(
+                        row.get::<_, Option<String>>("login_time")
+                            .unwrap_or_default(),
+                    ),
                 ),
                 (
                     "ip".to_string(),
