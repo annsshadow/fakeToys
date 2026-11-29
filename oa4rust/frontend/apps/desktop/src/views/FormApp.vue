@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="mod-view modern-page ai-page" data-testid="form-page">
+  <div class="mod-view modern-page ai-page-b5 ai-panel" data-testid="form-page">
     <!-- Main content -->
     <section class="modern-section glass-card content-panel ai-page ai-panel">
       <!-- Tabs -->
@@ -30,7 +30,7 @@
             <div class="ia">
               <button class="btn-sm" @click.stop="editForm(f)">✏ 编辑</button>
               <button class="btn-sm" @click.stop="previewForm(f)">👁 预览</button>
-              <button class="btn-sm btn-del" @click.stop="deleteForm(f)">🗑</button>
+              <button class="btn-sm btn-del" @click.stop="deleteForm(f)" aria-label="删除表单">🗑</button>
             </div>
           </div>
         </div>

@@ -29,7 +29,8 @@ mod tests {
     #[tokio::test]
     async fn test_conversation_list() {
         let _result =
-            crate::conversation_list(axum::extract::Extension(shared::testing::test_pool())).await;
+            crate::conversation_list(axum::extract::Extension(shared::testing::test_pool()), None)
+                .await;
     }
 
     // SKIPPED: chat_delete requires Session parameter
