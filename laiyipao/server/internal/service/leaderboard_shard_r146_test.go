@@ -235,20 +235,24 @@ func TestLeaderboardShardMigrationRoundTrip(t *testing.T) {
 	assertShardPlacement(ids, scores, "正向迁移后")
 	assertCountsEqualRealtime("正向迁移后")
 
-	// 回滚两步：先 00030（R149 看板分片），再 00029（排行榜分片）。
-	// shard 列消失、旧 PK/旧函数恢复（旧函数 ON CONFLICT (kind,score) 依赖它），
-	// 且合并后的 SUM 仍必须等于实时值（回滚不能丢计数）。
-	if err := ts.db.MigrateDown(ctx); err != nil {
-		t.Fatalf("goose down 00030 失败：%v", err)
+	// 回滚到 00029 之前：00031(reaction_timeline)、00030(看板分片)、
+	// 00029(排行榜分片) 三个都要退掉，leaderboard_score_counts.shard 才会消失。
+	// 不写死步数——按 shard 列是否还在决定何时停，兼容后续新增的更高版本迁移。
+	downSteps := 0
+	for hasShardColumn() {
+		if downSteps >= 10 {
+			t.Fatalf("回滚 %d 步后 shard 列仍在，迁移链异常", downSteps)
+		}
+		if err := ts.db.MigrateDown(ctx); err != nil {
+			t.Fatalf("goose down 第 %d 步失败：%v", downSteps+1, err)
+		}
+		downSteps++
 	}
-	if err := ts.db.MigrateDown(ctx); err != nil {
-		t.Fatalf("goose down 00029 失败：%v", err)
+	if downSteps == 0 {
+		t.Fatal("回滚前 shard 列就不存在，测试前提不成立")
 	}
-	if got := gooseVersion(); got != upVersion-2 {
-		t.Fatalf("回滚后版本应为 %d，实际 %d", upVersion-2, got)
-	}
-	if hasShardColumn() {
-		t.Fatalf("回滚后 shard 列仍然存在")
+	if got := gooseVersion(); got != upVersion-int64(downSteps) {
+		t.Fatalf("回滚后版本应为 %d，实际 %d", upVersion-int64(downSteps), got)
 	}
 	// 真正走一次旧写入路径：分数 +1（旧函数若没配旧 PK，这里会报错）。
 	ts.exec(t, `UPDATE user_progress SET level_exp = level_exp + 1 WHERE user_id = $1`, ids[0])
