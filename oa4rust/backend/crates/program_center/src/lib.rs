@@ -4124,7 +4124,7 @@ pub async fn deploy_server_o2(
 
     let row = client
         .query_opt(
-            "SELECT id, server_url, status, creator, create_time FROM x_program_deploy_server WHERE server_type = 'o2' AND deleted_at IS NULL LIMIT 1",
+            "SELECT id, server_url, status, creator, create_time::text AS create_time FROM x_program_deploy_server WHERE server_type = 'o2' AND deleted_at IS NULL LIMIT 1",
             &[],
         )
         .await
