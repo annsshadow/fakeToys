@@ -2865,6 +2865,19 @@ CI 全绿（#177–#181）。
 - **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B 相同且不涉及本轮源文件；本轮只精确删 2 条目标 FAIL，不借 `--update-baseline` 混入无关漂移。
 
+### O37-D：portal_id 用 String 解码 x_portal.update_time TIMESTAMP 500（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`oa4rust_test` 空库，改用迁移 DDL 取证。`032_create_assemble_control_tables.sql:2052-2057` 中 `x_portal_design.create_time/update_time` 均为 TEXT —— 代码 `Option<String>` 正确，**不是缺陷，诚实跳过**。`029_create_missing_core_entity_tables.sql:275-282` 建 `x_portal` 时无 update_time；`033_add_missing_assemble_columns.sql:70` 加 `create_time TEXT`；`101_add_missing_handler_columns.sql:72` `ALTER TABLE "x_portal" ADD COLUMN IF NOT EXISTS "update_time" TIMESTAMP`。`portal_assemble_designer::portal_id`（`GET /api/portal/assemble/designer/portal/{id}`，lib.rs:2438，路由 lib.rs:634-637）SQL 仍读裸 `update_time`（line2453）并 `row.get::<_, Option<String>>("update_time")`（line2490）→ 有行必 panic→500；baseline FAIL 第 7 行 `crates/portal_assemble_designer/src/lib.rs x_portal update_time` 完全吻合。
+- **A 类缺陷**：`x_portal.update_time` 是 TIMESTAMP，用 String 解码必失败（有行必 500），与同 crate `x_portal_page` 早已 `::text AS update_time` 的安全模式不一致。
+- **修复**：line2453 SQL 改为 `..., create_time, update_time::text AS update_time FROM x_portal WHERE id = $1 AND deleted_at IS NULL`（create_time 本就 TEXT，不动）；与 x_portal_page 既有模式一致，不引入新依赖。
+- **B 类守卫**：新增集成测试 `tests/portal_update_time.rs`（scratch DB `oa_o37d_portal_update_time`，schema probe 断言 create_time=text/update_time=timestamp，自建 Session 夹具经 `designer_owned_read_gate` 归属门，种一行 creator=本人+update_time=NOW()，经 portal_id 断言 updateTime 非空）；新增静态守卫 `portal_id_casts_update_time_to_text`（`include_str!` 切 portal_id 函数体，必须含 `update_time::text AS update_time` 与 `FROM x_portal WHERE`）。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p portal_assemble_designer --test portal_update_time` → `panicked at crates\portal_assemble_designer\src\lib.rs:2490:29: error retrieving column update_time: error deserializing column 7`，0 passed; 1 failed（4.82s）。
+- **破坏实验**：SQL 还原为裸 `update_time` 并强制重编后双红（`tests/portal_update_time.rs:103:5: portal_id 必须用 update_time::text AS update_time 解码 TIMESTAMP` + `lib.rs:2490:29: error deserializing column 7`），0 passed; 2 failed（4.94s）；恢复 `update_time::text AS update_time` 强制重编后双绿（2 passed; 0 failed，5.50s）。
+- **改后绿**：`cargo +1.98.1 test -p portal_assemble_designer --test portal_update_time` = 2 passed; 0 failed（5.04s）；`cargo +1.98.1 fmt -p portal_assemble_designer -- --check` 干净；`git diff --check` 干净；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline` 混入既有漂移。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B/C 相同且不涉及本轮源文件。
+- **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）与 `x_org_login_record.login_time TIMESTAMP`（022:129, organization_assemble_control/src/lib.rs:4580 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案需单独取证。
+
 
 
 
