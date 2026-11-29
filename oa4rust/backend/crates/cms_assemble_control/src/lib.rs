@@ -3418,10 +3418,11 @@ pub async fn design_appdict_id(
                 ),
                 (
                     "pathLevels".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("path_levels")
+                    serde_json::to_value(
+                        row.get::<_, Option<Vec<String>>>("path_levels")
                             .unwrap_or_default(),
-                    ),
+                    )
+                    .unwrap_or(Value::Array(vec![])),
                 ),
                 (
                     "dataValue".to_string(),
@@ -3513,10 +3514,11 @@ pub async fn design_appdict_id_mockputtopost(
                 ),
                 (
                     "pathLevels".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("path_levels")
+                    serde_json::to_value(
+                        row.get::<_, Option<Vec<String>>>("path_levels")
                             .unwrap_or_default(),
-                    ),
+                    )
+                    .unwrap_or(Value::Array(vec![])),
                 ),
                 (
                     "dataValue".to_string(),
@@ -3579,10 +3581,11 @@ pub async fn designer_search(
                 ),
                 (
                     "pathLevels".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("path_levels")
+                    serde_json::to_value(
+                        row.get::<_, Option<Vec<String>>>("path_levels")
                             .unwrap_or_default(),
-                    ),
+                    )
+                    .unwrap_or(Value::Array(vec![])),
                 ),
                 (
                     "dataValue".to_string(),

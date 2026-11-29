@@ -1,9 +1,6 @@
 # O36-D 类型一致性守卫基线（FAIL + NULLRISK）
 # 新增条目会让 column-nullability-scan 变红；修复后执行 --update-baseline 收敛。
 # 列：verdict	file	table	column
-FAIL	crates/cms_assemble_control/src/lib.rs	x_cms_surface_appdict	path_levels
-FAIL	crates/cms_assemble_control/src/lib.rs	x_cms_surface_appdict	path_levels
-FAIL	crates/cms_assemble_control/src/lib.rs	x_cms_surface_appdict	path_levels
 FAIL	crates/console/src/lib.rs	x_console_log	xtimestamp
 FAIL	crates/console/src/lib.rs	x_console_status	xuptime
 FAIL	crates/organization_assemble_control/src/lib.rs	x_org_login_record	login_time
