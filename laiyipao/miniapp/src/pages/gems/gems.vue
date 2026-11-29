@@ -66,14 +66,14 @@
         </view>
         <text class="r3-ai-conclusion">{{ r3AiGem.conclusion }}</text>
         <text class="r3-ai-basis">依据：{{ r3AiGem.basis }}</text>
-        <text class="r3-ai-cta" role="button" @click="r3GoShop">去商城找宝石 →</text>
-        <text class="r3-ai-cta secondary" role="button" @click="r3GoBag">去背包镶嵌 →</text>
+        <text class="r3-ai-cta" role="button" @click="r3GoShop" tabindex="0" @keydown.enter="r3GoShop">去商城找宝石 →</text>
+        <text class="r3-ai-cta secondary" role="button" @click="r3GoBag" tabindex="0" @keydown.enter="r3GoBag">去背包镶嵌 →</text>
       </view>
       <view v-else-if="!store.configLoading && gems.length === 0" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">AI</view>
         <text class="r3-empty-title">还没有宝石图鉴数据</text>
         <text class="r3-empty-reason">配置尚未到达或网络请求未完成，暂时无法判断收集缺口。</text>
-        <text class="r3-empty-action" role="button" @click="loadPage()">重新加载图鉴</text>
+        <text class="r3-empty-action" role="button" @click="loadPage()" tabindex="0" @keydown.enter="loadPage()">重新加载图鉴</text>
       </view>
 
       <!-- 宝石图鉴（服务端下发的权威表） -->
@@ -82,6 +82,8 @@
         <!-- 搜索（2026-11-01 新一轮第 75 轮）：按名称/属性过滤 -->
         <input
           v-model="keyword"
+          v-aria-native="'搜索宝石名称 / 属性'"
+          aria-label="搜索宝石名称 / 属性"
           class="search-inp"
           placeholder="搜索宝石名称 / 属性"
           placeholder-class="ph"
@@ -150,7 +152,7 @@
         <text v-if="!gems.length" class="muted">宝石表为空（配置未加载？）</text>
         <!-- R27 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && gems.length && filteredGems.length === 0" class="search-empty">
-          <text class="muted">没有匹配「{{ keyword }}」的宝石</text>
+          <text class="muted search-empty-text">没有匹配「{{ keyword }}」的宝石</text>
           <text class="clear-search" @click="keyword = ''">清除搜索</text>
         </view>
       </view>
@@ -188,14 +190,16 @@ function r12Go() {
 const gemGain = ref<GemGainView>(normalizeGemGain(null))
 function loadGemGain() {
   let raw: string | null = null
+  let parsed: unknown = null
   try {
     const prefix = r10GemGainCacheKey(store.userId, 0).replace(/:0$/, ':')
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
       if (k && k.startsWith(prefix)) { raw = localStorage.getItem(k); break }
     }
-  } catch { raw = null }
-  gemGain.value = normalizeGemGain(raw ? JSON.parse(raw) : null)
+    parsed = raw ? JSON.parse(raw) : null
+  } catch { parsed = null }
+  gemGain.value = normalizeGemGain(parsed)
 }
 loadGemGain()
 onShow(() => { loadGemGain() })

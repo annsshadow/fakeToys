@@ -25,8 +25,8 @@
           <text class="r5-note-title">AI 复核提示</text>
           <text class="r5-note-text">{{ r5AiVerify.conclusion }}</text>
           <text class="r5-note-basis">依据：复现信息 · 本次验真 · 更新于本次进入</text>
-          <text class="r5-note-cta" role="button" @click="r5FocusReplay">去本地重放 →</text>
-          <text v-if="result" class="r5-note-cta" role="button" @click="r5GoBattles">去战报对照 →</text>
+          <text class="r5-note-cta" role="button" @click="r5FocusReplay" tabindex="0" @keydown.enter="r5FocusReplay">去本地重放 →</text>
+          <text v-if="result" class="r5-note-cta" role="button" @click="r5GoBattles" tabindex="0" @keydown.enter="r5GoBattles">去战报对照 →</text>
         </view>
       </view>
 
@@ -52,6 +52,8 @@
         <view class="row" style="gap: 12rpx">
           <input
             v-model="battleId"
+            v-aria-native="'battle_id'"
+            aria-label="battle_id"
             class="inp"
             :class="{ 'input-error': !!errMsg }"
             type="number"
@@ -69,7 +71,7 @@
             {{ fetching ? '获取中…' : '取复现信息' }}
           </view>
         </view>
-        <text v-if="errMsg" :key="errMsg" class="muted shake" style="display: block; margin-top: 12rpx; color: var(--bad)">
+        <text v-if="errMsg" :key="errMsg" class="muted shake" style="display: block; margin-top: 12rpx; color: var(--bad)" role="alert">
           {{ errMsg }}
         </text>
       </view>
@@ -96,7 +98,7 @@
         <view v-if="attackerFullRows.length" class="attacker-full">
           <text v-for="r in attackerFullRows" :key="r.label" class="af-item">{{ r.label }} {{ r.value }}</text>
         </view>
-        <view class="kv"><text class="muted">记录时间</text><text class="mono">{{ replayInfo.created_at }}</text></view>
+        <view class="kv"><text class="muted">记录时间</text><text class="mono">{{ fmtVerifyTime(replayInfo.created_at) }}</text></view>
         <view class="kv">
           <text class="muted">服务端记录的哈希</text>
           <text class="mono hash">{{ pretty(replayInfo.expected_hash) }}</text>
@@ -172,7 +174,7 @@
   <view v-else class="r17-diff-empty">该战报无逐次反应记录，暂无法对照（旧版本结算）</view>
   <text class="r17-diff-basis">依据：本地重放 reaction_timeline.events 与服务端 reaction_timeline.events 逐条比对，辅助对照线索</text>
   <text class="r17-diff-note">辅助对照线索，非验真判据；权威裁定仍以 replay_hash 为准</text>
-  <view class="btn r17-diff-cta" role="button" @click="r17GoAuthority">查看权威裁定 ↑</view>
+  <view class="btn r17-diff-cta" role="button" @click="r17GoAuthority" tabindex="0" @keydown.enter="r17GoAuthority">查看权威裁定 ↑</view>
 </view>
 <view v-if="result" id="r17-authority-card" class="card pop-in" :style="{ borderColor: result.matched ? 'var(--ok)' : 'var(--bad)' }">
         <text class="card-title">服务端裁定</text>
@@ -425,6 +427,18 @@ function r17GoAuthority(): void {
 
 function pretty(h: string): string {
   return prettyHash(h)
+}
+
+/** 验真页记录时间本地化（R71）：完整日期 + 时分，非法 ISO 回退原串。 */
+function fmtVerifyTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const y = d.getFullYear()
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mi = String(d.getMinutes()).padStart(2, '0')
+  return `${y}-${mm}-${dd} ${hh}:${mi}`
 }
 
 function duration(ms: number): string {
