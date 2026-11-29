@@ -35,9 +35,11 @@ pub async fn top(
 
     let rows = client
         .query(
-            "SELECT id, title, author_id, create_time, reply_count, view_count \
-             FROM bbs_subject_info \
-             WHERE section_id = $1 AND is_top = true AND disable = false \
+            // O37-A：top 必须与 create/list 读同一张现役表 x_bbs_topic，
+            // 并把裸 TIMESTAMP 转 text（007 的 TIMESTAMP 不能按 Option<String> 解码）。
+            "SELECT id, title, author_id, create_time::text AS create_time, reply_count, view_count \
+             FROM x_bbs_topic \
+             WHERE section_id = $1 AND is_top = true AND disable = false AND deleted_at IS NULL \
              ORDER BY create_time DESC LIMIT 100",
             &[&section_id],
         )
@@ -193,9 +195,11 @@ pub async fn view(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, title, author_id, section_id, content, reply_count, view_count, is_top, create_time \
-             FROM bbs_subject_info \
-             WHERE id = $1 AND disable = false",
+            // O37-A：同上，view 读现役表并对 TIMESTAMP 显式 ::text。
+            "SELECT id, title, author_id, section_id, content, reply_count, view_count, is_top, \
+             create_time::text AS create_time \
+             FROM x_bbs_topic \
+             WHERE id = $1 AND disable = false AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -359,9 +363,11 @@ pub async fn search(
     let pattern = format!("%{}%", shared::db::escape_like(&keyword));
     let rows = client
         .query(
-            "SELECT id, title, author_id, section_id, reply_count, view_count, is_top, create_time \
-             FROM bbs_subject_info \
-             WHERE title ILIKE $1 AND disable = false \
+            // O37-A：同上，search 读现役表并对 TIMESTAMP 显式 ::text。
+            "SELECT id, title, author_id, section_id, reply_count, view_count, is_top, \
+             create_time::text AS create_time \
+             FROM x_bbs_topic \
+             WHERE title ILIKE $1 AND disable = false AND deleted_at IS NULL \
              ORDER BY create_time DESC LIMIT 20",
             &[&pattern],
         )

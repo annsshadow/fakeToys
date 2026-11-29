@@ -2830,6 +2830,19 @@ CI 全绿（#177–#181）。
   `idor_matrix`；多表同名列歧义 → 种子两种取值断言；`try_get` 吞错 → 归 `SILENT` 登记；
   SeaORM 实体 → 既有实体扫描 + 实体读写测试。
 
+### O37-A：BBS 主题 top/view/search 误读遗留表 + 裸 TIMESTAMP 解码收敛（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`subject::create()` 写现役表 `x_bbs_topic`、`list()` 读 `x_bbs_topic`，但 `top()/view()/search()` 仍 `FROM bbs_subject_info`（032 迁移重建的遗留 TEXT 表），新发主题在置顶/详情/搜索中不可见，且软删帖未过滤 `deleted_at`。
+- **O36-D 台账措辞校正**：迁移 007 创建的 `bbs_subject_info.create_time` 是 TIMESTAMP，021 将其重命名为 `x_bbs_topic`（TIMESTAMP）；032 又新建 `bbs_subject_info.create_time TEXT`，037+ 追加字段。探针实测 `bbs_subject_info.create_time=text`、`x_bbs_topic.create_time=timestamp without time zone`。故「`bbs/src/subject.rs` 4 处 `Option<String>` 读裸 TIMESTAMP（每行必 500）」表名归属不准；扫描器基线键 `x_bbs_topic/create_time` 的 4 条 FAIL 指向的正是现役表裸 TIMESTAMP。
+- **修复**：三处 SELECT 改为 `FROM x_bbs_topic` + `create_time::text AS create_time` + `deleted_at IS NULL`；基线收敛仅删除这 4 条 FAIL，不借机改动其他条目。
+- **B 类守卫**：新增单测 `test_subject_top_view_search_read_active_topic_table`（静态断言 top/view/search 必读 x_bbs_topic、必 `::text`、必过滤软删、禁读 bbs_subject_info）+ 集成测试 `bbs_topic_top_view_search_read_active_table`（scratch DB `oa_o37_bbs_active_topic`，实测 schema 类型，写入有值/NULL 两行，走 top/view/search 断言可见与 createTime）。
+- **改前红**：未改动基线上集成测试 `panicked at crates\\bbs\\tests\\nullable_create_time.rs:105:10: top 必须看见现役表 x_bbs_topic 中刚发的置顶帖`，`0 passed; 1 failed`（5.00s）。
+- **破坏实验**：把 `top()` 改回 `FROM bbs_subject_info` 且去掉 `::text` 后，单元守卫 `panicked at crates\\bbs\\src\\tests.rs:240:13: subject::top must read active table x_bbs_topic`（10 passed; 1 failed），集成测试 `0 passed; 1 failed`（5.00s）；恢复修复态后全绿。
+- **改后绿**：强制重编后 `cargo +1.98.1 test -p bbs`：11 unit + 1 integration + 0 doc，0 failed（8.42s/6.53s）；`rustfmt +1.98.1 --check` 干净；扫描器 bbs/subject.rs create_time 全部 OK。
+- **接线**：本轮无接线操作（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **后续**：`cms_assemble_control` 3 处 `TEXT[]` 当 `String` 待独立轮次；本轮不改。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 在当前 main 基线上另有 3 条基线外 NULLRISK（`crates/meeting/src/lib.rs x_meeting creator`、`crates/message/src/lib.rs x_msg_message xconsumer` ×2）与 2 条基线内 stale（`personal/src/signature.rs x_custom created_at`、`message/src/lib.rs x_msg_message xcreatetime`）；本轮 diff 不含这些源文件，不借机改基线掩盖，待独立轮次定性。
+
 
 
 
