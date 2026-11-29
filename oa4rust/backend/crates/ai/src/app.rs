@@ -108,15 +108,33 @@ pub async fn model_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value
 #[axum::debug_handler]
 pub async fn conversation_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // R653a：身份盲读真修复。此前无 session 提取、SQL 全表返回含他人 title/user_id，
+    // 任一登录者可轮询读取全表对话元数据。无会话一律 401（fail-closed）；
+    // 非 admin 仅读本人 user_id 行，admin 保留全表运维视图。
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    let is_admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT id, title, user_id, create_time::text AS create_time FROM x_ai_conversation ORDER BY create_time DESC LIMIT 20",
-            &[],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let rows = if is_admin {
+        client
+            .query(
+                "SELECT id, title, user_id, create_time::text AS create_time FROM x_ai_conversation ORDER BY create_time DESC LIMIT 20",
+                &[],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    } else {
+        client
+            .query(
+                "SELECT id, title, user_id, create_time::text AS create_time FROM x_ai_conversation WHERE user_id = $1 ORDER BY create_time DESC LIMIT 20",
+                &[&sess.person_unique],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    };
 
     let data: Vec<Value> = rows
         .iter()

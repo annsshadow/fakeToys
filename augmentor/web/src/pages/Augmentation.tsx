@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Card, Button, Space, Select, Switch, message, Progress, Tag, Input } from 'antd'
+import { Card, Button, Space, Select, Switch, message, Progress, Tag, Input, Modal } from 'antd'
 import { RocketOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   apiErrorDetail,
@@ -63,13 +63,19 @@ export default function Augmentation() {
 
   // 第 56 轮：删除断点（从头重跑的前置能力）。删除后刷新列表。
   const doDeleteCheckpoint = async (taskId: string) => {
-    try {
-      await deleteCheckpoint(taskId)
-      message.success('断点已删除')
-      await loadCheckpoints()
-    } catch (err) {
-      message.error(apiErrorDetail(err, '删除断点失败'))
-    }
+    Modal.confirm({
+      title: '确认删除断点',
+      content: '删除后该任务须从头重跑，确定继续？',
+      onOk: async () => {
+        try {
+          await deleteCheckpoint(taskId)
+          message.success('断点已删除')
+          await loadCheckpoints()
+        } catch (err) {
+          message.error(apiErrorDetail(err, '删除断点失败'))
+        }
+      },
+    })
   }
 
   const loadCheckpoints = async () => {
@@ -202,6 +208,7 @@ export default function Augmentation() {
           <div>
             <label>输入文件：</label>
             <Select
+              aria-label="输入文件"
               style={{ width: 300 }}
               value={inputFile}
               onChange={setInputFile}
@@ -217,6 +224,7 @@ export default function Augmentation() {
           <div>
             <label>输出文件：</label>
             <input
+              aria-label="输出文件"
               type="text"
               value={outputFile}
               onChange={(e) => setOutputFile(e.target.value)}
@@ -231,19 +239,19 @@ export default function Augmentation() {
           <div style={{ display: 'flex', gap: 24 }}>
             <div>
               <label>质量检查：</label>
-              <Switch checked={useQuality} onChange={setUseQuality} />
+              <Switch aria-label="质量检查" checked={useQuality} onChange={setUseQuality} />
             </div>
             <div>
               <label>智能去重：</label>
-              <Switch checked={useDedup} onChange={setUseDedup} />
+              <Switch aria-label="智能去重" checked={useDedup} onChange={setUseDedup} />
             </div>
             <div>
               <label>断点续传：</label>
-              <Switch checked={useCheckpoint} onChange={setUseCheckpoint} />
+              <Switch aria-label="断点续传" checked={useCheckpoint} onChange={setUseCheckpoint} />
             </div>
             <div>
               <label>异步引擎：</label>
-              <Switch checked={useAsync} onChange={setUseAsync} />
+              <Switch aria-label="异步引擎" checked={useAsync} onChange={setUseAsync} />
             </div>
           </div>
           <Button

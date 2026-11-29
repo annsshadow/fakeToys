@@ -16,15 +16,16 @@
         <h2>人员搜索</h2>
         <span class="hint">按姓名、部门或工号查找同事</span>
       </div>
-      <form class="search-form" data-testid="org-search-form" @submit.prevent="loadPersonFilter">
+      <form class="search-form" data-testid="org-search-form" @submit.prevent="onPersonSearch">
         <input
           ref="personSearch"
+          v-model="personQuery"
           type="search"
           class="search-input"
           placeholder="输入姓名、部门或工号"
           aria-label="搜索人员"
           data-testid="org-search-input"
-          @input="lastAction = $event.target.value"
+          @input="unitFilter = ''; lastAction = $event.target.value"
         />
         <button type="submit" class="run-btn" :disabled="busy" data-testid="org-search-button">
           {{ busy ? '查询中…' : '搜索人员' }}
@@ -47,7 +48,7 @@
                   type="button"
                   class="tree-node"
                   data-testid="org-department-node"
-                  @click="$refs.personSearch.value = dept; lastAction = dept"
+                  @click="applyDepartmentFilter(dept)"
                 >
                   {{ dept }}
                 </button>
@@ -69,7 +70,7 @@
             <button type="button" class="run-btn" data-testid="dept-tree-retry" @click="loadDeptTree">加载部门树</button>
           </div>
           <div class="org-create-unit" data-testid="org-create-unit-form">
-            <button type="button" class="org-create-toggle" data-testid="org-create-unit-btn" @click="showUnitCreate = !showUnitCreate">{{ showUnitCreate ? '收起' : '新建部门' }}</button>
+            <button type="button" class="org-create-toggle" data-testid="org-create-unit-btn" :aria-expanded="showUnitCreate" @click="showUnitCreate = !showUnitCreate">{{ showUnitCreate ? '收起' : '新建部门' }}</button>
             <form v-if="showUnitCreate" @submit.prevent="createUnitFromForm">
               <input v-model="newDeptName" class="org-create-input" data-testid="org-create-unit-name" placeholder="部门名称" aria-label="部门名称" />
               <input v-model="newDeptParent" class="org-create-input" data-testid="org-create-unit-parent" placeholder="父级部门 ID / 名称（可选）" aria-label="父级部门" />
@@ -93,7 +94,7 @@
         </div>
         <ul class="person-list modern-grid" data-testid="org-person-list">
           <li
-            v-for="(r, i) in rows.filter(row => !($refs.personSearch?.value || '').trim() || JSON.stringify(row).toLowerCase().includes(($refs.personSearch?.value || '').trim().toLowerCase())).slice(0, 20)"
+            v-for="(r, i) in rows"
             :key="i"
             class="person-item modern-card"
           >
@@ -145,6 +146,8 @@ const busy = ref(false)
 const rows = ref<Record<string, unknown>[]>([])
 const loadError = ref('')
 const lastAction = ref('—')
+const personQuery = ref('')
+const unitFilter = ref('')
 // 服务端分页：页码/页大小/总数都由后端 person_list_filter_paging 负责，
 // 前端只按 count 算总页数；不把「本页拿到几行」当成总人数。
 const personPage = ref(1)
@@ -286,10 +289,14 @@ async function loadPersonFilter(): Promise<void> {
   busy.value = true
   loadError.value = ''
   try {
+    const body: Record<string, string> = {}
+    const kw = personQuery.value.trim()
+    if (unitFilter.value) body.unitId = unitFilter.value
+    else if (kw) body.name = kw
     const resp = await withTimeout(
       api.post(
         `/api/organization/assemble/control/person/list/filter/${personPage.value}/size/${personPageSize}`,
-        {},
+        body,
       ),
       PERSON_LOAD_TIMEOUT_MS,
     )
@@ -305,6 +312,18 @@ async function loadPersonFilter(): Promise<void> {
   } finally {
     busy.value = false
   }
+}
+function onPersonSearch(): void {
+  unitFilter.value = ''
+  personPage.value = 1
+  void loadPersonFilter()
+}
+function applyDepartmentFilter(dept: string): void {
+  unitFilter.value = dept
+  personQuery.value = dept
+  personPage.value = 1
+  lastAction.value = dept
+  void loadPersonFilter()
 }
 onMounted(() => {
   void loadPersonFilter()
@@ -681,19 +700,19 @@ async function orgAuth(op: string): Promise<void> {
 .manage-row { display: flex; flex-wrap: wrap; gap: 8px }
 /* R300 B3：通讯录域 AI 令牌覆盖。 */
 .ai-page.dir-view { transition: background var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .modern-hero { background: var(--ai-gradient-surface); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); backdrop-filter: blur(var(--ai-glass-blur)); }
+.ai-page .modern-hero { background: var(--ai-gradient-surface); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); backdrop-filter: var(--ai-glass-blur); }
 .ai-page .modern-hero h1 { background: var(--ai-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ai-page .search-form { display: grid; grid-template-columns: 1fr auto; gap: var(--ai-grid-2); align-items: center; }
 .ai-page .search-section,
 .ai-page .tree-section,
-.ai-page .person-section { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: blur(var(--ai-glass-blur)); box-shadow: var(--ai-shadow-1); border-radius: var(--ai-grid-2); }
+.ai-page .person-section { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); box-shadow: var(--ai-shadow-1); border-radius: var(--ai-grid-2); }
 .ai-page .tree-node { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); border-radius: calc(var(--ai-grid-1) + 2px); transition: background var(--ai-motion-fast) var(--ai-ease-spring), transform var(--ai-motion-fast) var(--ai-ease-spring); }
 .ai-page .tree-node:hover { transform: translateX(2px); border-color: var(--ai-indigo); }
 .ai-page .run-btn { background: var(--ai-gradient-brand); color: #fff; border: 0; border-radius: calc(var(--ai-grid-1) + 2px); }
 .ai-page .person-avatar { background: var(--ai-gradient-brand); color: #fff; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; transition: transform var(--ai-motion-fast) var(--ai-ease-spring); }
 .ai-page .person-item:hover .person-avatar { transform: scale(1.08); }
 .ai-page .person-item { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); box-shadow: var(--ai-shadow-1); }
-.ai-page .dept-tree-panel { margin-top: var(--ai-grid-2); padding: var(--ai-grid-2); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-2); background: var(--ai-glass-bg); backdrop-filter: blur(var(--ai-glass-blur)); }
+.ai-page .dept-tree-panel { margin-top: var(--ai-grid-2); padding: var(--ai-grid-2); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-2); background: var(--ai-glass-bg); backdrop-filter: var(--ai-glass-blur); }
 .ai-page .dept-tree-panel .panel-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ai-grid-2); }
 .ai-page .dept-tree-panel .panel-header h3 { margin: 0; font-size: 14px; }
 .ai-page .dept-tree-loading { padding: var(--ai-grid-2); color: var(--text-muted); }
