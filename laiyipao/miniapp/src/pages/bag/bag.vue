@@ -55,7 +55,8 @@
           :key="t.key"
           class="chip r3-chip tap"
           :class="{ hit: bagTab === t.key, active: bagTab === t.key }"
-          @click="bagTab = t.key"
+          role="button" tabindex="0" :aria-pressed="bagTab === t.key"
+          @click="bagTab = t.key" @keydown.enter="bagTab = t.key"
         >{{ t.label }}<text class="tab-count">{{ tabCount(t.key) }}</text></text>
       </view>
       <!-- 技能槽配置 -->
@@ -170,11 +171,19 @@
             class="chip tap"
             :class="{ hit: skillFilterEl === f.key }"
             @click="skillFilterEl = f.key"
+            role="button"
+            tabindex="0"
+            @keydown.enter="skillFilterEl = f.key"
+            :aria-pressed="skillFilterEl === f.key"
           >{{ f.label }}</text>
           <text
             class="chip tap"
             :class="{ hit: skillOwnedOnly }"
             @click="skillOwnedOnly = !skillOwnedOnly"
+            role="button"
+            tabindex="0"
+            @keydown.enter="skillOwnedOnly = !skillOwnedOnly"
+            :aria-pressed="skillOwnedOnly"
           >只看已拥有</text>
         </view>
         <view v-for="s in filteredSkills" :key="s.id" class="skill-row">

@@ -94,7 +94,7 @@ describe('R20 battles.vue 服务端全量效率趋势卡', () => {
     expect(row.text()).toContain('命中率 65.0%')
     expect(row.text()).toContain('平均峰值热量 42.3')
     expect(row.text()).toContain('场均漏怪 1.5')
-    expect(row.text()).toContain('场均时长 61234.5ms')
+    expect(row.text()).toContain('场均时长 61.2s')
 
     const bars = wrapper.findAll('.r20-trend-bar')
     expect(bars.map((b) => b.attributes('data-r20-bucket'))).toEqual(['2026-11-23', '2026-11-24'])

@@ -1,0 +1,77 @@
+
+ RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+
+ × src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G1：login scoped style 存在 .input-error 规则（当前为零条） 4ms
+   → scoped style 内无 .input-error 规则，模板 input-error 是死 class: expected '' not to be '' // Object.is equality
+ × src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G2：该规则含 border-color: var(--bad)（不是硬编码或别的色） 0ms
+   → 无 .input-error 规则可供检查: expected '' not to be '' // Object.is equality
+ × src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G3：.input-error 规则位于 .inp 规则之后的同一 scoped style 内 0ms
+   → .input-error 规则不存在: expected -1 to be greater than -1
+ × src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G4：错误框颜色走 --bad 令牌而非硬编码 #ff7b72 或其他色值 0ms
+   → 无 .input-error 规则可供检查: expected '' not to be '' // Object.is equality
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I1：两处模板 input-error 绑定（username/password）保留 0ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I2：R107 语义绑定 aria-invalid/aria-describedby/v-aria-native 保留 0ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I3：verify.vue .input-error 范式不回退 1ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I4：signin.vue .code-input.input-error 范式不回退 1ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I5：tokens.css --bad: #ff7b72 原定义不变 0ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I6：tokens.css 版本三锚点不漂移 0ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I7：三页业务源码零 --r115- 标记 0ms
+ ✓ src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 不变量 I8：login .inp 原声明（border/border-radius/font-size）未被删改 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G1：login scoped style 存在 .input-error 规则（当前为零条）
+AssertionError: scoped style 内无 .input-error 规则，模板 input-error 是死 class: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r115LoginInputError.contract.test.ts:73:109
+     71|   it('缺口 G1：login scoped style 存在 .input-error 规则（当前为零条）', () => {
+     72|     expect(st, "login.vue 未找到 <style scoped> 块").not.toBe('')
+     73|     expect(styleRule(login, ".input-error"), "scoped style 内无 .input-e…
+       |                                                                                                             ^
+     74|   })
+     75|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G2：该规则含 border-color: var(--bad)（不是硬编码或别的色）
+AssertionError: 无 .input-error 规则可供检查: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r115LoginInputError.contract.test.ts:78:47
+     76|   it('缺口 G2：该规则含 border-color: var(--bad)（不是硬编码或别的色）', () => {
+     77|     const rule = styleRule(login, ".input-error")
+     78|     expect(rule, "无 .input-error 规则可供检查").not.toBe('')
+       |                                               ^
+     79|     expect(rule, ".input-error 规则未把边框设为 var(--bad)").toMatch(BORDER_BA…
+     80|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G3：.input-error 规则位于 .inp 规则之后的同一 scoped style 内
+AssertionError: .input-error 规则不存在: expected -1 to be greater than -1
+ ❯ src/styles/r115LoginInputError.contract.test.ts:86:39
+     84|     const err = st.indexOf(".input-error {")
+     85|     expect(inp, ".inp 原规则缺失，定位锚点不可解析").toBeGreaterThan(-1)
+     86|     expect(err, ".input-error 规则不存在").toBeGreaterThan(-1)
+       |                                       ^
+     87|     expect(err, ".input-error 必须写在 .inp 之后（照 verify.vue R83 范式）").toBe…
+     88|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/styles/r115LoginInputError.contract.test.ts > R115 登录错误态输入框红框契约 > 缺口 G4：错误框颜色走 --bad 令牌而非硬编码 #ff7b72 或其他色值
+AssertionError: 无 .input-error 规则可供检查: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r115LoginInputError.contract.test.ts:92:47
+     90|   it('缺口 G4：错误框颜色走 --bad 令牌而非硬编码 #ff7b72 或其他色值', () => {
+     91|     const rule = styleRule(login, ".input-error")
+     92|     expect(rule, "无 .input-error 规则可供检查").not.toBe('')
+       |                                               ^
+     93|     expect(rule, "不得硬编码色值，须消费 var(--bad)").not.toMatch(/#[0-9a-fA-F]{6…
+     94|     expect(rule, "错误框不得使用 --accent 等其他令牌").not.toContain("--accent")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 8 passed (12)
+   Start at  00:26:31
+   Duration  276ms (transform 27ms, setup 0ms, import 41ms, tests 9ms, environment 0ms)
+
+VITEST_RC=1

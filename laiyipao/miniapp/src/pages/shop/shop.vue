@@ -44,8 +44,8 @@
         </view>
       </view>
       <view class="r3-filter" aria-label="商品分类筛选">
-        <text class="r3-chip" :class="{ active: r3Group === '' }" @click="r3Group = ''">全部 {{ items.length }}</text>
-        <text v-for="g in groups" :key="'f' + g.key" class="r3-chip" :class="{ active: r3Group === g.key }" @click="r3Group = g.key">
+        <text class="r3-chip" :class="{ active: r3Group === '' }" role="button" tabindex="0" :aria-pressed="r3Group === ''" @click="r3Group = ''" @keydown.enter="r3Group = ''">全部 {{ items.length }}</text>
+        <text v-for="g in groups" :key="'f' + g.key" class="r3-chip" :class="{ active: r3Group === g.key }" role="button" tabindex="0" :aria-pressed="r3Group === g.key" @click="r3Group = g.key" @keydown.enter="r3Group = g.key">
           {{ g.label }} {{ g.items.length }}
         </text>
       </view>

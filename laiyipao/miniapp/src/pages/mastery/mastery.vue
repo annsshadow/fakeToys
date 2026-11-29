@@ -84,7 +84,8 @@
             :key="f.family"
             class="tab-chip"
             :class="{ active: curFamily === f.family }"
-            @click="curFamily = f.family"
+            role="button" tabindex="0" :aria-pressed="curFamily === f.family"
+            @click="curFamily = f.family" @keydown.enter="curFamily = f.family"
           >
             {{ f.name }}
             <!-- 第六批 R61：已投点数直接写在页签上，此前只有一个小圆点看不出多少 -->
@@ -161,6 +162,7 @@
               <view v-if="selected.includes(n.id)" class="node-check">✓</view>
               <!-- R43 可选未点亮节点给「+」脉冲，强调这里还能点 -->
               <text v-else-if="!isLocked(n)" class="node-plus">+</text>
+              <text class="node-state">{{ selected.includes(n.id) ? '已点亮' : isLocked(n) ? '未解锁' : '可选' }}</text>
               <text class="node-name">{{ n.name }}</text>
               <text class="node-value">+{{ n.value }}</text>
             </view>

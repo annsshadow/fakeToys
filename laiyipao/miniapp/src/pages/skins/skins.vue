@@ -74,14 +74,16 @@
           <text
             class="r3-chip"
             :class="{ active: !keyword }"
-            @click="keyword = ''"
+            role="button" tabindex="0" :aria-pressed="!keyword"
+            @click="keyword = ''" @keydown.enter="keyword = ''"
           >全部</text>
           <text
             v-for="r in RARITIES"
             :key="'f' + r"
             class="r3-chip"
             :class="{ active: keyword === rarityLabel(r) }"
-            @click="keyword = rarityLabel(r)"
+            role="button" tabindex="0" :aria-pressed="keyword === rarityLabel(r)"
+            @click="keyword = rarityLabel(r)" @keydown.enter="keyword = rarityLabel(r)"
           >{{ rarityLabel(r) }}</text>
         </view>
         <!-- 第六批 R50：与背包口径一致，明说当前版本无获得途径，避免误以为能抽到 -->
@@ -106,7 +108,7 @@
         <text class="dim" style="display: block; margin-bottom: 8rpx">
           当前版本皮肤暂无获得途径，图鉴用于了解被动机制。
         </text>
-        <text class="result-count">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
+        <text class="result-count" aria-live="polite" role="status">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
         <view class="r3-data-grid r4-grid">
         <view v-for="s in filteredSkins" :key="s.id" class="rxn skin list-row">
           <view class="rxn-head">
