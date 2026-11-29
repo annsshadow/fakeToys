@@ -18,12 +18,12 @@
     <!-- Toolbar -->
     <div class="toolbar glass-card">
       <div class="toolbar-left">
-        <select v-model="editorLang" class="tb-select">
+        <select v-model="editorLang" class="tb-select" aria-label="配置格式">
           <option value="json">JSON</option>
           <option value="yaml">YAML</option>
           <option value="properties">Properties</option>
         </select>
-        <select v-model="editorTheme" class="tb-select">
+        <select v-model="editorTheme" class="tb-select" aria-label="编辑器主题">
           <option value="dark">暗色主题</option>
           <option value="light">亮色主题</option>
         </select>
@@ -63,8 +63,8 @@
                 <div class="si-meta">{{ item.category||'通用' }}</div>
               </div>
               <div class="si-actions">
-                <button class="si-btn" @click.stop="editItem(item)" title="编辑">✏</button>
-                <button class="si-btn si-del" @click.stop="deleteItem(item)" title="删除">🗑</button>
+                <button class="si-btn" @click.stop="editItem(item)" title="编辑" aria-label="编辑">✏</button>
+                <button class="si-btn si-del" @click.stop="deleteItem(item)" title="删除" aria-label="删除">🗑</button>
               </div>
             </div>
             <ListLoadError v-if="filteredItems.length===0 && loadError" mode="empty" :message="loadError" @retry="reload" />
@@ -127,7 +127,7 @@
             <pre class="hist-preview">{{h.snapshot.substring(0,80)}}</pre>
             <div class="hist-actions">
               <button class="btn-sm" @click="restoreHistory(hi)">↩ 恢复</button>
-              <button class="btn-sm btn-del" @click="configHistory.splice(hi,1)">🗑</button>
+              <button class="btn-sm btn-del" @click="configHistory.splice(hi,1)" aria-label="删除历史记录">🗑</button>
             </div>
           </div>
           <div v-if="configHistory.length===0" class="hist-empty">暂无历史记录</div>
@@ -505,7 +505,7 @@ const api_config_i_771_data = ref<any[]>([])
 .sb-list::-webkit-scrollbar-thumb,.history-list::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:2px}
 /* R300 B5: AI 令牌统一视觉，仅覆盖样式，不改变数据绑定与接口。 */
 .ai-page-b5.ai-page-b5, .ai-page-b5 .ai-page-b5 {
-  background: var(--ai-surface-gradient);
+  background: var(--ai-gradient-surface);
   border: 1px solid var(--ai-glass-border);
   box-shadow: var(--ai-shadow-2);
   border-radius: var(--ai-radius-lg, 12px);

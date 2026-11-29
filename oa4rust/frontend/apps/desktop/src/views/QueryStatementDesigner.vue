@@ -52,7 +52,12 @@
           <div v-else-if="filtered.length===0" class="sb-empty">暂无语句定义</div>
           <div v-for="s in filtered" :key="s.id" class="sb-item"
             :class="{active: currentStatement?.id===s.id}"
-            @click="selectStatement(s)">
+            @click="selectStatement(s)"
+            role="button"
+            tabindex="0"
+            :aria-pressed="currentStatement?.id===s.id"
+            @keydown.enter="selectStatement(s)"
+            @keydown.space.prevent="selectStatement(s)">
             <div class="si-icon">{{ s.icon || '📄' }}</div>
             <div class="si-info">
               <div class="si-name">{{ s.name||s.statementName||'未命名' }}</div>
@@ -589,11 +594,21 @@
             <button class="btn-sm" @click="renderChart()">▶ 渲染</button>
           </div>
           <div class="viz-chart" v-if="vizRendered">
-            <div v-for="(d,di) in vizBars" :key="di" class="viz-bar-wrap">
-              <div class="viz-bar" :style="{height:Math.max(4,d.h)+'px',background:vizColors[di%8]}" :title="d.label+': '+d.value"></div>
-              <div class="viz-bar-label">{{d.label}}</div>
-              <div class="viz-bar-val">{{d.value}}</div>
+            <div v-if="vizType === 'bar'" class="viz-bar-native">
+              <div v-for="(d,di) in vizBars" :key="di" class="viz-bar-wrap">
+                <div class="viz-bar" :style="{height:Math.max(4,d.h)+'px',background:vizColors[di%8]}" :title="d.label+': '+d.value"></div>
+                <div class="viz-bar-label">{{d.label}}</div>
+                <div class="viz-bar-val">{{d.value}}</div>
+              </div>
             </div>
+            <EChartsView
+              v-else
+              :data="vizChartData"
+              :columns="vizChartColumns"
+              :chart-type="vizType"
+              dimension="name"
+              metric="value"
+            />
           </div>
           <div v-else class="viz-empty">{{resultData.length?'选择字段后点击渲染':'请先执行SQL'}}</div>
           <div class="viz-stats" v-if="vizStats">
@@ -887,6 +902,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, provide, ref, watch } from 'vue'
 import { ADMIN_HIDE_PAGE_TITLE, AdminFormSection, AdminPageHeader } from '../components/admin/'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
+import EChartsView from '../components/EChartsView.vue'
+// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import SqlEditor from '../components/SqlEditor.vue'
 import { buildCsv } from '../utils/csv'
 import { businessTodayYMD, formatServerDateTime } from '../utils/date'
@@ -1050,6 +1067,26 @@ function queryStatementWriteSucceeded(resp: any): boolean {
   if (resp.type === 'success') return true
   if (resp.type) return false
   return true
+}
+// R614b：「💾 保存」按钮真绑定——按当前选中语句 id 复用 save 端点覆写，
+// 不经 prompt（区别于「🏷️ 按Flag保存」按钮），经统一 envelope 守卫避免误报成功。
+async function saveStatement() {
+  const item = currentStatement.value
+  if (!item || !item.id) return
+  try {
+    const resp: any = await api.put(`/api/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
+      ...item,
+      sql: sql.value,
+    })
+    if (!queryStatementWriteSucceeded(resp)) {
+      toast.error(resp?.message || '保存未生效，请刷新后重试')
+      return
+    }
+    toast.success('语句已保存')
+    queryClient.invalidateQueries({ queryKey: ['stmt', 'list'] })
+  } catch (e: any) {
+    toast.error(`保存失败: ${e?.message ?? ''}`)
+  }
 }
 // 十类功能5：按 flag 覆写语句（PUT statement/{flag}，o2 语义=按标识保存）
 async function saveByFlag() {
@@ -1754,6 +1791,9 @@ const vizRendered = ref(false)
 const vizColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
 const vizBars = ref<Array<{ label: string; value: number; h: number }>>([])
 const vizStats = ref<{ count: number; max: number; min: number; avg: number } | null>(null)
+// R620b: vizType 三形态消费; line/pie 复用 EChartsView, bar 保留原生柱
+const vizChartColumns = ['name', 'value']
+const vizChartData = computed(() => vizBars.value.map((d) => ({ name: d.label, value: d.value })))
 function renderChart() {
   if (!resultData.value.length || !vizXAxis.value || !vizYAxis.value) return
   const map = new Map<string, number>()
@@ -2233,6 +2273,8 @@ function copySqlWithTimestamp() {
 </script>
 
 <style scoped>
+/* R507 WCAG1.4.11: --border-color 全前端未定义致浮层控件 border 声明失效；局部回退到契约验证 ≥3:1 的双主题令牌 --border-subtle，业务零改。 */
+.mod-view{--border-color: var(--border-subtle)}
 .smd{display:flex;flex-direction:column;gap:0;height:100%}
 .smd-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;flex-shrink:0}
 .smd-title h1{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--color-primary);margin:0 0 2px;text-shadow:0 0 15px var(--color-primary-glow)}

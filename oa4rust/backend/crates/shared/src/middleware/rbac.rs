@@ -214,8 +214,8 @@ impl PermissionRegistry {
         );
         // 自服务端点：改密和头像，登录用户即可操作
         registry.register_prefix("/api/person/password", PermissionLevel::Authenticated);
-        // GET icon is public per R8 (头像端点无权限也可访问)
-        registry.register_prefix("/api/person/icon", PermissionLevel::Public);
+        // R656: 头像读收敛为需认证（匿名读由 handler 身份门 + 此锁双层关闭）。
+        registry.register_prefix("/api/person/icon", PermissionLevel::Authenticated);
         // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 与 AUTH_EXEMPT_PATHS 的别名镜像严格配对（双锁一致性：豁免 ⟺ Public）。
         // 旧路径公开/自服务的形态，别名必须同权——少一条就是「豁免了但
@@ -239,7 +239,7 @@ impl PermissionRegistry {
         );
         registry.register_prefix(
             "/api/organization/assemble/personal/icon",
-            PermissionLevel::Public,
+            PermissionLevel::Authenticated,
         );
         registry.register_prefix(
             "/api/organization/assemble/personal/person/icon",
@@ -768,16 +768,16 @@ mod tests {
     }
 
     #[test]
-    fn defaults_person_password_requires_auth_but_icon_is_public() {
+    fn defaults_person_password_and_icon_require_auth() {
         let reg = PermissionRegistry::with_defaults();
         assert_eq!(
             reg.get_permission("/api/person/password/change"),
             Some(PermissionLevel::Authenticated)
         );
-        // R8：头像端点公开（更长前缀 /api/person/icon 压过 /api/person）。
+        // R656：头像端点收敛为需认证（匿名读头像已关闭）。
         assert_eq!(
             reg.get_permission("/api/person/icon/u-1"),
-            Some(PermissionLevel::Public)
+            Some(PermissionLevel::Authenticated)
         );
     }
 

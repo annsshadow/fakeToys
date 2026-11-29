@@ -985,7 +985,13 @@ pub async fn job_delete(
 
 /// GET job/v2/{job}/person/{person}/view：该人员视角下的 job 任务视图
 #[allow(non_snake_case)]
-pub async fn job_v2_view(pool: Extension<Pool>, Path((job, person)): Path<(String, String)>) -> H {
+pub async fn job_v2_view(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Path((job, person)): Path<(String, String)>,
+) -> H {
+    let sess = crate::u4_session(session)?;
+    crate::u4_require_actor(&pool.0, &sess, &person).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(

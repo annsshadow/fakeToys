@@ -111,15 +111,21 @@ pub async fn get_link(
 #[allow(non_snake_case)]
 pub async fn list_correlations(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(person_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // R649a：列表端点此前无会话、按路径 person_id 盲读他人全部关联。
+    // 对齐 get_correlation：无会话 401 先于读库；归属谓词本人/creator/admin，空归属仅 admin（fail-closed）。
+    let Some(Extension(sess)) = session else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
+    let sql = format!(
+        r#"SELECT id, person_id, target_id, "type", creator, create_time FROM x_correlation
+             WHERE person_id = $1 AND {CORRELATION_READ_OWNER_PREDICATE} ORDER BY create_time DESC"#
+    );
     let rows = client
-        .query(
-            r#"SELECT id, person_id, target_id, "type", creator, create_time FROM x_correlation
-             WHERE person_id = $1 ORDER BY create_time DESC"#,
-            &[&person_id],
-        )
+        .query(&sql, &[&person_id, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 

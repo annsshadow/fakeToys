@@ -151,19 +151,19 @@
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel">
-      <div class="pt"><span class="th">姓名</span><span class="th">日期</span><span class="th">上班</span><span class="th">下班</span><span class="th">工时</span><span class="th">状态</span></div>
+    <section class="modern-section glass-card content-panel" role="table">
+      <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
       <div v-else-if="records.length===0" class="es" data-testid="attendance-empty-cta"><div class="ei">📋</div><p>暂无考勤记录，可刷新后查看最新数据</p><button class="eb eb-primary" @click="loadData">刷新记录</button></div>
       <template v-else>
-        <div v-for="r in records" :key="r.id" class="tr" :class="{late:r.isLate}">
-          <span class="td">{{r.personName||r.name||'—'}}</span>
-          <span class="td">{{fmtDate(r.date)}}</span>
-          <span class="td cit">{{r.checkInTime||'—'}}</span>
-          <span class="td cot">{{r.checkOutTime||'—'}}</span>
-          <span class="td hw">{{r.workHours??'—'}}</span>
-          <span class="td"><span class="badge" :class="statusClass(r.status)">{{statusTxt(r.status)}}</span></span>
-          <span class="td rec-act">
+        <div v-for="r in records" :key="r.id" class="tr" :class="{late:r.isLate}" role="row">
+          <span class="td" role="cell">{{r.personName||r.name||'—'}}</span>
+          <span class="td" role="cell">{{fmtDate(r.date)}}</span>
+          <span class="td cit" role="cell">{{r.checkInTime||'—'}}</span>
+          <span class="td cot" role="cell">{{r.checkOutTime||'—'}}</span>
+          <span class="td hw" role="cell">{{r.workHours??'—'}}</span>
+          <span class="td" role="cell"><span class="badge" :class="statusClass(r.status)">{{statusTxt(r.status)}}</span></span>
+          <span class="td rec-act" role="cell">
             <button class="cfg-mini" @click="detailInfo(r)">详情</button>
             <button class="cfg-mini" @click="analyseOne(r)">分析</button>
             <button class="cfg-mini" @click="archiveOne(r)">归档</button>
@@ -186,7 +186,7 @@
         <div v-for="a in appeals" :key="a.id" class="ai">
           <div class="ai-info"><span class="an">{{a.personName}}</span><span class="at">{{a.typeName||a.type}}</span><span class="ad">{{fmtDate(a.startDate)}}~{{fmtDate(a.endDate)}}</span></div>
           <span class="badge" :class="appealClass(a.status)">{{appealStatus(a.status)}}</span>
-          <div v-if="a.status==='pending'" class="aa">
+          <div v-if="a.status==='pending' || a.status==='appealed'" class="aa">
             <button class="ba" @click="audit(a,'approved')">通过</button>
             <button class="br" @click="audit(a,'rejected')">驳回</button>
           </div>
@@ -349,8 +349,8 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
     if (!unique.has(key)) unique.set(key, r)
   }
   const all = [...unique.values()]
-  const actual = all.filter((r) => Boolean(r.checkInTime ?? r.checkOutTime) || r.status === '1' || r.status === '2')
-  const late = all.filter((r) => r.isLate === true || r.status === '2')
+  const actual = all.filter((r) => Boolean(r.checkInTime ?? r.checkOutTime) || r.status === 'normal' || r.status === 'late' || r.status === '1' || r.status === '2')
+  const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
@@ -398,16 +398,23 @@ function fmtDate(d?: string) {
   return date ? date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) : String(d)
 }
 function statusTxt(s?: string) {
-  return s === '1' ? '正常' : s === '2' ? '迟到' : '—'
+  if (s === 'normal' || s === '1') return '正常'
+  if (s === 'late' || s === '2') return '迟到'
+  if (s === 'init') return '初始化'
+  if (s === 'nonesign') return '未签到'
+  return '—'
 }
 function statusClass(s?: string) {
-  return s === '1' ? 'normal' : s === '2' ? 'late' : ''
+  if (s === 'normal' || s === '1') return 'normal'
+  if (s === 'late' || s === '2') return 'late'
+  if (s === 'init' || s === 'nonesign') return 'pending'
+  return ''
 }
 function appealClass(s?: string) {
-  return s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : s === 'pending' ? 'pending' : ''
+  return s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : s === 'pending' || s === 'appealed' ? 'pending' : ''
 }
 function appealStatus(s?: string) {
-  return s === 'approved' ? '已通过' : s === 'rejected' ? '已驳回' : s === 'pending' ? '待审批' : '—'
+  return s === 'approved' ? '已通过' : s === 'rejected' ? '已驳回' : s === 'appealed' ? '待审核' : s === 'pending' ? '待审批' : '—'
 }
 const am = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),

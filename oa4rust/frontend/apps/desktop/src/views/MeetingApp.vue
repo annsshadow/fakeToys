@@ -48,7 +48,7 @@
         <ListLoadError v-else-if="meetings.length===0 && loadError" mode="empty" :message="loadError" @retry="loadMeetings" />
         <div v-else-if="meetings.length===0" class="es modern-empty"><div class="ei">👥</div><p>暂无会议，点击「新建会议」预订第一场</p></div>
         <ul v-else class="ml">
-          <li v-for="m in meetings" :key="m.id" class="mc modern-card" @click="viewMeeting(m)">
+          <li v-for="m in meetings" :key="m.id" class="mc modern-card" role="button" tabindex="0" @click="viewMeeting(m)" @keydown.enter="viewMeeting(m)" @keydown.space.prevent="viewMeeting(m)">
             <div class="ms modern-chip" :class="statusCls(m)">{{statusTxt(m)}}</div>
             <div class="mi"><div class="mt">{{m.title||m.name||'未命名会议'}}</div><div class="mm">
               <span v-if="m.buildingName">🏢{{m.buildingName}}</span>
@@ -57,13 +57,13 @@
               <span v-if="m.attendeeCount">👤{{m.attendeeCount}}人</span>
             </div></div>
             <div class="ma">
-              <button class="bsm" @click.stop="joinMeeting(m)">加入</button>
-              <button class="bsm" @click.stop="showParticipants(m)">参会人</button>
-              <button class="bsm" @click.stop="inviteParticipant(m)">邀请</button>
-              <button class="bsm" @click.stop="manageInvitee(m)">邀请管理</button>
-              <button class="bsm" @click.stop="modifyMeetingTime(m)">改时间</button>
-              <button class="bsm" @click.stop="markMeetingCompleted(m)">标记完成</button>
-              <button class="bsm" @click.stop="showCheckinCode(m)">签到码</button>
+              <button class="bsm" @click.stop="joinMeeting(m)" @keydown.enter.stop @keydown.space.stop>加入</button>
+              <button class="bsm" @click.stop="showParticipants(m)" @keydown.enter.stop @keydown.space.stop>参会人</button>
+              <button class="bsm" @click.stop="inviteParticipant(m)" @keydown.enter.stop @keydown.space.stop>邀请</button>
+              <button class="bsm" @click.stop="manageInvitee(m)" @keydown.enter.stop @keydown.space.stop>邀请管理</button>
+              <button class="bsm" @click.stop="modifyMeetingTime(m)" @keydown.enter.stop @keydown.space.stop>改时间</button>
+              <button class="bsm" @click.stop="markMeetingCompleted(m)" @keydown.enter.stop @keydown.space.stop>标记完成</button>
+              <button class="bsm" @click.stop="showCheckinCode(m)" @keydown.enter.stop @keydown.space.stop>签到码</button>
             </div>
           </li>
         </ul>
@@ -76,7 +76,7 @@
       <div class="calendar-grid">
         <div v-for="day in calendarDays" :key="day.key" class="calendar-day modern-card">
           <div class="calendar-day-head"><span class="modern-stat">{{ day.label }}</span><span class="modern-chip">{{ day.meetings.length }} 场</span></div>
-          <div v-for="m in day.meetings" :key="m.id" class="calendar-event" @click="viewMeeting(m)">{{ m.title || m.name || '未命名会议' }}</div>
+          <div v-for="m in day.meetings" :key="m.id" class="calendar-event" role="button" tabindex="0" @click="viewMeeting(m)" @keydown.enter="viewMeeting(m)" @keydown.space.prevent="viewMeeting(m)">{{ m.title || m.name || '未命名会议' }}</div>
           <div v-if="!day.meetings.length" class="calendar-empty">—</div>
         </div>
       </div>
@@ -115,8 +115,8 @@
 <script setup lang="ts">
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, onMounted, ref } from 'vue'
-import { formatServerDateTime } from '../utils/date'
+import { computed, onMounted, ref, watch } from 'vue'
+import { businessTodayYMD, formatServerDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -158,7 +158,7 @@ const session = useSession()
 const form = ref({ title: '', content: '', buildingId: '', roomId: '', startTime: '', endTime: '' })
 
 // ── R296 P2 业务视图模型：预订日期 → 未来 7 天日程，按本地日期归组展示 ──
-const bookingDate = ref(new Date().toISOString().slice(0, 10))
+const bookingDate = ref(businessTodayYMD())
 function onBookingDate(e: Event) {
   bookingDate.value = (e.target as HTMLInputElement).value || bookingDate.value
   const day = bookingDate.value
@@ -188,7 +188,7 @@ const { data: bData } = useQuery({
   queryFn: () => api.get('/api/meeting/assemble/control/building/list').then((r: any) => (r.data ?? []) as Bldg[]),
   staleTime: 120000,
 })
-buildings.value = bData.value ?? []
+watch(bData, (v) => { buildings.value = v ?? [] }, { immediate: true })
 // 代际令牌：快速切换楼栋时，旧楼栋晚到的响应不得覆盖新楼栋的会议室选项。
 const formRoomGeneration = createGeneration()
 async function loadRooms() {
@@ -1122,7 +1122,7 @@ async function loadMeetingTwin() {
 .meeting-view .calendar-day-head .modern-stat { font-size: 13px; font-weight: 600; }
 /* R300 B3：会议域 AI 令牌覆盖，仅改视觉，不动业务结构。 */
 .ai-page.meeting-view { transition: background var(--ai-motion-fast) var(--ai-ease-spring), color var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .meeting-hero { position: relative; overflow: hidden; background: var(--ai-gradient-surface); border: 1px solid var(--ai-glass-border); box-shadow: var(--ai-shadow-1); backdrop-filter: blur(var(--ai-glass-blur)); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); }
+.ai-page .meeting-hero { position: relative; overflow: hidden; background: var(--ai-gradient-surface); border: 1px solid var(--ai-glass-border); box-shadow: var(--ai-shadow-1); backdrop-filter: var(--ai-glass-blur); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); }
 .ai-page .meeting-hero .admin-title { background: var(--ai-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ai-page .new-btn,
 .ai-page .bs { background: var(--ai-gradient-brand); color: #fff; border: 0; border-radius: calc(var(--ai-grid-1) + 2px); transition: transform var(--ai-motion-fast) var(--ai-ease-spring), box-shadow var(--ai-motion-fast) var(--ai-ease-spring); }
@@ -1130,7 +1130,7 @@ async function loadMeetingTwin() {
 .ai-page .bs:hover { transform: translateY(-2px); box-shadow: var(--ai-shadow-2); }
 .ai-page .booking,
 .ai-page .mine,
-.ai-page .content-panel { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: blur(var(--ai-glass-blur)); box-shadow: var(--ai-shadow-1); border-radius: var(--ai-grid-2); }
+.ai-page .content-panel { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); box-shadow: var(--ai-shadow-1); border-radius: var(--ai-grid-2); }
 .ai-page .sk { background: linear-gradient(90deg, var(--ai-skeleton-base) 25%, var(--ai-skeleton-shine) 50%, var(--ai-skeleton-base) 75%); background-size: 200% 100%; animation: ai-shimmer 1.4s ease-in-out infinite; }
 @keyframes ai-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .ai-page .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ai-grid-1); }
