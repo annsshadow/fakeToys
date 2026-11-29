@@ -24,7 +24,7 @@ base64.workspace = true
 shared = { path = "../shared" }
 ldap = { path = "../ldap" }
 chrono = { version = "0.4", features = ["serde"] }
-md5 = "0.7"
+md5.workspace = true
 des = "0.8"
 urlencoding = "2"
 cipher = "0.4"
