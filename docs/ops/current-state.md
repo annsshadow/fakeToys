@@ -4447,3 +4447,346 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 - 队长独立复核（不采信自述）：stat 精确 4 文件、HEAD=TRACK=b3ce29e5a、工作树仅剩 t83 在途文件（写域不重叠、未触碰）；diff 实读确认 Multipart 替换 Json + u2_persist_verified 落盘 + folder_id=root；定点复跑 FileUpload.R314 契约 2/2 exit 0；文档 50 行 <YOUR_TEST_DOMAIN>/<YOUR_TEST_HOST> 占位 0 真值；evidence（gitignored r314-upload-415-fix/）标注非物理真机、uploadStatus=200（非 415）/fileNameInList=true/fileNameAfterReload=true/0 错误/0 API失败。t82 完成 build+原子部署+复验+提交全链路，已按串行化放行 t83 部署。
 - 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
 
+## 258. R314 D1 已办不同步修复复核（2026-11-21）
+- t83（page-core）commit 3ea2199fe 精确 6 文件（processplatform lib.rs +74 + taskcompleted_sync.rs 集成测试 133 行 + 文档 54 行 + ModernBusinessB.contract.test.ts 1 行（分页白名单连带同步）+ ProcessWork.vue 2 行 + TaskCompleted.R314 契约 44 行，308+/3-）。两个独立真缺陷 test-first RED→GREEN：①写侧缺失——task_complete 事务内补写 PP_C_TASKCOMPLETED 20 列（按 032 DDL 核对，xperson=负责人/xcreatorPerson=会话审批人），集成测试 RED count=0→GREEN count=1；②已办读端点 0 基分页——前端原请求 paging/1（OFFSET=1 跳过唯一记录），改 paging/0，真浏览器 paging/0 count=1 vs paging/1 count=0 实证。cargo test 101 lib+2 集成 0 failed、全量 vitest 261 files/2119 passed、typecheck exit0。
+- 队长独立复核（不采信自述）：stat 精确 6 文件、HEAD=TRACK=3ea2199fe、工作树干净；diff 实读确认补写 20 列 + paging 0 基 + ModernBusinessB 白名单连带同步（合理必要）；定点复跑 TaskCompleted.R314 契约 2/2 exit 0；文档 54 行 <YOUR_TEST_DOMAIN>/<YOUR_TEST_HOST> 占位 0 真值；evidence（gitignored r314-taskcompleted-sync/）标注非物理真机、六断言全 true（completedBefore=1→After=2→Reload=2、completeStatus=200、0 pageerror/API失败）。基于含 t82 改动的 HEAD 一次性部署，最终 web 产物含双方前端改动。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 259. R314 终审收官（2026-11-21）
+- t84（design-reviewer，只读终审）verdict=pass / status=completed / findings=[]。t82（D2 上传 415）与 t83（D1 已办同步）两 P1 修复逐条复核闭环：D2 upload_file 改 Multipart 经 u2_read_multipart_file 读真实字节→u2_persist_verified（put+回读校验）→INSERT x_file 六字段 + folder_id='root' 对齐前端根目录；匿名门禁直调族 7→6 合理迁移、路由层 13 条 multipart oneshot 点名、无会话 401 判据未放松；真浏览器 upload 200 非 415、列表持久、0 错误。D1 task_complete 同事务补写 PP_C_TASKCOMPLETED 20 列（032 DDL 逐列核对 20 绑定无错位）、0 基分页 ProcessWork.vue+ModernBusinessB 均 paging/1→paging/0；集成测试 RED→GREEN、真浏览器已办 1→2 刷新持久 0 错误。串行部署 t83 父提交 9175300bf 含 t82、ancestor=YES、写域无重叠。
+- 队长独立复核（不采信自述）：t84 status=completed/verdict=pass/findings=[]；独立全量 vitest 261 files exit 0、typecheck exit 0；t79 审计（§256）→t81 守卫修复（§256）→t82/t83 两 P1 修复（§257/§258）→t84 终审证据链完整、commit 精确、队长逐项定点复核通过。
+- R314 收官：深度功能审计发现两 P1（工作流已办恒空、上传 415）+ 契约健康度审计发现 F1 守卫盲区，三条真实缺陷全部闭环；两修复串行部署产物含双方改动、无回归。项目处于 ≥1000 轮持续迭代中，非终态。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 260. R315 立项：深度功能审计 + F3 封装漂移修复（2026-11-21）
+- t85（qa-e2e，kind=work）R315 深度功能缺陷审计：真浏览器走 8 业务闭环（CMS 字典、程序中心、全局搜索、BAM、通知已读、回收站、角色权限、附件上传下载），只写唯一文档 docs/ops/oa4rust-r315-deep-functional-audit.md，找真实 bug 不臆造，证据 gitignored 目录标注非物理真机。t86（shell-eng，implementation）F3 五处封装漂移修复：generalApi.dictItemCreate、jpushApi.templateUpdate、queryViewApi.search、queryViewApi.importModelList、programCenterApi.moduleInvoke，按 t80 审计 §F3 建议，vi.mock+toHaveBeenCalledWith 真断言契约 RED→GREEN，同步 route-methods 守卫 F3_KNOWN_PENDING，写域与 t85 不重叠。
+- 部署独占决策：t85 是 R315 唯一被授权部署测试服 web 目录的任务（避免并行替换覆盖取证基线，吸取 t82/t83 串行化教训）；t86 不重新 build/部署，前端包改动不影响 UI 审计，其真浏览器验证改为现有测试服上下文 CDP fetch 直调五后端真实端点（标注封装路径探针非业务 UI），方法/URL 正确性由真断言契约锁定。已向两成员下发。
+- 依据：t80（81cdaa4f5）F3 五处静态坐实漂移、t81（6b95568b5）守卫纳入+冻结快照标注待修，均非臆造；R314（§259）已收官，R315 延续审计与改造分离、写域不重叠加速策略。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 262. R315 t85 深度审计完成 / t86 修复入账（2026-11-21）
+- t85（qa-e2e）commit 15e2bca1f 精确 1 文档 49 行 docs/ops/oa4rust-r315-deep-functional-audit.md：测试服部署构建 index-95EPWgTt.js（DEPLOY_R315_HASH_OK），真浏览器 10 闭环 9 PASS+1 FAIL、全程 0 pageerror/0 API 失败。9 PASS 含 CMS 字典/程序中心/BAM 真统计 totalTask=48/completedTask=26/角色/回收站恢复+永久删除/上传 200 无 415（t82 修复生效）/通知。取证限制如实标注：IM 未读=0 无可流转、BAM 周期明细未单独取证、附件下载预览受数据限制未测。
+- D1【P1，真实缺陷】全局搜索有数据也不渲染：SearchApp.vue:90 `results.value=(r?.data??[])` 把整信封 r.data（对象 {designList,viewList}）当数组，results.length=undefined 使模板初始态/空态/结果三分支永不命中；关键词 a 后端 designList 明确返回 3 条真实数据（search-probe.json）页面仍停『输入关键词开始搜索』。修复方向：适配分组信封合并扁平数组（designList→title=name/type=design/desc=category，viewList 同理），契约 RED→GREEN + E2E 搜索 a 断言 3 结果项/无匹配断言空态。
+- t86（shell-eng）commit 7732f9e86 精确 4 文件（详见下节独立复核）：F3 四处真修+ jpush 一处按队长裁定①补 @dead 保留原路径；契约 R315 5/5、R313 4/4、route-methods 2/2 = 11 tests exit0；CDP fetch 五端点探针四处 200+JSON、jpush GET 404 佐证无 update 方法，未重建/未部署测试服（t85 独占部署）。
+- 队长独立复核（不采信自述）：t85 commit stat 精确 1 文档、LOCAL=TRACK=15e2bca1f、暂存区干净、文档零真值、search-probe.json 坐实 D1；t86 commit stat 精确 4 文件、LOCAL=TRACK=7732f9e86、定点复跑 11 tests exit0、grep 逐处确认封装修复、evidence 标注非物理真机/封装探针。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 263. R315 t87 D1 搜索修复完成 / 终审派发（2026-11-21）
+- t87（page-core）commit c5929f192 精确 3 文件（94+/1-）：SearchApp.vue:90 把 `results.value=(r?.data??[])` 改为适配后端 {designList,viewList} 分组信封——两数组按 Array.isArray 归一化、映射 title=name/type=design|view/desc=category 合并为真正数组；新增 SearchApp.searchEnvelope.R315.contract.test.ts 53 行真断言（解包+映射+合并+保留端点），RED 4 failed/1 passed→GREEN 5/5；SearchApp.business/searchPages/Pages.aiStyle.R305b 三契约 10 tests 不回退；typecheck EXIT=0。
+- 真浏览器复验：测试服原子部署后 Playwright Chromium headless 1440×900（非物理真机）登录 /app/search，关键词 a 渲染 3 条真实结果（S3 查询…）、无匹配词显示『未找到结果』空态、pageErrors=[]/apiFailures=[]；证据 gitignored oa4rust/test-results/r315-search-fix/。文档 oa4rust/docs/ops/oa4rust-r315-search-envelope-fix.md 33 行 <YOUR_TEST_DOMAIN> 占位 0 真值。
+- 队长独立复核（不采信自述）：git stat 精确 3 文件、LOCAL=TRACK=c5929f192、暂存区干净；diff 实读确认为信封解包映射；定点复跑 4 files/15 tests exit 0（新契约 5/5 + 三现有 10/10）；文档零真值、evidence 坐实 3 条+空态+0 错误、非物理真机标注合规。
+- t88（design-reviewer，kind=review，reviewedTaskId=t87，deps t85/t86/t87/t23）R315 只读终审已派发：逐条复核 D1 闭环、t86 F3 处置诚实、其余 9 闭环无回归、全量测试/typecheck 无回归，findings=[] 才 pass。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 264. R315 t88 终审通过 / R315 收官（2026-11-21）
+- t88（design-reviewer 只读终审）verdict=pass/findings=0/status=completed：D1 搜索信封修复闭环（c5929f192）、F3 五处封装处置诚实（7732f9e86 四修 + jpush @dead）、t85 深度审计 10 闭环 9 PASS+1 FAIL(D1 已修) 如实、其余无回归。
+- 队长独立复核（不采信自述）：task 终态 status=completed/verdict=pass/findings=0；从 oa4rust 根独立全量 vitest 263 files/2129 tests exit 0、`pnpm test:mobile` 71 files/458 tests exit 0（frontend/ 无 package.json 须用根脚本）、typecheck exit 0。
+- 非阻塞观察（供后续知悉、非本轮 finding）：SearchApp.vue:111 loadSearchTwin() 用 toast.success/error 但无 import；该函数无模板/业务调用点（仅 SearchApp.business.contract.test.ts:40 断言模板不含 loadSearchTwin），属死代码，design-reviewer 判非阻塞正确，可作 R316 候选。
+- R315 收官：三交付 t85（深度审计 15e2bca1f）/ t86（F3 修复 7732f9e86）/ t87（D1 搜索修复 c5929f192）+ 终审 t88 全绿；队伍 completed +1（t88）、failed 3（t11/t30/t73 已关评审门）、0 active。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 265. R316 5域低覆盖深度功能审计 / 0新增缺陷收官（2026-11-21）
+- t89（qa-e2e 只读审计）commit d2217abfb 精确 1 文档 68 行 oa4rust/docs/ops/oa4rust-r316-deep-functional-audit.md：真浏览器（Playwright Chromium headless 1440x900、非物理真机）主 E2E 5 闭环 + 补测 3 闭环，78 次 API、pageErrors=0。
+- 五闭环结论：L4 日程新建 PASS（event create 200/回显刷新持久）；L5 SearchApp loadSearchTwin 确属死代码（:111-119 无调用点、生产不触发）+ R315 D1 搜索回归确认关键词 a 返回 3 结果；L1 BAM 周期明细初判 FAIL 经补测排除（EndpointFold.vue:6/:55 devToolsEnabled=import.meta.env.DEV 生产整块不渲染，属取证限制非缺陷）；L2 通知已读初判 FAIL 排除（当前账号 unread=0 无可流转，mark_read 后端 routes.rs:44 真实注册）；L3 工作流已办初判 FAIL 排除（补测 count=3 含刚审批 task id，证实 R314 D1 已办同步修复生效，初判系跨时点计数口径误判）。
+- 队长独立复核（不采信自述）：git show --stat d2217abfb=精确 1 文档 68 行、HEAD=TRACK=d2217abfb、暂存区与工作树干净；实读 68 行文档 <YOUR_TEST_DOMAIN> 占位/非物理真机声明/0 真值；evidence.json + supplement-evidence.json source=Playwright Chromium headless local render not physical device；源码级坐实三项排除（EndpointFold DEV gating、mark_read 注册、已办 count=3 含刚审批 id）。0 新增真实缺陷，R316 作为确认轮收官，不派终审。
+- R316 收官：队伍 completed +1（t89）、failed 3（t11/t30/t73 已关评审门）、0 active。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 266. R317 立项：H5 深度闭环审计 + 静态同源漂移审计（2026-11-21）
+- 背景：R309/R314/R315 各发现 1 个真缺陷并修复，R316 收敛到 0 新增缺陷。为继续找真实问题且避免重复，R317 并行派两个只读审计、写域不重叠、共用现有测试服部署产物（index-yrBKdt7I.js，无需重新 build/部署）。
+- t90（qa-e2e 只读）H5 深度功能闭环审计：真浏览器 390x844 isMobile/hasTouch（非物理真机）走 6 条创建→回显→持久化闭环（登录/日程/会议/消息/工作流/文件论坛笔记），唯一入库物 oa4rust/docs/ops/oa4rust-r317-h5-deep-audit.md，证据 gitignored oa4rust/test-results/r317-h5-deep/。
+- t91（page-work 只读）静态潜伏缺陷审计：8 类实体（BBS/会议/日历/组织/文件/流程/笔记/消息）create→list 同源性与响应字段映射系统核对，找历史同类『写 A 表读 B 表/字段错位』潜伏缺陷，唯一入库物 oa4rust/docs/ops/oa4rust-r317-static-latent-audit.md。
+- 两任务已派发（send_message wake），均 pending→in_progress 待成员 claim；无真实发现须如实写『未复现/未发现同源漂移』并列出核对清单，禁止臆造。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 267. R317-A2 静态审计复核 + 消息候选真浏览器复验立项（2026-11-21）
+- t91（page-work 静态审计）commit ac8f1d733 精确 1 文档 68 行 oa4rust/docs/ops/oa4rust-r317-static-latent-audit.md：8 类实体 create→list 主端点均同源，未发现可复现的写 A 表读 B 表式同源漂移（历史 4 处同类已修）。3 项静态候选均有源码定位、诚实标注非已确认缺陷：M1 消息 custom_create sender 缺省 system vs 列表 sender=会话人谓词、M2 系统消息 consumer 缺省空串 vs consume/list 按 xconsumer 过滤、T1 日历/组织/文件 x_* vs 大写遗留表双轨（需甄别业务语义）。
+- 队长独立复核（不采信自述）：git show --stat ac8f1d733=精确 1 文档 68 行、HEAD=TRACK=ac8f1d733、暂存区与工作树干净；实读 68 行文档确认占位域名、0 真值、明确标注纯静态审计/候选非已确认缺陷；evidence_note 已附。
+- 派 t92（page-work 只读真浏览器复验）：M1/M2 静态证据链最完整但未经真浏览器确认，用现有测试服产物真浏览器坐实或排除（真缺陷/预期语义/取证限制三分类），不改源码、单文件文档 oa4rust/docs/ops/oa4rust-r317-message-candidate-verify.md、证据 gitignored oa4rust/test-results/r317-message-verify/、精确单提交；与 t90（qa-e2e H5 审计）写域不重叠并行。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 268. R317-A3 消息候选复验复核 / M2 真缺陷坐实 / M2 修复立项（2026-11-21）
+- t92（page-work 真浏览器复验）commit 51aa40c84 精确 1 文档 86 行 oa4rust/docs/ops/oa4rust-r317-message-candidate-verify.md：真登录页面内 fetch（IMChat 三入口为前端死代码）+ DB 只读回读坐实——M1 部分坐实（缺省 sender=system 落库、admin 可见；普通用户不可见判取证限制，需非 admin 账号另派）；M2 确凿真缺陷。
+- M2 根因（队长源码级复核）：message/src/lib.rs:171-174 custom_create INSERT 列含 (id,title,body,type,consumer,is_read,xid,xtitle,xbody,xtype,xconsumed) 却唯独漏写读列 xconsumer；consume_list :58 与 unread_count :228 均 WHERE xconsumer=$1 AND xconsumed=false，DB 回读 xconsumer=NULL → 任何 consumer 经 consume/list / unread_count 恒不可见。注释 :165-168 声称规范列与遗留列同值写入，属实现与注释漂移。
+- 派 t93（page-work，implementation）M2 test-first 修复：INSERT 补写 xconsumer 复用 $5 与 consumer 同值、不改读端点 SQL/admin 门禁/前端；新增回归测试先 RED 后 GREEN、cargo test -p message --lib 全绿；文档 oa4rust/docs/ops/oa4rust-r317-m2-consumer-column-fix.md。部署门禁：t90（qa-e2e H5 审计）仍用现有测试服产物，t93 未放行前只做代码+本地测试+提交，禁部署/重启测试服后端；待 t90 完成队长放行后再 Linux ELF 原子部署 + 真浏览器复验（create 带 consumer→consume/list 可见、unread_count>0）。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 269. R317-A1 H5 深度闭环审计复核 + t93 部署放行（2026-11-21）
+- t90（qa-e2e 只读）commit 478934207 精确 1 文档 43 行 oa4rust/docs/ops/oa4rust-r317-h5-deep-audit.md：真浏览器 390x844 isMobile/hasTouch（本地无头 Chromium 非物理真机）6 闭环——L1 登录会话持久化/L2 日程新建回显刷新/L4 发消息回显/L5 工作流审批已办 真 UI PASS；L3 会议无新建入口=取证限制；L6 论坛发帖 picker 数据源 forum/view/all 初始 data:[]、补版块后无头浏览器 touch 派发触发组件 undefined.length（UI 取证限制），API 层 topic/create 200 + mobile/view/all 回显 PASS。
+- 队长独立复核：git show --stat 478934207=精确 1 文档 43 行、HEAD=TRACK（其提交后队友并行提交使 HEAD 前移属正常）、暂存区与工作树干净；实读 43 行文档确认 <YOUR_TEST_DOMAIN>/<YOUR_TEST_HOST> 占位 0 真值、非物理真机声明；交叉核对 supplement-evidence.json 初轮 L5 fail/L6 fail 与文档最终判定一致（补测 L5 API 200+已办含刚审批项、L6 l6-api-proof.json pass=true 含 create/list 200 回显），无隐瞒。
+- 观察（诚实标注、不判缺陷）：PC 建版块走 /api/bbs/assemble/control/section/create 写 x_bbs_assemble_control_section（BBSForum.vue:374），而 H5 picker 数据源 /api/bbs/assemble/control/forum/view/all 读 x_bbs_forum（user/forum 端点才写该表）——跨表口径分叉，供后续甄别，本轮不作为缺陷。
+- 部署放行：t90 已结束，测试服空闲，队长 send_message 放行 t93 做后端 Linux ELF 原子部署 + 真浏览器复验（create 带 consumer→consume/list 可见、unread_count>0）；放行前 t93 只做代码+本地测试+提交。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 270. R317-A4 M2 系统消息写读列同源 + xcreateTime NULL 容错修复收官（2026-11-21）
+- t93（page-work，implementation）commit 18f9d5310 精确 3 文件（backend/crates/message/src/lib.rs +9/-3、tests.rs +87、docs/ops/oa4rust-r317-m2-consumer-column-fix.md 64 行）：两处真 bug 均 test-first RED→GREEN。
+- 缺陷一（批复主线 M2）：custom_create INSERT 只写规范列 consumer 未写读列 xconsumer，consume_list/unread_count 按 xconsumer 过滤致新消息对任何 consumer 不可见；修复 INSERT 补 xconsumer 列并复用 $5（远端 information_schema 确认两列均 text，无 E42P08）。
+- 缺陷二（补写后暴露的潜伏行映射 bug）：补 xconsumer 后 consume/list 从『恒空』变 HTTP500——lib.rs:97 用 Value::String(row.get("xcreateTime")) 非 Option 读 NULL（新消息与历史数据该列全 NULL），run.log 报 error deserializing column 6；改 get::<_,Option<String>>("xcreateTime").unwrap_or_default()，未改 SELECT SQL/admin 门禁/前端。超字面范围但位于 inScope lib.rs 且是达成 consume/list 可见验收的必要前提，如实记录。
+- 队长独立复核：git show --stat 精确 3 文件、HEAD=TRACK=18f9d5310、暂存区与工作树干净；diff 实读确认两处修复；独立复跑 cargo test -p message --lib 16 passed / -p message_assemble_communicate --lib 115 passed 均 exit0；文档 64 行占位域名 0 真值。
+- 新 Linux ELF（BuildID 81e7973c，Docker bullseye 强制重编）原子部署测试服 active；真浏览器 Playwright Chromium headless（非物理真机）复验：admin create 带具体 consumer→consume/list 200 含 marker 行可见、unread_count=1、DB 回读 consumer=xconsumer 同值、0 pageerror；证据 gitignored oa4rust/test-results/r317-m2fix/（evidence.json + 3 PNG）。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 271. R317 收尾双任务立项：M2 终审 + M1 普通用户可见性复验（2026-11-21）
+- R317 余两项待关闭：M2 修复需终审确认闭环、M1 普通用户可见性在 t92 判取证限制未完全关闭。按加速策略并行派两项、写域不重叠（终审只读无文档、M1 复验写独立审计文档），串行创建避免 inScope overlap 误判。
+- t94（design-reviewer 只读终审，reviewedTaskId=t93）：复核 M2 写读列同源 + xcreateTime NULL 容错修复完整闭环、两处 test-first 真实性、真浏览器 evidence、cargo test 全绿、无回归、完整性守卫；超字面范围连带修复判断是否验收必要且在 inScope。无新缺陷 verdict=pass/findings=[]。
+- t95（qa-e2e 只读复验）：M1 消息 sender 缺省普通用户可见性——先源码确认 IMChat.vue:821 customCreate 是否真为死代码（无调用点判潜伏无实际影响）；有非 admin 账号则真浏览器复验可见性判真缺陷/预期语义；无账号如实写取证限制。唯一入库文档 oa4rust/docs/ops/oa4rust-r317-m1-visibility-verify.md，证据 gitignored。两任务已 send_message wake 派发。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 272. R317 M2 修复终审通过（2026-11-21）
+- t94（design-reviewer 只读终审，reviewedTaskId=t93）verdict=pass/findings=0/status=completed：缺陷1 M2 补写 xconsumer 复用 $5=consumer、consume_list/unread_count 按 xconsumer 过滤、DB 回读 consumer=xconsumer 同源坐实；缺陷2 xcreateTime 改 Option<String> 容错系补写后新行可见的必要前提（同 lib.rs 同函数、在 inScope），不立 finding；3 新增源码扫描契约可真复现 RED、本轮实测 message 16 passed（含 3 契约）、message_assemble_communicate 115 passed exit0；真浏览器 r317-m2fix source 非物理真机 create200/consumeList200/unread=1/DB 同源/0 error/0 API 失败，文档占位域名 0 真值。
+- 队长独立复核（不采信自述）：task 终态 status=completed/verdict=pass/findings=0；独立全量复跑 oa4rust 根 `pnpm exec vitest run` EXIT=0（263 files）、`pnpm test:mobile` EXIT=0（71 files）、cargo test -p message --lib 16 passed、-p message_assemble_communicate --lib 115 passed 均 exit0，无回归。M2 修复链（t92 坐实→t93 修复→t94 终审）完整闭环。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+## 273. R317 M1 普通用户可见性复验收官（2026-11-21）
+- t95（qa-e2e 只读复验）commit d12a11b2f 精确 1 文档 49 行 oa4rust/docs/ops/oa4rust-r317-m1-visibility-verify.md：t92 遗留 M1 取证限制解除，判定潜伏缺陷 P2（真实但无实际影响）。
+- 后端谓词缺口坐实：非 admin 账号（roleList=[]/isAdmin=false）缺省 sender=system 消息落库 created=true，但本人 message/list/paging allRows=1 仅含 SELF 行、selfVisible=true/defaultVisible=false，verdict=CONFIRMED_PREDICATE_GAP；源码定位 message_assemble_communicate/src/lib.rs:2812/2833-2836/2861-2866/2869/2882 + routes.rs:138。
+- 前端 customCreate 死代码坐实：IMChat.vue:794/834/863/878 imMore 系列仅定义无调用、:821 分支不可达，测试服 bundle grep message/custom/create=0，无真实用户触发路径→实际影响 0；修复方向若另派：以 sess.person_unique 为 sender 事实源/新增 creator 列写读同源，契约 RED→GREEN。
+- 队长独立复核（不采信自述）：commit stat 精确 1 文档、HEAD=TRACK=d12a11b2f、工作树干净；文档 <YOUR_TEST_DOMAIN> 占位 0 真值、明确非物理真机；判定与源码定位/t91 静态审计 §3 M1 候选一致。证据 gitignored oa4rust/test-results/r317-m1-verify/ 不入库；全程 0 pageerror。M2 修复链（t92→t93→t94）+ M1 复验（t95）全部收官，R317 完整闭环。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+## 274. R318 立项：BBS 版块跨端表分叉前置甄别（2026-11-21）
+- 立项依据（队长源码级侦察，非定论）：BBS 版块跨端写读落不同表——PC BBSForum.vue:315 section/list 读 x_bbs_assemble_control_section、:374 section/create 写同表（后端 bbs_assemble_control/src/lib.rs:249 section_create_spec、:216 list_control_sections）；H5 发帖 picker mobile/src/pages/bbs/new.vue:83 数据源 bbsApi.forumList()→forum/view/all 读 x_bbs_forum（lib.rs:398 list_forums），u2.rs:1406 u2_user_forum_save 写 x_bbs_forum（补版块后 picker 出选项坐实）。
+- 边界：t91 静态审计 oa4rust/docs/ops/oa4rust-r317-static-latent-audit.md:16 已裁决 PC 端 section create/list 同源、前端消费匹配=是（PC 端排除缺陷）；t90 H5 审计 oa4rust/docs/ops/oa4rust-r317-h5-deep-audit.md:29 把跨表分叉标为『观察，不判本轮缺陷』。故本轮只甄别跨端不同源现象：产品语义差异（section≠forum 两类实体各自自洽）vs 真缺陷（用户合理流程受阻），禁止直接判 bug。
+- 另观察（未立项）：lib.rs:245 注释『x_bbs_assemble_control_section 无 deleted_at 列→硬删』与 migrations/037_add_deleted_at.sql:26 已加 deleted_at 列属注释/DDL 漂移，仅记录。
+- 派发 t96（qa-e2e 只读前置审计，outOfScope 禁改源码/契约/禁部署）：真浏览器走【PC 建版块→H5 发帖 picker 可见性→H5 发帖→PC 可见性】闭环，结论三选一 A 产品语义差异／B 真缺陷（仅给修复建议）／C 取证受限；仅产出脱敏文档 oa4rust/docs/ops/oa4rust-r318-bbs-section-forum-audit.md（<YOUR_TEST_DOMAIN> 占位、0 真值、证据 gitignored 非物理真机）。
+- 开工态复核（队长独立）：team phase=running、8 成员全 idle、0 活动任务、HEAD=TRACK=242b91f42、工作树干净。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+## 275. R318 M1 sender 写读同源修复派发（2026-11-21）
+- 队长独立定点源码复核：message_assemble_communicate/src/lib.rs:2812 message_custom_create 的 sender 取 req.sender.unwrap_or("system")（:2833-2836）写 x_message；列表 :2869 用 MESSAGE_SENDER_OWNER_PREDICATE（:2861-2866）=sender=$3(会话人) OR admin 过滤；缺省写入与读归属口径不一致，与 t95 真浏览器 CONFIRMED_PREDICATE_GAP（§273）一致，非臆造。
+- 派发 t97（page-comm，implementation，test-first RED→GREEN，后端-only 写域与 t96 审计完全不重叠）：先写 RED 测试『非 admin actor 创建缺省 sender 消息→本人列表可见』，修复 sender 缺省改 sess.person_unique（保留显式 sender 覆盖、不动读谓词），cargo test -p message_assemble_communicate --lib 全绿（security_gate_tests.rs:569 未授权负例与 tests_generated.rs:1503 注册用例不回退），真浏览器默认可见性复验（后端 Linux ELF 原子部署，禁 PE32+），产出脱敏文档 oa4rust/docs/ops/oa4rust-r318-m1-sender-fix.md（<YOUR_TEST_DOMAIN> 占位、0 真值、证据 gitignored 非物理真机），精确单提交。
+- 边界：不改前端 IMChat.vue（死代码、bundle 不含端点）、不改读谓词、不改 message/src/lib.rs（M2 已修）、不判 BBS 分叉（归 t96）；取证受限如实标 C 不伪造。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+## 276. R318 t96 甄别收官与 BBS 桥接修复派发（2026-11-21）
+- t96（qa-e2e）完成并队长独立复核通过：commit 376ec2562 精确 1 文档 72 行 oa4rust/docs/ops/oa4rust-r318-bbs-section-forum-audit.md，HEAD=TRACK；文档 <YOUR_TEST_DOMAIN> 占位 0 真值、source 非物理真机；evidence-final.json 坐实 pcSectionList.found=true / pcNameInH5=false / topicCreate=200 / pcTopicList.found=true。判定 B 真缺陷 P2（非 A 产品语义、非 C 取证受限）。
+- 队长源码级三重确证：section_create 写 x_bbs_assemble_control_section（lib.rs:249，admin 门）、forum_view_all 读 x_bbs_forum（lib.rs:570）、伪桥接 section_viewforum_forumId 读无关第三表 x_bbs_section（lib.rs:842）——无有效 section→forum 桥接；主题按 forum_id 归档且跨端可见，故 forum 为归属主键。
+- 派发 t98（page-work，implementation，deps t97+t23，后端-only 写域不与 t97 message crate 重叠）：选 t96 方向二『补桥接』——section/create 成功后同步 INSERT x_bbs_forum 且 forum id 与 section id 一致（保 topic forum_id 归档正确），test-first RED→GREEN、两写同事务无半状态/无重复、admin 门与 creator=会话人保留、不改 PC section/list 读链、不迁移历史数据；cargo test -p bbs_assemble_control 全绿；等 t97 部署完成后才可编译/部署（后端单工作树+单二进制，硬时序依赖防互相覆盖）；真浏览器 pcNameInH5 false→true/0 pageerror；文档 oa4rust/docs/ops/oa4rust-r318-bbs-section-bridge-fix.md 脱敏、精确单提交。若方向二与产品语义冲突先回报队长勿强行实现。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 277. R318 终审任务预建（2026-11-21）
+- 预建 t99（design-reviewer，review，round=1，reviewedTaskId=t98，deps t97+t98+t23）：只读终审 t97 M1 sender 修复、t98 BBS 跨端桥接修复、t96 甄别结论三产出，确认缺陷闭环且 R300-R317 既有修复无回归；verdict=pass 且 findings=[] 才关闭 R318，需修订按结构化 findings 上报且 needs_revision 标 failed。
+- 时序：t97/t98 为后端单工作树+单二进制，串行推进；t99 待两修复完成后自动解锁，符合『写域不重叠才并行、后端改动串行』纪律。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 278. R318 t97 M1 修复收官与 t98 解锁（2026-11-21）
+- t97（page-comm）完成并队长独立复核通过：commit 59b5c0e8645c00edc2bca2d6a3423ece3ca2a461 精确 3 文件（lib.rs 2+/1- + tests_generated.rs 146+ + 文档 25+，172+/1-）；diff 确认仅 lib.rs:2836 .unwrap_or("system")→.unwrap_or(&sess.person_unique) 单行，显式 sender 覆盖保留、读谓词 MESSAGE_SENDER_OWNER_PREDICATE 未动；HEAD=TRACK=59b5c0e86，暂存区与工作树全干净。
+- 队长从正确根 oa4rust/backend 独立复跑 `cargo test -p message_assemble_communicate --lib`：117 passed/0 failed，新用例 r318_m1_custom_create_default_sender_is_self_visible 与 explicit_sender_is_preserved 均 ok，security_gate 未授权负例与路由注册探针无回退（EXIT=0）。
+- 文档 oa4rust/docs/ops/oa4rust-r318-m1-sender-fix.md 25 行 <YOUR_TEST_DOMAIN> 占位 0 真值；evidence.json（gitignored）source 非物理真机、verdict=PASS/defaultVisible=true/sender=本人/pageErrors=0/apiFailures=0/nonadmin isAdmin=false；Linux ELF 原子部署 BACKEND_DEPLOY_OK、ELF 产物已删未入库。
+- 时序：t97 完成提交后 t98（BBS 跨端桥接修复）自动解锁 in_progress@page-work；后端单工作树+单二进制串行约束满足。t99 终审待 t98 完成后解锁。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 279. R318 t98 BBS 跨端桥接收官与终审解锁（2026-11-21）
+- t98（page-work）完成并队长独立复核通过：commit 93818d00c7b2f07f3d0e435bcec53ecd0cd5251c 精确 3 文件（lib.rs 34+ + tests_generated.rs 71+ + 文档 45+，150 insertions）；diff 确认 section_create 成功后同 id INSERT x_bbs_forum、失败补偿硬删 section fail loud，admin 门/creator/PC section/list 读取链/伪桥接 x_bbs_section 均未改、无重复 forum；HEAD=TRACK=93818d00c，暂存区与工作树全干净。
+- 队长从正确根 oa4rust/backend 独立复跑 `cargo test -p bbs_assemble_control --lib`：47 passed/0 failed（基线 45 + 新增 2），既有 section/forum 用例不回退（EXIT=0）。
+- 文档 oa4rust/docs/ops/oa4rust-r318-bbs-section-bridge-fix.md 45 行 <YOUR_TEST_DOMAIN> 占位 0 真值；evidence.json（gitignored）source 非物理真机、verdict=BRIDGE_VERIFIED、pcSection.found=true、pcNameInH5 false→true、forumId 与新建 section id 一致(896eaf44...)、H5 发帖 PC 可见、apiFailures=0/errors=0。历史遗留版块未迁移如实标注为已知边界（另派回填）。
+- t99 终审解锁 claimed@design-reviewer：待 verdict=pass/findings=[] 关闭 R318；R318 三产出（t96 甄别 B、t97 M1 修复、t98 跨端桥接）修复链完整。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 280. R318 终审通过正式收官（2026-11-21）
+- t99（design-reviewer）终审完成并队长独立复核：verdict=pass/findings_open=0/status=completed，只读评审 HEAD=TRACK=0868dc06d 稳定、暂存区与工作树全干净（未改码未提交）。
+- 队长独立复跑前端全量 263 files/2129 passed exit0；后端 message_assemble_communicate 117 passed、bbs_assemble_control 47 passed 全 0 failed（t97/t98 复核时已独立跑）。三文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 非物理真机。
+- R318 三产出闭环：t96 甄别 B 真缺陷 P2（pcNameInH5=false）→ t97 M1 sender 写读同源修复（defaultVisible=true）→ t98 BBS 跨端桥接（pcNameInH5 false→true、forum id=section id）→ t99 终审 pass。R318 正式收官。
+- 已知边界：历史遗留 PC 版块按纪律未迁移，留 R319 据实甄别必要性（勿臆造，多为测试残留）；项目持续迭代 ≥1000 轮非终态。
+
+## 281. R319 立项：历史遗留版块迁移必要性甄别（2026-11-21）
+- 立项依据：R318/t98 收官如实标注的已知边界（§279/§280）——t98 桥接仅覆盖新建版块，历史遗留 PC 版块仍不在 H5 picker。按纪律不臆造『必须迁移』，审计前置。
+- 派发 t100（qa-e2e，work，只读甄别，outOfScope 禁改源码/契约/禁部署/禁实际回填）：真浏览器比对 section/list 与 forum/view/all 差集，按测试标记/create_time/关联主题判据分类，结论 A 全测试残留无需迁移／B 存在真实业务版块需回填（列最小清单+id 一致性风险，仅给建议不执行）／C 取证受限；产出唯一脱敏文档 oa4rust/docs/ops/oa4rust-r319-legacy-section-triage.md（<YOUR_TEST_DOMAIN> 占位、0 真值、证据 gitignored 非物理真机），精确单提交。
+
+## 282. R320 候选证据登记：section 删除与桥接 forum 一致性（2026-11-21，纯只读侦察）
+- 队长纯本地只读源码侦察（未连测试服、未改任何文件、零干扰 t100）：migrations/037_add_deleted_at.sql:26 已给 x_bbs_assemble_control_section 加 deleted_at 列，但 t98 补偿硬删与 section_delete（bbs_assemble_control/src/lib.rs:359-375 shared::crud_delete，section_create_spec soft_delete=false :251）仍走硬删——注释『无 deleted_at 列→硬删』（lib.rs:245）与 DDL 漂移。
+- 更关键候选：t98 桥接 section_create 成功后同 id 写 x_bbs_forum，但 section_delete 只删 section、不删桥接 forum → 删除后 H5 picker（forum/view-all 查 x_bbs_forum WHERE deleted_at IS NULL）可能残留孤儿 forum；与 t100『历史版块迁移』是不同的独立一致性问题，写域不重叠。
+- 纪律：仅登记候选证据，不臆造为已确认缺陷、不立即派发；待 t100 甄别结论后统一规划 R320（如需立项，审计前置真浏览器确认孤儿 forum 可见性后再 test-first 修复）。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 283. R319 历史遗留版块甄别收官（判定 A，不迁移）（2026-11-21）
+- t100（qa-e2e）完成并队长独立复核通过：commit a52833c52b32a3814829f11537f88d1744165d19 精确 1 文档 67 行 oa4rust/docs/ops/oa4rust-r319-legacy-section-triage.md；HEAD=TRACK=a52833c52 且为祖先、暂存区与工作树全干净；文档 <YOUR_TEST_DOMAIN> 占位 0 真值、非物理真机 3 处标注。
+- 判定 A（全测试残留、无需迁移且明确建议不迁移）成立：真浏览器 PC section/list 15 / H5 forum/view-all 6 / 差集 13，13/13 带 R300~R318 测试标记 + 关联主题=0 + epoch 落历史 E2E 时段，candidateBusiness=0；证据边界（section/list 仅返回 id/name/enabled、create_time 由名称 epoch 推导）如实标注；evidence.json source 非物理真机、0 API 失败/0 pageerror。未改源码/契约、未执行回填。
+- 理由：13 个均为历史 E2E 测试残留，迁移会注入 H5 发帖 picker 污染真实用户选择列表（当前 picker 已含 6 个专测版块）；R319 收官，据实结论为不迁移。
+- 后续：§282 登记的 R320 候选（section 删除不删桥接 forum 的孤儿一致性）待下一轮审计前置甄别据实处理；项目持续迭代 ≥1000 轮非终态。
+
+## 284. R320 立项：section 删除与桥接 forum 一致性甄别（2026-11-21）
+- 立项依据：§282 纯只读侦察候选（非已确认缺陷）——t98 桥接 section_create 同 id 写 x_bbs_forum，但 section_delete（lib.rs:359-375）只删 section 不删桥接 forum；037 migration 已加 deleted_at 列而实现仍硬删（注释/DDL 漂移）。按纪律审计前置，禁臆造。
+- 派发 t101（qa-e2e，work，只读甄别，outOfScope 禁改源码/契约/禁部署/禁实际修复）：真浏览器建版块→H5 forum/view-all 可见→删版块→复查孤儿 forum 与关联主题可见性，结论 A 无孤儿归档／B 孤儿 forum 可见（真缺陷，给最小修复建议仅建议不执行）／C 取证受限；产出唯一脱敏文档 oa4rust/docs/ops/oa4rust-r320-section-delete-orphan-triage.md（<YOUR_TEST_DOMAIN> 占位、0 真值、证据 gitignored 非物理真机），精确单提交。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+## 285. R320 甄别收官（判定 B）+ 对称删除修复派发（2026-11-21）
+- t101（qa-e2e）完成并队长独立复核：commit a130e9c1e380356cad89205f5cd1b72f85d460b2 精确 1 文档 74 行 oa4rust/docs/ops/oa4rust-r320-section-delete-orphan-triage.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值非物理真机；判定 B 真缺陷 P2 成立——真浏览器建版块→桥接 forum 可见→真 UI 删除→sectionAfter.present=false 但 forumAfter.visible=true/pickerHasName=true/orphanTopic=true，31 次 API 0 失败/0 pageerror。t101 evidence_note 已附。
+- 派发 t102（page-work，implementation，deps t101+t23，后端-only 写域不与在途任务重叠）：选方向一对称桥接删除——section_delete 成功删 section 后按同 id 软删 x_bbs_forum（复用 u2.rs:1433 UPDATE ... SET deleted_at=NOW() 口径，forum_view_all 按 deleted_at 过滤自然隐藏），无半状态、历史无桥接 forum 软删 affected=0 不误判失败、真 DB 错误 fail loud；admin 门/creator/section-list 读链/t98 建桥接/伪桥接第三表未改。关联主题不自动删（避免破坏性改动），文档如实标注为已知边界交产品决策。
+
+## 286. R320 终审任务预建（2026-11-21）
+- 预建 t103（design-reviewer，review，round=1，reviewedTaskId=t102，deps t101+t102+t23）：只读终审 t101 甄别 B + t102 对称桥接删除修复，确认孤儿 forum 缺陷闭环且 R318 BBS 桥接（t98）/R319/R300-R317 既有修复无回归；verdict=pass 且 findings=[] 才关闭 R320，需修订按结构化 findings 上报且 needs_revision 标 failed。
+- 时序：t102 为后端单工作树+单二进制串行改动；t103 待 t102 完成后自动解锁，符合『写域不重叠才并行、后端改动串行』纪律。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+- test-first RED→GREEN（cargo test -p bbs_assemble_control --lib 基线 47 + 新增 ≥1）+ 测试服 Linux ELF 原子部署（禁 PE32+）+ 真浏览器删版块后 H5 forum/view-all 与 picker 不再可见/0 API失败；文档 oa4rust/docs/ops/oa4rust-r320-symmetric-delete-fix.md 脱敏、精确单提交。若方向一与产品语义冲突先回报队长勿强行实现。
+
+## 287. R320 t102 对称删除修复收官与终审解锁（2026-11-21）
+- t102（page-work）完成并队长独立复核：commit 5716177065a479da305434b662b29b87c80c81bb 精确 3 文件（lib.rs 22+ + tests_generated.rs 91+ + 文档 54+，166+/1-）；diff 确认 section_delete 单事务 DELETE section + 同 id UPDATE x_bbs_forum SET deleted_at=NOW()（复用 u2.rs:1433 口径），真 DB 错误 fail loud、无半状态、affected=0 不误判；admin 门/creator/section-list 读链/t98 建桥接/伪桥接第三表均未改；HEAD=TRACK=5716177065，暂存区与工作树全干净。
+- 队长从正确根独立复跑 `cargo test -p bbs_assemble_control --lib`：49 passed/0 failed（基线 47 + 新增 2），t98 桥接与既有 section/forum 用例不回退（EXIT=0）。文档 54 行 <YOUR_TEST_DOMAIN> 占位 0 真值。
+- 证据 oa4rust/test-results/r320-bbs-delete-fix/（gitignored）source 非物理真机、verdict=SYMMETRIC_DELETE_VERIFIED、sectionAfter.present=false、forumAfter.visible=false、pickerHasNameAfter=false、0 API失败/0 pageerror。首轮 NOT_VERIFIED 根因为相同 hash goto 不重走 uni-app onLoad（mobile/src/pages/bbs/new.vue:69-75），改 h5.reload() 硬重载后通过，属脚本层非源码缺陷。关联主题不自动删如实标注为已知边界。
+- t103 终审解锁 claimed@design-reviewer：待 verdict=pass/findings=[] 关闭 R320。t102 evidence_note 已附。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 288. R320 收官（2026-11-21）
+- t103（design-reviewer）终审完成：终态 status=completed/verdict=pass/findings=[]，只读未改码未提交。逐条复核 t101 甄别（B 真缺陷 P2 坐实）与 t102 对称桥接删除修复（571617706），确认 section_delete 单事务 DELETE section + 同 id UPDATE x_bbs_forum SET deleted_at=NOW()、fail loud 无半状态、admin门/creator/section-list读链/t98建桥接/伪桥接第三表均未改、关联主题不自动删如实标注边界；独立复跑 cargo test -p bbs_assemble_control --lib 49 passed/0 failed。
+- 队长独立复核（不采信自述）：t103 终态 verdict=pass/findings=0；两份 evidence.json（r320-delete-orphan 甄别 B_ORPHAN_FORUM_VISIBLE、r320-bbs-delete-fix 修复 SYMMETRIC_DELETE_VERIFIED）均标注 source 非物理真机、sectionAfter.present=false/forumAfter.visible=false/pickerHasNameAfter=false/0 API失败；两文档 <YOUR_TEST_DOMAIN> 占位 0 真值；t103 evidence_note 已附。观察项（picker-after 截图未展开、硬证据为 DOM 文本捕获）如实记录为非 finding。
+- R320 完整闭环：候选登记(§282)→甄别 t101 判 B 真缺陷 P2(§284)→修复 t102 对称桥接删除(§285-§287)→终审 t103 pass(本权)。R318 BBS 跨端桥接、R319 历史版块甄别、R320 删除孤儿 forum 三轮均收官，关联主题自动删除留产品决策边界。项目 ≥1000 轮非终态，继续据实立项下一轮。
+
+## 289. R321 立项：PC/H5 未覆盖模块深度功能审计（2026-11-21）
+- 立项依据：R317 静态审计 M1/M2 已分别由 t97/t93 修复闭环、T1（日历/组织/文件 assemble/control 与 core/entity 表族）属不同业务语义非同源漂移；不臆造旧候选。改为对尚未深度覆盖的模块做真浏览器深度功能审计，据实发现新缺陷后再 test-first 修复。
+- 派发 t104（qa-e2e，只读审计，文档 oa4rust/docs/ops/oa4rust-r321-h5-deep-audit.md）：H5 390x844 真实 UI 逐条走通知公告/收藏/个人中心设置/通讯录组织/文档文件/回收站/论坛回复闭环，甄别 T1 三域两族端点可见性；对照 R317 H5 审计（L1/L2/L4/L5 PASS，L3 无入口、L6 picker 无头限制）避免重复。
+- 派发 t105（page-core，只读审计，文档 oa4rust/docs/ops/oa4rust-r321-pc-deep-audit.md）：PC 1440x900 真实 UI 逐条走通知公告/文件管理上传新建删除闭环/CMS 笔记/论坛回复闭环/通讯录组织查看器/个人中心设置/搜索；对照 R300 A2/A3 与 R307/R309/R311/R314/R315 已修项避免重复。
+- 两任务写域为两份不同文档、互不重叠，可并行；均只读不改源码/契约，文档 <YOUR_TEST_DOMAIN> 占位、证据 gitignored 标注非物理真机，真缺陷/取证限制/产品语义三分，精确单提交。审计回收后据实甄别真伪再决定修复任务。
+
+## 290. R321 PC 审计回收：D1 文件删除回收站回显缺陷与派修（2026-11-21）
+- t105（page-core）完成并队长独立复核：commit fb673652dfcdf158306715a356ae96c090697503 精确 1 文档 57 行 oa4rust/docs/ops/oa4rust-r321-pc-deep-audit.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 标注非物理真机；PC 1440x900 真浏览器 8 模块 pageErrors=[]/0 API失败，7 模块通过，论坛回复与通知已读如实标取证限制不臆造。
+- D1（P2）真缺陷经队长源码级甄别并精确化根因：报告称三表族全不同源，队长核实新建写 FILE_FILE（file_core_entity/src/lib.rs:432-445）、删除 u2_file_delete_by_id 亦软删 FILE_FILE（file_assemble_control/routes.rs:286 + lib.rs:5035）、回收站 recycle_list 亦读 FILE_FILE（lib.rs:3997-3999）——三链同表族；真正根因是 FileManager.vue deleteMutation 的 onSuccess（:890-902）从未调用 loadRecycleBin()（:878，GET /api/recycle/list），软删成功但右侧回收站不刷新，与 :81/:85/:222 的『删除后进入回收站』承诺不符。属纯前端回显缺失，非后端 bug、非产品语义差异。
+- 派发 t106（page-core，implementation，deps 无、写域 FileManager.vue + FileManager.recycleRefresh.contract.test.ts + oa4rust/docs/ops/oa4rust-r321-file-recycle-fix.md，与在途 t104 H5 审计写域不重叠）：test-first RED→GREEN 锁定删除成功后刷新回收站并回显同名项，不改后端/表族/新建逻辑；PC build + 测试服原子部署 + 真 Chromium 新建→删除→回收站同名→恢复闭环 0 pageerror；精确 3 文件单提交。t105 evidence_note 已附。
+
+## 291. R321 H5 深度审计回收（t104，无新增缺陷）（2026-11-21）
+- t104（qa-e2e）完成并队长独立复核：commit 15a7a02f4 精确 1 文档 43 行 oa4rust/docs/ops/oa4rust-r321-h5-deep-audit.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值；final/t1/recycle3 三份 evidence.json 均标注 source=Playwright Chromium headless 390x844 NOT physical device。
+- 结论：PC/H5 双审计回收完毕——H5 七模块（通知/收藏/个人中心设置/通讯录组织/文档文件/论坛回帖 0→1 持久/回收站 tap 删除 3→2）真 UI PASS，0 新增 P0/P1；论坛回复/通知已读等取证限制如实标注不臆造。
+- T1 甄别（R317 静态候选）闭环：日历 control event/filter=11 vs core event/list/{id}=3（同 calId）、组织 control person=21 vs core unit=2、文件 control list=0 vs core attachment=13，三域两族定性【非同源、不同业务语义】，按纪律不判 bug，T1 候选正式归档。
+- R321 审计阶段收官：PC D1（纯前端回收站回显缺失）已派 t106 修复在途，H5 无新增缺陷；t104 evidence_note 已附。待 t106 完成后据实终审并关闭 R321。
+
+## 292. R321 终审任务预建（2026-11-21）
+- 预建 t107（design-reviewer，review，round=1，reviewedTaskId=t106，deps t104+t105+t106）：只读终审 t105 PC 审计 D1、t104 H5 审计（七模块 PASS+T1 归档）、t106 D1 回收站回显修复，确认 D1 闭环且 R318-R320/R300-R317 无回归；verdict=pass 且 findings=[] 才关闭 R321，需修订按结构化 findings 上报且 needs_revision 标 failed。
+- 时序：t106 前端写域独立、t107 只读终审待其完成后自动解锁，符合写域不重叠纪律。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 293. R321 t106 D1 修复收官与终审解锁（2026-11-21）
+- t106（page-core）完成并队长独立复核：commit 2fcaed42ec11e56e6e165de6470c22433797e144 精确 3 文件（doc 54+/contract 64+/FileManager.vue 1+，119 insertions）；diff 确认 deleteFile mutate onSuccess 仅新增 loadRecycleBin() 一行、未改后端/表族/新建逻辑；HEAD=TRACK=2fcaed42e，暂存区与工作树全干净。
+- 队长定点复跑 `pnpm exec vitest run FileManager.recycleRefresh.contract.test.ts`：4/4 passed（契约 it2/it3 锁定 loadRecycleBin 直接调用、非注释、顺序在 toast 前）；文档 54 行 <YOUR_TEST_DOMAIN> 占位 0 真值。
+- 证据 oa4rust/test-results/r321-file-recycle-fix/evidence.json（gitignored）source 非物理真机、7 断言全 true（recycleHasSameName/recycleListCalledAfterDelete/resumeOk/resumeGoneFromRecycle/noPageErrors/noApiFailures）、0 pageerror/0 API失败；PC build index-zrKXNNVT.js + 测试服原子部署 grep 新哈希通过。t106 evidence_note 已附。
+- t107（design-reviewer）终审已解锁 in_progress：待 verdict=pass/findings=[] 关闭 R321。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 294. R321 收官（2026-11-21）
+- t107（design-reviewer）终审完成并队长独立复核：终态 status=completed/verdict=pass/findings_open=0、只读未改码未提交；HEAD=TRACK=1d3761c8 稳定、工作树干净；队长独立全量复跑前端 vitest exit0（264 files），定点契约 4/4 已独立跑；三份 R321 文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 非物理真机。t107 evidence_note 已附。
+- 终审非阻塞观察（t105 审计文档 §3『三链不同源』措辞与源码实际不符——新建/删除/回收三链均操作 FILE_FILE，真因仅前端未刷新）队长已采纳并源码级修正该文档措辞（commit 67501c43b），保留证据与 D1 判定不动，不影响收官。
+- R321 完整闭环：双审计（t104 H5 七模块 PASS+T1 归档、t105 PC 八模块 D1 判 P2）→ D1 根因队长源码级精确化（前端 deleteFile onSuccess 未刷新回收站）→ t106 纯前端 1 行修复（契约 RED→GREEN 4/4、真浏览器 7 断言全 true）→ t107 终审 pass。R321 正式收官，项目 ≥1000 轮非终态。
+
+## 295. R322 立项：论坛回复与通知已读取证限制补测（2026-11-21）
+- 立项依据（据实非臆造）：R321 PC 审计 §4 如实标注两处取证限制——①论坛回复闭环当时 bbs-topic-{id} 主题帖 0 条无法进详情；②通知已读 instant/list 仅 1 条且 unread=0 无入口。R318/R320 已建立 BBS 版块桥接、t104 H5 已验证回帖 0→1 持久，条件已具备。队长只读侦察确认 PC BBSForum.vue 有真实 reply/create(:624)/reply/list/sub(:743)、IMChat.vue 有 markAllRead(:535-541) 入口。
+- 派发 t108（page-core，PC 补测，文档 oa4rust/docs/ops/oa4rust-r322-pc-forum-notice-supplement.md）：真 UI 发帖→进详情→回帖→刷新持久；通知已读 markAllRead 后徽标/unread 归零持久。t109（qa-e2e，H5 补测，文档 oa4rust/docs/ops/oa4rust-r322-h5-forum-notice-supplement.md）：H5 回帖闭环+通知已读，picker 受限如实标注。
+- 两任务写域为两份不同文档互不重叠、均只读不改源码/契约，文档 <YOUR_TEST_DOMAIN> 占位 0 真值、证据 gitignored 非物理真机，真缺陷/取证限制/产品语义三分，精确单提交；回收后据实甄别再决定修复。
+
+## 296. R322 H5 补测收官（t109）（2026-11-21）
+- t109（qa-e2e）完成并队长独立复核：commit de16829a9f5abb6738bd1e4584ee9ddf64b09703 精确 1 文档 65 行 oa4rust/docs/ops/oa4rust-r322-h5-forum-notice-supplement.md；HEAD=TRACK 且为祖先、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值非物理真机。evidence.json（gitignored r322-h5-supplement/）source 非物理真机、loops pass=4/limit=1/errors=0。
+- 判定：H5 论坛回帖闭环真 UI PASS（reply/list/sub 计数 1→2、刷新后仍 2、foundReload=true）；通知已读流转 PASS（进入会话自动 POST im/conversation/{id}/read 200 + DB 只读 x_message_conversation read_status=read/read_time 坐实持久化、非仅 HTTP200）；N1 通知公告 ann/list count=0 如实标取证限制非缺陷。0 新增 P0/P1，源码定位与 t104/R317 审计一致未重复。
+- t109 evidence_note 已附。t108（page-core PC 补测）仍在途，待其完成后据实甄别；R322 需在 t108 回收后综合收官。
+
+## 297. R322 PC补测收官（D1真缺陷P2）+ 修复派发（2026-11-21）
+- t108（page-core）完成并队长独立复核：commit 2bf93fb1ccd5e8cc8071549f9bd271b0f49d2bc0 精确 1 文档 48 行 oa4rust/docs/ops/oa4rust-r322-pc-forum-notice-supplement.md；HEAD=TRACK 且为祖先、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值非物理真机。t108 evidence_note 已附。
+- D1 真缺陷 P2 坐实：BBSForum.vue:558 `((resp as any)?.data ?? [])` 只解一层，而 PUT reply/filter/list 真实返回双层信封 {data:{data:[3条],total:3}}（net-cap.json 决定性实证）；DOM bbs-reply-undefined×2、detailText『回复 ()』、assertions replyCountFromZero=false/replyPersistAfterReload=false 而 0 pageerror/0 API失败。根因纯前端信封解包错误，与 R318 跨端不同源根因不同、与 R315 搜索信封同族。L1 通知未读后端 lib.rs:644 不返回 unread 字段经源码坐实，t89 已报不重复计缺陷。
+- 派发 t110（page-core，implementation，纯前端，写域 BBSForum.vue + 契约测试 + 文档）：test-first RED→GREEN 让 replies queryFn 兼容双层/单层信封归一为 Reply[]，不改后端/GET reply-list/POST reply-create/R318/R320 BBS 修复；PC build+原子部署+真浏览器回帖可见且刷新持久、无 bbs-reply-undefined；文档 oa4rust/docs/ops/oa4rust-r322-reply-envelope-fix.md 脱敏、精确单提交。预建 t111（design-reviewer 终审，reviewedTaskId=t110，deps t108+t109+t110）。
+
+## 298. R323 候选登记：论坛回复时间字段缺失 + t110 合同修订（2026-11-21）
+- t110（page-core）代码已提交 commit 2014fd679187fcc4f207285926d39a3c904ec371 精确 3 文件（BBSForum.vue 13+ + 契约 88+ + 文档 84+，182+/3-）：双层信封解包、enabled 静态快照改响应式 getter、creator→author 兼容映射三处同链最小修复。队长独立复核：HEAD=TRACK=2014fd679、工作树干净、文档 84 行 <YOUR_TEST_DOMAIN> 占位 0 真值；独立复跑全量 `pnpm exec vitest run` 265 files/2139 tests 0 failed；evidence（gitignored r322-reply-envelope-fix/）source 非物理真机、5→6 真实卡片、authors=admin、正文正确、undefinedCards=0、replyCountCorrect=true、replyVisibleImmediately=true、replyPersistAfterReload=true、0 pageerror/0 API失败。核心 D1 前端闭环成立。
+- fail-loud 更正：page-core 先误将『真实作者/正文/时间』整项标 passed，后主动更正为未通过（时间全空）并请求裁决。队长独立核实：后端 bbs_assemble_control/src/u2.rs:1208/1227 SQL `SELECT id, topic_id, content, creator FROM x_bbs_reply` 未 SELECT create_time、映射(1243-1263)亦不产出该字段，GET reply/{id} 详情同样无时间——前端 inScope 内无法诚实满足。时间缺失与 D1 信封解包根因不同，是独立后端字段缺失问题。
+- 裁决(c)拆分：已用 agent_teams_amend_task 修订 t110 objective/acceptance（revision 1）——剥离时间项并标注为独立候选缺陷另案甄别，不阻塞 D1 前端闭环、不扩大本任务 scope 到后端（最小改动+后端单工作树串行）。page-core 收裁决后按修订验收重新完成。
+- 纪律：『回复时间不显示』仅登记为 R323 候选证据，未证伪/未派发；若另案立项须审计前置甄别（产品口径是否需要回复时间、影响面）再 test-first 修复，禁臆造。t111 终审待 t110 完成后解锁。
+
+## 299. R323 立项：论坛回复时间字段缺失甄别（2026-11-21）
+- 立项依据：§298 登记的独立候选（非已确认缺陷）——t110 修复中 page-core 诚实更正『时间全空』，队长核实后端 u2_reply_filter_list（u2.rs:1208/1227）SQL 未 SELECT create_time、映射亦不产出；与 D1 信封解包根因不同。按纪律审计前置，禁臆造。
+- 派发 t112（qa-e2e，work，只读甄别，outOfScope 禁改源码/契约/禁部署/禁修复）：源码确认 reply/filter/list 与 GET reply/{id} 是否均不含 create_time、GET reply/list/sub 是否返回（端点口径一致性）+ 真浏览器确认回复卡片时间为空，结论 A 产品口径无需时间／B 真缺陷（给后端补字段建议仅建议不执行，评估影响面严重度）／C 取证受限；产出唯一脱敏文档 oa4rust/docs/ops/oa4rust-r323-reply-time-triage.md（<YOUR_TEST_DOMAIN> 占位、0 真值、证据 gitignored 非物理真机），精确单提交。
+- 写域：t112 仅一份新文档，与 t111 只读终审（reviewedTaskId=t110）写域不重叠，可并行。t110 evidence_note 已附（合同修订 revision 1 后 9 项验收全 passed）。
+
+## 300. R322 收官（2026-11-21）
+- t111（design-reviewer）终审完成并队长独立复核：终态 status=completed/verdict=pass/findings=[]，只读未改码未提交；HEAD=TRACK=092a65d32 稳定、暂存区与工作树全干净。逐条确认 t108 判 D1 P2（net-cap.json 双层信封 + DOM bbs-reply-undefined，BBSForum.vue:558 根因）、t109 H5 双 PASS、t110 修复（2014fd679 精确 3 文件，双层信封归一 + enabled 响应式 getter + creator→author 兼容映射，后端零改），全量 vitest 265 files/2139 passed、真浏览器 evidence 7 断言全 true、R315/R318/R320/R321 四修复提交全 HEAD 祖先。
+- 回复时间缺失经合同修订（revision 1）剥离为 R323 候选（§298/§299），如实标注边界不立 finding，属 fail-loud 正确裁决。t111 evidence_note 已附。
+- R322 完整闭环：立项(§295)→双补测(§296 t109 H5 PASS / t108 PC 判 D1)→D1 修复(§298 t110 + amend_task 合同修订)→终审 pass(本条)。R322 收官；R323 回复时间甄别（t112）进行中，据其结论据实处理。项目 ≥1000 轮非终态。
+
+## 301. R323 甄别判定 B + 后端补字段修复派发（2026-11-21）
+- t112（qa-e2e）完成并队长独立复核：commit 088d7b7183024d5c6d91490616e70f2333429802 精确 1 文档 65 行 oa4rust/docs/ops/oa4rust-r323-reply-time-triage.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值非物理真机。判定 B 真缺陷 P2 成立——队长源码四件套确证 u2_reply_get(u2.rs:1162 SQL 无 create_time)、u2_reply_filter_list(:1208/:1227 SQL 无)、reply_list_sub_id(lib.rs:772 SQL 含 create_time::text)；evidence 非物理真机 PC replyTimeEmpty=true / H5 replyMetaTexts 含时间；t112 evidence_note 已附。
+- 派发 t113（page-work，implementation，deps t112+t23，后端-only 写域 u2.rs+tests_generated.rs+文档）：test-first RED→GREEN 给 u2_reply_filter_list 两条 SQL 补 create_time::text + 映射 createTime、u2_reply_get SQL 补 + 映射，三端点字段对齐；reply_list_sub_id 与前端 PC/H5 未改；cargo test -p bbs_assemble_control --lib 全绿；后端 Linux ELF 原子部署 + 真浏览器 PC 时间非空且与 H5 一致；文档 oa4rust/docs/ops/oa4rust-r323-reply-time-fix.md 脱敏、精确单提交。【硬时序】后端单工作树+单二进制，部署前确认无并行后端改动，冲突先回报队长串行。
+- 预建 t114（design-reviewer，review，round=1，reviewedTaskId=t113，deps t112+t113+t23）：待 t113 完成后自动解锁终审，确认 PC 时间缺失闭环且 R318/R320/R322 无回归，verdict=pass/findings=[] 才关闭 R323。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 302. R323 t113 后端补字段收官 + 终审解锁（2026-11-21）
+- t113（page-work）完成并队长独立复核：commit 3caf81179f2d0d4274f96a9ac148b888e76da639 精确 3 文件（tests_generated.rs 71+ + u2.rs 18+/3- + 文档 49+，135+/3-）；diff 确认 u2_reply_get(:1162) 与 u2_reply_filter_list 两分支(:1214/:1233) SQL 补 create_time::text + 映射产出 camelCase createTime（Option<String> 缺失回退空串），reply_list_sub_id/前端 PC/H5/admin 门/无关端点未改；HEAD=TRACK=3caf81179，暂存区与工作树全干净。
+- 队长从正确根独立复跑 `cargo test -p bbs_assemble_control --lib`：51 passed/0 failed（基线 49 + 新增 2），既有 reply/section/forum 用例不回退（EXIT=0）。文档 49 行 <YOUR_TEST_DOMAIN> 占位 0 真值。
+- 证据 oa4rust/test-results/r323-reply-verify-fix/（gitignored）source 非物理真机、verdict=REPLY_TIME_VERIFIED、filterListHasCreateTime=true、PC .reply-time 7 条全非空（28分钟前/42分钟前…）、新建回复 7→8 首条『刚刚』、H5 同主题 8 条时间一致、0 pageerror/0 API失败。首轮 NOT_VERIFIED 系复验脚本停在空『全部』tab，切『我的』tab 后通过，脚本层非源码缺陷。
+- t114 终审解锁：待 verdict=pass/findings=[] 关闭 R323。t113 evidence_note 已附。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 303. R323 收官（2026-11-21）
+- t114（design-reviewer）终审完成并队长独立复核：终态 status=completed/verdict=pass/findings_open=0，只读未改码未提交；HEAD=TRACK=5e45f4c0 稳定、暂存区与工作树全干净。逐条确认 t112 甄别 B P2 与 t113 修复（3caf81179 精确 3 文件，u2 族三端点补 create_time::text + createTime 映射，WHERE/ORDER/分页/admin 门未改，reply/list/sub_id 与前端 PC/H5 零改动）；终审独立复跑 cargo 51 passed 含 R318/R320 桥接用例无回退；evidence r323-reply-verify-fix 非物理真机 REPLY_TIME_VERIFIED、PC/H5 时间一致、0 errors/0 apiFailures；脱敏 0 真值命中。t114 evidence_note 已附。
+- R323 完整闭环：候选登记(§298)→甄别 t112 判 B P2(§299/§301)→修复 t113 后端补字段(§302)→终审 t114 pass(本条)。R318/R319/R320/R321/R322/R323 六轮均收官；PC 回复时间缺失缺陷闭环，R315/R318/R320/R322 既有修复无回归。项目 ≥1000 轮非终态，继续据实立项下一轮。
+
+## 304. R324 立项：考勤管理双端首次深度审计（2026-11-21）
+- 立项依据：R321 PC 审计覆盖通知/文件/笔记/论坛/通讯录/组织/个人中心/设置，但考勤模块从未深度审计；队长源码确认 PC AttendanceApp.vue（h1=考勤管理，新建明细/启用禁类型/考勤记录 CRUD）与 H5 mobile/src/pages/attendance/attendance.vue（preCheck/check/checkFromOut/selfHolidayApply/myStatistic/myDetailList v2/my/*）均有真实实现，属据实未覆盖对象，非臆造。
+- 派发 t115（page-core，只读审计，文档 oa4rust/docs/ops/oa4rust-r324-pc-attendance-audit.md）：PC 1440x900 真实 UI 逐条走考勤页 DOM 入口与真 API（移动端接收/新建明细/启禁类型/考勤明细读/建改记录），记录真状态与回显。
+- 派发 t116（qa-e2e，只读审计，文档 oa4rust/docs/ops/oa4rust-r324-h5-attendance-audit.md）：H5 390x844 真实 UI 逐条走考勤页 DOM 入口与真 API（preCheck/check/checkFromOut/selfHolidayApply/myStatistic/myDetailList），参照既有契约但不以契约代替真浏览器，关注加载竞态与 v2 端点口径。
+- 两任务写域为两份不同文档、互不重叠，可并行；均只读不改源码/契约，文档 <YOUR_TEST_DOMAIN> 占位、证据 gitignored 标注非物理真机，真缺陷/取证限制/产品语义三分，精确单提交。审计回收后据实甄别再决定修复。
+
+## 305. R324 H5 考勤审计收官（0 真缺陷）（2026-11-21）
+- t116（qa-e2e）完成并队长独立复核：commit e7eb25e28dcba907b89f95d899c6ea1867d6fa5a 精确 1 文档 57 行 oa4rust/docs/ops/oa4rust-r324-h5-attendance-audit.md；HEAD=TRACK=e7eb25e28、暂存区与工作树全干净；文档 <YOUR_TEST_DOMAIN>/<YOUR_TEST_HOST> 占位 0 真值非物理真机；evidence.json source=NOT physical device。
+- 判定：六段真浏览器 A0 preCheck 200 / A3 自助请假 POST selfholidaysimple 200 / A4 月度 v2/my/* 三端点 200 / A5 加载失败 500 兜底保留旧态+错误提示均 PASS，0 pageerror；A1/A2 打卡写因测试账号 canCheckIn=false 按钮真实 disabled 属取证限制（禁伪造写）；首轮 A0/A3 两处脚本归因/选择器误报已用 DOM 探查+补测更正。0 新增 P0/P1/P2 真缺陷，产品语义差异无，判据三分合规。t116 evidence_note 已附。
+- t115（page-core PC 考勤审计）仍在途；待其回收后据实甄别，R324 再整体收官。项目 ≥1000 轮非终态。
+
+## 306. R324 PC 考勤审计收官 + 三处前端修复派发（2026-11-21）
+- t115（page-core）完成并队长独立复核：commit a52caf1b5 精确 1 文档 95 行 oa4rust/docs/ops/oa4rust-r324-pc-attendance-audit.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 非物理真机。判 D1[P1]（AttendanceApp.vue:362 `records.value=r.data?.list??[]` 而后端 attendancedetail_filter_list lib.rs:1341-1345 返回 data 为数组，创建 200/count=1 但 rowsAfterRefresh=0）、D2[P2]（toggleAttType :454-465 对 HTTP200 type:error 不检查仍弹成功 toast，与真实 success 无法区分）；R1 建删后不刷新次生风险、L1 无种子取证限制、P1 正常项如实标注。三处源码队长已定点复核。evidence_note 已附。
+- 派发 t117（page-core，implementation，deps t115，写域 AttendanceApp.vue + 契约 + 新文档，与审计文档不重叠）：三处同一文件合并 test-first 修复——D1 双形态解包（数组 data 与 {list,total} 归一）、D2 error 信封走 toast.error 分支并 return、R1 建/删明细后 invalidateQueries/refetch；不改后端返回结构/SDK/H5/端点；PC build + 原子部署 + 真 Chromium 新建→列表即时出现→统计变化→刷新持久→删除→即时一致，error/success toast 可区分，0 pageerror；文档 oa4rust/docs/ops/oa4rust-r324-pc-attendance-fix.md 脱敏、精确单提交三文件。
+- 预建 t118（design-reviewer，review，round=1，reviewedTaskId=t117，deps t115+t116+t117）：只读终审 R324 双审计+D1/D2/R1 修复链，verdict=pass/findings=[] 才关闭 R324。t116（H5 考勤 0 真缺陷）已于 §305 收官。
+
+## 307. R324 t117 三处前端修复收官 + 终审解锁（2026-11-21）
+- t117（page-core）完成并队长独立复核：commit e5c22cc25bbf7093e320390fbe44668e12c8e0c3 精确 3 文件（AttendanceApp.vue 18+ + 契约 146+ + 文档 60+，221+/3-）；diff 确认 D1 :362-363 数组 data/{list,total} 双形态归一、D2 toggleAttType error 信封 toast.error+return、R1 createAttDetail/deleteDetail 各加 loadData()；后端/SDK/H5/端点未改；HEAD=TRACK=e5c22cc25、暂存区与工作树全干净。
+- 队长独立复跑 `pnpm exec vitest run`：266 files/2147 tests 0 failed（EXIT=0）；文档 60 行 <YOUR_TEST_DOMAIN> 占位 0 真值；evidence（oa4rust/test-results/r324-attendance-fix/，gitignored）source 非物理真机、8 断言全 true——建明细列表 1→2/统计 1→2 即时、刷新持久 2 行、删除回退 1、不存在 code 红色『setting not found』错误 toast、真实 code 成功 toast、0 pageerror/0 API失败。
+- t118 终审解锁 claimed@design-reviewer：待 verdict=pass/findings=[] 关闭 R324。t117 evidence_note 已附。GitHub 默认分支漏洞提示（dependabot/229）属仓库依赖审计范畴，非本任务范围，供参考。
+
+## 308. R324 收官（2026-11-21）
+- t118（design-reviewer）终审完成并队长独立复核：终态 status=completed/verdict=pass/findings=0、只读未改码未提交；HEAD=TRACK=dfd82bb5 稳定、工作树干净。逐条核对 D1 双形态解包、D2 error/success 双分支可区分（error toast『✗ setting not found』与 success toast『✓ 已更新』）、R1 建删刷新；契约 8/8、全量 vitest 266 files/2147 tests 0 failed；evidence 八断言全 true、0 pageerror/0 API失败、非物理真机；三文档 <YOUR_TEST_DOMAIN> 占位 0 真值；R318-R323 既有修复无回归。非阻塞观察（04-success 截图两条 toast 时序残留）经队长核实反而佐证双分支可区分，非缺陷。t118 evidence_note 已附。
+- R324 完整闭环：立项(§304)→双端考勤审计（t116 H5 0 真缺陷 §305 / t115 PC 判 D1[P1]+D2[P2]+R1 §306）→队长源码级复核三处→合并修复 t117(§307)→终审 t118 pass(本权)。PC 考勤明细列表恒空、error 误报成功、建删不刷新三处前端缺陷闭环；H5 打卡写受账号态取证限制如实标注未伪造；项目 ≥1000 轮非终态，继续据实立项下一轮。
+
+## 309. R325 立项：H5 流程/待办页首次深度审计（2026-11-21）
+- 据实立项依据：队长纯本地只读侦察——H5 页 mobile/src/pages/process.vue 有真实实现，但 R316 深度审计仅覆盖 PC 端 ProcessWork.vue 工作流已办，R317 H5 审计（六闭环）与 R321 H5 审计（七模块）均未含 H5 流程/待办页；属从未深度审计的真实模块，非臆造。会议模块已在 R309 修复、R317 H5 标无入口，本轮不重复。
+- 派发 t119（qa-e2e，只读深度审计，文档 oa4rust/docs/ops/oa4rust-r325-h5-process-audit.md）：H5 390x844 真 UI 逐条走 process.vue 待办列表/详情/审批/已办/发起/兜底真实 DOM 入口与真 API，记录真请求/响应/回显；判定三分（真缺陷需真 UI 可复现+源码定位／取证限制／产品语义差异），禁臆造；文档 <YOUR_TEST_DOMAIN> 占位、证据 gitignored 非物理真机，精确单提交。
+- R324 已于 §308 正式收官（HEAD=TRACK=ee76d81b）；t119 写域为一份新文档，与其他在途任务不重叠。审计回收后据实甄别再决定是否修复。
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 310. R325 收官（H5 流程/待办页 0 真缺陷）（2026-11-21）
+- t119（qa-e2e）完成并队长独立复核：commit 1e18768114e3916c383c22f9b4202665c0f2fd5f 精确 1 文档 57 行 oa4rust/docs/ops/oa4rust-r325-h5-process-audit.md；HEAD=TRACK=1e1876811、暂存区与工作树全干净；文档 <YOUR_TEST_DOMAIN>/<YOUR_TEST_HOST> 占位 0 真值；evidence.json source=NOT physical device。t119 evidence_note 已附。
+- 判定：七段 P1 待办列表 200+7条 / P2 详情三端点 200 / P3 审批驳回真写 POST /api/task/{id}/reject 200+toast+列表刷新 / P4 已办 200 / P5 我发起 POST 200+49条 / P7 加载失败 500 兜底与空态可区分均 PASS，0 pageerror；P6 发起流程 fab 无头点击受 uni-tabbar-border 遮挡（meta viewport 980px）判取证限制+潜在布局风险候选（直连 start 路由 designer/list/all 200+12 流程正常证明实现无损，真机 safe-area 非0 不复现）。0 新增 P0/P1/P2 真缺陷、无产品语义差异，判据三分合规。
+- R325 完整闭环：立项(§309，据实据 process.vue 从未深度审计)→审计 t119 六段真写 PASS + 0 真缺陷→收官(本条)。P6 布局风险候选如实登记供真机复核，非可坐实缺陷、本轮不臆造修复。项目 ≥1000 轮非终态，继续据实立项下一轮。
+
+## 311. R326 立项：PC 会议管理模块深度功能审计（2026-11-21）
+- 据实立项依据：队长纯本地只读侦察——PC MeetingApp.vue 有真实完整实现（楼栋/会议室预订联动、新建会议、我的会议列表、日程），但此前仅 R309 定点修复两个已知缺陷（create HTTP500、applied=false 列表不可见），从未全模块深度审计；R317 H5 审计仅标会议无新建入口。属据实未覆盖对象，非臆造。
+- 派发 t120（page-core，只读深度审计，文档 oa4rust/docs/ops/oa4rust-r326-pc-meeting-audit.md）：PC 1440x900 真 UI 逐条走楼栋联动/新建会议真写/我的会议列表/详情/取消删除/兜底/R309 回归，记录真请求/响应/回显；判定三分（真缺陷需真 UI 可复现+源码定位／取证限制／产品语义差异），禁臆造；文档 <YOUR_TEST_DOMAIN> 占位、证据 gitignored 非物理真机，精确单提交。
+- R325 已于 §310 正式收官（HEAD=TRACK=3ee6f4fc）；t120 写域为一份新文档，与其他在途任务不重叠。审计回收后据实甄别再决定是否修复。
+
+## 312. R326 t120 审计收官 + D1 派修（2026-11-22）
+- t120（page-core）完成并队长独立复核：commit 1624280e87f5bac531294a3dca28adb1e2eaab09 精确 1 文档 77 行 oa4rust/docs/ops/oa4rust-r326-pc-meeting-audit.md；HEAD=TRACK、工作树干净、文档 <YOUR_TEST_DOMAIN> 占位 0 真值非物理真机；evidence source 非物理真机。t120 evidence_note 已附。
+- 判定 D1[P2] 真缺陷：『我的会议』搜索/状态筛选 UI 有但不生效。队长源码级再核实（比报告更精）：前端 MeetingApp.vue:208-212 构造 p.key/p.status 却用固定 URL（死变量）；后端 lib.rs:1054-1079 meeting_list_apply_page_size_size 签名仅 Path((page,size))、SQL WHERE applied=true AND(读归属谓词 APPLIED_CREATOR_READ_PREDICATE $3) 无 key/status 过滤（动态 ({}) 是归属谓词非搜索，队长已排除误判）；真浏览器无匹配词列表 3→3 无空态。L1 楼栋无种子、P1 无删除入口（产品语义）、G1 R309 两修复回归正常均三分合规。
+- 派发 t121（page-core，implementation，deps t120+t23，前后端联动，后端单工作树当前空闲符合串行）：后端加 Option Query(key/status)+SQL 过滤（不带参数向后兼容）、前端 loadMeetings 按 p 拼 query string 消除死变量；$3 归属谓词/applied/分页/R309 两修复不变、不加删除取消入口；test-first RED→GREEN（cargo meeting_assemble_control + vitest 全绿）+ 测试服 Linux ELF + PC build 原子部署 + 真浏览器无匹配 0 条空态/状态过滤/清空恢复/0 pageerror；文档 oa4rust/docs/ops/oa4rust-r326-meeting-search-fix.md 脱敏、精确单提交。预建 t122（design-reviewer 终审，reviewedTaskId=t121，deps t120+t121+t23）。
+
+## 313. R326 t121 D1 修复收官与终审解锁（2026-11-22）
+- t121（page-core）完成并队长独立复核：commit 2cb63833d 精确 6 文件（lib.rs 50+/tests_generated.rs 42+/security_gate_tests.rs 1+/MeetingApp.vue 10-/前端契约 95+/文档 53+）；HEAD=TRACK、工作树干净；文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 非物理真机。t121 evidence_note 已附。
+- 方案偏差与裁决（fail-loud 据实记录）：①队长初版建议 SQL status=$5 等值匹配错误——前端 select 传 0/1/2、权威值域为英文串/NULL/历史 1/2、R309 新建 status=NULL，等值会漏掉全部会议；page-core 证据预警成立，队长独立核实四组事实后两次裁决（m03527/m03544）改用与 meetingStatus.ts::statusTone 同源的 tone 映射（0=pending 含 NULL/1=active/2=ended，非法值不过滤）。②handler 加 Query 第 4 参后 security_gate_tests.rs:774 唯一 3 参直调会编译失败，该文件原不在 inScope；队长核实后通过 agent_teams_amend_task 扩 inScope 至 6 文件（revision 1），限定只补空 Query 适配签名、禁改任何断言/种子/归属谓词。实测该文件仅 +1 行空 Query，断言零改动无放水。两处偏差已写进修复文档 §2 方案偏差台账。
+- 队长独立复跑：cargo test -p meeting_assemble_control --lib 66 passed/0 failed/30 ignored；pnpm exec vitest run 267 files/2152 tests 0 failed；evidence（r326-search-fix/evidence.json，非物理真机）九断言全 true：无匹配 3→0+空态、关键词命中 1、status=0 筛 3（存量 NULL 归 pending）、清空恢复 3、0 pageerror/0 API失败，独立 API 探针证实后端 SQL 真过滤。status=1/2 无样本为取证限制非缺陷。测试服 Linux ELF + PC build 原子部署（首次并行 build 超时部署旧 ELF，已后台重编重部署修正，strings 确认远端含 status NOT IN）。
+- t122 终审解锁 in_progress@design-reviewer：待 verdict=pass/findings=[] 关闭 R326。GitHub 默认分支 1 high 漏洞（dependabot/229）不在本任务范围，仅知悉。
+
+## 314. R326 收官（2026-11-22）
+- t122（design-reviewer）终审完成：终态 status=completed/verdict=pass/findings=[]，只读未改码未提交；队长独立复核终态与 HEAD=TRACK=3c72f6b47 稳定、暂存区与工作树全干净，t122 evidence_note 已附。
+- 复核要点：t120 甄别 D1[P2] 成立、t121 前后端联动修复正确（$4 ILIKE 转义+$5 tone 映射过滤、$3 归属谓词/applied/ORDER/LIMIT 保留、security_gate 仅补空 Query 无放水、前端 URLSearchParams 真携带 key/status）；队长独立复跑 cargo 66 passed、vitest 267 files/2152 tests 0 failed（t121 复核时）；evidence 九断言全 true、source 非物理真机；两文档 <YOUR_TEST_DOMAIN> 占位 0 真值；R318-R324 既有修复标记在位无回归。
+- R326 完整闭环：t120 审计（D1[P2] 搜索筛选不生效，L1 无种子/P1 产品语义三分合规）→ t121 修复（前后端联动 test-first，方案偏差与裁决据实记录于 §313）→ t122 终审 pass。R326 正式收官。
+- 观察（非 finding）：GitHub 默认分支 1 high 漏洞（dependabot/229）不在本分支任务范围，已知悉未处置。项目 ≥1000 轮非终态，据实立项下一轮。
+
+## 315. R327 立项：PC 个人中心（Personal.vue）深度审计（2026-11-22）
+- 据实依据：队长纯本地只读侦察（ops_stat/ops_read_files/ops_grep），oa4rust/frontend/apps/desktop/src/views/Personal.vue 共 794 行、含多组真写端点（PUT /api/person/password 改密码、POST/GET /api/person/signature/* 签名、POST /api/person/signature/upload multipart 上传、avatar /api/person/icon/${unique} 上传、POST /api/person/signature/save）与十余条只读身份/邮件/OAuth 端点；R304-R326 审计文档中 Personal.vue/个人中心均 0 命中，从未深度审计。属真实实现、未覆盖对象，非臆造。
+- 派发 t123（page-core，只读深度审计，文档 oa4rust/docs/ops/oa4rust-r327-pc-personal-audit.md）：1440x900 真浏览器走改密表单/头像上传/签名上传保存/身份邮件 OAuth 信息/加载失败兜底/关键契约回归；三分判定（真缺陷/取证限制/产品语义差异）、禁臆造、精确单提交、文档 <YOUR_TEST_DOMAIN> 占位 0 真值、evidence 非物理真机。审计回收后据实甄别再定修复。（task t123 已创建，in_progress@pending）
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 316. R327 t123 审计收官：PC 个人中心两条真缺陷甄别（2026-11-22）
+- t123（page-core）完成 commit 34f90af33914b7114abf7b8fc46e69f77216ae35：精确单文档 oa4rust/docs/ops/oa4rust-r327-pc-personal-audit.md（44 行），HEAD=TRACK=34f90af33、git push 成功 exit 0、工作树干净、暂存区空；定点契约 5/5、全量 vitest 267 files/2152 tests 0 failed。t123 evidence_note 已附。
+- 队长独立复核（不采信自述）：git show --stat 精确 1 文件 44 insertions；文档全 <YOUR_TEST_DOMAIN> 占位 0 真值、无 URL/IP/私钥、明确截图与 evidence 来源为无头 Chromium 非物理真机；三项源码定点确证：①personal/src/password.rs:76 错误旧密码返回 HTTP200 type:error，Personal.vue:161-164 onSuccess 直 toast.success 并清表单，SDK packages/sdk/src/api.ts:275-296 仅按 resp.ok 判错不查业务信封——D1[P1] 改密吞错误坐实；②personal_extend/src/personal.rs:204/214/229 保存写 x_person_signature，personal/src/signature.rs:113-141 列表读 x_custom 返 {signatures:[{value}]}，Personal.vue:127-128 把 resp.data 当数组取 content——D2[P2] 写读表错配+双层信封未解包坐实；③L1 头像/改密成功属破坏性写未授权不执行、P1 探针刻意不接 UI 符合契约——取证限制/产品语义差异判定成立。
+- 结论：R327 审计轮闭环（本轮 0 修复、仅甄别归档）；D1[P1]/D2[P2] 两条真缺陷另案 test-first 修复（D1 业务错误信封识别走 pwdError/toast.error；D2 统一保存/列表存储表与字段并适配 data.signatures/value），不得在审计任务内夹带修复。
+- 边界：不改源码/契约/配置、不伪造破坏性写取证、不扩大到 SDK 全局错误信封改造；文档脱敏 0 真值、evidence 非物理真机。项目 ≥1000 轮非终态，据实立项下一轮。
+
+## 317. R328 立项：PC 个人中心 D1[P1] 改密吞错误 + D2[P2] 签名写读错配修复（2026-11-22）
+- 据实立项依据：R327 t123 审计坐实两条真缺陷（§316），队长独立源码复核通过；D1 与 D2 都改 Personal.vue 写域重叠，合并单任务串行修复。
+- 派发 t124（page-core，implementation，deps t123+t23）：inScope 6 文件 = oa4rust/frontend/apps/desktop/src/views/Personal.vue + Personal.business.contract.test.ts + oa4rust/backend/crates/personal_extend/src/personal.rs + tests.rs + tests_generated.rs + oa4rust/docs/ops/oa4rust-r328-personal-d1d2-fix.md；outOfScope = SDK packages/sdk/src/api.ts、personal/src/password.rs、personal/src/signature.rs、oa4rust/backend/migrations/。verify: cd oa4rust && pnpm exec vitest run；cd oa4rust/backend && cargo test -p personal_extend --lib。（task t124 已创建，pending@page-core）
+- 队长裁决（fail-loud，须写入修复文档 §2）：D1 采前端最小改动——savePassword 两处 onSuccess（:136-143 与 :161-164）检查返回业务信封 type:error 走 pwdError/toast.error 不进成功分支，不改 SDK 全局信封（影响面大非必需）；D2 采保存端补桥接——save_signature 在写 x_person_signature 之外同步写 x_custom(name/person/value，person 用 session.person_unique，与 signature.rs list 的 resolve_current_person_unique 同源须实测核对)，使上传/保存/列表三方 x_custom 同源，保留 x_person_signature 写链不破坏 095 migration 意图；前端签名加载改解析 resp.data.signatures[0].value。任一裁决遇实测冲突先回报队长不静默改向。
+- 预建 t125（design-reviewer，review round 1，reviewedTaskId=t124，deps t124+t23）：终审两缺陷是否闭环、test-first RED→GREEN、vitest/cargo 全绿、部署与真浏览器证据、文档脱敏非物理真机、是否越界 SDK/personal crate/DDL；verdict=pass 方可关闭 R328。（task t125 已创建，pending@design-reviewer）
+- 真值纪律：文档用占位域名，口令/私钥/会话数据不入库；截图与临时脚本留在 gitignored 证据目录。
+
+## 318. R329 立项：PC 文档中心 DocumentApp.vue 只读深度审计（2026-11-22）
+- 据实立项依据：队长纯本地只读侦察，oa4rust/frontend/apps/desktop/src/views/DocumentApp.vue 含多组真写端点（POST /api/document 新建、DELETE /api/document/{id}、PUT /api/document/publish/{id} 及 /cancel、POST /api/document/{id}/notify、PUT /api/document/cipher/publish/content、POST /api/document/cipher/{id}/persist/view/record、一组 /api/data/document/0/0... 占位探针），且 R300-R328 全部审计文档 docs/ops 下对 DocumentApp/文档发布/密文 0 命中，属真实实现、从未覆盖对象，非臆造。
+- 派发 t126（qa-e2e，只读深度审计，无源码写域）：测试服 1440x900 真浏览器走列表空态/新建回显/删除刷新/发布撤发布/密文端点（破坏性写未授权标取证限制）/500兜底空态可区分/占位探针语义/关键契约回归与 0 pageerror；每条三分判定（真缺陷/取证限制/产品语义差异）附源码定位与 DOM 证据，禁臆造。唯一入库物 oa4rust/docs/ops/oa4rust-r329-pc-document-audit.md（占位 0 真值、非物理真机）；evidence 落 gitignored oa4rust/test-results/r329-pc-document-audit/；精确单文件提交。写域与 t124(Personal.vue/personal_extend)/t125(只读终审) 不重叠，可并行。（task t126 已创建，assigned@qa-e2e）
+- 边界：本轮只审计甄别不夹带修复；据实三分后再定是否另案修复。项目 ≥1000 轮非终态，据实立项下一轮。
+
