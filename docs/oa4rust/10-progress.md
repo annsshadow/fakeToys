@@ -16,6 +16,10 @@
 - R318–R658 共 341 轮。四任务 t397/t398/t399/t400 全 completed + 采纳 note 全附；团队四成员 idle。
 - 工作树残留：6 项已知基线未跟踪目录（%SystemDrive%/ augmentor/web/oa4rust/ 等）+ docs/ops/current-state.md.dry（0字节空临时文件），均非本轮写域，未提交。
 
+## 追加：dependabot 依赖升级 PR 批量合并（2026-11-29 11:45）
+- 用户追加"把 pr 都 merge 了"，确认选择"只合并无冲突的"。开放 PR 中 20 个 dependabot 依赖升级：18 个 mergeable=true 已合并（#304-306/#308-314/#317-321/#323-325）；3 个 mergeable=false 有冲突跳过（#307 pip jsdom、#322 go puddle、#303 pip pandas）。
+- 合并后远端 main tip=24394c9883db76e5c4edce620977aeccc25aaa69；仍开放仅 3 个冲突 PR（#303/#307/#322）。
+
 ## 本轮两个 work 任务（均 completed 已 commit 已 push）
 ### t397 R658b HotpicApp keyword 真修复（page-core）
 - commit 60b64c296a1293b6924ecc0df5f522699d823c09，父 4f6469526。
