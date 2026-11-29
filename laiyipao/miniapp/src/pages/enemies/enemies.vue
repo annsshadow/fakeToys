@@ -33,6 +33,8 @@
         <!-- 搜索（2026-11-01 新一轮第 70 轮）：图鉴条目多，名称/类别过滤快速定位 -->
         <input
           v-model="keyword"
+          v-aria-native="'搜索敌人名称 / 类别（如 Boss、飞行）'"
+          aria-label="搜索敌人名称 / 类别（如 Boss、飞行）"
           class="search-inp"
           placeholder="搜索敌人名称 / 类别（如 Boss、飞行）"
           placeholder-class="ph"
@@ -156,7 +158,7 @@
         <text v-if="!enemies.length" class="muted">敌人表为空（配置未加载？）</text>
         <!-- R23 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && enemies.length && filteredEnemies.length === 0" class="search-empty">
-          <text class="muted">没有匹配「{{ keyword }}」的敌人</text>
+          <text class="muted search-empty-text">没有匹配「{{ keyword }}」的敌人</text>
           <text class="clear-search" @click="keyword = ''">清除搜索</text>
         </view>
       </view>
