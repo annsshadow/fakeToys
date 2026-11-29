@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="mod-view">
+  <div class="mod-view modern-page ai-page-b5 ai-panel">
     <AdminPageHeader title="文档管理" subtitle="文档发布 / 草稿 / 权限（/api/document/*）" />
     <div class="content-panel glass-card">
       <div class="tabs">
@@ -10,35 +10,32 @@
         <button :class="{active:tab==='draft'}" @click="tab='draft'">草稿</button>
       </div>
       <AdminToolbar v-model="keyword" search-placeholder="搜索文档..." @search="doSearch" @refresh="reload">
-        <input v-model="keyword" placeholder="搜索文档..." class="search-input" @keyup.enter="doSearch" />
-        <button class="btn-primary" @click="doSearch">搜索</button>
-        <button class="btn-create" @click="showCreate=true">+ 新建文档</button>
-        <button class="btn-primary" @click="loadDocMeta">字段/批量状态</button>
-        <button class="btn-primary" @click="loadManagerList">管理视图</button>
-        <button class="btn-primary" @click="loadDocTwin">孪生端点</button>
-        <button class="btn-primary" @click="loadDocTwin2">孪生端点B</button>
-        <button class="btn-primary" @click="loadDocTwin3">数据·文档深度C</button>
-        <button class="btn-primary" @click="loadCipherList">密文文档列表</button>
-        <span v-if="docMetaText" class="doc-meta-note">{{ docMetaText }}</span>
+        <template #filters>
+          <button class="btn-primary" @click="doSearch">搜索</button>
+        </template>
+        <template #actions>
+          <button class="btn-create" @click="showCreate=true">+ 新建文档</button>
+          <button class="btn-primary" @click="loadDocMeta">字段/批量状态</button>
+          <button class="btn-primary" @click="loadManagerList">管理视图</button>
+          <button class="btn-primary" @click="loadDocTwin">孪生端点</button>
+          <button class="btn-primary" @click="loadDocTwin2">孪生端点B</button>
+          <button class="btn-primary" @click="loadDocTwin3">数据·文档深度C</button>
+          <button class="btn-primary" @click="loadCipherList">密文文档列表</button>
+          <span v-if="docMetaText" class="doc-meta-note">{{ docMetaText }}</span>
+        </template>
       </AdminToolbar>
       <AdminTable :columns="documentColumns" :rows="items as any[]" :loading="loading" :error="loadError" empty-text="" @retry="reload">
-      <div class="list-panel">
-        <ListLoadError v-if="items.length > 0 && loadError" mode="banner" :message="loadError" @retry="doSearch" />
-        <div v-if="loading" class="loading-row"><div class="sk" v-for="i in 5" :key="i"></div></div>
-        <ListLoadError v-else-if="items.length===0 && loadError" mode="empty" :message="loadError" @retry="doSearch" />
-        <div v-else-if="items.length===0" class="empty"><div class="ei">📄</div><p>暂无文档数据</p></div>
-        <div v-else class="item-table">
-          <div class="table-header">
-            <span class="col-title">标题</span>
-            <span class="col-id">ID</span>
-            <span class="col-status">状态</span>
-            <span class="col-actions">操作</span>
-          </div>
-          <div v-for="item in items" :key="item.id" class="table-row glass-card">
-            <span class="col-title">{{ item.title || item.name || '未命名' }}</span>
-            <span class="col-id font-mono">{{ item.id?.slice(0,8) }}...</span>
-            <span class="col-status" :class="docStatusCls(item.status)">{{ statusLabel(item) }}</span>
-            <span class="col-actions">
+        <template #cell-title="{ row: item }">
+          <span class="col-title">{{ item.title || item.name || '未命名' }}</span>
+        </template>
+        <template #cell-status="{ row: item }">
+          <span class="col-status" :class="docStatusCls(item.status)">{{ statusLabel(item) }}</span>
+        </template>
+        <template #cell-createdAt="{ row: item }">
+          <span class="font-mono">{{ item.createdAt || '—' }}</span>
+        </template>
+        <template #cell-actions="{ row: item }">
+          <span class="col-actions">
               <button class="btn-act" @click="onCommend(item)">推荐</button>
               <button class="btn-act" @click="onUncommend(item)">取消推荐</button>
               <button class="btn-act" @click="onTop(item)">置顶</button>
@@ -53,11 +50,9 @@
               <button class="btn-act" @click="onDocLog(item)">日志</button>
               <button class="btn-act" @click="onCommendList(item)">点赞</button>
               <button class="btn-act" @click="onDetail(item)">详情</button>
-              <button class="btn-del" :disabled="deletingId === item.id" @click="onDelete(item)">删除</button>
-            </span>
-          </div>
-        </div>
-      </div>
+            <button class="btn-del" :disabled="deletingId === item.id" @click="onDelete(item)">删除</button>
+          </span>
+        </template>
       </AdminTable>
     </div>
     <!-- Create modal -->
@@ -121,6 +116,12 @@ const documentColumns: AdminTableColumn[] = [
 import { api } from '@oa4rust/sdk'
 import { computed, ref } from 'vue'
 import { confirmMsg, toast } from '../utils/toast'
+
+function documentWriteSucceeded(resp:any):boolean {
+  if (!resp || typeof resp !== 'object') return false
+  if (resp.type === 'error' || resp.success === false) return false
+  return resp.type === 'success' || (resp.type === undefined && resp.success !== false)
+}
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -131,6 +132,7 @@ void AdminFormSection
 void AdminPageHeader
 void AdminTable
 void AdminToolbar
+void ListLoadError
 
 type Tab = 'published' | 'draft'
 type DocItem = { id: string; title?: string; name?: string; content?: string; status?: string; createdAt?: string }
@@ -172,6 +174,7 @@ async function onCipherPublish(item: DocItem) {
   if (!cipherText.trim()) return
   try {
     const r: any = await api.put('/api/document/cipher/publish/content', { docId: item.id, cipherText })
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success(`密文已发布：${(r as any)?.data?.ciphered ?? 0} 条`)
   } catch (e: any) {
     toast.error(`密文发布失败: ${e?.message ?? ''}`)
@@ -247,7 +250,8 @@ async function onCreate() {
   if (!createForm.value.title.trim()) return
   creating.value = true
   try {
-    await api.post('/api/document', createForm.value)
+    const r: any = await api.post('/api/document', createForm.value)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     showCreate.value = false
     createForm.value = { title: '', content: '' }
     doSearch()
@@ -264,7 +268,8 @@ async function onDelete(item: DocItem) {
   if (!(await confirmMsg(`确定删除文档「${item.title || item.id}」？`))) return
   deletingId.value = item.id
   try {
-    await api.delete(`/api/document/${item.id}`)
+    const r: any = await api.delete(`/api/document/${item.id}`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
     toast.error(`删除失败: : ${e?.message ?? ''}`)
@@ -276,7 +281,8 @@ async function onDelete(item: DocItem) {
 async function onCommend(item: DocItem) {
   try {
     // GET document/{id}/commend —— 推荐（Path id，无 body）
-    await api.get(`/api/document/${item.id}/commend`)
+    const r: any = await api.get(`/api/document/${item.id}/commend`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已推荐')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -285,7 +291,8 @@ async function onCommend(item: DocItem) {
 async function onTop(item: DocItem) {
   try {
     // GET document/{id}/top —— 置顶
-    await api.get(`/api/document/${item.id}/top`)
+    const r: any = await api.get(`/api/document/${item.id}/top`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已置顶')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -294,7 +301,8 @@ async function onTop(item: DocItem) {
 async function onPublish(item: DocItem) {
   try {
     // PUT document/publish/{id} —— 发布
-    await api.put(`/api/document/publish/${item.id}`)
+    const r: any = await api.put(`/api/document/publish/${item.id}`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已发布')
     doSearch()
   } catch (e: any) {
@@ -304,7 +312,8 @@ async function onPublish(item: DocItem) {
 async function onUncommend(item: DocItem) {
   try {
     // GET document/{id}/uncommend —— 取消推荐
-    await api.get(`/api/document/${item.id}/uncommend`)
+    const r: any = await api.get(`/api/document/${item.id}/uncommend`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已取消推荐')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -313,7 +322,8 @@ async function onUncommend(item: DocItem) {
 async function onUnTop(item: DocItem) {
   try {
     // GET document/{id}/unTop —— 取消置顶
-    await api.get(`/api/document/${item.id}/unTop`)
+    const r: any = await api.get(`/api/document/${item.id}/unTop`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已取消置顶')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -322,7 +332,8 @@ async function onUnTop(item: DocItem) {
 async function onPublishCancel(item: DocItem) {
   try {
     // PUT document/publish/{id}/cancel —— 撤销发布
-    await api.put(`/api/document/publish/${item.id}/cancel`)
+    const r: any = await api.put(`/api/document/publish/${item.id}/cancel`)
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已撤销发布')
     doSearch()
   } catch (e: any) {
@@ -351,7 +362,8 @@ async function onPersons(item: DocItem) {
 async function onNotify(item: DocItem) {
   try {
     // POST document/{id}/notify —— 触发文档通知
-    await api.post(`/api/document/${item.id}/notify`, {})
+    const r: any = await api.post(`/api/document/${item.id}/notify`, {})
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已发送通知')
   } catch (e: any) {
     toast.error(`通知失败: ${e?.message ?? ''}`)
@@ -360,7 +372,8 @@ async function onNotify(item: DocItem) {
 // rev422：记录文档浏览 POST /api/document/cipher/{id}/persist/view/record（append x_cms_viewrecord，doc_id 取行、person 会话；用户点击触发的真实浏览留痕）
 async function onViewRecord(item: DocItem) {
   try {
-    await api.post(`/api/document/cipher/${item.id}/persist/view/record`, {})
+    const r: any = await api.post(`/api/document/cipher/${item.id}/persist/view/record`, {})
+    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
     toast.success('已记录浏览')
   } catch (e: any) {
     toast.error(`记录浏览失败: ${e?.message ?? ''}`)

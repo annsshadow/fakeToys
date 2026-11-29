@@ -37,7 +37,7 @@ export const authApi = {
   captcha: () => mapi.get<{ image: string; id: string }>('/api/authentication/captcha', { requireAuth: false }),
   // PUT /api/person/password（o2server PasswordAction 契约，desktop Personal.vue 同端点）
   changePassword: (data: { oldPassword: string; newPassword: string }) =>
-    mapi.put<never>('/api/person/password', data, { discardResponse: true }),
+    mapi.put<never>('/api/person/password', data),
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -400,24 +400,17 @@ export const meetingApi = {
     list(mapi.get<MeetingRow[]>(`/api/meeting/assemble/control/meeting/list/coming/day/${count}`)),
   detail: (id: string) => mapi.get<MeetingRow>(`/api/meeting/assemble/control/meeting/${id}`),
   /** 接受邀请。 */
-  accept: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/accept`, null, { discardResponse: true }),
+  accept: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/accept`, null),
   /** 拒绝邀请。 */
-  reject: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/reject`, null, { discardResponse: true }),
+  reject: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/reject`, null),
   /** 确认出席。 */
   confirmAllow: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/allow`, null, {
-      discardResponse: true,
-    }),
+    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/allow`, null),
   /** 确认缺席。 */
   confirmDeny: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/deny`, null, {
-      discardResponse: true,
-    }),
+    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/deny`, null),
   /** 签到。 */
-  checkin: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/checkin`, null, { discardResponse: true }),
+  checkin: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/checkin`, null),
   /** 签到码（二维码内容）。 */
   checkinCode: (id: string) => mapi.get<{ code?: string }>(`/api/meeting/assemble/control/meeting/${id}/checkin/code`),
 }
@@ -518,7 +511,7 @@ export const cmsApi = {
 export const recycleApi = {
   list: () => list(mapi.get<Record<string, unknown>[]>('/api/recycle/list')),
   detail: (id: string) => mapi.get<Record<string, unknown>>(`/api/recycle/${id}`),
-  remove: (id: string) => mapi.delete<never>(`/api/recycle/delete/${id}`, { discardResponse: true }),
+  remove: (id: string) => mapi.delete<Record<string, unknown>>(`/api/recycle/delete/${id}`),
   /** 清空回收站（后端此路由仅注册 DELETE）。 */
   empty: () => mapi.delete<never>('/api/recycle/empty', { discardResponse: true }),
 }
