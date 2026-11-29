@@ -598,3 +598,49 @@ docs/laiyipao/audits/round81-skill-collection-progress/data/
 docs/laiyipao/audits/round81-skill-collection-progress/admin-auth-init.js
 docs/laiyipao/audits/round81-skill-collection-progress-postdeploy/data/
 docs/laiyipao/audits/round81-skill-collection-progress-postdeploy/admin-auth-init.js
+# R88 战绩趋势图图例修正及部署后真值不入库
+docs/laiyipao/audits/round88-trend-legend/data/
+docs/laiyipao/audits/round88-trend-legend/admin-auth-init.js
+docs/laiyipao/audits/round88-trend-legend-postdeploy/data/
+docs/laiyipao/audits/round88-trend-legend-postdeploy/admin-auth-init.js
+# R93 重算审计页骨架屏一致性及部署后真值不入库
+docs/laiyipao/audits/round93-recompute-skeleton/data/
+docs/laiyipao/audits/round93-recompute-skeleton/admin-auth-init.js
+docs/laiyipao/audits/round93-recompute-skeleton-postdeploy/data/
+docs/laiyipao/audits/round93-recompute-skeleton-postdeploy/admin-auth-init.js
+# R94 防线空态CTA与reason一一对应及部署后真值不入库
+docs/laiyipao/audits/round94-defense-empty-cta/data/
+docs/laiyipao/audits/round94-defense-empty-cta/admin-auth-init.js
+docs/laiyipao/audits/round94-defense-empty-cta-postdeploy/data/
+docs/laiyipao/audits/round94-defense-empty-cta-postdeploy/admin-auth-init.js
+# R95 我的页返回按钮键盘可达及部署后真值不入库
+docs/laiyipao/audits/round95-back-keyboard/data/
+docs/laiyipao/audits/round95-back-keyboard/admin-auth-init.js
+docs/laiyipao/audits/round95-back-keyboard-postdeploy/data/
+docs/laiyipao/audits/round95-back-keyboard-postdeploy/admin-auth-init.js
+# R96 空态CTA键盘可达补漏及部署后真值不入库
+docs/laiyipao/audits/round96-empty-cta-keyboard/data/
+docs/laiyipao/audits/round96-empty-cta-keyboard/admin-auth-init.js
+docs/laiyipao/audits/round96-empty-cta-keyboard-postdeploy/data/
+docs/laiyipao/audits/round96-empty-cta-keyboard-postdeploy/admin-auth-init.js
+# R97 复制失败反馈补漏及部署后真值不入库
+docs/laiyipao/audits/round97-copy-failure-feedback/data/
+docs/laiyipao/audits/round97-copy-failure-feedback/admin-auth-init.js
+docs/laiyipao/audits/round97-copy-failure-feedback-postdeploy/data/
+docs/laiyipao/audits/round97-copy-failure-feedback-postdeploy/admin-auth-init.js
+# R98 表单Enter提交键盘入口及部署后真值不入库
+docs/laiyipao/audits/round98-form-enter/data/
+docs/laiyipao/audits/round98-form-enter/admin-auth-init.js
+docs/laiyipao/audits/round98-form-enter-postdeploy/data/
+docs/laiyipao/audits/round98-form-enter-postdeploy/admin-auth-init.js
+# R99 可点link键盘可达补漏及部署后真值不入库
+docs/laiyipao/audits/round99-a-link-keyboard/data/
+docs/laiyipao/audits/round99-a-link-keyboard/admin-auth-init.js
+docs/laiyipao/audits/round99-link-keyboard-postdeploy/data/
+docs/laiyipao/audits/round99-link-keyboard-postdeploy/admin-auth-init.js
+
+# R100 可点击交互行键盘可达补漏及部署后真值不入库
+docs/laiyipao/audits/round100-clickable-view/data/
+docs/laiyipao/audits/round100-clickable-view/admin-auth-init.js
+docs/laiyipao/audits/round100-clickable-view-postdeploy/data/
+docs/laiyipao/audits/round100-clickable-view-postdeploy/admin-auth-init.js

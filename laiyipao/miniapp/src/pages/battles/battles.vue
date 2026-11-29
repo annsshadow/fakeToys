@@ -72,7 +72,7 @@
           />
         </svg>
         <view class="trend-legend">
-          <text class="dim">● 分数（蓝）　● 漏怪率（红）　越低越好</text>
+          <text class="dim">━ 分数（蓝·越高越好）　┄ 漏怪率（红虚线·越低越好）　● 绿胜 ● 红负</text>
         </view>
       </view>
 
@@ -174,7 +174,7 @@
         <text class="r3-empty-slot empty-glyph">⚔</text>
         <text class="r3-empty-title">还没有战报</text>
         <text class="r3-empty-reason">打一局战斗后，胜负、星级、分数和击杀都会出现在这里。</text>
-        <view class="r3-empty-action" @click="r4GoBattle()">去关卡页挑一关开打 →</view>
+        <view class="r3-empty-action" role="button" @click="r4GoBattle()" tabindex="0" @keydown.enter="r4GoBattle()">去关卡页挑一关开打 →</view>
       </view>
 
       <view v-else class="card r3-data-grid r4-grid" style="padding: 8rpx 24rpx">
@@ -184,6 +184,9 @@
           class="battle-row tap"
           :class="[it.result === 'win' ? 'win' : 'lose', { expanded: expandedId === it.id }]"
           @click="toggleDetail(it)"
+          role="button"
+          tabindex="0"
+          @keydown.enter="toggleDetail(it)"
         >
           <view class="battle-head">
             <!-- R19 胜负做成实心徽章，整行再给淡色底，扫一眼就能分胜败 -->
@@ -900,6 +903,7 @@ function copyHash(hash: string) {
     success: () => {
       uni.showToast({ title: '已复制回放哈希', icon: 'success' })
     },
+    fail: () => { uni.showToast({ title: '复制失败，请手动选择复制', icon: 'none' }) },
   })
 }
 
