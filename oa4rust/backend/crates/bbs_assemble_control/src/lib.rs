@@ -288,7 +288,41 @@ pub async fn section_create(
             Value::String(sess.person_unique.clone()),
         );
     }
+    // R318 跨端桥接：PC 版块须对 H5 发帖 picker（读 x_bbs_forum）可见。
+    // forum id 与 section id 保持一致，topic 按 forum_id 归档才不会错归属。
+    // crud_create 内部自取连接，无法并入同一事务；forum 写入失败时补偿硬删 section，
+    // 避免『section 建成但 forum 缺失』半状态，且 id 固定不产生重复 forum。
+    let bridged_name = obj
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let bridged_creator = obj
+        .get("creator")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     let id = shared::crud_create(&pool, &section_create_spec(), &Value::Object(obj)).await?;
+    let bridge_result = async {
+        let client = shared::db::acquire(&pool).await?;
+        client
+            .execute(
+                "INSERT INTO x_bbs_forum (id, name, description, creator, create_time) VALUES ($1, $2, $3, $4, NOW())",
+                &[&id, &bridged_name, &String::new(), &bridged_creator],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        Ok::<(), AppError>(())
+    }
+    .await;
+    if bridge_result.is_err() {
+        if let Ok(client) = shared::db::acquire(&pool).await {
+            let _ = client
+                .execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id])
+                .await;
+        }
+        return bridge_result.map(|_| unreachable!());
+    }
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
@@ -331,7 +365,27 @@ pub async fn section_delete(
     if !is_admin(&pool, &session.person_unique).await {
         return Err(AppError::Forbidden);
     }
-    let deleted = shared::crud_delete(&pool, &section_create_spec(), &id).await?;
+    // R320 对称删除：section 与 t98 桥接写入的 x_bbs_forum 同 id，必须在同一
+    // 事务内一起删除，杜绝「section 删了、forum 还在 H5 picker 可见」半状态。
+    // crud_delete 内部自取连接无法并入事务，这里用同口径白名单静态 SQL + $1 占位。
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    let deleted_rows = tx
+        .execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 同 id 软删桥接 forum；历史无桥接 forum 的 section 此处 affected=0 属正常，不误判。
+    let _forum_rows = tx
+        .execute(
+            "UPDATE x_bbs_forum SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let deleted = deleted_rows > 0;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
