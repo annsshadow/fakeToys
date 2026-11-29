@@ -1,4 +1,5 @@
 # 旧版脚本 archive/enhanceTXT.py 的依赖（第 36 轮）。
 # 该脚本不在 augmentor 包内，也不被 API/CLI 引用 —— 需要运行它的人单独安装。
-nlpaug>=1.1.0
-nlpcda>=2.5.8
+# 2026-11-29 对齐 PyPI 最新稳定版；两者均有 cp312/py3 轮子，升级无兼容性阻塞。
+nlpaug>=1.1.11
+nlpcda>=2.5.9

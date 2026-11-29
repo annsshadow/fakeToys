@@ -16,7 +16,7 @@ thiserror.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 tower.workspace = true
-reqwest = { workspace = true, features = ["json", "rustls-tls", "stream"] }
+reqwest = { workspace = true, features = ["json", "rustls", "query", "form", "stream"] }
 futures-util.workspace = true
 async-stream = "0.3"
 

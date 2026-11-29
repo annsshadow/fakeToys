@@ -213,7 +213,7 @@ async function authedFetch(page: Page, path: string, init?: RequestInit, nonJson
           ...((options?.headers as Record<string, string>) ?? {}),
         };
         if (token) headers["Authorization"] = `Bearer ${token}`;
-        const r = await fetch(p, { ...options, headers, credentials: "include", signal: controller.signal });
+        const r = await fetch(p, { ...options, headers, credentials: "include", signal: controller.signal } as RequestInit & { body?: BodyInit | null });
         const t = await r.text();
         if (!t.trim().startsWith("{")) return asNull ? null : { status: r.status, body: t.slice(0, 120) };
         return JSON.parse(t);
