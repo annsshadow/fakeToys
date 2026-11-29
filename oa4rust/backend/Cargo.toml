@@ -249,7 +249,7 @@ warnings = "deny"
 
 [dev-dependencies]
 oa4rust = { path = "." }
-reqwest = { version = "0.12", features = ["json", "rustls-tls", "multipart"] }
+reqwest = { version = "0.13", features = ["json", "query", "form", "rustls", "multipart"] }
 tokio = { version = "1", features = ["full"] }
 serde_yaml = "0.9"
 deadpool-postgres.workspace = true
@@ -294,7 +294,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tower = "0.5"
 tower-http = { version = "0.7", features = ["cors", "trace", "fs", "limit"] }
 bcrypt = "0.19"
-base64 = "0.22"
+base64 = "0.23"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 aes-gcm = "0.10"
 aes = "0.8"
@@ -304,23 +304,23 @@ hmac = "0.13"
   sha2 = { version = "0.11", features = ["oid"] }
   sha1 = "0.11"
   hex = "0.4"
-  digest = { version = "0.10", features = ["oid"] }
+  digest = { version = "0.11", features = ["oid"] }
 anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
-md5 = "0.7"
+md5 = "0.8"
 urlencoding = "2"
  captcha = "1.0.0"
-  reqwest = { version = "0.12", features = ["json", "rustls-tls", "multipart"] }
+  reqwest = { version = "0.13", features = ["json", "query", "form", "rustls", "multipart"] }
  async-trait = "0.1"
- sqlparser = "0.51"
- sysinfo = "0.39"
+ sqlparser = "0.64"
+ sysinfo = "0.40"
   utoipa = { version = "6", features = ["axum_extras"] }
   utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
   openapi = { path = "crates/openapi" }
   futures-util = "0.3"
-  lopdf = "0.45.0"
+  lopdf = "0.47"
   x509-parser = "0.18"
-  p256 = "0.13"
+  p256 = "0.14"
 
 # 开发构建：debuginfo 收敛为行号表。Windows 上完整 debuginfo 的 .pdb
 # 曾累积到 174GB（1449 个文件，占 target 331GB 的大头），多次构建后
