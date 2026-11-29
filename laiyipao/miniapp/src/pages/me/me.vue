@@ -8,7 +8,7 @@
         改成 `page-head` 式的独立首行后，头像与昵称独占一整行。
       -->
       <view v-if="canGoBack" class="me-back-row">
-        <text class="back-btn tap" @click="goBack">‹ 返回</text>
+        <text class="back-btn tap" role="button" tabindex="0" @click="goBack" @keydown.enter="goBack">‹ 返回</text>
       </view>
       <!-- R4：眉题 → 指标带 → 数据格 → 智能空态（复用 §1B 组件） -->
       <view class="section-kicker section-kicker--ai r4-section r4-enter">
@@ -69,7 +69,7 @@
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">AI 等待数据</text>
         <text class="r3-empty-reason">服务端评分尚未到达，先去专精页投入几点再回来看诊断。</text>
-        <view class="r3-empty-action" @click="r4GoMe()">去专精页 →</view>
+        <view class="r3-empty-action" role="button" @click="r4GoMe()" tabindex="0" @keydown.enter="r4GoMe()">去专精页 →</view>
       </view>
       <view class="card">
         <view class="row" style="gap: 20rpx">
@@ -80,7 +80,7 @@
                  `PUT /me/nickname` 补上改名能力，上限 64 字。 -->
             <view v-if="!editingNickname" class="row" style="gap: 12rpx">
               <text class="nick">{{ store.nickname || '玩家' }}</text>
-              <text class="dim link" @click="startEditNickname">改名</text>
+              <text role="button" class="dim link" @click="startEditNickname" tabindex="0" @keydown.enter="startEditNickname">改名</text>
             </view>
             <view v-else class="nick-edit-row">
               <input
@@ -108,7 +108,7 @@
             <view class="row" style="align-items: center; gap: 12rpx">
               <text class="dim">ID {{ store.userId }}</text>
               <!-- 复制用户 ID（2026-11-01 新一轮第 90 轮）：反馈/社区报问题时用 -->
-              <text class="link" style="font-size: 22rpx" @click="copyUserId">复制</text>
+              <text role="button" class="link" style="font-size: 22rpx" @click="copyUserId" tabindex="0" @keydown.enter="copyUserId">复制</text>
             </view>
             <!-- 账号信息（2026-10-31 实质优化第 34 轮） -->
             <text v-if="store.accountCreatedAt" class="dim" style="display: block">
@@ -445,9 +445,9 @@
                 {{ b.result === 'win' ? '胜利' : '失败' }} · {{ b.stars }} 星 · {{ b.score }} 分
               </text>
               <!-- 从战报进入验真（2026-10-31 实质优化第 35 轮） -->
-              <text class="dim link" @click="goVerify(b)">验真</text>
+              <text role="button" class="dim link" @click="goVerify(b)" tabindex="0" @keydown.enter="goVerify(b)">验真</text>
               <!-- 战报详情（2026-10-31 新一轮第 10 轮） -->
-              <text class="dim link" @click="toggleBattleDetail(b)">详情</text>
+              <text role="button" class="dim link" @click="toggleBattleDetail(b)" tabindex="0" @keydown.enter="toggleBattleDetail(b)">详情</text>
             </view>
             <!-- 展开的单局完整详情 -->
             <view v-if="battleDetail && battleDetail.id === b.id" style="margin-top: 8rpx">
@@ -717,6 +717,7 @@ function copyUserId() {
     success: () => {
       uni.showToast({ title: '已复制用户 ID', icon: 'success' })
     },
+    fail: () => { uni.showToast({ title: '复制失败，请手动选择复制', icon: 'none' }) },
   })
 }
 /**
