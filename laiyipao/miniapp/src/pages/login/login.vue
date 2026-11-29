@@ -274,6 +274,11 @@ async function submit(): Promise<void> {
   color: var(--text);
 }
 
+/* R115 校验失败输入框红框 */
+.input-error {
+  border-color: var(--bad);
+}
+
 
 /*
  * 登录按钮保持可点击（仅视觉变灰）。
