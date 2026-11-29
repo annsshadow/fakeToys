@@ -2841,6 +2841,17 @@ CI 全绿（#177–#181）。
 - **改后绿**：强制重编后 `cargo +1.98.1 test -p bbs`：11 unit + 1 integration + 0 doc，0 failed（8.42s/6.53s）；`rustfmt +1.98.1 --check` 干净；扫描器 bbs/subject.rs create_time 全部 OK。
 - **接线**：本轮无接线操作（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
 - **后续**：`cms_assemble_control` 3 处 `TEXT[]` 当 `String` 待独立轮次；本轮不改。
+
+### O37-B：CMS appdict 遗留处理器 TEXT[] 误当 String 解码（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`cms_assemble_control` 的 `design_appdict_id` / `design_appdict_id_mockputtopost` / `designer_search` 三处遗留处理器用 `row.get::<_, Option<String>>("path_levels")` 解码 `x_cms_surface_appdict.path_levels TEXT[]`（023 迁移，实测 udt_name=_text，即 TEXT[]），逐行必 panic → 500；现役 `appdict_row_to_value` 早已按 Vec<String>/JSON 数组处理，契约 `pathLevels=数组`（u3 测试 json!(["p0"])）。
+- **修复**：三处改为 `serde_json::to_value(row.get::<_, Option<Vec<String>>>("path_levels").unwrap_or_default()).unwrap_or(Value::Array(vec![]))`；现役处理器不动。
+- **B 类守卫**：新增单测 `test_legacy_appdict_path_levels_decoded_as_array`（静态切三个函数体，禁 String 解码、必须 Vec<String>）+ 集成测试 `legacy_appdict_reads_decode_path_levels_as_array`（scratch DB `oa_o37b_appdict_path`，实测 schema _text，写 ARRAY['p0','p1']::text[] 一行，经 design_appdict_id/designer_search 断言 pathLevels == json!(["p0","p1"])）。
+- **改前红**：未改基线上集成测试 `panicked at crates\cms_assemble_control\src\lib.rs:3422:29: error retrieving column path_levels: error deserializing column 3`，0 passed; 1 failed（6.83s）。
+- **破坏实验**：三处还原 `Option<String>` 并强制重编后，集成与守卫双红（lib.rs:3422:29 同上；tests.rs:866:9），恢复 `Option<Vec<String>>` 强制重编后双绿（1 passed each；集成 9.36s）。
+- **改后绿**：强制重编 `cargo +1.98.1 test -p cms_assemble_control --test appdict_path_levels` 与 `--lib legacy_appdict_path_levels_decoded_as_array` 均 1 passed、0 failed；基线仅删除这 3 条 path_levels FAIL（diff 0/3）。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍有 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 2 条 stale（personal signature created_at / message xcreatetime），与 O37-A 记录相同；本轮 diff 不含这些源文件，不借机改基线。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 在当前 main 基线上另有 3 条基线外 NULLRISK（`crates/meeting/src/lib.rs x_meeting creator`、`crates/message/src/lib.rs x_msg_message xconsumer` ×2）与 2 条基线内 stale（`personal/src/signature.rs x_custom created_at`、`message/src/lib.rs x_msg_message xcreatetime`）；本轮 diff 不含这些源文件，不借机改基线掩盖，待独立轮次定性。
 
 

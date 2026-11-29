@@ -836,3 +836,40 @@ mod r331_manager_softdelete_tests {
         .await;
     }
 }
+#[test]
+fn test_legacy_appdict_path_levels_decoded_as_array() {
+    // O37-B：x_cms_surface_appdict.path_levels 是 TEXT[]（迁移 023），
+    // 三个遗留 handler 若用 Option<String> 解码会 panic→500；必须与现役
+    // appdict_row_to_value 一致用 Option<Vec<String>> 输出 JSON 数组。
+    let source = include_str!("lib.rs");
+    let fns = [
+        (
+            "design_appdict_id",
+            "pub async fn design_appdict_id(",
+            "pub async fn design_appdict_id_mockdeletetoget(",
+        ),
+        (
+            "design_appdict_id_mockputtopost",
+            "pub async fn design_appdict_id_mockputtopost(",
+            "pub async fn designer_search(",
+        ),
+        (
+            "designer_search",
+            "pub async fn designer_search(",
+            "pub async fn document_cipher_filter_list_page_size_size(",
+        ),
+    ];
+    for (name, start_sig, end_sig) in fns {
+        let start = source.find(start_sig).expect("handler must exist");
+        let end = source.find(end_sig).expect("next handler must exist");
+        let body = &source[start..end];
+        assert!(
+            !body.contains("row.get::<_, Option<String>>(\"path_levels\")"),
+            "{name} must not decode TEXT[] path_levels as String"
+        );
+        assert!(
+            body.contains("row.get::<_, Option<Vec<String>>>(\"path_levels\")"),
+            "{name} must decode path_levels as Vec<String>"
+        );
+    }
+}
