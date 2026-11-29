@@ -25,9 +25,9 @@ shared = { path = "../shared" }
 ldap = { path = "../ldap" }
 chrono = { version = "0.4", features = ["serde"] }
 md5.workspace = true
-des = "0.8"
+des = "0.9.0"
 urlencoding = "2"
-cipher = "0.4"
+cipher = "0.5.2"
 captcha.workspace = true
 captcha_store = { path = "../captcha_store" }
 sms = { path = "../sms" }

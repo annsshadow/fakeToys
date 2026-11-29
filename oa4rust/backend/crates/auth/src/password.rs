@@ -7,10 +7,10 @@
 // `result_unit_err` 在这里按仓库既有 allow 惯例收口，不改成具体错误类型。
 #![allow(clippy::result_unit_err)]
 
-use aes_gcm::aead::{rand_core::RngCore, Aead, OsRng};
+use aes_gcm::aead::{Aead, AeadCore, Generate};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use base64::{engine::general_purpose::URL_SAFE, Engine as _};
-use cipher::{Block, BlockDecryptMut, BlockEncrypt, KeyInit};
+use cipher::{Block, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use des::{Des, TdesEde2};
 use sha2::Digest;
 
@@ -265,13 +265,13 @@ pub(crate) fn des3_decrypt_ede2(encrypted: &[u8], key: &str) -> Result<Vec<u8>, 
         return Err(());
     }
     let key_bytes = &key.as_bytes()[..16];
-    let mut cipher = TdesEde2::new_from_slice(key_bytes).map_err(|_| ())?;
+    let cipher = TdesEde2::new_from_slice(key_bytes).map_err(|_| ())?;
 
     let mut decrypted = Vec::with_capacity(encrypted.len());
     for chunk in encrypted.chunks_exact(8) {
         let mut block = Block::<TdesEde2>::default();
         block.copy_from_slice(chunk);
-        cipher.decrypt_block_mut(&mut block);
+        cipher.decrypt_block(&mut block);
         decrypted.extend_from_slice(&block);
     }
 
@@ -314,14 +314,13 @@ pub const SSO_TOKEN_V2_PREFIX: &[u8] = b"v2.";
 /// AES-GCM-256 加密（新 SSO token）。
 /// 返回 base64url("v2." || nonce(12) || ciphertext+tag)。
 pub fn sso_aes_encrypt(plain: &str, key: &str) -> Result<String, ()> {
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes256_key_from_config(key)));
-    let mut nonce_bytes = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
-    let ciphertext = cipher.encrypt(nonce, plain.as_bytes()).map_err(|_| ())?;
+    let key: Key<Aes256Gcm> = aes256_key_from_config(key).into();
+    let cipher = Aes256Gcm::new(&key);
+    let nonce: Nonce<<Aes256Gcm as AeadCore>::NonceSize> = Nonce::generate();
+    let ciphertext = cipher.encrypt(&nonce, plain.as_bytes()).map_err(|_| ())?;
     let mut out = Vec::with_capacity(3 + 12 + ciphertext.len());
     out.extend_from_slice(SSO_TOKEN_V2_PREFIX);
-    out.extend_from_slice(&nonce_bytes);
+    out.extend_from_slice(&nonce);
     out.extend_from_slice(&ciphertext);
     Ok(URL_SAFE.encode(&out))
 }
@@ -333,9 +332,11 @@ pub fn sso_aes_decrypt(token: &str, key: &str) -> Result<Vec<u8>, ()> {
     if body.len() < 12 + 16 {
         return Err(());
     }
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes256_key_from_config(key)));
-    let nonce = Nonce::from_slice(&body[..12]);
-    let plaintext = cipher.decrypt(nonce, &body[12..]).map_err(|_| ())?;
+    let key: Key<Aes256Gcm> = aes256_key_from_config(key).into();
+    let cipher = Aes256Gcm::new(&key);
+    let nonce_bytes: [u8; 12] = body[..12].try_into().map_err(|_| ())?;
+    let nonce = Nonce::from(nonce_bytes);
+    let plaintext = cipher.decrypt(&nonce, &body[12..]).map_err(|_| ())?;
     Ok(plaintext)
 }
 
