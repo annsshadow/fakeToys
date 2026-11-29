@@ -2854,6 +2854,18 @@ CI 全绿（#177–#181）。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍有 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 2 条 stale（personal signature created_at / message xcreatetime），与 O37-A 记录相同；本轮 diff 不含这些源文件，不借机改基线。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 在当前 main 基线上另有 3 条基线外 NULLRISK（`crates/meeting/src/lib.rs x_meeting creator`、`crates/message/src/lib.rs x_msg_message xconsumer` ×2）与 2 条基线内 stale（`personal/src/signature.rs x_custom created_at`、`message/src/lib.rs x_msg_message xcreatetime`）；本轮 diff 不含这些源文件，不借机改基线掩盖，待独立轮次定性。
 
+### O37-C：personal manager_list 遗留 TIMESTAMP 解码 500（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`personal/src/signature.rs::manager_list`（GET /api/person/signature/manager/list，管理员端点，lib.rs:206 可达）用 `row.get::<_, Option<String>>("created_at")` 解码 `x_custom.created_at`；迁移 015 定义该列为 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`（schema probe 实测 udt_name=timestamp）。有行即 FromSql 失败 → 500，空表不触发。同文件 `list()` 在 R328 D3 已改用 `Option<chrono::NaiveDateTime>` 正确解码，manager_list 漏网；scanner 因只看已修的 list 把 baseline 两条 FAIL 误判为 stale。
+- **修复**：manager_list 的 created_at 改为 `.get::<_, Option<chrono::NaiveDateTime>>("created_at").map(|dt| dt.to_string())`，与 list() 对齐。
+- **B 类守卫**：新增集成测试 `manager_timestamp.rs`（scratch DB `oa_o37c_manager_ts`，实测 schema timestamp；自建 admin person/role/link 夹具绕开共享 fixture 的 NOT NULL 脆弱点；经 manager_list 断言签名行 created_at 非空）+ 静态守卫 `no_signature_handler_decodes_created_at_as_string`（禁任何 signature handler 用 Option<String> 解码 created_at、必须含 NaiveDateTime 解码）。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p personal --test manager_timestamp` → `panicked at crates\personal\src\signature.rs:206:35: error retrieving column created_at: error deserializing column 4`，0 passed; 1 failed（5.05s）。
+- **破坏实验**：把 manager_list 改回 `Option<String>` 并强制重编后双红（`tests.rs:103: signature handler 不得用 Option<String> 解码 x_custom.created_at TIMESTAMP` + `signature.rs:206:35: error deserializing column 4`），0 passed; 2 failed（5.71s）；恢复 `Option<NaiveDateTime>` 强制重编后双绿。
+- **改后绿**：`cargo +1.98.1 test -p personal --test manager_timestamp` = 2 passed; 0 failed（8.41s）；`rustfmt +1.98.1 --check` 干净；`git diff --check` 干净；scanner 基线仅删这 2 条 personal signature created_at FAIL（diff 0/2）。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B 相同且不涉及本轮源文件；本轮只精确删 2 条目标 FAIL，不借 `--update-baseline` 混入无关漂移。
+
+
 
 
 
