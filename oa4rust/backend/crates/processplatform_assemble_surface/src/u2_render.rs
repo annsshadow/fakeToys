@@ -411,7 +411,13 @@ pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
         bold_italic: mk_font()?,
     };
     let mut doc = genpdf::Document::new(family);
-    let image = genpdf::elements::Image::from_dynamic_image(scaled).map_err(|e| {
+    // genpdf 0.2 内部依赖 image 0.23，不能直接接收 0.25 的 DynamicImage；
+    // 先编码为 PNG 字节，交由 genpdf 自身的解码器读取，规避跨版本类型混用。
+    let mut png = Vec::new();
+    scaled
+        .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let image = genpdf::elements::Image::from_reader(Cursor::new(png)).map_err(|e| {
         tracing::warn!(error = %e, "image embed failed");
         AppError::BadRequest("attachment is not an embeddable image".to_string())
     })?;
