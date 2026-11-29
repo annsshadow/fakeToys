@@ -3,11 +3,7 @@
 
 <template>
   <div class="portal-view">
-    <AdminPageHeader title="门户管理" subtitle="接入 /api/portal/* — 页面设计与发布">
-      <template #actions>
-        <button class="new-page-btn" @click="showEditor = true">+ 新建页面</button>
-      </template>
-    </AdminPageHeader>
+    <AdminPageHeader title="门户管理" subtitle="接入 /api/portal/* — 页面设计与发布"></AdminPageHeader>
     <div class="admin-section-nav endpoint-groups glass-card">
       <details class="endpoint-group">
         <summary>端点操作 · 门户与表面</summary>
@@ -337,19 +333,31 @@ async function designerCreate(kind: 'portal' | 'page' | 'widget' | 'templatepage
     toast.error(`新建${kind}失败: ${e?.message ?? ''}`)
   }
 }
+function portalAppWriteSucceeded(resp: any): boolean {
+  if (!resp || typeof resp !== 'object') return false
+  if (resp.type === 'error' || resp.success === false) return false
+  if (resp.type === 'success') return true
+  if (resp.type) return false
+  return true
+}
 async function designerUpdate(kind: 'portal' | 'page' | 'widget' | 'dict' | 'script') {
   const id = prompt(`要更新的${kind} ID:`, '')
   if (!id) return
   try {
+    let lastResp: any
     if (kind === 'portal')
-      await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`, {
+      lastResp = await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`, {
         name: '更新门户',
         description: '',
       })
     else if (kind === 'page')
-      await api.put(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`, { content: {} })
+      lastResp = await api.put(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`, { content: {} })
     else if (kind === 'widget')
-      await api.put(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`, { name: '更新组件' })
+      lastResp = await api.put(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`, { name: '更新组件' })
+    if (!portalAppWriteSucceeded(lastResp)) {
+      toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success(`${kind} 已更新`)
   } catch (e: any) {
     toast.error(`更新${kind}失败: ${e?.message ?? ''}`)
@@ -360,13 +368,18 @@ async function designerDelete(kind: 'portal' | 'page' | 'widget' | 'templatepage
   if (!id) return
   if (!(await confirmMsg(`确定删除该${kind}？`))) return
   try {
-    if (kind === 'portal') await api.delete(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`)
-    else if (kind === 'page') await api.delete(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)
-    else if (kind === 'widget') await api.delete(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
+    let lastResp: any
+    if (kind === 'portal') lastResp = await api.delete(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`)
+    else if (kind === 'page') lastResp = await api.delete(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)
+    else if (kind === 'widget') lastResp = await api.delete(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
     else if (kind === 'templatepage')
-      await api.delete(`/api/portal/assemble/designer/templatepage/${encodeURIComponent(id)}`)
-    else if (kind === 'dict') await api.delete(`/api/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
-    else await api.delete(`/api/portal/assemble/designer/script/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/api/portal/assemble/designer/templatepage/${encodeURIComponent(id)}`)
+    else if (kind === 'dict') lastResp = await api.delete(`/api/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
+    else lastResp = await api.delete(`/api/portal/assemble/designer/script/${encodeURIComponent(id)}`)
+    if (!portalAppWriteSucceeded(lastResp)) {
+      toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success(`${kind} 已删除`)
   } catch (e: any) {
     toast.error(`删除${kind}失败: ${e?.message ?? ''}`)
@@ -375,31 +388,36 @@ async function designerDelete(kind: 'portal' | 'page' | 'widget' | 'templatepage
 // rev335：门户设计器 图标/权限/save变体/输入/检索/汇总 真实写端点（用户触发，shape 已核；全字面量路径）
 async function designerMisc(op: string) {
   try {
+    let lastResp: any
     if (op === 'portalIcon') {
       const id = prompt('门户 ID:', '') || ''
-      await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/icon`, {})
+      lastResp = await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/icon`, {})
     } else if (op === 'portalPerm') {
       const id = prompt('门户 ID:', '') || ''
-      await api.post(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/permission`, {})
+      lastResp = await api.post(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/permission`, {})
     } else if (op === 'pageSave') {
       const id = prompt('页面 ID:', '') || ''
-      await api.put(`/api/portal/assemble/designer/page/save/${encodeURIComponent(id)}`, { content: {} })
+      lastResp = await api.put(`/api/portal/assemble/designer/page/save/${encodeURIComponent(id)}`, { content: {} })
     } else if (op === 'search') {
-      await api.post('/api/portal/assemble/designer/designer/search', {})
+      lastResp = await api.post('/api/portal/assemble/designer/designer/search', {})
     } else if (op === 'inputCompare') {
-      await api.put('/api/portal/assemble/designer/input/compare', {})
+      lastResp = await api.put('/api/portal/assemble/designer/input/compare', {})
     } else if (op === 'inputCover') {
-      await api.put('/api/portal/assemble/designer/input/cover', {})
+      lastResp = await api.put('/api/portal/assemble/designer/input/cover', {})
     } else if (op === 'inputCreate') {
-      await api.put('/api/portal/assemble/designer/input/create', {})
+      lastResp = await api.put('/api/portal/assemble/designer/input/create', {})
     } else if (op === 'inputPrepCover') {
-      await api.put('/api/portal/assemble/designer/input/prepare/cover', {})
+      lastResp = await api.put('/api/portal/assemble/designer/input/prepare/cover', {})
     } else if (op === 'inputPrepCreate') {
-      await api.put('/api/portal/assemble/designer/input/prepare/create', {})
+      lastResp = await api.put('/api/portal/assemble/designer/input/prepare/create', {})
     } else if (op === 'summaryV2') {
-      await api.post('/api/portal/assemble/designer/portal/list/summary/v2', {})
+      lastResp = await api.post('/api/portal/assemble/designer/portal/list/summary/v2', {})
     } else {
-      await api.post('/api/portal/assemble/designer/script/list/manager', {})
+      lastResp = await api.post('/api/portal/assemble/designer/script/list/manager', {})
+    }
+    if (!portalAppWriteSucceeded(lastResp)) {
+      toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+      return
     }
     toast.success('门户设计器操作已提交')
   } catch (e: any) {
@@ -407,14 +425,24 @@ async function designerMisc(op: string) {
   }
 }
 // rev364：门户表面 建/发布 + 分页门户/页面 + 门户字典路径数据 读写删 + 门户脚本按名建 真实路由（避开 get/layout·list/layouts 裸路由500；dict data POST/DELETE 各一 op）
+/** 门户表面操作写链信封判定：type 为主不强求 bool；后端成功权威字段非统一 bool 名。 */
+function portalSurfaceWriteSucceeded(resp: any): boolean {
+  if (!resp || typeof resp !== 'object') return false
+  if (resp.type === 'error' || resp.success === false) return false
+  if (resp.type === 'success') return true
+  if (resp.type) return false
+  return true
+}
 async function surfaceOps(op: string) {
   try {
     if (op === 'create') {
       const name = prompt('门户名称:', '') || ''
-      await api.post('/api/portal/assemble/surface/create', { name })
+      const lastResp: any = await api.post('/api/portal/assemble/surface/create', { name })
+      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
     } else if (op === 'publish') {
       const id = prompt('门户 ID:', '') || ''
-      await api.post(`/api/portal/assemble/surface/publish/${encodeURIComponent(id)}`, {})
+      const lastResp: any = await api.post(`/api/portal/assemble/surface/publish/${encodeURIComponent(id)}`, {})
+      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
     } else if (op === 'portalPage') {
       const flag = prompt('门户 flag:', 'default') || 'default'
       await api.get(`/api/portal/assemble/surface/portal/1/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)
@@ -431,25 +459,28 @@ async function surfaceOps(op: string) {
       const df = prompt('字典 flag:', '') || ''
       const pf = prompt('门户 flag:', 'default') || 'default'
       const path = prompt('路径:', 'root') || 'root'
-      await api.post(
+      const lastResp: any = await api.post(
         `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
         {},
       )
+      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
     } else if (op === 'dictDel') {
       const df = prompt('字典 flag:', '') || ''
       const pf = prompt('门户 flag:', 'default') || 'default'
       const path = prompt('路径:', 'root') || 'root'
       if (!(await confirmMsg('确定删除该门户字典数据？'))) return
-      await api.delete(
+      const lastResp: any = await api.delete(
         `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
       )
+      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
     } else {
       const portal = prompt('门户 flag:', 'default') || 'default'
       const name = prompt('脚本名:', '') || ''
-      await api.post(
+      const lastResp: any = await api.post(
         `/api/portal/assemble/surface/script/portal/${encodeURIComponent(portal)}/name/${encodeURIComponent(name)}`,
         {},
       )
+      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
     }
     toast.success('门户表面操作已提交')
   } catch (e: any) {
@@ -457,7 +488,6 @@ async function surfaceOps(op: string) {
   }
 }
 const pages = ref<PortalPage[]>([])
-const showEditor = ref(false)
 const queryClient = useQueryClient()
 
 const { data, isError, error, isPending } = useQuery({

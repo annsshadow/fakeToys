@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="crud-view">
+  <div class="crud-view modern-page ai-page-b5 ai-panel">
     <AdminPageHeader title="CMS 列管理器" subtitle="栏目权限（column_manager）" />
     <AdminToolbar
       v-model="search"
@@ -112,7 +112,15 @@ const { data, isError, error } = useQuery({
     loading.value = true
     try {
       const r = (await api.get(listEp)) as unknown as { data?: unknown }
-      return Array.isArray(r?.data) ? (r.data as Item[]) : []
+      const d = (r as any)?.data
+      const rows = Array.isArray(d) ? d : (Array.isArray(d?.data) ? d.data : [])
+      return (rows as Item[]).map((row: any) => ({
+        ...row,
+        columnId: row.columnId ?? row.columnid,
+        personId: row.personId ?? row.personid,
+        createTime: row.createTime ?? row.createtime,
+        updateTime: row.updateTime ?? row.updatetime,
+      })) as Item[]
     } finally {
       loading.value = false
     }
