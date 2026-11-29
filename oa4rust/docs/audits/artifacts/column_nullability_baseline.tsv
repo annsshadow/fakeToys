@@ -4,7 +4,6 @@
 FAIL	crates/console/src/lib.rs	x_console_log	xtimestamp
 FAIL	crates/console/src/lib.rs	x_console_status	xuptime
 FAIL	crates/organization_assemble_control/src/lib.rs	x_org_login_record	login_time
-FAIL	crates/portal_assemble_designer/src/lib.rs	x_portal	update_time
 FAIL	crates/program_center/src/lib.rs	x_program_deploy_server	create_time
 NULLRISK	crates/ai/src/chat.rs	x_ai_completion	clueid
 NULLRISK	crates/ai/src/config.rs	x_ai_model	completionurl
