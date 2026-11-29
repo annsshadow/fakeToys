@@ -109,7 +109,9 @@ pub async fn get_status(pool: Extension<Pool>) -> Result<Json<ActionResult<Value
             (
                 "uptime".to_string(),
                 Value::Number(serde_json::Number::from(
-                    row.get::<_, Option<i64>>("xuptime").unwrap_or(0),
+                    row.get::<_, Option<String>>("xuptime")
+                        .and_then(|s| s.trim().parse::<i64>().ok())
+                        .unwrap_or(0),
                 )),
             ),
         ]))
