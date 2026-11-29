@@ -14,7 +14,7 @@
         </view>
         <text class="r3-ai-conclusion">{{ r4AiEnemy.conclusion }}</text>
         <text class="r3-ai-basis">{{ r4AiEnemy.basis }}</text>
-        <view class="r3-ai-cta" @click="r4FocusEnemy()">切换对应元素 →</view>
+        <view class="r3-ai-cta" @click="r4FocusEnemy()" role="button" tabindex="0" @keydown.enter="r4FocusEnemy()">切换对应元素 →</view>
       </view>
       <!-- 加载中 / 空态（与反应图鉴同款，2026-10-21 P6-1）-->
       <view v-if="store.configLoading" class="card">
@@ -99,7 +99,7 @@
             <text class="rxn-name tap" @click="toggleEnemy(en.id)">{{ en.name }}</text>
             <text class="dim">{{ categoryLabel(en.category) }}</text>
             <text v-if="en.is_boss" class="chip hit">Boss</text>
-            <text class="resist-toggle" role="button" tabindex="0" @click="toggleEnemy(en.id)" @keydown.enter="toggleEnemy(en.id)">
+            <text class="resist-toggle" role="button" tabindex="0" @click="toggleEnemy(en.id)" @keydown.enter="toggleEnemy(en.id)" :aria-expanded="String(expandedEnemy === en.id)">
               {{ expandedEnemy === en.id ? '收起抗性图 ▲' : '抗性图 ▼' }}
             </text>
           </view>
@@ -159,7 +159,7 @@
         <!-- R23 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && enemies.length && filteredEnemies.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的敌人</text>
-          <text class="clear-search" @click="keyword = ''">清除搜索</text>
+          <text class="clear-search" role="button" tabindex="0" @click="keyword = ''" @keydown.enter="keyword = ''">清除搜索</text>
         </view>
       </view>
     </view>

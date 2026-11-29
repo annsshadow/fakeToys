@@ -33,7 +33,7 @@
         <text class="r3-ai-cta" role="button" @click="r5GoTask()" tabindex="0" @keydown.enter="r5GoTask()">{{ r5AiSignin.ctaText }}</text>
       </view>
       <!-- 加载中 / 空态（2026-10-21 P6-1）-->
-      <view v-if="loading" class="card">
+      <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
       </view>
       <view v-else-if="tasks.length === 0" class="card">
@@ -204,6 +204,8 @@
             v-model="code"
             v-aria-native="'输入兑换码'"
             aria-label="输入兑换码"
+            :aria-invalid="!!redeemMsg && !redeemMsg.startsWith('兑换成功')"
+            :aria-describedby="'signin-redeem-err'"
             class="code-input"
             :class="{ 'input-error': !!redeemMsg && !redeemMsg.startsWith('兑换成功') }"
             placeholder="输入兑换码"
@@ -212,7 +214,7 @@
           />
           <view class="btn" style="width: 160rpx; height: 72rpx" @click="doRedeem">兑换</view>
         </view>
-        <text v-if="redeemMsg" :key="redeemMsg" class="muted shake" style="display: block; margin-top: 12rpx" role="status" aria-live="polite">
+        <text v-if="redeemMsg" :key="redeemMsg" id="signin-redeem-err" class="muted shake" style="display: block; margin-top: 12rpx" role="status" aria-live="polite">
           {{ redeemMsg }}
         </text>
       </view>

@@ -19,7 +19,7 @@
         </view>
         <text class="r3-ai-conclusion">{{ r4AiSkin.conclusion }}</text>
         <text class="r3-ai-basis">{{ r4AiSkin.basis }}</text>
-        <view class="r3-ai-cta" @click="r4FocusSkin()">查看同流派皮肤 →</view>
+        <view class="r3-ai-cta" @click="r4FocusSkin()" role="button" tabindex="0" @keydown.enter="r4FocusSkin()">查看同流派皮肤 →</view>
       </view>
       <!-- 加载中 / 空态（与其它图鉴同款）-->
       <view v-if="store.configLoading" class="card">
@@ -129,7 +129,7 @@
         <!-- R26 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && skins.length && filteredSkins.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的皮肤</text>
-          <text class="clear-search" @click="keyword = ''">清除搜索</text>
+          <text class="clear-search" role="button" tabindex="0" @click="keyword = ''" @keydown.enter="keyword = ''">清除搜索</text>
         </view>
       </view>
     </view>
