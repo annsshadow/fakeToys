@@ -126,7 +126,7 @@ pub async fn get_logs(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xlevel, xmessage, xtimestamp FROM x_console_log WHERE xtype = $1 ORDER BY xtimestamp DESC LIMIT 100",
+            "SELECT xlevel, xmessage, xtimestamp::text AS xtimestamp FROM x_console_log WHERE xtype = $1 ORDER BY x_console_log.xtimestamp DESC LIMIT 100",
             &[&log_type],
         )
         .await
@@ -146,7 +146,10 @@ pub async fn get_logs(
                 ),
                 (
                     "timestamp".to_string(),
-                    Value::String(row.get("xtimestamp")),
+                    Value::String(
+                        row.get::<_, Option<String>>("xtimestamp")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]))
         })
