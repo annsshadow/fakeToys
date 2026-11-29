@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -24,7 +24,7 @@ import (
 func queryTimeRangeVia(t *testing.T, rawQuery string) (from, to string, errMsg string) {
 	t.Helper()
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Get("/q", func(c *fiber.Ctx) error {
+	app.Get("/q", func(c fiber.Ctx) error {
 		f, tt, err := queryTimeRange(c, "from", "to")
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"err": err.Error()})
@@ -38,7 +38,7 @@ func queryTimeRangeVia(t *testing.T, rawQuery string) (from, to string, errMsg s
 		}
 		return c.JSON(out)
 	})
-	resp, err := app.Test(get("/q"+rawQuery), 5000)
+	resp, err := app.Test(get("/q"+rawQuery), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求 %q 失败：%v", rawQuery, err)
 	}

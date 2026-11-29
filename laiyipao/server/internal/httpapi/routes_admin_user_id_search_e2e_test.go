@@ -12,8 +12,9 @@ import (
 	"encoding/json"
 	"strconv"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EAdminUsersSearchByID(t *testing.T) {
@@ -25,7 +26,7 @@ func TestE2EAdminUsersSearchByID(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/users?keyword="+strconv.FormatInt(uid, 10), nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -54,7 +55,7 @@ func TestE2EAdminUsersSearchByIDRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("GET", "/api/v1/admin/users?keyword=1", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

@@ -16,8 +16,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 var routeParamRe = regexp.MustCompile(`:[A-Za-z_][A-Za-z0-9_]*`)
@@ -50,7 +51,7 @@ func TestEveryAdminRouteRequiresAdmin(t *testing.T) {
 			if tc.token != "" {
 				req.Header.Set("Authorization", "Bearer "+tc.token)
 			}
-			resp, err := e.app.Test(req, 10000)
+			resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 			if err != nil {
 				t.Fatalf("%s %s（%s）请求失败：%v", r.Method, path, tc.name, err)
 			}

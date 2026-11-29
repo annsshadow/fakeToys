@@ -20,9 +20,9 @@ import (
 // ## 缺陷
 //
 // ```go
-// func (s *Server) adminBanUser(c *fiber.Ctx) error {
+// func (s *Server) adminBanUser(c fiber.Ctx) error {
 //     var body struct{ Reason string `json:"reason"` }
-//     _ = c.BodyParser(&body)          // ← 错误被丢弃
+//     _ = c.Bind().Body(&body)          // ← 错误被丢弃
 //     if body.Reason == "" { body.Reason = "违反用户协议" }
 //     u, err := s.Svc.AdminSetUserStatus(c.Context(), id, true, body.Reason)
 // ```
@@ -228,7 +228,7 @@ func (e *e2e) auditCount(t *testing.T, action string, uid int64) int {
 //
 // # 为什么用 AST 而不是正则
 //
-// 判据是「`c.BodyParser(...)` 的返回值有没有被检查」，
+// 判据是「`c.Bind().Body(...)` 的返回值有没有被检查」，
 // 这是个结构问题：`_ = f(x)` 与 `x, err := f(y)` 的差别在 AST 里一目了然，
 // 用正则要靠 `_ =` 这个前缀去猜 —— 而 `_ = f(x)` 也是**合法**写法
 // （「我明确不要这个错误」），正则分不出「丢弃」与「明示忽略」。
@@ -261,12 +261,12 @@ func TestNoHandlerDiscardsBodyParseError(t *testing.T) {
 	}
 	if len(offenders) > 0 {
 		sort.Strings(offenders)
-		t.Errorf("以下位置丢弃了 c.BodyParser 的错误：\n  %s\n\n"+
+		t.Errorf("以下位置丢弃了 c.Bind().Body 的错误：\n  %s\n\n"+
 			"第 105 轮实测：封禁接口收到截断的 JSON 仍然返回 200 并**真的封禁了用户**，\n"+
 			"还把解析失败的默认理由写进了 ban_reason 与审计日志，并吊销了全部 refresh token。\n\n"+
 			"正确写法（注意先判长度，「没 body」是合法调用）：\n"+
 			"    if len(bytes.TrimSpace(c.Body())) > 0 {\n"+
-			"        if err := c.BodyParser(&body); err != nil {\n"+
+			"        if err := c.Bind().Body(&body); err != nil {\n"+
 			"            return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, \"请求体不是合法 JSON\")\n"+
 			"        }\n"+
 			"    }\n\n"+
@@ -285,16 +285,20 @@ func TestBodyParseScannerSeesKnownShape(t *testing.T) {
 	// **守卫的守卫坏了却看不出来**，比没有自测更危险。
 	src := `package p
 
+type fakeBinder struct{}
+
+func (b *fakeBinder) Body(out any) error { return nil }
+
 type fakeCtx struct{}
 
 func (c *fakeCtx) Body() []byte             { return nil }
-func (c *fakeCtx) BodyParser(out any) error { return nil }
+func (c *fakeCtx) Bind() *fakeBinder { return &fakeBinder{} }
 
 type payload struct{ in any }
 
 // 检查了错误：if-init 形态
 func checked(c *fakeCtx, b *payload) error {
-	if err := c.BodyParser(&b.in); err != nil {
+	if err := c.Bind().Body(&b.in); err != nil {
 		return err
 	}
 	return nil
@@ -302,14 +306,14 @@ func checked(c *fakeCtx, b *payload) error {
 
 // 显式丢弃：_ = 形态
 func discarded(c *fakeCtx, b *payload) error {
-	_ = c.BodyParser(&b.in)
+	_ = c.Bind().Body(&b.in)
 	return nil
 }
 
 // 先判长度再解析：两处都有，只有一处检查 —— 不得被误判为违规
 func guarded(c *fakeCtx, b *payload) error {
 	if len(c.Body()) > 0 {
-		if err := c.BodyParser(&b.in); err != nil {
+		if err := c.Bind().Body(&b.in); err != nil {
 			return err
 		}
 	}
@@ -318,14 +322,14 @@ func guarded(c *fakeCtx, b *payload) error {
 
 // 一个函数里既有检查又有丢弃：丢弃的那次调用**仍然是缺陷**
 func mixed(c *fakeCtx, b *payload) error {
-	if err := c.BodyParser(&b.in); err != nil {
+	if err := c.Bind().Body(&b.in); err != nil {
 		return err
 	}
-	_ = c.BodyParser(&b.in)
+	_ = c.Bind().Body(&b.in)
 	return nil
 }
 
-// 完全没有 BodyParser：不相关
+// 完全没有 c.Bind().Body：不相关
 func unrelated(c *fakeCtx) error { return nil }
 `
 	fset := token.NewFileSet()
@@ -360,20 +364,20 @@ func unrelated(c *fakeCtx) error { return nil }
 	// 这与第 91 轮「守卫要覆盖这一类而不是我已知的几处」同源。
 }
 
-// discardedBodyParseFuncs 返回「调用了 c.BodyParser 但丢弃了返回错误」的函数名。
+// discardedBodyParseFuncs 返回「调用了 c.Bind().Body 但丢弃了返回错误」的函数名。
 //
 // # 判据
 //
-// 一次 `c.BodyParser(...)` 调用若落在下列任一区间里，算「检查了错误」：
+// 一次 `c.Bind().Body(...)` 调用若落在下列任一区间里，算「检查了错误」：
 //
-//	if err := c.BodyParser(&x); err != nil { … }   ← IfStmt.Init
-//	_, err := c.BodyParser(&x)                      ← 普通赋值（错误名随意）
+//	if err := c.Bind().Body(&x); err != nil { … }   ← IfStmt.Init
+//	_, err := c.Bind().Body(&x)                      ← 普通赋值（错误名随意）
 //
 // 若落在「左值全为 `_`」的赋值区间里，算**显式丢弃**。
 //
 // # 「一个函数里既有丢弃又有检查」必须**算违规**
 //
-// 变异实测：我在 `adminBanUser` 里加一处 `_ = c.BodyParser(&body)`
+// 变异实测：我在 `adminBanUser` 里加一处 `_ = c.Bind().Body(&body)`
 // （同时保留原本检查过的那一处），第一版守卫**全绿通过** ——
 // 因为我写的是 `len(discarded) > len(checked)`。
 //
@@ -420,12 +424,27 @@ func discardedBodyParseFuncs(f *ast.File, fset *token.FileSet) []string {
 	return out
 }
 
-// anyBodyParserIn 判断这些节点里（递归）有没有 c.BodyParser 调用。
+// anyBodyParserIn 判断这些节点里（递归）有没有 c.Bind().Body 调用。
 //
 // ⚠️ 参数是 `[]ast.Node` 而不是 `[]ast.Expr`：
 // `IfStmt.Init` 是 **Stmt**（`if err := …; err != nil` 里它是 AssignStmt），
 // 强转成 Expr 会得到 nil，而 `ast.Inspect(nil, …)` **直接 panic**。
 // 我第一版就是这么写的，变异跑到那条分支就崩了 —— 崩掉比红更难查。
+// isBindBodyCall 判断 selector 是不是 c.Bind().Body 形态。
+// 不能只按方法名 "Body" 匹配：c.Body() 是取原始字节的 getter，
+// 把它算进来会把「先判长度」的合规写法误报成解析调用。
+func isBindBodyCall(sel *ast.SelectorExpr) bool {
+	if sel.Sel.Name != "Body" {
+		return false
+	}
+	recv, ok := sel.X.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	bindSel, ok := recv.Fun.(*ast.SelectorExpr)
+	return ok && bindSel.Sel.Name == "Bind"
+}
+
 func anyBodyParserIn(nodes []ast.Node) bool {
 	found := false
 	for _, e := range nodes {
@@ -438,7 +457,7 @@ func anyBodyParserIn(nodes []ast.Node) bool {
 				return true
 			}
 			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if ok && sel.Sel.Name == "BodyParser" {
+			if ok && isBindBodyCall(sel) {
 				found = true
 			}
 			return true

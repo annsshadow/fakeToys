@@ -16,8 +16,9 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EGemEquipRequiresAuth(t *testing.T) {
@@ -30,7 +31,7 @@ func TestE2EGemEquipRequiresAuth(t *testing.T) {
 		{"POST", "/api/v1/me/gems/1/unequip"},
 	} {
 		req, _ := testReq(tc.method, tc.path, nil)
-		resp, err := e.app.Test(req, 10000)
+		resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("%s %s 请求失败：%v", tc.method, tc.path, err)
 		}
@@ -58,7 +59,7 @@ func TestE2EGemEquipUnequipRoundtrip(t *testing.T) {
 	authed := func(method, path string) (*http.Response, error) {
 		req, _ := testReq(method, path, nil)
 		req.Header.Set("Authorization", "Bearer "+tok)
-		return e.app.Test(req, 10000)
+		return e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	}
 
 	// 佩戴
@@ -130,7 +131,7 @@ func TestE2EGemEquipForeignAndLimit(t *testing.T) {
 	// 别人的宝石 → 404。
 	req, _ := testReq("POST", fmt.Sprintf("/api/v1/me/gems/%d/equip", ownerGem), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +150,7 @@ func TestE2EGemEquipForeignAndLimit(t *testing.T) {
 		}
 		req2, _ := testReq("POST", fmt.Sprintf("/api/v1/me/gems/%d/equip", id), nil)
 		req2.Header.Set("Authorization", "Bearer "+tok)
-		resp2, err := e.app.Test(req2, 10000)
+		resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatal(err)
 		}

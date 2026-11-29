@@ -15,8 +15,9 @@ import (
 	"encoding/csv"
 	"io"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EAdminExportAnnouncementsRequiresAuth(t *testing.T) {
@@ -24,7 +25,7 @@ func TestE2EAdminExportAnnouncementsRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("GET", "/api/v1/admin/announcements/export", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -41,7 +42,7 @@ func TestE2EAdminExportAnnouncementsReadonlyAllowed(t *testing.T) {
 	_, roTok := e.newAdminRole(t, "anndro", "readonly")
 	req, _ := testReq("GET", "/api/v1/admin/announcements/export", nil)
 	req.Header.Set("Authorization", "Bearer "+roTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -64,7 +65,7 @@ func TestE2EAdminExportAnnouncementsContent(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/announcements/export", nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
