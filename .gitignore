@@ -723,3 +723,11 @@ docs/laiyipao/audits/round122-filter-chip-remnant-postdeploy/data/
 # R124 专精树节点状态文字标签
 docs/laiyipao/audits/round124-mastery-node-state/data/
 docs/laiyipao/audits/round124-mastery-node-state-postdeploy/data/
+
+# 本地调试/探针产物与误入的系统缓存，不入库（2026-11-29 切换 main 后清理）。
+# %SystemDrive% 是 Windows 系统缓存被误生成在工作树根；其余为测试/重放脚本产物。
+/%SystemDrive%/
+/test-results/
+augmentor/web/oa4rust/
+oa4rust/oa4rust/
+docs/ops/current-state.md.dry
