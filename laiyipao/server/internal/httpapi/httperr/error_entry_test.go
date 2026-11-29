@@ -20,7 +20,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
@@ -346,7 +346,7 @@ func TestRenderBehaviorMatrix(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-			app.Get("/x", func(c *fiber.Ctx) error { return tc.err })
+			app.Get("/x", func(c fiber.Ctx) error { return tc.err })
 			resp, err := app.Test(httptest.NewRequest("GET", "/x", nil))
 			if err != nil {
 				t.Fatalf("请求失败：%v", err)

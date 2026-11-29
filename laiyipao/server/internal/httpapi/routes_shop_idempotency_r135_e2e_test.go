@@ -33,7 +33,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestE2EDoubleSubmitShopBuyWithKeyChargedOnce 是 R135 的核心判据：

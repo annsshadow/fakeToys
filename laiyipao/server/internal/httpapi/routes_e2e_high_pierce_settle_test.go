@@ -6,7 +6,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestE2EHighPierceSettleAccepted 把「一发穿多敌」的真实上报口径打穿到 HTTP 边界。

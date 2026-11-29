@@ -7,8 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -29,14 +30,14 @@ func TestCORSPreflightAllowsIdempotencyKey(t *testing.T) {
 	withDevMode(t, true) // dev 才下发 Allow-Headers
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(cors(nil))
-	app.Post("/api/v1/shop/1/buy", func(c *fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })
+	app.Post("/api/v1/shop/1/buy", func(c fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })
 
 	pre := httptest.NewRequest(http.MethodOptions, "/api/v1/shop/1/buy", nil)
 	pre.Header.Set("Origin", "http://localhost:5173")
 	pre.Header.Set("Access-Control-Request-Method", http.MethodPost)
 	pre.Header.Set("Access-Control-Request-Headers", "content-type,authorization,idempotency-key")
 
-	resp, err := app.Test(pre, 5000)
+	resp, err := app.Test(pre, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("预检请求失败：%v", err)
 	}

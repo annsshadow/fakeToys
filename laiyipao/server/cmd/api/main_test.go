@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/config"
 	"github.com/laiyipao/server/internal/service"
@@ -77,7 +77,7 @@ func TestShutdownGraceCoversStatementTimeout(t *testing.T) {
 func TestBuildAppRoutesAreUp(t *testing.T) {
 	app := buildApp(testService(t))
 
-	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/healthz", nil), 5000)
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/healthz", nil), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("healthz 请求失败：%v", err)
 	}
@@ -87,7 +87,7 @@ func TestBuildAppRoutesAreUp(t *testing.T) {
 	}
 
 	// 无凭证访问受保护端点 → 401（路由存在 + 中间件生效）
-	resp2, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/me/", nil), 5000)
+	resp2, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/me/", nil), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("me 请求失败：%v", err)
 	}
@@ -99,7 +99,7 @@ func TestBuildAppRoutesAreUp(t *testing.T) {
 	// 道具消费端点（mastery_reset）必须已注册：无凭证 401 而不是 404。
 	// 若路由没挂上，玩家/客户端调用只会得到 404「页面不存在」，
 	// 而「重铸专精」按钮看起来像「这个功能还没上」。
-	resp3, err := app.Test(httptest.NewRequest(http.MethodPost, "/api/v1/mastery/reset", nil), 5000)
+	resp3, err := app.Test(httptest.NewRequest(http.MethodPost, "/api/v1/mastery/reset", nil), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("mastery/reset 请求失败：%v", err)
 	}
@@ -114,7 +114,7 @@ func TestBuildAppRoutesAreUp(t *testing.T) {
 func TestBuildAppErrorHandler(t *testing.T) {
 	app := buildApp(testService(t))
 
-	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/definitely-missing", nil), 5000)
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/definitely-missing", nil), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("404 请求失败：%v", err)
 	}
@@ -143,11 +143,11 @@ func TestBuildAppErrorHandler(t *testing.T) {
 // 若把它们也当 http_error 会掩盖真正的内部故障类型。
 func TestBuildAppErrorHandlerPassthrough(t *testing.T) {
 	app := buildApp(testService(t))
-	app.Get("/_test/plain-error", func(_ *fiber.Ctx) error {
+	app.Get("/_test/plain-error", func(_ fiber.Ctx) error {
 		return errors.New("这是一个非 fiber.Error 的普通错误")
 	})
 
-	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/_test/plain-error", nil), 5000)
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/_test/plain-error", nil), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

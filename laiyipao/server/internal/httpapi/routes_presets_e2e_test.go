@@ -13,8 +13,9 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EPresetsRequireAuth(t *testing.T) {
@@ -29,7 +30,7 @@ func TestE2EPresetsRequireAuth(t *testing.T) {
 		{"DELETE", "/api/v1/me/presets/1"},
 	} {
 		req, _ := testReq(tc.method, tc.path, nil)
-		resp, err := e.app.Test(req, 10000)
+		resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("%s %s 请求失败：%v", tc.method, tc.path, err)
 		}
@@ -61,7 +62,7 @@ func TestE2EPresetLifecycle(t *testing.T) {
 		if body != nil {
 			r.Header.Set("Content-Type", "application/json")
 		}
-		return e.app.Test(r, 10000)
+		return e.app.Test(r, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	}
 
 	// 保存当前构筑为预设（新号有默认技能/装备 → slots 非空）。
@@ -186,7 +187,7 @@ func TestE2EPresetForeignIsolation(t *testing.T) {
 	// 别人读不到：列表为空。
 	req2, _ := testReq("GET", "/api/v1/me/presets", nil)
 	req2.Header.Set("Authorization", "Bearer "+attackerTok)
-	resp2, err := e.app.Test(req2, 10000)
+	resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +209,7 @@ func TestE2EPresetForeignIsolation(t *testing.T) {
 	} {
 		req3, _ := testReq(tc.method, fmt.Sprintf("/api/v1/me/presets/%d%s", presetID, tc.path), nil)
 		req3.Header.Set("Authorization", "Bearer "+attackerTok)
-		resp3, err := e.app.Test(req3, 10000)
+		resp3, err := e.app.Test(req3, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatal(err)
 		}

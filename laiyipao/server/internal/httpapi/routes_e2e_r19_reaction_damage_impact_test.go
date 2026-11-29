@@ -9,7 +9,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func r19InsertBattle(t *testing.T, e *e2e, uid int64, timeline, used string) int64 {

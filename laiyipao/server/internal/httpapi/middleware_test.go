@@ -18,8 +18,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 
@@ -32,7 +33,7 @@ import (
 // callWith 跑一次请求并返回状态码与解析后的 APIError。
 func callWith(t *testing.T, app *fiber.App, req *http.Request) (int, *APIError) {
 	t.Helper()
-	resp, err := app.Test(req, 5000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求执行失败：%v", err)
 	}
@@ -78,7 +79,7 @@ func TestBearerTokenParsing(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 			var got string
-			app.Use(func(ctx *fiber.Ctx) error {
+			app.Use(func(ctx fiber.Ctx) error {
 				got = bearerToken(ctx)
 				return ctx.SendStatus(fiber.StatusOK)
 			})
@@ -86,7 +87,7 @@ func TestBearerTokenParsing(t *testing.T) {
 			if c.header != "" {
 				req.Header.Set("Authorization", c.header)
 			}
-			if _, err := app.Test(req, 5000); err != nil {
+			if _, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond}); err != nil {
 				t.Fatalf("请求失败：%v", err)
 			}
 			if got != c.want {
@@ -103,7 +104,7 @@ func TestRequireUserRejectsMissingHeader(t *testing.T) {
 	// 所以可以传 nil —— 这既验证了"缺 header 不会碰 DB"，
 	// 也让这条用例零 DB 依赖。
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Use("/api/v1/me", requireUser(nil), func(c *fiber.Ctx) error {
+	app.Use("/api/v1/me", requireUser(nil), func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusOK)
 	})
 
@@ -118,7 +119,7 @@ func TestRequireUserRejectsMissingHeader(t *testing.T) {
 
 func TestRequireAdminRejectsMissingHeader(t *testing.T) {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Use("/api/v1/admin/stats", requireAdmin(nil), func(c *fiber.Ctx) error {
+	app.Use("/api/v1/admin/stats", requireAdmin(nil), func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusOK)
 	})
 	status, body := callWith(t, app, get("/api/v1/admin/stats"))
@@ -134,7 +135,7 @@ func TestRequireAdminRejectsMissingHeader(t *testing.T) {
 func TestRequireUserRejectsMalformedHeader(t *testing.T) {
 	for _, h := range []string{"Bearer", "Bearer   ", "Basic xyz", "bearer"} {
 		app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-		app.Use("/x", requireUser(nil), func(c *fiber.Ctx) error {
+		app.Use("/x", requireUser(nil), func(c fiber.Ctx) error {
 			return c.SendStatus(fiber.StatusOK)
 		})
 		req := get("/x")
@@ -158,7 +159,7 @@ func TestAdminRouteIsGuarded(t *testing.T) {
 	// 这条断言是为了确认 app.Use 的路径匹配本身是对的，
 	// 否则上面的"应 401"可能是因为路由根本没注册。
 	guarded := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	guarded.Use("/api/v1/admin/stats", requireAdmin(nil), func(c *fiber.Ctx) error {
+	guarded.Use("/api/v1/admin/stats", requireAdmin(nil), func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusOK)
 	})
 	status, _ := callWith(t, guarded, get("/api/v1/admin/stats"))
@@ -176,12 +177,12 @@ func TestLocalsAccessorsReturnZeroWhenAbsent(t *testing.T) {
 	// 所以 0 一定查不到任何用户。这是"安全地失败"的前提。
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	var adminID, userID int64
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c fiber.Ctx) error {
 		adminID = adminIDFrom(c)
 		userID = userIDFrom(c)
 		return c.SendStatus(fiber.StatusOK)
 	})
-	if _, err := app.Test(get("/"), 5000); err != nil {
+	if _, err := app.Test(get("/"), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond}); err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
 	if adminID != 0 || userID != 0 {
@@ -194,12 +195,12 @@ func TestLocalsAccessorsRejectWrongType(t *testing.T) {
 	// 类型断言会失败并返回 0。这里锁住该行为。
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	var got int64
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c fiber.Ctx) error {
 		c.Locals("user_id", "42")
 		got = userIDFrom(c)
 		return c.SendStatus(fiber.StatusOK)
 	})
-	if _, err := app.Test(get("/"), 5000); err != nil {
+	if _, err := app.Test(get("/"), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond}); err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
 	if got != 0 {
@@ -224,7 +225,7 @@ func TestFailErrStatusMapping(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-			app.Get("/x", func(ctx *fiber.Ctx) error {
+			app.Get("/x", func(ctx fiber.Ctx) error {
 				return fmt.Errorf("包装过: %w", c.err)
 			})
 			status, body := callWith(t, app, get("/x"))
@@ -279,7 +280,7 @@ func TestSettleRejectionsAllMapTo422(t *testing.T) {
 		}
 		// 再端到端确认一遍：真实响应必须是 422
 		app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-		app.Get("/x", func(ctx *fiber.Ctx) error {
+		app.Get("/x", func(ctx fiber.Ctx) error {
 			return fmt.Errorf("包装: %w", target)
 		})
 		status, body := callWith(t, app, get("/x"))
@@ -296,7 +297,7 @@ func TestSettleRejectionsAllMapTo422(t *testing.T) {
 func TestNonSettleErrorsMapTo500AndHideDetails(t *testing.T) {
 	secret := "pq: duplicate key value violates unique constraint \"users_nickname_key\""
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Get("/x", func(ctx *fiber.Ctx) error {
+	app.Get("/x", func(ctx fiber.Ctx) error {
 		return errors.New(secret)
 	})
 	status, body := callWith(t, app, get("/x"))
@@ -346,10 +347,10 @@ func TestIsSettleRejectionIgnoresUnrelated(t *testing.T) {
 func TestRecoverPanicDoesNotKillProcess(t *testing.T) {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(recoverPanic())
-	app.Get("/boom", func(c *fiber.Ctx) error {
+	app.Get("/boom", func(c fiber.Ctx) error {
 		panic("故意的 panic")
 	})
-	app.Get("/ok", func(c *fiber.Ctx) error {
+	app.Get("/ok", func(c fiber.Ctx) error {
 		return c.SendString("ok")
 	})
 
@@ -386,9 +387,9 @@ func TestCORSHeadersAndPreflight(t *testing.T) {
 	withDevMode(t, true) // dev：前后端不同端口，必须放行
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(cors(nil))
-	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/x", func(c fiber.Ctx) error { return c.SendString("ok") })
 
-	resp, err := app.Test(get("/x"), 5000)
+	resp, err := app.Test(get("/x"), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -397,7 +398,7 @@ func TestCORSHeadersAndPreflight(t *testing.T) {
 	}
 
 	pre := httptest.NewRequest(http.MethodOptions, "/x", nil)
-	resp2, err := app.Test(pre, 5000)
+	resp2, err := app.Test(pre, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("预检请求失败：%v", err)
 	}
@@ -424,11 +425,11 @@ func TestCORSProdDoesNotDefaultToWildcard(t *testing.T) {
 	withDevMode(t, false) // prod
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(cors(nil))
-	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/x", func(c fiber.Ctx) error { return c.SendString("ok") })
 
 	req := httptest.NewRequest(http.MethodGet, "/x", nil)
 	req.Header.Set("Origin", "https://evil.example")
-	resp, err := app.Test(req, 5000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -446,11 +447,11 @@ func TestCORSAllowListEchoesOnlyListedOrigin(t *testing.T) {
 	withDevMode(t, false)
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(cors([]string{"https://admin.example.com"}))
-	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/x", func(c fiber.Ctx) error { return c.SendString("ok") })
 
 	in := httptest.NewRequest(http.MethodGet, "/x", nil)
 	in.Header.Set("Origin", "https://admin.example.com")
-	respIn, err := app.Test(in, 5000)
+	respIn, err := app.Test(in, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("白名单内请求失败：%v", err)
 	}
@@ -463,7 +464,7 @@ func TestCORSAllowListEchoesOnlyListedOrigin(t *testing.T) {
 
 	out := httptest.NewRequest(http.MethodGet, "/x", nil)
 	out.Header.Set("Origin", "https://evil.example")
-	respOut, err := app.Test(out, 5000)
+	respOut, err := app.Test(out, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("白名单外请求失败：%v", err)
 	}
@@ -476,8 +477,8 @@ func TestCORSAllowListEchoesOnlyListedOrigin(t *testing.T) {
 func TestRequestLoggerSetsDuration(t *testing.T) {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(requestLogger())
-	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
-	resp, err := app.Test(get("/x"), 5000)
+	app.Get("/x", func(c fiber.Ctx) error { return c.SendString("ok") })
+	resp, err := app.Test(get("/x"), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

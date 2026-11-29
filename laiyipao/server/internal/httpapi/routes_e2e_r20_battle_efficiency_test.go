@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func r20InsertBattle(t *testing.T, e *e2e, uid int64, createdAt time.Time, shots, hits, heat, leaked, duration int) {

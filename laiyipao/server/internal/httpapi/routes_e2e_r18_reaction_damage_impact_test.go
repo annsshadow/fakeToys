@@ -9,7 +9,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2ER18ReactionDamageImpactShape(t *testing.T) {

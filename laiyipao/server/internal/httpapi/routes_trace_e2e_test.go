@@ -17,7 +17,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/laiyipao/server/internal/config"
 )
 
@@ -41,7 +43,7 @@ func TestTraceIDFlowsIntoSettleSlowLog(t *testing.T) {
 	req.Header.Set("X-Request-Id", inherited)
 
 	logged := captureStdoutH(t, func() {
-		resp, err := e.app.Test(req, 30000)
+		resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(30000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("结算请求失败：%v", err)
 		}

@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestE2EDoubleSubmitRedeemOnlyOnce：同一兑换码连发两次 → 只发一份奖励。
