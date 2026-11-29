@@ -379,7 +379,7 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	}
 	// R15 逐次反应时间线：服务端归一化（上限截断/合法 key/字段校验）后落库，
 	// 仅作战报展示；不参与结算裁决、score/loot/replay_hash。
-	timeline, err := domain.NormalizeReactionTimeline(in.ReactionTimeline)
+	timeline, err := domain.NormalizeReactionTimeline(in.ReactionTimeline.Events)
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle: reaction_timeline 非法: %w", err)
 	}
