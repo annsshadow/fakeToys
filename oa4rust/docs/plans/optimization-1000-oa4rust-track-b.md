@@ -2891,6 +2891,19 @@ CI 全绿（#177–#181）。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后对本 handler 无 +/- 漂移（由 FAIL 转 OK）；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移、不涉及本轮源文件。
 - **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案（chrono::DateTime<Utc>）需单独取证。
 
+### O37-F：get_logs 用裸 String 解码 x_console_log.xtimestamp TIMESTAMPTZ（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`034_create_x_schema_tables.sql:175-195` 建表 `xtimestamp TIMESTAMPTZ`（nullable），`101_add_missing_handler_columns.sql:83` 加 `xtype TEXT`，迁移目录无 ALTER TYPE 改列；集成测试 schema probe 实测 `information_schema.columns.udt_name='timestamptz'`。`console::get_logs`（`GET /api/console/logs/{type}`，lib.rs:122，路由 routes.rs:20，无 session 门）SQL line129 读裸 `xtimestamp` 并 `Value::String(row.get("xtimestamp"))`（line149）→ TIMESTAMPTZ（带时区）无法解码为 String、NULL 行 panic，必有行即 500；baseline FAIL `crates/console/src/lib.rs x_console_log xtimestamp` 吻合。TIMESTAMPTZ 解码方案未照搬 TIMESTAMP 轮次：先实测 udt_name 与错误文本 `error deserializing column 2`，选定 `::text` 转型（避免 chrono::DateTime<Utc> 引入依赖与格式漂移）。
+- **A 类缺陷**：nullable TIMESTAMPTZ 列被裸 `String` 解码，同 handler 的 `xlevel`/`xmessage` 早已 `Option<String>.unwrap_or_default()` 安全模式，xtimestamp 漏网。
+- **修复**：line129 SQL 改 `xtimestamp::text AS xtimestamp`（ORDER BY 限定 `x_console_log.xtimestamp` 避免别名歧义），line149 解码改 `Value::String(row.get::<_, Option<String>>("xtimestamp").unwrap_or_default())`——转型解决 TIMESTAMPTZ→String panic，Option 兜底解决 NULL panic。
+- **B 类守卫**：新增集成测试 `tests/console_timestamp.rs`（scratch DB `oa_o37f_console_ts`，schema probe 断言 xtimestamp=timestamptz，种 NOW() 有值行 + NULL 行，经 get_logs 断言有值行 timestamp 非空、NULL 行空串）；静态守卫 `get_logs_casts_xtimestamp_to_text` 断言必含 `xtimestamp::text AS xtimestamp`、必含 `FROM x_console_log WHERE`、禁裸 `Value::String(row.get("xtimestamp"))` 且必含 `row.get::<_, Option<String>>("xtimestamp")`。
+- **改前红**：`cargo +1.98.1 test -p console --test console_timestamp` → `panicked at crates\console\tests\console_timestamp.rs:87:5: get_logs 必须用 xtimestamp::text AS xtimestamp 解码 TIMESTAMPTZ` + `panicked at crates\console\src\lib.rs:149:39: error retrieving column xtimestamp: error deserializing column 2`，0 passed; 2 failed（4.96s）。
+- **破坏实验**：把 SQL 与解码两处还原裸列/裸 String 强制重编 → 守卫 `tests/console_timestamp.rs:87:5` + 集成 `lib.rs:149:39` 双红，0 passed; 2 failed（5.20s）。恢复双改后强制重编 → 2 passed; 0 failed（5.05s）。
+- **改后绿**：`cargo +1.98.1 test -p console --test console_timestamp` = 2 passed; 0 failed（5.06s）；`rustfmt --check`（1.98.1，应用格式化后）两文件 exit=0；`git diff --check` exit=0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后 FAIL=2（console xuptime 与 program_center create_time 仍在基线），本轮 xtimestamp 由 FAIL 转 OK；NULLRISK=170 与 O37-A..E 相同、既有漂移不涉及本轮源文件。
+- **同族候选已尽**：O37-A..F 已将台账登记的同族 TIMESTAMP/TIMESTAMPTZ 误解码候选全部修完；后续轮次须另找合规非低价值候选。
+
 
 
 
