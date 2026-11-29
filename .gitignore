@@ -687,3 +687,39 @@ docs/laiyipao/audits/round109-priority-cta-postdeploy/data/
 docs/laiyipao/audits/round110-a-visual-layout/data/
 docs/laiyipao/audits/round110-clear-search-keyboard/data/
 docs/laiyipao/audits/round110-clear-search-keyboard-postdeploy/data/
+# R111 令牌真源缺失 --accent-ink
+docs/laiyipao/audits/round111-a-visual/data/
+docs/laiyipao/audits/round111-accent-ink-token/data/
+docs/laiyipao/audits/round111-accent-ink-token-postdeploy/data/
+# R112 R7对比弹层键盘可达
+docs/laiyipao/audits/round112-a-interaction/data/
+docs/laiyipao/audits/round112-r7-compare-keyboard/data/
+docs/laiyipao/audits/round112-r7-compare-keyboard-postdeploy/data/
+# R113 场均时长单位跨端口径一致
+docs/laiyipao/audits/round113-a-visual/data/
+docs/laiyipao/audits/round113-b-play/data/
+docs/laiyipao/audits/round113-avg-duration-unit/data/
+docs/laiyipao/audits/round113-avg-duration-unit-postdeploy/data/
+# R115 登录表单错误态输入框红色反馈
+docs/laiyipao/audits/round115-a-visual/data/
+docs/laiyipao/audits/round115-b-play/data/
+docs/laiyipao/audits/round115-login-input-error/data/
+docs/laiyipao/audits/round115-login-input-error-postdeploy/data/
+# R118 R14 对比弹层 dialog 语义补漏
+docs/laiyipao/audits/round118-r14-compare-dialog/data/
+docs/laiyipao/audits/round118-r14-compare-keyboard/data/
+docs/laiyipao/audits/round118-r14-compare-keyboard-postdeploy/data/
+# R120 筛选/切换 chip 键盘可达性
+docs/laiyipao/audits/round120-a-filter-chip/data/
+docs/laiyipao/audits/round120-filter-chip-keyboard/data/
+docs/laiyipao/audits/round120-filter-chip-keyboard-postdeploy/data/
+# R121 结果数实时播报语义
+docs/laiyipao/audits/round121-result-count-live/data/
+docs/laiyipao/audits/round121-result-count-live-postdeploy/data/
+# R122 遗留筛选/切换 chip 键盘可达性
+docs/laiyipao/audits/round122-b-filter-chip-remnant/data/
+docs/laiyipao/audits/round122-filter-chip-remnant/data/
+docs/laiyipao/audits/round122-filter-chip-remnant-postdeploy/data/
+# R124 专精树节点状态文字标签
+docs/laiyipao/audits/round124-mastery-node-state/data/
+docs/laiyipao/audits/round124-mastery-node-state-postdeploy/data/

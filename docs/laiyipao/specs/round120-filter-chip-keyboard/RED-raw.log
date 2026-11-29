@@ -1,0 +1,362 @@
+
+ RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts (23 tests | 16 failed) 25ms
+     × 缺口 rank 榜单切换 须 role+tabindex+keydown.enter+aria-pressed 四件套 8ms
+     × 缺口 bag 页签 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 enemies 类别筛选 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 enemies 元素克制行 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 equipment 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 equipment 部位 须 role+tabindex+keydown.enter+aria-pressed 四件套 2ms
+     × 缺口 reactions 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 reactions 元素 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 shop 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 shop 分组 须 role+tabindex+keydown.enter+aria-pressed 四件套 1ms
+     × 缺口 skills 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 skills 元素 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 skins 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 skins 稀有度 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 battles 结果筛选 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     × 缺口 mastery 流派页签 须 role+tabindex+keydown.enter+aria-pressed 四件套 0ms
+     ✓ 不变量1：R81 容器 r3-filter aria-label 保留 0ms
+     ✓ 不变量2：令牌三锚点未漂移 1ms
+     ✓ 不变量3：10 页业务与令牌零 --r120- 1ms
+     ✓ 不变量4：chip 选中态表达式未改（与 aria-pressed 同值锚点） 1ms
+     ✓ 不变量5：R111 --accent-ink 与活动态消费点未动 1ms
+     ✓ 不变量6：R81/R99/R110/R111 既有契约仍在 1ms
+     ✓ 不变量7：16 组原 @click 与 class 原样保留 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 rank 榜单切换 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: rank 榜单切换 须 role="button": expected '<view\n          v-for="t in tabs"\n …' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <view
++           v-for="t in tabs"
++           :key="t.key"
++           class="tab r3-chip"
++           :class="{ active: curType === t.key }"
++           @click="switchTab(t.key)"
++         >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 bag 页签 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: bag 页签 须 role="button": expected '<text\n          v-for="t in bagTabDe…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <text
++           v-for="t in bagTabDefs"
++           :key="t.key"
++           class="chip r3-chip tap"
++           :class="{ hit: bagTab === t.key, active: bagTab === t.key }"
++           @click="bagTab = t.key"
++         >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 enemies 类别筛选 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: enemies 类别筛选 须 role="button": expected '<text\n            v-for="c in CATEGO…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <text
++             v-for="c in CATEGORY_FILTERS"
++             :key="c.key"
++             class="chip r3-chip tap"
++             :class="{ hit: categoryFilter === c.key, active: categoryFilter === c.key }"
++             @click="categoryFilter = c.key"
++           >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 enemies 元素克制行 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: enemies 元素克制行 须 role="button": expected '<text\n              v-for="el in ELE…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <text
++               v-for="el in ELEMENT_ORDER"
++               :key="'ce' + el"
++               class="chip tap"
++               :class="{ hit: counterElement === el }"
++               :style="counterElement === el ? { background: ELEMENT_COLOR[el], color: '#fff' } : {}"
++               @click="counterElement = el"
++             >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 equipment 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: equipment 全部 须 role="button": expected '<text class="r3-chip" :class="{ activ…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text class="r3-chip" :class="{ active: r3Slot === '' }" @click="r3Slot = ''">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 equipment 部位 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: equipment 部位 须 role="button": expected '<text v-for="b in bestPerSlot" :key="…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text v-for="b in bestPerSlot" :key="'f' + b.slot" class="r3-chip" :class="{ active: r3Slot === b.slot }" @click="r3Slot = b.slot">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 reactions 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: reactions 全部 须 role="button": expected '<text class="r3-chip" :class="{ activ…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text class="r3-chip" :class="{ active: r3Element === '' }" @click="r3Element = ''">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 reactions 元素 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: reactions 元素 须 role="button": expected '<text v-for="el in ELEMENT_ORDER" :ke…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text v-for="el in ELEMENT_ORDER" :key="'f' + el" class="r3-chip" :class="{ active: r3Element === el }" @click="r3Element = el">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 shop 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: shop 全部 须 role="button": expected '<text class="r3-chip" :class="{ activ…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text class="r3-chip" :class="{ active: r3Group === '' }" @click="r3Group = ''">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 shop 分组 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: shop 分组 须 role="button": expected '<text v-for="g in groups" :key="\'f\'…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text v-for="g in groups" :key="'f' + g.key" class="r3-chip" :class="{ active: r3Group === g.key }" @click="r3Group = g.key">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 skills 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: skills 全部 须 role="button": expected '<text class="r3-chip" :class="{ activ…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text class="r3-chip" :class="{ active: r3Element === '' }" @click="r3Element = ''">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 skills 元素 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: skills 元素 须 role="button": expected '<text v-for="el in ELEMENT_ORDER" :ke…' to contain 'role="button"'
+
+Expected: "role="button""
+Received: "<text v-for="el in ELEMENT_ORDER" :key="'f' + el" class="r3-chip" :class="{ active: r3Element === el }" @click="r3Element = el">"
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 skins 全部 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: skins 全部 须 role="button": expected '<text\n            class="r3-chip"\n …' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <text
++             class="r3-chip"
++             :class="{ active: !keyword }"
++             @click="keyword = ''"
++           >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 skins 稀有度 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: skins 稀有度 须 role="button": expected '<text\n            v-for="r in RARITI…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <text
++             v-for="r in RARITIES"
++             :key="'f' + r"
++             class="r3-chip"
++             :class="{ active: keyword === rarityLabel(r) }"
++             @click="keyword = rarityLabel(r)"
++           >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 battles 结果筛选 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: battles 结果筛选 须 role="button": expected '<view\n          v-for="f in filters"…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <view
++           v-for="f in filters"
++           :key="f.key"
++           class="filter-chip r3-chip"
++           :class="{ active: filter === f.key }"
++           @click="filter = f.key"
++         >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  src/styles/r120FilterChipKeyboard.contract.test.ts > R120 筛选/切换 chip 键盘可达性契约 > 缺口 mastery 流派页签 须 role+tabindex+keydown.enter+aria-pressed 四件套
+AssertionError: mastery 流派页签 须 role="button": expected '<view\n            v-for="f in famili…' to contain 'role="button"'
+
+- Expected
++ Received
+
+- role="button"
++ <view
++             v-for="f in families"
++             :key="f.family"
++             class="tab-chip"
++             :class="{ active: curFamily === f.family }"
++             @click="curFamily = f.family"
++           >
+
+ ❯ src/styles/r120FilterChipKeyboard.contract.test.ts:75:50
+     73|       const block = chipBlock(SRC[c.file], c.cls, c.handler)
+     74|       expect(block, c.file + ' 须能按 class+handler 双锚点定位 chip 开标签').not.…
+     75|       expect(block, c.name + ' 须 role="button"').toContain('role="butt…
+       |                                                  ^
+     76|       expect(block, c.name + ' 须 tabindex="0"').toContain('tabindex="0…
+     77|       expect(block, c.name + ' 须 @keydown.enter 复用同 handler').toContai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  16 failed | 7 passed (23)
+   Start at  03:34:11
+   Duration  393ms (transform 32ms, setup 0ms, import 51ms, tests 25ms, environment 0ms)

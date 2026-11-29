@@ -36,7 +36,7 @@
         <text class="r3-ai-cta" role="button" @click="r5GoBattles()" tabindex="0" @keydown.enter="r5GoBattles()">去看变更影响 →</text>
       </view>
       <!-- 第六批 R41：总数一眼可见（首页入口有「全部 N 条」，本页此前没有） -->
-      <text v-if="!loading && !loadFailed && items.length" class="result-count">
+      <text v-if="!loading && !loadFailed && items.length" class="result-count" aria-live="polite" role="status">
         共 {{ items.length }} 条公告
       </text>
 
@@ -81,6 +81,10 @@
             class="filter-chip"
             :class="{ active: annFilter === f.key }"
             @click="annFilter = f.key"
+            role="button"
+            tabindex="0"
+            @keydown.enter="annFilter = f.key"
+            :aria-pressed="annFilter === f.key"
           >{{ f.label }}</view>
         </view>
         <!-- G112 公告关键词搜索 -->
