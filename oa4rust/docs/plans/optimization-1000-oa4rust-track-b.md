@@ -2916,6 +2916,18 @@ CI 全绿（#177–#181）。
 - **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；唯一剩余 FAIL 是 program_center create_time（基线内、待独立轮次）。
 
+### T11：deploy_server_o2 把 TIMESTAMPTZ create_time 当 String 解码（独立 A 类缺陷 + B 类守卫）
+
+- **独立候选取证（承接 O38 台账剩余 FAIL）**：baseline FAIL `crates/program_center/src/lib.rs x_program_deploy_server create_time`。迁移 `036_create_additional_tables.sql:403-411` 建表 `"create_time" TIMESTAMPTZ`，`101_add_missing_handler_columns.sql:85-86` 仅加 `server_type TEXT`，迁移目录无 ALTER TYPE 改列；集成测试 schema probe 实测 `udt_name=timestamptz`。`program_center::deploy_server_o2`（`GET/POST /api/program_center/deploy/server/o2`，`lib.rs:4120`，路由 `routes.rs:428-429`，无 session 门）SQL line4127 读裸 `create_time`，line4155 `row.get::<_, Option<String>>("create_time")` → TIMESTAMPTZ 无法解码为 String、有 `server_type='o2'` 行必 panic→500。
+- **A 类缺陷**：o2 server 部署配置行存在时 `/api/program_center/deploy/server/o2` 必 500；无行时走 error 分支掩盖缺陷。
+- **修复**：SQL 改 `create_time::text AS create_time`（与 O37-F x_console_log.xtimestamp 同模式），Rust 侧保持 `Option<String>.unwrap_or_default()` 解码 NULL 兜底。
+- **B 类守卫**：新增集成测试 `tests/deploy_server_create_time.rs`（scratch DB `oa_t11_deploy_ct`，schema probe 断言 timestamptz，种 server_type='o2' 行 NOW()，经 deploy_server_o2 断言 id/createTime）；静态守卫 `deploy_server_o2_casts_create_time_to_text` 用 include_str! 切函数体（截止下一个 `pub async fn`），断言必含 `create_time::text AS create_time` 与 `FROM x_program_deploy_server WHERE`。
+- **改前红**：`cargo +1.98.1 test -p program_center --test deploy_server_create_time` → 守卫 `tests/deploy_server_create_time.rs:71:5: deploy_server_o2 必须用 create_time::text AS create_time 解码 TIMESTAMPTZ` + 集成 `src/lib.rs:4155:29: error retrieving column create_time: error deserializing column 4`，0 passed; 2 failed（5.34s）。
+- **破坏实验**：SQL 还原裸 `create_time` 强制重编 → 守卫 + 集成双红（0 passed; 2 failed，5.04s），证明修复是 load-bearing；恢复 cast 后强制重编 → 2 passed; 0 failed（5.36s）。
+- **改后绿**：`cargo +1.98.1 test -p program_center --test deploy_server_create_time` = 2 passed; 0 failed（5.25s）；`cargo +1.98.1 fmt -p program_center -- --check` 与 `git diff --check` 均 0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；baseline 内 FAIL 已清零。
+
 
 
 
