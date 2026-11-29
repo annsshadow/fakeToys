@@ -1,4 +1,4 @@
-# oa4rust 轮次进度快照（当前状态：R658 已收官，2026-11-29）
+# oa4rust 轮次进度快照（当前状态：R658 已收官 + 全量合并入 main，2026-11-29）
 
 > 本文件是 oa4rust 持续审计/修复的权威进度记录，每轮收官后由队长更新，方便下次接续。历史明细另见 docs/ops/current-state.md 台账。
 
@@ -7,8 +7,11 @@
 - 用户 m31774/m31253："处理好当前轮，落地处理进度和进展方便后续继续处理，接着分别提交推送"。
 - 硬纪律：真bug RED→GREEN；队长独立复核不采信自述；精确 git add 禁 -A/.；文档 0 真值；Fail Loud；台账 CAS 用 stat 真实 rev apply 非 dryRun 预览 rev；只提交台账单文件。
 
-## ★当前状态（R658 已收官，2026-11-29 10:38）
-- HEAD=UP=2b08a9e36fd7e2ccb12ff58a60667e67247db1f1，AB=0/0（push+fetch 均成功，远端同步）。
+## ★当前状态（R658 已收官 + 全量合并入 main，2026-11-29 11:28）
+- ★PR 合并里程碑（用户 m31545：分别提交完整 PR 合并到 main，先不管 ci）：4 个连续 PR 全部 merged=true——PR#334 R300-R329 阶段一（merge f0502a283）/PR#335 R329-R443 阶段二（merge 52bfcfae8）/PR#336 R443-R565 阶段三（显式 merge 遇 405 冲突，其 commits 经 PR#337 全量并入 main 后 GitHub 自动标记 merged，merge_commit=508b4c848f）/PR#337 oa4rust R300-R658 最终合并（merge c5d6618b28）。
+- PR#337 冲突解决：merge-base=d516935d(part2 头)；7 个 laiyipao/miniapp a11y 冲突文件(battles/enemies/index/mastery/rank/stage/verify.vue)系 dev 侧 R562-R576 无障碍修复与 main 侧 part3/4 大升级冲突，一律取 main 侧(ours，含等价 a11y 修复)；其余 500+ 文件 git 自动合并保留 oa4rust 全部工作。合并提交 08bdb8a6f72af6e376786d4b7a16e9de09053efc。
+- ★权威核验：远端 main=c5d6618b28c790451952bcb81097c1255f0547ee，tree=808c2965caa75c5c034fee36d528c8270b347dbd；oa4rust 子树 hash dev vs main 全等=97e5abc6ad64286689dafc6d16dd27b1afde0faf（2414 文件全到位）；7 laiyipao 文件全为 MAIN_SIDE；本地 main 已同步 origin/main。
+- 开发分支 HEAD=UP=6f81723e59fe4163c824c612780eb65a87461957（本文件提交前），AB=0/0（push+fetch 均成功，远端同步）。
 - 台账 docs/ops/current-state.md 5732 行，§658 已入账（commit 2b08a9e36，1 file changed 3+/1-）。
 - R318–R658 共 341 轮。四任务 t397/t398/t399/t400 全 completed + 采纳 note 全附；团队四成员 idle。
 - 工作树残留：6 项已知基线未跟踪目录（%SystemDrive%/ augmentor/web/oa4rust/ 等）+ docs/ops/current-state.md.dry（0字节空临时文件），均非本轮写域，未提交。
