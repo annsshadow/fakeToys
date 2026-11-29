@@ -16,8 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
@@ -87,7 +87,7 @@ func newTraceID() string {
 // traceMiddleware 生成或继承 trace id，写 Locals + 响应头。
 // 必须挂在 requestLogger **之前**（访问日志要带上它）。
 func traceMiddleware() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		id := c.Get("X-Request-Id")
 		if !traceIDPattern.MatchString(id) {
 			id = newTraceID()
@@ -100,7 +100,7 @@ func traceMiddleware() fiber.Handler {
 
 // traceIDOf 从 fiber 上下文取 id（中间件之后必有；防御性兜底 "-"，
 // 保证日志格式字段齐整）。
-func traceIDOf(c *fiber.Ctx) string {
+func traceIDOf(c fiber.Ctx) string {
 	if v, ok := c.Locals(traceIDLocalsKey).(string); ok && v != "" {
 		return v
 	}
@@ -123,7 +123,7 @@ func traceIDOf(c *fiber.Ctx) string {
 //
 // 绝不出现：昵称、openid、guest_token、JWT 串、手机号、admin 用户名。
 // 昵称恰好是数字时也不会混进 user# 字段（值只来自 Locals 的 int64）。
-func accessIdentity(c *fiber.Ctx) string {
+func accessIdentity(c fiber.Ctx) string {
 	if uid, ok := c.Locals("user_id").(int64); ok && uid > 0 {
 		return "user#" + strconv.FormatInt(uid, 10)
 	}
@@ -294,7 +294,7 @@ var accessMetrics = newAccessAgg()
 // 字段结构固定（R85，便于采集）：`req=<trace> id=<identity> <方法> <路径> -> <状态> (<耗时>)`
 // —— 键值对前缀固定，采集端按空格切分即可，不要往中间插自由文本。
 func requestLogger() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		start := time.Now()
 		err := c.Next()
 		dur := time.Since(start)
@@ -336,12 +336,12 @@ func requestLogger() fiber.Handler {
 
 // requireAdmin 校验管理员 Bearer 令牌并把 admin_id、admin_role 写入 Locals。
 func requireAdmin(s *service.Service) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := bearerToken(c)
 		if token == "" {
 			return httperr.New(fiber.StatusUnauthorized, httperr.CodeUnauthorized, "缺少 Authorization 头")
 		}
-		adminID, role, err := s.ResolveAdminSession(c.Context(), token)
+		adminID, role, err := s.ResolveAdminSession(c.RequestCtx(), token)
 		if err != nil {
 			return err
 		}
@@ -367,7 +367,7 @@ func requireAdmin(s *service.Service) fiber.Handler {
 // 白名单方向上「未知值」只能朝安全的那一侧倒（拒绝），
 // 而列本身 `DEFAULT 'ops'` 覆盖了正常行，误伤的只有**本来就该 403 的行**。
 func requireWritable() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		role, _ := c.Locals("admin_role").(string)
 		if role != "admin" && role != "ops" {
 			return httperr.New(fiber.StatusForbidden, httperr.CodeRoleNotWritable,
@@ -378,7 +378,7 @@ func requireWritable() fiber.Handler {
 }
 
 // adminIDFrom 读取中间件写入的 admin_id。
-func adminIDFrom(c *fiber.Ctx) int64 {
+func adminIDFrom(c fiber.Ctx) int64 {
 	v, ok := c.Locals("admin_id").(int64)
 	if !ok {
 		return 0
@@ -393,7 +393,7 @@ func adminIDFrom(c *fiber.Ctx) int64 {
 // panic 展开（unwind）后根本不会走到它，那份"详情"永远无人读取，
 // 线上只能看到"服务内部错误"五个字，panic 现场完全丢失。
 func recoverPanic() fiber.Handler {
-	return func(c *fiber.Ctx) (err error) {
+	return func(c fiber.Ctx) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Printf("[panic] %s %s: %v\n%s", c.Method(), c.OriginalURL(), r, debug.Stack())
@@ -406,12 +406,12 @@ func recoverPanic() fiber.Handler {
 
 // requireUser 校验 Bearer 令牌并把 user_id 写入 Locals。
 func requireUser(s *service.Service) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := bearerToken(c)
 		if token == "" {
 			return httperr.New(fiber.StatusUnauthorized, httperr.CodeUnauthorized, "缺少 Authorization 头")
 		}
-		userID, err := s.ResolveUser(c.Context(), token)
+		userID, err := s.ResolveUser(c.RequestCtx(), token)
 		if err != nil {
 			return err
 		}
@@ -424,10 +424,10 @@ func requireUser(s *service.Service) fiber.Handler {
 // 用途限于 R14 /me/advice/action 这类**只读且必须给游客诚实空态**的端点：
 // 不写任何用户数据，也不把用户标识回给客户端，因此不会绕过 requireUser 的保护。
 func optionalUser(s *service.Service) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := bearerToken(c)
 		if token != "" {
-			if userID, err := s.ResolveUser(c.Context(), token); err == nil {
+			if userID, err := s.ResolveUser(c.RequestCtx(), token); err == nil {
 				c.Locals("user_id", userID)
 			}
 		}
@@ -436,7 +436,7 @@ func optionalUser(s *service.Service) fiber.Handler {
 }
 
 // bearerToken 从请求头提取令牌。
-func bearerToken(c *fiber.Ctx) string {
+func bearerToken(c fiber.Ctx) string {
 	h := c.Get("Authorization")
 	if h == "" {
 		return ""
@@ -493,8 +493,8 @@ func bearerToken(c *fiber.Ctx) string {
 // 而不是「值空不空」（`c.Query(name) != ""`）。
 // 前者区分「没传」与「传了但是空的」，后者分不开 ——
 // 而这两个的**后果完全不同**。
-func queryInt(c *fiber.Ctx, name string, def int) (int, error) {
-	if !c.Context().QueryArgs().Has(name) {
+func queryInt(c fiber.Ctx, name string, def int) (int, error) {
+	if !c.RequestCtx().QueryArgs().Has(name) {
 		return def, nil
 	}
 	raw := strings.TrimSpace(c.Query(name))
@@ -566,7 +566,7 @@ const maxQueryOffset = 25_000
 
 // queryOffset 解析 offset 并施加上界；负数保持原样（服务层统一夹到 0，
 // 见 handlers_admin_e2e_test.go 的 TestE2EListNegativeOffsetIsClamped）。
-func queryOffset(c *fiber.Ctx) (int, error) {
+func queryOffset(c fiber.Ctx) (int, error) {
 	v, err := queryInt(c, "offset", 0)
 	if err != nil {
 		return 0, err
@@ -586,8 +586,8 @@ func queryOffset(c *fiber.Ctx) (int, error) {
 //
 // 解析失败返回 ErrBadInput（与 queryInt 同一个 fail-loud 口径，
 // 运营手滑打错格式看到的是 400 而不是「静默不过滤」）。
-func queryTime(c *fiber.Ctx, name string) (*time.Time, error) {
-	if !c.Context().QueryArgs().Has(name) {
+func queryTime(c fiber.Ctx, name string) (*time.Time, error) {
+	if !c.RequestCtx().QueryArgs().Has(name) {
 		return nil, nil
 	}
 	raw := strings.TrimSpace(c.Query(name))
@@ -624,8 +624,8 @@ func parseQueryTime(name, raw string) (t time.Time, dateOnly bool, err error) {
 // 11-02 全天的数据都会被 `< 00:00` 排除 —— 运营在 UI 上明明选了
 // 「到 11-02」，看到的是「11-02 没数据」。这不是少一两条，是**整天缺失**，
 // 而且状态码是 200、响应形状完全正常，没有人会去查。
-func queryTimeEnd(c *fiber.Ctx, name string) (*time.Time, error) {
-	if !c.Context().QueryArgs().Has(name) {
+func queryTimeEnd(c fiber.Ctx, name string) (*time.Time, error) {
+	if !c.RequestCtx().QueryArgs().Has(name) {
 		return nil, nil
 	}
 	raw := strings.TrimSpace(c.Query(name))
@@ -653,7 +653,7 @@ func queryTimeEnd(c *fiber.Ctx, name string) (*time.Time, error) {
 // **输入无效却得到合法的空结果** 是本项目最反复修的一类缺陷。
 //
 // 右端用 queryTimeEnd：日期格式的 `date_to` 包含当天整天。
-func queryTimeRange(c *fiber.Ctx, fromName, toName string) (from, to *time.Time, err error) {
+func queryTimeRange(c fiber.Ctx, fromName, toName string) (from, to *time.Time, err error) {
 	from, err = queryTime(c, fromName)
 	if err != nil {
 		return nil, nil, err
@@ -671,7 +671,7 @@ func queryTimeRange(c *fiber.Ctx, fromName, toName string) (from, to *time.Time,
 }
 
 // userIDFrom 读取中间件写入的 user_id。
-func userIDFrom(c *fiber.Ctx) int64 {
+func userIDFrom(c fiber.Ctx) int64 {
 	v, ok := c.Locals("user_id").(int64)
 	if !ok {
 		return 0
@@ -708,7 +708,7 @@ func cors(allow []string) fiber.Handler {
 		}
 	}
 	wildcard := len(allowSet) == 0 && len(allow) == 0 && devMode
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		origin := c.Get("Origin")
 		switch {
 		case wildcard:
@@ -774,7 +774,7 @@ func cors(allow []string) fiber.Handler {
 // （外链 JS/CSS），H5 亦然，所以是安全的。若将来有内联脚本，
 // 正确做法是加 nonce 而不是放宽 `unsafe-inline`。
 func securityHeaders() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		// 点击劫持：两个头都给，因为 `frame-ancestors` 只在 CSP2+ 生效，
 		// 而 `X-Frame-Options` 是所有老浏览器的唯一手段。两者语义一致。
 		c.Set("X-Frame-Options", "DENY")
@@ -881,10 +881,10 @@ func perIPLimiter(name string, limitPerMinute int) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Max:        scaleLimit(limitPerMinute),
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
+		KeyGenerator: func(c fiber.Ctx) string {
 			return name + ":" + c.IP()
 		},
-		LimitReached: func(c *fiber.Ctx) error {
+		LimitReached: func(c fiber.Ctx) error {
 			return httperr.New(fiber.StatusTooManyRequests, httperr.CodeRateLimited,
 				"请求过于频繁，请稍后再试")
 		},
@@ -1032,10 +1032,10 @@ func globalLimiter(name string, limitPerMinute int) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Max:        scaleLimit(limitPerMinute),
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
+		KeyGenerator: func(c fiber.Ctx) string {
 			return name
 		},
-		LimitReached: func(c *fiber.Ctx) error {
+		LimitReached: func(c fiber.Ctx) error {
 			return httperr.New(fiber.StatusTooManyRequests, httperr.CodeRateLimited,
 				"服务繁忙，请稍后再试")
 		},
@@ -1047,10 +1047,10 @@ func authRateLimit(name string, limitPerMinute int) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Max:        scaleLimit(limitPerMinute),
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
+		KeyGenerator: func(c fiber.Ctx) string {
 			return fmt.Sprintf("%s:user%d", name, userIDFrom(c))
 		},
-		LimitReached: func(c *fiber.Ctx) error {
+		LimitReached: func(c fiber.Ctx) error {
 			return httperr.New(fiber.StatusTooManyRequests, httperr.CodeRateLimited,
 				"操作过于频繁，请稍后再试")
 		},

@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	// 注册 /debug/pprof/* 到 DefaultServeMux，供 startPprof 的独立 server 使用。
 	_ "net/http/pprof"
@@ -189,7 +189,7 @@ func run() error {
 		fmt.Printf("[来一炮 server] 玩家登录：已开启账号登录（/auth/guest 已关闭）\n")
 	}
 
-	if err := app.Listen(cfg.Addr); err != nil {
+	if err := app.Listen(cfg.Addr, fiber.ListenConfig{DisableStartupMessage: true}); err != nil {
 		return fmt.Errorf("监听 %s: %w", cfg.Addr, err)
 	}
 	return nil
@@ -228,10 +228,8 @@ func shutdownGrace(statementTimeout time.Duration) time.Duration {
 // 从 run 抽出：路由、超时与统一错误处理是纯配置，可在无端口环境下测试。
 func buildApp(svc *service.Service) *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName:               "来一炮 server",
-		DisableStartupMessage: true,
-		ReadTimeout:           15 * time.Second,
-		WriteTimeout:          20 * time.Second,
+		AppName: "来一炮 server", ReadTimeout: 15 * time.Second,
+		WriteTimeout: 20 * time.Second,
 		// 结算上报体积较小，但仍给足余量
 		BodyLimit: 1 << 20,
 		// R69：错误出口只有一个 —— httperr.Render。
@@ -239,7 +237,7 @@ func buildApp(svc *service.Service) *fiber.App {
 		// 此前这里只处理 `*fiber.Error`，其余错误直接 return 交给 Fiber
 		// 默认处理器（纯文本 500）；而 handler 里又各自 `failErr`/`fail`。
 		// 同一类错误走哪条路径取决于它是谁返回的，对外行为不可枚举。
-		ErrorHandler: func(c *fiber.Ctx, err error) error {
+		ErrorHandler: func(c fiber.Ctx, err error) error {
 			return httperr.Render(c, err)
 		},
 	})

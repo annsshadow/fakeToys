@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -64,12 +64,12 @@ func TestParseLogLevel(t *testing.T) {
 func newAccessLogApp() *fiber.App {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(requestLogger())
-	app.Get("/ok", func(c *fiber.Ctx) error { return c.SendString("ok") })
-	app.Get("/nf", func(c *fiber.Ctx) error {
+	app.Get("/ok", func(c fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/nf", func(c fiber.Ctx) error {
 		return httperr.New(fiber.StatusNotFound, httperr.CodeNotFound, "没有")
 	})
-	app.Get("/boom", func(c *fiber.Ctx) error { return errors.New("db down") })
-	app.Get("/slow", func(c *fiber.Ctx) error {
+	app.Get("/boom", func(c fiber.Ctx) error { return errors.New("db down") })
+	app.Get("/slow", func(c fiber.Ctx) error {
 		time.Sleep(5 * time.Millisecond)
 		return c.SendString("slow")
 	})
@@ -155,7 +155,7 @@ func TestRequestDurationHeaderStillSet(t *testing.T) {
 	read := captureAccessLog(t)
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(requestLogger())
-	app.Get("/ok", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/ok", func(c fiber.Ctx) error { return c.SendString("ok") })
 	req, _ := testReq("GET", "/ok", nil)
 	resp, _ := app.Test(req)
 	if resp.Header.Get("X-Request-Duration") == "" {
@@ -197,7 +197,7 @@ func TestEveryErrorCodeLogsAtContractLevel(t *testing.T) {
 
 			app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 			app.Use(requestLogger())
-			app.Get("/x", func(ctx *fiber.Ctx) error { return err })
+			app.Get("/x", func(ctx fiber.Ctx) error { return err })
 			req, _ := testReq("GET", "/x", nil)
 
 			SetLogLevel("error")
@@ -236,7 +236,7 @@ func TestEveryErrorCodeLogsAtContractLevel(t *testing.T) {
 		t.Run("fiber_"+fe.Message, func(t *testing.T) {
 			app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 			app.Use(requestLogger())
-			app.Get("/x", func(ctx *fiber.Ctx) error { return fe })
+			app.Get("/x", func(ctx fiber.Ctx) error { return fe })
 			req, _ := testReq("GET", "/x", nil)
 			SetLogLevel("warn")
 			read := captureAccessLog(t)

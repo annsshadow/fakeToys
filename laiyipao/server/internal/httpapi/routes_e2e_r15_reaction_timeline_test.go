@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 const r15TimelineJSON = `{"schema_version":"reaction-timeline-v1","events":[{"wave":1,"tick":2,"reaction":"overheat","enemy_uid":7,"damage":12}],"truncated":false,"total":1}`

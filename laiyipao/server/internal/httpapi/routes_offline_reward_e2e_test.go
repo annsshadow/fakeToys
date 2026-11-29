@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EOfflineRewardRequiresAuth(t *testing.T) {
@@ -30,7 +30,7 @@ func TestE2EOfflineRewardRequiresAuth(t *testing.T) {
 		{"POST", "/api/v1/me/offline-reward/claim"},
 	} {
 		req, _ := testReq(tc.method, tc.path, nil)
-		resp, err := e.app.Test(req, 10000)
+		resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("%s %s 请求失败：%v", tc.method, tc.path, err)
 		}
@@ -57,7 +57,7 @@ func TestE2EOfflineRewardStatusAndClaim(t *testing.T) {
 	// GET：应返回可领 1200 金币（600/h × 2h）
 	req, _ := testReq("GET", "/api/v1/me/offline-reward", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("GET 失败：%v", err)
 	}
@@ -85,7 +85,7 @@ func TestE2EOfflineRewardStatusAndClaim(t *testing.T) {
 	// POST：领取
 	req2, _ := testReq("POST", "/api/v1/me/offline-reward/claim", nil)
 	req2.Header.Set("Authorization", "Bearer "+tok)
-	resp2, err := e.app.Test(req2, 10000)
+	resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("POST 失败：%v", err)
 	}
@@ -114,7 +114,7 @@ func TestE2EOfflineRewardStatusAndClaim(t *testing.T) {
 	// 领取后 GET：清零
 	req3, _ := testReq("GET", "/api/v1/me/offline-reward", nil)
 	req3.Header.Set("Authorization", "Bearer "+tok)
-	resp3, err := e.app.Test(req3, 10000)
+	resp3, err := e.app.Test(req3, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("GET（领取后）失败：%v", err)
 	}
@@ -139,7 +139,7 @@ func TestE2EOfflineRewardClaimZero(t *testing.T) {
 	// 新用户无累计：GET coin=0
 	req, _ := testReq("GET", "/api/v1/me/offline-reward", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("GET 失败：%v", err)
 	}
@@ -157,7 +157,7 @@ func TestE2EOfflineRewardClaimZero(t *testing.T) {
 	// POST 也返回 0
 	req2, _ := testReq("POST", "/api/v1/me/offline-reward/claim", nil)
 	req2.Header.Set("Authorization", "Bearer "+tok)
-	resp2, err := e.app.Test(req2, 10000)
+	resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("POST 失败：%v", err)
 	}

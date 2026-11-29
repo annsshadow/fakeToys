@@ -14,8 +14,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // rawJSONRequest 构造携带原始字节流的请求（发送非法 JSON 用）。
@@ -58,7 +59,7 @@ func TestE2EBadJSONBodies(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			req := rawJSONRequest(c.method, c.url, "{invalid-json")
 			req.Header.Set("Authorization", "Bearer "+c.token)
-			resp, err := e.app.Test(req, 5000)
+			resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 			if err != nil {
 				t.Fatalf("请求失败：%v", err)
 			}

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2ELoginUpdatesLastLoginAt(t *testing.T) {
@@ -57,7 +57,7 @@ func TestE2ELoginUpdatesLastLoginAt(t *testing.T) {
 	// 顺带确认 /me 端点正常（account.last_login_at 来自同一字段）
 	req, _ := testReq("GET", "/api/v1/me", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("GET /me 失败：%v", err)
 	}

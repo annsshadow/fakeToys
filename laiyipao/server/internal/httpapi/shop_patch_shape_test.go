@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // 第 113 轮：商城 patch 的**写路径**走整单拒绝 + price/payload 形状校验。

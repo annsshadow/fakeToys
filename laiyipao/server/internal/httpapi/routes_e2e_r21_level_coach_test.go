@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func r21InsertBattle(t *testing.T, e *e2e, uid int64, level int, result string, wave int, createdAt time.Time) {

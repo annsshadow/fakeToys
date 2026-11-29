@@ -18,8 +18,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
 
@@ -28,11 +29,11 @@ func newTraceTestApp() *fiber.App {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(traceMiddleware())
 	app.Use(requestLogger())
-	app.Get("/ok", func(c *fiber.Ctx) error { return c.SendString("ok") })
-	app.Get("/nf", func(c *fiber.Ctx) error {
+	app.Get("/ok", func(c fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/nf", func(c fiber.Ctx) error {
 		return httperr.New(fiber.StatusNotFound, httperr.CodeNotFound, "没有")
 	})
-	app.Get("/boom", func(c *fiber.Ctx) error { return errors.New("db down") })
+	app.Get("/boom", func(c fiber.Ctx) error { return errors.New("db down") })
 	return app
 }
 
@@ -45,7 +46,7 @@ func doReq(t *testing.T, app *fiber.App, path, reqID string) (int, string) {
 	if reqID != "" {
 		req.Header.Set("X-Request-Id", reqID)
 	}
-	resp, err := app.Test(req, 10000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

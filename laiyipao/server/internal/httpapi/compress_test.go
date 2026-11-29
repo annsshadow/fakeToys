@@ -36,8 +36,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 
@@ -62,7 +63,7 @@ func fetchConfig(t *testing.T, app *fiber.App, acceptEncoding string) *http.Resp
 	if acceptEncoding != "" {
 		req.Header.Set("Accept-Encoding", acceptEncoding)
 	}
-	resp, err := app.Test(req, 20000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(20000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求执行失败：%v", err)
 	}
@@ -269,7 +270,7 @@ func TestConfigConditionalRequest(t *testing.T) {
 
 	t.Run("version 匹配 → 304 零载荷", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/config?if_version="+version, nil)
-		resp, err := app.Test(req, 20000)
+		resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(20000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("请求执行失败：%v", err)
 		}
@@ -290,7 +291,7 @@ func TestConfigConditionalRequest(t *testing.T) {
 	t.Run("version 不匹配 → 200 全量", func(t *testing.T) {
 		for _, v := range []string{"", "deadbeefdeadbeef", "not-a-real-version"} {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/config?if_version="+v, nil)
-			resp, err := app.Test(req, 20000)
+			resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(20000) * time.Millisecond})
 			if err != nil {
 				t.Fatalf("请求执行失败：%v", err)
 			}
