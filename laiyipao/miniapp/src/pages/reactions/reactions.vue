@@ -59,7 +59,7 @@
         </view>
         <view class="r19-rdi-honesty">辅助分析非权威结算依据，权威请看 replay_hash</view>
       </view>
-      <view v-if="r6Loading" class="r6-skeleton r6-enter" aria-hidden="true">
+      <view v-if="r6Loading" class="r6-skeleton r6-enter" role="status" aria-busy="true" aria-label="数据加载中">
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 42%" /></view>
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 86%" /></view>
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 58%" /></view>
@@ -252,7 +252,7 @@
         <!-- R28 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && allReactions.length && r3FilteredReactions.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的反应</text>
-          <text class="clear-search" @click="keyword = ''">清除搜索</text>
+          <text class="clear-search" role="button" tabindex="0" @click="keyword = ''" @keydown.enter="keyword = ''">清除搜索</text>
         </view>
       </view>
     </view>

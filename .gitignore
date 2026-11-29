@@ -644,3 +644,46 @@ docs/laiyipao/audits/round100-clickable-view/data/
 docs/laiyipao/audits/round100-clickable-view/admin-auth-init.js
 docs/laiyipao/audits/round100-clickable-view-postdeploy/data/
 docs/laiyipao/audits/round100-clickable-view-postdeploy/admin-auth-init.js
+# R101 语义可访问性补全及部署后真值不入库
+docs/laiyipao/audits/round101-semantic-a11y/data/
+docs/laiyipao/audits/round101-semantic-a11y/admin-auth-init.js
+docs/laiyipao/audits/round101-semantic-a11y-postdeploy/data/
+docs/laiyipao/audits/round101-semantic-a11y-postdeploy/admin-auth-init.js
+# R102 首页CTA键盘可达性补全及部署后真值不入库
+docs/laiyipao/audits/round102-b-index-cta/data/
+docs/laiyipao/audits/round102-b-index-cta/admin-auth-init.js
+docs/laiyipao/audits/round102-b-index-cta-postdeploy/data/
+docs/laiyipao/audits/round102-b-index-cta-postdeploy/admin-auth-init.js
+# R103 反应时间线键盘闭环及部署后真值不入库
+docs/laiyipao/audits/round103-timeline-keyboard/data/
+docs/laiyipao/audits/round103-timeline-keyboard/admin-auth-init.js
+docs/laiyipao/audits/round103-timeline-keyboard-postdeploy/data/
+docs/laiyipao/audits/round103-timeline-keyboard-postdeploy/admin-auth-init.js
+# R104 骨架屏加载态a11y语义及部署后真值不入库
+docs/laiyipao/audits/round104-loading-a11y/data/
+docs/laiyipao/audits/round104-loading-a11y/admin-auth-init.js
+docs/laiyipao/audits/round104-loading-a11y-postdeploy/data/
+docs/laiyipao/audits/round104-loading-a11y-postdeploy/admin-auth-init.js
+# R105 index topbar 768 横溢修复
+docs/laiyipao/audits/round105-a-number-unit/data/
+docs/laiyipao/audits/round105-c-topbar/data/
+docs/laiyipao/audits/round105-topbar-overflow/data/
+docs/laiyipao/audits/round105-topbar-overflow-postdeploy/data/
+# R106 index 次级可点击控件触摸目标
+docs/laiyipao/audits/round106-a-responsive-overflow/data/
+docs/laiyipao/audits/round106-touch-target/data/
+docs/laiyipao/audits/round106-touch-target-postdeploy/data/
+# R107 表单校验错误 a11y 语义及部署后真值不入库
+docs/laiyipao/audits/round107-a-form-error-a11y/data/
+docs/laiyipao/audits/round107-form-error-a11y/data/
+docs/laiyipao/audits/round107-form-error-a11y/admin-auth-init.js
+docs/laiyipao/audits/round107-form-error-a11y-postdeploy/data/
+docs/laiyipao/audits/round107-form-error-a11y-postdeploy/admin-auth-init.js
+# R109 AI引导CTA键盘可达
+docs/laiyipao/audits/round109-a-priority-cta/data/
+docs/laiyipao/audits/round109-priority-cta/data/
+docs/laiyipao/audits/round109-priority-cta-postdeploy/data/
+# R110 搜索空态清除键盘可达
+docs/laiyipao/audits/round110-a-visual-layout/data/
+docs/laiyipao/audits/round110-clear-search-keyboard/data/
+docs/laiyipao/audits/round110-clear-search-keyboard-postdeploy/data/

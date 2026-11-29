@@ -18,7 +18,7 @@
         </view>
         <text class="r3-ai-conclusion">{{ r4AiBattle.conclusion }}</text>
         <text class="r3-ai-basis">{{ r4AiBattle.basis }}</text>
-        <view class="r3-ai-cta" @click="r4GoBattle()">看战报详情 →</view>
+        <view class="r3-ai-cta" @click="r4GoBattle()" role="button" tabindex="0" @keydown.enter="r4GoBattle()">看战报详情 →</view>
       </view>
       <text class="muted" style="display: block; margin-bottom: 16rpx">
         最近战斗的记录。点开一行可以回顾单局掉落与元素/反应/地形使用。
@@ -161,7 +161,7 @@
         <text>效率数据加载失败，稍后重试</text>
       </view>
 
-      <view v-if="loading" class="card">
+      <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
         <view v-for="n in 3" :key="n" class="skeleton-row">
           <view class="skeleton-bar" style="width: 44rpx; height: 44rpx; border-radius: 8rpx" />
@@ -187,6 +187,7 @@
           role="button"
           tabindex="0"
           @keydown.enter="toggleDetail(it)"
+          :aria-expanded="String(expandedId === it.id)"
         >
           <view class="battle-head">
             <!-- R19 胜负做成实心徽章，整行再给淡色底，扫一眼就能分胜败 -->

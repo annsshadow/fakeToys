@@ -15,7 +15,7 @@
         </view>
         <text class="r12-priority-text">{{ r12Priority.label }} {{ r12Priority.value }}（{{ r12Priority.pct }}%，权重 {{ r12Priority.weightPct }}%）：补满可涨约 {{ r12Priority.gain }} 分，优先补它</text>
         <text class="r12-priority-basis">{{ r12Priority.basis }}</text>
-        <view class="r12-priority-cta" @click="r12Go()">{{ r12Cta.label }} →</view>
+        <view class="r12-priority-cta" @click="r12Go()" role="button" tabindex="0" @keydown.enter="r12Go()">{{ r12Cta.label }} →</view>
       </view>
       <view class="r3-kpi r3-enter">
         <view class="r3-kpi-main">
@@ -153,7 +153,7 @@
         <!-- R27 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && gems.length && filteredGems.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的宝石</text>
-          <text class="clear-search" @click="keyword = ''">清除搜索</text>
+          <text class="clear-search" role="button" tabindex="0" @click="keyword = ''" @keydown.enter="keyword = ''">清除搜索</text>
         </view>
       </view>
     </view>
