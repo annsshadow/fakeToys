@@ -53,9 +53,9 @@ func TestImpactSkillDamageAndEstimate(t *testing.T) {
 		Composite: []domain.SeedSkill{{ID: 3, Kind: "active", BaseDamage: 200}},
 	}
 	build := map[string]any{"skills": map[string]any{
-		"1": map[string]any{"id": 1, "level": 5},
-		"2": map[string]any{"id": 2, "level": 5},
-		"3": map[string]any{"id": 3, "level": 1, "element": "fire"},
+		"1":   map[string]any{"id": 1, "level": 5},
+		"2":   map[string]any{"id": 2, "level": 5},
+		"3":   map[string]any{"id": 3, "level": 1, "element": "fire"},
 		"bad": "not a map",
 	}}
 	avg, count := impactSkillDamage(build, cfg)
