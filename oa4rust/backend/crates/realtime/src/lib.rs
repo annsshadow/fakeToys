@@ -403,7 +403,9 @@ async fn handle_connection(
             reason: "bye".into(),
         })))
         .await;
-    manager.unregister_sender(&current_room, &sender_label, conn_id).await;
+    manager
+        .unregister_sender(&current_room, &sender_label, conn_id)
+        .await;
     manager.leave(&current_room, conn_id).await;
     info!(conn_id = %conn_id, room = %current_room, "ws closed");
 }
@@ -450,13 +452,17 @@ async fn handle_uplink(
         Uplink::Im(msg) => {
             // 目标房间若与当前不同则切换订阅（channel 消息 / im 事件跨房间）。
             if msg.room != *current_room {
-                manager.unregister_sender(current_room, sender_label, conn_id).await;
+                manager
+                    .unregister_sender(current_room, sender_label, conn_id)
+                    .await;
                 manager.leave(current_room, conn_id).await;
                 *current_room = msg.room.clone();
                 *rx = manager.join(current_room, conn_id).await;
                 let _ = send_presence(ws_sender, manager, current_room).await;
             }
-            manager.register_sender(current_room, sender_label, conn_id).await;
+            manager
+                .register_sender(current_room, sender_label, conn_id)
+                .await;
             let delivered = manager.broadcast_im(current_room, &msg).await;
             // 回执：向发送者单播投递结果（delivered 为当前在线连接数）。
             let receipt = RealtimeMessage {
@@ -477,14 +483,18 @@ async fn handle_uplink(
             if target == *current_room {
                 return;
             }
-            manager.unregister_sender(current_room, sender_label, conn_id).await;
+            manager
+                .unregister_sender(current_room, sender_label, conn_id)
+                .await;
             manager.leave(current_room, conn_id).await;
             *current_room = target.clone();
             *rx = manager.join(current_room, conn_id).await;
             let _ = send_presence(ws_sender, manager, current_room).await;
         }
         Uplink::LeaveRoom => {
-            manager.unregister_sender(current_room, sender_label, conn_id).await;
+            manager
+                .unregister_sender(current_room, sender_label, conn_id)
+                .await;
             manager.leave(current_room, conn_id).await;
             // 回落到 default 房间，保持连接可用。
             *current_room = "default".to_string();
@@ -496,10 +506,14 @@ async fn handle_uplink(
             if !sender.is_empty() {
                 // 先发消息后声明身份的场景：撤销此前以默认连接标签登记的 roster 项。
                 if *sender_label != sender {
-                    manager.unregister_sender(current_room, sender_label, conn_id).await;
+                    manager
+                        .unregister_sender(current_room, sender_label, conn_id)
+                        .await;
                 }
                 *sender_label = sender.clone();
-                manager.register_sender(current_room, &sender, conn_id).await;
+                manager
+                    .register_sender(current_room, &sender, conn_id)
+                    .await;
             }
             let _ = send_presence(ws_sender, manager, current_room).await;
         }

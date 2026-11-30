@@ -785,16 +785,20 @@ async fn test_im_conversation_creator_becomes_member() {
     }
     const PERSON: &str = "im-creator-member-u2";
     let app = crate::router(pool.clone()).layer(Extension(shared::testing::test_session(PERSON)));
-    let resp = app.clone()
+    let resp = app
+        .clone()
         .oneshot(
             Request::builder()
                 .uri("/api/message/assemble/communicate/im/conversation")
                 .method(Method::POST)
                 .header("content-type", "application/json")
-                .body(Body::from(serde_json::to_vec(&json!({
-                    "name": "creator-member",
-                    "type": "single"
-                })).unwrap()))
+                .body(Body::from(
+                    serde_json::to_vec(&json!({
+                        "name": "creator-member",
+                        "type": "single"
+                    }))
+                    .unwrap(),
+                ))
                 .unwrap(),
         )
         .await
@@ -803,7 +807,10 @@ async fn test_im_conversation_creator_becomes_member() {
     let bytes = axum::body::to_bytes(resp.into_body(), 65536).await.unwrap();
     let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(v["type"], "success");
-    let conv_id = v["data"]["id"].as_str().expect("conversation id").to_string();
+    let conv_id = v["data"]["id"]
+        .as_str()
+        .expect("conversation id")
+        .to_string();
 
     let members: i64 = c
         .query_one(
@@ -815,18 +822,22 @@ async fn test_im_conversation_creator_becomes_member() {
         .get(0);
     assert_eq!(members, 1, "创建者必须自动写入会话成员表（修复前为 0）");
 
-    let send = app.clone()
+    let send = app
+        .clone()
         .oneshot(
             Request::builder()
                 .uri("/api/message/assemble/communicate/im/msg")
                 .method(Method::POST)
                 .header("content-type", "application/json")
-                .body(Body::from(serde_json::to_vec(&json!({
-                    "conversationId": conv_id,
-                    "content": "self-hello",
-                    "sender": PERSON,
-                    "type": "text"
-                })).unwrap()))
+                .body(Body::from(
+                    serde_json::to_vec(&json!({
+                        "conversationId": conv_id,
+                        "content": "self-hello",
+                        "sender": PERSON,
+                        "type": "text"
+                    }))
+                    .unwrap(),
+                ))
                 .unwrap(),
         )
         .await
@@ -834,10 +845,28 @@ async fn test_im_conversation_creator_becomes_member() {
     assert_eq!(send.status(), StatusCode::OK);
     let bytes = axum::body::to_bytes(send.into_body(), 65536).await.unwrap();
     let sent: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(sent["type"], "success", "创建者必须能在自己会话里发消息（修复前恒 error）",);
+    assert_eq!(
+        sent["type"], "success",
+        "创建者必须能在自己会话里发消息（修复前恒 error）",
+    );
     assert_eq!(sent["data"]["sent"], true);
 
-    c.execute("DELETE FROM x_message WHERE conversation_id = $1", &[&conv_id]).await.unwrap();
-    c.execute("DELETE FROM x_message_conversation_member WHERE conversation_id = $1", &[&conv_id]).await.unwrap();
-    c.execute("DELETE FROM x_message_conversation WHERE id = $1", &[&conv_id]).await.unwrap();
+    c.execute(
+        "DELETE FROM x_message WHERE conversation_id = $1",
+        &[&conv_id],
+    )
+    .await
+    .unwrap();
+    c.execute(
+        "DELETE FROM x_message_conversation_member WHERE conversation_id = $1",
+        &[&conv_id],
+    )
+    .await
+    .unwrap();
+    c.execute(
+        "DELETE FROM x_message_conversation WHERE id = $1",
+        &[&conv_id],
+    )
+    .await
+    .unwrap();
 }

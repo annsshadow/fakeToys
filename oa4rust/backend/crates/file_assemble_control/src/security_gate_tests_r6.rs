@@ -105,7 +105,11 @@ async fn r6_writes_reject_without_session() {
             .map(|_| ()),
         ),
     ];
-    assert_eq!(cases.len(), 6, "本批可直调族 6 把（upload_file 已改 Multipart，归路由层覆盖）必须逐把点名");
+    assert_eq!(
+        cases.len(),
+        6,
+        "本批可直调族 6 把（upload_file 已改 Multipart，归路由层覆盖）必须逐把点名"
+    );
     let leaked: Vec<String> = cases
         .iter()
         .filter(|(_, r)| !matches!(r, Err(AppError::Unauthorized)))

@@ -720,8 +720,14 @@ mod u2_tests {
             .unwrap();
         let stored_start: String = row.get(0);
         let stored_end: String = row.get(1);
-        assert!(stored_start.starts_with("2026-11-21 10:30:00"), "start_time roundtrip: {stored_start}");
-        assert!(stored_end.starts_with("2026-11-21 11:30:00"), "end_time roundtrip: {stored_end}");
+        assert!(
+            stored_start.starts_with("2026-11-21 10:30:00"),
+            "start_time roundtrip: {stored_start}"
+        );
+        assert!(
+            stored_end.starts_with("2026-11-21 11:30:00"),
+            "end_time roundtrip: {stored_end}"
+        );
 
         client
             .execute("DELETE FROM x_meeting WHERE id = $1", &[&mid])
@@ -762,7 +768,10 @@ mod u2_tests {
             .await
             .unwrap()
             .get(0);
-        assert!(applied, "created meeting must be applied=true so it appears in my meeting list");
+        assert!(
+            applied,
+            "created meeting must be applied=true so it appears in my meeting list"
+        );
 
         let (list_st, list_json) = respond_db(
             "GET",
@@ -772,12 +781,19 @@ mod u2_tests {
             NON_ADMIN,
         )
         .await;
-        assert_eq!(list_st, StatusCode::OK, "my meeting list must be reachable: {list_json}");
+        assert_eq!(
+            list_st,
+            StatusCode::OK,
+            "my meeting list must be reachable: {list_json}"
+        );
         let visible = list_json["data"]
             .as_array()
             .map(|rows| rows.iter().any(|r| r["id"].as_str() == Some(mid)))
             .unwrap_or(false);
-        assert!(visible, "newly created meeting must appear in my meeting list: {list_json}");
+        assert!(
+            visible,
+            "newly created meeting must appear in my meeting list: {list_json}"
+        );
 
         // applied/wait 列表额外过滤 status = 'wait'，而 x_meeting.status 的真实 DDL
         // 默认为 NULL（非 'wait'）；t67 约束「不改 status 默认值」，故本断言仅验证该列表
@@ -790,7 +806,11 @@ mod u2_tests {
             NON_ADMIN,
         )
         .await;
-        assert_eq!(wait_st, StatusCode::OK, "applied/wait list must be reachable: {wait_json}");
+        assert_eq!(
+            wait_st,
+            StatusCode::OK,
+            "applied/wait list must be reachable: {wait_json}"
+        );
 
         client
             .execute("DELETE FROM x_meeting WHERE id = $1", &[&mid])
