@@ -3,8 +3,8 @@
 // t37 RED→GREEN：IM 机器会话键不能当姓名/主标题，摘要必须是真实 lastMessage。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -14,7 +14,9 @@ const im = readFileSync(path.join(here, 'IMChat.vue'), 'utf8')
 const machineName = 'im-conv-1795102580411-jf05'
 
 async function api(): Promise<Record<string, any>> {
-  const snippet = (await transformWithEsbuild(shared, 'processTitle.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })).code
+  const snippet = (
+    await transformWithEsbuild(shared, 'processTitle.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })
+  ).code
   const sandbox: Record<string, any> = { exports: {}, module: { exports: {} } }
   vm.createContext(sandbox)
   new vm.Script(snippet).runInContext(sandbox)

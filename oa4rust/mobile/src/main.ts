@@ -61,7 +61,7 @@ function installH5NativeInputNameA11y(): void {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['aria-label']
+    attributeFilter: ['aria-label'],
   })
   // 增强器随应用生命周期常驻；无需 dispose。
 }

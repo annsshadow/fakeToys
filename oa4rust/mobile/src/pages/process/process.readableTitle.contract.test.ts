@@ -14,7 +14,7 @@ describe('H5 process 可读流程标题契约', () => {
     expect(script).toMatch(/\^start:/i)
     expect(script).toMatch(/s3-process/i)
     expect(script).toMatch(/return '运行闭环'/)
-    expect(script).toMatch(/return \`流程 #\$\{i \+ 1\}\`/)
+    expect(script).toMatch(/return `流程 #\$\{i \+ 1\}`/)
   })
 
   it('所有 start: 前缀与 UUID 均识别为原始键并回退可读标题', () => {
@@ -24,7 +24,9 @@ describe('H5 process 可读流程标题契约', () => {
 
   it('列表与详情标题带稳定 testid，ID 作为副文本', () => {
     expect(source).toMatch(/<view class="title"[^>]*data-testid="h5-process-title"[^>]*>/)
-    expect(source).toMatch(/data-testid="h5-process-title"[\s\S]*?<text[^>]*class="task-id"[^>]*>\{\{\s*taskIdOf\(row\)\s*\}\}<\/text>/)
+    expect(source).toMatch(
+      /data-testid="h5-process-title"[\s\S]*?<text[^>]*class="task-id"[^>]*>\{\{\s*taskIdOf\(row\)\s*\}\}<\/text>/,
+    )
     expect(source).toMatch(/<text class="sheet-title"[^>]*data-testid="h5-process-detail-title"/)
   })
 

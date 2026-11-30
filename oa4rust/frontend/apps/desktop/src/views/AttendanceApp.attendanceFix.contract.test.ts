@@ -22,9 +22,9 @@ function stripTs(code: string): string {
 
 function sliceBetween(startAnchor: string, endAnchor: string): string {
   const start = src.indexOf(startAnchor)
-  expect(start, '未找到起始锚点: ' + startAnchor).toBeGreaterThan(-1)
+  expect(start, `未找到起始锚点: ${startAnchor}`).toBeGreaterThan(-1)
   const end = src.indexOf(endAnchor, start)
-  expect(end, '未找到结束锚点: ' + endAnchor).toBeGreaterThan(start)
+  expect(end, `未找到结束锚点: ${endAnchor}`).toBeGreaterThan(start)
   return stripTs(src.slice(start, end))
 }
 
@@ -40,23 +40,34 @@ function detailUnpackBlock(): string {
   return stripTs(src.slice(blockStart, clampComment))
 }
 function runDetailUnpack(resp: unknown): { list: unknown[]; totalPages: number } {
-  const fn = new Function('r', 'records', 'totalPages',
-    detailUnpackBlock() + '\nreturn { list: records.value, totalPages: totalPages.value };') as
-    (r: unknown, rec: { value: unknown[] }, tp: { value: number }) => { list: unknown[]; totalPages: number }
+  const fn = new Function(
+    'r',
+    'records',
+    'totalPages',
+    `${detailUnpackBlock()}\nreturn { list: records.value, totalPages: totalPages.value };`,
+  ) as (r: unknown, rec: { value: unknown[] }, tp: { value: number }) => { list: unknown[]; totalPages: number }
   return fn(resp, { value: [] }, { value: 0 })
 }
 
 // ---- D2: toggleAttType 真执行，捕获 toast 分支 ----
 async function runToggle(resp: unknown): Promise<{ success: string[]; error: string[] }> {
   const body = sliceBetween('async function toggleAttType()', 'const exporting = ref(false)')
-  const factory = new Function('prompt', 'confirmMsg', 'api', 'toast', body + '\nreturn toggleAttType;') as
-    (...a: unknown[]) => () => Promise<void>
+  const factory = new Function('prompt', 'confirmMsg', 'api', 'toast', `${body}\nreturn toggleAttType;`) as (
+    ...a: unknown[]
+  ) => () => Promise<void>
   const calls = { success: [] as string[], error: [] as string[] }
   const fn = factory(
     () => 'X',
     async () => true,
     { post: async () => resp },
-    { success: (m: string) => { calls.success.push(m) }, error: (m: string) => { calls.error.push(m) } },
+    {
+      success: (m: string) => {
+        calls.success.push(m)
+      },
+      error: (m: string) => {
+        calls.error.push(m)
+      },
+    },
   )
   await fn()
   return calls
@@ -65,30 +76,46 @@ async function runToggle(resp: unknown): Promise<{ success: string[]; error: str
 // ---- R1: createAttDetail / deleteDetail 真执行，捕获 loadData 调用 ----
 async function runCreate(): Promise<number> {
   const body = sliceBetween('async function createAttDetail()', 'async function reciveMobileDetail()')
-  const factory = new Function('prompt', 'businessTodayYMD', 'api', 'toast', 'loadData', body + '\nreturn createAttDetail;') as
-    (...a: unknown[]) => () => Promise<void>
+  const factory = new Function(
+    'prompt',
+    'businessTodayYMD',
+    'api',
+    'toast',
+    'loadData',
+    `${body}\nreturn createAttDetail;`,
+  ) as (...a: unknown[]) => () => Promise<void>
   let refresh = 0
   const fn = factory(
     () => 'admin',
     () => '2026-11-21',
     { post: async () => ({}) },
     { success: () => {}, error: () => {} },
-    () => { refresh++ },
+    () => {
+      refresh++
+    },
   )
   await fn()
   return refresh
 }
 async function runDelete(): Promise<number> {
   const body = sliceBetween('async function deleteDetail(', '// rev476')
-  const factory = new Function('confirmMsg', 'api', 'toast', 'records', 'loadData', body + '\nreturn deleteDetail;') as
-    (...a: unknown[]) => (r: { id: string }) => Promise<void>
+  const factory = new Function(
+    'confirmMsg',
+    'api',
+    'toast',
+    'records',
+    'loadData',
+    `${body}\nreturn deleteDetail;`,
+  ) as (...a: unknown[]) => (r: { id: string }) => Promise<void>
   let refresh = 0
   const fn = factory(
     async () => true,
     { delete: async () => ({}) },
     { success: () => {}, error: () => {} },
     { value: [{ id: 'd1' }] },
-    () => { refresh++ },
+    () => {
+      refresh++
+    },
   )
   await fn({ id: 'd1' })
   return refresh
@@ -140,7 +167,7 @@ describe('R324 写读链未回退', () => {
   it('关键端点与删除链仍在', () => {
     expect(src).toContain('attendancedetail/filter/list?month=')
     expect(src).toContain('/api/attendance/assemble/control/attendancedetail')
-    expect(src).toContain('/attendancedetail/\${r.id}')
+    expect(src).toContain('/attendancedetail/${r.id}')
     expect(src).toContain('attendancesetting/enable/type')
   })
 })

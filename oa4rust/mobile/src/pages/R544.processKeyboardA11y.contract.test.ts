@@ -23,7 +23,7 @@ function linesWith(source: string, needle: string): string[] {
 }
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l: string) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 function expectPressable(line: string, labelExpr: string): void {
@@ -93,7 +93,9 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
 
   // ===== 守卫：业务零改（真父亦须通过）=====
   it('守卫：6+1 业务 handler 函数体逐字零改', () => {
-    expect(P).toContain('function switchTab(key: TabKey) {\n  if (active.value === key) return\n  active.value = key\n  loadFirst()\n}')
+    expect(P).toContain(
+      'function switchTab(key: TabKey) {\n  if (active.value === key) return\n  active.value = key\n  loadFirst()\n}',
+    )
     expect(P).toContain('const token = pageGate.begin()')
     expect(P).toContain('const token = detailGate.begin()')
     expect(P).toContain('function retryDetail() {\n  const target = detailTarget.value')
@@ -103,8 +105,17 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   })
 
   it('守卫：真实业务 API processApi.* 逐字零改', () => {
-    for (const api of ['pendingList', 'completedList', 'startedList', 'attachments', 'records', 'worklogs', 'completeTask', 'rejectTask']) {
-      expect(P, 'API 丢失: ' + api).toContain('processApi.' + api)
+    for (const api of [
+      'pendingList',
+      'completedList',
+      'startedList',
+      'attachments',
+      'records',
+      'worklogs',
+      'completeTask',
+      'rejectTask',
+    ]) {
+      expect(P, `API 丢失: ${api}`).toContain(`processApi.${api}`)
     }
   })
 
@@ -129,7 +140,9 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   it('守卫：pages.json 零改且 calendar:295 正面对照零改', () => {
     expect(pages).toContain('"tabBar"')
     expect(pages).not.toContain('role="button"')
-    expect(cal).toContain('<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">')
+    expect(cal).toContain(
+      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+    )
   })
 
   it('守卫：样式段零改（无 role/tabindex/keydown 注入）', () => {
@@ -141,8 +154,16 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   })
 
   it('守卫：9 处原 @tap 鼠标处理器全部保留', () => {
-    for (const tap of ['switchTab(t.key)', 'openDetail(row, i)', 'loadFirst', 'loadMore', 'retryDetail', 'closeDetail', 'goStart']) {
-      expect(P, '@tap 丢失: ' + tap).toContain('@tap="' + tap + '"')
+    for (const tap of [
+      'switchTab(t.key)',
+      'openDetail(row, i)',
+      'loadFirst',
+      'loadMore',
+      'retryDetail',
+      'closeDetail',
+      'goStart',
+    ]) {
+      expect(P, `@tap 丢失: ${tap}`).toContain(`@tap="${tap}"`)
     }
     expect(linesWith(P, '@tap="closeDetail"').length).toBe(2)
   })

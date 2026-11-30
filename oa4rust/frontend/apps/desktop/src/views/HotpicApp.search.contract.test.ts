@@ -14,7 +14,7 @@ const SRC = readFileSync(VIEW, 'utf-8')
 function extractDoSearch(src: string): string {
   const start = src.indexOf('async function doSearch()')
   if (start < 0) throw new Error('doSearch not found')
-  const end = src.indexOf(NL + '}', start)
+  const end = src.indexOf(`${NL}}`, start)
   if (end < 0) throw new Error('doSearch end not found')
   const body = src.slice(start, end + 2)
   if (!body.startsWith('async function doSearch()') || !body.trimEnd().endsWith('}')) {
@@ -50,7 +50,7 @@ async function runDoSearch(kw: string, rows: Row[]) {
     'loading',
     'loadError',
     'describeListError',
-    js + NL + 'return doSearch;',
+    `${js + NL}return doSearch;`,
   )(api, keyword, items, loading, loadError, (s: string) => s)
   await fn()
   return { items: items.value, keyword, loading, loadError }

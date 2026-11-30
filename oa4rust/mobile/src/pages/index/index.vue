@@ -48,11 +48,14 @@ async function loadNotices(force = false) {
   // R137：重试前必须清空上一次的错误，否则成功之后横幅仍挂着旧错误（列表页唯一漏点）。
   noticesError.value = ''
   // 公告为只读高频端点：onShow 复用 TTL 缓存；重试按钮 force 绕过。
-  const result = await loadList<Notice>(() => cachedRequest('announcement:list', () => annApi.list(), { ttlMs: 30_000, force }), {
-    previousRows: notices.value,
-    label: '公告加载失败',
-    map: (data) => (Array.isArray(data) ? (data as Notice[]).slice(0, 5) : []),
-  })
+  const result = await loadList<Notice>(
+    () => cachedRequest('announcement:list', () => annApi.list(), { ttlMs: 30_000, force }),
+    {
+      previousRows: notices.value,
+      label: '公告加载失败',
+      map: (data) => (Array.isArray(data) ? (data as Notice[]).slice(0, 5) : []),
+    },
+  )
   notices.value = result.rows
   if (!result.ok) noticesError.value = result.error
 }

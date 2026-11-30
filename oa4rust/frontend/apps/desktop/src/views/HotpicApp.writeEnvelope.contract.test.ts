@@ -16,44 +16,67 @@ const src = readFileSync(resolve(import.meta.dirname, './HotpicApp.vue'), 'utf8'
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
-  if (open < 0) throw new Error('未找到函数体: ' + signature)
-  let depth = 0, quote: string | null = null, esc = false
+  if (open < 0) throw new Error(`未找到函数体: ${signature}`)
+  let depth = 0,
+    quote: string | null = null,
+    esc = false
   for (let i = open; i < source.length; i++) {
     const c = source[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = null
       continue
     }
-    if (c === "'" || c === '"' || c === '\`') { quote = c; continue }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return source.slice(open + 1, i) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return source.slice(open + 1, i)
+    }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 function safeBody(signature: string): string | null {
-  try { return bodyOf(src, signature) } catch { return null }
+  try {
+    return bodyOf(src, signature)
+  } catch {
+    return null
+  }
 }
 function stripTs(body: string): string {
   return body
-    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, '($1)')
-    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, 'catch ($1)')
-    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*/g, '$1 $2')
-    .replace(/\s+as\s+[A-Za-z_$][\w$<>|\[\]]*/g, '')
+    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, '($1)')
+    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, 'catch ($1)')
+    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*/g, '$1 $2')
+    .replace(/\s+as\s+[A-Za-z_$][\w$<>|[\]]*/g, '')
 }
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 type Succeeded = (resp: unknown, flagKey?: string) => boolean
 const helperBody = safeBody('function hotpicWriteSucceeded(')
 const succeeded: Succeeded = helperBody
   ? (new Function('resp', 'flagKey', stripTs(helperBody!)) as Succeeded)
-  : (() => false) as Succeeded
+  : ((() => false) as Succeeded)
 
-function ref<T>(v: T): { value: T } { return { value: v } }
-interface Toasts { success: string[]; error: string[] }
+function ref<T>(v: T): { value: T } {
+  return { value: v }
+}
+interface Toasts {
+  success: string[]
+  error: string[]
+}
 interface Opts {
   op?: string
   resp?: unknown
@@ -64,7 +87,7 @@ interface Opts {
 
 function compile(sig: string, names: string[], isAsync: boolean): (...a: unknown[]) => unknown {
   const body = safeBody(sig)
-  expect(body, sig + ' 函数体应可提取').not.toBeNull()
+  expect(body, `${sig} 函数体应可提取`).not.toBeNull()
   const plain = stripTs(body!)
   if (isAsync) return new AsyncFn(...names, plain) as (...a: unknown[]) => Promise<void>
   return new Function(...names, plain) as (...a: unknown[]) => void
@@ -73,17 +96,39 @@ function compile(sig: string, names: string[], isAsync: boolean): (...a: unknown
 function makeCtx(opts: Opts) {
   const toasts: Toasts = { success: [], error: [] }
   const toast = {
-    success: (msg: string): void => { toasts.success.push(msg) },
-    error: (msg: string): void => { toasts.error.push(msg) },
+    success: (msg: string): void => {
+      toasts.success.push(msg)
+    },
+    error: (msg: string): void => {
+      toasts.error.push(msg)
+    },
   }
-  let postCalls = 0, deleteCalls = 0, confirmCalls = 0, promptCalls = 0
+  let postCalls = 0,
+    deleteCalls = 0,
+    confirmCalls = 0,
+    promptCalls = 0
   const promptQueue = [...(opts.prompts ?? ['R382输入'])]
-  const prompt = (): string => { promptCalls++; return promptQueue.shift() ?? 'R382输入' }
-  const confirmMsg = async (): Promise<boolean> => { confirmCalls++; return opts.confirmed !== false }
-  const respond = async (): Promise<unknown> => { if (opts.reject) throw opts.reject; return opts.resp }
+  const prompt = (): string => {
+    promptCalls++
+    return promptQueue.shift() ?? 'R382输入'
+  }
+  const confirmMsg = async (): Promise<boolean> => {
+    confirmCalls++
+    return opts.confirmed !== false
+  }
+  const respond = async (): Promise<unknown> => {
+    if (opts.reject) throw opts.reject
+    return opts.resp
+  }
   const api = {
-    post: async (): Promise<unknown> => { postCalls++; return respond() },
-    delete: async (): Promise<unknown> => { deleteCalls++; return respond() },
+    post: async (): Promise<unknown> => {
+      postCalls++
+      return respond()
+    },
+    delete: async (): Promise<unknown> => {
+      deleteCalls++
+      return respond()
+    },
   }
   const item = { id: 'R382-ITEM-1', title: 'R382热帖' }
   const other = { id: 'R382-ITEM-2', title: '其它' }
@@ -91,10 +136,31 @@ function makeCtx(opts: Opts) {
   const names = ['op', 'prompt', 'confirmMsg', 'api', 'toast', 'item', 'items', 'hotpicWriteSucceeded']
   const args = [opts.op ?? 'changeTitle', prompt, confirmMsg, api, toast, item, items, succeeded]
   return {
-    toasts, items,
-    runWrite: async (): Promise<void> => { await (compile('async function hotpicWrite(', names.slice(0, 5).concat('hotpicWriteSucceeded'), true) as (...a: unknown[]) => Promise<void>)(opts.op ?? 'changeTitle', prompt, confirmMsg, api, toast, succeeded) },
-    runMore: async (): Promise<void> => { await (compile('async function hotpicMore(', names.slice(0, 5).concat('hotpicWriteSucceeded'), true) as (...a: unknown[]) => Promise<void>)(opts.op ?? 'userDelete2', prompt, confirmMsg, api, toast, succeeded) },
-    runDelete: async (): Promise<void> => { await (compile('async function onDelete(', ['item', 'confirmMsg', 'api', 'toast', 'items', 'hotpicWriteSucceeded'], true) as (...a: unknown[]) => Promise<void>)(item, confirmMsg, api, toast, items, succeeded) },
+    toasts,
+    items,
+    runWrite: async (): Promise<void> => {
+      await (
+        compile('async function hotpicWrite(', names.slice(0, 5).concat('hotpicWriteSucceeded'), true) as (
+          ...a: unknown[]
+        ) => Promise<void>
+      )(opts.op ?? 'changeTitle', prompt, confirmMsg, api, toast, succeeded)
+    },
+    runMore: async (): Promise<void> => {
+      await (
+        compile('async function hotpicMore(', names.slice(0, 5).concat('hotpicWriteSucceeded'), true) as (
+          ...a: unknown[]
+        ) => Promise<void>
+      )(opts.op ?? 'userDelete2', prompt, confirmMsg, api, toast, succeeded)
+    },
+    runDelete: async (): Promise<void> => {
+      await (
+        compile(
+          'async function onDelete(',
+          ['item', 'confirmMsg', 'api', 'toast', 'items', 'hotpicWriteSucceeded'],
+          true,
+        ) as (...a: unknown[]) => Promise<void>
+      )(item, confirmMsg, api, toast, items, succeeded)
+    },
     counts: (): Record<string, number> => ({ postCalls, deleteCalls, confirmCalls, promptCalls }),
   }
 }
@@ -154,25 +220,42 @@ describe('R382 hotpicWrite 写链失败信封修复', () => {
 
 describe('R382 hotpicMore userDelete2 写链修复', () => {
   it('type:error：不弹成功、透传 message', async () => {
-    const c = makeCtx({ op: 'userDelete2', prompts: ['R382-ID', 'R382-SUB'], resp: { type: 'error', message: 'R382 delete rejected' } })
+    const c = makeCtx({
+      op: 'userDelete2',
+      prompts: ['R382-ID', 'R382-SUB'],
+      resp: { type: 'error', message: 'R382 delete rejected' },
+    })
     await c.runMore()
     expect(c.toasts.success.length).toBe(0)
     expect(c.toasts.error.join('|')).toContain('R382 delete rejected')
   })
   it('deleted:false：权威 bool 失败，不弹成功', async () => {
-    const c = makeCtx({ op: 'userDelete2', prompts: ['R382-ID', 'R382-SUB'], resp: { type: 'success', data: { deleted: false }, message: '未删除' } })
+    const c = makeCtx({
+      op: 'userDelete2',
+      prompts: ['R382-ID', 'R382-SUB'],
+      resp: { type: 'success', data: { deleted: false }, message: '未删除' },
+    })
     await c.runMore()
     expect(c.toasts.success.length).toBe(0)
     expect(c.toasts.error.join('|')).toContain('未删除')
   })
   it('confirm 取消：零 DELETE、零 toast', async () => {
-    const c = makeCtx({ op: 'userDelete2', prompts: ['R382-ID', 'R382-SUB'], confirmed: false, resp: { type: 'success' } })
+    const c = makeCtx({
+      op: 'userDelete2',
+      prompts: ['R382-ID', 'R382-SUB'],
+      confirmed: false,
+      resp: { type: 'success' },
+    })
     await c.runMore()
     expect(c.counts().deleteCalls).toBe(0)
     expect(c.toasts.success.length + c.toasts.error.length).toBe(0)
   })
   it('deleted:true：成功提示保留', async () => {
-    const c = makeCtx({ op: 'userDelete2', prompts: ['R382-ID', 'R382-SUB'], resp: { type: 'success', data: { deleted: true } } })
+    const c = makeCtx({
+      op: 'userDelete2',
+      prompts: ['R382-ID', 'R382-SUB'],
+      resp: { type: 'success', data: { deleted: true } },
+    })
     await c.runMore()
     expect(c.toasts.success.join('|')).toContain('热图操作已提交')
   })

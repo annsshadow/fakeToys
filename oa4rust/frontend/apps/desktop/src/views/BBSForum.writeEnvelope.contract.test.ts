@@ -16,26 +16,44 @@ const src = readFileSync(resolve(import.meta.dirname, './BBSForum.vue'), 'utf8')
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
-  if (open < 0) throw new Error('未找到函数体: ' + signature)
-  let depth = 0, quote: string | null = null, esc = false
+  if (open < 0) throw new Error(`未找到函数体: ${signature}`)
+  let depth = 0,
+    quote: string | null = null,
+    esc = false
   for (let i = open; i < source.length; i++) {
     const c = source[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = null
       continue
     }
-    if (c === "'" || c === '"' || c === '\`') { quote = c; continue }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return source.slice(open + 1, i) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return source.slice(open + 1, i)
+    }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 function safeBody(signature: string): string | null {
-  try { return bodyOf(src, signature) } catch { return null }
+  try {
+    return bodyOf(src, signature)
+  } catch {
+    return null
+  }
 }
 /** 从 useMutation 定义区间中提取默认 onSuccess(data) 的函数体。 */
 function mutationOnSuccessBody(startMark: string, endMark: string): string | null {
@@ -47,38 +65,57 @@ function mutationOnSuccessBody(startMark: string, endMark: string): string | nul
   if (idx < 0) return null
   const open = seg.indexOf('{', idx + 'onSuccess:'.length)
   if (open < 0) return null
-  let depth = 0, quote: string | null = null, esc = false
+  let depth = 0,
+    quote: string | null = null,
+    esc = false
   for (let i = open; i < seg.length; i++) {
     const c = seg[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = null
       continue
     }
-    if (c === "'" || c === '"' || c === '\`') { quote = c; continue }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return seg.slice(open + 1, i) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return seg.slice(open + 1, i)
+    }
   }
   return null
 }
 function stripTs(body: string): string {
   return body
-    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, '($1)')
-    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, 'catch ($1)')
-    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*/g, '$1 $2')
-    .replace(/\s+as\s+[A-Za-z_$][\w$<>|\[\]]*/g, '')
+    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, '($1)')
+    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, 'catch ($1)')
+    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*/g, '$1 $2')
+    .replace(/\s+as\s+[A-Za-z_$][\w$<>|[\]]*/g, '')
 }
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 type Succeeded = (resp: unknown, flagKey?: string) => boolean
 const helperBody = safeBody('function bbsWriteSucceeded(')
 const succeeded: Succeeded = helperBody
   ? (new Function('resp', 'flagKey', stripTs(helperBody!)) as Succeeded)
-  : (() => false) as Succeeded
+  : ((() => false) as Succeeded)
 
-function ref<T>(v: T): { value: T } { return { value: v } }
-interface Toasts { success: string[]; error: string[] }
+function ref<T>(v: T): { value: T } {
+  return { value: v }
+}
+interface Toasts {
+  success: string[]
+  error: string[]
+}
 interface Opts {
   resp?: unknown
   reject?: Error
@@ -89,7 +126,7 @@ interface Opts {
 
 function compile(sig: string, names: string[], isAsync: boolean): (...a: unknown[]) => unknown {
   const body = safeBody(sig)
-  expect(body, sig + ' 函数体应可提取').not.toBeNull()
+  expect(body, `${sig} 函数体应可提取`).not.toBeNull()
   const plain = stripTs(body!)
   if (isAsync) return new AsyncFn(...names, plain) as (...a: unknown[]) => Promise<void>
   return new Function(...names, plain) as (...a: unknown[]) => void
@@ -98,14 +135,31 @@ function compile(sig: string, names: string[], isAsync: boolean): (...a: unknown
 function makeCtx(opts: Opts) {
   const toasts: Toasts = { success: [], error: [] }
   const toast = {
-    success: (msg: string): void => { toasts.success.push(msg) },
-    error: (msg: string): void => { toasts.error.push(msg) },
+    success: (msg: string): void => {
+      toasts.success.push(msg)
+    },
+    error: (msg: string): void => {
+      toasts.error.push(msg)
+    },
   }
-  let postCalls = 0, invalidateCalls = 0, closeCalls = 0, refetchCalls = 0, refetchReplyCalls = 0, mutateCalls = 0
+  let postCalls = 0,
+    invalidateCalls = 0,
+    closeCalls = 0,
+    refetchCalls = 0,
+    refetchReplyCalls = 0,
+    mutateCalls = 0
   const api = {
-    post: async (): Promise<unknown> => { postCalls++; if (opts.reject) throw opts.reject; return opts.resp },
+    post: async (): Promise<unknown> => {
+      postCalls++
+      if (opts.reject) throw opts.reject
+      return opts.resp
+    },
   }
-  const qc = { invalidateQueries: async (): Promise<void> => { invalidateCalls++ } }
+  const qc = {
+    invalidateQueries: async (): Promise<void> => {
+      invalidateCalls++
+    },
+  }
   const confirmMsg = async (): Promise<boolean> => opts.confirmed !== false
   const sec = { id: 'R376-SEC-1', name: 'R376版块' }
   const sectionName = ref('R376新名称')
@@ -115,16 +169,56 @@ function makeCtx(opts: Opts) {
   const sectionModalTarget = ref<{ id: string } | null>(sec)
   const selectedSection = ref<{ id: string } | null>(sec)
   const showSectionModal = ref(true)
-  const closeSectionModal = (): void => { closeCalls++ }
-  const saveNames = ['sectionName', 'sectionBusy', 'sectionError', 'sectionModalMode', 'sectionModalTarget', 'api', 'toast', 'closeSectionModal', 'qc', 'bbsWriteSucceeded']
-  const saveArgs = [sectionName, sectionBusy, sectionError, sectionModalMode, sectionModalTarget, api, toast, closeSectionModal, qc, succeeded]
-  const runSave = async (): Promise<void> => { await (compile('async function saveSection(', saveNames, true) as (...a: unknown[]) => Promise<void>)(...saveArgs) }
+  const closeSectionModal = (): void => {
+    closeCalls++
+  }
+  const saveNames = [
+    'sectionName',
+    'sectionBusy',
+    'sectionError',
+    'sectionModalMode',
+    'sectionModalTarget',
+    'api',
+    'toast',
+    'closeSectionModal',
+    'qc',
+    'bbsWriteSucceeded',
+  ]
+  const saveArgs = [
+    sectionName,
+    sectionBusy,
+    sectionError,
+    sectionModalMode,
+    sectionModalTarget,
+    api,
+    toast,
+    closeSectionModal,
+    qc,
+    succeeded,
+  ]
+  const runSave = async (): Promise<void> => {
+    await (compile('async function saveSection(', saveNames, true) as (...a: unknown[]) => Promise<void>)(...saveArgs)
+  }
   const deleteNames = ['sec', 'sectionBusy', 'confirmMsg', 'api', 'toast', 'selectedSection', 'qc', 'bbsWriteSucceeded']
   const deleteArgs = [sec, sectionBusy, confirmMsg, api, toast, selectedSection, qc, succeeded]
-  const runDelete = async (): Promise<void> => { await (compile('async function deleteSection(', deleteNames, true) as (...a: unknown[]) => Promise<void>)(...deleteArgs) }
+  const runDelete = async (): Promise<void> => {
+    await (compile('async function deleteSection(', deleteNames, true) as (...a: unknown[]) => Promise<void>)(
+      ...deleteArgs,
+    )
+  }
 
   // 模拟 vue-query：mutation 默认 onSuccess(data) 先执行，再执行 mutate 的 options.onSuccess(data)。
-  const defaultNames = ['data', 'showNewTopic', 'refetch', 'newTopic', 'createError', 'replyText', 'refetchReplies', 'toast', 'bbsWriteSucceeded']
+  const defaultNames = [
+    'data',
+    'showNewTopic',
+    'refetch',
+    'newTopic',
+    'createError',
+    'replyText',
+    'refetchReplies',
+    'toast',
+    'bbsWriteSucceeded',
+  ]
   const makeDefault = (body: string | null): ((...a: unknown[]) => void) => {
     if (!body) return () => {}
     return new Function(...defaultNames, stripTs(body).replace(/\(data: any\)/g, '(data)')) as (...a: unknown[]) => void
@@ -132,53 +226,153 @@ function makeCtx(opts: Opts) {
   const newTopic = ref({ sectionId: 'R376-SEC-1', title: 'R376新帖', content: '正文' })
   const topicSaving = ref(false)
   const createError = ref('')
-  const topicDefault = makeDefault(mutationOnSuccessBody('const createMutation = useMutation(', 'const newTopic = ref('))
+  const topicDefault = makeDefault(
+    mutationOnSuccessBody('const createMutation = useMutation(', 'const newTopic = ref('),
+  )
   const topicMutate = {
-    mutate: (_data: unknown, options: { onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void; onSettled?: () => void }): void => {
+    mutate: (
+      _data: unknown,
+      options: { onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void; onSettled?: () => void },
+    ): void => {
       mutateCalls++
       if (opts.rejectMutate) options.onError?.(new Error('HTTP 500'))
       else {
-        topicDefault(opts.resp, showSectionModal, (): void => { refetchCalls++ }, newTopic, createError, undefined, undefined, toast, succeeded)
+        topicDefault(
+          opts.resp,
+          showSectionModal,
+          (): void => {
+            refetchCalls++
+          },
+          newTopic,
+          createError,
+          undefined,
+          undefined,
+          toast,
+          succeeded,
+        )
         options.onSuccess?.(opts.resp)
       }
       options.onSettled?.()
     },
   }
   // 源码 createTopic 的函数体使用 showNewTopic 变量；契约以 showSectionModal 对象注入该位置。
-  const topicNames = ['newTopic', 'topicSaving', 'createError', 'showNewTopic', 'toast', 'createMutation', 'refetch', 'bbsWriteSucceeded']
-  const topicArgs = [newTopic, topicSaving, createError, showSectionModal, toast, topicMutate, (): void => { refetchCalls++ }, succeeded]
-  const runCreate = (): void => { compile('function createTopic(', topicNames, false)(...topicArgs) }
+  const topicNames = [
+    'newTopic',
+    'topicSaving',
+    'createError',
+    'showNewTopic',
+    'toast',
+    'createMutation',
+    'refetch',
+    'bbsWriteSucceeded',
+  ]
+  const topicArgs = [
+    newTopic,
+    topicSaving,
+    createError,
+    showSectionModal,
+    toast,
+    topicMutate,
+    (): void => {
+      refetchCalls++
+    },
+    succeeded,
+  ]
+  const runCreate = (): void => {
+    compile('function createTopic(', topicNames, false)(...topicArgs)
+  }
 
   const replyText = ref('R376回复')
   const replySaving = ref(false)
   const viewingTopic = ref<{ id: string; topicRef: string } | null>({ id: 'R376-TOPIC-1', topicRef: 'R376-TOPIC-1' })
   const replyDefault = makeDefault(mutationOnSuccessBody('const replyMutation = useMutation(', 'function submitReply('))
   const replyMutate = {
-    mutate: (_content: string, options: { onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void; onSettled?: () => void }): void => {
+    mutate: (
+      _content: string,
+      options: { onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void; onSettled?: () => void },
+    ): void => {
       mutateCalls++
       if (opts.rejectMutate) options.onError?.(new Error('HTTP 500'))
       else {
-        replyDefault(opts.resp, undefined, (): void => { refetchCalls++ }, undefined, undefined, replyText, (): void => { refetchReplyCalls++ }, toast, succeeded)
+        replyDefault(
+          opts.resp,
+          undefined,
+          (): void => {
+            refetchCalls++
+          },
+          undefined,
+          undefined,
+          replyText,
+          (): void => {
+            refetchReplyCalls++
+          },
+          toast,
+          succeeded,
+        )
         options.onSuccess?.(opts.resp)
       }
       options.onSettled?.()
     },
   }
-  const replyNames = ['replyText', 'replySaving', 'viewingTopic', 'toast', 'replyMutation', 'refetchReplies', 'refetch', 'bbsWriteSucceeded']
-  const replyArgs = [replyText, replySaving, viewingTopic, toast, replyMutate, (): void => { refetchReplyCalls++ }, (): void => { refetchCalls++ }, succeeded]
-  const runReply = (): void => { compile('function submitReply(', replyNames, false)(...replyArgs) }
+  const replyNames = [
+    'replyText',
+    'replySaving',
+    'viewingTopic',
+    'toast',
+    'replyMutation',
+    'refetchReplies',
+    'refetch',
+    'bbsWriteSucceeded',
+  ]
+  const replyArgs = [
+    replyText,
+    replySaving,
+    viewingTopic,
+    toast,
+    replyMutate,
+    (): void => {
+      refetchReplyCalls++
+    },
+    (): void => {
+      refetchCalls++
+    },
+    succeeded,
+  ]
+  const runReply = (): void => {
+    compile('function submitReply(', replyNames, false)(...replyArgs)
+  }
 
   return {
-    toasts, sectionError, showSectionModal, selectedSection, newTopic, replyText,
-    runSave, runDelete, runCreate, runReply,
-    counts: (): Record<string, number> => ({ postCalls, invalidateCalls, closeCalls, refetchCalls, refetchReplyCalls, mutateCalls }),
+    toasts,
+    sectionError,
+    showSectionModal,
+    selectedSection,
+    newTopic,
+    replyText,
+    runSave,
+    runDelete,
+    runCreate,
+    runReply,
+    counts: (): Record<string, number> => ({
+      postCalls,
+      invalidateCalls,
+      closeCalls,
+      refetchCalls,
+      refetchReplyCalls,
+      mutateCalls,
+    }),
   }
 }
-const allText = (c: ReturnType<typeof makeCtx>): string => c.toasts.success.concat(c.toasts.error).join('|') + '|' + c.sectionError.value
+const allText = (c: ReturnType<typeof makeCtx>): string =>
+  `${c.toasts.success.concat(c.toasts.error).join('|')}|${c.sectionError.value}`
 
 describe('R376 bbsWriteSucceeded 真执行（type 为主，有权威 bool 时严格）', () => {
-  it('type:success 无 bool 判成功', () => { expect(succeeded({ type: 'success', data: {} })).toBe(true) })
-  it('type 缺省且 success 非 false 判成功', () => { expect(succeeded({ success: true, data: {} })).toBe(true) })
+  it('type:success 无 bool 判成功', () => {
+    expect(succeeded({ type: 'success', data: {} })).toBe(true)
+  })
+  it('type 缺省且 success 非 false 判成功', () => {
+    expect(succeeded({ success: true, data: {} })).toBe(true)
+  })
   it('type:error / success:false 判失败', () => {
     expect(succeeded({ type: 'error', message: 'x' })).toBe(false)
     expect(succeeded({ type: 'success', success: false })).toBe(false)
@@ -189,7 +383,11 @@ describe('R376 bbsWriteSucceeded 真执行（type 为主，有权威 bool 时严
     expect(succeeded({ type: 'success', data: {} }, 'saved')).toBe(false)
     expect(succeeded({ type: 'success', data: { deleted: 1 } }, 'deleted')).toBe(false)
   })
-  it('undefined/null/非对象判失败', () => { expect(succeeded(undefined)).toBe(false); expect(succeeded(null)).toBe(false); expect(succeeded('x')).toBe(false) })
+  it('undefined/null/非对象判失败', () => {
+    expect(succeeded(undefined)).toBe(false)
+    expect(succeeded(null)).toBe(false)
+    expect(succeeded('x')).toBe(false)
+  })
 })
 
 describe('R376 saveSection 失败信封修复', () => {

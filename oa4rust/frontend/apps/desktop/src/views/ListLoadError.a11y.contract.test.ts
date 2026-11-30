@@ -21,8 +21,8 @@ const templateSource = readFileSync(path.resolve(here, './ListLoadError.vue'), '
 
 /** 截取一个元素标签，断言根元素上带有指定的 alert 语义。 */
 function rootTag(cls: string): string {
-  const idx = templateSource.indexOf('class="' + cls + '"')
-  expect(idx, '未找到 .' + cls + ' 根元素').toBeGreaterThan(-1)
+  const idx = templateSource.indexOf(`class="${cls}"`)
+  expect(idx, `未找到 .${cls} 根元素`).toBeGreaterThan(-1)
   const start = templateSource.lastIndexOf('<div', idx)
   const end = templateSource.indexOf('>', idx)
   expect(start, 'class 前未找到 <div').toBeGreaterThan(-1)

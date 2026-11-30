@@ -63,7 +63,10 @@ describe('R315 F3 五处封装方法/路径漂移', () => {
     expect(start).toBeGreaterThan(-1)
     const window = src.slice(Math.max(0, start - 140), start)
     expect(window).toContain('@dead')
-    const fixture = readFileSync(resolve(import.meta.dirname, '../../../../tests/contracts/backend-route-methods.fixture.ts'), 'utf8')
+    const fixture = readFileSync(
+      resolve(import.meta.dirname, '../../../../tests/contracts/backend-route-methods.fixture.ts'),
+      'utf8',
+    )
     expect(fixture).toContain("'/api/jpush/core/entity/template/{}': ['GET']")
     expect(fixture).not.toMatch(/'\/api\/jpush\/core\/entity\/template\/\{\}':[^\n]*(PUT|POST)/)
   })

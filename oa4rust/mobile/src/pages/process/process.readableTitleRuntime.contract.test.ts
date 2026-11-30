@@ -3,8 +3,8 @@
 // t33 RED→GREEN：执行真实 H5 process.vue 的 title 纯函数。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -18,10 +18,20 @@ async function extracted(): Promise<Record<string, any>> {
   const end = body.indexOf('function metaOf', start)
   expect(start).toBeGreaterThan(-1)
   expect(end).toBeGreaterThan(start)
-  const snippet = (await transformWithEsbuild(body.slice(start, end), 't33-h5-titles.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })).code
-  const sandbox: Record<string, any> = { exports: {}, module: { exports: {} }, workIdOf: (row: any) => row.work || row.workId || row.id }
+  const snippet = (
+    await transformWithEsbuild(body.slice(start, end), 't33-h5-titles.ts', {
+      loader: 'ts',
+      format: 'cjs',
+      target: 'es2022',
+    })
+  ).code
+  const sandbox: Record<string, any> = {
+    exports: {},
+    module: { exports: {} },
+    workIdOf: (row: any) => row.work || row.workId || row.id,
+  }
   vm.createContext(sandbox)
-  new vm.Script(snippet + '\nmodule.exports = { titleOf, taskIdOf, isRawProcessKey, shortId }').runInContext(sandbox)
+  new vm.Script(`${snippet}\nmodule.exports = { titleOf, taskIdOf, isRawProcessKey, shortId }`).runInContext(sandbox)
   return sandbox.module.exports
 }
 const { titleOf, isRawProcessKey } = await extracted()

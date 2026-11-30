@@ -33,8 +33,12 @@ describe('R302 DR-03a 端点调试开发模式门控', () => {
 
   it('业务/管理页调试入口统一中文化，不再出现“端点调试”标签', () => {
     const callers = [
-      'BamApp.vue', 'CmsIndexApp.vue', 'NoteApp.vue', 'OrgViewer.vue',
-      'ProcessManagerApp.vue', 'ProcessTaskCenterApp.vue',
+      'BamApp.vue',
+      'CmsIndexApp.vue',
+      'NoteApp.vue',
+      'OrgViewer.vue',
+      'ProcessManagerApp.vue',
+      'ProcessTaskCenterApp.vue',
     ]
     for (const p of callers) {
       const src = read(p)
@@ -50,8 +54,7 @@ describe('R302 DR-07 管理区标题语义与部署页 AI 容器', () => {
     expect(tpl).toContain('ai-page-b5')
     const h1Count = (tpl.match(/<h1[\s>]/g) ?? []).length
     const h2Count = (tpl.match(/<h2[\s>]/g) ?? []).length
-    const hidesShellTitle =
-      /inject\(ADMIN_LAYOUT_HIDE_TITLE/.test(deploy) && /\.value = true/.test(deploy)
+    const hidesShellTitle = /inject\(ADMIN_LAYOUT_HIDE_TITLE/.test(deploy) && /\.value = true/.test(deploy)
     // 合法模式 (a)：shell h1 模式——页内 h2 分区标题且无本地 h1。
     // 合法模式 (b)：页面自持唯一 h1——页内恰好 1 个 h1，且同文件注入 ADMIN_LAYOUT_HIDE_TITLE 隐藏 shell h1。
     const shellH1Mode = h1Count === 0 && h2Count >= 1

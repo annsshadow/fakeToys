@@ -1,11 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// @vitest-environment node
-// R391 PC QueryViewApp 写链失败信封修复契约：源码级提取真实函数体 + new Function/new AsyncFunction 真执行注入桩。
-import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+// @vitest-environment node
+// R391 PC QueryViewApp 写链失败信封修复契约：源码级提取真实函数体 + new Function/new AsyncFunction 真执行注入桩。
+import { describe, expect, it } from 'vitest'
 
 const SRC = resolve(__dirname, 'QueryViewApp.vue')
 const source = readFileSync(SRC, 'utf8')
@@ -36,8 +36,8 @@ function stripTs(code: string): string {
 function makeHelper(): (r: any) => boolean {
   const body = bodyOf('function queryViewWriteSucceeded')
   if (!body) return () => false
-  const src = '(function(resp)' + stripTs(body) + ')'
-  return new Function('return ' + src)()
+  const src = `(function(resp)${stripTs(body)})`
+  return new Function(`return ${src}`)()
 }
 
 type Ctx = { calls: any[]; toasts: any[]; api: any; toast: any; confirmMsg: any; prompt: any }
@@ -53,11 +53,17 @@ function makeCtx(mode: string, cancel: boolean): Ctx {
     if (mode === 'http403') return Promise.reject(new Error('没有权限执行该操作'))
     return Promise.resolve({ type: 'success', data: { count: 0 } })
   }
-  const api = new Proxy({}, { get: (_t, method: string) => (url: string, body?: any) => respond(method, url) })
+  const api = new Proxy({}, { get: (_t, method: string) => (url: string, _body?: any) => respond(method, url) })
   const toast = {
-    success: (m: string) => { toasts.push({ level: 'success', message: m }) },
-    error: (m: string) => { toasts.push({ level: 'error', message: m }) },
-    info: (m: string) => { toasts.push({ level: 'info', message: m }) },
+    success: (m: string) => {
+      toasts.push({ level: 'success', message: m })
+    },
+    error: (m: string) => {
+      toasts.push({ level: 'error', message: m })
+    },
+    info: (m: string) => {
+      toasts.push({ level: 'info', message: m })
+    },
   }
   const confirmMsg = () => Promise.resolve(!cancel)
   const prompt = (msg: string) => (typeof msg === 'string' && msg.indexOf('JSON') >= 0 ? '{"name":"R391"}' : 'R391TEST')
@@ -65,24 +71,48 @@ function makeCtx(mode: string, cancel: boolean): Ctx {
 }
 
 async function runFn(name: string, op: string, ctx: Ctx, helper: (r: any) => boolean) {
-  const body = bodyOf('async function ' + name)
-  if (!body) throw new Error('function not found: ' + name)
-  const factory = new Function('api', 'toast', 'confirmMsg', 'prompt', 'queryViewWriteSucceeded', 'encodeURIComponent',
-    'return (async function(op)' + stripTs(body) + ')')
+  const body = bodyOf(`async function ${name}`)
+  if (!body) throw new Error(`function not found: ${name}`)
+  const factory = new Function(
+    'api',
+    'toast',
+    'confirmMsg',
+    'prompt',
+    'queryViewWriteSucceeded',
+    'encodeURIComponent',
+    `return (async function(op)${stripTs(body)})`,
+  )
   const fn = factory(ctx.api, ctx.toast, ctx.confirmMsg, ctx.prompt, helper, encodeURIComponent)
   await fn(op)
 }
 
-function hasSuccess(ctx: Ctx) { return ctx.toasts.some(t => t.level === 'success') }
-function hasError(ctx: Ctx) { return ctx.toasts.some(t => t.level === 'error') }
-function errorText(ctx: Ctx) { return ctx.toasts.filter(t => t.level === 'error').map(t => t.message).join('|') }
+function hasSuccess(ctx: Ctx) {
+  return ctx.toasts.some((t) => t.level === 'success')
+}
+function hasError(ctx: Ctx) {
+  return ctx.toasts.some((t) => t.level === 'error')
+}
+function errorText(ctx: Ctx) {
+  return ctx.toasts
+    .filter((t) => t.level === 'error')
+    .map((t) => t.message)
+    .join('|')
+}
 
 describe('R391 queryViewWriteSucceeded helper', () => {
   const helper = makeHelper()
-  it('type error -> false', () => { expect(helper({ type: 'error', message: 'x' })).toBe(false) })
-  it('success false -> false', () => { expect(helper({ success: false })).toBe(false) })
-  it('type success no bool -> true', () => { expect(helper({ type: 'success' })).toBe(true) })
-  it('type missing success not false -> true', () => { expect(helper({ data: { count: 0 } })).toBe(true) })
+  it('type error -> false', () => {
+    expect(helper({ type: 'error', message: 'x' })).toBe(false)
+  })
+  it('success false -> false', () => {
+    expect(helper({ success: false })).toBe(false)
+  })
+  it('type success no bool -> true', () => {
+    expect(helper({ type: 'success' })).toBe(true)
+  })
+  it('type missing success not false -> true', () => {
+    expect(helper({ data: { count: 0 } })).toBe(true)
+  })
   it('null undefined string number -> false', () => {
     expect(helper(undefined)).toBe(false)
     expect(helper(null)).toBe(false)
@@ -177,7 +207,7 @@ describe('R391 qvDesignerRows write envelope', () => {
     const ctx = makeCtx('trueSuccess', false)
     await runFn('qvDesignerRows', 'update', ctx, helper)
     expect(hasSuccess(ctx)).toBe(true)
-    expect(ctx.toasts.some(t => t.level === 'success' && t.message.indexOf('设计器表行已更新') >= 0)).toBe(true)
+    expect(ctx.toasts.some((t) => t.level === 'success' && t.message.indexOf('设计器表行已更新') >= 0)).toBe(true)
   })
   it('delete confirm cancel -> zero write', async () => {
     const ctx = makeCtx('trueSuccess', true)

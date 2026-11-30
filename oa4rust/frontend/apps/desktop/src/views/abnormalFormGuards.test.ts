@@ -131,13 +131,13 @@ describe('异形表单提交重入守卫（R158）', () => {
     // 2. 复位必须由 mutation 的 onSettled 承担（成功/失败双路径），不能只靠按钮 disabled
     const mutation = mutationBlock(source, spec.mutationMarker)
     expect(mutation).not.toBe('')
-    expect(mutation).toContain('onSettled: () => (' + spec.ref + '.value = false)')
+    expect(mutation).toContain(`onSettled: () => (${spec.ref}.value = false)`)
 
     // 3. 提交函数里守卫 → 占位 → mutate 必须按此顺序同步发生
     const fn = fnBlock(source, spec.fnMarker)
     expect(fn).not.toBe('')
-    const guard = fn.indexOf('if (' + spec.ref + '.value) return')
-    const occupy = fn.indexOf(spec.ref + '.value = true')
+    const guard = fn.indexOf(`if (${spec.ref}.value) return`)
+    const occupy = fn.indexOf(`${spec.ref}.value = true`)
     const submit = fn.indexOf(spec.mutateExpr)
     expect(guard).toBeGreaterThan(-1)
     expect(occupy).toBeGreaterThan(guard)

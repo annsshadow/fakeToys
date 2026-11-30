@@ -155,10 +155,14 @@ function imUploadSucceeded(resp: any): boolean {
   const data = resp.data
   return !!(data && (data.fileUrl || data.url))
 }
+
 import { api, type O2WebSocketClient, useSession, useWebSocket } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { displayConversationName as readableConversationName, displayConversationPreview as readableConversationPreview } from '../utils/processTitle'
+import {
+  displayConversationName as readableConversationName,
+  displayConversationPreview as readableConversationPreview,
+} from '../utils/processTitle'
 import { confirmMsg, toast } from '../utils/toast'
 import { fetchImPagingPage, type ImPagingRow } from './imMessagePaging'
 import { fetchMessagePage, mergeMessagePages } from './imPaging'
@@ -336,7 +340,10 @@ const filteredConversations = computed(() => {
   if (!searchMsg.value) return conversations.value
   const q = searchMsg.value.toLowerCase()
   return conversations.value.filter(
-    (c) => c.name.toLowerCase().includes(q) || displayConversationName(c).toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q),
+    (c) =>
+      c.name.toLowerCase().includes(q) ||
+      displayConversationName(c).toLowerCase().includes(q) ||
+      (c.lastMessage ?? '').toLowerCase().includes(q),
   )
 })
 

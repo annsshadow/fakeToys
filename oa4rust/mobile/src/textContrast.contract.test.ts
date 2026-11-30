@@ -16,8 +16,8 @@ import { describe, expect, it } from 'vitest'
 const app = readFileSync(resolve(import.meta.dirname, 'App.vue'), 'utf8')
 
 function token(name: string): string {
-  const m = app.match(new RegExp(name.replace(/[-]/g, '\\-') + '\\s*:\\s*(#[0-9a-fA-F]{6})'))
-  expect(m, 'App.vue 缺少 token ' + name).not.toBeNull()
+  const m = app.match(new RegExp(`${name.replace(/[-]/g, '\\-')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
+  expect(m, `App.vue 缺少 token ${name}`).not.toBeNull()
   return m![1]
 }
 
@@ -26,7 +26,7 @@ function luminance(hex: string): number {
   const c = hex.replace('#', '')
   const channel = (i: number) => {
     const v = parseInt(c.slice(i, i + 2), 16) / 255
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
   }
   return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
 }
@@ -41,10 +41,10 @@ const BACKGROUNDS = ['#f5f7fa', '#ffffff'] // 页面底 / 卡片表面
 
 describe('移动端文字 token 对比度（WCAG 2.1 AA 1.4.3）', () => {
   for (const name of ['--color-text-muted', '--color-text-secondary', '--color-text-body']) {
-    it(name + ' 对页面底与卡片表面均达正文 4.5:1', () => {
+    it(`${name} 对页面底与卡片表面均达正文 4.5:1`, () => {
       const value = token(name)
       for (const bg of BACKGROUNDS) {
-        expect(contrast(value, bg), name + ' ' + value + ' 对 ' + bg).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(value, bg), `${name} ${value} 对 ${bg}`).toBeGreaterThanOrEqual(4.5)
       }
     })
   }

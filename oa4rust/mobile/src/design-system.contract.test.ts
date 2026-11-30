@@ -38,7 +38,7 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
       '--touch-target-min',
       '--breakpoint-md',
     ]) {
-      expect(app, token).toMatch(new RegExp(token.replace(/[-]/g, '\\-') + '\\s*:'))
+      expect(app, token).toMatch(new RegExp(`${token.replace(/[-]/g, '\\-')}\\s*:`))
     }
   })
 
@@ -57,7 +57,7 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
 
   it('提供与桌面 UnoCSS shortcut 同名的 o2-* 全局组件类', () => {
     for (const cls of ['o2-card', 'o2-btn', 'o2-input', 'o2-tag', 'o2-divider', 'o2-list-item', 'o2-skeleton']) {
-      expect(app).toContain('.' + cls)
+      expect(app).toContain(`.${cls}`)
     }
   })
 })

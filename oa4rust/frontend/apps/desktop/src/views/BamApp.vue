@@ -611,7 +611,12 @@ const { isError, error } = useQuery({
       const pendingTask = d.pendingTask ?? 0
       const processingTask = d.processingTask ?? 0
       const expiredTask = d.expiredTask ?? 0
-      const nextStats = { total: totalWork + totalTask, active: pendingTask + processingTask, completed: completedWork, failed: expiredTask }
+      const nextStats = {
+        total: totalWork + totalTask,
+        active: pendingTask + processingTask,
+        completed: completedWork,
+        failed: expiredTask,
+      }
       stats.value = nextStats
       events.value = []
       // TanStack Query 要求 queryFn 返回非 undefined，否则会把 queryKey 与底层消息拼成

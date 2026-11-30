@@ -14,7 +14,9 @@ describe('QueryViewApp 管理原语真实导入契约', () => {
     expect(src).toMatch(/<AdminPageHeader\b/)
     expect(src).toMatch(/<AdminFormSection\b/)
     expect(src).toMatch(/<AdminToolbar\b/)
-    expect(src).toMatch(/import\s*\{\s*ADMIN_HIDE_PAGE_TITLE,\s*(ADMIN_LAYOUT_HIDE_TITLE,\s*)?AdminFormSection,\s*AdminPageHeader,\s*AdminToolbar,?\s*\}\s*from\s*['"]\.\.\/components\/admin\/['"]/)
+    expect(src).toMatch(
+      /import\s*\{\s*ADMIN_HIDE_PAGE_TITLE,\s*(ADMIN_LAYOUT_HIDE_TITLE,\s*)?AdminFormSection,\s*AdminPageHeader,\s*AdminToolbar,?\s*\}\s*from\s*['"]\.\.\/components\/admin\/['"]/,
+    )
   })
 
   it('不得用 void 占位代替真实组件导入', () => {
