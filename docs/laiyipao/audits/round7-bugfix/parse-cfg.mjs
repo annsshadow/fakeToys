@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const r=await fetch('http://127.0.0.1:8080/api/v1/config');
 const j=await r.json(); const d=j.data||j;
 const sk=[...(d.skills||[]),...(d.composite||[])].filter(x=>x.kind==='active'&&x.unlock_level<=3).map(x=>({id:x.id,name:x.name,dmg:x.base_damage,unlock:x.unlock_level}));

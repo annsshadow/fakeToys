@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const fs=require('fs');
 const D='docs/laiyipao/audits/round28-postdeploy/data';
 function parseLine(s){s=s.trim(); if(!s)return null; try{var o=JSON.parse(s); if(typeof o==='string')o=JSON.parse(o); return o;}catch(e){return null;}}

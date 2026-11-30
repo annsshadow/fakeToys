@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const fs=require("fs");
 const p=process.argv[2];
 const lines=fs.readFileSync(p,"utf8").trim().split("\n").map(x=>JSON.parse(JSON.parse(x)));

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
  var pr=window.__LYP_PROBE__||{};var t=(document.body.innerText||'');
  var d=[].slice.call(document.querySelectorAll('.defeat-review')).map(function(e){return(e.innerText||'').trim()}).filter(Boolean);

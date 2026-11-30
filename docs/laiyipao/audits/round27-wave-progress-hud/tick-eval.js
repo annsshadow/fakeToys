@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const prog=document.querySelector('.r27-wave-progress');
   const pt=document.querySelector('.r27-progress-text');

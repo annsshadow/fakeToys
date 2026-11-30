@@ -1,1 +1,4 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 JSON.stringify({url:location.href,kpiPrimary:document.querySelectorAll('.kpi-primary').length,kpiSecondary:document.querySelectorAll('.kpi-secondary').length,kpiPrimaryText:(document.querySelector('.kpi-primary')?.innerText||'').slice(0,200).replace(/\n/g,' '),kpiSecondaryCards:document.querySelectorAll('.kpi-secondary > *').length,aiCard:document.querySelectorAll('.ai-insight-card,.ai-insight').length,charts:document.querySelectorAll('canvas,.echarts').length,hasZeroFake:(document.body.innerText||'').includes('后端不可达')})

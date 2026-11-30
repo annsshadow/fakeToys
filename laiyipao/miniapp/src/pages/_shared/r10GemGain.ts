@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R10 §1I.3：宝石佩戴收益只认服务端 /me 权威属性差分，未上报写诚实空态。
 import { fetchMe } from '@/api/client'
 

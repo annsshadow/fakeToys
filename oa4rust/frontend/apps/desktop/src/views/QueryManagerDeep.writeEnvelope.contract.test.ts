@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment node
 // R393 PC QueryManagerDeep 写链失败信封修复契约：从源码提取真实函数体做 new Function 真执行注入桩。
 // 防 TS7006：所有注入桩回调参数均显式 : any/: string 类型标注。

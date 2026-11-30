@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   // 合成config缓存(零真值): 2技能+1配方+1装备+1宝石, 使bag页面渲染link入口
   var sk=function(id,name,tier){return {id:id,code:'Q'+id,name:name,family:'焰',element:'fire',kind:'active',descr:'合成技能',base_damage:100,heat_cost:10,cooldown_ms:1000,pierce:0,aoe_radius:0,apply_element:'',apply_stacks:0,projectile_speed:1000,chain:0,unlock_level:1,tier:tier||1}};

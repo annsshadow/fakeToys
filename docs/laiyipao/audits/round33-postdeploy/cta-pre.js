@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   const q=s=>document.querySelector(s);
   const cta=q('.r33-ai-cta a');const r=cta?cta.getBoundingClientRect():null;

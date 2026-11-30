@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const feed=document.querySelector('.reaction-feed');
   if(!feed) return JSON.stringify({noFeed:true,state:(document.querySelector('.result-title')?'SETTLED':'WAIT')});

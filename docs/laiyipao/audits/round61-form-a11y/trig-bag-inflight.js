@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
 var i=document.querySelector("input.preset-input")||document.querySelector("input");
 if(i){i.value="QA预设B"+Date.now();i.dispatchEvent(new Event("input",{bubbles:true}));}

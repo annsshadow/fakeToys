@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json, os
 base="docs/laiyipao/audits/round31-postdeploy/data"
 cfg=json.load(open(base+"/config.json",encoding="utf-8"))

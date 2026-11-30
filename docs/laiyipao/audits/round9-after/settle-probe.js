@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){var q=function(s){return document.querySelector(s)};var t=document.body.innerText||'';
 return JSON.stringify({nextLevel:q('.next-level-btn')?(q('.next-level-btn').innerText||'').trim():null,
 hasSettle:t.indexOf('通关')>=0||t.indexOf('结算')>=0||t.indexOf('得分')>=0,

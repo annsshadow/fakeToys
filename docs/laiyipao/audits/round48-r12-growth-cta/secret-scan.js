@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const fs=require("fs"),path=require("path");
 const root=require("child_process").execSync("git rev-parse --show-toplevel").toString().trim();
 const d=path.join(root,"docs/laiyipao/audits/round48-r12-growth-cta");
