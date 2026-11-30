@@ -12,7 +12,11 @@ mod tests {
     #[tokio::test]
     async fn test_list_returns_success() {
         let db = shared::testing::mock_db().await;
-        let app = crate::hotpic_core_entity_router(db);
+        // /list 已收会话：注入合法会话越过 401，由 mock_db 死池产生 500，
+        // 保持原有「路由可达 + 取连失败」断言。
+        let app = crate::hotpic_core_entity_router(db).layer(axum::extract::Extension(
+            shared::testing::test_session("u-hotpic-list-route"),
+        ));
 
         let response = app
             .clone()

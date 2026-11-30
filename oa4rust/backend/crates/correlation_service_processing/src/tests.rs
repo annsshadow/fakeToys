@@ -220,7 +220,11 @@ async fn test_get_link_route_exists() {
 #[tokio::test]
 async fn test_list_links_route_exists() {
     let pool = build_test_pool();
-    let app = crate::router(pool);
+    // list_correlations 已收会话门禁：注入合法会话使请求越过 401，
+    // 由 build_test_pool 死池产生 503，保持原有「可达性 + 取连失败」断言。
+    let app = crate::router(pool).layer(axum::extract::Extension(shared::testing::test_session(
+        "u-r48-nonadmin-list-route",
+    )));
     let response = app
         .oneshot(
             Request::builder()
