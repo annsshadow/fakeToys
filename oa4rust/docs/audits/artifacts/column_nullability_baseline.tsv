@@ -44,11 +44,13 @@ NULLRISK	crates/general_assemble_control/src/lib.rs	x_general_assemble_worktime	
 NULLRISK	crates/general_assemble_control/src/lib.rs	x_general_assemble_worktime	is_worktime
 NULLRISK	crates/general_assemble_control/src/lib.rs	x_general_assemble_worktime	minutes
 NULLRISK	crates/general_assemble_control/src/lib.rs	x_general_assemble_worktime	minutes
+NULLRISK	crates/meeting/src/lib.rs	x_meeting	creator
 NULLRISK	crates/meeting_assemble_control/src/lib.rs	x_meeting_assemble_control	enabled
 NULLRISK	crates/meeting_assemble_control/src/lib.rs	x_meeting_checkin_code	expire_time
 NULLRISK	crates/meeting_assemble_control/src/lib.rs	x_meeting_config	config_key
 NULLRISK	crates/meeting_assemble_control/src/lib.rs	x_meeting_config	config_key
-NULLRISK	crates/message/src/lib.rs	x_msg_message	xcreatetime
+NULLRISK	crates/message/src/lib.rs	x_msg_message	xconsumer
+NULLRISK	crates/message/src/lib.rs	x_msg_message	xconsumer
 NULLRISK	crates/message_assemble_communicate/src/lib.rs	x_message_conversation	business_id
 NULLRISK	crates/mind/src/lib.rs	mind_base_info	file_version
 NULLRISK	crates/mind/src/lib.rs	mind_folder_info	order_number

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # -*- coding: utf-8 -*-
 """R41 postdeploy: reconcile public config chapters against DOM probes and regression counts."""
 import json, sys, io

@@ -329,7 +329,9 @@ describe('Augmentation 断点列表（L211 接线）', () => {
     await waitFor(() => expect(screen.getByText('ck-a')).toBeInTheDocument())
 
     const closeAndConfirm = () => {
-      const closeBtn = document.querySelectorAll('.ant-tag')[0].querySelector('.ant-tag-close-icon') as HTMLElement
+      const closeBtn = document
+        .querySelectorAll('.ant-tag')[0]
+        .querySelector('.ant-tag-close-icon') as HTMLElement
       fireEvent.click(closeBtn)
     }
 

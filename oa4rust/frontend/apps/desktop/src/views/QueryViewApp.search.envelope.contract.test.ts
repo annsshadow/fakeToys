@@ -55,10 +55,16 @@ function makeHarness(): Harness {
     .replace(/:\s*any\b/g, '')
     .replace(/\s+as\s+any\b/g, '')
   const factory = new Function(
-    'api', 'searchRun', 'keyword', 'views', 'loading', 'loadError', 'describeListError',
-    body + '\nreturn doSearch;',
+    'api',
+    'searchRun',
+    'keyword',
+    'views',
+    'loading',
+    'loadError',
+    'describeListError',
+    `${body}\nreturn doSearch;`,
   ) as (...args: unknown[]) => () => Promise<void>
-  const doSearch = factory(api, searchRun, keyword, views, loading, loadError, (m: string, e: unknown) => String(e))
+  const doSearch = factory(api, searchRun, keyword, views, loading, loadError, (_m: string, e: unknown) => String(e))
   return {
     urls,
     views,
@@ -79,7 +85,10 @@ describe('QueryViewApp 搜索分组信封解包契约（R345 P1）', () => {
     const h = makeHarness()
     await h.run({
       data: {
-        designList: [{ id: 'd1', name: '设计视图A' }, { id: 'd2', viewName: '设计视图B' }],
+        designList: [
+          { id: 'd1', name: '设计视图A' },
+          { id: 'd2', viewName: '设计视图B' },
+        ],
         key: 'a',
         viewList: [{ id: 'v1', flag: 'F1', title: '查询视图C' }],
       },

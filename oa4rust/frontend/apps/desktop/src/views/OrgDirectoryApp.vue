@@ -124,11 +124,11 @@ import { api } from '@oa4rust/sdk'
 import { computed, onMounted, ref } from 'vue'
 import { confirmMsg, toast } from '../utils/toast'
 
-function writeSucceeded(resp:any):boolean {
+function writeSucceeded(resp: any): boolean {
   if (!resp || typeof resp !== 'object') return false
   if (resp.type === 'error' || resp.success === false) return false
   if (!(resp.type === 'success' || (resp.type === undefined && resp.success !== false))) return false
-  return !!(resp.data && resp.data.id)
+  return !!resp.data?.id
 }
 
 type Tab = 'person' | 'unit' | 'identity' | 'group' | 'role' | 'manage' | 'auth'
@@ -217,7 +217,7 @@ interface PagedPeople {
   data?: unknown
 }
 function withTimeout(p: Promise<unknown>, ms: number): Promise<unknown> {
-  let timer
+  let timer: ReturnType<typeof setTimeout> | undefined
   return Promise.race([
     p,
     new Promise((_, reject) => {
@@ -236,12 +236,7 @@ async function loadDeptTree(): Promise<void> {
   deptTreeLoading.value = true
   deptTreeError.value = ''
   try {
-    const resp = await withTimeout(
-      api.get(
-        '/api/departments/tree',
-      ),
-      DEPT_TREE_TIMEOUT_MS,
-    )
+    const resp = await withTimeout(api.get('/api/departments/tree'), DEPT_TREE_TIMEOUT_MS)
     const list = take(resp)
     deptTree.value = list
     lastAction.value = `部门树（${list.length} 行）`
@@ -260,18 +255,21 @@ const unitCreating = ref(false)
 const unitCreateError = ref('')
 async function createUnitFromForm(): Promise<void> {
   const name = newDeptName.value.trim()
-  if (!name) { unitCreateError.value = '请输入部门名称'; return }
+  if (!name) {
+    unitCreateError.value = '请输入部门名称'
+    return
+  }
   unitCreating.value = true
   unitCreateError.value = ''
   try {
     const r: any = await withTimeout(
-      api.post(
-        '/api/organization/assemble/control/unit',
-        { name, parentId: newDeptParent.value.trim() },
-      ),
+      api.post('/api/organization/assemble/control/unit', { name, parentId: newDeptParent.value.trim() }),
       DEPT_TREE_TIMEOUT_MS,
     )
-    if (!writeSucceeded(r)) { toast.error(r?.message || '部门未创建，请重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '部门未创建，请重试')
+      return
+    }
     newDeptName.value = ''
     newDeptParent.value = ''
     showUnitCreate.value = false
@@ -508,7 +506,9 @@ function runRole(): void {
         : []
       await collect('按人员查角色', api.post('/api/role/list/person/object', { personList }))
     },
-    async () => { await loadDeptTree() },
+    async () => {
+      await loadDeptTree()
+    },
     async () => collect('用户清单', api.get('/api/users/list')),
   ])
 }

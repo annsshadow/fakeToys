@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
@@ -9,7 +12,7 @@ describe('FileManager 回收站测试数据真实 UI 入口（C301）', () => {
     expect(src).toContain('data-testid="files-recyclable-list"')
   })
   it('新建走 JSON 端点写 FILE_FILE，归属会话本人', () => {
-    expect(src).toContain("api.post('/api/file/core/entity/file'");
+    expect(src).toContain("api.post('/api/file/core/entity/file'")
     expect(src).toContain('person: session.state.user?.unique')
     expect(src).toContain('useSession')
   })

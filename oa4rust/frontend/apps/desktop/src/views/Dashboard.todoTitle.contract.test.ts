@@ -3,8 +3,8 @@
 // t37 RED→GREEN：工作台待办主标题必须业务名优先，原始流程键折叠为副文本。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -12,10 +12,12 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const shared = readFileSync(path.join(here, '..', 'utils', 'processTitle.ts'), 'utf8')
 const dash = readFileSync(path.join(here, 'Dashboard.vue'), 'utf8')
 const uuid = '71d52ed3-6d4d-4c0e-9b1e-0a9b1e163700e'
-const rawKey = 'work-1795102580411-' + uuid.replace(/-/g, '').slice(0, 16)
+const rawKey = `work-1795102580411-${uuid.replace(/-/g, '').slice(0, 16)}`
 
 async function api(): Promise<Record<string, any>> {
-  const snippet = (await transformWithEsbuild(shared, 'processTitle.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })).code
+  const snippet = (
+    await transformWithEsbuild(shared, 'processTitle.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })
+  ).code
   const sandbox: Record<string, any> = { exports: {}, module: { exports: {} } }
   vm.createContext(sandbox)
   new vm.Script(snippet).runInContext(sandbox)

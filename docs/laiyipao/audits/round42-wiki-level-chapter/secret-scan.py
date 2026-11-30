@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import pathlib,re,sys
 D=pathlib.Path(sys.argv[1])
 pats=[re.compile('eyJ[A-Za-z0-9_-]{10,}'),re.compile('Bearer\\s+[A-Za-z0-9._-]{10,}'),re.compile('postgres://[^\\s\\"\']+:[^\\s\\"\']+@'),re.compile('C:\\\\Users\\\\[^\\s\\\"]+')]

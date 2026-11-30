@@ -115,7 +115,6 @@ function detailText(): string {
 function goSearch() {
   uni.navigateTo({ url: '/pages/search/search' })
 }
-
 </script>
 
 <template>

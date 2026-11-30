@@ -5,10 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const source = readFileSync(
-  resolve(__dirname, './ProcessTaskCenterApp.vue'),
-  'utf8',
-)
+const source = readFileSync(resolve(__dirname, './ProcessTaskCenterApp.vue'), 'utf8')
 
 function scriptOf(sfc: string): string {
   return sfc.match(/<script setup[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? ''
@@ -17,7 +14,9 @@ function scriptOf(sfc: string): string {
 describe('ProcessTaskCenterApp 可读流程标题契约', () => {
   it('列表标题单元格带稳定 testid 且原始 ID 只作为副文本', () => {
     expect(source).toMatch(/<td[^>]*data-testid="ptc-title-cell"[^>]*>/)
-    expect(source).toMatch(/<td[^>]*data-testid="ptc-title-cell"[\s\S]*?<span class="task-title"[^>]*>{{ displayTitle\(item\) }}<\/span>[\s\S]*?<span class="task-id"[^>]*>/)
+    expect(source).toMatch(
+      /<td[^>]*data-testid="ptc-title-cell"[\s\S]*?<span class="task-title"[^>]*>{{ displayTitle\(item\) }}<\/span>[\s\S]*?<span class="task-id"[^>]*>/,
+    )
     expect(source).not.toMatch(/<td>{{ displayTitle\(item\) }}<\/td>/)
   })
 

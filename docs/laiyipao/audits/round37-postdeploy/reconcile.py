@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,io,sys,hashlib
 base="docs/laiyipao/audits/round37-postdeploy/data/"
 raw=io.open(base+"config.json","rb").read(); cfg=json.loads(raw.decode("utf-8"))

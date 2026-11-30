@@ -29,14 +29,14 @@ function vue(rel: string): string {
 
 /** 取含指定 data-testid 的完整 <button>...</button> 片段。 */
 function buttonOuter(source: string, testid: string): string {
-  const needle = 'data-testid="' + testid + '"'
+  const needle = `data-testid="${testid}"`
   const at = source.indexOf(needle)
-  expect(at, '未找到 data-testid="' + testid + '"').toBeGreaterThan(-1)
+  expect(at, `未找到 data-testid="${testid}"`).toBeGreaterThan(-1)
   const start = source.lastIndexOf('<button', at)
   const close = '</button>'
   const end = source.indexOf(close, at)
-  expect(start, 'data-testid="' + testid + '" 不在 <button> 标签内').toBeGreaterThan(-1)
-  expect(end, 'data-testid="' + testid + '" 的 <button> 无结束标签').toBeGreaterThan(-1)
+  expect(start, `data-testid="${testid}" 不在 <button> 标签内`).toBeGreaterThan(-1)
+  expect(end, `data-testid="${testid}" 的 <button> 无结束标签`).toBeGreaterThan(-1)
   return source.slice(start, end + close.length)
 }
 

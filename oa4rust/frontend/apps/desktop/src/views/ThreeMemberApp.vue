@@ -84,9 +84,15 @@ const statusOptions = [
   { value: 'pending', label: '待审核' },
 ]
 const statusLabels: Record<string, string> = {
-  active: '已启用', disabled: '已停用', pending: '待审核',
-  normal: '正常', enabled: '已启用', valid: '有效',
-  inactive: '已停用', cancel: '已停用', invalid: '已失效',
+  active: '已启用',
+  disabled: '已停用',
+  pending: '待审核',
+  normal: '正常',
+  enabled: '已启用',
+  valid: '有效',
+  inactive: '已停用',
+  cancel: '已停用',
+  invalid: '已失效',
 }
 function statusLabel(item: Item): string {
   const raw = (item.statusDes || item.status || '').trim()

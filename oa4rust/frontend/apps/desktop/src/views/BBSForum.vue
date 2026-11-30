@@ -234,7 +234,7 @@
 <script setup lang="ts">
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { parseServerDate } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -380,7 +380,9 @@ async function saveSection(): Promise<void> {
   try {
     if (sectionModalMode.value === 'edit' && sectionModalTarget.value?.id) {
       // POST 别名（后端 put+post 双注册）
-      const editResp: any = await api.post(`/api/bbs/assemble/control/section/save/${sectionModalTarget.value.id}`, { name })
+      const editResp: any = await api.post(`/api/bbs/assemble/control/section/save/${sectionModalTarget.value.id}`, {
+        name,
+      })
       if (!bbsWriteSucceeded(editResp, 'saved')) {
         toast.error(editResp?.message || '操作未生效，请刷新后重试')
         return
@@ -579,7 +581,7 @@ const {
     const resp = await api.put('/api/bbs/assemble/control/reply/filter/list/page/1/count/50', {
       subjectId,
     })
-    return (((resp as any)?.data?.data ?? (resp as any)?.data ?? []) as Reply[])
+    return ((resp as any)?.data?.data ?? (resp as any)?.data ?? []) as Reply[]
   },
   enabled: () => !!viewingTopic.value,
 })

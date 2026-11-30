@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   var t=document.body.innerText||'';
   var honest=/元素侧.*主力|权重上限30%|面板攻击力.*占比受限/.test(t);

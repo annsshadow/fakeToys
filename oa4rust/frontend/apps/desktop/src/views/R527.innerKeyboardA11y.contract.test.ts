@@ -40,8 +40,11 @@ function cardOuter(source: string): string {
 function innerButtons(source: string): string[] {
   const re = /<button class="bsm"[^>]*>[\s\S]*?<\/button>/g
   const out: string[] = []
-  let mm: RegExpExecArray | null
-  while ((mm = re.exec(source)) !== null) out.push(mm[0])
+  let mm = re.exec(source)
+  while (mm !== null) {
+    out.push(mm[0])
+    mm = re.exec(source)
+  }
   return out
 }
 
@@ -52,20 +55,30 @@ describe('R527 内层按钮键盘冒泡劫持修复契约（WCAG 2.1 AA / 2.1.1�
   it('七个内层按钮均阻止 Enter/Space keydown 冒泡（或父处理器带 target 守卫）', () => {
     const buttons = innerButtons(meeting)
     expect(buttons.length, '应有七个内层 button.bsm').toBe(7)
-    const parentGuarded = /@keydown\.(?:enter|space)(?:\.prevent)?="[^"]*ev\.target\s*===\s*ev\.currentTarget/.test(cardOuter(meeting))
+    const parentGuarded = /@keydown\.(?:enter|space)(?:\.prevent)?="[^"]*ev\.target\s*===\s*ev\.currentTarget/.test(
+      cardOuter(meeting),
+    )
     if (parentGuarded) return
     for (const b of buttons) {
-      expect(b, '内层按钮缺 @keydown.enter.stop: ' + b).toMatch(/@keydown\.enter\.stop/)
-      expect(b, '内层按钮缺 @keydown.space.stop: ' + b).toMatch(/@keydown\.space\.stop/)
+      expect(b, `内层按钮缺 @keydown.enter.stop: ${b}`).toMatch(/@keydown\.enter\.stop/)
+      expect(b, `内层按钮缺 @keydown.space.stop: ${b}`).toMatch(/@keydown\.space\.stop/)
     }
   })
 
   // ---- 守卫断言：RED 与 GREEN 均须 pass，锁定业务零改 ----
   it('七按钮 @click.stop 处理器逐字零改', () => {
-    const handlers = ['joinMeeting(m)', 'showParticipants(m)', 'inviteParticipant(m)', 'manageInvitee(m)', 'modifyMeetingTime(m)', 'markMeetingCompleted(m)', 'showCheckinCode(m)']
+    const handlers = [
+      'joinMeeting(m)',
+      'showParticipants(m)',
+      'inviteParticipant(m)',
+      'manageInvitee(m)',
+      'modifyMeetingTime(m)',
+      'markMeetingCompleted(m)',
+      'showCheckinCode(m)',
+    ]
     const buttons = innerButtons(meeting)
     expect(buttons.length).toBe(7)
-    handlers.forEach((h, i) => expect(buttons[i], '第 ' + (i + 1) + ' 按钮 @click.stop 零改').toContain('@click.stop="' + h + '"'))
+    handlers.forEach((h, i) => expect(buttons[i], `第 ${i + 1} 按钮 @click.stop 零改`).toContain(`@click.stop="${h}"`))
   })
 
   it('七按钮文案逐字零改', () => {
@@ -89,10 +102,12 @@ describe('R527 内层按钮键盘冒泡劫持修复契约（WCAG 2.1 AA / 2.1.1�
   })
 
   it('日历对照 div.calendar-event 零改（避免波及他处）', () => {
-    expect(meeting).toContain('class="calendar-event" role="button" tabindex="0" @click="viewMeeting(m)" @keydown.enter="viewMeeting(m)" @keydown.space.prevent="viewMeeting(m)"')
+    expect(meeting).toContain(
+      'class="calendar-event" role="button" tabindex="0" @click="viewMeeting(m)" @keydown.enter="viewMeeting(m)" @keydown.space.prevent="viewMeeting(m)"',
+    )
   })
 })
 
 function handlersForLabels(buttons: string[], labels: string[]): void {
-  labels.forEach((label, i) => expect(buttons[i], '第 ' + (i + 1) + ' 按钮文案零改').toContain('>' + label + '</button>'))
+  labels.forEach((label, i) => expect(buttons[i], `第 ${i + 1} 按钮文案零改`).toContain(`>${label}</button>`))
 }

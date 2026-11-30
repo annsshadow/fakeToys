@@ -285,7 +285,7 @@ b6|hotpic|get_hotpic	public-read-login	GET	/api/hotpic_assemble_control/get/hotp
 b6|hotpic|list_control_panels	public-read-login	GET	/api/hotpic_assemble_control/list/control/panels		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|hotpic|list_control_applications	public-read-login	GET	/api/hotpic_assemble_control/list/control/applications		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|hotpic|cipher_filter_list	public-read-login	GET	/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|user_filter_list	public-read-login	GET	/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|user_filter_list	public-read-login-victim	GET	/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 organization_assemble_control|personcard_listgrouptypes|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
 organization_assemble_control|personcard_listgrouptypes|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
 organization_assemble_control|personcard_mylist|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/mylist	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		

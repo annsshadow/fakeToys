@@ -45,8 +45,8 @@ function hasA11y(block: string): boolean {
 
 describe('R562 battles.vue 6 类伪按钮键盘可达（核心）', () => {
   it('1 filter-chip 三态键盘可达且动态名含筛选态', () => {
-    const b = blockFrom('class="filter-chip"')
-    expect(b).toContain('class="filter-chip"')
+    const b = blockFrom('class="filter-chip r3-chip"')
+    expect(b).toContain('class="filter-chip r3-chip"')
     expect(hasA11y(b)).toBe(true)
     expect(b).toContain('f.label')
     expect(b).toContain('filter === f.key')
@@ -54,11 +54,11 @@ describe('R562 battles.vue 6 类伪按钮键盘可达（核心）', () => {
   })
 
   it('2 空态去关卡链接键盘可达', () => {
-    const b = lineBlock('class="empty-hint link"')
+    const b = lineBlock('class="r3-empty-action"')
     expect(hasA11y(b)).toBe(true)
     expect(b).toContain('aria-label="去关卡页挑一关开打"')
-    expect(b).toContain('@click="goStage"')
-    expect(b).toContain('@keydown.enter="goStage"')
+    expect(b).toContain('@click="r4GoBattle()"')
+    expect(b).toContain('@keydown.enter="r4GoBattle()"')
   })
 
   it('3 战报行键盘可达且动态名含关卡/胜负/分数', () => {
@@ -118,7 +118,7 @@ describe('R562 守卫（业务/API/对照/零改）', () => {
     expect(source).toContain('api.myBattleHistory(20, 0,')
     expect(source).toContain('api.myBattleDetail(it.id)')
     expect(source).toContain('@click="filter = f.key"')
-    expect(source).toContain('@click="goStage"')
+    expect(source).toContain('@click="goStage()"')
     expect(source).toContain('@click="toggleDetail(it)"')
     expect(source).toContain('@click="copyHash(detail.replay_hash)"')
     expect(source).toContain('@click="goVerify(it.id)"')

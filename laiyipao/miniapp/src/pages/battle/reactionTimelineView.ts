@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * R29：完整反应时间线抽屉的只读展示模型（纯函数）。
  *

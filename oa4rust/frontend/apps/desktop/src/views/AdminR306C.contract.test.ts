@@ -16,10 +16,11 @@ const aiVarCount = (s: string): number => (s.match(/var[(]--ai-/g) ?? []).length
 
 /** 逐条扫描同名 CSS 规则，只要有一条包含目标令牌即通过（避免只看首个匹配造成误判）。 */
 function hasAiRule(style: string, selector: string, token: string): boolean {
-  const re = new RegExp(selector.replace(/[.]/g, '[.]') + ' *[{]([^}]*)[}]', 'g')
-  let match: RegExpExecArray | null
-  while ((match = re.exec(style)) !== null) {
+  const re = new RegExp(`${selector.replace(/[.]/g, '[.]')} *[{]([^}]*)[}]`, 'g')
+  let match = re.exec(style)
+  while (match !== null) {
     if (match[1].includes(token)) return true
+    match = re.exec(style)
   }
   return false
 }
@@ -46,7 +47,11 @@ const specs: PageSpec[] = [
     skeletonSel: '.ai-skeleton-line',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '门户脚本',
-    business: ['ScriptWorkbench', '/api/portal/assemble/designer/script/list/manager', '/api/portal/assemble/designer/scriptversion/list/script/'],
+    business: [
+      'ScriptWorkbench',
+      '/api/portal/assemble/designer/script/list/manager',
+      '/api/portal/assemble/designer/scriptversion/list/script/',
+    ],
   },
   {
     file: 'PortalWidgetDesignerApp.vue',
@@ -57,7 +62,11 @@ const specs: PageSpec[] = [
     skeletonSel: '.skel',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
-    business: ['/api/portal/assemble/designer/widget/list', '/api/portal/assemble/designer/widget/create', 'deleteItem'],
+    business: [
+      '/api/portal/assemble/designer/widget/list',
+      '/api/portal/assemble/designer/widget/create',
+      'deleteItem',
+    ],
   },
   {
     file: 'ServiceInvokeDesignerApp.vue',
@@ -107,14 +116,14 @@ const specs: PageSpec[] = [
 
 describe('R306 C 组六个 admin 设计器 AI 令牌深度消费', () => {
   for (const spec of specs) {
-    it(spec.file + ' 落地双 ai-page、玻璃/渐变/栅格/骨架/空态且保留业务端点', () => {
+    it(`${spec.file} 落地双 ai-page、玻璃/渐变/栅格/骨架/空态且保留业务端点`, () => {
       const src = read(spec.file)
       const tpl = templateOf(src)
       const style = styleOf(src)
 
       // DOM aiPage≥2：根与头部都是真实 ai-page 元素（真浏览器另做 DOM 断言）。
-      expect(tpl).toContain('class="' + spec.rootClass + '"')
-      expect(tpl).toContain('class="' + spec.headerClass + '"')
+      expect(tpl).toContain(`class="${spec.rootClass}"`)
+      expect(tpl).toContain(`class="${spec.headerClass}"`)
       expect((tpl.match(/ai-page/g) ?? []).length).toBeGreaterThanOrEqual(2)
 
       // 玻璃面板 + 品牌渐变 + 8px 栅格 + spring 动效，逐选择器扫描真实规则。

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,glob,hashlib
 D="docs/laiyipao/audits/round40-wiki-rating-weights"
 def load(p):

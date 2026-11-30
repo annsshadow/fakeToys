@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   var target=/当前不可达|专吃有元素层数的目标/;
   var els=document.querySelectorAll('uni-text,text,div,span,p');

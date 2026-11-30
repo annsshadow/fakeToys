@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /** R27 波次推进只读快照的原始四字段（来自 BattleEngine.waveProgressHud()）。 */
 export interface WaveProgressRaw {
   waveIndex: number

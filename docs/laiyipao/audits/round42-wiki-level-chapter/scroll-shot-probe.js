@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
  const q=(s,r)=>(r||document).querySelector(s);
  const note=q('.r42-level-chapter-note'); const scroll=q('.r34-level-table-scroll');

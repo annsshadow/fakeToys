@@ -35,8 +35,8 @@ describe('login redirect must stay on-origin', () => {
       'javascript:alert(1)',
     ]
     for (const candidate of offOrigin) {
-      expect(leavesOrigin(candidate), 'fixture must actually leave the origin: ' + candidate).toBe(true)
-      expect(resolveSafeRedirect(candidate), 'must not navigate to: ' + candidate).toBe('/app/dashboard')
+      expect(leavesOrigin(candidate), `fixture must actually leave the origin: ${candidate}`).toBe(true)
+      expect(resolveSafeRedirect(candidate), `must not navigate to: ${candidate}`).toBe('/app/dashboard')
     }
   })
 

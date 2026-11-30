@@ -21,7 +21,7 @@ function linesWith(source: string, needle: string): string[] {
 }
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l: string) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 function a11yAttrs(l: string): void {
@@ -128,7 +128,9 @@ describe('R550 H5 日历页伪按钮键盘可达契约', () => {
   })
 
   it('守卫：同页 :295 正面对照与表单 input 零改', () => {
-    expect(cal).toContain('<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">+新建日历</text>')
+    expect(cal).toContain(
+      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">+新建日历</text>',
+    )
     expect(cal).toContain('v-model="newCalendarName"')
     expect(cal).toContain('aria-label="日历名称"')
     expect(cal).toContain('aria-label="日历选择"')

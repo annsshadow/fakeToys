@@ -21,14 +21,14 @@ function linesWith(source: string, needle: string): string[] {
 }
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l: string) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 /** 提取同时含 a 与 b 的完整开标签块（属性间会插入 a11y，故不能依赖相邻字面量） */
 function blockWith2(source: string, a: string, b: string): string {
   const all = source.split('\n')
   const i = all.findIndex((l: string) => l.includes(a) && l.includes(b))
-  expect(i, '缺少锚点: ' + a + ' + ' + b).toBeGreaterThanOrEqual(0)
+  expect(i, `缺少锚点: ${a} + ${b}`).toBeGreaterThanOrEqual(0)
   const out: string[] = []
   for (let k = i; k < Math.min(i + 12, all.length); k++) {
     out.push(all[k])
@@ -40,7 +40,7 @@ function blockWith2(source: string, a: string, b: string): string {
 function blockWith(source: string, a: string): string {
   const all = source.split('\n')
   const i = all.findIndex((l: string) => l.includes(a))
-  expect(i, '缺少锚点: ' + a).toBeGreaterThanOrEqual(0)
+  expect(i, `缺少锚点: ${a}`).toBeGreaterThanOrEqual(0)
   const out: string[] = []
   for (let k = i; k < Math.min(i + 12, all.length); k++) {
     out.push(all[k])

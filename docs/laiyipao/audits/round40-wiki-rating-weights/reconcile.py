@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # -*- coding: utf-8 -*-
 """R40: reconcile public /api/v1/config rating_weights against DOM probes per viewport,
 then verify R31-R39 regression row counts. Prints ALL_RECONCILE_OK at the end."""

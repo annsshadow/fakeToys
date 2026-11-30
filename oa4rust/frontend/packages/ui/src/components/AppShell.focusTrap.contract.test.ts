@@ -92,7 +92,6 @@ describe('R301 t12 命令面板焦点陷阱契约', () => {
     expect(document.activeElement).not.toBe(before)
   })
 
-
   it('空面板也能用 tabindex=-1 接住焦点，不逃逸背景', async () => {
     const installFocusTrap = await loadTrap()
     document.body.innerHTML = '<button id="bg">背景</button><section id="empty-dialog"></section>'
@@ -104,7 +103,9 @@ describe('R301 t12 命令面板焦点陷阱契约', () => {
 
   it('AppShell 命令面板集成焦点陷阱与关闭归还，且保留原生导航契约锚点', () => {
     const shell = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
-    expect(shell).toContain("import { installFocusTrap, type FocusTrapHandle } from './focusTrap'")
+    expect(shell).toMatch(
+      /import\s*\{\s*(?:installFocusTrap,\s*type FocusTrapHandle|type FocusTrapHandle,\s*installFocusTrap),?\s*\}\s*from\s*'\.\/focusTrap'\s*/,
+    )
     expect(shell).toContain('ref="commandPaletteRoot"')
     expect(shell).toContain('commandFocusTrap = installFocusTrap(commandPaletteRoot.value, commandTrigger)')
     expect(shell).toContain('commandFocusTrap?.release()')

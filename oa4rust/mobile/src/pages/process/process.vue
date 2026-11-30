@@ -101,7 +101,13 @@ function textOf(row: Record<string, unknown>, keys: string[], fallback = ''): st
 }
 
 function isRawProcessKey(value: string): boolean {
-  return /^start:/i.test(value) || /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(value) || /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  return (
+    /^start:/i.test(value) ||
+    /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(
+      value,
+    ) ||
+    /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  )
 }
 function shortId(value: string): string {
   return value.length > 24 ? `${value.slice(0, 12)}…${value.slice(-8)}` : value
@@ -114,7 +120,10 @@ function titleOf(row: Record<string, unknown>, i: number): string {
   }
   const raw = candidates[0] ?? ''
   if (/^start:/i.test(raw) || /^s3-process/i.test(raw)) {
-    const rest = raw.replace(/^start:[\s\S]*?(?=work-|task-|process-|node-|job-|snap-|activity-|reply-|data-|[0-9a-f]{16,})/i, '').replace(/^start:[\s:：]*/i, '').replace(/^s3-process[\s:：]*/i, '')
+    const rest = raw
+      .replace(/^start:[\s\S]*?(?=work-|task-|process-|node-|job-|snap-|activity-|reply-|data-|[0-9a-f]{16,})/i, '')
+      .replace(/^start:[\s:：]*/i, '')
+      .replace(/^s3-process[\s:：]*/i, '')
     const workPart = rest.match(/\b(?:work|work-reject|task|process|node|job|snap)-[^\s]+/i)?.[0]
     const name = workPart ? rest.slice(0, rest.indexOf(workPart)).trim() : rest.trim()
     if (name && !isRawProcessKey(name)) return name

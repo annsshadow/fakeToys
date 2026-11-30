@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -123,7 +126,7 @@ describe('R28 真实源码守卫（防止只测 SPEC 文本）', () => {
 
   it('R28 CSS 精确守卫：attr nowrap + font<=20rpx；feed-ai 可换行 + max-width:100% + pointer-events:none；CTA pointer-events:auto', () => {
     const rule = (sel: string) => {
-      const m = battleSrc.match(new RegExp(sel.replace(/\./g, '\\.') + '\\s*\\{([^}]*)\\}'))
+      const m = battleSrc.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}'))
       return m ? m[1] : ''
     }
     const attr = rule('.r28-attribution')

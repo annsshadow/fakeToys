@@ -1082,7 +1082,11 @@ mod security_regression {
         // 「登录后公开」读面：匿名必须被拒（401/403），任意非管理员登录用户必须能读到
         // 正控制对象，且响应体不得出现 PII canary。两条断言各司其职，避免把
         // 「登录才可读」误记成「匿名公开」，也避免只测匿名而漏掉受众面。
-        if c.kind == "public-read-login" {
+        // public-read-login-victim：登录后公开读面，但正控制对象仅资源拥有者可见；
+        // 正控制用受害者会话（TOK_VICTIM）验证「本人可读」，匿名仍必须 401/403。
+        let public_read_kind =
+            c.kind == "public-read-login" || c.kind == "public-read-login-victim";
+        if public_read_kind {
             let body = if c.body.is_empty() {
                 "{}".to_string()
             } else {
@@ -1097,8 +1101,12 @@ mod security_regression {
                     "匿名请求未拒绝 status={ac}（与「登录后公开」契约不符）"
                 ));
             }
-            let Some((status, resp)) = fire(app, &c.method, &path, Some(TOK_ATTACKER), &body).await
-            else {
+            let token = if c.kind == "public-read-login-victim" {
+                Some(TOK_VICTIM)
+            } else {
+                Some(TOK_ATTACKER)
+            };
+            let Some((status, resp)) = fire(app, &c.method, &path, token, &body).await else {
                 return Outcome::Unverified("登录用户请求无法构造".into());
             };
             let code = status.as_u16();

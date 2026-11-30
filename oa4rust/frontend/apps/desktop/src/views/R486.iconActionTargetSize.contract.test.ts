@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 const source = readFileSync(resolve(import.meta.dirname, 'FileManager.vue'), 'utf8')
 
 function ruleBody(src: string, selector: string): string {
-  const at = src.indexOf(selector + '{')
+  const at = src.indexOf(`${selector}{`)
   if (at < 0) return ''
   const open = src.indexOf('{', at)
   const close = src.indexOf('}', open)
@@ -33,16 +33,24 @@ describe('R486 FileManager 图标按钮目标尺寸契约', () => {
     expect(source).toContain('<button class="icon-action" @click.stop="openDetail(f)" title="详情/预览">ℹ</button>')
     expect(source).toContain('<button class="icon-action" @click.stop="downloadFile(f)" title="下载">⬇</button>')
     expect(source).toContain('<button class="icon-action" @click.stop="shareFile(f)" title="分享">↗</button>')
-    expect(source).toContain('<button class="icon-action danger" :disabled="deletingId === f.id" @click.stop="deleteFile(f)" title="删除" aria-label="删除文件">🗑</button>')
+    expect(source).toContain(
+      '<button class="icon-action danger" :disabled="deletingId === f.id" @click.stop="deleteFile(f)" title="删除" aria-label="删除文件">🗑</button>',
+    )
   })
 
   it('可清理文件删除按钮业务属性零改', () => {
-    expect(source).toContain('<button class="icon-action danger" :disabled="deletingId === f.id" @click="deleteFile(f)" title="删除（进入回收站）" aria-label="删除可清理文件">🗑</button>')
+    expect(source).toContain(
+      '<button class="icon-action danger" :disabled="deletingId === f.id" @click="deleteFile(f)" title="删除（进入回收站）" aria-label="删除可清理文件">🗑</button>',
+    )
   })
 
   it('两处关闭按钮 aria-label 与处理器零改', () => {
-    expect(source).toContain('<button class="icon-action" aria-label="关闭引用面板" @click="refPanel.open = false">✕</button>')
-    expect(source).toContain('<button class="icon-action" aria-label="关闭文件详情" @click="detail.open = false">✕</button>')
+    expect(source).toContain(
+      '<button class="icon-action" aria-label="关闭引用面板" @click="refPanel.open = false">✕</button>',
+    )
+    expect(source).toContain(
+      '<button class="icon-action" aria-label="关闭文件详情" @click="detail.open = false">✕</button>',
+    )
   })
 
   it('7 处图标按钮数量零改，col-actions 与 data-testid 保留', () => {
