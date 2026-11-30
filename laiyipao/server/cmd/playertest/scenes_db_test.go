@@ -19,8 +19,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"strings"
 	"golang.org/x/crypto/bcrypt"
+	"strings"
 
 	"github.com/laiyipao/server/internal/config"
 	"github.com/laiyipao/server/internal/domain"
@@ -66,10 +66,10 @@ func ptDB(t *testing.T) (string, *pgx.Conn) {
 
 // fakeAPI 只隔离外部 HTTP 端点；记录路径与 body 以断言场景真发了请求。
 type fakeAPI struct {
-	calls   map[string]int
-	gt      atomic.Int64
-	mu      sync.Mutex
-	srv     *httptest.Server
+	calls map[string]int
+	gt    atomic.Int64
+	mu    sync.Mutex
+	srv   *httptest.Server
 }
 
 func startFakeAPI(t *testing.T) *fakeAPI {
