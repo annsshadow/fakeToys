@@ -94,7 +94,7 @@ describe('R582 版本页三个原生 select 可访问名', () => {
     ]) expect(src.includes(binding)).toBe(true)
     expect(count(src, '<select')).toBe(3)
     expect(count(src, '</select>')).toBe(3)
-    expect(count(src, '<option value=\"\">请选择文件</option>')).toBe(1)
+    expect(count(src, '<option value="">请选择文件</option>')).toBe(1)
   })
 
   it('守卫6：R578/R580 既有修复零改、无全局增强器', () => {
@@ -103,10 +103,10 @@ describe('R582 版本页三个原生 select 可访问名', () => {
     expect(count(aug, 'aria-label=')).toBe(6)
     expect(count(dm, 'aria-label=')).toBe(37)
     for (const label of ['输入文件', '输出文件', '质量检查', '智能去重', '断点续传', '异步引擎']) {
-      expect(count(aug, 'aria-label=\"' + label + '\"')).toBe(1)
+      expect(count(aug, 'aria-label="' + label + '"')).toBe(1)
     }
     for (const label of ['问题内容', '回答内容']) {
-      expect(count(dm, 'aria-label=\"' + label + '\"')).toBe(1)
+      expect(count(dm, 'aria-label="' + label + '"')).toBe(1)
     }
     expect(src.includes('MutationObserver')).toBe(false)
     expect(src.includes('document.querySelector')).toBe(false)
@@ -114,8 +114,8 @@ describe('R582 版本页三个原生 select 可访问名', () => {
 
   it('守卫7：他页 System 正面对照零改、state/import 零回归', () => {
     const system = readFileSync(resolve(import.meta.dirname, 'System.tsx'), 'utf8')
-    expect(system.includes('aria-label=\"刷新依赖诊断\"')).toBe(true)
-    expect(system.includes('aria-label=\"备份源文件\"')).toBe(true)
+    expect(system.includes('aria-label="刷新依赖诊断"')).toBe(true)
+    expect(system.includes('aria-label="备份源文件"')).toBe(true)
     for (const s of [
       "const [selectedFile, setSelectedFile] = useState('')",
       "const [diffVersion1, setDiffVersion1] = useState('')",
