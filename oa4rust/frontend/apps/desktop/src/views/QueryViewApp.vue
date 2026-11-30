@@ -139,7 +139,8 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { provide, ref } from 'vue'
-import { ADMIN_HIDE_PAGE_TITLE } from '../components/admin/'
+// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
+import { ADMIN_HIDE_PAGE_TITLE, AdminFormSection, AdminPageHeader, AdminToolbar } from '../components/admin/'
 import { downloadBlob } from '../utils/download'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.

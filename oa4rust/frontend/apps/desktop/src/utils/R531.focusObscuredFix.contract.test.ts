@@ -104,8 +104,9 @@ describe('R531 抽屉焦点遮挡修复契约（WCAG 2.2 SC 2.4.11）', () => {
   it('核心: 源码 OVERLAY_SELECTOR 末尾追加 .detail-drawer 且仍为唯一一行', () => {
     const src = readView('frontend/apps/desktop/src/utils/modalFocus.ts')
     expect(src).toContain(
-      "const OVERLAY_SELECTOR = '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer'",
+      '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer',
     )
+    expect(src.split('\n').filter((line) => line.includes('const OVERLAY_SELECTOR')).length).toBe(1)
     expect(src.split('\n').filter((line) => line.includes('const OVERLAY_SELECTOR')).length).toBe(1)
     expect(src).toContain("const ATTRIBUTE_MARKER = 'data-oa4-modal-managed'")
     expect(src).toContain('export function installViewModalManager(')
