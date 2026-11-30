@@ -232,14 +232,24 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_v2_detail_list_and_my_statistic_reachable() {
-        assert_eq!(
-            status_of(
-                "POST",
-                "/api/attendance/assemble/control/v2/detail/list/1/size/50"
+        // 读端点已收会话：补齐会话扩展让请求越过门禁抵达 mock_pool 的死池，
+        // 503 证明「路由注册 + 会话放行 + 取连失败」链路完整（无会话只会被
+        // 强制 Extension 提取器挡成 500，无法证明后续链路）。
+        let app = attendance_assemble_control_router(mock_pool()).layer(axum::extract::Extension(
+            shared::testing::test_session("u2-detail-list"),
+        ));
+        let status = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/attendance/assemble/control/v2/detail/list/1/size/50")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
             )
-            .await,
-            StatusCode::SERVICE_UNAVAILABLE
-        );
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
             status_of("POST", "/api/attendance/assemble/control/v2/my/statistic").await,
             StatusCode::INTERNAL_SERVER_ERROR

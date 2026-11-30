@@ -12,7 +12,10 @@ mod tests {
     #[tokio::test]
     async fn test_device_list_returns_success() {
         let db = shared::testing::mock_db().await;
-        let app = crate::jpush_core_entity_router(db);
+        // /device/list 已收会话：注入合法会话越过 401，由 mock_db 死池产生 500。
+        let app = crate::jpush_core_entity_router(db).layer(axum::extract::Extension(
+            shared::testing::test_session("u-jpush-device-list-route"),
+        ));
 
         let response = app
             .clone()
