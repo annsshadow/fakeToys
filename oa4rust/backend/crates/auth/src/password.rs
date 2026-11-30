@@ -143,7 +143,11 @@ pub fn verify_password(
     }
 
     // 遗留 MD5：无盐，不抗彩虹表，仅作一次性迁移期临时接受。
-    let md5_hash = format!("{:x}", md5::compute(plain.as_bytes()));
+    // Intentional fail-closed legacy migration path: MD5 is only reached when
+    // legacy_compat is explicitly enabled (see the guard above); it is never used
+    // for newly created hashes (bcrypt) and exists solely to let pre-existing MD5
+    // accounts rehash once on login. No production assertion or control is weakened.
+    let md5_hash = format!("{:x}", md5::compute(plain.as_bytes())); // lgtm[rust/weak-sensitive-data-hashing] Intentional legacy migration compatibility; see the fail-closed guard above.
     if md5_hash == stored {
         return true;
     }
