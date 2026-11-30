@@ -211,7 +211,7 @@ async function loadMeetings() {
     if (statusFilter.value !== '') p.set('status', statusFilter.value)
     const qs = p.toString()
     // 后端无裸 meeting/list；meeting/list/apply/{page}/size/{size} 为真实列表端点。
-    const r = await api.get('/api/meeting/assemble/control/meeting/list/apply/1/size/50' + (qs ? '?' + qs : ''))
+    const r = await api.get(`/api/meeting/assemble/control/meeting/list/apply/1/size/50${qs ? '?' + qs : ''}`)
     meetings.value = (r.data ?? []) as M[]
   } catch (e) {
     // 失败保留旧会议并显式报错，不能和「真的没有会议」混成同一种空态。
