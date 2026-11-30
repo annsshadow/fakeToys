@@ -125,6 +125,8 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatServerDateTime } from '../utils/date'
+// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
+import { displayTodoTitle, foldRawKeySubtext } from '../utils/processTitle'
 import { describeListError } from './listQuery'
 
 const router = useRouter()

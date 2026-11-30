@@ -133,9 +133,7 @@ describe('R363 五写端点结构（flagKey / helper / 端点路径）', () => {
   it('五个调用点各自传入对应 flagKey', () => {
     for (const c of FNS) {
       const b = safeBody(c.sig) ?? ''
-      expect(b, c.name).toContain(
-        `meetingWriteSucceeded(r, ${String.fromCharCode(34)}${c.flag}${String.fromCharCode(34)})`,
-      )
+      expect(b, c.name).toMatch(new RegExp(`meetingWriteSucceeded\\(r,\\s*['"]${c.flag}['"]\\)`))
     }
   })
   it('端点路径保持不变', () => {
