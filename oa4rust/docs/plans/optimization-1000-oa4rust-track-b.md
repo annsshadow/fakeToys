@@ -2962,6 +2962,17 @@ CI 全绿（#177–#181）。
 - **合并后核实**：PR state=closed / merged=true，`merged_at=2026-11-30T03:02:08Z`，`merge_commit_sha=62b0ca0fd54ad68f2ae0a53820e1cf577d2bf4a7`；远端 main HEAD 已更新到 `62b0ca0f`；分支 oa4rust-qianlun HEAD 与 PR head 均为 `9131f4b97`（一致）；本地工作区仍仅 `?? .cargo-tmp/`，未清理他人文件。
 - **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试。
 
+### T22：独立扫描复核确认无合规候选（诚实收尾）
+
+- **复核背景**：t18（权限门/竞态/性能）与 t19（金额精度）已逐项证伪全部候选；队长裁定独立复核确认 oa4rust 侧确无符合 R99 标尺（错误数据/金额 > 可观测性缺口 > 有数字证明性能瓶颈，排除纯重构/测试/文档）的实质候选，无则诚实收尾。
+- **ANTI-DECODE 族**：O37-A..F + O38 + T11 的 A 类 TIMESTAMP/VARCHAR→String 误解码已全部修复并合入 main（62b0ca0f）；baseline column_nullability FAIL=0（ops_grep ^FAIL matchedTotal=0）。
+- **scanner 复核**：`scan_row_get_column_mismatch.py --summary` 基线外仅 3 条 NULLRISK（meeting creator、message xconsumer×2）+ 1 条 stale（message xcreatetime），均为既有 ratchet 漂移；源码核实 creator/xconsumer 用 `Option<String>.unwrap_or_default()` 安全解码、读谓词 `creator = $2` fail-closed（NULL 不命中），非可达 500。
+- **金额/数量不变式（复核新角度）**：全生产源码 f64 仅 16 文件命中——x_general_invoice.amount 列 float8 ↔ Rust f64 bit-exact（迁移 029，无 NUMERIC/DECIMAL）；其余 f64 全为显示/绑定/图像处理（ai costThisMonth 展示、meeting INTERVAL 绑参、parity coverage_pct、search ts_rank、u2_render scale）；无 balance/credit/points/wallet/salary 载体；rounding(.round/.ceil/.floor/.trunc) 命中=0；amount 边界校验命中=0 因无余额实体。
+- **并发竞态（复核新角度）**：认证/限流计数器 auth lib.rs:653 / sms.rs:86 / captcha_store:109 均在 `Mutex` 锁内 read-modify-write，personal reset.rs:96-125 在 `RwLock` 写锁内消费+扣减，原子无竞态；SQL 单行 `vote_count = vote_count + 1`（u2.rs:948）为数据库原子更新。
+- **main 完整性**：origin/main=62b0ca0f 为 PR#338 合并提交，含全部 O 系列 fix（c878304f8/bbaceec2e/354e32bd5 均 `IN_MAIN`）；工作树 branch=oa4rust-qianlun HEAD=0d656b902，git status 仅 `?? .cargo-tmp/`（scratch，不提交）。
+- **结论**：oa4rust 侧确无符合 R99 标尺的合规实质候选，达自然收尾点。唯一遗留 processplatform 批量下载族属产品授权语义（类比 laiyipao ChallengeDefense 先例，不单方开轮），列待用户裁定。本轮纯只读复核（grep/read/scanner/psql 只读），未改产品代码/测试、未放宽断言、未加 `#[ignore]`、无接线、未自行 merge。
+
+
 
 
 
