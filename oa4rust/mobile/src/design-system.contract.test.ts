@@ -38,7 +38,7 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
       '--touch-target-min',
       '--breakpoint-md',
     ]) {
-      expect(app, token).toMatch(new RegExp(`${token.replace(/[-]/g, '\\-')}\\s*:`))
+      expect(app, token).toMatch(new RegExp(`${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`))
     }
   })
 

@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 const app = readFileSync(resolve(import.meta.dirname, 'App.vue'), 'utf8')
 
 function token(name: string): string {
-  const m = app.match(new RegExp(`${name.replace(/[-]/g, '\\-')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
+  const m = app.match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
   expect(m, `App.vue 缺少 token ${name}`).not.toBeNull()
   return m![1]
 }
