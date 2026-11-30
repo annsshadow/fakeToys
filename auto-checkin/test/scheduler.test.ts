@@ -128,9 +128,16 @@ test("每月 1 号 9 点：估算到**下月** 1 号而不是明天（旧实现�
   assert.equal(d.getHours(), 9);
   assert.equal(d.getMinutes(), 0);
   assert.ok(d.getTime() > Date.now() - 60_000, "估算应在未来");
-  // 不可能是「明天」：下月 1 号距离今天至少 1 天以上（除非今天恰是月末）
-  const days = (d.getTime() - Date.now()) / 86400000;
-  assert.ok(days >= 1, "每月任务不应被估成明天（除非今天就是月末）");
+  // 必须是最早的下一次 09:00/1 号：今天恰是月末时「下一个月 1 号」就是明天，
+  // 不能用固定 >=1 天来判定。这里按 cron 语义独立算出期望值再比对。
+  const now = new Date();
+  const expected = new Date(now.getFullYear(), now.getMonth(), 1, 9, 0, 0, 0);
+  if (expected.getTime() <= now.getTime()) {
+    expected.setMonth(expected.getMonth() + 1);
+  }
+  // estimateNext 从当前分钟起逐分钟扫描，返回时刻保留当前秒/毫秒，按分钟粒度比较。
+  assert.equal(Math.floor(d.getTime() / 60_000), Math.floor(expected.getTime() / 60_000),
+    "应估算到最早一次 1 号 09:00（月末时即明天）");
 });
 
 test("每周一 9 点：估算到下一个周一 09:00", () => {
