@@ -2953,6 +2953,15 @@ CI 全绿（#177–#181）。
 - **结论**：14 红无一本 PR O 系列引入；6 项与 base main 直接同名红，另 8 项为 PR-only check 集更大所暴露的既有 ratchet/parity/deny/格式漂移。blocked 源于既有 CI 红、非 review（comments=0/review_comments=0）。
 - **未合并（按裁定请示）**：仅因既有 baseline 红而 blocked，不自行 merge、不 force-push、不绕 branch protection、不做未授权 admin 覆盖红 check；已中文短报 captain 候裁。本轮纯定性，**不改无关代码、不放宽断言、不加 `#[ignore]`、不删测试、无接线**。
 
+### T15：执行 PR #338 合并（用户已授权）
+
+- **授权来源**：用户 2026-11-30 在合并授权问答中明确选择「授权合并（推荐）」，由 captain 转达（t15 任务与 m01890 指导）；采纳 t13 的 CI 红定性结论（GRAND_TOTAL_HITS=0，14 红全既有漂移、无一由本 PR 引入）后，确认既有红可接受。
+- **合并前核实**：PR#338 state=open / merged=false / mergeable=true / mergeable_state=blocked，commits=9，head=9131f4b97，base=847f15bf3，comments=0 / review_comments=0；分支 oa4rust-qianlun HEAD=9131f4b97 与 PR head 一致，远端 main=base=847f15bf3；工作区仅 `?? .cargo-tmp/`（scratch，不提交）。token scopes 含 repo、repo permissions admin/push=true，main 无 classic branch protection（404）。
+- **CI 红定性摘要（承接 t13）**：PR head 14 红 + base main 6 红，6 项与 main 同名（Server/Miniapp/Admin/pinned-rustsec/warnings-gate/floating-rustsec 域），另 8 项为 PR-only check 集暴露的既有 ratchet/parity/格式/deny 漂移；8 个 O 系列 commit 所改 19 个文件在 14 失败 job 全部失败行命中 GRAND_TOTAL_HITS=0。
+- **合并流程（正常 GitHub 合并，未绕门禁）**：`PUT /repos/annsshadow/fakeToys/pulls/338/merge`，`merge_method=merge`，HTTP 200，返回 `merged=true`、`message=Pull Request successfully merged`。未 force-push、未用 admin 覆盖红 check、未改 branch protection、未合并无关 PR。
+- **合并后核实**：PR state=closed / merged=true，`merged_at=2026-11-30T03:02:08Z`，`merge_commit_sha=62b0ca0fd54ad68f2ae0a53820e1cf577d2bf4a7`；远端 main HEAD 已更新到 `62b0ca0f`；分支 oa4rust-qianlun HEAD 与 PR head 均为 `9131f4b97`（一致）；本地工作区仍仅 `?? .cargo-tmp/`，未清理他人文件。
+- **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试。
+
 
 
 
