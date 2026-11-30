@@ -1,0 +1,46 @@
+{
+  "bodyLen": 2735,
+  "bodyW": 768,
+  "ctaCount": 2,
+  "ctas": [
+    {
+      "cls": "uni-page-head-btn",
+      "cursor": "pointer",
+      "rect": {
+        "h": 26,
+        "w": 26,
+        "x": 5,
+        "y": 9
+      },
+      "t": ""
+    },
+    {
+      "cls": "r3-ai-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 92,
+        "w": 254,
+        "x": 153,
+        "y": 410
+      },
+      "t": "切换对应元素 →"
+    }
+  ],
+  "docW": 768,
+  "empties": [],
+  "hOverflow": 0,
+  "hash": "#/pages/enemies/enemies",
+  "href": "http://127.0.0.1:5201/#/pages/enemies/enemies",
+  "innerW": 768,
+  "lowContrast": [],
+  "lowContrastCount": 0,
+  "trunc": [
+    {
+      "cls": "uni-input-placeholder ph",
+      "cw": 409,
+      "sw": 466,
+      "t": "搜索敌人名称 / 类别（如 Boss、飞行）"
+    }
+  ],
+  "truncCount": 1
+}

@@ -1,0 +1,43 @@
+{
+  "innerW": 768,
+  "inputs": [
+    {
+      "childCount": 1,
+      "cls": "search-inp",
+      "ph": "",
+      "phclass": "",
+      "rect": {
+        "right": 610,
+        "w": 452,
+        "x": 158
+      },
+      "shadow": false,
+      "tag": "UNI-INPUT"
+    },
+    {
+      "childCount": 0,
+      "cls": "uni-input-input",
+      "ph": "",
+      "phclass": "",
+      "rect": {
+        "right": 588,
+        "w": 409,
+        "x": 180
+      },
+      "shadow": false,
+      "tag": "INPUT"
+    }
+  ],
+  "ph": [
+    {
+      "cls": "uni-input-placeholder ph",
+      "color": "rgb(150, 160, 173)",
+      "rect": {
+        "right": 588,
+        "w": 409,
+        "x": 180
+      },
+      "txt": "搜索敌人名称 / 类别（如 Boss、飞行）"
+    }
+  ]
+}
