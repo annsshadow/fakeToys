@@ -220,8 +220,8 @@ async fn r642_file_upload_owner_gate() {
         f.contains("u2_check_owner"),
         "R642 arm5: owner gate present"
     );
-    assert!(f.contains("\"x_cms_file\""), "R642 arm5: table arg");
-    assert!(f.contains("\"creator\""), "R642 arm5: owner col arg");
+    assert!(f.contains(r#""x_cms_file""#), "R642 arm5: table arg");
+    assert!(f.contains(r#""creator""#), "R642 arm5: owner col arg");
     assert!(
         f.contains("U2Gate::Forbidden"),
         "R642 arm5: forbidden branch"
