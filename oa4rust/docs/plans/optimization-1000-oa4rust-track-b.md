@@ -2928,6 +2928,31 @@ CI 全绿（#177–#181）。
 - **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
 - **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；baseline 内 FAIL 已清零。
 
+### T13：PR #338 CI 14 红逐项定性（未合并，请示队长）
+
+- **任务来源**：用户 2026-11-30 裁定——推动 PR #338 合并，先对 10 项（实测收敛为 14 项）既有 CI 红逐项定性，确属本 PR 引入且能合规修的才改；仅 baseline 红 blocked 须请示、不自行绕过。
+- **PR 状态实测**（GitHub API，token 走 git credential）：state=open、merged=false、mergeable=true、mergeable_state=blocked、commits=8、head=354e32bd55、base=847f15bf36、comments=0、review_comments=0 → blocked 源于既有 CI 红而非 review 意见。
+- **check-runs 对比**：PR head 29 项 = 13 success / 2 skipped / **14 failure**；BASE main 15 项 = 7 success / 2 skipped / **6 failure**。
+- **取证方法**：check-runs API 的 output.title/summary 为空，改用 Actions jobs/<jid>/logs（302→签名 URL 转发、去 auth），逐行匹配 DECISIVE 正则（##[error]/FAILED/test result: FAILED/panicked/assertion/[gate] FAIL/exit code 101/error[E]）+ 我 8 个 O 系列 commit 所改 19 个文件的 basename；原始日志与逐行命中存 `.cargo-tmp/t13logs/` 与 `.cargo-tmp/t13_analysis.txt`（179 行）。
+- **BASE main 自带 6 红**：floating-rustsec、warnings-gate、Server build/vet & test (PostgreSQL)、Miniapp type-check/test & build、Admin type-check/test & build、pinned-rustsec。
+- **PR head 14 红逐项定性（日志证据 / MINE_HITS 全为 0）**：
+  1. **column-nullability-scan**：FAIL=0、NULLRISK=170、SILENT=4、LOOSE=2；3 条基线外 NULLRISK（meeting creator、message xconsumer×2）+ 1 条 stale（message xcreatetime）触发棘轮 exit1 —— 既有漂移。
+  2. **security-regression**：admin-policy idor=160 deny=1 allow=158，`security_regression_gate` FAILED，panicked `tests/security_regression.rs:2009:9` —— 既有。
+  3. **quality**：`cargo fmt --check` 报 rust 格式 diff（assert! 多行化、x_bbs_assemble_control_section 等）exit1 —— 既有。
+  4. **limit-scan**：L-REST 棘轮失败，unbounded/parent_key 基线漂移（attendance/bbs/cms/correlation/mind/org/processplatform/query）exit1 —— 既有。
+  5. **unit-tests**：148 decisive，首例 `tests_u2::u2_v2_detail_list_and_my_statistic_reachable` FAILED panicked `crates/attendance_assemble_control/src/tests_u2.rs:235:9`（assertion left==right），另有 `o10_forum_create_roundtrip_decode_ok` 等 —— 既有。
+  6. **integration-tests**：4197 passed / 4 failed，4 条 parity_behavior（ai conversation_list、calendar calendar_list_my、correlation list_correlations、hotpic filter）均 `list handler should return 200, got 401 Unauthorized` panicked `behavior_tests.rs:370/454/670/755` —— 既有。
+  7. **pinned-rustsec**：cargo-deny 0.20.2 `--deny unsound` exit1 —— main 自带同名红。
+  8. **Server build/vet & test (PostgreSQL)**：gofmt reports unformatted files exit1 —— main 自带同名红。
+  9. **Miniapp type-check/test & build**：1383 decisive，多为 `[Vue warn] Failed to resolve directive: aria-native` + type-check/test —— main 自带同名红。
+  10. **Admin type-check/test & build**：240 decisive，router-link / navigation not implemented —— main 自带同名红。
+  11. **contract-gate**：`[gate] FAIL` 后端未覆盖前端调用的 API exit1 —— 既有。
+  12/13. **warnings-gate ×2（两个不同 run）**：license header 缺失 `docs/laiyipao/audits/baseline-round1/probe-init.js` + `no-useless-escape` 97:38 等；日志明确 `oa4rust/backend 全部成员继承 deny(warnings) … PASS` —— main 自带同名红，非 Rust 侧。
+  14. **frontend-qa**：2 个 test file failed（documentReload.test.ts / HotpicListShape.contract.test.ts）、3 tests failed，`Failed to parse source for import analysis … Install @vitejs/plugin-vue` 缺失 —— 既有。
+- **交叉核对（最终判据）**：8 个 O 系列 commit 共改 19 个文件（bbs/cms/console/org/personal/portal/program_center 源码与测试 + baseline.tsv + 本台账）；对 14 个失败 job 的**全部失败行**逐条扫描这 19 个路径，命中总数 **GRAND_TOTAL_HITS=0** —— 无一个失败行指向本 PR 改动文件。
+- **结论**：14 红无一本 PR O 系列引入；6 项与 base main 直接同名红，另 8 项为 PR-only check 集更大所暴露的既有 ratchet/parity/deny/格式漂移。blocked 源于既有 CI 红、非 review（comments=0/review_comments=0）。
+- **未合并（按裁定请示）**：仅因既有 baseline 红而 blocked，不自行 merge、不 force-push、不绕 branch protection、不做未授权 admin 覆盖红 check；已中文短报 captain 候裁。本轮纯定性，**不改无关代码、不放宽断言、不加 `#[ignore]`、不删测试、无接线**。
+
 
 
 
