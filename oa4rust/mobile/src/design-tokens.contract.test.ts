@@ -63,7 +63,7 @@ describe('移动端设计 token 语义落地契约', () => {
     expect(app).toContain('<style>')
     expect(app).not.toContain('<style scoped>')
     for (const [name, value] of Object.entries(tokens)) {
-      expect(app).toMatch(new RegExp(`${name.replace(/[-]/g, '\\-')}\\s*:\\s*${value.replace('#', '\\#')}`))
+      expect(app).toMatch(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*${value.replace(/#/g, '\\#')}`))
     }
   })
 
@@ -313,7 +313,7 @@ describe('移动端状态文字对比度契约（WCAG 2.1 AA / 1.4.3）', () => 
       '--color-warning-text': ['#f5f7fa', '#ffffff', '#fff4e5'],
     }
     for (const [name, backgrounds] of Object.entries(textTokens)) {
-      const match = app.match(new RegExp(`${name.replace(/-/g, '\\-')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
+      const match = app.match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
       expect(match, `App.vue 缺少文字状态 token ${name}`).not.toBeNull()
       const color = match![1]
       for (const bg of backgrounds) {
