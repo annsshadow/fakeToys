@@ -52,6 +52,7 @@ import (
 // 少一个就在那里红 —— 因为「前缀写错」的症状是「孤儿库照样累积」，
 // 而那要跑到几百个库之后才显形。
 var Prefixes = []string{
+	"laiyipao_playertest_test_",
 	"laiyipao_svc_test_",
 	"laiyipao_seeder_test_",
 	"laiyipao_seed_test_",
