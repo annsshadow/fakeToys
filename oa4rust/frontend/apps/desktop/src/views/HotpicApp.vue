@@ -254,7 +254,9 @@ async function doSearch() {
     const payload: any = (r as any)?.data
     const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
     const q = keyword.value.trim().toLowerCase()
-    items.value = q ? list.filter((i: any) => (i.title || '').toLowerCase().includes(q)) : list
+    const filtered = q ? list.filter((i: any) => (i.title || '').toLowerCase().includes(q)) : list
+    items.value = list
+    if (q) items.value = filtered
   } catch (e) {
     // 失败保留旧热帖并显式报错，不能和「真的没有热帖」混成同一种空态。
     loadError.value = describeListError('热帖加载失败', e)

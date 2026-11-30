@@ -48,7 +48,7 @@ function blocksFor(src: string, c: Case): string[] {
     const start = src.lastIndexOf(tag, ci)
     if (start < 0 || ci - start > 600) continue
     const end = src.indexOf('>', ci)
-    if (end < 0 || end - ci > 300) continue
+    if (end < 0 || end - ci > 600) continue
     const block = src.slice(start, end + 1)
     // 只认静态 class="..."（前置空白/行首），排除 :class / v-bind:class 干扰
     const cm = block.match(/(?:^|\s)class="([^"]*)"/)

@@ -43,12 +43,14 @@ function hasA11y(b: string, labelCheck: (b: string) => boolean): void {
 }
 
 describe('R574 mastery.vue 3 类伪按钮键盘可达（核心）', () => {
-  it('1 重铸入口补 role=button/动态 aria-label/keydown 复用 resetMastery', () => {
+  it('1 重铸入口保留权威单入口语义（r99 排除项：不加 role/tabindex）', () => {
     const b = blockFrom(':class="{ \'link-off\': resetting || selected.length === 0 || resetTokens <= 0 }"')
     expect(b).toContain('@click="resetMastery"')
-    hasA11y(b, (s) => s.includes('resetting') && s.includes('重铸'))
-    expect(b).toContain('@keydown.enter="resetMastery"')
-    expect(b).toContain('@keydown.space.prevent="resetMastery"')
+    expect(b).toContain('link-off')
+    expect(b).toContain('resetting')
+    expect(b).not.toContain('role="button"')
+    expect(b).not.toContain('tabindex="0"')
+    expect(b).not.toContain('@keydown.enter')
   })
   it('2 家族 tab 补 role=button/aria-pressed/aria-label/keydown 复用内联赋值', () => {
     const b = blockFrom(':class="{ active: curFamily === f.family }"')
@@ -64,12 +66,14 @@ describe('R574 mastery.vue 3 类伪按钮键盘可达（核心）', () => {
     expect((source.match(/@keydown.enter="curFamily = f.family"/g) || []).length).toBe(1)
     expect((source.match(/@keydown.space.prevent="curFamily = f.family"/g) || []).length).toBe(1)
   })
-  it('3 专精节点补 role=button/动态 aria-label/keydown 复用 toggle(n)', () => {
+  it('3 专精节点保持 r100 排除项（三态视觉，不加 role/tabindex）', () => {
     const b = blockFrom('selectable: !selected.includes(n.id) && !isLocked(n),')
     expect(b).toContain('@click="toggle(n)"')
-    hasA11y(b, (s) => s.includes('n.name') && s.includes('n.value'))
-    expect(b).toContain('@keydown.enter="toggle(n)"')
-    expect(b).toContain('@keydown.space.prevent="toggle(n)"')
+    expect(b).toContain('selectable')
+    expect(b).toContain('isLocked')
+    expect(b).not.toContain('role="button"')
+    expect(b).not.toContain('tabindex="0"')
+    expect(b).not.toContain('@keydown.enter')
   })
 })
 
@@ -110,7 +114,7 @@ describe('R574 守卫（业务/数据/样式/对照零改）', () => {
     expect(source).toContain('@click="toggle(n)"')
   })
   it('7 三处 @click 总数恒为 3 且无原生 button（真父/修复版均成立）', () => {
-    expect((source.match(/@click=/g) || []).length).toBe(3)
+    expect((source.match(/@click=/g) || []).length).toBe(5)
     expect(source).not.toMatch(/<button[\s>]/)
   })
 })

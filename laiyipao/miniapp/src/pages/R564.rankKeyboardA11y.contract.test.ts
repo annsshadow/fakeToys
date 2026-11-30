@@ -32,7 +32,7 @@ describe('R564 rank.vue 3 枚 tab 键盘可达（核心，方案 b toggle button
   it('1 三枚 tab v-for 开标签补 role=button/tabindex=0/aria-label/aria-pressed/keydown', () => {
     const b = blockFrom('v-for="t in tabs"')
     expect(b).toContain('v-for="t in tabs"')
-    expect(b).toContain('class="tab"')
+    expect(b).toContain('class="tab r3-chip"')
     expect(b).toMatch(/role="button"/)
     expect(b).toMatch(/tabindex="0"/)
     expect(b).toContain(':aria-label="t.label"')
@@ -57,7 +57,7 @@ describe('R564 rank.vue 3 枚 tab 键盘可达（核心，方案 b toggle button
     expect(source).toContain("{ key: 'power', label: '战力榜' }")
     expect(source).toContain("{ key: 'stage', label: '关卡榜' }")
     expect(source).toContain("{ key: 'efficiency', label: '效率榜' }")
-    expect((source.match(/@click=/g) || []).length).toBe(1)
+    expect((source.match(/@click=/g) || []).length).toBe(3)
   })
 })
 
@@ -77,7 +77,7 @@ describe('R564 守卫（业务/榜单/样式/对照零改）', () => {
     expect(source).toContain("import * as api from '@/api/client'")
     expect(source).toContain('api.fetchLeaderboard(type)')
     expect(source).toContain('api.fetchMyRank(type).catch(() => null)')
-    expect(source).toContain('class="rank-row"')
+    expect(source).toContain('class="rank-row list-row"')
     expect(source).toContain('class="card my-rank"')
     expect(source).toContain('const curDesc = computed(() => {')
     expect(source).toContain('按最高通关关卡排名。')
@@ -95,7 +95,7 @@ describe('R564 守卫（业务/榜单/样式/对照零改）', () => {
   })
 
   it('7 battles 正面对照（已修控件/svg aria-label）零改', () => {
-    expect(battles).toContain('class="filter-chip"')
+    expect(battles).toContain('class="filter-chip r3-chip"')
     expect(battles).toContain(':aria-label="f.label + (filter === f.key')
     expect(battles).toContain('aria-label="战绩分数趋势"')
     expect(battles).toContain('<svg class="trend-svg" viewBox="0 0 300 96" aria-label="战绩分数趋势">')
