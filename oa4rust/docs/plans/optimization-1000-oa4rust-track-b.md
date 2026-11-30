@@ -2972,6 +2972,16 @@ CI 全绿（#177–#181）。
 - **main 完整性**：origin/main=62b0ca0f 为 PR#338 合并提交，含全部 O 系列 fix（c878304f8/bbaceec2e/354e32bd5 均 `IN_MAIN`）；工作树 branch=oa4rust-qianlun HEAD=0d656b902，git status 仅 `?? .cargo-tmp/`（scratch，不提交）。
 - **结论**：oa4rust 侧确无符合 R99 标尺的合规实质候选，达自然收尾点。唯一遗留 processplatform 批量下载族属产品授权语义（类比 laiyipao ChallengeDefense 先例，不单方开轮），列待用户裁定。本轮纯只读复核（grep/read/scanner/psql 只读），未改产品代码/测试、未放宽断言、未加 `#[ignore]`、无接线、未自行 merge。
 
+### T23：processplatform 批量下载授权门修复（A 类权限缺陷，用户裁定开轮）
+- **裁定与规则**：用户明确「除了超管，只能下载自己 job/work 下的附件」；T22 曾将该族判为产品授权语义待裁定，用户已裁定为技术缺陷并授权修复。
+- **缺陷确证**：`processplatform_assemble_surface/src/lib.rs` 的 `attachment_u2b_batch_download_zip_by_job/by_work` 两 handler 原本无 session 参数，核心 `u2_att_batch_zip` 仅按 `filter_col(xjob/xwork)=$1 AND xsite=$2` 查全部附件打包返回 200，无归属校验；匿名/任意登录用户可下载他人 job/work 下附件。归属字段 `pp_c_attachment.xperson`（迁移 065）。路由 `routes.rs:1286-1288` 三条 GET（job、work、work/stream）。
+- **改前红（RED，exit=101）**：新增 `tests/batch_download_gate.rs`（scratch 库 oa_t23_batch_dl，seed 本人/他人 job-work 附件 + admin），改前匿名 job 下载 `left=200 right=401`、静态守卫「u2_att_batch_zip 必须先按 u2_is_admin 放行超管」失败，0 passed/2 failed——越权成功确证。
+- **修复**：两 handler 加 `Option<Extension<Session>>` + `u4_require_session`（无会话 401）；`u2_att_batch_zip` 加 session 参数，超管 `u2_is_admin` 全量放行，非超管执行 `SELECT COUNT(*) ... WHERE xperson IS NULL OR xperson <> $3`，混入他人/无归属附件即 `AppError::Forbidden`（403，fail-closed，不静默空 200）。
+- **改后绿（GREEN，exit=0）**：2 passed/0 failed（8.86s）。断言四组：匿名 5 条路由全 401；他人 job/work 普通用户 403；本人 job/work 200；超管下载他人 200。
+- **破坏实验（exit=101）**：把门块临时换成 `let _ = session;`（去门），越权断言 `left=200 right=403` + 静态守卫双红，确证测试能捕获回归；恢复门后 GREEN exit=0（2 passed/0 failed，7.64s）。
+- **回归与格式**：`rustfmt +1.98.1 --check` 我的 lib.rs/测试文件均干净（全 workspace `cargo fmt --check` 的红在 bbs_assemble_control 既有 ratchet 漂移，非本轮引入）；全 crate `cargo test -p processplatform_assemble_surface` 636 passed/2 failed/9 ignored，两失败为既有 DB schema 漂移（共享库 `auth_person_role` 缺 unit_id、`pp_c_task_process_mode` 表不存在，psql 实证 `auth_person_role_cols=id,person_id,role_id` / `pp_c_task_process_mode=NULL`），与 batch download 改动无关；column-nullability scanner 仍既有 3 NULLRISK+1 stale（meeting/message），未引入新风险。
+- **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试、未绕门禁。
+
 
 
 
