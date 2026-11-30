@@ -167,7 +167,7 @@ describe('R29 battle.vue 真实源码守卫', () => {
 
   it('CSS：抽屉可滚动、内容可点击、长列表不溢出文档', () => {
     const rule = (sel: string) => {
-      const m = battleSrc.match(new RegExp(sel.replace(/\./g, '\\.') + '\\s*\\{([^}]*)\\}'))
+      const m = battleSrc.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}'))
       return m ? m[1] : ''
     }
     const box = rule('.r29-timeline-box')
