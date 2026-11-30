@@ -284,7 +284,6 @@
   </div>
 </template>
 <script setup lang="ts">
-
 function writeSucceeded(resp: any): boolean {
   if (!resp || typeof resp !== 'object') return false
   if (resp.type === 'error' || resp.success === false) return false
@@ -295,6 +294,7 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
   if (!writeSucceeded(resp)) throw new Error(resp?.message || '操作未生效，请刷新后重试')
   return resp
 }
+
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref } from 'vue'
@@ -349,7 +349,14 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
     if (!unique.has(key)) unique.set(key, r)
   }
   const all = [...unique.values()]
-  const actual = all.filter((r) => Boolean(r.checkInTime ?? r.checkOutTime) || r.status === 'normal' || r.status === 'late' || r.status === '1' || r.status === '2')
+  const actual = all.filter(
+    (r) =>
+      Boolean(r.checkInTime ?? r.checkOutTime) ||
+      r.status === 'normal' ||
+      r.status === 'late' ||
+      r.status === '1' ||
+      r.status === '2',
+  )
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
   return [
@@ -411,10 +418,24 @@ function statusClass(s?: string) {
   return ''
 }
 function appealClass(s?: string) {
-  return s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : s === 'pending' || s === 'appealed' ? 'pending' : ''
+  return s === 'approved'
+    ? 'approved'
+    : s === 'rejected'
+      ? 'rejected'
+      : s === 'pending' || s === 'appealed'
+        ? 'pending'
+        : ''
 }
 function appealStatus(s?: string) {
-  return s === 'approved' ? '已通过' : s === 'rejected' ? '已驳回' : s === 'appealed' ? '待审核' : s === 'pending' ? '待审批' : '—'
+  return s === 'approved'
+    ? '已通过'
+    : s === 'rejected'
+      ? '已驳回'
+      : s === 'appealed'
+        ? '待审核'
+        : s === 'pending'
+          ? '待审批'
+          : '—'
 }
 const am = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
@@ -430,7 +451,9 @@ function audit(a: A, action: string) {
 async function auditAppealV2(a: A, auditStatus: string) {
   try {
     // POST attendanceappealInfo/audit → UPDATE 审核状态 {id, auditStatus}
-    await guardedWrite(api.post('/api/attendance/assemble/control/attendanceappealInfo/audit', { id: a.id, auditStatus }))
+    await guardedWrite(
+      api.post('/api/attendance/assemble/control/attendanceappealInfo/audit', { id: a.id, auditStatus }),
+    )
     // 服务器权威态已变更：刷新请假申请列表，避免继续显示旧状态（待审批徽标/按钮）误导重复操作。
     await loadAppeals()
     toast.success('已审核申诉')
@@ -441,7 +464,9 @@ async function auditAppealV2(a: A, auditStatus: string) {
 async function checkAppeal(a: A) {
   try {
     // POST attendanceappealInfo/check → UPDATE {id, checked}
-    await guardedWrite(api.post('/api/attendance/assemble/control/attendanceappealInfo/check', { id: a.id, checked: true }))
+    await guardedWrite(
+      api.post('/api/attendance/assemble/control/attendanceappealInfo/check', { id: a.id, checked: true }),
+    )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
     toast.success('已标记检查')
@@ -452,9 +477,11 @@ async function checkAppeal(a: A) {
 async function updateAppealStatus(a: A, status: string) {
   try {
     // POST attendanceappealInfo/appeal/{id} → UPDATE {status}
-    await guardedWrite(api.post(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(a.id)}`, {
-      status,
-    }))
+    await guardedWrite(
+      api.post(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(a.id)}`, {
+        status,
+      }),
+    )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
     toast.success('已更新申诉状态')
@@ -466,7 +493,9 @@ async function archiveAppeal(a: A) {
   if (!(await confirmMsg('确定归档该申诉？'))) return
   try {
     // POST attendanceappealInfo/archive/{id} → UPDATE 归档 {id}
-    await guardedWrite(api.post(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(a.id)}`, {}))
+    await guardedWrite(
+      api.post(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(a.id)}`, {}),
+    )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
     toast.success('已归档申诉')
@@ -678,10 +707,14 @@ async function attV2Write(op: string) {
       await guardedWrite(api.post('/api/attendance/assemble/control/v2/shift/update', { id, shiftName }))
     } else if (op === 'appealStart') {
       const id = prompt('申诉 ID:', '') || ''
-      await guardedWrite(api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {}))
+      await guardedWrite(
+        api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {}),
+      )
     } else if (op === 'appealEnd') {
       const id = prompt('申诉 ID:', '') || ''
-      await guardedWrite(api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {}))
+      await guardedWrite(
+        api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {}),
+      )
     } else if (op === 'detailStat') {
       await guardedWrite(api.post('/api/attendance/assemble/control/v2/detail/statistic/filter', {}))
     } else if (op === 'selfHolidayDelete') {
@@ -691,7 +724,9 @@ async function attV2Write(op: string) {
     } else {
       const docId = prompt('要删除的简易假期 docId:', '') || ''
       if (!(await confirmMsg('确定删除该简易假期？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`),
+      )
     }
     toast.success('考勤 v2 操作已提交')
   } catch (e: any) {
@@ -807,7 +842,9 @@ async function attCoreEntity(op: string) {
     if (op === 'recordCreate') {
       const userId = prompt('人员 ID:', '') || ''
       const checkInTime = prompt('打卡时间:', '') || ''
-      await guardedWrite(api.post('/api/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }))
+      await guardedWrite(
+        api.post('/api/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
+      )
     } else if (op === 'recordUpdate') {
       const id = prompt('记录 ID:', '') || ''
       await guardedWrite(api.post(`/api/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
@@ -841,52 +878,77 @@ async function attWrite3(op: string) {
       const id = prompt('管理员 ID:', '') || ''
       if (!(await confirmMsg('确定删除该考勤管理员？'))) return
       await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`))
-    } else if (op === 'empCreate') await guardedWrite(api.post('/api/attendance/assemble/control/attendanceemployeeconfig', {}))
+    } else if (op === 'empCreate')
+      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceemployeeconfig', {}))
     else if (op === 'empDelete') {
       const id = prompt('员工配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该员工配置？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`))
-    } else if (op === 'schedCreate') await guardedWrite(api.post('/api/attendance/assemble/control/attendanceschedulesetting', {}))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`),
+      )
+    } else if (op === 'schedCreate')
+      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceschedulesetting', {}))
     else if (op === 'schedDelete') {
       const id = prompt('排班设置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该排班设置？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`))
-    } else if (op === 'workdayCreate') await guardedWrite(api.post('/api/attendance/assemble/control/attendanceworkdayconfig', {}))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`),
+      )
+    } else if (op === 'workdayCreate')
+      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceworkdayconfig', {}))
     else if (op === 'workdayDelete') {
       const id = prompt('工作日配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该工作日配置？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`),
+      )
     } else if (op === 'workdayFilter')
       await guardedWrite(api.post('/api/attendance/assemble/control/attendanceworkdayconfig/filter', {}))
-    else if (op === 'reqlogCreate') await guardedWrite(api.post('/api/attendance/assemble/control/attendancestatisticrequirelog', {}))
+    else if (op === 'reqlogCreate')
+      await guardedWrite(api.post('/api/attendance/assemble/control/attendancestatisticrequirelog', {}))
     else if (op === 'reqlogDelete') {
       const id = prompt('统计要求日志 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计要求日志？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`),
+      )
     } else if (op === 'cycleDelete') {
       const id = prompt('统计周期 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计周期？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`),
+      )
     } else if (op === 'importDelete') {
       const id = prompt('导入文件 ID:', '') || ''
       if (!(await confirmMsg('确定删除该导入文件？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`))
-    } else if (op === 'appealAudit') await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/audit', {}))
-    else if (op === 'appealCheck') await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/check', {}))
+      await guardedWrite(
+        api.delete(`/api/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`),
+      )
+    } else if (op === 'appealAudit')
+      await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/audit', {}))
+    else if (op === 'appealCheck')
+      await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/check', {}))
     else if (op === 'appealDo') {
       const id = prompt('申诉 ID:', '') || ''
-      await guardedWrite(api.put(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, {}))
+      await guardedWrite(
+        api.put(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, {}),
+      )
     } else if (op === 'appealArchive') {
       const id = prompt('申诉 ID:', '') || ''
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`))
+      await guardedWrite(
+        api.get(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`),
+      )
     } else if (op === 'appealDelete') {
       const id = prompt('申诉 ID:', '') || ''
       if (!(await confirmMsg('确定删除该申诉？'))) return
       await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`))
-    } else if (op === 'detailAnalyse') await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/analyse', {}))
+    } else if (op === 'detailAnalyse')
+      await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/analyse', {}))
     else if (op === 'detailAnalyseId') {
       const id = prompt('明细 ID:', '') || ''
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`))
+      await guardedWrite(
+        api.get(`/api/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`),
+      )
     } else if (op === 'detailArchive') {
       const id = prompt('明细 ID:', '') || ''
       await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`))
@@ -895,8 +957,10 @@ async function attWrite3(op: string) {
       await guardedWrite(api.post(`/api/attendance/assemble/control/rule/${encodeURIComponent(id)}/toggle`, {}))
     } else if (op === 'statDo') await guardedWrite(api.post('/api/attendance/assemble/control/statistic/do', {}))
     else if (op === 'v2Config') await guardedWrite(api.post('/api/attendance/assemble/control/v2/config', {}))
-    else if (op === 'v2ConfigPerson') await guardedWrite(api.post('/api/attendance/assemble/control/v2/config/person', {}))
-    else if (op === 'v2DetailList') await guardedWrite(api.post('/api/attendance/assemble/control/v2/detail/list/1/size/20', {}))
+    else if (op === 'v2ConfigPerson')
+      await guardedWrite(api.post('/api/attendance/assemble/control/v2/config/person', {}))
+    else if (op === 'v2DetailList')
+      await guardedWrite(api.post('/api/attendance/assemble/control/v2/detail/list/1/size/20', {}))
     else if (op === 'v2AppealMgr')
       await guardedWrite(api.post('/api/attendance/assemble/control/v2/appeal/list/manager/1/size/20', {}))
     else await guardedWrite(api.get('/api/attendance/assemble/control/uuid/random'))
@@ -909,7 +973,8 @@ async function attWrite3(op: string) {
 async function attV2Ops(op: string) {
   try {
     const id = () => encodeURIComponent(prompt('目标 ID:', '') || '')
-    if (op === 'appealMgrStatus') await guardedWrite(api.get(`/api/attendance/assemble/control/v2/appeal/${id()}/manager/status`))
+    if (op === 'appealMgrStatus')
+      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/appeal/${id()}/manager/status`))
     else if (op === 'appealResetStatus')
       await guardedWrite(api.get(`/api/attendance/assemble/control/v2/appeal/${id()}/reset/status`))
     else if (op === 'detailRebuild') {
@@ -934,7 +999,9 @@ async function attV2Ops(op: string) {
     } else if (op === 'checkCycle') {
       const y = encodeURIComponent(prompt('周期年:', '') || '')
       const mo = encodeURIComponent(prompt('周期月:', '') || '')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${y}/${mo}`))
+      await guardedWrite(
+        api.get(`/api/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${y}/${mo}`),
+      )
     } else if (op === 'filterNext') {
       const cnt = 20
       await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/filter/list/${id()}/next/${cnt}`))
@@ -1035,7 +1102,12 @@ async function createAttDetail() {
   const status = prompt('状态(如 normal/late):', 'normal') || 'normal'
   try {
     const resp = await api.post('/api/attendance/assemble/control/attendancedetail', { personId, date, status })
-    const ok = resp && typeof resp === 'object' && resp.type !== 'error' && resp.success !== false && (resp.type === 'success' || resp.type === undefined)
+    const ok =
+      resp &&
+      typeof resp === 'object' &&
+      resp.type !== 'error' &&
+      resp.success !== false &&
+      (resp.type === 'success' || resp.type === undefined)
     if (!ok) throw new Error(resp?.message || '操作未生效，请刷新后重试')
     toast.success('考勤明细已创建')
     loadData() // R324 R1：建后刷新列表与统计，保持与删除/申诉写后刷新同口径
@@ -1059,7 +1131,9 @@ async function myMobileDetail() {
   const personId = prompt('人员标识:', '') || ''
   if (!personId.trim()) return
   try {
-    const r: any = await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/mobile/my', { personId }))
+    const r: any = await guardedWrite(
+      api.post('/api/attendance/assemble/control/attendancedetail/mobile/my', { personId }),
+    )
     const n = Array.isArray(r?.data) ? r.data.length : Array.isArray(r?.data?.data) ? r.data.data.length : 0
     toast.success(`我的考勤明细：${n} 条`)
   } catch (e: any) {
@@ -1086,19 +1160,23 @@ async function importAttV2Records(mode: string) {
       const userId = prompt('人员标识(userId):', '') || ''
       if (!userId.trim()) return
       const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
-      const r: any = await guardedWrite(api.post('/api/attendance/assemble/control/v2/record/import/daily', {
-        date,
-        records: [{ userId, checkInType }],
-      }))
+      const r: any = await guardedWrite(
+        api.post('/api/attendance/assemble/control/v2/record/import/daily', {
+          date,
+          records: [{ userId, checkInType }],
+        }),
+      )
       toast.success(`按日导入：${(r as any)?.data?.inserted ?? 0} 条`)
     } else {
       const userId = prompt('人员标识(userId):', '') || ''
       if (!userId.trim()) return
       const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
       const recordDateString = prompt('打卡日期(YYYY-MM-DD):', businessTodayYMD()) || ''
-      const r: any = await guardedWrite(api.post('/api/attendance/assemble/control/v2/record/import', {
-        rows: [{ userId, checkInType, recordDateString }],
-      }))
+      const r: any = await guardedWrite(
+        api.post('/api/attendance/assemble/control/v2/record/import', {
+          rows: [{ userId, checkInType, recordDateString }],
+        }),
+      )
       toast.success(`打卡导入：${(r as any)?.data?.inserted ?? 0} 条`)
     }
   } catch (e: any) {
@@ -1110,15 +1188,16 @@ async function attAppealWrite(op: string) {
   try {
     if (op === 'analyseRedo') {
       const personId = prompt('人员标识(留空为全体):', '') || ''
-      const r: any = await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/analyse/redo', { personId }))
+      const r: any = await guardedWrite(
+        api.post('/api/attendance/assemble/control/attendancedetail/analyse/redo', { personId }),
+      )
       toast.success(`重新分析已提交：${((r as any)?.data?.count ?? (r as any)?.data) ? '完成' : ''}`)
     } else if (op === 'appealById') {
       const id = prompt('申诉记录 ID:', '') || ''
       if (!id.trim()) return
-      await guardedWrite(api.post(
-        `/api/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`,
-        {},
-      ))
+      await guardedWrite(
+        api.post(`/api/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`, {}),
+      )
       toast.success('申诉流程已发起')
     } else {
       const appealId = prompt('申诉记录 ID:', '') || ''
@@ -1555,7 +1634,9 @@ async function addGroup() {
   const groupName = prompt('考勤组名称 (groupName):', '')
   if (!groupName) return
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }))
+    await guardedWrite(
+      api.post('/api/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
+    )
     toast.success('已新建考勤组')
     switchMore('v2group')
   } catch (e: any) {
@@ -1569,12 +1650,14 @@ async function addShift() {
   const onDutyTime = prompt('上班时间 (onDutyTime, 如 09:00):', '09:00') || ''
   const offDutyTime = prompt('下班时间 (offDutyTime, 如 18:00):', '18:00') || ''
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/shift/create', {
-      shiftName,
-      onDutyTime,
-      offDutyTime,
-      workTime: 480,
-    }))
+    await guardedWrite(
+      api.post('/api/attendance/assemble/control/v2/shift/create', {
+        shiftName,
+        onDutyTime,
+        offDutyTime,
+        workTime: 480,
+      }),
+    )
     toast.success('已新建班次')
     switchMore('v2shift')
   } catch (e: any) {
@@ -1618,9 +1701,11 @@ async function syncDingding() {
   const to = prompt('结束日期 (YYYY-MM-DD):', '') || ''
   if (!from || !to) return
   try {
-    await guardedWrite(api.get(
-      `/api/attendance/assemble/control/dingding/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
-    ))
+    await guardedWrite(
+      api.get(
+        `/api/attendance/assemble/control/dingding/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
+      ),
+    )
     toast.success('钉钉同步已启动')
   } catch (e: any) {
     toast.error(`钉钉同步失败: ${e?.message ?? ''}`)
@@ -1633,9 +1718,11 @@ async function syncQywx() {
   const to = prompt('结束日期 (YYYY-MM-DD):', '') || ''
   if (!from || !to) return
   try {
-    await guardedWrite(api.get(
-      `/api/attendance/assemble/control/qywx/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
-    ))
+    await guardedWrite(
+      api.get(
+        `/api/attendance/assemble/control/qywx/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
+      ),
+    )
     toast.success('企微同步已启动')
   } catch (e: any) {
     toast.error(`企微同步失败: ${e?.message ?? ''}`)
@@ -1648,9 +1735,11 @@ async function statDingdingPerson() {
   const month = prompt('月份 (MM):', String(new Date().getMonth() + 1).padStart(2, '0')) || ''
   if (!year || !month) return
   try {
-    await guardedWrite(api.get(
-      `/api/attendance/assemble/control/dingding/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
-    ))
+    await guardedWrite(
+      api.get(
+        `/api/attendance/assemble/control/dingding/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
+      ),
+    )
     toast.success('个人月统计已触发')
   } catch (e: any) {
     toast.error(`统计触发失败: ${e?.message ?? ''}`)
@@ -1667,7 +1756,9 @@ async function syncGroupSchedule() {
     return
   }
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/groupschedule', { groupId, userId, scheduleMonthString: month }))
+    await guardedWrite(
+      api.post('/api/attendance/assemble/control/v2/groupschedule', { groupId, userId, scheduleMonthString: month }),
+    )
     toast.success('群排班同步已受理')
   } catch (e: any) {
     toast.error(`群排班同步失败: ${e?.message ?? ''}`)
@@ -1721,10 +1812,12 @@ async function addCycle() {
   if (!cycleMonth) return
   try {
     // 后端 attendancestatisticalcycle_create 读 cycleYear/cycleMonth(必填)/topUnitName/unitName/description
-    const r: any = await guardedWrite(api.post('/api/attendance/assemble/control/attendancestatisticalcycle', {
-      cycleYear,
-      cycleMonth,
-    }))
+    const r: any = await guardedWrite(
+      api.post('/api/attendance/assemble/control/attendancestatisticalcycle', {
+        cycleYear,
+        cycleMonth,
+      }),
+    )
     const id = r.data?.id
     if (id) {
       // 回读一次确认（GET {id}）
@@ -1783,7 +1876,12 @@ async function deleteDetail(r: R) {
   if (!(await confirmMsg('确认删除该考勤明细？'))) return
   try {
     const resp = await api.delete(`/api/attendance/assemble/control/attendancedetail/${r.id}`)
-    const ok = resp && typeof resp === 'object' && resp.type !== 'error' && resp.success !== false && (resp.type === 'success' || resp.type === undefined)
+    const ok =
+      resp &&
+      typeof resp === 'object' &&
+      resp.type !== 'error' &&
+      resp.success !== false &&
+      (resp.type === 'success' || resp.type === undefined)
     if (!ok) throw new Error(resp?.message || '操作未生效，请刷新后重试')
     toast.success('已删除')
     records.value = records.value.filter((x) => x.id !== r.id)

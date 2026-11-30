@@ -72,7 +72,6 @@ onShow(async () => {
 function goBrowse() {
   uni.navigateTo({ url: '/pages/browse/browse' })
 }
-
 </script>
 
 <template>

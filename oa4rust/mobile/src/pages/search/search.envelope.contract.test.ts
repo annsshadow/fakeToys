@@ -15,7 +15,7 @@ const src = readFileSync(resolve(import.meta.dirname, './search.vue'), 'utf8')
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -25,7 +25,7 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 // 剥离 TS 断言/标注使函数体可被 new AsyncFn 真执行（纯字符串替换，无正则转义）
@@ -35,7 +35,7 @@ const doBody = bodyOf(src, 'async function doSearch()')
   .replace(/const (\w+): Row\[\]/g, 'const $1')
   .replace(/: string\[\]/g, '')
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 
 interface Ctx {
   keyword: { value: string }
@@ -58,17 +58,32 @@ function makeCtx(kw: string): Ctx {
 
 function loadErr(label: string, error: unknown): string {
   const msg = (error as { message?: string })?.message ?? '未知错误'
-  return label + '：' + msg
+  return `${label}：${msg}`
 }
 
 async function runSearch(gResp: unknown, bResp: unknown, kw: string): Promise<Ctx> {
   const ctx = makeCtx(kw)
   const calls: string[] = []
   const searchApi = {
-    global: async function (k: string): Promise<unknown> { calls.push('G:' + k); return gResp },
-    bbsSubject: async function (k: string): Promise<unknown> { calls.push('B:' + k); return bResp },
+    global: async (k: string): Promise<unknown> => {
+      calls.push(`G:${k}`)
+      return gResp
+    },
+    bbsSubject: async (k: string): Promise<unknown> => {
+      calls.push(`B:${k}`)
+      return bResp
+    },
   }
-  const fn = new AsyncFn('keyword', 'loading', 'searched', 'searchError', 'rows', 'searchApi', 'describeLoadError', doBody)
+  const fn = new AsyncFn(
+    'keyword',
+    'loading',
+    'searched',
+    'searchError',
+    'rows',
+    'searchApi',
+    'describeLoadError',
+    doBody,
+  )
   await fn(ctx.keyword, ctx.loading, ctx.searched, ctx.searchError, ctx.rows, searchApi, loadErr)
   Object.assign(ctx, { calls })
   return ctx
@@ -95,10 +110,21 @@ describe('R352 search.vue 双来源信封解包契约', () => {
   it('两来源各自 try/catch：全局失败不阻断论坛，失败文案可见且无 .map 报错', async () => {
     const ctx = makeCtx('a')
     const searchApi = {
-      global: async function (): Promise<unknown> { throw new Error('网络超时') },
-      bbsSubject: async function (): Promise<unknown> { return { data: { data: [{ id: 'b1' }] } } },
+      global: async (): Promise<unknown> => {
+        throw new Error('网络超时')
+      },
+      bbsSubject: async (): Promise<unknown> => ({ data: { data: [{ id: 'b1' }] } }),
     }
-    const fn = new AsyncFn('keyword', 'loading', 'searched', 'searchError', 'rows', 'searchApi', 'describeLoadError', doBody)
+    const fn = new AsyncFn(
+      'keyword',
+      'loading',
+      'searched',
+      'searchError',
+      'rows',
+      'searchApi',
+      'describeLoadError',
+      doBody,
+    )
     await fn(ctx.keyword, ctx.loading, ctx.searched, ctx.searchError, ctx.rows, searchApi, loadErr)
     expect(ctx.rows.value.length).toBe(1)
     expect(ctx.rows.value[0]._from).toBe('论坛')

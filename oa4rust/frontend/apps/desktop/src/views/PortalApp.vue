@@ -370,11 +370,14 @@ async function designerDelete(kind: 'portal' | 'page' | 'widget' | 'templatepage
   try {
     let lastResp: any
     if (kind === 'portal') lastResp = await api.delete(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`)
-    else if (kind === 'page') lastResp = await api.delete(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)
-    else if (kind === 'widget') lastResp = await api.delete(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
+    else if (kind === 'page')
+      lastResp = await api.delete(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)
+    else if (kind === 'widget')
+      lastResp = await api.delete(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
     else if (kind === 'templatepage')
       lastResp = await api.delete(`/api/portal/assemble/designer/templatepage/${encodeURIComponent(id)}`)
-    else if (kind === 'dict') lastResp = await api.delete(`/api/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
+    else if (kind === 'dict')
+      lastResp = await api.delete(`/api/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
     else lastResp = await api.delete(`/api/portal/assemble/designer/script/${encodeURIComponent(id)}`)
     if (!portalAppWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -438,11 +441,17 @@ async function surfaceOps(op: string) {
     if (op === 'create') {
       const name = prompt('门户名称:', '') || ''
       const lastResp: any = await api.post('/api/portal/assemble/surface/create', { name })
-      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
+      if (!portalSurfaceWriteSucceeded(lastResp)) {
+        toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+        return
+      }
     } else if (op === 'publish') {
       const id = prompt('门户 ID:', '') || ''
       const lastResp: any = await api.post(`/api/portal/assemble/surface/publish/${encodeURIComponent(id)}`, {})
-      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
+      if (!portalSurfaceWriteSucceeded(lastResp)) {
+        toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+        return
+      }
     } else if (op === 'portalPage') {
       const flag = prompt('门户 flag:', 'default') || 'default'
       await api.get(`/api/portal/assemble/surface/portal/1/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)
@@ -463,7 +472,10 @@ async function surfaceOps(op: string) {
         `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
         {},
       )
-      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
+      if (!portalSurfaceWriteSucceeded(lastResp)) {
+        toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+        return
+      }
     } else if (op === 'dictDel') {
       const df = prompt('字典 flag:', '') || ''
       const pf = prompt('门户 flag:', 'default') || 'default'
@@ -472,7 +484,10 @@ async function surfaceOps(op: string) {
       const lastResp: any = await api.delete(
         `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
       )
-      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
+      if (!portalSurfaceWriteSucceeded(lastResp)) {
+        toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+        return
+      }
     } else {
       const portal = prompt('门户 flag:', 'default') || 'default'
       const name = prompt('脚本名:', '') || ''
@@ -480,7 +495,10 @@ async function surfaceOps(op: string) {
         `/api/portal/assemble/surface/script/portal/${encodeURIComponent(portal)}/name/${encodeURIComponent(name)}`,
         {},
       )
-      if (!portalSurfaceWriteSucceeded(lastResp)) { toast.error(lastResp?.message || '操作未生效，请刷新后重试'); return }
+      if (!portalSurfaceWriteSucceeded(lastResp)) {
+        toast.error(lastResp?.message || '操作未生效，请刷新后重试')
+        return
+      }
     }
     toast.success('门户表面操作已提交')
   } catch (e: any) {

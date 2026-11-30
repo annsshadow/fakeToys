@@ -15,7 +15,7 @@ const src = readFileSync(resolve(import.meta.dirname, './attendance.vue'), 'utf8
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -25,12 +25,12 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 // 剥离 TS 参数/返回标注（: string），纯字符串替换，无正则转义。
 const statBody = bodyOf(src, 'function statText()').split(': string').join('')
-const Fn = Object.getPrototypeOf(function () {}).constructor
+const Fn = Object.getPrototypeOf(() => {}).constructor
 
 function runStat(stat: unknown): string {
   const MyStatRef = { value: stat }
@@ -40,12 +40,27 @@ function runStat(stat: unknown): string {
 
 describe('R356 attendance.vue statText 月度统计字段契约', () => {
   it('RED核心：后端真实 detailByStatus 聚合 normal=5/abnormal=3 显示正常5异常3', () => {
-    const s = { month: '2026-11', detailByStatus: [{ status: 'normal', count: 5 }, { status: 'abnormal', count: 3 }], recordCount: 8 }
+    const s = {
+      month: '2026-11',
+      detailByStatus: [
+        { status: 'normal', count: 5 },
+        { status: 'abnormal', count: 3 },
+      ],
+      recordCount: 8,
+    }
     expect(runStat(s)).toBe('2026-11 · 正常 5 · 异常 3')
   })
 
   it('状态字面量大小写与中文兼容，同状态多行求和', () => {
-    const s = { month: '2026-10', detailByStatus: [{ status: 'NORMAL', count: 2 }, { status: 'normal', count: 4 }, { status: '异常', count: 1 }, { status: 'ABNORMAL', count: 2 }] }
+    const s = {
+      month: '2026-10',
+      detailByStatus: [
+        { status: 'NORMAL', count: 2 },
+        { status: 'normal', count: 4 },
+        { status: '异常', count: 1 },
+        { status: 'ABNORMAL', count: 2 },
+      ],
+    }
     expect(runStat(s)).toBe('2026-10 · 正常 6 · 异常 3')
   })
 
@@ -55,13 +70,28 @@ describe('R356 attendance.vue statText 月度统计字段契约', () => {
   })
 
   it('聚合优先于平铺：两者同时在时以 detailByStatus 为准', () => {
-    const s = { month: '2026-08', normalCount: 99, abnormalCount: 99, detailByStatus: [{ status: 'normal', count: 1 }, { status: 'abnormal', count: 4 }] }
+    const s = {
+      month: '2026-08',
+      normalCount: 99,
+      abnormalCount: 99,
+      detailByStatus: [
+        { status: 'normal', count: 1 },
+        { status: 'abnormal', count: 4 },
+      ],
+    }
     expect(runStat(s)).toBe('2026-08 · 正常 1 · 异常 4')
   })
 
   it('坏数据容错：非数组/坏元素/坏 count 不抛异常，退化为安全计数', () => {
-    expect(runStat({ month: '2026-07', detailByStatus: 'bad', normalCount: 3, abnormalCount: 1 })).toBe('2026-07 · 正常 3 · 异常 1')
-    expect(runStat({ month: '2026-07', detailByStatus: [null, { status: 'normal', count: 'oops' }, { status: 'abnormal', count: 2 }] })).toBe('2026-07 · 正常 0 · 异常 2')
+    expect(runStat({ month: '2026-07', detailByStatus: 'bad', normalCount: 3, abnormalCount: 1 })).toBe(
+      '2026-07 · 正常 3 · 异常 1',
+    )
+    expect(
+      runStat({
+        month: '2026-07',
+        detailByStatus: [null, { status: 'normal', count: 'oops' }, { status: 'abnormal', count: 2 }],
+      }),
+    ).toBe('2026-07 · 正常 0 · 异常 2')
   })
 
   it('month 文案不变：month / yearMonth / 默认本月，空统计仍提示暂无统计', () => {

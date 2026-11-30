@@ -943,7 +943,10 @@ const createAgentM = useMutation({
   onSettled: () => (agentCreateSaving.value = false),
   mutationFn: (data: { name: string; flag: string }) => api.post('/api/program_center/agent/create', data),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     showCreateAgent.value = false
     agentForm.value = { name: '', flag: '' }
     toast.success('Agent已创建')
@@ -965,7 +968,10 @@ const deleteAgentM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: (id: string) => api.delete(`/api/program_center/agent/${id}`),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     loadAgents()
     toast.success('Agent已删除')
   },
@@ -974,7 +980,10 @@ const deleteAppM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: (id: string) => api.delete(`/api/program_center/application/${id}`),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     loadApps()
     toast.success('Application已删除')
   },
@@ -983,7 +992,10 @@ const deleteScriptM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: (id: string) => api.delete(`/api/program_center/script/${id}`),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     loadScripts()
     toast.success('Script已删除')
   },
@@ -992,7 +1004,10 @@ const deleteDictM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: (id: string) => api.delete(`/api/program_center/dict/${id}`),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     loadDict()
     toast.success('字典已删除')
   },
@@ -1016,7 +1031,10 @@ const createDictM = useMutation({
   onSettled: () => (dictCreateSaving.value = false),
   mutationFn: (data: { name: string; dictFlag: string }) => api.post('/api/program_center/dict', data),
   onSuccess: (r: any) => {
-    if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     showCreateDict.value = false
     dictForm.value = { name: '', dictFlag: '' }
     toast.success('字典已创建')
@@ -1178,7 +1196,13 @@ function closeVersions(): void {
 // 模块对比
 const compareM = useMutation({
   mutationFn: (id: string) => api.get(`/api/program_center/module/${id}/compare`),
-  onSuccess: (r: any) => { if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return } toast.success('对比完成') },
+  onSuccess: (r: any) => {
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
+    toast.success('对比完成')
+  },
   onError: () => toast.error('对比失败'),
 })
 function compareApp(app: App) {
@@ -1189,7 +1213,13 @@ function compareApp(app: App) {
 // 执行脚本
 const runScriptM = useMutation({
   mutationFn: (flag: string) => api.post(`/api/program_center/invoke/${flag}/execute`, {}),
-  onSuccess: (r: any) => { if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return } toast.success('脚本已执行') },
+  onSuccess: (r: any) => {
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
+    toast.success('脚本已执行')
+  },
   onError: () => toast.error('执行失败'),
 })
 async function runScript(s: Script) {
@@ -1222,7 +1252,13 @@ function addCollect() {
 const eraseImageM = useMutation({
   mutationFn: ({ type, flag }: { type: string; flag: string }) =>
     api.delete(`/api/program_center/appstyle/image/${type}/${flag}/erase`),
-  onSuccess: (r: any) => { if (!writeSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return } toast.success('图片已清除') },
+  onSuccess: (r: any) => {
+    if (!writeSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
+    toast.success('图片已清除')
+  },
   onError: () => toast.error('操作失败'),
 })
 async function eraseAppStyleImage(type: string, flag: string) {
@@ -1426,12 +1462,18 @@ async function loadProgramDeepReads() {
 async function pcStyleErase(kind: string) {
   if (!(await confirmMsg(`确定清除该风格图片（${kind}）？`))) return
   try {
-    if (kind === 'appTop') await guardedWrite(await api.delete('/api/program_center/appstyle/image/application/top/erase'))
-    else if (kind === 'launchLogo') await guardedWrite(await api.delete('/api/program_center/appstyle/image/launch/logo/erase'))
-    else if (kind === 'loginAvatar') await guardedWrite(await api.delete('/api/program_center/appstyle/image/login/avatar/erase'))
-    else if (kind === 'menuBlur') await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/blur/erase'))
-    else if (kind === 'menuFocus') await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/focus/erase'))
-    else if (kind === 'processDefault') await guardedWrite(await api.delete('/api/program_center/appstyle/image/process/default/erase'))
+    if (kind === 'appTop')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/application/top/erase'))
+    else if (kind === 'launchLogo')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/launch/logo/erase'))
+    else if (kind === 'loginAvatar')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/login/avatar/erase'))
+    else if (kind === 'menuBlur')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/blur/erase'))
+    else if (kind === 'menuFocus')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/focus/erase'))
+    else if (kind === 'processDefault')
+      await guardedWrite(await api.delete('/api/program_center/appstyle/image/process/default/erase'))
     else await guardedWrite(await api.delete('/api/program_center/appstyle/image/setup/about/logo/erase'))
     toast.success('已清除风格图片')
   } catch (e: any) {
@@ -1546,7 +1588,9 @@ async function pcOpenPlatform(op: string) {
       const client = encodeURIComponent(clientRaw)
       const token = encodeURIComponent(tokenRaw)
       if (!(await confirmMsg('以该令牌执行接口？'))) return
-      await guardedWrite(await api.post(`/api/program_center/invoke/${flag}/client/${client}/token/${token}/execute`, {}))
+      await guardedWrite(
+        await api.post(`/api/program_center/invoke/${flag}/client/${client}/token/${token}/execute`, {}),
+      )
       toast.success('令牌执行已提交')
     } else if (op === 'moduleComparePost') {
       await guardedWrite(await api.post('/api/program_center/module/compare/upload', {}))
@@ -1627,12 +1671,16 @@ async function pcU4Write(op: string) {
       const flag = prompt('字典 flag:', '') || ''
       const path = prompt('字典路径:', 'root') || 'root'
       const value = prompt('数据值(JSON/文本):', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`, value))
+      await guardedWrite(
+        await api.put(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`, value),
+      )
     } else if (op === 'dictDataDel') {
       const flag = prompt('字典 flag:', '') || ''
       const path = prompt('字典路径:', 'root') || 'root'
       if (!(await confirmMsg('确定清空该字典数据？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`))
+      await guardedWrite(
+        await api.delete(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`),
+      )
     } else if (op === 'inputCreate') {
       await guardedWrite(await api.post('/api/program_center/input/create', {}))
     } else if (op === 'outputList') {
@@ -1777,7 +1825,9 @@ async function pcU5Write(op: string) {
     } else if (op === 'dictData') {
       const df = prompt('字典 flag:', '') || ''
       const path = prompt('路径:', 'root') || 'root'
-      await guardedWrite(await api.post(`/api/program_center/dict/${encodeURIComponent(df)}/${encodeURIComponent(path)}/data`, {}))
+      await guardedWrite(
+        await api.post(`/api/program_center/dict/${encodeURIComponent(df)}/${encodeURIComponent(path)}/data`, {}),
+      )
     } else if (op === 'cacheDispatch') await guardedWrite(await api.put('/api/program_center/cachedispatch', {}))
     else if (op === 'scheduleReport') await guardedWrite(await api.post('/api/program_center/schedule/report', {}))
     else await guardedWrite(await api.put('/api/program_center/module/list', {}))
@@ -1805,14 +1855,16 @@ async function pcU6(op: string) {
     } else if (op === 'invokeUpdate') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
       const name = prompt('调用器名称:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/invoke/${f}`, {
-        name,
-        alias: '',
-        category: '',
-        description: '',
-        enable: true,
-        enableToken: false,
-      }))
+      await guardedWrite(
+        await api.put(`/api/program_center/invoke/${f}`, {
+          name,
+          alias: '',
+          category: '',
+          description: '',
+          enable: true,
+          enableToken: false,
+        }),
+      )
     } else if (op === 'invokeDelete') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
       if (!(await confirmMsg('确定删除该调用器？'))) return
@@ -1846,8 +1898,10 @@ async function pcU7(op: string) {
     if (op === 'inputCompare') await guardedWrite(await api.post('/api/program_center/input/compare', {}))
     else if (op === 'inputCover') await guardedWrite(await api.post('/api/program_center/input/cover', {}))
     else if (op === 'inputCreate') await guardedWrite(await api.put('/api/program_center/input/create', {}))
-    else if (op === 'inputPrepareCover') await guardedWrite(await api.post('/api/program_center/input/prepare/cover', {}))
-    else if (op === 'inputPrepareCreate') await guardedWrite(await api.post('/api/program_center/input/prepare/create', {}))
+    else if (op === 'inputPrepareCover')
+      await guardedWrite(await api.post('/api/program_center/input/prepare/cover', {}))
+    else if (op === 'inputPrepareCreate')
+      await guardedWrite(await api.post('/api/program_center/input/prepare/create', {}))
     else {
       const src = encodeURIComponent(prompt('缓存源:', '') || '')
       await guardedWrite(await api.get(`/api/program_center/jest/clear/cache/${src}`))
@@ -1935,16 +1989,20 @@ async function pcU12() {
 async function pcU13() {
   try {
     await guardedWrite(await api.get('/api/program_center/welink/pull/sync'))
-    await guardedWrite(await api.post('/api/program_center/prompterrorlog', {
-      exceptionClass: 'ClientPromptError',
-      loggerName: 'ProgramCenterApp',
-      message: '控制台手动上报提示异常',
-    }))
-    await guardedWrite(await api.post('/api/program_center/unexpectederrorlog', {
-      errorType: 'ClientUnexpected',
-      message: '控制台手动上报未预期异常',
-      stackTrace: '',
-    }))
+    await guardedWrite(
+      await api.post('/api/program_center/prompterrorlog', {
+        exceptionClass: 'ClientPromptError',
+        loggerName: 'ProgramCenterApp',
+        message: '控制台手动上报提示异常',
+      }),
+    )
+    await guardedWrite(
+      await api.post('/api/program_center/unexpectederrorlog', {
+        errorType: 'ClientUnexpected',
+        message: '控制台手动上报未预期异常',
+        stackTrace: '',
+      }),
+    )
     toast.success('同步/异常日志已上报')
   } catch (e: any) {
     toast.error(`上报失败: ${e?.message ?? ''}`)
@@ -1972,7 +2030,8 @@ async function pcU15() {
     const version = prompt('版本号:', '1.0.0') || '1.0.0'
     await guardedWrite(await api.post('/api/program_center/apppack/pack/info/android/start', { name, version }))
     const pubId = prompt('要发布的打包 ID（可空跳过发布）:', '') || ''
-    if (pubId.trim()) await guardedWrite(await api.post('/api/program_center/apppack/pack/info/file/publish', { id: pubId }))
+    if (pubId.trim())
+      await guardedWrite(await api.post('/api/program_center/apppack/pack/info/file/publish', { id: pubId }))
     await guardedWrite(await api.post('/api/program_center/welink/request/pull/sync', {}))
     toast.success('打包/同步已提交')
   } catch (e: any) {
@@ -1984,10 +2043,13 @@ async function pcU16() {
   try {
     await guardedWrite(await api.put('/api/program_center/center/regist/applications', {}))
     const outFlag = prompt('输出 flag（可空跳过）:', '') || ''
-    if (outFlag.trim()) await guardedWrite(await api.put(`/api/program_center/output/${encodeURIComponent(outFlag)}/select`, {}))
+    if (outFlag.trim())
+      await guardedWrite(await api.put(`/api/program_center/output/${encodeURIComponent(outFlag)}/select`, {}))
     const invFlag = prompt('调用器 flag（可空跳过）:', '') || ''
     if (invFlag.trim())
-      await guardedWrite(await api.put(`/api/program_center/invoke/${encodeURIComponent(invFlag)}/file`, { text: '控制台更新' }))
+      await guardedWrite(
+        await api.put(`/api/program_center/invoke/${encodeURIComponent(invFlag)}/file`, { text: '控制台更新' }),
+      )
     toast.success('注册/输出/调用器已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -1996,18 +2058,22 @@ async function pcU16() {
 // rev433：程序中心 部署服务器资源(POST INSERT x_program_deploy_resource)·企业微信注册(POST INSERT x_program_callback_registration)·Agent按flag部署文件(PUT INSERT x_program_deploy_resource) 三条写端点，distinct 路由/动作
 async function pcU17() {
   try {
-    await guardedWrite(await api.post('/api/program_center/deploy/server/resource', {
-      name: '控制台资源',
-      type: 'manual',
-      path: '/deploy/manual',
-    }))
+    await guardedWrite(
+      await api.post('/api/program_center/deploy/server/resource', {
+        name: '控制台资源',
+        type: 'manual',
+        path: '/deploy/manual',
+      }),
+    )
     await guardedWrite(await api.post('/api/program_center/qiyeweixin', {}))
     const flag = prompt('Agent flag（可空跳过部署文件）:', '') || ''
     if (flag.trim())
-      await guardedWrite(await api.put(`/api/program_center/agent/${encodeURIComponent(flag)}/file`, {
-        fileName: 'agent-file',
-        filePath: '/agent/file',
-      }))
+      await guardedWrite(
+        await api.put(`/api/program_center/agent/${encodeURIComponent(flag)}/file`, {
+          fileName: 'agent-file',
+          filePath: '/agent/file',
+        }),
+      )
     toast.success('部署/注册已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)

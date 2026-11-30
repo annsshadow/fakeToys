@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// @vitest-environment node
-import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
 
 const DIR = new URL('./', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 // 3 个真实可达的纯裸 mod-view 管理页 + 其原始根容器 class（R303 Exactly 模式：保留原标记）
@@ -14,7 +14,7 @@ const PAGES: Array<[string, string]> = [
 ]
 
 function rootClass(name: string): string {
-  const src = readFileSync(DIR + name + '.vue', 'utf8')
+  const src = readFileSync(`${DIR + name}.vue`, 'utf8')
   const m = src.match(/<div\s+class="([^"]+)"/)
   return m ? m[1] : ''
 }
@@ -31,7 +31,7 @@ describe('R443 纯裸管理页 B5 统一视觉标记', () => {
       it('根容器含 ai-panel', () => {
         expect(rootClass(name)).toContain('ai-panel')
       })
-      it('保留原根容器标记 ' + original, () => {
+      it(`保留原根容器标记 ${original}`, () => {
         expect(rootClass(name)).toContain(original)
       })
     })

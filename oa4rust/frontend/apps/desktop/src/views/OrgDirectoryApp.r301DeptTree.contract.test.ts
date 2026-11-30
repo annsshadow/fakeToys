@@ -38,8 +38,12 @@ describe('R301 U-1 组织树/部门树加载兜底', () => {
   })
 
   it('OrgViewer 组树首屏加载改用 api.put（后端 group/list/like 为 PUT）', () => {
-    expect(viewerScript).toMatch(/await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/)
-    expect(viewerScript).not.toMatch(/await withTimeout\(\s*api\.get\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/)
+    expect(viewerScript).toMatch(
+      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+    )
+    expect(viewerScript).not.toMatch(
+      /await withTimeout\(\s*api\.get\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+    )
   })
 })
 

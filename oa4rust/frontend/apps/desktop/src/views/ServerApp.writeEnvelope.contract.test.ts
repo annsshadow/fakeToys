@@ -18,26 +18,44 @@ const src = readFileSync(resolve(import.meta.dirname, './ServerApp.vue'), 'utf8'
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
-  if (open < 0) throw new Error('未找到函数体: ' + signature)
-  let depth = 0, quote: string | null = null, esc = false
+  if (open < 0) throw new Error(`未找到函数体: ${signature}`)
+  let depth = 0,
+    quote: string | null = null,
+    esc = false
   for (let i = open; i < source.length; i++) {
     const c = source[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = null
       continue
     }
-    if (c === "'" || c === '"' || c === '\`') { quote = c; continue }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return source.slice(open + 1, i) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return source.slice(open + 1, i)
+    }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 function safeBody(signature: string): string | null {
-  try { return bodyOf(src, signature) } catch { return null }
+  try {
+    return bodyOf(src, signature)
+  } catch {
+    return null
+  }
 }
 function stripTs(body: string): string {
   return body
@@ -47,14 +65,16 @@ function stripTs(body: string): string {
     .replace(/\s+as\s+[A-Za-z_$][\w$<>|[\]]*/g, '')
 }
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 type Succeeded = (resp: unknown, flagKey?: string) => boolean
 const helperBody = safeBody('function consoleWriteSucceeded(')
 const succeeded: Succeeded = helperBody
   ? (new Function('resp', 'flagKey', stripTs(helperBody!)) as Succeeded)
-  : (() => false) as Succeeded
+  : ((() => false) as Succeeded)
 
-function ref<T>(v: T): { value: T } { return { value: v } }
+function ref<T>(v: T): { value: T } {
+  return { value: v }
+}
 interface Opts {
   op?: string
   resp?: unknown
@@ -64,19 +84,41 @@ interface Opts {
 }
 function compile(sig: string, names: string[]): (...a: unknown[]) => Promise<void> {
   const body = safeBody(sig)
-  expect(body, sig + ' 函数体应可提取').not.toBeNull()
+  expect(body, `${sig} 函数体应可提取`).not.toBeNull()
   return new AsyncFn(...names, stripTs(body!)) as (...a: unknown[]) => Promise<void>
 }
 function makeCtx(opts: Opts) {
-  let postCalls = 0, putCalls = 0, getCalls = 0, confirmCalls = 0, promptCalls = 0
+  let postCalls = 0,
+    putCalls = 0,
+    getCalls = 0,
+    confirmCalls = 0,
+    promptCalls = 0
   const promptQueue = [...(opts.prompts ?? ['R387输入'])]
-  const prompt = (): string => { promptCalls++; return promptQueue.shift() ?? 'R387输入' }
-  const confirmMsg = async (): Promise<boolean> => { confirmCalls++; return opts.confirmed !== false }
-  const respond = async (): Promise<unknown> => { if (opts.reject) throw opts.reject; return opts.resp }
+  const prompt = (): string => {
+    promptCalls++
+    return promptQueue.shift() ?? 'R387输入'
+  }
+  const confirmMsg = async (): Promise<boolean> => {
+    confirmCalls++
+    return opts.confirmed !== false
+  }
+  const respond = async (): Promise<unknown> => {
+    if (opts.reject) throw opts.reject
+    return opts.resp
+  }
   const api = {
-    post: async (): Promise<unknown> => { postCalls++; return respond() },
-    put: async (): Promise<unknown> => { putCalls++; return respond() },
-    get: async (): Promise<unknown> => { getCalls++; return respond() },
+    post: async (): Promise<unknown> => {
+      postCalls++
+      return respond()
+    },
+    put: async (): Promise<unknown> => {
+      putCalls++
+      return respond()
+    },
+    get: async (): Promise<unknown> => {
+      getCalls++
+      return respond()
+    },
   }
   const execOutput = ref('')
   const execError = ref('')
@@ -84,7 +126,8 @@ function makeCtx(opts: Opts) {
   const args = [opts.op ?? 'cacheClear', prompt, confirmMsg, api, execOutput, execError, succeeded]
   const run = (sig: string): Promise<void> => (compile(sig, names) as (...a: unknown[]) => Promise<void>)(...args)
   return {
-    execOutput, execError,
+    execOutput,
+    execError,
     runOps: (): Promise<void> => run('async function serverConsoleOps('),
     counts: (): Record<string, number> => ({ postCalls, putCalls, getCalls, confirmCalls, promptCalls }),
   }
@@ -176,13 +219,21 @@ describe('R387 cmdExecute 写链（无权威 bool，靠 type/非2xx）', () => {
 
 describe('R387 sendMessage 写链（权威 sent）', () => {
   it('sent:false：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'sendMessage', prompts: ['R387广播'], resp: { type: 'success', data: { sent: false }, message: 'R387 未发送' } })
+    const c = makeCtx({
+      op: 'sendMessage',
+      prompts: ['R387广播'],
+      resp: { type: 'success', data: { sent: false }, message: 'R387 未发送' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 未发送')
   })
   it('type:error：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'sendMessage', prompts: ['R387广播'], resp: { type: 'error', message: 'R387 msg rejected' } })
+    const c = makeCtx({
+      op: 'sendMessage',
+      prompts: ['R387广播'],
+      resp: { type: 'error', message: 'R387 msg rejected' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 msg rejected')
@@ -197,13 +248,21 @@ describe('R387 sendMessage 写链（权威 sent）', () => {
 
 describe('R387 deploySave 写链（权威 saved）', () => {
   it('saved:false：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'deploySave', prompts: ['R387-FAKE-ID'], resp: { type: 'success', data: { saved: false }, message: 'R387 未保存' } })
+    const c = makeCtx({
+      op: 'deploySave',
+      prompts: ['R387-FAKE-ID'],
+      resp: { type: 'success', data: { saved: false }, message: 'R387 未保存' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 未保存')
   })
   it('type:error：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'deploySave', prompts: ['R387-FAKE-ID'], resp: { type: 'error', message: 'R387 save rejected' } })
+    const c = makeCtx({
+      op: 'deploySave',
+      prompts: ['R387-FAKE-ID'],
+      resp: { type: 'error', message: 'R387 save rejected' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 save rejected')
@@ -218,25 +277,42 @@ describe('R387 deploySave 写链（权威 saved）', () => {
 
 describe('R387 deployDelete 写链（权威 deleted）', () => {
   it('deleted:false：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'deployDelete', prompts: ['R387-FAKE-ID'], resp: { type: 'success', data: { deleted: false }, message: 'R387 未删除' } })
+    const c = makeCtx({
+      op: 'deployDelete',
+      prompts: ['R387-FAKE-ID'],
+      resp: { type: 'success', data: { deleted: false }, message: 'R387 未删除' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 未删除')
   })
   it('type:error：execError 透传 message、不写成功', async () => {
-    const c = makeCtx({ op: 'deployDelete', prompts: ['R387-FAKE-ID'], resp: { type: 'error', message: 'R387 delete rejected' } })
+    const c = makeCtx({
+      op: 'deployDelete',
+      prompts: ['R387-FAKE-ID'],
+      resp: { type: 'error', message: 'R387 delete rejected' },
+    })
     await c.runOps()
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
     expect(c.execError.value).toContain('R387 delete rejected')
   })
   it('confirm 取消：零 POST、零成功', async () => {
-    const c = makeCtx({ op: 'deployDelete', prompts: ['R387-FAKE-ID'], confirmed: false, resp: { type: 'success', data: { deleted: true } } })
+    const c = makeCtx({
+      op: 'deployDelete',
+      prompts: ['R387-FAKE-ID'],
+      confirmed: false,
+      resp: { type: 'success', data: { deleted: true } },
+    })
     await c.runOps()
     expect(c.counts().postCalls).toBe(0)
     expect(c.execOutput.value).not.toBe('控制台操作已提交')
   })
   it('deleted:true：成功提示保留', async () => {
-    const c = makeCtx({ op: 'deployDelete', prompts: ['R387-FAKE-ID'], resp: { type: 'success', data: { deleted: true } } })
+    const c = makeCtx({
+      op: 'deployDelete',
+      prompts: ['R387-FAKE-ID'],
+      resp: { type: 'success', data: { deleted: true } },
+    })
     await c.runOps()
     expect(c.execOutput.value).toBe('控制台操作已提交')
     expect(c.execError.value).toBe('')

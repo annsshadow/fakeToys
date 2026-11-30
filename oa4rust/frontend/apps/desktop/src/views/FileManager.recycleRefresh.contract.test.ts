@@ -15,8 +15,14 @@ function fnBody(start: string): string {
   let seen = false
   for (let i = src.indexOf('{', p); i < src.length; i++) {
     const ch = src[i]
-    if (ch === '{') { depth++; seen = true }
-    if (ch === '}') { depth--; if (seen && depth === 0) return src.slice(p, i + 1) }
+    if (ch === '{') {
+      depth++
+      seen = true
+    }
+    if (ch === '}') {
+      depth--
+      if (seen && depth === 0) return src.slice(p, i + 1)
+    }
   }
   return ''
 }
@@ -25,10 +31,17 @@ function mutateSuccessCallback(): string {
   const body = fnBody('async function deleteFile')
   const p = body.indexOf('onSuccess: (r: any) => {')
   if (p < 0) return ''
-  let depth = 0, end = -1
+  let depth = 0,
+    end = -1
   for (let i = body.indexOf('{', p); i < body.length; i++) {
     if (body[i] === '{') depth++
-    if (body[i] === '}') { depth--; if (depth === 0) { end = i + 1; break } }
+    if (body[i] === '}') {
+      depth--
+      if (depth === 0) {
+        end = i + 1
+        break
+      }
+    }
   }
   return body.slice(p, end)
 }

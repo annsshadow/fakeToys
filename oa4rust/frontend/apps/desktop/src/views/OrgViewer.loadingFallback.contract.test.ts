@@ -29,7 +29,9 @@ describe('R301 DR-03 组织架构加载兜底与中文化', () => {
   })
 
   it('loadOrgTree 用 withTimeout 包裹 api.put（group/list/like 为 PUT），catch 落错误态且 finally 复位 treeLoading', () => {
-    expect(script).toMatch(/await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/)
+    expect(script).toMatch(
+      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+    )
     expect(script).toMatch(/treeError\.value\s*=/)
     expect(script).toMatch(/finally\s*\{[\s\S]{0,160}?treeLoading\.value\s*=\s*false/)
     expect(script).toMatch(/onMounted\(\s*\(\)\s*=>\s*\{\s*void loadOrgTree\(\)\s*\}\s*\)/)
@@ -44,7 +46,15 @@ describe('R301 DR-03 组织架构加载兜底与中文化', () => {
   })
 
   it('详情与成员区英文提示全部改为中文', () => {
-    for (const en of ['Select a node to view details', '>Members<', '>No members<', '>Dept<', '>Person<', '>ID<', '>Name<']) {
+    for (const en of [
+      'Select a node to view details',
+      '>Members<',
+      '>No members<',
+      '>Dept<',
+      '>Person<',
+      '>ID<',
+      '>Name<',
+    ]) {
       expect(template, en).not.toContain(en)
     }
     expect(template).toContain('选择节点查看详情')

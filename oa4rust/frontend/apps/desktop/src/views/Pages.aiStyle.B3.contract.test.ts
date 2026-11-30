@@ -27,7 +27,7 @@ describe('R300 B3 沟通协作域 AI 风格契约', () => {
     expect(meeting).toMatch(/\.ai-page\s+\.sk\s*\{[^}]*var\(--ai-skeleton-shine\)/)
     expect(meeting).toContain('var(--ai-motion-fast)')
     expect(meeting).toContain('var(--ai-ease-spring)')
-    for (const s of ['booking', 'mine', 'calendar']) expect(tpl).toContain('class="' + s)
+    for (const s of ['booking', 'mine', 'calendar']) expect(tpl).toContain(`class="${s}`)
     expect(tpl).toContain('type="date"')
     expect(tpl).toContain('calendar-grid')
   })
@@ -41,7 +41,7 @@ describe('R300 B3 沟通协作域 AI 风格契约', () => {
     expect(org).toMatch(/\.ai-page\s+\.search-form\s*\{[^}]*var\(--ai-grid-2\)/)
     expect(org).toContain('var(--ai-motion-fast)')
     for (const id of ['org-search-input', 'org-department-tree', 'org-person-list', 'org-person-pager']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
     expect(tpl).toContain('产品部')
   })
@@ -54,8 +54,14 @@ describe('R300 B3 沟通协作域 AI 风格契约', () => {
     expect(calendar).toMatch(/\.ai-page\s+\.day-cell\.today\s*\{[^}]*var\(--ai-gradient-surface\)/)
     expect(calendar).toMatch(/\.ai-page\s+\.days-grid\s*\{[^}]*var\(--ai-grid-1\)/)
     expect(calendar).toContain('var(--ai-ease-spring)')
-    for (const id of ['calendar-header', 'calendar-scope-tabs', 'calendar-month-grid', 'calendar-day-events', 'calendar-event-manager']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+    for (const id of [
+      'calendar-header',
+      'calendar-scope-tabs',
+      'calendar-month-grid',
+      'calendar-day-events',
+      'calendar-event-manager',
+    ]) {
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
     expect(tpl).toContain('type="datetime-local"')
   })
@@ -70,7 +76,7 @@ describe('R300 B3 沟通协作域 AI 风格契约', () => {
     expect(work).toMatch(/\.ai-page\s+\.btn-sm\.primary\s*\{[^}]*var\(--ai-gradient-brand\)/)
     expect(work).toContain('var(--ai-motion-fast)')
     for (const id of ['work-pending-list', 'work-started-list', 'work-completed-list']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
     expect(tpl).not.toContain('/api/')
   })

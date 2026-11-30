@@ -1,24 +1,27 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// @vitest-environment node
-import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
 
 const SRC = new URL('./ProcessDesigner.vue', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const src = readFileSync(SRC, 'utf8')
 
 function bodyOf(name: string): string {
-  const idx = src.indexOf('function ' + name + '(')
-  if (idx < 0) throw new Error('function not found: ' + name)
+  const idx = src.indexOf(`function ${name}(`)
+  if (idx < 0) throw new Error(`function not found: ${name}`)
   const open = src.indexOf('{', idx)
   let depth = 0
   for (let i = open; i < src.length; i++) {
     const ch = src[i]
     if (ch === '{') depth++
-    else if (ch === '}') { depth--; if (depth === 0) return src.slice(open + 1, i) }
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) return src.slice(open + 1, i)
+    }
   }
-  throw new Error('unbalanced body: ' + name)
+  throw new Error(`unbalanced body: ${name}`)
 }
 
 function stripTs(s: string): string {
@@ -32,23 +35,37 @@ function stripTs(s: string): string {
 
 function buildHelper(): (resp: any) => boolean {
   let body: string
-  try { body = stripTs(bodyOf('processDesignerWriteSucceeded')) }
-  catch { body = 'return false;' }
-  return new Function('resp', '"use strict"; ' + body) as (resp: any) => boolean
+  try {
+    body = stripTs(bodyOf('processDesignerWriteSucceeded'))
+  } catch {
+    body = 'return false;'
+  }
+  return new Function('resp', `"use strict"; ${body}`) as (resp: any) => boolean
 }
 
 interface Ctx {
-  api: any; toast: any; currentProcess: any; currentO2Definition: any;
-  calls: any[]; toasts: any[]; __helper: (resp: any) => boolean;
+  api: any
+  toast: any
+  currentProcess: any
+  currentO2Definition: any
+  calls: any[]
+  toasts: any[]
+  __helper: (resp: any) => boolean
 }
 
 function makeCtx(overrides: any): Ctx {
   const calls: any[] = []
   const toasts: any[] = []
-  const hasResp = Object.prototype.hasOwnProperty.call(overrides, '__resp')
-  const resp = hasResp ? overrides.__resp : { type: 'success', success: true, data: { id: 'R410-FAKE', saved: true, updatedAt: 'x' } }
+  const hasResp = Object.hasOwn(overrides, '__resp')
+  const resp = hasResp
+    ? overrides.__resp
+    : { type: 'success', success: true, data: { id: 'R410-FAKE', saved: true, updatedAt: 'x' } }
   const api = {
-    post: async (...args: any[]) => { calls.push({ m: 'post', args }); if (overrides.__throw) throw new Error(overrides.__throw); return resp },
+    post: async (...args: any[]) => {
+      calls.push({ m: 'post', args })
+      if (overrides.__throw) throw new Error(overrides.__throw)
+      return resp
+    },
   }
   const toast = {
     info: (m: string) => toasts.push({ k: 'info', m }),
@@ -56,9 +73,9 @@ function makeCtx(overrides: any): Ctx {
     error: (m: string) => toasts.push({ k: 'error', m }),
   }
   const initialDef = { nodes: [] }
-  const pid = Object.prototype.hasOwnProperty.call(overrides, '__id') ? overrides.__id : 'R410-FAKE'
+  const pid = Object.hasOwn(overrides, '__id') ? overrides.__id : 'R410-FAKE'
   const currentProcess = { value: { id: pid, definition: initialDef } }
-  const currentO2Definition = (p: any) => ({ nodes: ['from-' + (p?.id || 'x')] })
+  const currentO2Definition = (p: any) => ({ nodes: [`from-${p?.id || 'x'}`] })
   return { api, toast, currentProcess, currentO2Definition, calls, toasts, __helper: buildHelper() }
 }
 
@@ -72,16 +89,23 @@ async function runSaveProcess(overrides: any): Promise<Ctx> {
     'var currentProcess = __ctx.currentProcess;',
     'var currentO2Definition = __ctx.currentO2Definition;',
     'var processDesignerWriteSucceeded = __ctx.__helper;',
-    'return async function saveProcess() {' + body + '};',
+    `return async function saveProcess() {${body}};`,
   ].join('\n')
   const fn = new Function('__ctx', pre)(ctx) as () => Promise<void>
   await fn()
   return ctx
 }
 
-function hasToast(ctx: Ctx, k: 'info' | 'success' | 'error'): boolean { return ctx.toasts.some(t => t.k === k) }
-function toastText(ctx: Ctx, k: 'info' | 'success' | 'error'): string { const t = ctx.toasts.find(t => t.k === k); return t ? t.m : '' }
-function defWritten(ctx: Ctx): boolean { return (ctx.currentProcess.value.definition?.nodes || []).length > 0 }
+function hasToast(ctx: Ctx, k: 'info' | 'success' | 'error'): boolean {
+  return ctx.toasts.some((t) => t.k === k)
+}
+function toastText(ctx: Ctx, k: 'info' | 'success' | 'error'): string {
+  const t = ctx.toasts.find((t) => t.k === k)
+  return t ? t.m : ''
+}
+function defWritten(ctx: Ctx): boolean {
+  return (ctx.currentProcess.value.definition?.nodes || []).length > 0
+}
 
 describe('processDesignerWriteSucceeded helper', () => {
   it('type:error 判失败', () => {
@@ -160,7 +184,7 @@ describe('saveProcess 写链守卫', () => {
   })
   it('端点与 payload 保持不变', async () => {
     const ctx = await runSaveProcess({ __resp: { type: 'success' } })
-    const post = ctx.calls.find(c => c.m === 'post')
+    const post = ctx.calls.find((c) => c.m === 'post')
     expect(post).toBeDefined()
     expect(post.args[0]).toContain('/api/processplatform/assemble/designer/save/R410-FAKE')
     expect(post.args[1].processDefinition).toBeDefined()

@@ -23,11 +23,24 @@ function linesWith(source: string, needle: string): string[] {
 }
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 
-const CELL_LABELS = ['消息', '审批', '文档', '通讯录', '考勤', '发起流程', '会议', '日程', '论坛', '浏览', '搜索', '回收站']
+const CELL_LABELS = [
+  '消息',
+  '审批',
+  '文档',
+  '通讯录',
+  '考勤',
+  '发起流程',
+  '会议',
+  '日程',
+  '论坛',
+  '浏览',
+  '搜索',
+  '回收站',
+]
 
 describe('R540 H5 工作台伪按钮键盘可达契约', () => {
   // ===== 核心：17 伪按钮 role/tabindex/aria-label/keydown（真父无 → RED）=====
@@ -48,7 +61,7 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
     const cells = linesWith(index, 'class="cell ai-pressable"')
     expect(cells.length).toBe(12)
     cells.forEach((l, i) => {
-      expect(l, '宫格[' + i + '] aria-label').toContain('aria-label="' + CELL_LABELS[i] + '"')
+      expect(l, `宫格[${i}] aria-label`).toContain(`aria-label="${CELL_LABELS[i]}"`)
       expect(l).toContain('role="button"')
       expect(l).toContain('tabindex="0"')
       expect(l).toContain('@tap=')
@@ -102,7 +115,9 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
     expect(index).toContain("noticesError.value = ''")
     expect(index).toContain("cachedRequest('announcement:list'")
     expect(index).toContain('async function loadNotices(force = false)')
-    expect(index).toContain('const viewNotice = ref<{ title?: string; content?: string; createTime?: string } | null>(null)')
+    expect(index).toContain(
+      'const viewNotice = ref<{ title?: string; content?: string; createTime?: string } | null>(null)',
+    )
   })
 
   it('守卫：所有原 @tap 处理器保留（伪按钮鼠标行为零回归）', () => {
@@ -124,7 +139,9 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
   })
 
   it('守卫：calendar.vue:295 正面对照与样式段零改', () => {
-    expect(cal).toContain('<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">')
+    expect(cal).toContain(
+      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+    )
     const style = index.slice(index.indexOf('<style'))
     expect(style).not.toContain('role="button"')
     expect(style).not.toContain('tabindex=')

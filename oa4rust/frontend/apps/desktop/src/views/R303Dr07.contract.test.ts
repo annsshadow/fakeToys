@@ -1,10 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** R303 DR07-R 回归契约：部署页标题层级唯一且语义正确；CMS/流程实例页纳入 B5 统一视觉。 */
-import { describe, expect, it } from 'vitest'
+
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
@@ -43,11 +44,14 @@ describe('R303 DR07-R 部署页标题层级', () => {
 
 describe('R303 DR07-R 管理页 B5 统一视觉', () => {
   it('CMS 索引与流程实例管理根容器含 modern-page/ai-page-b5/ai-panel', () => {
-    for (const [name, tpl] of [['CmsIndexApp', cms], ['ProcessManagerApp', processManager]] as const) {
+    for (const [name, tpl] of [
+      ['CmsIndexApp', cms],
+      ['ProcessManagerApp', processManager],
+    ] as const) {
       const root = tpl.match(/<div class="([^"]+)"/)?.[1] ?? ''
-      expect(root, name + ' 根 class').toContain('modern-page')
-      expect(root, name + ' 根 class').toContain('ai-page-b5')
-      expect(root, name + ' 根 class').toContain('ai-panel')
+      expect(root, `${name} 根 class`).toContain('modern-page')
+      expect(root, `${name} 根 class`).toContain('ai-page-b5')
+      expect(root, `${name} 根 class`).toContain('ai-panel')
     }
   })
 

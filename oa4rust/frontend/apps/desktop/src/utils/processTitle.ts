@@ -4,7 +4,13 @@
 
 /** 原始流程 ID/实例键（work-/task-/UUID/start: 等）。 */
 export function isRawProcessKey(value: string): boolean {
-  return /^start:/i.test(value) || /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(value) || /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  return (
+    /^start:/i.test(value) ||
+    /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(
+      value,
+    ) ||
+    /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  )
 }
 
 /** IM 机器生成的会话键（im-conv-<ts>-<rand> / UUID），不含真人姓名。 */

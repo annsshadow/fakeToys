@@ -27,7 +27,7 @@ const main = read('main.ts')
 
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 
@@ -64,9 +64,9 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
   // ===== 守卫：业务零改（真父亦须通过）=====
   it('守卫：R537 增强器源码逐字零改（宿主透传逻辑保留不破坏）', () => {
     expect(main).toContain('function installH5NativeInputNameA11y')
-    expect(main).toContain('HOST_SELECTOR = \'uni-input, uni-textarea, uni-picker\'')
-    expect(main).toContain('NATIVE_SELECTOR = \'input, textarea\'')
-    expect(main).toContain('setAttribute(\'aria-label\'')
+    expect(main).toContain("HOST_SELECTOR = 'uni-input, uni-textarea, uni-picker'")
+    expect(main).toContain("NATIVE_SELECTOR = 'input, textarea'")
+    expect(main).toContain("setAttribute('aria-label'")
     expect(main).toContain('closest(HOST_SELECTOR)')
     expect(main).toContain('installH5NativeInputNameA11y()')
   })
@@ -114,7 +114,7 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
   })
 
   it('核心：aria-label 精确唯一（防重复污染导致 AX 名歧义，真父无 label → RED）', () => {
-    const count = (s: string, label: string) => s.split('aria-label="' + label + '"').length - 1
+    const count = (s: string, label: string) => s.split(`aria-label="${label}"`).length - 1
     expect(count(login, '账号')).toBe(1)
     expect(count(login, '密码')).toBe(1)
     expect(count(mine, '旧密码')).toBe(1)

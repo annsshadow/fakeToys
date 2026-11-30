@@ -117,12 +117,12 @@ import { api } from '@oa4rust/sdk'
 import { computed, ref, watch } from 'vue'
 import { confirmMsg, toast } from '../utils/toast'
 
-function documentWriteSucceeded(resp:any):boolean {
+function documentWriteSucceeded(resp: any): boolean {
   if (!resp || typeof resp !== 'object') return false
   if (resp.type === 'error' || resp.success === false) return false
   return resp.type === 'success' || (resp.type === undefined && resp.success !== false)
 }
-// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
+
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
 import { createSearchRunner } from './searchRunner'
@@ -174,7 +174,10 @@ async function onCipherPublish(item: DocItem) {
   if (!cipherText.trim()) return
   try {
     const r: any = await api.put('/api/document/cipher/publish/content', { docId: item.id, cipherText })
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success(`密文已发布：${(r as any)?.data?.ciphered ?? 0} 条`)
   } catch (e: any) {
     toast.error(`密文发布失败: ${e?.message ?? ''}`)
@@ -232,7 +235,9 @@ async function doSearch() {
 }
 
 // R600：页签切换必须触发带 type 的重新查询，统计取过滤后 items.length。
-watch(tab, () => { void doSearch() })
+watch(tab, () => {
+  void doSearch()
+})
 
 // 管理视图：GET document/filter/list/{page}/size/{size}/manager —— 管理员口径，
 // 后端 u2_require_admin 门禁，返回全量文档（区别于个人可见范围）。
@@ -254,7 +259,10 @@ async function onCreate() {
   creating.value = true
   try {
     const r: any = await api.post('/api/document', createForm.value)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     showCreate.value = false
     createForm.value = { title: '', content: '' }
     doSearch()
@@ -272,7 +280,10 @@ async function onDelete(item: DocItem) {
   deletingId.value = item.id
   try {
     const r: any = await api.delete(`/api/document/${item.id}`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
     toast.error(`删除失败: : ${e?.message ?? ''}`)
@@ -285,7 +296,10 @@ async function onCommend(item: DocItem) {
   try {
     // GET document/{id}/commend —— 推荐（Path id，无 body）
     const r: any = await api.get(`/api/document/${item.id}/commend`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已推荐')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -295,7 +309,10 @@ async function onTop(item: DocItem) {
   try {
     // GET document/{id}/top —— 置顶
     const r: any = await api.get(`/api/document/${item.id}/top`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已置顶')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -305,7 +322,10 @@ async function onPublish(item: DocItem) {
   try {
     // PUT document/publish/{id} —— 发布
     const r: any = await api.put(`/api/document/publish/${item.id}`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已发布')
     doSearch()
   } catch (e: any) {
@@ -316,7 +336,10 @@ async function onUncommend(item: DocItem) {
   try {
     // GET document/{id}/uncommend —— 取消推荐
     const r: any = await api.get(`/api/document/${item.id}/uncommend`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已取消推荐')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -326,7 +349,10 @@ async function onUnTop(item: DocItem) {
   try {
     // GET document/{id}/unTop —— 取消置顶
     const r: any = await api.get(`/api/document/${item.id}/unTop`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已取消置顶')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -336,7 +362,10 @@ async function onPublishCancel(item: DocItem) {
   try {
     // PUT document/publish/{id}/cancel —— 撤销发布
     const r: any = await api.put(`/api/document/publish/${item.id}/cancel`)
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已撤销发布')
     doSearch()
   } catch (e: any) {
@@ -366,7 +395,10 @@ async function onNotify(item: DocItem) {
   try {
     // POST document/{id}/notify —— 触发文档通知
     const r: any = await api.post(`/api/document/${item.id}/notify`, {})
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已发送通知')
   } catch (e: any) {
     toast.error(`通知失败: ${e?.message ?? ''}`)
@@ -376,7 +408,10 @@ async function onNotify(item: DocItem) {
 async function onViewRecord(item: DocItem) {
   try {
     const r: any = await api.post(`/api/document/cipher/${item.id}/persist/view/record`, {})
-    if (!documentWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!documentWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('已记录浏览')
   } catch (e: any) {
     toast.error(`记录浏览失败: ${e?.message ?? ''}`)
