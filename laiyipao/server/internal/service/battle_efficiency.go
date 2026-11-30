@@ -33,11 +33,11 @@ type battleEfficiencyRow struct {
 
 // BattleEfficiencyBucket 是逐日效率桶，字段逐字钉死在 SPEC。
 type BattleEfficiencyBucket struct {
-	Bucket       string  `json:"bucket"`
-	Battles      int64   `json:"battles"`
-	Shots        int64   `json:"shots"`
-	Hits         int64   `json:"hits"`
-	AccuracyPct  float64 `json:"accuracy_pct"`
+	Bucket      string  `json:"bucket"`
+	Battles     int64   `json:"battles"`
+	Shots       int64   `json:"shots"`
+	Hits        int64   `json:"hits"`
+	AccuracyPct float64 `json:"accuracy_pct"`
 }
 
 // BattleEfficiencyAIInsight 是辅助诊断（四判据：标题/结论/依据/CTA）。
@@ -97,12 +97,12 @@ func AggregateBattleEfficiency(rows []battleEfficiencyRow, now time.Time) Battle
 	sort.Slice(buckets, func(i, j int) bool { return buckets[i].Bucket < buckets[j].Bucket })
 	u := now.UTC()
 	resp := BattleEfficiencyResp{
-		WindowDays: battleEfficiencyWindowDays,
-		WindowFrom: u.AddDate(0, 0, -battleEfficiencyWindowDays).Format("2006-01-02"),
-		WindowTo:   u.Format("2006-01-02"),
-		Battles:    battles,
-		Shots:      shots,
-		Hits:       hits,
+		WindowDays:      battleEfficiencyWindowDays,
+		WindowFrom:      u.AddDate(0, 0, -battleEfficiencyWindowDays).Format("2006-01-02"),
+		WindowTo:        u.Format("2006-01-02"),
+		Battles:         battles,
+		Shots:           shots,
+		Hits:            hits,
 		AccuracyPct:     r20AccuracyPct(hits, shots),
 		AvgHeatMax:      r20Average(heat, battles),
 		LeakedPerBattle: r20Average(leaked, battles),
