@@ -530,6 +530,53 @@ func sceneSettle(sc *sceneCtx) result {
 	})
 }
 
+// ---------- 压测计划生成（纯函数：不连库、不发请求、不读时钟） ----------
+
+// planSpec 是一次压测的完整计划：按序执行哪些场景、并发档位、每场景时长预算。
+type planSpec struct {
+	Scenarios []string
+	Conc      int
+	Dur       time.Duration
+}
+
+// scenarioOrder 是默认执行顺序；单独指定场景时也用它做白名单校验。
+var scenarioOrder = []string{
+	"guest", "login", "refresh", "signin", "taskclaim", "redeem", "mebattles", "settle",
+}
+
+// buildPlan 由 CLI 参数生成计划。非法输入必须显式报错：
+// 未知场景旧逻辑会静默跑 0 场景、results 空、fail=false 而 exit 0（假绿）；
+// c<=0 / d<=0 会产生 0 样本，pct([],0.95)=0<=budget 且 ErrRate=0 同样判 PASS（假绿）。
+func buildPlan(scenario string, conc int, dur time.Duration) (planSpec, error) {
+	if conc <= 0 {
+		return planSpec{}, fmt.Errorf("并发数 -c 必须 > 0，当前 %d", conc)
+	}
+	if dur <= 0 {
+		return planSpec{}, fmt.Errorf("时长 -d 必须 > 0，当前 %v", dur)
+	}
+	known := false
+	if scenario == "all" {
+		known = true
+	} else {
+		for _, name := range scenarioOrder {
+			if scenario == name {
+				known = true
+				break
+			}
+		}
+	}
+	if !known {
+		return planSpec{}, fmt.Errorf("未知场景 -scenario %q（可选 all 或 %s）", scenario, strings.Join(scenarioOrder, "|"))
+	}
+	p := planSpec{Conc: conc, Dur: dur}
+	for _, name := range scenarioOrder {
+		if scenario == "all" || scenario == name {
+			p.Scenarios = append(p.Scenarios, name)
+		}
+	}
+	return p, nil
+}
+
 // ---------- main ----------
 
 func main() {
@@ -545,6 +592,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, "必须给 -dsn（预置状态要直连库）")
 		os.Exit(2)
 	}
+
+	plan, err := buildPlan(*scenario, *conc, *dur)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "压测计划参数错误:", err)
+		os.Exit(2)
+	}
+
 	db, err := pgx.Connect(context.Background(), *dsn)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "连库失败:", err)
@@ -553,7 +607,7 @@ func main() {
 	defer db.Close(context.Background())
 
 	sc := &sceneCtx{
-		api: strings.TrimRight(*api, "/"), db: db, c: *conc, dur: *dur,
+		api: strings.TrimRight(*api, "/"), db: db, c: plan.Conc, dur: plan.Dur,
 		tag: fmt.Sprintf("%d", time.Now().UnixNano()%1_000_000_000),
 	}
 
@@ -562,15 +616,10 @@ func main() {
 		"signin": sceneSignin, "taskclaim": sceneTaskclaim, "redeem": sceneRedeem,
 		"mebattles": sceneMebattles, "settle": sceneSettle,
 	}
-	order := []string{"guest", "login", "refresh", "signin", "taskclaim", "redeem", "mebattles", "settle"}
-
 	var results []result
 	fail := false
-	for _, name := range order {
-		if *scenario != "all" && *scenario != name {
-			continue
-		}
-		fmt.Printf("== scenario %s (c=%d) ==\n", name, *conc)
+	for _, name := range plan.Scenarios {
+		fmt.Printf("== scenario %s (c=%d) ==\n", name, plan.Conc)
 		r := scenes[name](sc)
 		results = append(results, r)
 		if !r.Pass {

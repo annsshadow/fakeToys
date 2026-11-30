@@ -24,12 +24,10 @@ func r15SettleWithTimeline(t *testing.T, e *e2e, tok string, tokenID int64, even
 	// reactions_used 必须与 timeline 的合法事件同口径（不参与裁决，但保持既有集合校验通过）。
 	settle["reactions"] = len(events)
 	settle["reactions_used"] = map[string]int{"overheat": len(events)}
-	settle["reaction_timeline"] = map[string]any{
-		"schema_version": "reaction-timeline-v1",
-		"events":         events,
-		"truncated":      false,
-		"total":          len(events),
-	}
+	// 生产 wire 契约：reaction_timeline 直接发事件数组（domain/battle.go 的
+	// []ReactionTimelineEvent；miniapp battle.vue 发 eng.reactionTimeline()），
+	// 不是包装对象；服务端归一化后才落成带 schema_version/events/truncated/total 的 JSONB。
+	settle["reaction_timeline"] = events
 	status, resp := e.post(t, "/api/v1/battle/settle", tok, settle)
 	if status != fiber.StatusOK {
 		t.Fatalf("%s 结算应 200，实际 %d %v", tag, status, resp)

@@ -59,7 +59,7 @@ func TestE2ER18ReactionDamageImpactAggregates(t *testing.T) {
 	// 一条旧战报（无时间线，走默认值 []），验证 excluded_old_battles 如实计数。
 	if _, err := e.pool.Exec(ctx, `
 		INSERT INTO battle_records (user_id, level_id, result, replay_hash)
-		 VALUES ($1, 1, 'win', 'r18old'))`, uid); err != nil {
+		 VALUES ($1, 1, 'win', 'r18old')`, uid); err != nil {
 		t.Fatalf("建旧战报失败：%v", err)
 	}
 	status, body := e.get(t, "/api/v1/admin/reaction-damage-impact", adminTok)
