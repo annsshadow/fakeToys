@@ -106,7 +106,7 @@ async fn r620a_message_identity_is_bound_to_session() {
     let bob = scalar(
         &pool,
         "SELECT person FROM x_message_instant WHERE body=$1 LIMIT 1",
-        &[&"\"b\""],
+        &[&r#""b""#],
     )
     .await;
     assert_eq!(bob, "r620a-alice", "person 必须绑定会话人 alice, got {bob}");
