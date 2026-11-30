@@ -139,7 +139,6 @@ async function emptyAll(): Promise<void> {
 function goDoc() {
   uni.navigateTo({ url: '/pages/doc/doc' })
 }
-
 </script>
 
 <template>

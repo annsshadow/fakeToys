@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 const SRC = readFileSync(resolve(import.meta.dirname, 'QueryStatementDesigner.vue'), 'utf8')
 
 function bodyOf(name: string): string {
-  const sig = 'function ' + name + '('
+  const sig = `function ${name}(`
   const at = SRC.indexOf(sig)
   if (at < 0) return ''
   const open = SRC.indexOf('{', at)
@@ -104,7 +104,7 @@ async function run(ctx: any): Promise<any> {
     'var toast = ctx.toast;',
     'var queryClient = ctx.queryClient;',
     'var queryStatementWriteSucceeded = ctx.queryStatementWriteSucceeded;',
-    'return async function saveStatement() {' + body + '};',
+    `return async function saveStatement() {${body}};`,
   ].join('\n')
   const fn = new Function('ctx', pre)(ctx)
   await fn()

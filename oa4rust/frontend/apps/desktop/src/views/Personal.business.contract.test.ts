@@ -24,7 +24,7 @@ describe('Personal 业务视图契约', () => {
       'personal-security',
       'personal-empower',
     ]) {
-      expect(template, '缺少业务区块 data-testid: ' + id).toContain('data-testid="' + id + '"')
+      expect(template, `缺少业务区块 data-testid: ${id}`).toContain(`data-testid="${id}"`)
     }
   })
 
@@ -71,7 +71,7 @@ describe('Personal 业务视图契约', () => {
       'personMore',
       'personExtra',
     ]) {
-      expect(template, '端点调试 handler 不应出现在模板: ' + handler).not.toContain(handler)
+      expect(template, `端点调试 handler 不应出现在模板: ${handler}`).not.toContain(handler)
     }
   })
 })
@@ -105,8 +105,7 @@ describe('Personal R328 D1/D2 修复契约', () => {
 
   function execSuccess(body: string, env: Record<string, unknown>, resp: unknown): void {
     const names = Object.keys(env)
-    const fn = new Function(...names, 'resp', 'return (function(resp)' + body + ')(resp);') as
-      (...args: unknown[]) => void
+    const fn = new Function(...names, 'resp', `return (function(resp)${body})(resp);`) as (...args: unknown[]) => void
     fn(...names.map((n) => env[n]), resp)
   }
 
@@ -137,8 +136,12 @@ describe('Personal R328 D1/D2 修复契约', () => {
       pwdError: err,
       pwdSaving: { value: false },
       toast: {
-        success: (m: string) => { calls.success.push(m) },
-        error: (m: string) => { calls.error.push(m) },
+        success: (m: string) => {
+          calls.success.push(m)
+        },
+        error: (m: string) => {
+          calls.error.push(m)
+        },
       },
     }
     const resp = { type: 'error', message: 'old password mismatch' }
@@ -160,8 +163,12 @@ describe('Personal R328 D1/D2 修复契约', () => {
       pwdError: err,
       pwdSaving: { value: false },
       toast: {
-        success: (m: string) => { calls.success.push(m) },
-        error: (m: string) => { calls.error.push(m) },
+        success: (m: string) => {
+          calls.success.push(m)
+        },
+        error: (m: string) => {
+          calls.error.push(m)
+        },
       },
     }
     execSuccess(stripTs328(extractOnSuccessBody(mut)), env, { type: 'success', message: '' })
@@ -184,12 +191,14 @@ describe('Personal R328 D1/D2 修复契约', () => {
       if (source[j] === '{') depth++
       else if (source[j] === '}') {
         depth--
-        if (depth === 0) { close = j; break }
+        if (depth === 0) {
+          close = j
+          break
+        }
       }
     }
     const body = stripTs328(source.slice(open, close + 1))
-    const fn = new Function('api', 'return (async () => ' + body + ')();') as
-      (a: unknown) => Promise<string>
+    const fn = new Function('api', `return (async () => ${body})();`) as (a: unknown) => Promise<string>
     return fn({ get: async () => resp })
   }
 
@@ -211,7 +220,11 @@ describe('Personal R328 D1/D2 修复契约', () => {
   })
 
   it('D2 签名数据返回后响应式同步到 textarea（禁止 setup 期一次性快照）', () => {
-    expect(source, '签名 query 结果必须经 watch 响应式同步到 textarea，不能只在 setup 期取静态快照').toMatch(/watch\(\s*sigData\s*,/)
-    expect(source, '不得保留 setup 期一次性赋值 signature.value = sigData.value').not.toMatch(/^signature\.value\s*=\s*sigData\.value/m)
+    expect(source, '签名 query 结果必须经 watch 响应式同步到 textarea，不能只在 setup 期取静态快照').toMatch(
+      /watch\(\s*sigData\s*,/,
+    )
+    expect(source, '不得保留 setup 期一次性赋值 signature.value = sigData.value').not.toMatch(
+      /^signature\.value\s*=\s*sigData\.value/m,
+    )
   })
 })

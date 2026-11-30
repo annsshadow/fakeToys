@@ -116,9 +116,10 @@ async function layoutOp(op: string): Promise<void> {
     } else {
       const id = prompt('布局 ID:', '') || ''
       if (!id || !(await confirmMsg('确定删除该布局？'))) return
-      const lastResp: any = op === 'deletePost'
-        ? await api.post('/api/portal/assemble/surface/delete/layout', { id })
-        : await api.delete('/api/portal/assemble/surface/delete/layout', { body: { id } })
+      const lastResp: any =
+        op === 'deletePost'
+          ? await api.post('/api/portal/assemble/surface/delete/layout', { id })
+          : await api.delete('/api/portal/assemble/surface/delete/layout', { body: { id } })
       if (!portalLayoutWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return

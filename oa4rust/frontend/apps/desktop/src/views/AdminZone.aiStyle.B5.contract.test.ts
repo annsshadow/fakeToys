@@ -1,10 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** R300 B5 契约：管理区共享原语与代表页应用 AI 令牌，业务逻辑/API 保持不变。 */
-import { describe, expect, it } from 'vitest'
+
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (p: string) => readFileSync(resolve(here, p), 'utf8')
@@ -90,7 +91,7 @@ describe('R300 B5 管理区 AI 风格契约', () => {
       const src = read(p)
       // 仅检查无 fallback 的严格 var(--ai-NAME)；带 fallback 的降级用法（如 var(--ai-radius-lg, 12px)）属合法设计，跳过
       for (const m of src.matchAll(/var\((--ai-[a-z0-9-]+)\)/g)) {
-        if (!defined.has(m[1])) bad.push(p + ': ' + m[1])
+        if (!defined.has(m[1])) bad.push(`${p}: ${m[1]}`)
       }
     }
     expect(bad, '无 fallback 的 --ai-* 引用必须都在定义集内；--ai-radius-lg 等带 fallback 令牌不算').toEqual([])

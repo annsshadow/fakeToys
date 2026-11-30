@@ -60,15 +60,15 @@ describe('t32 H5 空态引导契约', () => {
   for (const c of cases) {
     it(c.name, () => {
       const s = src(c.rel)
-      expect(s, c.name + ' 应包含空态引导容器 ' + GUIDE_CLASS).toContain(GUIDE_CLASS)
+      expect(s, `${c.name} 应包含空态引导容器 ${GUIDE_CLASS}`).toContain(GUIDE_CLASS)
       for (const text of c.texts) {
-        expect(s, c.name + ' 应有引导文案：' + text).toContain(text)
+        expect(s, `${c.name} 应有引导文案：${text}`).toContain(text)
       }
       for (const action of c.actions) {
-        expect(s, c.name + ' 应有可点击入口：' + action).toContain(action)
+        expect(s, `${c.name} 应有可点击入口：${action}`).toContain(action)
       }
       for (const naked of c.naked) {
-        expect(s, c.name + ' 不应残留裸空态：' + naked).not.toContain(naked)
+        expect(s, `${c.name} 不应残留裸空态：${naked}`).not.toContain(naked)
       }
     })
   }
@@ -90,9 +90,7 @@ describe('t32 H5 空态引导契约', () => {
     ]
     for (const { rel, fn } of checks) {
       const s = src(rel)
-      expect(s, rel + ' 应定义 ' + fn).toMatch(
-        new RegExp('(?:async\\s+)?function\\s+' + fn + '\\b|const\\s+' + fn + '\\s*='),
-      )
+      expect(s, `${rel} 应定义 ${fn}`).toMatch(new RegExp(`(?:async\\s+)?function\\s+${fn}\\b|const\\s+${fn}\\s*=`))
     }
   })
 })

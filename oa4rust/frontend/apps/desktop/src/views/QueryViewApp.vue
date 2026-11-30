@@ -139,12 +139,7 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { provide, ref } from 'vue'
-import {
-  ADMIN_HIDE_PAGE_TITLE,
-  AdminFormSection,
-  AdminPageHeader,
-  AdminToolbar,
-} from '../components/admin/'
+import { ADMIN_HIDE_PAGE_TITLE } from '../components/admin/'
 import { downloadBlob } from '../utils/download'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -564,7 +559,9 @@ async function qvWrite(op: string) {
       const tf = prompt('数据表 flag:', '') || ''
       const rid = prompt('行 ID:', '') || ''
       if (!(await confirmMsg('确定删除该数据行？'))) return
-      lastResp = await api.delete(`/api/queryview/table/row/delete/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`)
+      lastResp = await api.delete(
+        `/api/queryview/table/row/delete/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
+      )
     } else if (op === 'rowDeleteAll') {
       const tf = prompt('数据表 flag:', '') || ''
       if (!(await confirmMsg('确定清空该表全部数据行？'))) return
@@ -572,9 +569,12 @@ async function qvWrite(op: string) {
     } else if (op === 'rowPartUpdate') {
       const tf = prompt('数据表 flag:', '') || ''
       const rid = prompt('行 ID:', '') || ''
-      lastResp = await api.post(`/api/queryview/table/row/part/update/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`, {
-        data: {},
-      })
+      lastResp = await api.post(
+        `/api/queryview/table/row/part/update/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
+        {
+          data: {},
+        },
+      )
     } else if (op === 'viewExecute') {
       const id = prompt('视图 ID:', '') || ''
       lastResp = await api.put(`/api/queryview/view/${encodeURIComponent(id)}/execute`, {})
@@ -621,7 +621,8 @@ async function qvMore(op: string) {
       const v = flag()
       const a = encodeURIComponent(prompt('应用 flag:', '') || '')
       lastResp = await api.get(`/api/queryview/${v}/application/${a}/execute/page/1/size/20`)
-    } else if (op === 'viewBundle') lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/bundle`, {})
+    } else if (op === 'viewBundle')
+      lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/bundle`, {})
     else if (op === 'viewExcel') lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/excel`, {})
     else if (op === 'viewExec') lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/execute`, {})
     else if (op === 'viewExecV2')
@@ -632,7 +633,8 @@ async function qvMore(op: string) {
     } else if (op === 'viewExecV2Id') {
       const id = flag()
       lastResp = await api.post(`/api/queryview/view/${id}/execute/v2/page/1/size/20`, {})
-    } else if (op === 'statExec') lastResp = await api.put(`/api/queryview/stat/flag/${flag()}/query/${qf()}/execute`, {})
+    } else if (op === 'statExec')
+      lastResp = await api.put(`/api/queryview/stat/flag/${flag()}/query/${qf()}/execute`, {})
     else if (op === 'bundlePost') {
       const id = flag()
       lastResp = await api.post(`/api/queryview/bundle/v2/post/${id}`, {})
@@ -645,11 +647,14 @@ async function qvMore(op: string) {
     } else if (op === 'importExecRecGet') {
       const rid = encodeURIComponent(prompt('记录 ID:', '') || '')
       lastResp = await api.get(`/api/queryview/importmodel/execute/record/${rid}`)
-    } else if (op === 'importListByQuery') lastResp = await api.post(`/api/queryview/importmodel/list/${qf()}/${qf()}`, {})
-    else if (op === 'importRecPaging') lastResp = await api.post('/api/queryview/importmodel/list/record/paging/1/size/20', {})
+    } else if (op === 'importListByQuery')
+      lastResp = await api.post(`/api/queryview/importmodel/list/${qf()}/${qf()}`, {})
+    else if (op === 'importRecPaging')
+      lastResp = await api.post('/api/queryview/importmodel/list/record/paging/1/size/20', {})
     else if (op === 'importRecItemPaging')
       lastResp = await api.post('/api/queryview/importmodel/list/record/item/paging/1/size/20', {})
-    else if (op === 'stmtExec') lastResp = await api.post(`/api/queryview/statement/execute/${flag()}/page/1/size/20`, {})
+    else if (op === 'stmtExec')
+      lastResp = await api.post(`/api/queryview/statement/execute/${flag()}/page/1/size/20`, {})
     else if (op === 'stmtExecMode') {
       const f = flag()
       const mode = encodeURIComponent(prompt('模式:', 'data') || 'data')

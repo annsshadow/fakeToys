@@ -20,15 +20,15 @@ const bbs = read('pages/bbs/new.vue')
 
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 
 function block(source: string, start: string, end: string): string {
   const s = source.indexOf(start)
-  expect(s, '缺少起点: ' + start).toBeGreaterThan(-1)
+  expect(s, `缺少起点: ${start}`).toBeGreaterThan(-1)
   const e = source.indexOf(end, s)
-  expect(e, '缺少终点: ' + end).toBeGreaterThan(s)
+  expect(e, `缺少终点: ${end}`).toBeGreaterThan(s)
   return source.slice(s, e)
 }
 

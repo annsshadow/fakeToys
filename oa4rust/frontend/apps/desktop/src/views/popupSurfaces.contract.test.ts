@@ -17,7 +17,7 @@
  *   b) .user-dropdown 必须具备玻璃表面（--bg-glass + --glass-blur + --glass-border）；
  *   c) 列表行选中指示器必须用 inset box-shadow，不得再用 border-left: 3px。
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 

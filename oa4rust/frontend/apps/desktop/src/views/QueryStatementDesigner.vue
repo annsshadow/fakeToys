@@ -1072,7 +1072,7 @@ function queryStatementWriteSucceeded(resp: any): boolean {
 // 不经 prompt（区别于「🏷️ 按Flag保存」按钮），经统一 envelope 守卫避免误报成功。
 async function saveStatement() {
   const item = currentStatement.value
-  if (!item || !item.id) return
+  if (!item?.id) return
   try {
     const resp: any = await api.put(`/api/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
       ...item,

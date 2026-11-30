@@ -28,7 +28,9 @@ describe('R307 OrgViewer 新建组织组入口', () => {
     expect(viewerScript).toMatch(/groupCreateError\.value\s*=/)
   })
   it('t14 兜底不回退：group/list/like PUT、重试与 onMounted 仍在', () => {
-    expect(viewerScript).toMatch(/await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/)
+    expect(viewerScript).toMatch(
+      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+    )
     expect(viewerTemplate).toMatch(/data-testid="org-tree-retry"/)
     expect(viewerScript).toMatch(/onMounted\(\s*\(\)\s*=>\s*\{\s*void loadOrgTree\(\)\s*\}\s*\)/)
   })

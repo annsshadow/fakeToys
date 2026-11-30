@@ -144,34 +144,34 @@ describe('R300 t3 流程/门户/运维/组织页标题去重', () => {
     if (selfHeldTitle) {
       // 页面自持唯一 h1 合法模式：允许恰好 1 个本地 h1，但必须注入并开启隐藏 shell 标题开关。
       expect((src.match(/<h1[\s>]/g) ?? []).length).toBe(1)
-      expect(src, file + ' 自持 h1 须 inject ADMIN_LAYOUT_HIDE_TITLE').toMatch(
+      expect(src, `${file} 自持 h1 须 inject ADMIN_LAYOUT_HIDE_TITLE`).toMatch(
         /inject\(ADMIN_LAYOUT_HIDE_TITLE, undefined\)/,
       )
-      expect(src, file + ' 自持 h1 须开启隐藏 shell 标题').toMatch(/\.value = true/)
+      expect(src, `${file} 自持 h1 须开启隐藏 shell 标题`).toMatch(/\.value = true/)
     } else {
-      expect(src, file + ' 不得保留本地 h1 大标题').not.toMatch(/<h1[\s>]/)
+      expect(src, `${file} 不得保留本地 h1 大标题`).not.toMatch(/<h1[\s>]/)
     }
-    expect(src, file + ' 不得保留 /api 副标题').not.toMatch(/<p class="subtitle">\s*\/api/)
+    expect(src, `${file} 不得保留 /api 副标题`).not.toMatch(/<p class="subtitle">\s*\/api/)
     for (const endpoint of endpoints) {
-      expect(src, file + ' 必须保留端点 ' + endpoint).toContain(endpoint)
+      expect(src, `${file} 必须保留端点 ${endpoint}`).toContain(endpoint)
     }
     for (const action of actions) {
-      expect(src, file + ' 必须保留操作 ' + action).toContain(action)
+      expect(src, `${file} 必须保留操作 ${action}`).toContain(action)
     }
     for (const fragment of keep ?? []) {
-      expect(src, file + ' 必须保留动态信息 ' + fragment).toContain(fragment)
+      expect(src, `${file} 必须保留动态信息 ${fragment}`).toContain(fragment)
     }
   })
 
   it.each(adminHeaderPages)('%s 使用共享开关隐藏 AdminPageHeader 标题/副标题', (file) => {
     const src = read(file)
-    expect(src, file + ' 必须使用 AdminPageHeader').toContain('<AdminPageHeader')
-    expect(src, file + ' 必须导入 ADMIN_HIDE_PAGE_TITLE').toMatch(
+    expect(src, `${file} 必须使用 AdminPageHeader`).toContain('<AdminPageHeader')
+    expect(src, `${file} 必须导入 ADMIN_HIDE_PAGE_TITLE`).toMatch(
       /import \{[^}]*ADMIN_HIDE_PAGE_TITLE[^}]*\} from '\.\.\/components\/admin\//s,
     )
-    expect(src, file + ' 必须注入隐藏开关').toMatch(/inject\(ADMIN_HIDE_PAGE_TITLE, undefined\)/)
-    expect(src, file + ' 必须开启隐藏开关').toMatch(/hidePageTitle!\.value = true/)
-    expect(src, file + ' 卸载时必须复位隐藏开关').toMatch(
+    expect(src, `${file} 必须注入隐藏开关`).toMatch(/inject\(ADMIN_HIDE_PAGE_TITLE, undefined\)/)
+    expect(src, `${file} 必须开启隐藏开关`).toMatch(/hidePageTitle!\.value = true/)
+    expect(src, `${file} 卸载时必须复位隐藏开关`).toMatch(
       /onUnmounted\(\(\) => \{[\s\S]*hidePageTitle!\.value = false[\s\S]*\}\)/,
     )
   })

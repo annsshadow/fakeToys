@@ -22,7 +22,7 @@ function linesWith(source: string, needle: string): string[] {
 }
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l: string) => l.includes(needle))
-  expect(line, '缺少锚点: ' + needle).toBeDefined()
+  expect(line, `缺少锚点: ${needle}`).toBeDefined()
   return line ?? ''
 }
 function a11yAttrs(l: string): void {
@@ -113,7 +113,9 @@ describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
   })
 
   it('守卫：原生 uni-button :204/:234 逐字零改', () => {
-    expect(contacts).toContain('class="go ai-brand-fill" size="mini" type="primary" :disabled="loading" @tap="doSearch"')
+    expect(contacts).toContain(
+      'class="go ai-brand-fill" size="mini" type="primary" :disabled="loading" @tap="doSearch"',
+    )
     expect(contacts).toContain('class="chat-btn" size="mini" type="primary" :disabled=')
     expect(contacts).toContain('@tap="startChat(row)"')
   })
@@ -133,7 +135,9 @@ describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
   })
 
   it('守卫：calendar:295 正面对照与样式段零改', () => {
-    expect(cal).toContain('<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">')
+    expect(cal).toContain(
+      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+    )
     const style = contacts.slice(contacts.indexOf('<style'))
     expect(style).not.toContain('role="button"')
     expect(style).not.toContain('@keydown')

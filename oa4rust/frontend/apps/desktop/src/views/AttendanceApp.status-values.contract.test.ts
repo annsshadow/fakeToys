@@ -16,7 +16,7 @@ const js = ts.transpileModule(script, {
 }).outputText
 
 function extractFn(name: string): string {
-  const i = js.indexOf('function ' + name + '(')
+  const i = js.indexOf(`function ${name}(`)
   if (i < 0) return ''
   const open = js.indexOf('{', i)
   let depth = 0
@@ -33,12 +33,12 @@ function extractFn(name: string): string {
 const statusTxtSrc = extractFn('statusTxt')
 const statusClassSrc = extractFn('statusClass')
 const deriveSrc = extractFn('deriveAttendanceStats')
-const statusTxt = statusTxtSrc ? (new Function(statusTxtSrc + '; return statusTxt;')() as (s?: string) => string) : null
+const statusTxt = statusTxtSrc ? (new Function(`${statusTxtSrc}; return statusTxt;`)() as (s?: string) => string) : null
 const statusClass = statusClassSrc
-  ? (new Function(statusClassSrc + '; return statusClass;')() as (s?: string) => string)
+  ? (new Function(`${statusClassSrc}; return statusClass;`)() as (s?: string) => string)
   : null
 const derive = deriveSrc
-  ? (new Function(deriveSrc + '; return deriveAttendanceStats;')() as (
+  ? (new Function(`${deriveSrc}; return deriveAttendanceStats;`)() as (
       rows: any[],
     ) => Array<{ label: string; value: number }>)
   : null

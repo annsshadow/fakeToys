@@ -18,7 +18,7 @@ const styleOf = (s: string): string => s.slice(s.indexOf('<style'))
 const aiVarCount = (s: string): number => (s.match(/var\(--ai-[a-z0-9-]+\)/g) || []).length
 const hasAiRule = (style: string, selector: string, token: string): boolean => {
   let from = 0
-  const needle = 'var(--ai-' + token + ')'
+  const needle = `var(--ai-${token})`
   while (from < style.length) {
     const at = style.indexOf(selector, from)
     if (at < 0) return false
@@ -49,7 +49,7 @@ describe('R305 P0B 搜索/文件/消息 AI 令牌深度消费契约', () => {
     expect(search).toContain('var(--ai-ease-spring)')
     expect(aiVarCount(search)).toBeGreaterThanOrEqual(5)
     for (const id of ['search-business-view', 'search-header', 'search-panel', 'search-form', 'search-results-tabs']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
     expect(search).toContain("api.post('/api/queryview/search'")
   })
@@ -66,8 +66,14 @@ describe('R305 P0B 搜索/文件/消息 AI 令牌深度消费契约', () => {
     expect(hasAiRule(css, '.skeleton-row', 'skeleton-base')).toBe(true)
     expect(file).toContain('var(--ai-ease-spring)')
     expect(aiVarCount(file)).toBeGreaterThanOrEqual(5)
-    for (const id of ['file-create-json', 'files-mine-list', 'files-recyclable-list', 'files-shared-list', 'files-recycle-list']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+    for (const id of [
+      'file-create-json',
+      'files-mine-list',
+      'files-recyclable-list',
+      'files-shared-list',
+      'files-recycle-list',
+    ]) {
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
   })
 
@@ -77,7 +83,7 @@ describe('R305 P0B 搜索/文件/消息 AI 令牌深度消费契约', () => {
     expect(tpl).toContain('class="im-view ai-grid-2"')
     expect(tpl).toContain('class="im-sidebar glass-card ai-page"')
     expect(tpl).toContain('class="im-main glass-card ai-page"')
-    expect(im).toContain(":data-testid=\"'im-conv-' + (convIndex + 1)\"")
+    expect(im).toContain(':data-testid="\'im-conv-\' + (convIndex + 1)"')
     expect(tpl).toContain('displayConversationName(conv)')
     expect(tpl).toContain('displayConversationName(selectedChat)')
     expect(tpl).toContain('当前会话还没有消息，先从常用语开始')
@@ -89,7 +95,7 @@ describe('R305 P0B 搜索/文件/消息 AI 令牌深度消费契约', () => {
     expect(im).toContain('var(--ai-ease-spring)')
     expect(aiVarCount(im)).toBeGreaterThanOrEqual(5)
     for (const id of ['im-root', 'im-conversation-list', 'im-message-composer', 'im-message-pane']) {
-      expect(tpl).toContain('data-testid="' + id + '"')
+      expect(tpl).toContain(`data-testid="${id}"`)
     }
   })
 })

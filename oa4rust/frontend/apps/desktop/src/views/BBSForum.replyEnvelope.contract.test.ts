@@ -25,7 +25,10 @@ function replyQueryFnBody(source: string): string {
 
 function unpackExpr(source: string): string {
   const body = replyQueryFnBody(source)
-  const line = body.split('\n').map((l) => l.trim()).find((l) => l.startsWith('return ') && l.includes('as Reply[]'))
+  const line = body
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('return ') && l.includes('as Reply[]'))
   expect(line, '未找到 reply 解包 return 行').toBeDefined()
   let e = line!.slice('return '.length).trim()
   e = e.replace(/\s+as\s+Reply\[\]/g, '')
@@ -34,7 +37,7 @@ function unpackExpr(source: string): string {
 }
 
 function unpackReplies(resp: unknown): unknown {
-  const fn = new Function('resp', 'return (' + unpackExpr(src) + ');') as (r: unknown) => unknown
+  const fn = new Function('resp', `return (${unpackExpr(src)});`) as (r: unknown) => unknown
   return fn(resp)
 }
 
@@ -54,12 +57,17 @@ describe('BBSForum 回复列表信封解包契约（R322 D1）', () => {
     const out = unpackReplies(resp) as Array<Record<string, unknown>>
     expect(Array.isArray(out), 'replies 必须是数组，不能是内层信封对象').toBe(true)
     expect(out.length).toBe(3)
-    expect(out.every((r) => r && typeof r.id === 'string' && r.id.length > 0), '每条回复 id 非 undefined').toBe(true)
+    expect(
+      out.every((r) => r && typeof r.id === 'string' && r.id.length > 0),
+      '每条回复 id 非 undefined',
+    ).toBe(true)
     expect(out[0]?.content).toBe('回复一')
   })
 
   it('单层信封 {data:[...]} 亦归一为数组（不回归）', () => {
-    const out = unpackReplies({ data: [{ id: 's1', content: '单层' }], type: 'success' }) as Array<Record<string, unknown>>
+    const out = unpackReplies({ data: [{ id: 's1', content: '单层' }], type: 'success' }) as Array<
+      Record<string, unknown>
+    >
     expect(Array.isArray(out)).toBe(true)
     expect(out.length).toBe(1)
     expect(out[0]?.id).toBe('s1')

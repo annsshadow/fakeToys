@@ -14,7 +14,7 @@ const js = ts.transpileModule(script, {
 
 /** 按大括号配对提取纯函数源码，使其在 Node 中真实执行。 */
 function extractFn(name: string): string {
-  const i = js.indexOf('function ' + name + '(')
+  const i = js.indexOf(`function ${name}(`)
   if (i < 0) return ''
   const open = js.indexOf('{', i)
   let depth = 0
@@ -30,7 +30,7 @@ function extractFn(name: string): string {
 
 const fnSrc = extractFn('mapStatRows')
 const mapStatRows = fnSrc
-  ? (new Function(fnSrc + '; return mapStatRows;')() as (resp: any) => Array<{ name: string; value: number }>)
+  ? (new Function(`${fnSrc}; return mapStatRows;`)() as (resp: any) => Array<{ name: string; value: number }>)
   : null
 
 /** 后端 u2_closures.rs stat/do 真实响应包络 data 字段形状。 */

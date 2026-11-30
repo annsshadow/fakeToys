@@ -12,7 +12,10 @@ import { describe, expect, it } from 'vitest'
 
 const source = readFileSync(resolve(import.meta.dirname, 'CalendarApp.vue'), 'utf8')
 const darkCss = readFileSync(resolve(import.meta.dirname, '../../../../packages/ui/src/theme/dark.css'), 'utf8')
-const aiTokensCss = readFileSync(resolve(import.meta.dirname, '../../../../packages/ui/src/theme/ai-tokens.css'), 'utf8')
+const aiTokensCss = readFileSync(
+  resolve(import.meta.dirname, '../../../../packages/ui/src/theme/ai-tokens.css'),
+  'utf8',
+)
 const NL = String.fromCharCode(10)
 
 function lineWith(fragment: string): string {
@@ -25,7 +28,9 @@ describe('R508 日历新建表单 border 对比度修复契约', () => {
   it('核心：三个功能控件的 border 颜色改用达标令牌 --border-subtle', () => {
     const inputDeclaration = lineWith('ai-page .cal-create-color {')
     expect(inputDeclaration).toContain('border: 1px solid var(--border-subtle)')
-    expect(source).toContain('.ai-page .cal-create-input,' + NL + '.ai-page .cal-create-color { border: 1px solid var(--border-subtle)')
+    expect(source).toContain(
+      `.ai-page .cal-create-input,${NL}.ai-page .cal-create-color { border: 1px solid var(--border-subtle)`,
+    )
     expect(lineWith('.ai-page .cal-create-cancel {')).toContain('border: 1px solid var(--border-subtle)')
   })
   it('核心：达标令牌在 dark.css 双主题均存在且经对比度契约钉死', () => {
@@ -50,7 +55,9 @@ describe('R508 日历新建表单 border 对比度修复契约', () => {
     expect(source).toContain('data-testid="calendar-create-entry"')
     expect(source).toContain('@click="calCreateOpen = !calCreateOpen"')
     expect(source).toContain('data-testid="calendar-create-form"')
-    expect(source).toContain('@submit.prevent="calWriteCE(' + String.fromCharCode(39) + 'calCreate' + String.fromCharCode(39) + ')"')
+    expect(source).toContain(
+      `@submit.prevent="calWriteCE(${String.fromCharCode(39)}calCreate${String.fromCharCode(39)})"`,
+    )
     expect(source).toContain('v-model="calCreateForm.name"')
     expect(source).toContain('v-model="calCreateForm.color"')
     expect(source).toContain('@click="calCreateOpen = false"')

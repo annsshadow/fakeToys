@@ -16,7 +16,7 @@ const idxSrc = readFileSync(resolve(import.meta.dirname, '../../services/index.t
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -26,21 +26,33 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 const pwdBody = bodyOf(mineSrc, 'async function changePassword()')
-  .replace(/: boolean/g, '').replace(/const resp: any/g, 'const resp').replace(/catch \(e: unknown\)/g, 'catch (e)')
+  .replace(/: boolean/g, '')
+  .replace(/const resp: any/g, 'const resp')
+  .replace(/catch \(e: unknown\)/g, 'catch (e)')
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 
-interface PwdForm { oldPassword: string; newPassword: string; confirmPassword: string }
+interface PwdForm {
+  oldPassword: string
+  newPassword: string
+  confirmPassword: string
+}
 
 function runChange(envelope: unknown) {
   const toasts: Array<{ title: string; icon: string }> = []
-  const form: { value: PwdForm } = { value: { oldPassword: 'OLD', newPassword: 'newPass123', confirmPassword: 'newPass123' } }
+  const form: { value: PwdForm } = {
+    value: { oldPassword: 'OLD', newPassword: 'newPass123', confirmPassword: 'newPass123' },
+  }
   const saving: { value: boolean } = { value: false }
-  const uniStub = { showToast: (o: { title: string; icon: string }): void => { toasts.push(o) } }
+  const uniStub = {
+    showToast: (o: { title: string; icon: string }): void => {
+      toasts.push(o)
+    },
+  }
   const authApi = { changePassword: async (): Promise<unknown> => envelope }
   const validate = (): null => null
   const fn = new AsyncFn('uni', 'authApi', 'pwdForm', 'pwdSaving', 'validateNewPassword', pwdBody)
@@ -80,8 +92,10 @@ describe('R350 mine 改密业务信封判定契约', () => {
 
   it('可达链保护：预校验/一致性校验/端点仍在原位置', () => {
     expect(mineSrc).toContain('const pwdError = validateNewPassword(')
-    expect(mineSrc.indexOf('await authApi.changePassword(')).toBeGreaterThan(mineSrc.indexOf('const pwdError = validateNewPassword('))
-    expect(mineSrc).toContain("pwdForm.value.newPassword !== pwdForm.value.confirmPassword")
+    expect(mineSrc.indexOf('await authApi.changePassword(')).toBeGreaterThan(
+      mineSrc.indexOf('const pwdError = validateNewPassword('),
+    )
+    expect(mineSrc).toContain('pwdForm.value.newPassword !== pwdForm.value.confirmPassword')
     expect(idxSrc).toContain('changePassword: (data:')
   })
 })

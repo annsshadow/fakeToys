@@ -18,7 +18,7 @@ import { getLocale, setLocale } from './i18n'
 
 function installDocument(initialLang: string | null) {
   const attrs: Record<string, string> = {}
-  if (initialLang !== null) attrs['lang'] = initialLang
+  if (initialLang !== null) attrs.lang = initialLang
   vi.stubGlobal('document', {
     documentElement: {
       setAttribute: (k: string, v: string) => {

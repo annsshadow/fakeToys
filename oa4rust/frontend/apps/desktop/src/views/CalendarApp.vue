@@ -305,7 +305,7 @@ async function calWriteCE(op: string) {
         toast.success('日历已创建')
         await loadCalendars('my')
         if (newId) {
-          const fresh = myCals.value.find(c => String(c.id) === newId)
+          const fresh = myCals.value.find((c) => String(c.id) === newId)
           await selectCalendar(fresh ?? { id: newId, name: created?.name || name, color: created?.color || '#1462be' })
         }
         return

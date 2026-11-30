@@ -93,19 +93,19 @@ const roles = ref<Role[]>([])
 const memberDetail = ref<MemberDetail | null>(null)
 const roleMembers = ref<Record<string, Member[]>>({})
 function pick(v: unknown): string {
-  for (const k of ["name", "personName", "userName", "displayName", "realName", "unique", "mobile"]) {
+  for (const k of ['name', 'personName', 'userName', 'displayName', 'realName', 'unique', 'mobile']) {
     const x = (v as Member)?.[k]
-    if (typeof x === "string" && x.trim()) return x.trim()
+    if (typeof x === 'string' && x.trim()) return x.trim()
   }
-  return ""
+  return ''
 }
 function displayMember(m: Member): string {
-  return pick(m) || "未命名成员"
+  return pick(m) || '未命名成员'
 }
 function memberSub(m: Member): string {
-  const phone = m["mobile"] ?? m["phone"]
-  const unit = m["unitName"] ?? m["departmentName"] ?? m["orgName"]
-  return [typeof unit === "string" ? unit : "", typeof phone === "string" ? phone : ""].filter(Boolean).join(" · ")
+  const phone = m.mobile ?? m.phone
+  const unit = m.unitName ?? m.departmentName ?? m.orgName
+  return [typeof unit === 'string' ? unit : '', typeof phone === 'string' ? phone : ''].filter(Boolean).join(' · ')
 }
 function memberInitial(m: Member): string {
   return displayMember(m).slice(0, 1).toUpperCase()
@@ -120,7 +120,7 @@ async function showRoleMembers(r: Role) {
     roleMembers.value = { ...roleMembers.value, [flag]: list }
     memberDetail.value = { roleName: r.name || r.roleName || r.title || flag, members: list }
   } catch (e: any) {
-    toast.error(`查询成员失败: ${e?.message ?? ""}`)
+    toast.error(`查询成员失败: ${e?.message ?? ''}`)
   }
 }
 const showCreate = ref(false)
@@ -150,7 +150,10 @@ function editRole(r: Role) {
 }
 
 async function onSave() {
-  if (!form.value.flag.trim()) { toast.info('Flag不能为空'); return }
+  if (!form.value.flag.trim()) {
+    toast.info('Flag不能为空')
+    return
+  }
   creating.value = true
   try {
     const payload = { name: form.value.name, description: form.value.desc }
@@ -161,7 +164,7 @@ async function onSave() {
     form.value = { name: '', flag: '', desc: '' }
     loadRoles()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? "未知错误"}`)
+    toast.error(`保存失败: : ${e?.message ?? '未知错误'}`)
   } finally {
     creating.value = false
   }
@@ -173,7 +176,7 @@ async function deleteRole(r: Role) {
     await api.delete(`/api/role/${r.flag || r.id}`)
     roles.value = roles.value.filter((x) => (x.flag || x.id) !== (r.flag || r.id))
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ""}`)
+    toast.error(`删除失败: : ${e?.message ?? ''}`)
   }
 }
 

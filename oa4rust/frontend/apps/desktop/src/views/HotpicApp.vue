@@ -195,7 +195,10 @@ async function hotpicWrite(op: string) {
       wr = await api.delete(`/api/hotpic/core/entity/delete/${encodeURIComponent(id)}`)
     }
     const flagged = op === 'userDelete' ? 'deleted' : undefined
-    if (!hotpicWriteSucceeded(wr, flagged)) { toast.error(wr?.message || '操作未生效，请刷新后重试'); return }
+    if (!hotpicWriteSucceeded(wr, flagged)) {
+      toast.error(wr?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('热图操作已提交')
   } catch (e: any) {
     toast.error(`热图操作失败: ${e?.message ?? ''}`)
@@ -221,10 +224,15 @@ async function hotpicMore(op: string) {
       const id = prompt('热图 ID:', '') || ''
       const id2 = prompt('子 ID:', '') || ''
       if (!(await confirmMsg('确定删除该用户热图？'))) return
-      mr = await api.delete(`/api/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}/${encodeURIComponent(id2)}`)
+      mr = await api.delete(
+        `/api/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}/${encodeURIComponent(id2)}`,
+      )
     }
     const flagged = op === 'userDelete2' ? 'deleted' : undefined
-    if (!hotpicWriteSucceeded(mr, flagged)) { toast.error(mr?.message || '操作未生效，请刷新后重试'); return }
+    if (!hotpicWriteSucceeded(mr, flagged)) {
+      toast.error(mr?.message || '操作未生效，请刷新后重试')
+      return
+    }
     toast.success('热图操作已提交')
   } catch (e: any) {
     toast.error(`热图操作失败: ${e?.message ?? ''}`)
@@ -269,7 +277,10 @@ async function onDelete(item: any) {
   if (!(await confirmMsg(`确定删除热帖「${item.title || item.id}」？`))) return
   try {
     const dr: any = await api.delete(`/api/hotpic/core/entity/delete/${item.id}`)
-    if (!hotpicWriteSucceeded(dr)) { toast.error(dr?.message || '操作未生效，请刷新后重试'); return }
+    if (!hotpicWriteSucceeded(dr)) {
+      toast.error(dr?.message || '操作未生效，请刷新后重试')
+      return
+    }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
     toast.error(`删除失败: : ${e?.message ?? '未知错误'}`)

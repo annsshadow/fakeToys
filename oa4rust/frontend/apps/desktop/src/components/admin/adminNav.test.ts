@@ -108,10 +108,10 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
       '系统运维',
     ])
     for (const group of adminNavGroups) {
-      expect(group.icon, group.label + ' 组必须有图标').toBeTruthy()
+      expect(group.icon, `${group.label} 组必须有图标`).toBeTruthy()
       expect(
         group.items.map((i) => i.path.replace('/app/admin/', '')).sort(),
-        group.label + ' 组成员必须符合定稿归类',
+        `${group.label} 组成员必须符合定稿归类`,
       ).toEqual([...EXPECTED_GROUPS[group.label]].sort())
     }
   })
@@ -122,8 +122,8 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     expect(new Set(paths).size, '分组条目不得重复').toBe(paths.length)
     for (const item of items) {
       expect(item.path.startsWith('/app/admin/'), item.path).toBe(true)
-      expect(item.label, item.path + ' 标签').toBeTruthy()
-      expect(item.icon, item.path + ' 图标').toBeTruthy()
+      expect(item.label, `${item.path} 标签`).toBeTruthy()
+      expect(item.icon, `${item.path} 图标`).toBeTruthy()
     }
   })
 
@@ -137,13 +137,13 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     expect(routes.length, '嵌套管理区必须保留全部 58 条路由').toBe(58)
     const navItems = new Map(adminNavGroups.flatMap((g) => g.items).map((i) => [i.path, i.label]))
     for (const route of routes) {
-      const full = '/app/admin/' + route.path
-      expect(navItems.has(full), full + ' 必须出现在分组侧栏').toBe(true)
-      expect(navItems.get(full), full + ' 侧栏标签必须等于 meta.title').toBe(route.title)
+      const full = `/app/admin/${route.path}`
+      expect(navItems.has(full), `${full} 必须出现在分组侧栏`).toBe(true)
+      expect(navItems.get(full), `${full} 侧栏标签必须等于 meta.title`).toBe(route.title)
     }
-    const routePaths = new Set(routes.map((r) => '/app/admin/' + r.path))
+    const routePaths = new Set(routes.map((r) => `/app/admin/${r.path}`))
     for (const path of navItems.keys()) {
-      expect(routePaths.has(path), path + ' 必须有嵌套注册路由').toBe(true)
+      expect(routePaths.has(path), `${path} 必须有嵌套注册路由`).toBe(true)
     }
   })
 
@@ -160,7 +160,7 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     for (const m of aliases) expect(m[1]).toBe(m[2])
     const block = adminChildrenBlock()
     for (const m of aliases) {
-      expect(block.includes("{ path: '" + m[2] + "',"), '别名 ' + m[1] + ' 的目标必须已注册').toBe(true)
+      expect(block.includes(`{ path: '${m[2]}',`), `别名 ${m[1]} 的目标必须已注册`).toBe(true)
     }
   })
 

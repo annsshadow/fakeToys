@@ -17,8 +17,8 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -28,7 +28,10 @@ const sourcePath = path.join(frontendRoot, 'apps/desktop/src/views/CalendarApp.v
 const source = readFileSync(sourcePath, 'utf8')
 
 const requireFromFrontend = createRequire(path.join(frontendRoot, 'noop.cjs'))
-const sfcRoot = path.resolve(workspaceRoot, 'node_modules/.pnpm/@vue+compiler-sfc@3.5.42/node_modules/@vue/compiler-sfc')
+const sfcRoot = path.resolve(
+  workspaceRoot,
+  'node_modules/.pnpm/@vue+compiler-sfc@3.5.42/node_modules/@vue/compiler-sfc',
+)
 const compiler = requireFromFrontend(path.join(sfcRoot, 'dist/compiler-sfc.cjs.js'))
 const ts = requireFromFrontend('typescript')
 
@@ -50,7 +53,7 @@ function buildSetup(): vm.Script {
   const close = source.indexOf('</script>', open)
   expect(start, 'script setup 不存在').toBeGreaterThan(-1)
   const body = source.slice(open + 1, close)
-  const descriptor = compiler.parse('<script setup>' + typeErase(body) + '</script>').descriptor
+  const descriptor = compiler.parse(`<script setup>${typeErase(body)}</script>`).descriptor
   const compiled = compiler.compileScript(descriptor, { id: 't24-calendar', inlineTemplate: false })
   const commonjs = ts.transpileModule(typeErase(compiled.content), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
@@ -66,10 +69,22 @@ function runSetup(): RunResult {
   const errors: string[] = []
   const reactive = (initial: unknown) => ({ value: initial })
   const api = {
-    get: async (url: string) => { apiCalls.push('GET ' + url); return { data: { list: [] } } },
-    post: async (url: string) => { apiCalls.push('POST ' + url); return { data: {} } },
-    put: async (url: string) => { apiCalls.push('PUT ' + url); return { data: [] } },
-    del: async (url: string) => { apiCalls.push('DELETE ' + url); return { data: {} } },
+    get: async (url: string) => {
+      apiCalls.push(`GET ${url}`)
+      return { data: { list: [] } }
+    },
+    post: async (url: string) => {
+      apiCalls.push(`POST ${url}`)
+      return { data: {} }
+    },
+    put: async (url: string) => {
+      apiCalls.push(`PUT ${url}`)
+      return { data: [] }
+    },
+    del: async (url: string) => {
+      apiCalls.push(`DELETE ${url}`)
+      return { data: {} }
+    },
   }
   const sandbox: Record<string, any> = {
     exports: {},
@@ -85,7 +100,7 @@ function runSetup(): RunResult {
         case '../utils/calendarGrid':
           return {
             calendarBusinessToday: () => ({ year: 2026, month: 11, day: 21 }),
-            calendarCellKey: (y: number, m: number, d: number) => y + '-' + m + '-' + d,
+            calendarCellKey: (y: number, m: number, d: number) => `${y}-${m}-${d}`,
             shiftCalendarMonth: (y: number, m: number, delta: number) => ({ year: y, month: m + delta }),
           }
         case '../utils/toast':
@@ -98,7 +113,7 @@ function runSetup(): RunResult {
         case './ListLoadError.vue':
           return {}
         default:
-          throw new Error('unexpected import: ' + id)
+          throw new Error(`unexpected import: ${id}`)
       }
     },
     console,
@@ -136,12 +151,12 @@ describe('日历编辑加载 TDZ 崩溃回归（t24 P0）', () => {
     // 函数体内的 await loadCalendars('my') 处于 depth>0，被排除，消除假阳性。
     // 取最早的顶层调用保持守护力：任一顶层调用被移回声明之前，断言都必须失败。
     const topLevelCalls = [...script.matchAll(/loadCalendars\('my'\)/g)]
-      .filter(m => {
+      .filter((m) => {
         const before = script.slice(0, m.index ?? 0)
         const depth = (before.match(/{/g) || []).length - (before.match(/}/g) || []).length
         return depth === 0
       })
-      .map(m => m.index ?? 0)
+      .map((m) => m.index ?? 0)
     const call = topLevelCalls.length ? Math.min(...topLevelCalls) : -1
     const decl = script.indexOf('const calListError')
     expect(call, '顶层 loadCalendars(my) 调用不存在').toBeGreaterThan(-1)
@@ -151,14 +166,22 @@ describe('日历编辑加载 TDZ 崩溃回归（t24 P0）', () => {
 
   it('真实编译后的 setup 同步阶段不再抛错，业务绑定完整', () => {
     const result = runSetup()
-    expect(result.error, 'setup 不得抛同步错误：' + String(result.error)).toBeNull()
+    expect(result.error, `setup 不得抛同步错误：${String(result.error)}`).toBeNull()
     expect(result.bindings, 'setup 必须返回模板绑定').toBeTruthy()
     const required = [
-      'calListError', 'calEventsError', 'evtForm', 'myCals', 'pubCals',
-      'calendarCells', 'allEvents', 'loadCalendars', 'selectCalendar', 'createEvent',
+      'calListError',
+      'calEventsError',
+      'evtForm',
+      'myCals',
+      'pubCals',
+      'calendarCells',
+      'allEvents',
+      'loadCalendars',
+      'selectCalendar',
+      'createEvent',
     ]
     for (const key of required) {
-      expect(result.bindings, '缺少绑定: ' + key).toHaveProperty(key)
+      expect(result.bindings, `缺少绑定: ${key}`).toHaveProperty(key)
     }
   })
 
@@ -169,7 +192,7 @@ describe('日历编辑加载 TDZ 崩溃回归（t24 P0）', () => {
     // 若后续改为延迟调用，给微任务一个周期后断言 API 真的被调用。
     await Promise.resolve()
     await Promise.resolve()
-    expect(result.error, 'setup 启动阶段不得抛错：' + String(result.error)).toBeNull()
+    expect(result.error, `setup 启动阶段不得抛错：${String(result.error)}`).toBeNull()
     expect(result.apiCalls, '应实际调用我的日历列表接口').toContain('GET /api/calendar/calendar/list/my')
     expect(result.errors, '默认加载不得渲染错误提示').toEqual([])
   })

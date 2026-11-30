@@ -17,8 +17,8 @@ import { ensureAuthenticated } from '@/utils/auth-guard'
 import { parseServerDate } from '@/utils/datetime'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError } from '@/utils/loadList'
-import { validateEventTimeRange } from './eventTime'
 import { normalizeCalendarRows } from './calendarEnvelope'
+import { validateEventTimeRange } from './eventTime'
 
 interface EventRow {
   id?: string

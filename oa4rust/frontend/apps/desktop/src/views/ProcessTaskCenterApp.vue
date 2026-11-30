@@ -702,7 +702,13 @@ const filtered = computed(() =>
 
 // 原始流程 ID/实例键只用于检索与追踪，不占据列表主视觉。
 function isRawProcessKey(value: string): boolean {
-  return /^start:/i.test(value) || /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(value) || /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  return (
+    /^start:/i.test(value) ||
+    /^(?:s3-process-|work-|work-reject-|probe-w-|task-|process-|node-|job-|snap-|activity-|reply-|data-)/i.test(
+      value,
+    ) ||
+    /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
+  )
 }
 function shortId(value?: string): string {
   const raw = String(value ?? '')
@@ -713,7 +719,10 @@ function displayTitle(item: Item): string {
   const candidates = [item.title, item.work, item.id].map((v) => String(v ?? '').trim()).filter(Boolean)
   const raw = candidates[0] ?? ''
   if (/^start:/i.test(raw) || /^s3-process/i.test(raw)) {
-    const rest = raw.replace(/^start:[\s\S]*?(?=work-|task-|process-|node-|job-|snap-|activity-|reply-|data-|[0-9a-f]{16,})/i, '').replace(/^start:[\s:：]*/i, '').replace(/^s3-process[\s:：]*/i, '')
+    const rest = raw
+      .replace(/^start:[\s\S]*?(?=work-|task-|process-|node-|job-|snap-|activity-|reply-|data-|[0-9a-f]{16,})/i, '')
+      .replace(/^start:[\s:：]*/i, '')
+      .replace(/^s3-process[\s:：]*/i, '')
     const workPart = rest.match(/\b(?:work|work-reject|task|process|node|job|snap)-[^\s]+/i)?.[0]
     const name = workPart ? rest.slice(0, rest.indexOf(workPart)).trim() : rest.trim()
     if (!isRawProcessKey(name)) return name || 'S3 运行闭环'
@@ -721,7 +730,16 @@ function displayTitle(item: Item): string {
   }
   if (isRawProcessKey(raw)) {
     const readable = candidates.slice(1).find((v) => !isRawProcessKey(v))
-    return readable ?? (raw.startsWith('work-reject-') ? '退回工作' : raw.startsWith('work-') ? '工作实例' : /^start:/i.test(raw) ? '运行闭环' : '流程任务')
+    return (
+      readable ??
+      (raw.startsWith('work-reject-')
+        ? '退回工作'
+        : raw.startsWith('work-')
+          ? '工作实例'
+          : /^start:/i.test(raw)
+            ? '运行闭环'
+            : '流程任务')
+    )
   }
   return raw || '—'
 }
