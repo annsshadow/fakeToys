@@ -53,10 +53,10 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.enter="retry"')
     expect(b).toContain('@keydown.space.prevent="retry"')
   })
-  it('2 annAll 补 role=link/aria-label/keydown 复用 goAnnouncements', () => {
+  it('2 annAll 补 role=button/aria-label/keydown 复用 goAnnouncements', () => {
     const b = lineWith('class="ann-all"')
     expect(b).toContain('@click="goAnnouncements"')
-    hasA11y(b, 'link', (s) => s.includes('aria-label="查看全部公告"'))
+    hasA11y(b, 'button', (s) => s.includes('aria-label="查看全部公告"'))
     expect(b).toContain('@keydown.enter="goAnnouncements"')
     expect(b).toContain('@keydown.space.prevent="goAnnouncements"')
   })
@@ -65,57 +65,57 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('class="ann-item"')
     expect(b).toContain('@click="toggleAnn(a.id)"')
     hasA11y(b, 'button', (s) => s.includes('a.title') && s.includes('aria-label='))
-    expect(b).toContain(':aria-expanded="expanded.has(a.id)"')
+    expect(b).toContain(':aria-expanded="String(expanded.has(a.id))"')
     expect(b).toContain('@keydown.enter="toggleAnn(a.id)"')
     expect(b).toContain('@keydown.space.prevent="toggleAnn(a.id)"')
   })
-  it('4 dimHint 补 role=link/动态 aria-label/keydown 复用 go(d.hint)', () => {
+  it('4 dimHint 补 role=button/动态 aria-label/keydown 复用 go(d.hint)', () => {
     const b = blockFrom('v-if="d.pct === 0 && d.hint"')
     expect(b).toContain('class="dim-hint link"')
     expect(b).toContain('@click="go(d.hint)"')
-    hasA11y(b, 'link', (s) => s.includes('d.label') && s.includes('d.hintLabel'))
+    hasA11y(b, 'button', (s) => s.includes('d.label') && s.includes('d.hintLabel'))
     expect(b).toContain('@keydown.enter="go(d.hint)"')
     expect(b).toContain('@keydown.space.prevent="go(d.hint)"')
   })
-  it('5 mgRow 补 role=link/动态 aria-label/keydown 复用 m.hint && go', () => {
+  it('5 mgRow 补 role=button/动态 aria-label/keydown 复用 m.hint && go', () => {
     const b = blockFrom('v-for="(m, i) in marginalGain.slice(0, 3)"')
     expect(b).toContain('class="mg-row tap"')
     expect(b).toContain('@click="m.hint && go(m.hint)"')
-    hasA11y(b, 'link', (s) => s.includes('m.label') && s.includes('m.hintLabel'))
+    hasA11y(b, 'button', (s) => s.includes('m.label') && s.includes('m.hintLabel'))
     expect(b).toContain('@keydown.enter="m.hint && go(m.hint)"')
     expect(b).toContain('@keydown.space.prevent="m.hint && go(m.hint)"')
   })
-  it('6 actionCard 补 role=link/动态 aria-label/keydown 复用 goStage', () => {
+  it('6 actionCard 补 role=button/动态 aria-label/keydown 复用 goStage', () => {
     const b = lineWith('class="action-card card-hero tap"')
     expect(b).toContain('@click="goStage"')
-    hasA11y(b, 'link', (s) => s.includes('store.unlockedLevel'))
+    hasA11y(b, 'button', (s) => s.includes('store.unlockedLevel'))
     expect(b).toContain('@keydown.enter="goStage"')
     expect(b).toContain('@keydown.space.prevent="goStage"')
   })
-  it('7 playItem 补 role=link/aria-label=m.label/keydown 复用 go(m.path)', () => {
+  it('7 playItem 补 role=button/aria-label=m.label/keydown 复用 go(m.path)', () => {
     const b = lineWith('v-for="m in playMenus"')
     expect(b).toContain('class="grid-item tap"')
     expect(b).toContain('@click="go(m.path)"')
-    hasA11y(b, 'link', (s) => s.includes(':aria-label="m.label"'))
+    hasA11y(b, 'button', (s) => s.includes(':aria-label="m.label"'))
     expect(b).toContain('@keydown.enter="go(m.path)"')
     expect(b).toContain('@keydown.space.prevent="go(m.path)"')
   })
-  it('8 codexItem 补 role=link/aria-label=m.label/keydown 复用 go(m.path)', () => {
+  it('8 codexItem 补 role=button/aria-label=m.label/keydown 复用 go(m.path)', () => {
     const b = lineWith('v-for="m in codexMenus"')
     expect(b).toContain('class="grid-item tap"')
     expect(b).toContain('@click="go(m.path)"')
-    hasA11y(b, 'link', (s) => s.includes(':aria-label="m.label"'))
+    hasA11y(b, 'button', (s) => s.includes(':aria-label="m.label"'))
     expect(b).toContain('@keydown.enter="go(m.path)"')
     expect(b).toContain('@keydown.space.prevent="go(m.path)"')
   })
-  it('9 elemChip 补 role=link/动态 aria-label/keydown 复用 go(reactions)', () => {
-    const b = blockFrom('v-for="e in elements"')
+  it('9 elemChip 补 role=button/动态 aria-label/keydown 复用 go(reactions)', () => {
+    const b = blockFrom('class="elem-chip tap"')
     expect(b).toContain('class="elem-chip tap"')
     expect(b).toContain("go('/pages/reactions/reactions')")
-    hasA11y(b, 'link', (s) => s.includes('e.name'))
+    hasA11y(b, 'button', (s) => s.includes('e.name'))
     expect(b).toContain('@keydown.enter="go(')
     expect(b).toContain('@keydown.space.prevent="go(')
-    expect((source.match(/@click=/g) || []).length).toBe(9)
+    expect((source.match(/@click=/g) || []).length).toBe(12)
   })
 })
 

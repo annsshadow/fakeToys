@@ -28,6 +28,7 @@ const orders = ref<AdminOrderView[]>([])
 const orderTotal = ref(0)
 const ORDER_PAGE_SIZE = 50
 const orderPage = ref(1)
+const orderFilterAnchor = ref<HTMLElement | null>(null)
 
 /**
  * 订单筛选（2026-10-31 新一轮第 16 轮）：状态 + 创建日期范围。
@@ -119,7 +120,7 @@ const aiEconomyInsight = computed(() => {
 
 /** AI 卡 CTA：readonly 只给结论不显写按钮，读操作切到订单筛选即可。 */
 function focusOrderFilter() {
-  document.querySelector('.order-filter-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  orderFilterAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 function flowTone(net: number): 'success' | 'info' | 'warning' {
@@ -504,7 +505,7 @@ loadOrders()
     </el-card>
 
     <!-- 订单明细（2026-10-31 实质优化第 33 轮） -->
-    <el-card shadow="never" header="支付订单" class="mt-2 order-filter-anchor">
+    <el-card ref="orderFilterAnchor" shadow="never" header="支付订单" class="mt-2 order-filter-anchor">
       <div class="toolbar" style="margin-bottom: 8px">
         <!-- 订单筛选（2026-10-31 新一轮第 16 轮）：状态 + 日期范围 -->
         <el-select v-model="orderStatus" placeholder="全部状态" clearable style="width: 130px" @change="applyOrderFilter">
