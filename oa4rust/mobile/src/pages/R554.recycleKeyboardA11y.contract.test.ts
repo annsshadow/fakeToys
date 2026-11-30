@@ -24,7 +24,7 @@ function linesWith(source: string, needle: string): string[] {
 function blockWith2(source: string, a: string, b: string): string {
   const all = source.split('\n')
   const i = all.findIndex((l: string) => l.includes(a) && l.includes(b))
-  expect(i, '缺少锚点: ' + a + ' + ' + b).toBeGreaterThanOrEqual(0)
+  expect(i, `缺少锚点: ${a} + ${b}`).toBeGreaterThanOrEqual(0)
   const out: string[] = []
   for (let k = i; k < Math.min(i + 12, all.length); k++) {
     out.push(all[k])
@@ -69,7 +69,7 @@ describe('R554 H5 回收站页伪按钮键盘可达契约', () => {
   it('列表项 card-title 补 a11y + 动态 aria-label 并复用 showDetail(r)', () => {
     const b = blockWith2(rc, 'class="card-title"', '@tap="showDetail(r)"')
     a11yAttrs(b)
-    expect(b).toContain(':aria-label="\'查看\' + nameOf(r) + \'详情\'"')
+    expect(b).toContain(":aria-label=\"'查看' + nameOf(r) + '详情'\"")
     expect(b).toContain('@keydown.enter="showDetail(r)"')
     expect(b).toContain('@keydown.space.prevent="showDetail(r)"')
   })
@@ -108,7 +108,9 @@ describe('R554 H5 回收站页伪按钮键盘可达契约', () => {
 
   it('守卫：原生 button 族零改', () => {
     expect(rc).toContain('<button class="btn danger" :disabled="busy" @tap="remove(r)">彻底删除</button>')
-    expect(rc).toContain('<button v-if="rows.length > 0" class="btn empty" :disabled="busy" @tap="emptyAll">清空回收站</button>')
+    expect(rc).toContain(
+      '<button v-if="rows.length > 0" class="btn empty" :disabled="busy" @tap="emptyAll">清空回收站</button>',
+    )
     expect(linesWith(rc, '<button').length).toBeGreaterThanOrEqual(2)
   })
 

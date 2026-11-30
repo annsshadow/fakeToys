@@ -92,7 +92,6 @@ describe('R301 t12 命令面板焦点陷阱契约', () => {
     expect(document.activeElement).not.toBe(before)
   })
 
-
   it('空面板也能用 tabindex=-1 接住焦点，不逃逸背景', async () => {
     const installFocusTrap = await loadTrap()
     document.body.innerHTML = '<button id="bg">背景</button><section id="empty-dialog"></section>'

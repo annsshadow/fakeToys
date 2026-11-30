@@ -15,7 +15,7 @@ const src = readFileSync(resolve(import.meta.dirname, 'RoleManager.vue'), 'utf8'
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -25,14 +25,13 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 const editBody = bodyOf(src, 'function editRole(')
-const saveBody = bodyOf(src, 'async function onSave(')
-  .replace(/catch \((\w+):\s*any\)/g, 'catch ($1)')
+const saveBody = bodyOf(src, 'async function onSave(').replace(/catch \((\w+):\s*any\)/g, 'catch ($1)')
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 
 describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
   it('editRole 源码对 flag 使用 r.id 兜底（role_list 不返 flag）', () => {
@@ -51,17 +50,36 @@ describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
   })
 
   it('编辑态 onSave 真发出 PUT 且不被 Flag 校验拦截', async () => {
-    const calls = { put: [] as Array<[string, unknown]>, post: [] as Array<[string, unknown]>, info: [] as string[], error: [] as string[], load: 0 }
-    const api = {
-      put: async function (u: string, p: unknown): Promise<void> { calls.put.push([u, p]) },
-      post: async function (u: string, p: unknown): Promise<void> { calls.post.push([u, p]) },
+    const calls = {
+      put: [] as Array<[string, unknown]>,
+      post: [] as Array<[string, unknown]>,
+      info: [] as string[],
+      error: [] as string[],
+      load: 0,
     }
-    const toast = { info: (m: string): void => { calls.info.push(m) }, error: (m: string): void => { calls.error.push(m) } }
+    const api = {
+      put: async (u: string, p: unknown): Promise<void> => {
+        calls.put.push([u, p])
+      },
+      post: async (u: string, p: unknown): Promise<void> => {
+        calls.post.push([u, p])
+      },
+    }
+    const toast = {
+      info: (m: string): void => {
+        calls.info.push(m)
+      },
+      error: (m: string): void => {
+        calls.error.push(m)
+      },
+    }
     const form = { value: { name: '新名称', flag: 'uuid-123', desc: '' } }
     const editingRole = { value: { id: 'uuid-123', name: '原角色' } as unknown }
     const creating = { value: false }
     const showCreate = { value: true }
-    const loadRoles = (): void => { calls.load++ }
+    const loadRoles = (): void => {
+      calls.load++
+    }
     const fn = new AsyncFn('api', 'toast', 'form', 'editingRole', 'creating', 'showCreate', 'loadRoles', saveBody)
     await fn(api, toast, form, editingRole, creating, showCreate, loadRoles)
     expect(calls.info, 'Flag 校验不应拦截编辑态').not.toContain('Flag不能为空')
@@ -74,15 +92,28 @@ describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
   it('新建态 flag 为空时仍被校验拦截（保护写链不误伤）', async () => {
     const calls = { put: [] as string[], post: [] as string[], info: [] as string[], error: [] as string[], load: 0 }
     const api = {
-      put: async function (u: string): Promise<void> { calls.put.push(u) },
-      post: async function (u: string): Promise<void> { calls.post.push(u) },
+      put: async (u: string): Promise<void> => {
+        calls.put.push(u)
+      },
+      post: async (u: string): Promise<void> => {
+        calls.post.push(u)
+      },
     }
-    const toast = { info: (m: string): void => { calls.info.push(m) }, error: (m: string): void => { calls.error.push(m) } }
+    const toast = {
+      info: (m: string): void => {
+        calls.info.push(m)
+      },
+      error: (m: string): void => {
+        calls.error.push(m)
+      },
+    }
     const form = { value: { name: '新角色', flag: '', desc: '' } }
     const editingRole = { value: null as unknown }
     const creating = { value: false }
     const showCreate = { value: true }
-    const loadRoles = (): void => { calls.load++ }
+    const loadRoles = (): void => {
+      calls.load++
+    }
     const fn = new AsyncFn('api', 'toast', 'form', 'editingRole', 'creating', 'showCreate', 'loadRoles', saveBody)
     await fn(api, toast, form, editingRole, creating, showCreate, loadRoles)
     expect(calls.info).toContain('Flag不能为空')

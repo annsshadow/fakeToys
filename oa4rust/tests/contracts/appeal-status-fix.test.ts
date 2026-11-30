@@ -9,8 +9,8 @@ const SRC = resolve(import.meta.dirname, '../../frontend/apps/desktop/src/views/
 const src = readFileSync(SRC, 'utf8')
 
 function extract(name: string): (s?: string) => string {
-  const i = src.indexOf('function ' + name + '(')
-  if (i < 0) throw new Error('missing function ' + name)
+  const i = src.indexOf(`function ${name}(`)
+  if (i < 0) throw new Error(`missing function ${name}`)
   const start = src.indexOf('{', i)
   let depth = 0
   let end = -1
@@ -19,7 +19,10 @@ function extract(name: string): (s?: string) => string {
     if (c === '{') depth++
     else if (c === '}') {
       depth--
-      if (depth === 0) { end = j; break }
+      if (depth === 0) {
+        end = j
+        break
+      }
     }
   }
   return new Function('s', src.slice(start + 1, end)) as (s?: string) => string
@@ -42,7 +45,8 @@ describe('R597b appeal status domain', () => {
 
   it('approval gate covers both pending and appealed', () => {
     const NL = String.fromCharCode(10)
-    const gateLine = src.split(NL).find((l) => l.includes('v-if=') && l.includes('a.status') && l.includes('class="aa"')) || ''
+    const gateLine =
+      src.split(NL).find((l) => l.includes('v-if=') && l.includes('a.status') && l.includes('class="aa"')) || ''
     expect(gateLine).toContain('pending')
     expect(gateLine).toContain('appealed')
   })

@@ -244,7 +244,6 @@
 </template>
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
-import { useQuery } from '@tanstack/vue-query'
 import { onMounted, ref } from 'vue'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import { EndpointFold } from '../components/admin/'
@@ -1421,21 +1420,22 @@ const treeLoading = ref(false)
 const treeError = ref('')
 const ORG_TREE_TIMEOUT_MS = 10000
 function withTimeout(p: Promise<unknown>, ms: number): Promise<unknown> {
-  let timer
+  let timer: ReturnType<typeof setTimeout> | undefined
   return Promise.race([
     p,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('请求超时')), ms) }),
-  ]).finally(() => { if (timer !== undefined) clearTimeout(timer) })
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('请求超时')), ms)
+    }),
+  ]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer)
+  })
 }
 async function loadOrgTree() {
   treeLoading.value = true
   treeError.value = ''
   try {
     const resp = await withTimeout(
-      api.put(
-        '/api/organization/assemble/control/group/list/like',
-        {},
-      ),
+      api.put('/api/organization/assemble/control/group/list/like', {}),
       ORG_TREE_TIMEOUT_MS,
     )
     nodes.value = ((resp as any)?.data ?? []) as N[]
@@ -1445,22 +1445,24 @@ async function loadOrgTree() {
     treeLoading.value = false
   }
 }
-onMounted(() => { void loadOrgTree() })
+onMounted(() => {
+  void loadOrgTree()
+})
 const showGroupCreate = ref(false)
 const newGroupName = ref('')
 const groupCreating = ref(false)
 const groupCreateError = ref('')
 async function createGroupFromForm() {
   const name = newGroupName.value.trim()
-  if (!name) { groupCreateError.value = '请输入组织组名称'; return }
+  if (!name) {
+    groupCreateError.value = '请输入组织组名称'
+    return
+  }
   groupCreating.value = true
   groupCreateError.value = ''
   try {
     await withTimeout(
-      api.post(
-        '/api/organization/assemble/control/group',
-        { name: newGroupName.value.trim() },
-      ),
+      api.post('/api/organization/assemble/control/group', { name: newGroupName.value.trim() }),
       ORG_TREE_TIMEOUT_MS,
     )
     newGroupName.value = ''

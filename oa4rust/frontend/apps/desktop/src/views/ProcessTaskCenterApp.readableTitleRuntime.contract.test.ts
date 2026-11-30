@@ -3,8 +3,8 @@
 // t33 RED→GREEN：执行真实 ProcessTaskCenterApp.vue 的 title 纯函数。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -18,10 +18,18 @@ async function extracted(): Promise<Record<string, any>> {
   const end = body.indexOf('const startM =', start)
   expect(start).toBeGreaterThan(-1)
   expect(end).toBeGreaterThan(start)
-  const snippet = (await transformWithEsbuild(body.slice(start, end), 't33-titles.ts', { loader: 'ts', format: 'cjs', target: 'es2022' })).code
+  const snippet = (
+    await transformWithEsbuild(body.slice(start, end), 't33-titles.ts', {
+      loader: 'ts',
+      format: 'cjs',
+      target: 'es2022',
+    })
+  ).code
   const sandbox: Record<string, any> = { exports: {}, module: { exports: {} } }
   vm.createContext(sandbox)
-  new vm.Script(snippet + '\nmodule.exports = { displayTitle, workTitle, isRawProcessKey, shortId }').runInContext(sandbox)
+  new vm.Script(`${snippet}\nmodule.exports = { displayTitle, workTitle, isRawProcessKey, shortId }`).runInContext(
+    sandbox,
+  )
   return sandbox.module.exports
 }
 const { displayTitle, isRawProcessKey } = await extracted()
@@ -32,7 +40,9 @@ describe('ProcessTaskCenterApp 标题运行时回归', () => {
     expect(displayTitle({ title: uuid, work: uuid, id: uuid })).toBe('流程任务')
   })
   it('probe-w- 形态原始键不能作为主标题', () => {
-    expect(displayTitle({ title: 'probe-w-1795102580411-scqxm4', work: '0251b1b2-704d-47e2-9df3-d717402e' })).toBe('流程任务')
+    expect(displayTitle({ title: 'probe-w-1795102580411-scqxm4', work: '0251b1b2-704d-47e2-9df3-d717402e' })).toBe(
+      '流程任务',
+    )
     expect(source).toContain('流程任务')
   })
 })

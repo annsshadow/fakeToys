@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
 
 // R445：9 个"已有 modern-page ai-page 但缺 B5 标记"的管理页，
 // 根 div 应升级为 modern-page ai-page-b5 ai-panel，保留原基类。
@@ -39,14 +39,12 @@ describe('R445 B5 marker on 9 modern-page ai-page views', () => {
 
       it('同一 class 属性内原基类 + modern-page ai-page-b5 + ai-panel 齐备', () => {
         // 全文精确锚定：规避三页首个 div 非目标的陷阱，且确保 ai-panel 落在根容器
-        const anchored = new RegExp(
-          'class="[^"]*' + base + '[^"]*modern-page ai-page-b5[^"]*ai-panel[^"]*"'
-        )
+        const anchored = new RegExp(`class="[^"]*${base}[^"]*modern-page ai-page-b5[^"]*ai-panel[^"]*"`)
         expect(tpl).toMatch(anchored)
       })
 
-      it('保留原基类 ' + base, () => {
-        expect(tpl).toContain('class="' + base + ' modern-page')
+      it(`保留原基类 ${base}`, () => {
+        expect(tpl).toContain(`class="${base} modern-page`)
       })
     })
   }

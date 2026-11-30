@@ -1,30 +1,52 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// @vitest-environment node
-import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
 
 const SRC_PATH = new URL('./FindDesignerApp.vue', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const src = readFileSync(SRC_PATH, 'utf8')
 
 function bodyOf(name: string): string {
-  const sig = 'function ' + name + '('
+  const sig = `function ${name}(`
   const idx = src.indexOf(sig)
   if (idx < 0) return ''
   const open = src.indexOf('{', idx)
   if (open < 0) return ''
-  let depth = 0, inS = 0, inD = 0, inT = 0, esc = false
+  let depth = 0,
+    inS = 0,
+    inD = 0,
+    inT = 0,
+    esc = false
   for (let j = open; j < src.length; j++) {
     const cc = src.charCodeAt(j)
-    if (esc) { esc = false; continue }
-    if (cc === 92) { esc = true; continue }
-    if (cc === 39 && !inD && !inT) { inS = inS ? 0 : 1; continue }
-    if (cc === 34 && !inS && !inT) { inD = inD ? 0 : 1; continue }
-    if (cc === 96 && !inS && !inD) { inT = inT ? 0 : 1; continue }
+    if (esc) {
+      esc = false
+      continue
+    }
+    if (cc === 92) {
+      esc = true
+      continue
+    }
+    if (cc === 39 && !inD && !inT) {
+      inS = inS ? 0 : 1
+      continue
+    }
+    if (cc === 34 && !inS && !inT) {
+      inD = inD ? 0 : 1
+      continue
+    }
+    if (cc === 96 && !inS && !inD) {
+      inT = inT ? 0 : 1
+      continue
+    }
     if (inS || inD || inT) continue
     if (cc === 123) depth++
-    else if (cc === 125) { depth--; if (depth === 0) return src.slice(open + 1, j) }
+    else if (cc === 125) {
+      depth--
+      if (depth === 0) return src.slice(open + 1, j)
+    }
   }
   return ''
 }
@@ -38,18 +60,27 @@ function stripTs(s: string): string {
 
 function makeHelper(): (r: any) => boolean {
   let body = ''
-  try { body = stripTs(bodyOf('findDesignerWriteSucceeded')) } catch (e) { body = '' }
+  try {
+    body = stripTs(bodyOf('findDesignerWriteSucceeded'))
+  } catch (e) {
+    body = ''
+  }
   if (!body) return () => false
-  const F = new Function('resp', '"use strict"; ' + body) as (r: any) => boolean
+  const F = new Function('resp', `"use strict"; ${body}`) as (r: any) => boolean
   return (r: any) => !!F(r)
 }
 
 function makeCtx(overrides: any, fakeId?: boolean): any {
-  const calls: any[] = [], info: any[] = [], errors: any[] = [], refetches: any[] = []
+  const calls: any[] = [],
+    info: any[] = [],
+    errors: any[] = [],
+    refetches: any[] = []
   const id = fakeId ? 'R428-FAKE-NEW-ID' : 'R428-FAKE-FLAG'
-  const selected = { value: { id, name: fakeId ? '未命名' : '测试查询配置', flag: fakeId ? '' : 'R428-FAKE-FLAG', config: '{}' } }
+  const selected = {
+    value: { id, name: fakeId ? '未命名' : '测试查询配置', flag: fakeId ? '' : 'R428-FAKE-FLAG', config: '{}' },
+  }
   const config = { value: '{"a":1}' }
-  const resp = Object.prototype.hasOwnProperty.call(overrides, '__resp') ? overrides.__resp : { type: 'success', saved: true }
+  const resp = Object.hasOwn(overrides, '__resp') ? overrides.__resp : { type: 'success', saved: true }
   const put = async (url: string, payload: any) => {
     calls.push({ m: 'PUT', url, payload })
     if (overrides.__throw) throw new Error(overrides.__throw)
@@ -60,7 +91,9 @@ function makeCtx(overrides: any, fakeId?: boolean): any {
     info: (m: string) => info.push(m),
     error: (m: string) => errors.push(m),
   }
-  const refetch = async () => { refetches.push(1) }
+  const refetch = async () => {
+    refetches.push(1)
+  }
   return { selected, config, api, toast, refetch, __helper: makeHelper(), calls, info, errors, refetches }
 }
 
@@ -74,7 +107,7 @@ async function runFn(name: string, ctx: any): Promise<any> {
     'var toast = ctx.toast;',
     'var refetch = ctx.refetch;',
     'var findDesignerWriteSucceeded = ctx.__helper;',
-    'return function ' + name + '() {' + body + '};',
+    `return function ${name}() {${body}};`,
   ].join('\n')
   const fn = new Function('ctx', pre)(ctx) as () => void
   fn()
@@ -82,16 +115,35 @@ async function runFn(name: string, ctx: any): Promise<any> {
   return ctx
 }
 
-function ok(c: any): boolean { return c.info.some((m: string) => m.indexOf('保存成功') >= 0) }
-function errHas(c: any, k: string): boolean { return c.errors.some((m: string) => m.indexOf(k) >= 0) }
+function ok(c: any): boolean {
+  return c.info.some((m: string) => m.indexOf('保存成功') >= 0)
+}
+function errHas(c: any, k: string): boolean {
+  return c.errors.some((m: string) => m.indexOf(k) >= 0)
+}
 
 describe('findDesignerWriteSucceeded helper', () => {
-  it('type:error 判失败', () => { expect(makeHelper()({ type: 'error', message: 'query design not found' })).toBe(false) })
-  it('success:false 判失败', () => { expect(makeHelper()({ type: 'success', success: false })).toBe(false) })
-  it('type:success 判成功', () => { expect(makeHelper()({ type: 'success', saved: true })).toBe(true) })
-  it('type缺省success非false 判成功', () => { expect(makeHelper()({ saved: true, data: {} })).toBe(true) })
-  it('非对象null/undefined/数字 判失败', () => { const h = makeHelper(); expect(h(null)).toBe(false); expect(h(undefined)).toBe(false); expect(h(123)).toBe(false) })
-  it('未知type 判失败', () => { expect(makeHelper()({ type: 'weird' })).toBe(false) })
+  it('type:error 判失败', () => {
+    expect(makeHelper()({ type: 'error', message: 'query design not found' })).toBe(false)
+  })
+  it('success:false 判失败', () => {
+    expect(makeHelper()({ type: 'success', success: false })).toBe(false)
+  })
+  it('type:success 判成功', () => {
+    expect(makeHelper()({ type: 'success', saved: true })).toBe(true)
+  })
+  it('type缺省success非false 判成功', () => {
+    expect(makeHelper()({ saved: true, data: {} })).toBe(true)
+  })
+  it('非对象null/undefined/数字 判失败', () => {
+    const h = makeHelper()
+    expect(h(null)).toBe(false)
+    expect(h(undefined)).toBe(false)
+    expect(h(123)).toBe(false)
+  })
+  it('未知type 判失败', () => {
+    expect(makeHelper()({ type: 'weird' })).toBe(false)
+  })
 })
 
 describe('save 真列表行路径', () => {

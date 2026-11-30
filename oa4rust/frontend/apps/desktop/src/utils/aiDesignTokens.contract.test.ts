@@ -50,7 +50,15 @@ describe('R300 AI 风格令牌层可落地契约', () => {
 
   it('8px 栅格令牌全部为 8 的整数倍，与 4px 基础步进兼容', () => {
     const block = themeBlock('dark')
-    for (const name of ['--ai-grid-1', '--ai-grid-2', '--ai-grid-3', '--ai-grid-4', '--ai-grid-5', '--ai-grid-6', '--ai-grid-8']) {
+    for (const name of [
+      '--ai-grid-1',
+      '--ai-grid-2',
+      '--ai-grid-3',
+      '--ai-grid-4',
+      '--ai-grid-5',
+      '--ai-grid-6',
+      '--ai-grid-8',
+    ]) {
       const value = cssVar(block, name)
       expect(value, `${name} 应为 px`).toMatch(/^\d+px$/)
       expect(Number.parseInt(value, 10) % 8, `${name} 应为 8 的整数倍`).toBe(0)

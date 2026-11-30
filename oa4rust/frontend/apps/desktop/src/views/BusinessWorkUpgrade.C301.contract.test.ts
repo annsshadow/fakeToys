@@ -79,6 +79,6 @@ describe('C301 回收站筛选与批量操作实质升级契约', () => {
     expect(nt).toContain('data-testid="note-member-cell"')
     expect(nt.match(/<h1\b/g) ?? []).toHaveLength(1)
     expect(ns).toContain('personId')
-    expect(ns).toContain("api.post(createEp, payload)")
+    expect(ns).toContain('api.post(createEp, payload)')
   })
 })

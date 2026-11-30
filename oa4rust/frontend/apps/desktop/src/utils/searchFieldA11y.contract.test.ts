@@ -29,8 +29,8 @@ function searchInput(placeholder: string): HTMLInputElement {
 
 /** 取含指定 placeholder 的 <input> 起始标签全文，检查真实视图源码里的名称缺失。 */
 function tagWithPlaceholder(source: string, placeholder: string): string {
-  const idx = source.indexOf('placeholder="' + placeholder + '"')
-  expect(idx, '未找到 placeholder=' + placeholder).toBeGreaterThan(-1)
+  const idx = source.indexOf(`placeholder="${placeholder}"`)
+  expect(idx, `未找到 placeholder=${placeholder}`).toBeGreaterThan(-1)
   const start = source.lastIndexOf('<input', idx)
   const end = source.indexOf('>', idx)
   return source.slice(start, end + 1)

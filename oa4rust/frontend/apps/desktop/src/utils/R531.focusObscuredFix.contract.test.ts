@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
 import { installViewModalManager } from './modalFocus'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -59,14 +59,20 @@ function buildDrawer(): Fixture {
   document.body.appendChild(shell)
   opener.focus()
   let closed = false
-  close.addEventListener('click', () => { closed = true; drawer.remove() })
+  close.addEventListener('click', () => {
+    closed = true
+    drawer.remove()
+  })
   return { opener, background, drawer, close, last, isClosed: () => closed }
 }
 
 let dispose: () => void = () => {}
 
 describe('R531 抽屉焦点遮挡修复契约（WCAG 2.2 SC 2.4.11）', () => {
-  afterEach(() => { dispose(); document.body.innerHTML = '' })
+  afterEach(() => {
+    dispose()
+    document.body.innerHTML = ''
+  })
 
   it('核心: .detail-drawer 纳入 OVERLAY_SELECTOR 并获 aria-modal=true, 原生 aria-label 保留', async () => {
     const { drawer } = buildDrawer()
@@ -97,7 +103,9 @@ describe('R531 抽屉焦点遮挡修复契约（WCAG 2.2 SC 2.4.11）', () => {
 
   it('核心: 源码 OVERLAY_SELECTOR 末尾追加 .detail-drawer 且仍为唯一一行', () => {
     const src = readView('frontend/apps/desktop/src/utils/modalFocus.ts')
-    expect(src).toContain("const OVERLAY_SELECTOR = '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer'")
+    expect(src).toContain(
+      "const OVERLAY_SELECTOR = '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer'",
+    )
     expect(src.split('\n').filter((line) => line.includes('const OVERLAY_SELECTOR')).length).toBe(1)
     expect(src).toContain("const ATTRIBUTE_MARKER = 'data-oa4-modal-managed'")
     expect(src).toContain('export function installViewModalManager(')
@@ -105,7 +113,19 @@ describe('R531 抽屉焦点遮挡修复契约（WCAG 2.2 SC 2.4.11）', () => {
 
   it('守卫: ProgramCenterApp 抽屉模板与 openDetail 业务零改', () => {
     const src = readView('frontend/apps/desktop/src/views/ProgramCenterApp.vue')
-    for (const token of ['v-if="selectedDetail"', 'class="detail-drawer"', 'role="dialog"', ':aria-label=', 'selectedDetail.type || ', 'selectedDetail.name || ', ' 详情', '<button type="button" @click="selectedDetail = null">关闭</button>', 'function openDetail(', 'selectedDetail.value = { type, name: String(name ?? ', 'raw: JSON.stringify(row ?? {}, null, 2)']) {
+    for (const token of [
+      'v-if="selectedDetail"',
+      'class="detail-drawer"',
+      'role="dialog"',
+      ':aria-label=',
+      'selectedDetail.type || ',
+      'selectedDetail.name || ',
+      ' 详情',
+      '<button type="button" @click="selectedDetail = null">关闭</button>',
+      'function openDetail(',
+      'selectedDetail.value = { type, name: String(name ?? ',
+      'raw: JSON.stringify(row ?? {}, null, 2)',
+    ]) {
       expect(src).toContain(token)
     }
     expect(src).not.toContain('o2AaFocusStep')

@@ -35,8 +35,8 @@ describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
   it('每项映射为扁平数组字段：title<-name、desc<-category、type 区分 design/view', () => {
     expect(body).toMatch(/title:\s*\w+\.name/)
     expect(body).toMatch(/desc:\s*\w+\.category/)
-    expect(body).toContain('type: \'design\'')
-    expect(body).toContain('type: \'view\'')
+    expect(body).toContain("type: 'design'")
+    expect(body).toContain("type: 'view'")
   })
 
   it('results 必须赋值为合并后的真正的数组', () => {
@@ -46,7 +46,7 @@ describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
   })
 
   it('不回退：保留搜索端点、取消 Runner 与失败提示', () => {
-    expect(src).toContain('api.post(\'/api/queryview/search\'')
+    expect(src).toContain("api.post('/api/queryview/search'")
     expect(body).toContain('searchRun.run(')
     expect(src).toContain('describeListError')
   })

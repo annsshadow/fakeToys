@@ -47,14 +47,20 @@ describe('AppShell 移动端 Reflow 抽屉态（R469）', () => {
   it('移动端侧栏基线 translateX(-100%) 隐藏，仅 drawer-open 态滑出', () => {
     const media = mediaBlock(source)
     expect(media, '基线必须 translateX(-100%) 隐藏').toMatch(/\.sidebar\s*\{[^}]*transform:\s*translateX\(-100%\)/)
-    expect(media, '只有 drawer-open 态才滑出').toMatch(/\.app-shell\.mobile\.drawer-open\s+\.sidebar\s*\{[^}]*transform:\s*translateX\(0\)/)
-    expect(media, '禁止无条件的 .app-shell.mobile .sidebar 常驻').not.toMatch(/\.app-shell\.mobile\s+\.sidebar\s*\{[^}]*transform:\s*translateX\(0\)/)
+    expect(media, '只有 drawer-open 态才滑出').toMatch(
+      /\.app-shell\.mobile\.drawer-open\s+\.sidebar\s*\{[^}]*transform:\s*translateX\(0\)/,
+    )
+    expect(media, '禁止无条件的 .app-shell.mobile .sidebar 常驻').not.toMatch(
+      /\.app-shell\.mobile\s+\.sidebar\s*\{[^}]*transform:\s*translateX\(0\)/,
+    )
   })
 
   it('移动端 topbar/content margin-left 归零，不再有侧栏偏移补偿', () => {
     const media = mediaBlock(source)
     expect(media, '移动端 topbar/content 必须 margin-left:0').toMatch(/\.topbar,\s*\.content\s*\{[^}]*margin-left:\s*0/)
-    expect(media, '移动端禁止 --sidebar-width 偏移').not.toMatch(/\.topbar,\s*\.content\s*\{[^}]*margin-left:\s*var\(--sidebar-width\)/)
+    expect(media, '移动端禁止 --sidebar-width 偏移').not.toMatch(
+      /\.topbar,\s*\.content\s*\{[^}]*margin-left:\s*var\(--sidebar-width\)/,
+    )
   })
 
   it('R293 过时移动端偏移补偿已移除', () => {

@@ -11,8 +11,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const read = (name: string): string =>
-  readFileSync(resolve(import.meta.dirname, name), 'utf8')
+const read = (name: string): string => readFileSync(resolve(import.meta.dirname, name), 'utf8')
 
 const fileManager = read('FileManager.vue')
 const noteApp = read('NoteApp.vue')
@@ -20,8 +19,7 @@ const meeting = read('MeetingApp.vue')
 const bbs = read('BBSForum.vue')
 const recycle = read('RecycleApp.vue')
 
-const templateOf = (src: string): string =>
-  src.slice(src.indexOf('<template>'), src.lastIndexOf('</template>'))
+const templateOf = (src: string): string => src.slice(src.indexOf('<template>'), src.lastIndexOf('</template>'))
 
 describe('R302 首屏数据与空态引导契约', () => {
   it('目标页首屏自动加载真实数据（不靠用户手动触发）', () => {

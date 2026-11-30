@@ -33,7 +33,7 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
       'executeCommand',
       'stopServer',
     ]) {
-      expect(s, 'lost ' + fn).toContain('function ' + fn)
+      expect(s, `lost ${fn}`).toContain(`function ${fn}`)
     }
   })
 
@@ -45,7 +45,7 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
     expect(s).toContain('v-if="selectedDetail"')
     expect(s).toContain('admin-section-nav')
     for (const tab of ['agent', 'application', 'script', 'dict', 'market', 'invoke', 'config', 'style']) {
-      expect(s, 'lost tab ' + tab).toContain(tab)
+      expect(s, `lost tab ${tab}`).toContain(tab)
     }
     const calls = count(s, 'api.get(') + count(s, 'api.post(') + count(s, 'api.put(') + count(s, 'api.delete(')
     expect(calls, 'ProgramCenterApp endpoint coverage must stay >= 250').toBeGreaterThanOrEqual(250)
@@ -56,7 +56,7 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
     expect(s).toContain('AdminPageHeader')
     expect(s).toContain('stat-card')
     const oldPaths = s.match(/path: '\/app\/(?!admin\/)[^']+'/g) ?? []
-    expect(oldPaths, 'legacy /app/* paths remain: ' + oldPaths.join(', ')).toEqual([])
+    expect(oldPaths, `legacy /app/* paths remain: ${oldPaths.join(', ')}`).toEqual([])
     expect(s).not.toContain("to='/app/program'")
   })
 
@@ -65,9 +65,9 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
     expect(s).toContain('AdminPageHeader')
     expect(s).toContain('stat-val')
     const oldHrefs = s.match(/href: '\/app\/(?!admin\/)[^']+'/g) ?? []
-    expect(oldHrefs, 'legacy hrefs remain: ' + oldHrefs.join(', ')).toEqual([])
+    expect(oldHrefs, `legacy hrefs remain: ${oldHrefs.join(', ')}`).toEqual([])
     const oldPaths = s.match(/path: '\/app\/(?!admin\/)[^']+'/g) ?? []
-    expect(oldPaths, 'legacy paths remain: ' + oldPaths.join(', ')).toEqual([])
+    expect(oldPaths, `legacy paths remain: ${oldPaths.join(', ')}`).toEqual([])
     expect(s).toContain('aria-label="搜索设计器"')
   })
 
@@ -88,7 +88,7 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
       'designerCreate',
       'designerMisc',
     ]) {
-      expect(s, 'lost ' + fn).toContain('function ' + fn)
+      expect(s, `lost ${fn}`).toContain(`function ${fn}`)
     }
   })
 
@@ -103,8 +103,8 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
       'FileInfoApp.vue',
     ]) {
       const s = src(f)
-      expect(s, f + ' lost ListLoadError').toContain('ListLoadError')
-      expect(s, f + ' lost skeleton/loading state').toMatch(/skeleton|skel|loading/)
+      expect(s, `${f} lost ListLoadError`).toContain('ListLoadError')
+      expect(s, `${f} lost skeleton/loading state`).toMatch(/skeleton|skel|loading/)
     }
   })
 })

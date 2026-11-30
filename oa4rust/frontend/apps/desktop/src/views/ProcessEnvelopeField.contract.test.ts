@@ -14,17 +14,13 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const dir = import.meta.dirname
-const PAGES = [
-  'ProcessDictDesignerApp.vue',
-  'ProcessFormDesignerApp.vue',
-  'ProcessXformApp.vue',
-] as const
+const PAGES = ['ProcessDictDesignerApp.vue', 'ProcessFormDesignerApp.vue', 'ProcessXformApp.vue'] as const
 const CMS = 'CmsColumnManagerApp.vue'
 const srcOf = (f: string): string => readFileSync(resolve(dir, f), 'utf8')
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -34,7 +30,7 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 function execParse(source: string, resp: unknown): Promise<unknown> {
@@ -45,10 +41,10 @@ function execParse(source: string, resp: unknown): Promise<unknown> {
     .replace(/\(r as any\)/g, 'r')
     .replace(/\(row: any\)/g, '(row)')
     .replace(/\sas\s+Item\[\]/g, '')
-  const api = { get: async function (): Promise<unknown> { return resp } }
+  const api = { get: async (): Promise<unknown> => resp }
   const loading = { value: false }
   const listEp = '/api/_contract/list'
-  return new Function('api', 'loading', 'listEp', 'return (async () => {' + body + '})()')(api, loading, listEp)
+  return new Function('api', 'loading', 'listEp', `return (async () => {${body}})()`)(api, loading, listEp)
 }
 
 const doubleEnvelope = { data: { count: 1, data: [{ id: 'u-1', name: '流程记录' }] }, type: 'success' }
@@ -56,14 +52,14 @@ const singleEnvelope = { data: [{ id: 'u-2', name: '旧端点' }], type: 'succes
 
 describe('R341 三页双层信封解析', () => {
   for (const page of PAGES) {
-    it(page + ' queryFn 双层信封返回内层数组（不再恒空）', async () => {
+    it(`${page} queryFn 双层信封返回内层数组（不再恒空）`, async () => {
       const got = (await execParse(srcOf(page), doubleEnvelope)) as Array<{ id: string }>
       expect(Array.isArray(got)).toBe(true)
       expect(got).toHaveLength(1)
       expect(got[0].id).toBe('u-1')
     })
 
-    it(page + ' queryFn 保留单层信封兼容', async () => {
+    it(`${page} queryFn 保留单层信封兼容`, async () => {
       const got = (await execParse(srcOf(page), singleEnvelope)) as Array<{ id: string }>
       expect(Array.isArray(got)).toBe(true)
       expect(got).toHaveLength(1)

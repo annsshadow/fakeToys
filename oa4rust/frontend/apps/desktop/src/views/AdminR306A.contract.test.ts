@@ -17,7 +17,7 @@ const styleOf = (s: string): string => s.slice(s.indexOf('<style'))
 const aiVarCount = (s: string): number => (s.match(/var\(--ai-[a-z0-9-]+\)/g) || []).length
 const aiPageCount = (tpl: string): number => (tpl.match(/class="[^"]*ai-page[^"]*"/g) || []).length
 const hasAiRule = (style: string, selector: string, token: string): boolean => {
-  const needle = 'var(--ai-' + token + ')'
+  const needle = `var(--ai-${token})`
   let from = 0
   while (from < style.length) {
     const at = style.indexOf(selector, from)
@@ -32,12 +32,54 @@ const hasAiRule = (style: string, selector: string, token: string): boolean => {
 
 type Page = { label: string; file: string; root: string; panel: string; skeleton: string; emptyText: string }
 const pages: Page[] = [
-  { label: 'query', file: 'QueryManager.vue', root: 'query-view', panel: '.qs', skeleton: '.sk2', emptyText: '暂无查询定义' },
-  { label: 'jpush', file: 'JPushApp.vue', root: 'mod-view', panel: '.content-panel', skeleton: '.sk', emptyText: '暂无设备' },
-  { label: 'queryview', file: 'QueryViewApp.vue', root: 'mod-view', panel: '.content-panel', skeleton: '.sk', emptyText: '暂无查询视图' },
-  { label: 'form', file: 'FormApp.vue', root: 'mod-view', panel: '.content-panel', skeleton: '.sk', emptyText: '暂无表单' },
-  { label: 'view', file: 'ViewApp.vue', root: 'mod-view', panel: '.content-panel', skeleton: '.sk', emptyText: '暂无视图数据' },
-  { label: 'fileinfo', file: 'FileInfoApp.vue', root: 'mod-view', panel: '.content-panel', skeleton: '.sk', emptyText: '暂无文件信息' },
+  {
+    label: 'query',
+    file: 'QueryManager.vue',
+    root: 'query-view',
+    panel: '.qs',
+    skeleton: '.sk2',
+    emptyText: '暂无查询定义',
+  },
+  {
+    label: 'jpush',
+    file: 'JPushApp.vue',
+    root: 'mod-view',
+    panel: '.content-panel',
+    skeleton: '.sk',
+    emptyText: '暂无设备',
+  },
+  {
+    label: 'queryview',
+    file: 'QueryViewApp.vue',
+    root: 'mod-view',
+    panel: '.content-panel',
+    skeleton: '.sk',
+    emptyText: '暂无查询视图',
+  },
+  {
+    label: 'form',
+    file: 'FormApp.vue',
+    root: 'mod-view',
+    panel: '.content-panel',
+    skeleton: '.sk',
+    emptyText: '暂无表单',
+  },
+  {
+    label: 'view',
+    file: 'ViewApp.vue',
+    root: 'mod-view',
+    panel: '.content-panel',
+    skeleton: '.sk',
+    emptyText: '暂无视图数据',
+  },
+  {
+    label: 'fileinfo',
+    file: 'FileInfoApp.vue',
+    root: 'mod-view',
+    panel: '.content-panel',
+    skeleton: '.sk',
+    emptyText: '暂无文件信息',
+  },
 ]
 const sources = pages.map((p) => ({ ...p, src: read(p.file) }))
 
@@ -45,18 +87,18 @@ describe('R306-A 六页 admin 令牌深度消费契约', () => {
   it('六页根组件与玻璃面板均打上 ai-page / ai-panel，DOM 口径 aiPage>=2', () => {
     for (const p of sources) {
       const tpl = templateOf(p.src)
-      expect(aiPageCount(tpl), p.label + ' 的 ai-page 容器少于 2').toBeGreaterThanOrEqual(2)
-      expect(tpl, p.label + ' 根缺 ai-page').toMatch(new RegExp('class="[^"]*' + p.root + '[^"]*ai-page[^"]*"'))
-      expect(tpl, p.label + ' 缺玻璃 ai-panel 容器').toContain('ai-panel')
+      expect(aiPageCount(tpl), `${p.label} 的 ai-page 容器少于 2`).toBeGreaterThanOrEqual(2)
+      expect(tpl, `${p.label} 根缺 ai-page`).toMatch(new RegExp(`class="[^"]*${p.root}[^"]*ai-page[^"]*"`))
+      expect(tpl, `${p.label} 缺玻璃 ai-panel 容器`).toContain('ai-panel')
     }
   })
 
   it('六页 ai-panel 玻璃面板 + 8px 栅格 + 品牌渐变令牌规则真实落地', () => {
     for (const p of sources) {
       const css = styleOf(p.src)
-      expect(hasAiRule(css, p.panel, 'glass-bg'), p.label + ' 面板缺玻璃令牌').toBe(true)
-      expect(css, p.label + ' 缺 8px 栅格令牌').toContain('var(--ai-grid-')
-      expect(css, p.label + ' 缺品牌渐变令牌').toMatch(/var\(--ai-gradient-(brand|surface)\)/)
+      expect(hasAiRule(css, p.panel, 'glass-bg'), `${p.label} 面板缺玻璃令牌`).toBe(true)
+      expect(css, `${p.label} 缺 8px 栅格令牌`).toContain('var(--ai-grid-')
+      expect(css, `${p.label} 缺品牌渐变令牌`).toMatch(/var\(--ai-gradient-(brand|surface)\)/)
     }
   })
 
@@ -64,16 +106,16 @@ describe('R306-A 六页 admin 令牌深度消费契约', () => {
     for (const p of sources) {
       const css = styleOf(p.src)
       const tpl = templateOf(p.src)
-      expect(hasAiRule(css, p.skeleton, 'skeleton-shine'), p.label + ' 骨架缺令牌').toBe(true)
-      expect(tpl, p.label + ' 空态缺 ai-empty 引导').toContain('ai-empty')
-      expect(tpl, p.label + ' 空态引导文案缺失').toContain(p.emptyText)
+      expect(hasAiRule(css, p.skeleton, 'skeleton-shine'), `${p.label} 骨架缺令牌`).toBe(true)
+      expect(tpl, `${p.label} 空态缺 ai-empty 引导`).toContain('ai-empty')
+      expect(tpl, `${p.label} 空态引导文案缺失`).toContain(p.emptyText)
     }
   })
 
   it('六页源码 var(--ai-*) >=5（真令牌非子串），且保留业务根 class', () => {
     for (const p of sources) {
-      expect(aiVarCount(p.src), p.label + ' 的 var(--ai-*) 少于 5').toBeGreaterThanOrEqual(5)
-      expect(templateOf(p.src), p.label + ' 业务根 class 丢失').toContain(p.root)
+      expect(aiVarCount(p.src), `${p.label} 的 var(--ai-*) 少于 5`).toBeGreaterThanOrEqual(5)
+      expect(templateOf(p.src), `${p.label} 业务根 class 丢失`).toContain(p.root)
     }
   })
 })

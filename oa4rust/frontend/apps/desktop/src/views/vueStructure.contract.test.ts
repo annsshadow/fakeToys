@@ -27,9 +27,9 @@ describe('SFC structural tag balance (production build prerequisite)', () => {
     for (const f of files) {
       const src = readFileSync(f, 'utf8')
       for (const tag of ['template', 'script', 'style']) {
-        const open = (src.match(new RegExp('<' + tag + '[\\s>]', 'g')) || []).length
-        const close = (src.match(new RegExp('</' + tag + '>', 'g')) || []).length
-        if (open !== close) unbalanced.push(f + ' ' + tag + ' open=' + open + ' close=' + close)
+        const open = (src.match(new RegExp(`<${tag}[\\s>]`, 'g')) || []).length
+        const close = (src.match(new RegExp(`</${tag}>`, 'g')) || []).length
+        if (open !== close) unbalanced.push(`${f} ${tag} open=${open} close=${close}`)
       }
     }
     expect(unbalanced).toEqual([])

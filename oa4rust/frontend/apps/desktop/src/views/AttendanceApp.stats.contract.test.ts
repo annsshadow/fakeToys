@@ -14,7 +14,7 @@ const js = ts.transpileModule(script, {
 
 /** 从转译后的脚本中按大括号配对提取纯函数源码，使其可被真实执行。 */
 function extractFn(name: string): string {
-  const i = js.indexOf('function ' + name + '(')
+  const i = js.indexOf(`function ${name}(`)
   if (i < 0) return ''
   const open = js.indexOf('{', i)
   let depth = 0
@@ -30,7 +30,9 @@ function extractFn(name: string): string {
 
 const fnSrc = extractFn('deriveAttendanceStats')
 const derive = fnSrc
-  ? (new Function(fnSrc + '; return deriveAttendanceStats;')() as (rows: any[]) => Array<{ label: string; value: number }>)
+  ? (new Function(`${fnSrc}; return deriveAttendanceStats;`)() as (
+      rows: any[],
+    ) => Array<{ label: string; value: number }>)
   : null
 
 const val = (rows: any[], label: string) => derive?.(rows).find((s) => s.label === label)?.value
