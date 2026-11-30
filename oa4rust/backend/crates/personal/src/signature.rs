@@ -203,12 +203,11 @@ pub async fn manager_list(
                 "name": row.get::<_, String>("name"),
                 "person": row.get::<_, String>("person"),
                 "value": row.get::<_, Option<String>>("value").unwrap_or_default(),
-                "created_at": row.get::<_, Option<String>>("created_at").map(|s| {
-                    chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%d %H:%M:%S")
-                        .ok()
-                        .map(|dt| dt.to_string())
-                        .unwrap_or(s)
-                }),
+                // O37-C: created_at 是 TIMESTAMP 列，必须用 NaiveDateTime 解码；
+                // 原 Option<String> 在有行时 FromSql 失败导致 manager_list 500（空表不触发）。
+                "created_at": row
+                    .get::<_, Option<chrono::NaiveDateTime>>("created_at")
+                    .map(|dt| dt.to_string()),
             })
         })
         .collect();

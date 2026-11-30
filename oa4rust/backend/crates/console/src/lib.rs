@@ -109,7 +109,9 @@ pub async fn get_status(pool: Extension<Pool>) -> Result<Json<ActionResult<Value
             (
                 "uptime".to_string(),
                 Value::Number(serde_json::Number::from(
-                    row.get::<_, Option<i64>>("xuptime").unwrap_or(0),
+                    row.get::<_, Option<String>>("xuptime")
+                        .and_then(|s| s.trim().parse::<i64>().ok())
+                        .unwrap_or(0),
                 )),
             ),
         ]))
@@ -126,7 +128,7 @@ pub async fn get_logs(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xlevel, xmessage, xtimestamp FROM x_console_log WHERE xtype = $1 ORDER BY xtimestamp DESC LIMIT 100",
+            "SELECT xlevel, xmessage, xtimestamp::text AS xtimestamp FROM x_console_log WHERE xtype = $1 ORDER BY x_console_log.xtimestamp DESC LIMIT 100",
             &[&log_type],
         )
         .await
@@ -146,7 +148,10 @@ pub async fn get_logs(
                 ),
                 (
                     "timestamp".to_string(),
-                    Value::String(row.get("xtimestamp")),
+                    Value::String(
+                        row.get::<_, Option<String>>("xtimestamp")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]))
         })

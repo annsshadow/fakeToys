@@ -2830,6 +2830,130 @@ CI 全绿（#177–#181）。
   `idor_matrix`；多表同名列歧义 → 种子两种取值断言；`try_get` 吞错 → 归 `SILENT` 登记；
   SeaORM 实体 → 既有实体扫描 + 实体读写测试。
 
+### O37-A：BBS 主题 top/view/search 误读遗留表 + 裸 TIMESTAMP 解码收敛（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`subject::create()` 写现役表 `x_bbs_topic`、`list()` 读 `x_bbs_topic`，但 `top()/view()/search()` 仍 `FROM bbs_subject_info`（032 迁移重建的遗留 TEXT 表），新发主题在置顶/详情/搜索中不可见，且软删帖未过滤 `deleted_at`。
+- **O36-D 台账措辞校正**：迁移 007 创建的 `bbs_subject_info.create_time` 是 TIMESTAMP，021 将其重命名为 `x_bbs_topic`（TIMESTAMP）；032 又新建 `bbs_subject_info.create_time TEXT`，037+ 追加字段。探针实测 `bbs_subject_info.create_time=text`、`x_bbs_topic.create_time=timestamp without time zone`。故「`bbs/src/subject.rs` 4 处 `Option<String>` 读裸 TIMESTAMP（每行必 500）」表名归属不准；扫描器基线键 `x_bbs_topic/create_time` 的 4 条 FAIL 指向的正是现役表裸 TIMESTAMP。
+- **修复**：三处 SELECT 改为 `FROM x_bbs_topic` + `create_time::text AS create_time` + `deleted_at IS NULL`；基线收敛仅删除这 4 条 FAIL，不借机改动其他条目。
+- **B 类守卫**：新增单测 `test_subject_top_view_search_read_active_topic_table`（静态断言 top/view/search 必读 x_bbs_topic、必 `::text`、必过滤软删、禁读 bbs_subject_info）+ 集成测试 `bbs_topic_top_view_search_read_active_table`（scratch DB `oa_o37_bbs_active_topic`，实测 schema 类型，写入有值/NULL 两行，走 top/view/search 断言可见与 createTime）。
+- **改前红**：未改动基线上集成测试 `panicked at crates\\bbs\\tests\\nullable_create_time.rs:105:10: top 必须看见现役表 x_bbs_topic 中刚发的置顶帖`，`0 passed; 1 failed`（5.00s）。
+- **破坏实验**：把 `top()` 改回 `FROM bbs_subject_info` 且去掉 `::text` 后，单元守卫 `panicked at crates\\bbs\\src\\tests.rs:240:13: subject::top must read active table x_bbs_topic`（10 passed; 1 failed），集成测试 `0 passed; 1 failed`（5.00s）；恢复修复态后全绿。
+- **改后绿**：强制重编后 `cargo +1.98.1 test -p bbs`：11 unit + 1 integration + 0 doc，0 failed（8.42s/6.53s）；`rustfmt +1.98.1 --check` 干净；扫描器 bbs/subject.rs create_time 全部 OK。
+- **接线**：本轮无接线操作（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **后续**：`cms_assemble_control` 3 处 `TEXT[]` 当 `String` 待独立轮次；本轮不改。
+
+### O37-B：CMS appdict 遗留处理器 TEXT[] 误当 String 解码（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`cms_assemble_control` 的 `design_appdict_id` / `design_appdict_id_mockputtopost` / `designer_search` 三处遗留处理器用 `row.get::<_, Option<String>>("path_levels")` 解码 `x_cms_surface_appdict.path_levels TEXT[]`（023 迁移，实测 udt_name=_text，即 TEXT[]），逐行必 panic → 500；现役 `appdict_row_to_value` 早已按 Vec<String>/JSON 数组处理，契约 `pathLevels=数组`（u3 测试 json!(["p0"])）。
+- **修复**：三处改为 `serde_json::to_value(row.get::<_, Option<Vec<String>>>("path_levels").unwrap_or_default()).unwrap_or(Value::Array(vec![]))`；现役处理器不动。
+- **B 类守卫**：新增单测 `test_legacy_appdict_path_levels_decoded_as_array`（静态切三个函数体，禁 String 解码、必须 Vec<String>）+ 集成测试 `legacy_appdict_reads_decode_path_levels_as_array`（scratch DB `oa_o37b_appdict_path`，实测 schema _text，写 ARRAY['p0','p1']::text[] 一行，经 design_appdict_id/designer_search 断言 pathLevels == json!(["p0","p1"])）。
+- **改前红**：未改基线上集成测试 `panicked at crates\cms_assemble_control\src\lib.rs:3422:29: error retrieving column path_levels: error deserializing column 3`，0 passed; 1 failed（6.83s）。
+- **破坏实验**：三处还原 `Option<String>` 并强制重编后，集成与守卫双红（lib.rs:3422:29 同上；tests.rs:866:9），恢复 `Option<Vec<String>>` 强制重编后双绿（1 passed each；集成 9.36s）。
+- **改后绿**：强制重编 `cargo +1.98.1 test -p cms_assemble_control --test appdict_path_levels` 与 `--lib legacy_appdict_path_levels_decoded_as_array` 均 1 passed、0 failed；基线仅删除这 3 条 path_levels FAIL（diff 0/3）。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍有 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 2 条 stale（personal signature created_at / message xcreatetime），与 O37-A 记录相同；本轮 diff 不含这些源文件，不借机改基线。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 在当前 main 基线上另有 3 条基线外 NULLRISK（`crates/meeting/src/lib.rs x_meeting creator`、`crates/message/src/lib.rs x_msg_message xconsumer` ×2）与 2 条基线内 stale（`personal/src/signature.rs x_custom created_at`、`message/src/lib.rs x_msg_message xcreatetime`）；本轮 diff 不含这些源文件，不借机改基线掩盖，待独立轮次定性。
+
+### O37-C：personal manager_list 遗留 TIMESTAMP 解码 500（A 类缺陷 + B 类守卫）
+
+- **A 类缺陷**：`personal/src/signature.rs::manager_list`（GET /api/person/signature/manager/list，管理员端点，lib.rs:206 可达）用 `row.get::<_, Option<String>>("created_at")` 解码 `x_custom.created_at`；迁移 015 定义该列为 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`（schema probe 实测 udt_name=timestamp）。有行即 FromSql 失败 → 500，空表不触发。同文件 `list()` 在 R328 D3 已改用 `Option<chrono::NaiveDateTime>` 正确解码，manager_list 漏网；scanner 因只看已修的 list 把 baseline 两条 FAIL 误判为 stale。
+- **修复**：manager_list 的 created_at 改为 `.get::<_, Option<chrono::NaiveDateTime>>("created_at").map(|dt| dt.to_string())`，与 list() 对齐。
+- **B 类守卫**：新增集成测试 `manager_timestamp.rs`（scratch DB `oa_o37c_manager_ts`，实测 schema timestamp；自建 admin person/role/link 夹具绕开共享 fixture 的 NOT NULL 脆弱点；经 manager_list 断言签名行 created_at 非空）+ 静态守卫 `no_signature_handler_decodes_created_at_as_string`（禁任何 signature handler 用 Option<String> 解码 created_at、必须含 NaiveDateTime 解码）。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p personal --test manager_timestamp` → `panicked at crates\personal\src\signature.rs:206:35: error retrieving column created_at: error deserializing column 4`，0 passed; 1 failed（5.05s）。
+- **破坏实验**：把 manager_list 改回 `Option<String>` 并强制重编后双红（`tests.rs:103: signature handler 不得用 Option<String> 解码 x_custom.created_at TIMESTAMP` + `signature.rs:206:35: error deserializing column 4`），0 passed; 2 failed（5.71s）；恢复 `Option<NaiveDateTime>` 强制重编后双绿。
+- **改后绿**：`cargo +1.98.1 test -p personal --test manager_timestamp` = 2 passed; 0 failed（8.41s）；`rustfmt +1.98.1 --check` 干净；`git diff --check` 干净；scanner 基线仅删这 2 条 personal signature created_at FAIL（diff 0/2）。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B 相同且不涉及本轮源文件；本轮只精确删 2 条目标 FAIL，不借 `--update-baseline` 混入无关漂移。
+
+### O37-D：portal_id 用 String 解码 x_portal.update_time TIMESTAMP 500（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`oa4rust_test` 空库，改用迁移 DDL 取证。`032_create_assemble_control_tables.sql:2052-2057` 中 `x_portal_design.create_time/update_time` 均为 TEXT —— 代码 `Option<String>` 正确，**不是缺陷，诚实跳过**。`029_create_missing_core_entity_tables.sql:275-282` 建 `x_portal` 时无 update_time；`033_add_missing_assemble_columns.sql:70` 加 `create_time TEXT`；`101_add_missing_handler_columns.sql:72` `ALTER TABLE "x_portal" ADD COLUMN IF NOT EXISTS "update_time" TIMESTAMP`。`portal_assemble_designer::portal_id`（`GET /api/portal/assemble/designer/portal/{id}`，lib.rs:2438，路由 lib.rs:634-637）SQL 仍读裸 `update_time`（line2453）并 `row.get::<_, Option<String>>("update_time")`（line2490）→ 有行必 panic→500；baseline FAIL 第 7 行 `crates/portal_assemble_designer/src/lib.rs x_portal update_time` 完全吻合。
+- **A 类缺陷**：`x_portal.update_time` 是 TIMESTAMP，用 String 解码必失败（有行必 500），与同 crate `x_portal_page` 早已 `::text AS update_time` 的安全模式不一致。
+- **修复**：line2453 SQL 改为 `..., create_time, update_time::text AS update_time FROM x_portal WHERE id = $1 AND deleted_at IS NULL`（create_time 本就 TEXT，不动）；与 x_portal_page 既有模式一致，不引入新依赖。
+- **B 类守卫**：新增集成测试 `tests/portal_update_time.rs`（scratch DB `oa_o37d_portal_update_time`，schema probe 断言 create_time=text/update_time=timestamp，自建 Session 夹具经 `designer_owned_read_gate` 归属门，种一行 creator=本人+update_time=NOW()，经 portal_id 断言 updateTime 非空）；新增静态守卫 `portal_id_casts_update_time_to_text`（`include_str!` 切 portal_id 函数体，必须含 `update_time::text AS update_time` 与 `FROM x_portal WHERE`）。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p portal_assemble_designer --test portal_update_time` → `panicked at crates\portal_assemble_designer\src\lib.rs:2490:29: error retrieving column update_time: error deserializing column 7`，0 passed; 1 failed（4.82s）。
+- **破坏实验**：SQL 还原为裸 `update_time` 并强制重编后双红（`tests/portal_update_time.rs:103:5: portal_id 必须用 update_time::text AS update_time 解码 TIMESTAMP` + `lib.rs:2490:29: error deserializing column 7`），0 passed; 2 failed（4.94s）；恢复 `update_time::text AS update_time` 强制重编后双绿（2 passed; 0 failed，5.50s）。
+- **改后绿**：`cargo +1.98.1 test -p portal_assemble_designer --test portal_update_time` = 2 passed; 0 failed（5.04s）；`cargo +1.98.1 fmt -p portal_assemble_designer -- --check` 干净；`git diff --check` 干净；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline` 混入既有漂移。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），与 O37-A/B/C 相同且不涉及本轮源文件。
+- **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）与 `x_org_login_record.login_time TIMESTAMP`（022:129, organization_assemble_control/src/lib.rs:4580 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案需单独取证。
+
+### O37-E：loginrecord_stream 用裸 String 解码 x_org_login_record.login_time TIMESTAMP/NULL 500（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`022_create_org_assemble_tables.sql:125-132` 建表 `login_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP`（nullable，无 NOT NULL），迁移目录内无后续 ALTER 改列类型；集成测试 schema probe 实测 `information_schema.columns.udt_name='timestamp'`。`organization_assemble_control::loginrecord_stream`（`GET /api/organization/assemble/control/loginrecord/{stream}`，lib.rs:4555，路由 lib.rs:5542，无 session/权限门只 Extension<Pool>+Path<String>）SQL line4562 读裸 `login_time` 并 `Value::String(row.get("login_time"))`（line4580）→ TIMESTAMP 有值行解码失败、NULL 行 panic，必有行即 500；baseline FAIL `crates/organization_assemble_control/src/lib.rs x_org_login_record login_time` 吻合。此候选由 O37-D 段登记，本轮兑现其一。
+- **A 类缺陷**：nullable TIMESTAMP 列被裸 `String` 解码（既未 `::text` 转型、也未 `Option<String>` NULL 兜底），与同 handler `person_id`/`ip`/`device` 早已 `Option<String>.unwrap_or_default()` 的安全模式不一致。
+- **修复**：line4562 SQL 改 `login_time::text AS login_time`，line4580 解码改 `Value::String(row.get::<_, Option<String>>("login_time").unwrap_or_default())`——转型解决 TIMESTAMP→String panic，Option 兜底解决 NULL panic，双管齐下使扫描器判 OK。
+- **B 类守卫**：新增集成测试 `tests/loginrecord_timestamp.rs`（scratch DB `oa_o37e_org_login_ts`，schema probe 断言 login_time=timestamp，种一行 NOW() 有值 + 一行 NULL，经 loginrecord_stream 断言有值行 loginTime 非空、NULL 行解码为空串）；静态守卫 `loginrecord_stream_casts_login_time_to_text` 扩展为三条断言：必含 `login_time::text AS login_time`、必含 `FROM x_org_login_record WHERE`、禁裸 `Value::String(row.get("login_time"))` 且必含 `Option<String>` NULL 安全解码。
+- **改前红**：未改基线上 `cargo +1.98.1 test -p organization_assemble_control --test loginrecord_timestamp` → `panicked at crates\organization_assemble_control\src\lib.rs:4580:39: error retrieving column login_time: error deserializing column 2`，0 passed; 2 failed（4.80s）。
+- **破坏实验（两轮均双红）**：① SQL 还原裸 `login_time` 强制重编 → 守卫 `tests/loginrecord_timestamp.rs:115:5` + 集成 `lib.rs:4580:39` 双红，0 passed; 2 failed（4.87s）；② 解码还原裸 `Value::String(row.get)`（保留 `::text`）强制重编 → 守卫 `tests/loginrecord_timestamp.rs:130:5` + 集成 `lib.rs:4580:39` 双红，0 passed; 2 failed（4.82s），证明 NULL 安全兜底同为 load-bearing。恢复双改后强制重编 → 2 passed; 0 failed（5.31s）。
+- **改后绿**：`cargo +1.98.1 test -p organization_assemble_control --test loginrecord_timestamp` = 2 passed; 0 failed（5.02s）；`rustfmt --check`（1.98.1）本轮两文件 lib.rs 与 tests/loginrecord_timestamp.rs 均 exit=0 干净；`git diff --check` exit=0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后对本 handler 无 +/- 漂移（由 FAIL 转 OK）；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移、不涉及本轮源文件。
+- **同族后续（未接线/未批量修）**：`x_console_log.xtimestamp TIMESTAMPTZ`（034:180, console/src/lib.rs:149 裸列 String 解码）已登记为后续独立轮次候选；TIMESTAMPTZ 解码方案（chrono::DateTime<Utc>）需单独取证。
+
+### O37-F：get_logs 用裸 String 解码 x_console_log.xtimestamp TIMESTAMPTZ（A 类缺陷 + B 类守卫）
+
+- **取证（先 probe 后动手）**：`034_create_x_schema_tables.sql:175-195` 建表 `xtimestamp TIMESTAMPTZ`（nullable），`101_add_missing_handler_columns.sql:83` 加 `xtype TEXT`，迁移目录无 ALTER TYPE 改列；集成测试 schema probe 实测 `information_schema.columns.udt_name='timestamptz'`。`console::get_logs`（`GET /api/console/logs/{type}`，lib.rs:122，路由 routes.rs:20，无 session 门）SQL line129 读裸 `xtimestamp` 并 `Value::String(row.get("xtimestamp"))`（line149）→ TIMESTAMPTZ（带时区）无法解码为 String、NULL 行 panic，必有行即 500；baseline FAIL `crates/console/src/lib.rs x_console_log xtimestamp` 吻合。TIMESTAMPTZ 解码方案未照搬 TIMESTAMP 轮次：先实测 udt_name 与错误文本 `error deserializing column 2`，选定 `::text` 转型（避免 chrono::DateTime<Utc> 引入依赖与格式漂移）。
+- **A 类缺陷**：nullable TIMESTAMPTZ 列被裸 `String` 解码，同 handler 的 `xlevel`/`xmessage` 早已 `Option<String>.unwrap_or_default()` 安全模式，xtimestamp 漏网。
+- **修复**：line129 SQL 改 `xtimestamp::text AS xtimestamp`（ORDER BY 限定 `x_console_log.xtimestamp` 避免别名歧义），line149 解码改 `Value::String(row.get::<_, Option<String>>("xtimestamp").unwrap_or_default())`——转型解决 TIMESTAMPTZ→String panic，Option 兜底解决 NULL panic。
+- **B 类守卫**：新增集成测试 `tests/console_timestamp.rs`（scratch DB `oa_o37f_console_ts`，schema probe 断言 xtimestamp=timestamptz，种 NOW() 有值行 + NULL 行，经 get_logs 断言有值行 timestamp 非空、NULL 行空串）；静态守卫 `get_logs_casts_xtimestamp_to_text` 断言必含 `xtimestamp::text AS xtimestamp`、必含 `FROM x_console_log WHERE`、禁裸 `Value::String(row.get("xtimestamp"))` 且必含 `row.get::<_, Option<String>>("xtimestamp")`。
+- **改前红**：`cargo +1.98.1 test -p console --test console_timestamp` → `panicked at crates\console\tests\console_timestamp.rs:87:5: get_logs 必须用 xtimestamp::text AS xtimestamp 解码 TIMESTAMPTZ` + `panicked at crates\console\src\lib.rs:149:39: error retrieving column xtimestamp: error deserializing column 2`，0 passed; 2 failed（4.96s）。
+- **破坏实验**：把 SQL 与解码两处还原裸列/裸 String 强制重编 → 守卫 `tests/console_timestamp.rs:87:5` + 集成 `lib.rs:149:39` 双红，0 passed; 2 failed（5.20s）。恢复双改后强制重编 → 2 passed; 0 failed（5.05s）。
+- **改后绿**：`cargo +1.98.1 test -p console --test console_timestamp` = 2 passed; 0 failed（5.06s）；`rustfmt --check`（1.98.1，应用格式化后）两文件 exit=0；`git diff --check` exit=0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后 FAIL=2（console xuptime 与 program_center create_time 仍在基线），本轮 xtimestamp 由 FAIL 转 OK；NULLRISK=170 与 O37-A..E 相同、既有漂移不涉及本轮源文件。
+- **同族候选已尽**：O37-A..F 已将台账登记的同族 TIMESTAMP/TIMESTAMPTZ 误解码候选全部修完；后续轮次须另找合规非低价值候选。
+
+### O38：get_status 把 VARCHAR x_console_status.xuptime 当 i64 解码（独立 A 类缺陷 + B 类守卫）
+
+- **独立候选取证（不再属 O37 时间戳族）**：t10 按 R99 标尺扫描 oa4rust/ 子系统，金额/f64 路径（general_core_entity amount、meeting bind 参数、parity coverage_pct）均安全或良性，历史 R317 message xconsumer 已被 custom_create 双写同值证伪；唯一确证候选为 console::get_status（`GET /api/console/status`，src/lib.rs:79，路由 routes.rs:19）SQL line83 读 `x_console_status.xuptime`，line112 用 `row.get::<_, Option<i64>>("xuptime")`，而 `034_create_x_schema_tables.sql:249-269` 定义该列 `VARCHAR` 且迁移目录无 ALTER TYPE；集成测试 schema probe 实测 `udt_name='varchar'`。baseline FAIL 第 4 行 `FAIL crates/console/src/lib.rs x_console_status xuptime` 完全吻合。与 O37 时间戳误解码不同族：这是数值/字符串类型错配。
+- **A 类缺陷**：只要存在 `xid='system'` 行，VARCHAR→i64 解码必 panic→500；无行时 0 兜底掩盖了缺陷。
+- **修复**：先尝试 SQL `xuptime::bigint AS xuptime` 转型（可破解码 panic），但对自由格式 VARCHAR 的非数字值仍会 500，故最终改为 Rust 侧安全解码：`Option<String>` 读列后 `trim().parse::<i64>().ok().unwrap_or(0)`（lib.rs:112-114），SQL 保持裸列；非数字/NULL 一律 0，数字字符串保数值语义。
+- **B 类守卫**：新增集成测试 `tests/status_uptime.rs`（scratch DB `oa_o38_console_uptime`，schema probe 断言 varchar，种 `xuptime='12345'` 行，断言 `uptime == 12345`）；静态守卫 `get_status_does_not_decode_varchar_uptime_as_i64` 用 include_str! 切 get_status 函数体（截止下一个 `pub async fn`），禁 `row.get::<_, Option<i64>>("xuptime")`，要求 `parse::<i64>` 或 `xuptime::bigint`。
+- **改前红**：`cargo +1.98.1 test -p console --test status_uptime` → 守卫 `tests/status_uptime.rs:100:5: xuptime 是 VARCHAR，禁用裸 Option<i64> 解码` + 集成 `src/lib.rs:112:25: error retrieving column xuptime: error deserializing column 2`，0 passed; 2 failed（4.95s）。
+- **破坏实验**：将 Rust 解码还原 `Option<i64>` 强制重编 → 守卫 + 集成双红（0 passed; 2 failed，4.80s），证明修复是 load-bearing；恢复 String+parse 后强制重编 → 2 passed; 0 failed（5.25s）。
+- **改后绿**：`cargo +1.98.1 test -p console --test status_uptime` = 2 passed; 0 failed（5.13s）；`cargo +1.98.1 fmt -p console -- --check` 与 `git diff --check` 均 0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；唯一剩余 FAIL 是 program_center create_time（基线内、待独立轮次）。
+
+### T11：deploy_server_o2 把 TIMESTAMPTZ create_time 当 String 解码（独立 A 类缺陷 + B 类守卫）
+
+- **独立候选取证（承接 O38 台账剩余 FAIL）**：baseline FAIL `crates/program_center/src/lib.rs x_program_deploy_server create_time`。迁移 `036_create_additional_tables.sql:403-411` 建表 `"create_time" TIMESTAMPTZ`，`101_add_missing_handler_columns.sql:85-86` 仅加 `server_type TEXT`，迁移目录无 ALTER TYPE 改列；集成测试 schema probe 实测 `udt_name=timestamptz`。`program_center::deploy_server_o2`（`GET/POST /api/program_center/deploy/server/o2`，`lib.rs:4120`，路由 `routes.rs:428-429`，无 session 门）SQL line4127 读裸 `create_time`，line4155 `row.get::<_, Option<String>>("create_time")` → TIMESTAMPTZ 无法解码为 String、有 `server_type='o2'` 行必 panic→500。
+- **A 类缺陷**：o2 server 部署配置行存在时 `/api/program_center/deploy/server/o2` 必 500；无行时走 error 分支掩盖缺陷。
+- **修复**：SQL 改 `create_time::text AS create_time`（与 O37-F x_console_log.xtimestamp 同模式），Rust 侧保持 `Option<String>.unwrap_or_default()` 解码 NULL 兜底。
+- **B 类守卫**：新增集成测试 `tests/deploy_server_create_time.rs`（scratch DB `oa_t11_deploy_ct`，schema probe 断言 timestamptz，种 server_type='o2' 行 NOW()，经 deploy_server_o2 断言 id/createTime）；静态守卫 `deploy_server_o2_casts_create_time_to_text` 用 include_str! 切函数体（截止下一个 `pub async fn`），断言必含 `create_time::text AS create_time` 与 `FROM x_program_deploy_server WHERE`。
+- **改前红**：`cargo +1.98.1 test -p program_center --test deploy_server_create_time` → 守卫 `tests/deploy_server_create_time.rs:71:5: deploy_server_o2 必须用 create_time::text AS create_time 解码 TIMESTAMPTZ` + 集成 `src/lib.rs:4155:29: error retrieving column create_time: error deserializing column 4`，0 passed; 2 failed（5.34s）。
+- **破坏实验**：SQL 还原裸 `create_time` 强制重编 → 守卫 + 集成双红（0 passed; 2 failed，5.04s），证明修复是 load-bearing；恢复 cast 后强制重编 → 2 passed; 0 failed（5.36s）。
+- **改后绿**：`cargo +1.98.1 test -p program_center --test deploy_server_create_time` = 2 passed; 0 failed（5.25s）；`cargo +1.98.1 fmt -p program_center -- --check` 与 `git diff --check` 均 0；baseline 仅精确删 1 条目标 FAIL（diff 0/1），未借 `--update-baseline`。
+- **接线**：本轮无接线（符合逐条审批规则）；未放宽断言、未加 `#[ignore]`、未删测试。
+- **CI 门禁预存漂移（非本轮引入）**：扫描器 `--summary` 修复后本 handler 由 FAIL 转 OK；仍报 3 条基线外 NULLRISK（meeting creator / message xconsumer×2）与 1 条基线内 stale（message xcreatetime），均既有漂移；baseline 内 FAIL 已清零。
+
+### T13：PR #338 CI 14 红逐项定性（未合并，请示队长）
+
+- **任务来源**：用户 2026-11-30 裁定——推动 PR #338 合并，先对 10 项（实测收敛为 14 项）既有 CI 红逐项定性，确属本 PR 引入且能合规修的才改；仅 baseline 红 blocked 须请示、不自行绕过。
+- **PR 状态实测**（GitHub API，token 走 git credential）：state=open、merged=false、mergeable=true、mergeable_state=blocked、commits=8、head=354e32bd55、base=847f15bf36、comments=0、review_comments=0 → blocked 源于既有 CI 红而非 review 意见。
+- **check-runs 对比**：PR head 29 项 = 13 success / 2 skipped / **14 failure**；BASE main 15 项 = 7 success / 2 skipped / **6 failure**。
+- **取证方法**：check-runs API 的 output.title/summary 为空，改用 Actions jobs/<jid>/logs（302→签名 URL 转发、去 auth），逐行匹配 DECISIVE 正则（##[error]/FAILED/test result: FAILED/panicked/assertion/[gate] FAIL/exit code 101/error[E]）+ 我 8 个 O 系列 commit 所改 19 个文件的 basename；原始日志与逐行命中存 `.cargo-tmp/t13logs/` 与 `.cargo-tmp/t13_analysis.txt`（179 行）。
+- **BASE main 自带 6 红**：floating-rustsec、warnings-gate、Server build/vet & test (PostgreSQL)、Miniapp type-check/test & build、Admin type-check/test & build、pinned-rustsec。
+- **PR head 14 红逐项定性（日志证据 / MINE_HITS 全为 0）**：
+  1. **column-nullability-scan**：FAIL=0、NULLRISK=170、SILENT=4、LOOSE=2；3 条基线外 NULLRISK（meeting creator、message xconsumer×2）+ 1 条 stale（message xcreatetime）触发棘轮 exit1 —— 既有漂移。
+  2. **security-regression**：admin-policy idor=160 deny=1 allow=158，`security_regression_gate` FAILED，panicked `tests/security_regression.rs:2009:9` —— 既有。
+  3. **quality**：`cargo fmt --check` 报 rust 格式 diff（assert! 多行化、x_bbs_assemble_control_section 等）exit1 —— 既有。
+  4. **limit-scan**：L-REST 棘轮失败，unbounded/parent_key 基线漂移（attendance/bbs/cms/correlation/mind/org/processplatform/query）exit1 —— 既有。
+  5. **unit-tests**：148 decisive，首例 `tests_u2::u2_v2_detail_list_and_my_statistic_reachable` FAILED panicked `crates/attendance_assemble_control/src/tests_u2.rs:235:9`（assertion left==right），另有 `o10_forum_create_roundtrip_decode_ok` 等 —— 既有。
+  6. **integration-tests**：4197 passed / 4 failed，4 条 parity_behavior（ai conversation_list、calendar calendar_list_my、correlation list_correlations、hotpic filter）均 `list handler should return 200, got 401 Unauthorized` panicked `behavior_tests.rs:370/454/670/755` —— 既有。
+  7. **pinned-rustsec**：cargo-deny 0.20.2 `--deny unsound` exit1 —— main 自带同名红。
+  8. **Server build/vet & test (PostgreSQL)**：gofmt reports unformatted files exit1 —— main 自带同名红。
+  9. **Miniapp type-check/test & build**：1383 decisive，多为 `[Vue warn] Failed to resolve directive: aria-native` + type-check/test —— main 自带同名红。
+  10. **Admin type-check/test & build**：240 decisive，router-link / navigation not implemented —— main 自带同名红。
+  11. **contract-gate**：`[gate] FAIL` 后端未覆盖前端调用的 API exit1 —— 既有。
+  12/13. **warnings-gate ×2（两个不同 run）**：license header 缺失 `docs/laiyipao/audits/baseline-round1/probe-init.js` + `no-useless-escape` 97:38 等；日志明确 `oa4rust/backend 全部成员继承 deny(warnings) … PASS` —— main 自带同名红，非 Rust 侧。
+  14. **frontend-qa**：2 个 test file failed（documentReload.test.ts / HotpicListShape.contract.test.ts）、3 tests failed，`Failed to parse source for import analysis … Install @vitejs/plugin-vue` 缺失 —— 既有。
+- **交叉核对（最终判据）**：8 个 O 系列 commit 共改 19 个文件（bbs/cms/console/org/personal/portal/program_center 源码与测试 + baseline.tsv + 本台账）；对 14 个失败 job 的**全部失败行**逐条扫描这 19 个路径，命中总数 **GRAND_TOTAL_HITS=0** —— 无一个失败行指向本 PR 改动文件。
+- **结论**：14 红无一本 PR O 系列引入；6 项与 base main 直接同名红，另 8 项为 PR-only check 集更大所暴露的既有 ratchet/parity/deny/格式漂移。blocked 源于既有 CI 红、非 review（comments=0/review_comments=0）。
+- **未合并（按裁定请示）**：仅因既有 baseline 红而 blocked，不自行 merge、不 force-push、不绕 branch protection、不做未授权 admin 覆盖红 check；已中文短报 captain 候裁。本轮纯定性，**不改无关代码、不放宽断言、不加 `#[ignore]`、不删测试、无接线**。
+
+
 
 
 
