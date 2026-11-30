@@ -1,0 +1,566 @@
+/**
+ * 运营后台全局样式。
+ *
+ * 这份文件承担三件事，顺序即优先级：
+ *   1. 设计令牌（颜色 / 间距 / 圆角 / 字阶）—— 唯一真源；
+ *   2. Element Plus 变量映射 —— 让组件跟随深色品牌色板，而不是默认浅色；
+ *   3. 跨视图共享类（页头 / 工具栏 / 弱化文本 / 表格滚动）—— 各视图只留自己特有的样式。
+ *
+ * ⚠️ 页面是在 `html.dark` 下运行的（见 index.html），所以覆盖 Element Plus
+ * 变量必须写在 `html.dark` 选择器里：`html.dark` 的特异性高于组件库自己的
+ * `html.dark` 时才能稳定生效（同特异性下靠引入顺序，main.css 在 dark 包之后）。
+ */
+
+/* 令牌真源：./tokens.css（版本 lyp-tokens-v1）；下方为 Element Plus 映射与共享类 */
+@import './tokens.css';
+
+
+/*
+ * Element Plus 深色变量映射。
+ *
+ * 只覆盖「结构性」变量（背景 / 文本 / 边框 / 填充 / 主色），不逐组件覆盖 ——
+ * 逐组件覆盖会让升级 EP 时到处漏改，而结构性变量能一次带动表格、卡片、
+ * 输入框、抽屉、弹窗、分页等全部组件。
+ */
+html.dark {
+  color-scheme: dark;
+
+  --el-bg-color: var(--lyp-panel);
+  --el-bg-color-page: var(--lyp-bg);
+  --el-bg-color-overlay: var(--lyp-panel-2);
+
+  --el-text-color-primary: var(--lyp-text);
+  --el-text-color-regular: var(--lyp-text-2);
+  --el-text-color-secondary: var(--lyp-muted);
+  --el-text-color-placeholder: var(--lyp-dim);
+  --el-text-color-disabled: #5a636e;
+
+  --el-border-color: var(--lyp-border);
+  --el-border-color-light: var(--lyp-border-soft);
+  --el-border-color-lighter: var(--lyp-border-soft);
+  --el-border-color-extra-light: #1e2630;
+  --el-border-color-dark: #36414d;
+
+  --el-fill-color: #1c242e;
+  --el-fill-color-light: #1a222c;
+  --el-fill-color-lighter: #171e26;
+  --el-fill-color-extra-light: #151c24;
+  --el-fill-color-blank: var(--lyp-panel);
+  --el-fill-color-dark: #232d39;
+
+  --el-mask-color: rgba(5, 8, 12, 0.75);
+  --el-mask-color-extra-light: rgba(5, 8, 12, 0.4);
+
+  --el-color-primary: var(--lyp-accent);
+  --el-color-primary-light-3: #ff8b60;
+  --el-color-primary-light-5: #ffa07d;
+  --el-color-primary-light-7: #ffb99c;
+  --el-color-primary-light-8: #ffc9b1;
+  --el-color-primary-light-9: #2a1c15;
+  --el-color-primary-dark-2: #e05724;
+
+  --el-color-success: var(--lyp-success);
+  --el-color-warning: var(--lyp-warning);
+  --el-color-danger: var(--lyp-danger);
+  --el-color-error: var(--lyp-danger);
+  --el-color-info: var(--lyp-muted);
+
+  --el-box-shadow: var(--lyp-shadow);
+  --el-box-shadow-light: 0 2px 10px rgba(0, 0, 0, 0.24);
+  --el-border-radius-base: var(--lyp-radius-sm);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--lyp-bg);
+  color: var(--lyp-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: var(--lyp-fs-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 深色滚动条：默认滚动条在深色底上是一条亮白色，很跳。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lyp-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--lyp-border);
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── 页面骨架 ─────────────────────────────────────────────────────────── */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lyp-gap-3);
+  /* 超宽屏不把内容拉到 2000px+：阅读跨度太大，KPI 卡片也会被抻得难读 */
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lyp-gap-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--lyp-gap-3);
+}
+
+.page-heading {
+  min-width: 0;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--lyp-gap-2);
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-size: var(--lyp-fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 4px;
+}
+
+.page-subtitle {
+  font-size: var(--lyp-fs-sm);
+  line-height: 1.6;
+  color: var(--lyp-muted);
+  margin: 0;
+  max-width: 92ch;
+}
+
+/* ── 工具栏 ───────────────────────────────────────────────────────────── */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--lyp-gap-2);
+  row-gap: var(--lyp-gap-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--lyp-gap-3);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--lyp-gap-2);
+  row-gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* 分页 / 统计等需要靠右的一组 */
+.toolbar-group--end {
+  margin-left: auto;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+/* ── 文本工具 ─────────────────────────────────────────────────────────── */
+
+.muted {
+  color: var(--lyp-muted);
+  font-size: var(--lyp-fs-sm);
+}
+
+.dim {
+  color: var(--lyp-dim);
+  font-size: var(--lyp-fs-xs);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--lyp-fs-xs);
+  color: var(--lyp-muted);
+  word-break: break-all;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lyp-gap-2);
+  margin: 18px 0 8px;
+  font-size: var(--lyp-fs-base);
+  font-weight: 600;
+  color: var(--lyp-muted);
+}
+
+.flow-pos {
+  color: var(--lyp-success);
+}
+
+.flow-neg {
+  color: var(--lyp-danger);
+}
+
+/* 危险/异常文本：用语义红，而不是品牌橙 —— 橙色在这里是「主行动」 */
+.danger {
+  color: var(--lyp-danger);
+  font-weight: 600;
+}
+
+.drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--lyp-gap-2);
+  margin-top: var(--lyp-gap-2);
+}
+
+/* ── 表格：窄屏横向滚动，而不是把列压扁 ───────────────────────────────── */
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll .el-table {
+  /* 窄屏保底宽度：列宽总和超过容器时出现横向滚动条。
+     各页可用 style="--table-min: 1100px" 按列数覆盖。 */
+  min-width: var(--table-min, 860px);
+}
+
+/*
+ * 表格的横向滚动容器。
+ *
+ * ⚠️ 必须放在卡片这一层，而且**只在窄屏**。
+ *
+ * Element Plus 自己的 `.el-table__body-wrapper` 用 `overflow: hidden`
+ * 来裁切固定列，所以把滚动交给它会失效（scrollWidth == clientWidth）。
+ * 而在**桌面**上也给 `.el-card__body` 加 `overflow-x: auto` 会引入一个新问题：
+ * EP 的表格用 ResizeObserver 量「外层宽度」再反推列宽，外层一旦变成
+ * 滚动容器，它就把外层可视宽当成可用宽 —— 于是 1184px 的列被塞进 965px，
+ * 反而制造了滚动条。
+ * 因此：桌面不设滚动容器（表格自然占满、不滚），窄屏才开。
+ */
+@media (max-width: 900px) {
+  .el-card__body,
+  .el-tab-pane {
+    overflow-x: auto;
+  }
+}
+
+/*
+ * 窄屏（≤900px）下的工具栏与表格策略。
+ *
+ * 后台是桌面工具：手机上的目标不是「完整响应式」，而是「可读可用」。
+ *   - 工具栏控件改为整行堆叠（否则 220px 输入 + 260px 日期选择器 +
+ *     分页会挤成两三行、每行都贴边）；
+ *   - 表格改为卡片内横向滚动（否则 Element Plus 会把 12 列压进 253px，
+ *     列内容互相挤在一起）。
+ */
+@media (max-width: 900px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 8px;
+    align-items: center;
+  }
+
+  .toolbar .el-input,
+  .toolbar .el-select,
+  .toolbar .el-input-number,
+  .toolbar .el-date-editor {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    margin-left: 0 !important;
+  }
+
+  /* 日期范围选择器内部还有一个固定宽的输入区，一并放开 */
+  .toolbar .el-date-editor .el-range-input {
+    min-width: 0;
+  }
+
+  .toolbar .el-select {
+    width: 100% !important;
+  }
+
+  .toolbar-group {
+    display: contents;
+  }
+
+  /* 分页/统计组保持成组：占满一整行并靠右 */
+  .toolbar-group--end {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .toolbar .el-date-editor {
+    grid-column: span 1;
+  }
+
+  .toolbar-spacer {
+    display: none;
+  }
+
+  /* 表格容器：横向滚动发生在卡片内部，页面本身不横溢 */
+  .el-card__body {
+    padding-right: 12px;
+  }
+
+  .el-card__body > .el-table,
+  .el-tab-pane > .el-table {
+    min-width: var(--table-min, 720px);
+  }
+
+  .el-drawer__body {
+    overflow-x: auto;
+  }
+
+  .el-drawer__body .el-table {
+    min-width: var(--table-min, 720px);
+  }
+}
+
+/* ── Element Plus 组件微调（只做品牌化的最小集合） ─────────────────────── */
+
+.el-card {
+  --el-card-bg-color: var(--lyp-panel);
+  --el-card-border-color: var(--lyp-border-soft);
+  border-radius: var(--lyp-radius);
+}
+
+.el-card__header {
+  border-bottom-color: var(--lyp-border-soft);
+  font-weight: 600;
+}
+
+.el-table {
+  --el-table-bg-color: var(--lyp-panel);
+  --el-table-tr-bg-color: var(--lyp-panel);
+  --el-table-header-bg-color: var(--lyp-panel-2);
+  --el-table-row-hover-bg-color: var(--lyp-panel-3);
+  --el-table-border-color: var(--lyp-border-soft);
+  --el-table-header-text-color: var(--lyp-muted);
+  --el-table-text-color: var(--lyp-text-2);
+}
+
+.el-drawer,
+.el-dialog,
+.el-message-box {
+  --el-dialog-bg-color: var(--lyp-panel);
+}
+
+.el-descriptions {
+  --el-descriptions-item-bordered-label-background: var(--lyp-panel-2);
+}
+
+.el-alert {
+  border-radius: var(--lyp-radius-sm);
+}
+
+/* 尊重系统的减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── 小工具类：替换模板里重复 ≥3 次的同一段内联样式 ────────────────────── */
+
+.mb-1 {
+  margin-bottom: 8px;
+}
+.mb-2 {
+  margin-bottom: 12px;
+}
+.mb-3 {
+  margin-bottom: 16px;
+}
+.mt-1 {
+  margin-top: 8px;
+}
+.mt-2 {
+  margin-top: 12px;
+}
+.row-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── KPI 卡片（Dashboard / Economy 共用） ──────────────────────────────── */
+
+.kpi-label {
+  font-size: var(--lyp-fs-sm);
+  color: var(--lyp-muted);
+}
+.kpi-value {
+  font-size: var(--lyp-fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 6px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  font-size: var(--lyp-fs-sm);
+  color: var(--lyp-dim);
+  line-height: 1.5;
+}
+
+/* ── WCAG 2.4.1 跳转到主要内容 ──────────────────────────────────────── */
+
+.skip-link {
+  position: fixed;
+  top: -1000px;
+  left: 12px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: var(--lyp-radius);
+  background: var(--lyp-panel-3);
+  color: var(--lyp-text);
+  border: 1px solid var(--lyp-accent);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+#main-content:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── WCAG 2.4.7 键盘焦点可见 ─────────────────────────────────────────
+ * admin 用 Element Plus，且部分视图（如 WikiView 搜索框）有 outline:none
+ * 移除浏览器原生轮廓；这里在全局层提供统一焦点环，只在键盘交互时出现，
+ * !important 覆盖各视图 scoped 样式的 outline:none，保证键盘用户看得清焦点。
+ */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--lyp-accent) !important;
+  outline-offset: 2px;
+}
+
+/* LYP-a11y：系统「减少动态效果」全局兜底（与 H5 端同判据） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* ── 玻璃浮层与骨架屏基础类（t4 主题基建，供 t5/t7 直接复用）──────────
+ * 底固定 panel 基色；玻璃上的弱化文字走已提亮的 --lyp-glass-text-*，
+ * 避免「+8% 白叠 panel-3 + muted」的 4.37:1 不达标组合（规范 §2.4）。
+ */
+.glass-surface {
+  background: var(--lyp-glass-bg);
+  backdrop-filter: var(--lyp-glass-blur);
+  -webkit-backdrop-filter: var(--lyp-glass-blur);
+  border: 1px solid var(--lyp-glass-border);
+  box-shadow: var(--lyp-shadow);
+}
+.glass-surface .muted { color: var(--lyp-glass-text-muted); }
+.glass-surface .dim { color: var(--lyp-glass-text-dim); }
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-surface { background: var(--lyp-panel); }
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lyp-gap-2);
+  padding: var(--lyp-gap-2) 0;
+}
+.skeleton-bar {
+  height: 12px;
+  border-radius: var(--lyp-radius-sm);
+  background: linear-gradient(90deg, var(--lyp-panel-2) 25%, var(--lyp-panel-3) 50%, var(--lyp-panel-2) 75%);
+  background-size: 200% 100%;
+  animation: lyp-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes lyp-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+
+/* ── 微交互（AI_VISUAL_SYSTEM.md §4 / P4）：入场 + 按压 ─────────────────
+ * 页面入场 240ms ease-out（规范 200–280ms）；按钮按压 100ms scale(.97)。
+ * 两者均由上方 prefers-reduced-motion 全局兜底关闭。
+ */
+@keyframes lyp-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page {
+  animation: lyp-page-in 240ms ease-out both;
+}
+.el-button:not(.is-disabled):active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+
+/* §6：骨架出现时独占页面——keep-alive 返回时旧 data 仍在，不能与骨架叠加 */
+.page > .page-skeleton ~ * {
+  display: none !important;
+}
+
+/* R3 §1B 六组件模式（t28 四核心视图）：眉题/指标带/筛选区/表格/空态/AI 元素 */
+.section-kicker{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-left:10px;border-left:3px solid var(--lyp-accent)}
+.section-kicker-cn{font-size:var(--lyp-fs-md);font-weight:600;color:var(--lyp-text)}
+.section-kicker-en{font-size:var(--lyp-fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--lyp-dim)}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+.kpi-main,.kpi-sub-card{min-height:66px;padding:10px 14px;background:var(--lyp-panel);border:1px solid var(--lyp-border-soft);border-radius:var(--lyp-radius-sm)}
+.kpi-main{border-left:3px solid var(--lyp-accent)}
+.kpi-main .kpi-label,.kpi-sub-card .kpi-label{font-size:var(--lyp-fs-xs);color:var(--lyp-muted)}
+.kpi-main .kpi-value{font-size:var(--lyp-fs-xl);font-weight:700;font-variant-numeric:tabular-nums;color:var(--lyp-text)}
+.kpi-sub-card .kpi-value{font-size:var(--lyp-fs-lg);font-weight:600;font-variant-numeric:tabular-nums;color:var(--lyp-text-2)}
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filter-bar .toolbar{flex:1 1 100%}
+.filter-bar .el-radio-button.is-active .el-radio-button__inner{background:var(--lyp-accent-soft);color:var(--el-fire-ink);box-shadow:-1px 0 0 0 var(--lyp-accent-soft)}
+.result-count{margin-left:auto;font-size:var(--lyp-fs-sm);color:var(--lyp-muted);font-variant-numeric:tabular-nums}
+.data-grid{width:100%;font-variant-numeric:tabular-nums}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:180px;padding:24px;text-align:center;background:var(--lyp-panel);border:1px dashed var(--lyp-border);border-radius:var(--lyp-radius-sm)}
+.empty-state-glyph{font-size:32px;color:var(--lyp-dim)}
+.empty-state-title{font-size:var(--lyp-fs-md);color:var(--lyp-text-2);font-weight:600}
+.empty-state-reason{font-size:var(--lyp-fs-sm);color:var(--lyp-muted);max-width:420px;margin:0}
+.empty-state-action{margin-top:4px}
+.ai-insight{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:84px;margin:10px 0 4px;padding:12px 16px;background:var(--lyp-ai-halo);border:1px solid var(--lyp-ai-accent);border-radius:var(--lyp-radius-sm);box-shadow:var(--lyp-ai-glow)}
+.ai-badge{flex:none;padding:2px 8px;border:1px solid var(--lyp-ai-accent);border-radius:999px;color:var(--lyp-ai-ink);font-size:var(--lyp-fs-xs);font-weight:700;letter-spacing:.06em}
+.ai-insight-body{flex:1 1 360px;min-width:0}
+.ai-insight-title{font-size:var(--lyp-fs-sm);color:var(--lyp-ai-ink)}
+.ai-insight-headline{font-size:var(--lyp-fs-base);color:var(--lyp-text);font-weight:600;margin:2px 0}
+.ai-insight-evidence{font-size:var(--lyp-fs-xs);color:var(--lyp-muted)}
+.ai-insight-cta{flex:none}
+@media(max-width:900px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
