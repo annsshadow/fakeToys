@@ -80,7 +80,7 @@ func TestPurePeriodStartBusinessTimezone(t *testing.T) {
 	loc := businessLocation
 	now := time.Date(2026, 11, 29, 23, 30, 0, 0, time.UTC) //  Asia/Shanghai 11-30 07:30
 	daily := periodStart(now, "daily")
-	if daily.Location() != loc || daily.Day() != 30 || daily.Hour() != 0 {
+	if !daily.Equal(time.Date(2026, 11, 30, 0, 0, 0, 0, loc)) {
 		t.Errorf("daily periodStart = %v, want business midnight 11-30", daily)
 	}
 	weekly := periodStart(now, "weekly")

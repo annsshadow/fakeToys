@@ -63,7 +63,11 @@ describe('移动端设计 token 语义落地契约', () => {
     expect(app).toContain('<style>')
     expect(app).not.toContain('<style scoped>')
     for (const [name, value] of Object.entries(tokens)) {
-      expect(app).toMatch(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*${value.replace(/#/g, '\\#')}`))
+      expect(app).toMatch(
+        new RegExp(
+          `${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+        ),
+      )
     }
   })
 
