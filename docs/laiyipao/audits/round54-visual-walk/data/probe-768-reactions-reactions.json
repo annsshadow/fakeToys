@@ -1,0 +1,158 @@
+{
+  "bodyLen": 2497,
+  "bodyW": 845,
+  "ctaCount": 12,
+  "ctas": [
+    {
+      "cls": "uni-page-head-btn",
+      "cursor": "pointer",
+      "rect": {
+        "h": 26,
+        "w": 26,
+        "x": 5,
+        "y": 9
+      },
+      "t": ""
+    },
+    {
+      "cls": "r19-toggle-btn active",
+      "cursor": "auto",
+      "rect": {
+        "h": 46,
+        "w": 90,
+        "x": 154,
+        "y": 719
+      },
+      "t": "次数"
+    },
+    {
+      "cls": "r19-toggle-btn",
+      "cursor": "auto",
+      "rect": {
+        "h": 46,
+        "w": 90,
+        "x": 252,
+        "y": 719
+      },
+      "t": "伤害"
+    },
+    {
+      "cls": "r19-ai-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 30,
+        "w": 423,
+        "x": 175,
+        "y": 1267
+      },
+      "t": "查看权威结算 →"
+    },
+    {
+      "cls": "r6-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 92,
+        "w": 463,
+        "x": 155,
+        "y": 1765
+      },
+      "t": "查看反应链 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 616,
+        "y": 5681
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 616,
+        "y": 7950
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 590,
+        "y": 10219
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 634,
+        "y": 12487
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 590,
+        "y": 14756
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 614,
+        "y": 17025
+      },
+      "t": "去打一场战斗 →"
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 633,
+        "w": 68,
+        "x": 737,
+        "y": 19294
+      },
+      "t": "去打一场战斗 →"
+    }
+  ],
+  "docW": 845,
+  "empties": [
+    "AI 暂时没有足够数据给出建议"
+  ],
+  "hOverflow": 77,
+  "hash": "#/pages/reactions/reactions",
+  "href": "http://127.0.0.1:5201/#/pages/reactions/reactions",
+  "innerW": 768,
+  "lowContrast": [
+    {
+      "cls": "",
+      "ratio": 2.4,
+      "size": "22.528px",
+      "t": "次数"
+    }
+  ],
+  "lowContrastCount": 1,
+  "trunc": [],
+  "truncCount": 0
+}
