@@ -517,8 +517,12 @@ func (s *Server) adminGrantUser(c *fiber.Ctx) error {
 		}
 		return c.JSON(service.AdminGrantResp{Wallet: wallet})
 	}
+	// 幂等键的指纹要把 path 里的目标 userID 也算进去：userID 不在 body 里，
+	// 只 hash body 会让「同 key 打不同用户」被当成同一请求而重放旧响应
+	// ——目标既没收到币、又返回别人的钱包，审计也不写。
+	fingerprint := append([]byte(strconv.FormatInt(id, 10)+"|"), rawBody...)
 	bodyBytes, replayed, err := s.Svc.AdminGrantCurrencyIdem(c.Context(), id, body.Currency, body.Amount,
-		key, service.HashRequestBody(rawBody),
+		key, service.HashRequestBody(fingerprint),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
