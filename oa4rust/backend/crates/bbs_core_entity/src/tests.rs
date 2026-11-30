@@ -433,7 +433,36 @@ mod tests {
         let db = shared::testing::test_sea_orm_pool()
             .await
             .expect("PG 连接应成功");
-        let sess = shared::testing::test_session("o10-rt-user");
+        // 写论坛是全局管理对象：create_forum 用 is_admin_db 真查
+        // auth_person/auth_role，非 admin 会话会被 403 挡下（真实门禁）。
+        // 因此按项目既有 seed_admin_session 口径幂等造 admin，再以 admin 会话
+        // 发起，才能真正证明 RETURNING 解码修复后合法 POST 返回 200。
+        let client = shared::testing::test_pool()
+            .get()
+            .await
+            .expect("PG 连接应成功");
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name, disable) VALUES ('o10-rt-role-admin', 'admin', false) ON CONFLICT (id) DO NOTHING",
+                &[],
+            )
+            .await
+            .expect("seed auth_role 应成功");
+        shared::testing::upsert_fixture_person(
+            &client,
+            "o10-rt-admin",
+            "o10-rt-admin",
+            "o10-rt-admin",
+        )
+        .await;
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('o10-rt-admin', 'o10-rt-role-admin', 'o10-rt-unit') ON CONFLICT DO NOTHING",
+                &[],
+            )
+            .await
+            .expect("seed auth_person_role 应成功");
+        let sess = shared::testing::test_session("o10-rt-admin");
         let app = crate::bbs_core_entity_router(db.clone()).layer(axum::extract::Extension(sess));
 
         let name = format!("o10-rt-{}", uuid::Uuid::new_v4());
