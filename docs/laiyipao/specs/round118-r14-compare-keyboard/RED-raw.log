@@ -1,0 +1,198 @@
+$ cd laiyipao/miniapp && npx vitest run src/styles/r118R14CompareKeyboard.contract.test.ts --reporter=verbose
+
+ RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G1 mask 补 dialog 语义 + ref + ESC/Tab 守卫 4ms
+   → 须定位 r7-compare-mask 开标签: expected '' not to be '' // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G2 setup 增 r14CompareRef/r14TriggerEl 两 ref 2ms
+   → r14CompareRef 须以 ref(null) 声明: expected false to be true // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G3 open 记录触发源 + nextTick 移入焦点到弹层根 view 3ms
+   → 须记录 document.activeElement 触发源: expected '{\n  if (!r14Advice.value || r14Advic…' to contain 'document.activeElement'
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G4 新增 closeR14Compare 关弹层后 focus 归还触发源 1ms
+   → closeR14Compare 必须存在: expected '' not to be '' // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G5 三处内联关闭统一改调 closeR14Compare 1ms
+   → 遮罩/取消/完成至少 3 处引用 closeR14Compare: expected 0 to be greater than or equal to 3
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G6 新增 trapR14CompareTab 复刻 R112/R103 首尾循环 1ms
+   → trapR14CompareTab 必须存在: expected '' not to be '' // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G1 mask 补 dialog 语义 + ref + ESC/Tab 守卫 1ms
+   → 须有 role=dialog: expected '<view v-if="r14CompareOpen" class="r7…' to contain 'role="dialog"'
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G2 setup 增 r14CompareRef/r14TriggerEl 两 ref 0ms
+   → r14CompareRef 须以 ref(null) 声明: expected false to be true // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G3 open 记录触发源 + nextTick 移入焦点到弹层根 view 1ms
+   → 须记录 document.activeElement 触发源: expected '{\n  if (!a || a.status !== \'ready\'…' to contain 'document.activeElement'
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G4 新增 closeR14Compare 关弹层后 focus 归还触发源 0ms
+   → closeR14Compare 必须存在: expected '' not to be '' // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G5 三处内联关闭统一改调 closeR14Compare 0ms
+   → 模板不得残留内联关闭: expected 5 to be +0 // Object.is equality
+ × src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G6 新增 trapR14CompareTab 复刻 R112/R103 首尾循环 0ms
+   → trapR14CompareTab 必须存在: expected '' not to be '' // Object.is equality
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I1 不变量：两步确认（open 只预览、confirm 才写入） 1ms
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I2 不变量：写入失败保留原配置 + 请重试 1ms
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I3 不变量：令牌三锚点 + 零 --r118- 1ms
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I4 不变量：R112 正面范式 / R73 图例 / R103 时间线闭环不动 1ms
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I5 不变量：mask v-if 与内层 @click.stop 保留 1ms
+ ✓ src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > I6 不变量：CTA 与数据源标识保留 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G1 mask 补 dialog 语义 + ref + ESC/Tab 守卫
+AssertionError: 须定位 r7-compare-mask 开标签: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:66:50
+     64|     it(pg.name + ' G1 mask 补 dialog 语义 + ref + ESC/Tab 守卫', () => {
+     65|       const tag = mask()
+     66|       expect(tag, '须定位 r7-compare-mask 开标签').not.toBe('')
+       |                                                  ^
+     67|       expect(tag, '须有 role=dialog').toContain('role="dialog"')
+     68|       expect(tag, '须有 aria-modal=true').toContain('aria-modal="true"')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G2 setup 增 r14CompareRef/r14TriggerEl 两 ref
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G2 setup 增 r14CompareRef/r14TriggerEl 两 ref
+AssertionError: r14CompareRef 须以 ref(null) 声明: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:78:56
+     76|     it(pg.name + ' G2 setup 增 r14CompareRef/r14TriggerEl 两 ref', () =>…
+     77|       for (const n of ['r14CompareRef', 'r14TriggerEl']) {
+     78|         expect(hasRef(src, n), n + ' 须以 ref(null) 声明').toBe(true)
+       |                                                        ^
+     79|       }
+     80|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G3 open 记录触发源 + nextTick 移入焦点到弹层根 view
+AssertionError: 须记录 document.activeElement 触发源: expected '{\n  if (!r14Advice.value || r14Advic…' to contain 'document.activeElement'
+
+- Expected
++ Received
+
+- document.activeElement
++ {
++   if (!r14Advice.value || r14Advice.value.status !== 'ready') return
++   r14ApplyError.value = ''
++   r14ApplyDone.value = ''
++   r14CompareOpen.value = true
++ }
+
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:85:54
+     83|       const body = openBody()
+     84|       expect(body, 'r14OpenCompare 必须存在').not.toBe('')
+     85|       expect(body, '须记录 document.activeElement 触发源').toContain('docume…
+       |                                                      ^
+     86|       expect(body, '须存入 r14TriggerEl').toContain('r14TriggerEl.value')
+     87|       expect(body, '须用 nextTick').toContain('nextTick')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G4 新增 closeR14Compare 关弹层后 focus 归还触发源
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G4 新增 closeR14Compare 关弹层后 focus 归还触发源
+AssertionError: closeR14Compare 必须存在: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:94:48
+     92|     it(pg.name + ' G4 新增 closeR14Compare 关弹层后 focus 归还触发源', () => {
+     93|       const body = closeBody()
+     94|       expect(body, 'closeR14Compare 必须存在').not.toBe('')
+       |                                                ^
+     95|       expect(body, '须关闭弹层').toContain('r14CompareOpen.value = false')
+     96|       expect(body, '须从 r14TriggerEl 取回触发源').toContain('r14TriggerEl.va…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G5 三处内联关闭统一改调 closeR14Compare
+AssertionError: 遮罩/取消/完成至少 3 处引用 closeR14Compare: expected 0 to be greater than or equal to 3
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:102:91
+    100|     it(pg.name + ' G5 三处内联关闭统一改调 closeR14Compare', () => {
+    101|       expect(tpl.split('r14CompareOpen = false').length - 1, '模板不得残留内联…
+    102|       expect(tpl.split('closeR14Compare').length - 1, '遮罩/取消/完成至少 3 处引…
+       |                                                                                           ^
+    103|     })
+    104|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > battles G6 新增 trapR14CompareTab 复刻 R112/R103 首尾循环
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G6 新增 trapR14CompareTab 复刻 R112/R103 首尾循环
+AssertionError: trapR14CompareTab 必须存在: expected '' not to be '' // Object.is equality
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:107:50
+    105|     it(pg.name + ' G6 新增 trapR14CompareTab 复刻 R112/R103 首尾循环', () => {
+    106|       const body = trapBody()
+    107|       expect(body, 'trapR14CompareTab 必须存在').not.toBe('')
+       |                                                  ^
+    108|       expect(body, '须以 r14CompareRef.value 取根节点').toContain('r14Compar…
+    109|       expect(body, '须查询可聚焦节点').toContain('querySelectorAll')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G1 mask 补 dialog 语义 + ref + ESC/Tab 守卫
+AssertionError: 须有 role=dialog: expected '<view v-if="r14CompareOpen" class="r7…' to contain 'role="dialog"'
+
+Expected: "role="dialog""
+Received: "<view v-if="r14CompareOpen" class="r7-compare-mask" @click="r14CompareOpen = false">"
+
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:67:37
+     65|       const tag = mask()
+     66|       expect(tag, '须定位 r7-compare-mask 开标签').not.toBe('')
+     67|       expect(tag, '须有 role=dialog').toContain('role="dialog"')
+       |                                     ^
+     68|       expect(tag, '须有 aria-modal=true').toContain('aria-modal="true"')
+     69|       expect(tag, '须有 aria-label 当前 vs 推荐·确认替换').toContain('aria-label…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G3 open 记录触发源 + nextTick 移入焦点到弹层根 view
+AssertionError: 须记录 document.activeElement 触发源: expected '{\n  if (!a || a.status !== \'ready\'…' to contain 'document.activeElement'
+
+- Expected
++ Received
+
+- document.activeElement
++ {
++   if (!a || a.status !== 'ready') return
++   r14Current.value = a
++   r14ApplyError.value = ''
++   r14ApplyDone.value = ''
++   r14CompareOpen.value = true
++ }
+
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:85:54
+     83|       const body = openBody()
+     84|       expect(body, 'r14OpenCompare 必须存在').not.toBe('')
+     85|       expect(body, '须记录 document.activeElement 触发源').toContain('docume…
+       |                                                      ^
+     86|       expect(body, '须存入 r14TriggerEl').toContain('r14TriggerEl.value')
+     87|       expect(body, '须用 nextTick').toContain('nextTick')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  src/styles/r118R14CompareKeyboard.contract.test.ts > R118 R14 对比弹层键盘闭环契约 > reactions G5 三处内联关闭统一改调 closeR14Compare
+AssertionError: 模板不得残留内联关闭: expected 5 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 5
+
+ ❯ src/styles/r118R14CompareKeyboard.contract.test.ts:101:76
+     99|
+    100|     it(pg.name + ' G5 三处内联关闭统一改调 closeR14Compare', () => {
+    101|       expect(tpl.split('r14CompareOpen = false').length - 1, '模板不得残留内联…
+       |                                                                            ^
+    102|       expect(tpl.split('closeR14Compare').length - 1, '遮罩/取消/完成至少 3 处引…
+    103|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  12 failed | 6 passed (18)
+   Start at  02:07:51
+   Duration  290ms (transform 26ms, setup 0ms, import 41ms, tests 21ms, environment 0ms)
+
+VITEST_RC=1
