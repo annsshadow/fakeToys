@@ -173,7 +173,8 @@ mod tests {
             .expect("subject::create must exist")..];
         let list = &source[source
             .find("pub async fn list(")
-            .expect("subject::list must exist")..source
+            .expect("subject::list must exist")
+            ..source
                 .find("pub async fn view(")
                 .expect("subject::view must exist")];
         assert!(
@@ -209,10 +210,62 @@ mod tests {
     }
 
     #[test]
+    fn test_subject_top_view_search_read_active_topic_table() {
+        // O37-A：create() 写 x_bbs_topic、list() 读 x_bbs_topic，
+        // top/view/search 若仍读遗留表 bbs_subject_info，新帖必然不可见。
+        let source = include_str!("subject.rs");
+        let fns = [
+            (
+                "top",
+                source.find("pub async fn top(").expect("top must exist"),
+                source.find("pub async fn list(").expect("list must exist"),
+            ),
+            (
+                "view",
+                source.find("pub async fn view(").expect("view must exist"),
+                source
+                    .find("pub async fn search(")
+                    .expect("search must exist"),
+            ),
+            (
+                "search",
+                source
+                    .find("pub async fn search(")
+                    .expect("search must exist"),
+                source.len(),
+            ),
+        ];
+        for (name, start, end) in fns {
+            let body = &source[start..end];
+            assert!(
+                body.contains("FROM x_bbs_topic"),
+                "subject::{name} must read active table x_bbs_topic"
+            );
+            assert!(
+                !body.contains("FROM bbs_subject_info"),
+                "subject::{name} must not read legacy bbs_subject_info"
+            );
+            assert!(
+                body.contains("create_time::text"),
+                "subject::{name} must cast TIMESTAMP create_time to text"
+            );
+            assert!(
+                body.contains("deleted_at IS NULL"),
+                "subject::{name} must exclude soft-deleted topics"
+            );
+        }
+    }
+
+    #[test]
     fn test_subject_list_casts_timestamp_to_text() {
         // x_bbs_topic.create_time 是 timestamp without time zone；row.get::<Option<String>> 会在运行时触发 500。
         let source = include_str!("subject.rs");
-        let list = &source[source.find("pub async fn list(").expect("subject::list must exist")..source.find("pub async fn view(").expect("subject::view must exist")];
+        let list = &source[source
+            .find("pub async fn list(")
+            .expect("subject::list must exist")
+            ..source
+                .find("pub async fn view(")
+                .expect("subject::view must exist")];
         assert!(
             list.contains("create_time::text"),
             "subject::list must cast timestamp create_time to text; row.get on a timestamp column returns 500"

@@ -2450,7 +2450,7 @@ pub async fn portal_id(
 
     let row = client
         .query_opt(
-            "SELECT id, name, category, logo, description, creator, create_time, update_time FROM x_portal WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, category, logo, description, creator, create_time, update_time::text AS update_time FROM x_portal WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
