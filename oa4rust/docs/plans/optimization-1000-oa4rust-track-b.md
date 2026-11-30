@@ -2953,6 +2953,36 @@ CI 全绿（#177–#181）。
 - **结论**：14 红无一本 PR O 系列引入；6 项与 base main 直接同名红，另 8 项为 PR-only check 集更大所暴露的既有 ratchet/parity/deny/格式漂移。blocked 源于既有 CI 红、非 review（comments=0/review_comments=0）。
 - **未合并（按裁定请示）**：仅因既有 baseline 红而 blocked，不自行 merge、不 force-push、不绕 branch protection、不做未授权 admin 覆盖红 check；已中文短报 captain 候裁。本轮纯定性，**不改无关代码、不放宽断言、不加 `#[ignore]`、不删测试、无接线**。
 
+### T15：执行 PR #338 合并（用户已授权）
+
+- **授权来源**：用户 2026-11-30 在合并授权问答中明确选择「授权合并（推荐）」，由 captain 转达（t15 任务与 m01890 指导）；采纳 t13 的 CI 红定性结论（GRAND_TOTAL_HITS=0，14 红全既有漂移、无一由本 PR 引入）后，确认既有红可接受。
+- **合并前核实**：PR#338 state=open / merged=false / mergeable=true / mergeable_state=blocked，commits=9，head=9131f4b97，base=847f15bf3，comments=0 / review_comments=0；分支 oa4rust-qianlun HEAD=9131f4b97 与 PR head 一致，远端 main=base=847f15bf3；工作区仅 `?? .cargo-tmp/`（scratch，不提交）。token scopes 含 repo、repo permissions admin/push=true，main 无 classic branch protection（404）。
+- **CI 红定性摘要（承接 t13）**：PR head 14 红 + base main 6 红，6 项与 main 同名（Server/Miniapp/Admin/pinned-rustsec/warnings-gate/floating-rustsec 域），另 8 项为 PR-only check 集暴露的既有 ratchet/parity/格式/deny 漂移；8 个 O 系列 commit 所改 19 个文件在 14 失败 job 全部失败行命中 GRAND_TOTAL_HITS=0。
+- **合并流程（正常 GitHub 合并，未绕门禁）**：`PUT /repos/annsshadow/fakeToys/pulls/338/merge`，`merge_method=merge`，HTTP 200，返回 `merged=true`、`message=Pull Request successfully merged`。未 force-push、未用 admin 覆盖红 check、未改 branch protection、未合并无关 PR。
+- **合并后核实**：PR state=closed / merged=true，`merged_at=2026-11-30T03:02:08Z`，`merge_commit_sha=62b0ca0fd54ad68f2ae0a53820e1cf577d2bf4a7`；远端 main HEAD 已更新到 `62b0ca0f`；分支 oa4rust-qianlun HEAD 与 PR head 均为 `9131f4b97`（一致）；本地工作区仍仅 `?? .cargo-tmp/`，未清理他人文件。
+- **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试。
+
+### T22：独立扫描复核确认无合规候选（诚实收尾）
+
+- **复核背景**：t18（权限门/竞态/性能）与 t19（金额精度）已逐项证伪全部候选；队长裁定独立复核确认 oa4rust 侧确无符合 R99 标尺（错误数据/金额 > 可观测性缺口 > 有数字证明性能瓶颈，排除纯重构/测试/文档）的实质候选，无则诚实收尾。
+- **ANTI-DECODE 族**：O37-A..F + O38 + T11 的 A 类 TIMESTAMP/VARCHAR→String 误解码已全部修复并合入 main（62b0ca0f）；baseline column_nullability FAIL=0（ops_grep ^FAIL matchedTotal=0）。
+- **scanner 复核**：`scan_row_get_column_mismatch.py --summary` 基线外仅 3 条 NULLRISK（meeting creator、message xconsumer×2）+ 1 条 stale（message xcreatetime），均为既有 ratchet 漂移；源码核实 creator/xconsumer 用 `Option<String>.unwrap_or_default()` 安全解码、读谓词 `creator = $2` fail-closed（NULL 不命中），非可达 500。
+- **金额/数量不变式（复核新角度）**：全生产源码 f64 仅 16 文件命中——x_general_invoice.amount 列 float8 ↔ Rust f64 bit-exact（迁移 029，无 NUMERIC/DECIMAL）；其余 f64 全为显示/绑定/图像处理（ai costThisMonth 展示、meeting INTERVAL 绑参、parity coverage_pct、search ts_rank、u2_render scale）；无 balance/credit/points/wallet/salary 载体；rounding(.round/.ceil/.floor/.trunc) 命中=0；amount 边界校验命中=0 因无余额实体。
+- **并发竞态（复核新角度）**：认证/限流计数器 auth lib.rs:653 / sms.rs:86 / captcha_store:109 均在 `Mutex` 锁内 read-modify-write，personal reset.rs:96-125 在 `RwLock` 写锁内消费+扣减，原子无竞态；SQL 单行 `vote_count = vote_count + 1`（u2.rs:948）为数据库原子更新。
+- **main 完整性**：origin/main=62b0ca0f 为 PR#338 合并提交，含全部 O 系列 fix（c878304f8/bbaceec2e/354e32bd5 均 `IN_MAIN`）；工作树 branch=oa4rust-qianlun HEAD=0d656b902，git status 仅 `?? .cargo-tmp/`（scratch，不提交）。
+- **结论**：oa4rust 侧确无符合 R99 标尺的合规实质候选，达自然收尾点。唯一遗留 processplatform 批量下载族属产品授权语义（类比 laiyipao ChallengeDefense 先例，不单方开轮），列待用户裁定。本轮纯只读复核（grep/read/scanner/psql 只读），未改产品代码/测试、未放宽断言、未加 `#[ignore]`、无接线、未自行 merge。
+
+### T23：processplatform 批量下载授权门修复（A 类权限缺陷，用户裁定开轮）
+- **裁定与规则**：用户明确「除了超管，只能下载自己 job/work 下的附件」；T22 曾将该族判为产品授权语义待裁定，用户已裁定为技术缺陷并授权修复。
+- **缺陷确证**：`processplatform_assemble_surface/src/lib.rs` 的 `attachment_u2b_batch_download_zip_by_job/by_work` 两 handler 原本无 session 参数，核心 `u2_att_batch_zip` 仅按 `filter_col(xjob/xwork)=$1 AND xsite=$2` 查全部附件打包返回 200，无归属校验；匿名/任意登录用户可下载他人 job/work 下附件。归属字段 `pp_c_attachment.xperson`（迁移 065）。路由 `routes.rs:1286-1288` 三条 GET（job、work、work/stream）。
+- **改前红（RED，exit=101）**：新增 `tests/batch_download_gate.rs`（scratch 库 oa_t23_batch_dl，seed 本人/他人 job-work 附件 + admin），改前匿名 job 下载 `left=200 right=401`、静态守卫「u2_att_batch_zip 必须先按 u2_is_admin 放行超管」失败，0 passed/2 failed——越权成功确证。
+- **修复**：两 handler 加 `Option<Extension<Session>>` + `u4_require_session`（无会话 401）；`u2_att_batch_zip` 加 session 参数，超管 `u2_is_admin` 全量放行，非超管执行 `SELECT COUNT(*) ... WHERE xperson IS NULL OR xperson <> $3`，混入他人/无归属附件即 `AppError::Forbidden`（403，fail-closed，不静默空 200）。
+- **改后绿（GREEN，exit=0）**：2 passed/0 failed（8.86s）。断言四组：匿名 5 条路由全 401；他人 job/work 普通用户 403；本人 job/work 200；超管下载他人 200。
+- **破坏实验（exit=101）**：把门块临时换成 `let _ = session;`（去门），越权断言 `left=200 right=403` + 静态守卫双红，确证测试能捕获回归；恢复门后 GREEN exit=0（2 passed/0 failed，7.64s）。
+- **回归与格式**：`rustfmt +1.98.1 --check` 我的 lib.rs/测试文件均干净（全 workspace `cargo fmt --check` 的红在 bbs_assemble_control 既有 ratchet 漂移，非本轮引入）；全 crate `cargo test -p processplatform_assemble_surface` 636 passed/2 failed/9 ignored，两失败为既有 DB schema 漂移（共享库 `auth_person_role` 缺 unit_id、`pp_c_task_process_mode` 表不存在，psql 实证 `auth_person_role_cols=id,person_id,role_id` / `pp_c_task_process_mode=NULL`），与 batch download 改动无关；column-nullability scanner 仍既有 3 NULLRISK+1 stale（meeting/message），未引入新风险。
+- **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试、未绕门禁。
+
+
 
 
 
