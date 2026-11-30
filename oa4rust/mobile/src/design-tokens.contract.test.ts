@@ -28,10 +28,10 @@ const message = src('pages/message/message.vue')
 
 /** 从页面 <style scoped> 中按选择器+属性取值，确保断言绑定在实际渲染规则上。 */
 function styleValue(page: string, selector: string, property: string): string {
-  const block = page.match(new RegExp('\\' + selector + '\\s*\\{([^}]*)\\}'))
-  expect(block, '缺少选择器 ' + selector).not.toBeNull()
-  const match = block![1].match(new RegExp('(?:^|;)\\s*' + property + '\\s*:\\s*([^;]+)'))
-  expect(match, selector + ' 缺少属性 ' + property).not.toBeNull()
+  const block = page.match(new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`))
+  expect(block, `缺少选择器 ${selector}`).not.toBeNull()
+  const match = block![1].match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
+  expect(match, `${selector} 缺少属性 ${property}`).not.toBeNull()
   return match![1].trim()
 }
 
@@ -63,7 +63,11 @@ describe('移动端设计 token 语义落地契约', () => {
     expect(app).toContain('<style>')
     expect(app).not.toContain('<style scoped>')
     for (const [name, value] of Object.entries(tokens)) {
-      expect(app).toMatch(new RegExp(name.replace(/[-]/g, '\\-') + '\\s*:\\s*' + value.replace('#', '\\#')))
+      expect(app).toMatch(
+        new RegExp(
+          `${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+        ),
+      )
     }
   })
 
@@ -293,7 +297,7 @@ function relLum(hex: string): number {
   const n = parseInt(hex.replace('#', ''), 16)
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const c = v / 255
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 }
@@ -313,15 +317,14 @@ describe('移动端状态文字对比度契约（WCAG 2.1 AA / 1.4.3）', () => 
       '--color-warning-text': ['#f5f7fa', '#ffffff', '#fff4e5'],
     }
     for (const [name, backgrounds] of Object.entries(textTokens)) {
-      const match = app.match(new RegExp(name.replace(/-/g, '\\-') + '\\s*:\\s*(#[0-9a-fA-F]{6})'))
-      expect(match, 'App.vue 缺少文字状态 token ' + name).not.toBeNull()
+      const match = app.match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*(#[0-9a-fA-F]{6})`))
+      expect(match, `App.vue 缺少文字状态 token ${name}`).not.toBeNull()
       const color = match![1]
       for (const bg of backgrounds) {
         const ratio = contrast(color, bg)
-        expect(
-          ratio,
-          name + ' ' + color + ' 对 ' + bg + ' = ' + ratio.toFixed(2) + ':1 (< ' + AA_TEXT + ')',
-        ).toBeGreaterThanOrEqual(AA_TEXT)
+        expect(ratio, `${name} ${color} 对 ${bg} = ${ratio.toFixed(2)}:1 (< ${AA_TEXT})`).toBeGreaterThanOrEqual(
+          AA_TEXT,
+        )
       }
     }
   })

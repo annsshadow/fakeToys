@@ -291,34 +291,67 @@ mod tests {
             expires_at: now + chrono::Duration::hours(2),
         };
         let app = crate::router(pool.clone()).layer(axum::extract::Extension(sess));
-        let created = app.clone().oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/bbs/assemble/control/section/create")
-                .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({ "name": marker }).to_string()))
-                .unwrap(),
-        ).await.unwrap();
-        assert_eq!(created.status(), StatusCode::OK, "section/create must be 200 with admin session");
-        let cbytes = axum::body::to_bytes(created.into_body(), usize::MAX).await.unwrap();
+        let created = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bbs/assemble/control/section/create")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "name": marker }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            created.status(),
+            StatusCode::OK,
+            "section/create must be 200 with admin session"
+        );
+        let cbytes = axum::body::to_bytes(created.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let cbody: serde_json::Value = serde_json::from_slice(&cbytes).unwrap();
         let id = cbody["data"]["id"].as_str().unwrap().to_string();
-        let listed = crate::router(pool.clone()).oneshot(
-            Request::builder()
-                .method("GET")
-                .uri("/api/bbs/assemble/control/forum/view/all")
-                .body(Body::empty()).unwrap(),
-        ).await.unwrap();
-        assert_eq!(listed.status(), StatusCode::OK, "forum/view/all must be 200");
-        let lbytes = axum::body::to_bytes(listed.into_body(), usize::MAX).await.unwrap();
+        let listed = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .method("GET")
+                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            listed.status(),
+            StatusCode::OK,
+            "forum/view/all must be 200"
+        );
+        let lbytes = axum::body::to_bytes(listed.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let lbody: serde_json::Value = serde_json::from_slice(&lbytes).unwrap();
         let arr = lbody["data"].as_array().expect("forum data must be array");
         let found = arr.iter().find(|f| f["id"].as_str() == Some(id.as_str()));
         assert!(found.is_some(), "RED: section/create must bridge to x_bbs_forum with SAME id; id={} not in forum/view/all (count={})", id, arr.len());
-        assert_eq!(found.unwrap()["name"].as_str(), Some(marker.as_str()), "bridged forum name must equal section name");
+        assert_eq!(
+            found.unwrap()["name"].as_str(),
+            Some(marker.as_str()),
+            "bridged forum name must equal section name"
+        );
         let c = pool.get().await.unwrap();
-        c.execute("DELETE FROM x_bbs_forum WHERE id = $1", &[&id]).await.unwrap();
-        c.execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id]).await.unwrap();
+        c.execute("DELETE FROM x_bbs_forum WHERE id = $1", &[&id])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_bbs_assemble_control_section WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .unwrap();
     }
 
     /// R318 t98 实现不变量（防回归）：桥接必须 (a) 复用 section id 写 x_bbs_forum
@@ -326,13 +359,30 @@ mod tests {
     #[test]
     fn test_section_forum_bridge_invariants() {
         let src = include_str!("lib.rs");
-        let start = src.find("pub async fn section_create").expect("section_create");
-        let end = src[start..].find("\npub async fn ").map(|i| start + i).unwrap_or(src.len());
+        let start = src
+            .find("pub async fn section_create")
+            .expect("section_create");
+        let end = src[start..]
+            .find("\npub async fn ")
+            .map(|i| start + i)
+            .unwrap_or(src.len());
         let func = &src[start..end];
-        assert!(func.contains("INSERT INTO x_bbs_forum"), "must bridge to x_bbs_forum");
-        assert!(func.contains("&[&id, &bridged_name"), "forum id must reuse section id (no duplicate forum)");
-        assert!(func.contains("DELETE FROM x_bbs_assemble_control_section WHERE id = $1"), "must compensate section on bridge failure (no half-state)");
-        assert!(func.contains("bridge_result.is_err()"), "must fail loud on bridge error");
+        assert!(
+            func.contains("INSERT INTO x_bbs_forum"),
+            "must bridge to x_bbs_forum"
+        );
+        assert!(
+            func.contains("&[&id, &bridged_name"),
+            "forum id must reuse section id (no duplicate forum)"
+        );
+        assert!(
+            func.contains("DELETE FROM x_bbs_assemble_control_section WHERE id = $1"),
+            "must compensate section on bridge failure (no half-state)"
+        );
+        assert!(
+            func.contains("bridge_result.is_err()"),
+            "must fail loud on bridge error"
+        );
     }
 
     /// R320 t102 对称删除契约：section_delete 成功硬删 section 后，
@@ -342,7 +392,9 @@ mod tests {
     async fn test_section_delete_symmetric_bridged_forum_cleanup() {
         use shared::testing::{is_db_available, test_pool};
         if !is_db_available().await {
-            eprintln!("skipping test_section_delete_symmetric_bridged_forum_cleanup: DB not reachable");
+            eprintln!(
+                "skipping test_section_delete_symmetric_bridged_forum_cleanup: DB not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -362,55 +414,114 @@ mod tests {
             expires_at: now + chrono::Duration::hours(2),
         };
         let app = crate::router(pool.clone()).layer(axum::extract::Extension(sess));
-        let created = app.clone().oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/bbs/assemble/control/section/create")
-                .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({ "name": marker }).to_string()))
-                .unwrap(),
-        ).await.unwrap();
-        assert_eq!(created.status(), StatusCode::OK, "section/create must be 200 with admin session");
-        let cbytes = axum::body::to_bytes(created.into_body(), usize::MAX).await.unwrap();
+        let created = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bbs/assemble/control/section/create")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "name": marker }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            created.status(),
+            StatusCode::OK,
+            "section/create must be 200 with admin session"
+        );
+        let cbytes = axum::body::to_bytes(created.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let cbody: serde_json::Value = serde_json::from_slice(&cbytes).unwrap();
         let id = cbody["data"]["id"].as_str().unwrap().to_string();
         // 前置：t98 桥接有效，forum 对该 id 可见
-        let before_resp = crate::router(pool.clone()).oneshot(
-            Request::builder().method("GET")
-                .uri("/api/bbs/assemble/control/forum/view/all")
-                .body(Body::empty()).unwrap(),
-        ).await.unwrap();
-        assert_eq!(before_resp.status(), StatusCode::OK, "forum/view/all must be 200");
-        let bb = axum::body::to_bytes(before_resp.into_body(), usize::MAX).await.unwrap();
+        let before_resp = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .method("GET")
+                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            before_resp.status(),
+            StatusCode::OK,
+            "forum/view/all must be 200"
+        );
+        let bb = axum::body::to_bytes(before_resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let bv: serde_json::Value = serde_json::from_slice(&bb).unwrap();
         let before = bv["data"].as_array().expect("forum data must be array");
-        assert!(before.iter().any(|f| f["id"].as_str() == Some(id.as_str())), "precondition: bridged forum must be visible before delete; id={}", id);
+        assert!(
+            before.iter().any(|f| f["id"].as_str() == Some(id.as_str())),
+            "precondition: bridged forum must be visible before delete; id={}",
+            id
+        );
         // 动作：删除 section
-        let deleted = app.clone().oneshot(
-            Request::builder()
-                .method("DELETE")
-                .uri(format!("/api/bbs/assemble/control/section/delete/{}", id))
-                .body(Body::empty()).unwrap(),
-        ).await.unwrap();
-        assert_eq!(deleted.status(), StatusCode::OK, "section/delete must be 200 with admin session");
+        let deleted = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("DELETE")
+                    .uri(format!("/api/bbs/assemble/control/section/delete/{}", id))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            deleted.status(),
+            StatusCode::OK,
+            "section/delete must be 200 with admin session"
+        );
         // 后置：同 id forum 必须不再可见
-        let after_resp = crate::router(pool.clone()).oneshot(
-            Request::builder().method("GET")
-                .uri("/api/bbs/assemble/control/forum/view/all")
-                .body(Body::empty()).unwrap(),
-        ).await.unwrap();
+        let after_resp = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .method("GET")
+                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(after_resp.status(), StatusCode::OK);
-        let ab = axum::body::to_bytes(after_resp.into_body(), usize::MAX).await.unwrap();
+        let ab = axum::body::to_bytes(after_resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let av: serde_json::Value = serde_json::from_slice(&ab).unwrap();
         let after = av["data"].as_array().expect("forum data must be array");
         assert!(after.iter().all(|f| f["id"].as_str() != Some(id.as_str())), "RED: section/delete must soft-delete bridged x_bbs_forum with SAME id; id={} still visible in forum/view/all", id);
         // 数据库回读：deleted_at 非空
         let c = pool.get().await.unwrap();
-        let soft: Option<String> = c.query_opt("SELECT deleted_at::text FROM x_bbs_forum WHERE id = $1", &[&id])
-            .await.unwrap().and_then(|r| r.get::<_, Option<String>>(0));
-        assert!(soft.is_some(), "bridged forum must have deleted_at set after section/delete");
-        c.execute("DELETE FROM x_bbs_forum WHERE id = $1", &[&id]).await.unwrap();
-        c.execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id]).await.unwrap();
+        let soft: Option<String> = c
+            .query_opt(
+                "SELECT deleted_at::text FROM x_bbs_forum WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap()
+            .and_then(|r| r.get::<_, Option<String>>(0));
+        assert!(
+            soft.is_some(),
+            "bridged forum must have deleted_at set after section/delete"
+        );
+        c.execute("DELETE FROM x_bbs_forum WHERE id = $1", &[&id])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_bbs_assemble_control_section WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .unwrap();
     }
 
     /// R320 t102 实现不变量：section_delete 必须 (a) 用同 id 软删 x_bbs_forum
@@ -418,12 +529,26 @@ mod tests {
     #[test]
     fn test_section_delete_bridge_cleanup_invariants() {
         let src = include_str!("lib.rs");
-        let start = src.find("pub async fn section_delete").expect("section_delete");
-        let end = src[start..].find("\npub async fn ").map(|i| start + i).unwrap_or(src.len());
+        let start = src
+            .find("pub async fn section_delete")
+            .expect("section_delete");
+        let end = src[start..]
+            .find("\npub async fn ")
+            .map(|i| start + i)
+            .unwrap_or(src.len());
         let func = &src[start..end];
-        assert!(func.contains("UPDATE x_bbs_forum SET deleted_at = NOW()"), "must soft-delete bridged forum");
-        assert!(func.contains("&[&id]"), "must reuse section id (no wrong forum)");
-        assert!(func.contains("map_err(|e| AppError::internal_with_source"), "must fail loud on DB error");
+        assert!(
+            func.contains("UPDATE x_bbs_forum SET deleted_at = NOW()"),
+            "must soft-delete bridged forum"
+        );
+        assert!(
+            func.contains("&[&id]"),
+            "must reuse section id (no wrong forum)"
+        );
+        assert!(
+            func.contains("map_err(|e| AppError::internal_with_source"),
+            "must fail loud on DB error"
+        );
     }
     /// R323 t113 静态契约：u2 族三端点 SELECT 必须含 create_time::text，
     /// 映射必须产出 camelCase createTime（与前端 createTime ?? create_time 兼容）。
@@ -431,16 +556,39 @@ mod tests {
     fn test_reply_time_fields_static_invariants() {
         let src = include_str!("u2.rs");
         let gs = src.find("pub async fn u2_reply_get").expect("u2_reply_get");
-        let ge = src[gs..].find("\npub async fn ").map(|i| gs + i).unwrap_or(src.len());
+        let ge = src[gs..]
+            .find("\npub async fn ")
+            .map(|i| gs + i)
+            .unwrap_or(src.len());
         let gf = &src[gs..ge];
-        assert!(gf.contains("create_time::text"), "u2_reply_get SELECT must include create_time::text");
-        assert!(gf.contains("\"createTime\""), "u2_reply_get must map createTime");
-        let ls = src.find("pub async fn u2_reply_filter_list").expect("u2_reply_filter_list");
-        let le = src[ls..].find("\npub async fn ").map(|i| ls + i).unwrap_or(src.len());
+        assert!(
+            gf.contains("create_time::text"),
+            "u2_reply_get SELECT must include create_time::text"
+        );
+        assert!(
+            gf.contains(r#""createTime""#),
+            "u2_reply_get must map createTime"
+        );
+        let ls = src
+            .find("pub async fn u2_reply_filter_list")
+            .expect("u2_reply_filter_list");
+        let le = src[ls..]
+            .find("\npub async fn ")
+            .map(|i| ls + i)
+            .unwrap_or(src.len());
         let lf = &src[ls..le];
-        assert!(lf.matches("create_time::text").count() >= 2, "both reply/filter/list SELECT branches must include create_time::text");
-        assert!(lf.contains("\"createTime\""), "reply/filter/list must map createTime");
-        assert!(lf.contains("unwrap_or"), "createTime mapping must be Option/String tolerant");
+        assert!(
+            lf.matches("create_time::text").count() >= 2,
+            "both reply/filter/list SELECT branches must include create_time::text"
+        );
+        assert!(
+            lf.contains(r#""createTime""#),
+            "reply/filter/list must map createTime"
+        );
+        assert!(
+            lf.contains("unwrap_or"),
+            "createTime mapping must be Option/String tolerant"
+        );
     }
 
     /// R323 t113 行为契约：u2 族 reply/filter/list 与 reply/{id} 必须返回
@@ -465,35 +613,75 @@ mod tests {
             c.execute("INSERT INTO x_bbs_topic (id, title, content, author_id, creator, section_id, create_time) VALUES ($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT (id) DO NOTHING", &[&topic_id, &marker, &marker, &author, &creator, &section_id]).await.unwrap();
             c.execute("INSERT INTO x_bbs_reply (id, subject_id, topic_id, content, author_id, creator, create_time) VALUES ($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT (id) DO NOTHING", &[&reply_id, &topic_id, &topic_id, &marker, &author, &creator]).await.unwrap();
         }
-        let list_resp = crate::router(pool.clone()).oneshot(
-            Request::builder()
-                .method("PUT")
-                .uri("/api/bbs/assemble/control/reply/filter/list/page/1/count/100")
-                .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({ "topicId": topic_id }).to_string()))
-                .unwrap(),
-        ).await.unwrap();
-        assert_eq!(list_resp.status(), StatusCode::OK, "reply/filter/list must be 200");
-        let lb = axum::body::to_bytes(list_resp.into_body(), usize::MAX).await.unwrap();
+        let list_resp = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .method("PUT")
+                    .uri("/api/bbs/assemble/control/reply/filter/list/page/1/count/100")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "topicId": topic_id }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            list_resp.status(),
+            StatusCode::OK,
+            "reply/filter/list must be 200"
+        );
+        let lb = axum::body::to_bytes(list_resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let lv: serde_json::Value = serde_json::from_slice(&lb).unwrap();
-        let data = lv["data"]["data"].as_array().expect("reply list data.data must be array");
-        let found = data.iter().find(|r| r["id"].as_str() == Some(reply_id.as_str()));
-        assert!(found.is_some(), "reply/filter/list must return created reply");
+        let data = lv["data"]["data"]
+            .as_array()
+            .expect("reply list data.data must be array");
+        let found = data
+            .iter()
+            .find(|r| r["id"].as_str() == Some(reply_id.as_str()));
+        assert!(
+            found.is_some(),
+            "reply/filter/list must return created reply"
+        );
         let ct = found.unwrap()["createTime"].as_str().unwrap_or("");
-        assert!(!ct.is_empty(), "RED: reply/filter/list createTime must be non-empty; got={:?}", found.unwrap());
-        let get_resp = crate::router(pool.clone()).oneshot(
-            Request::builder()
-                .method("GET")
-                .uri(format!("/api/bbs/assemble/control/reply/{}", reply_id))
-                .body(Body::empty()).unwrap(),
-        ).await.unwrap();
-        assert_eq!(get_resp.status(), StatusCode::OK, "reply GET endpoint must be 200");
-        let gb = axum::body::to_bytes(get_resp.into_body(), usize::MAX).await.unwrap();
+        assert!(
+            !ct.is_empty(),
+            "RED: reply/filter/list createTime must be non-empty; got={:?}",
+            found.unwrap()
+        );
+        let get_resp = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .method("GET")
+                    .uri(format!("/api/bbs/assemble/control/reply/{}", reply_id))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            get_resp.status(),
+            StatusCode::OK,
+            "reply GET endpoint must be 200"
+        );
+        let gb = axum::body::to_bytes(get_resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let gv: serde_json::Value = serde_json::from_slice(&gb).unwrap();
         let gct = gv["data"]["createTime"].as_str().unwrap_or("");
-        assert!(!gct.is_empty(), "RED: reply GET createTime must be non-empty; got={:?}", gv["data"]);
+        assert!(
+            !gct.is_empty(),
+            "RED: reply GET createTime must be non-empty; got={:?}",
+            gv["data"]
+        );
         let c = pool.get().await.unwrap();
-        c.execute("DELETE FROM x_bbs_reply WHERE id = $1", &[&reply_id]).await.unwrap();
-        c.execute("DELETE FROM x_bbs_topic WHERE id = $1", &[&topic_id]).await.unwrap();
+        c.execute("DELETE FROM x_bbs_reply WHERE id = $1", &[&reply_id])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_bbs_topic WHERE id = $1", &[&topic_id])
+            .await
+            .unwrap();
     }
 }

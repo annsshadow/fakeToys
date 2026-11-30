@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R37：Wiki 专精树节点字段的**纯显示辅助**。
 // 入参一律 unknown；脏值/0/负数/小数统一显示 MECHANISM_EMPTY，
 // 绝不把 NaN / undefined / [object Object] 泄漏给玩家。

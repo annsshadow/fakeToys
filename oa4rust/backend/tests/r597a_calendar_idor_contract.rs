@@ -36,19 +36,31 @@ fn pool_to(dbname: &str) -> Pool {
 async fn fresh_scratch(dbname: &str) -> Pool {
     let admin = pool_to("postgres");
     let c = admin.get().await.expect("admin 连接");
-    c.execute(&format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"), &[])
-        .await.expect("drop scratch");
+    c.execute(
+        &format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"),
+        &[],
+    )
+    .await
+    .expect("drop scratch");
     c.execute(&format!("CREATE DATABASE {dbname}"), &[])
-        .await.expect("create scratch");
+        .await
+        .expect("create scratch");
     drop(c);
     let pool = pool_to(dbname);
-    shared::migrate::run_migrations(&pool).await.expect("scratch 迁移");
+    shared::migrate::run_migrations(&pool)
+        .await
+        .expect("scratch 迁移");
     pool
 }
 
 async fn drop_scratch(dbname: &str) {
     if let Ok(c) = pool_to("postgres").get().await {
-        let _ = c.execute(&format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"), &[]).await;
+        let _ = c
+            .execute(
+                &format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"),
+                &[],
+            )
+            .await;
     }
 }
 
@@ -58,7 +70,8 @@ fn session_for(person: &str) -> Session {
         "person_unique": person,
         "created_at": "2026-01-01T00:00:00",
         "expires_at": "2099-01-01T00:00:00"
-    })).expect("构造测试 Session")
+    }))
+    .expect("构造测试 Session")
 }
 
 async fn call(app: Router, who: Option<&str>, uri: &str) -> (StatusCode, Value) {
@@ -66,9 +79,14 @@ async fn call(app: Router, who: Option<&str>, uri: &str) -> (StatusCode, Value) 
     if let Some(person) = who {
         app = app.layer(Extension(session_for(person)));
     }
-    let resp = app.oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap()).await.unwrap();
+    let resp = app
+        .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
     let status = resp.status();
-    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let value: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
     (status, value)
 }
@@ -132,14 +150,30 @@ async fn sql_list_my_requires_session_and_filters_by_owner() {
     seed_sql(&pool).await;
     let app = calendar_router(pool.clone());
     let (st, _) = call(app.clone(), None, SQL_MY).await;
-    assert_eq!(st, StatusCode::UNAUTHORIZED, "SQL 版 list/my 无会话必须 401");
+    assert_eq!(
+        st,
+        StatusCode::UNAUTHORIZED,
+        "SQL 版 list/my 无会话必须 401"
+    );
     let (st, v) = call(app, Some("alice"), SQL_MY).await;
     assert_eq!(st, StatusCode::OK, "alice 带会话应成功");
     let ids = all_ids(&v);
-    assert!(ids.contains(&"alice-private".to_string()), "应见本人 createor 私有行");
-    assert!(ids.contains(&"alice-target".to_string()), "应见 target 指向本人行");
-    assert!(!ids.contains(&"bob-private".to_string()), "alice 不得读 bob 私有（IDOR 核心）");
-    assert!(!ids.contains(&"public-cal".to_string()), "SQL 版口径不含 is_public");
+    assert!(
+        ids.contains(&"alice-private".to_string()),
+        "应见本人 createor 私有行"
+    );
+    assert!(
+        ids.contains(&"alice-target".to_string()),
+        "应见 target 指向本人行"
+    );
+    assert!(
+        !ids.contains(&"bob-private".to_string()),
+        "alice 不得读 bob 私有（IDOR 核心）"
+    );
+    assert!(
+        !ids.contains(&"public-cal".to_string()),
+        "SQL 版口径不含 is_public"
+    );
     drop_scratch(DB).await;
 }
 
@@ -148,17 +182,35 @@ async fn orm_list_my_requires_session_and_filters_by_owner() {
     const DB: &str = "oa_r597a_orm";
     let pool = fresh_scratch(DB).await;
     seed_orm(&pool).await;
-    let db: DatabaseConnection = sea_orm::Database::connect(orm_db_url()).await.expect("sea-orm 连接");
+    let db: DatabaseConnection = sea_orm::Database::connect(orm_db_url())
+        .await
+        .expect("sea-orm 连接");
     let app = calendar_core_entity_router(db);
     let (st, _) = call(app.clone(), None, ORM_MY).await;
-    assert_eq!(st, StatusCode::UNAUTHORIZED, "ORM 版 list/my 无会话必须 401");
+    assert_eq!(
+        st,
+        StatusCode::UNAUTHORIZED,
+        "ORM 版 list/my 无会话必须 401"
+    );
     let (st, v) = call(app, Some("alice"), ORM_MY).await;
     assert_eq!(st, StatusCode::OK, "alice 带会话应成功");
     let ids = all_ids(&v);
-    assert!(ids.contains(&"alice-private".to_string()), "应见本人 createor 私有行");
-    assert!(ids.contains(&"public-cal".to_string()), "ORM 谓词含 is_public，公开应可见");
-    assert!(!ids.contains(&"bob-private".to_string()), "alice 不得读 bob 私有（IDOR 核心）");
-    assert!(!ids.contains(&"alice-target".to_string()), "ORM 谓词不含 target");
+    assert!(
+        ids.contains(&"alice-private".to_string()),
+        "应见本人 createor 私有行"
+    );
+    assert!(
+        ids.contains(&"public-cal".to_string()),
+        "ORM 谓词含 is_public，公开应可见"
+    );
+    assert!(
+        !ids.contains(&"bob-private".to_string()),
+        "alice 不得读 bob 私有（IDOR 核心）"
+    );
+    assert!(
+        !ids.contains(&"alice-target".to_string()),
+        "ORM 谓词不含 target"
+    );
     drop_scratch(DB).await;
 }
 
@@ -182,12 +234,24 @@ async fn null_is_public_decodes_false_and_owner_filtered() {
     assert_eq!(st, StatusCode::OK, "is_public IS NULL 不应导致 panic");
     let ids = all_ids(&v);
     assert!(ids.contains(&"null-row".to_string()), "NULL 行本人可见");
-    assert!(!ids.contains(&"bob-private".to_string()), "NULL 行仍须归属过滤");
-    let row = v["data"].as_object()
-        .and_then(|o| o.values().filter_map(|x| x.as_array()).flatten()
-            .find(|x| x["id"] == "null-row"))
+    assert!(
+        !ids.contains(&"bob-private".to_string()),
+        "NULL 行仍须归属过滤"
+    );
+    let row = v["data"]
+        .as_object()
+        .and_then(|o| {
+            o.values()
+                .filter_map(|x| x.as_array())
+                .flatten()
+                .find(|x| x["id"] == "null-row")
+        })
         .expect("定位 NULL 行");
-    assert_eq!(row["isPublic"], Value::Bool(false), "is_public IS NULL 解码 false");
+    assert_eq!(
+        row["isPublic"],
+        Value::Bool(false),
+        "is_public IS NULL 解码 false"
+    );
     drop_scratch(DB).await;
 }
 
@@ -200,9 +264,19 @@ async fn public_endpoint_and_predicate_unchanged() {
     let (st, v) = call(app, None, SQL_PUBLIC).await;
     assert_eq!(st, StatusCode::OK, "公开列表无需会话");
     let public = v["data"].as_array().expect("公开列表 data 数组");
-    assert!(public.iter().any(|x| x["id"] == "public-cal"), "公开端点零改");
-    assert!(!public.iter().any(|x| x["id"] == "bob-private"), "公开列表不含私有");
-    let core_src = std::fs::read_to_string("crates/calendar_core_entity/src/lib.rs").expect("读源码");
-    assert!(core_src.contains("CALENDAR_READ_PREDICATE"), "归属谓词常量须保留");
+    assert!(
+        public.iter().any(|x| x["id"] == "public-cal"),
+        "公开端点零改"
+    );
+    assert!(
+        !public.iter().any(|x| x["id"] == "bob-private"),
+        "公开列表不含私有"
+    );
+    let core_src =
+        std::fs::read_to_string("crates/calendar_core_entity/src/lib.rs").expect("读源码");
+    assert!(
+        core_src.contains("CALENDAR_READ_PREDICATE"),
+        "归属谓词常量须保留"
+    );
     drop_scratch(DB).await;
 }

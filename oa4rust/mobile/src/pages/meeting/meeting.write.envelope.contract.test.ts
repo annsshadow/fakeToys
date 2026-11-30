@@ -16,7 +16,7 @@ const idxSrc = readFileSync(resolve(import.meta.dirname, '../../services/index.t
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -26,23 +26,32 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 const actBody = bodyOf(meetingSrc, 'async function act(')
   .replace(/const resp: any/g, 'const resp')
   .replace(/catch \(e: unknown\)/g, 'catch (e)')
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 
-interface Toast { title: string; icon: string }
+interface Toast {
+  title: string
+  icon: string
+}
 
 function runAct(envelope: unknown, flagKey: string, opts: { reject?: Error; busy?: string } = {}) {
   const toasts: Toast[] = []
   const busyId: { value: string } = { value: opts.busy ?? '' }
   let loadCount = 0
-  const uniStub = { showToast: (o: Toast): void => { toasts.push(o) } }
-  const loadStub = async (): Promise<void> => { loadCount++ }
+  const uniStub = {
+    showToast: (o: Toast): void => {
+      toasts.push(o)
+    },
+  }
+  const loadStub = async (): Promise<void> => {
+    loadCount++
+  }
   const fnStub = async (): Promise<unknown> => {
     if (opts.reject) throw opts.reject
     return envelope

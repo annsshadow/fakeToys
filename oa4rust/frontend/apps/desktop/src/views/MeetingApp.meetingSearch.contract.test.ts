@@ -17,7 +17,8 @@ function loadMeetingsBody(): string {
   expect(start, '找不到 loadMeetings 函数').toBeGreaterThan(-1)
   const end = source.indexOf('function statusTxt', start)
   expect(end, '找不到 loadMeetings 函数边界').toBeGreaterThan(start)
-  return source.slice(start, end)
+  return source
+    .slice(start, end)
     .replace(/:\s*Record<[^>]*>/g, '')
     .replace(/\s+as\s+M\[\]/g, '')
 }
@@ -42,10 +43,18 @@ function harness(): Harness {
   const loadError = { value: '' }
   const body = loadMeetingsBody()
   const factory = new Function(
-    'api', 'searchKey', 'statusFilter', 'meetings', 'loading', 'loadError', 'describeListError',
-    body + '\nreturn loadMeetings;',
+    'api',
+    'searchKey',
+    'statusFilter',
+    'meetings',
+    'loading',
+    'loadError',
+    'describeListError',
+    `${body}\nreturn loadMeetings;`,
   )
-  const runFn = factory(api, searchKey, statusFilter, meetings, loading, loadError, (p: string, e: unknown) => String(e)) as () => Promise<void>
+  const runFn = factory(api, searchKey, statusFilter, meetings, loading, loadError, (_p: string, e: unknown) =>
+    String(e),
+  ) as () => Promise<void>
   return {
     urls,
     run: async (key: string, status: string) => {

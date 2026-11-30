@@ -1055,13 +1055,19 @@ pub async fn meeting_list_applied_wait(
 /// 1=active('1'/processing/accepted/confirmed)、2=ended('2'/completed/denied/rejected)。
 /// 返回 (附加 WHERE 片段, key 的 ILIKE pattern, status 值)；三者全参数化($4/$5)，
 /// 无值时传 None→PG NULL→片段里的 IS NULL 分支保证不过滤（向后兼容）。
-pub fn meeting_list_filter_clause(key: &str, status: &str) -> (String, Option<String>, Option<String>) {
+pub fn meeting_list_filter_clause(
+    key: &str,
+    status: &str,
+) -> (String, Option<String>, Option<String>) {
     fn escape_like(s: &str) -> String {
         let mut out = String::with_capacity(s.len());
         for ch in s.chars() {
             match ch {
                 '\\' => out.push_str("\\\\"),
-                '%' | '_' => { out.push('\\'); out.push(ch); }
+                '%' | '_' => {
+                    out.push('\\');
+                    out.push(ch);
+                }
                 _ => out.push(ch),
             }
         }
@@ -1072,7 +1078,11 @@ pub fn meeting_list_filter_clause(key: &str, status: &str) -> (String, Option<St
     } else {
         Some(format!("%{}%", escape_like(key.trim())))
     };
-    let status_value = if status.is_empty() { None } else { Some(status.to_string()) };
+    let status_value = if status.is_empty() {
+        None
+    } else {
+        Some(status.to_string())
+    };
     // 统一片段：$4/$5 为 NULL 时不过滤；非法 status 走末尾兜底不过滤。
     // tone 与 meetingStatus.ts::statusTone 同源，统一片段不按调用方分支生成，避免注入。
     let extra = String::from(

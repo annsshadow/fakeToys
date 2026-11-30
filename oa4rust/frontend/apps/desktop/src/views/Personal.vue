@@ -130,7 +130,13 @@ const { data: sigData } = useQuery({
   },
 })
 // R328 D2: query 异步返回后必须响应式同步，setup 期一次性赋值会永远拿到 undefined 导致 textarea 回空
-watch(sigData, (v) => { signature.value = v ?? '' }, { immediate: true })
+watch(
+  sigData,
+  (v) => {
+    signature.value = v ?? ''
+  },
+  { immediate: true },
+)
 
 // 修改密码
 const pwdMutation = useMutation({

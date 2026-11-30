@@ -178,8 +178,8 @@ function statText(): string {
       else if (bucket === 'abnormal') agg.abnormal += num
     }
   }
-  const normal = agg.recognized ? String(agg.normal) : (pick('normalCount') || pick('normal') || '0')
-  const abnormal = agg.recognized ? String(agg.abnormal) : (pick('abnormalCount') || pick('abnormal') || '0')
+  const normal = agg.recognized ? String(agg.normal) : pick('normalCount') || pick('normal') || '0'
+  const abnormal = agg.recognized ? String(agg.abnormal) : pick('abnormalCount') || pick('abnormal') || '0'
   const month = pick('month') || pick('yearMonth') || '本月'
   return `${month} · 正常 ${normal} · 异常 ${abnormal}`
 }

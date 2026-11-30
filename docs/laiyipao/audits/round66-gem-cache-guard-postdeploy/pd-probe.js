@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   function txt(e){return e?(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim():'';}
   var card=document.querySelector('.r10-gem-gain');

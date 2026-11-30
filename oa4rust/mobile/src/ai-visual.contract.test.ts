@@ -37,24 +37,33 @@ const PAGES: string[] = [
 describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
   it('App.vue 消费桌面 R300 AI 令牌：8px 栅格/渐变/玻璃/弹簧缓动/shimmer', () => {
     for (const token of [
-      '--ai-grid-unit', '--ai-grid-8', '--ai-indigo', '--ai-cyan',
-      '--ai-gradient-brand', '--ai-gradient-text', '--ai-glass-bg',
-      '--ai-glass-border', '--ai-glass-blur', '--ai-shadow-2',
-      '--ai-ease-spring', '--ai-motion-fast', '--ai-skeleton-shine',
+      '--ai-grid-unit',
+      '--ai-grid-8',
+      '--ai-indigo',
+      '--ai-cyan',
+      '--ai-gradient-brand',
+      '--ai-gradient-text',
+      '--ai-glass-bg',
+      '--ai-glass-border',
+      '--ai-glass-blur',
+      '--ai-shadow-2',
+      '--ai-ease-spring',
+      '--ai-motion-fast',
+      '--ai-skeleton-shine',
     ]) {
-      expect(app, token).toMatch(new RegExp(token.replace(/[-]/g, '\\-') + '\\s*:'))
+      expect(app, token).toMatch(new RegExp(`${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`))
     }
   })
 
   it('App.vue 提供全局 ai-* 视觉类：渐变品牌面、玻璃面板、渐变字、骨架屏', () => {
     for (const cls of ['ai-brand-fill', 'ai-panel', 'ai-gradient-text', 'ai-skeleton-line']) {
-      expect(app, cls).toContain('.' + cls)
+      expect(app, cls).toContain(`.${cls}`)
     }
     expect(app).toContain('@keyframes ai-shimmer')
   })
 
   it('pages.json 的 19 个路由都拥有对应页面文件（第 20 个为 App.vue）', () => {
-    const routed = pagesJson.pages.map((p: { path: string }) => p.path + '.vue')
+    const routed = pagesJson.pages.map((p: { path: string }) => `${p.path}.vue`)
     expect(routed.sort()).toEqual([...PAGES].sort())
     for (const page of PAGES) expect(() => src(page), page).not.toThrow()
   })
@@ -82,12 +91,23 @@ describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
     const brandRule = app.match(/\.ai-brand-fill\s*\{[^}]*background:\s*var\(--ai-gradient-brand\)[^}]*\}/)?.[0] ?? ''
     expect(brandRule, '全局 .ai-brand-fill 必须声明渐变').not.toBe('')
     // scoped 规则 .stat-card[data-v] 特异性为 (0,2,0)；容器前缀+重复类 (0,2,1) 才能压过。
-    const qualified = app.match(/(?:uni-page-body|body)\s+\.ai-brand-fill\.ai-brand-fill\s*\{[^}]*background:\s*var\(--ai-gradient-brand\)[^}]*\}/)?.[0] ?? ''
+    const qualified =
+      app.match(
+        /(?:uni-page-body|body)\s+\.ai-brand-fill\.ai-brand-fill\s*\{[^}]*background:\s*var\(--ai-gradient-brand\)[^}]*\}/,
+      )?.[0] ?? ''
     expect(qualified, 'H5 实测需容器前缀+重复类达到 (0,2,1) 压过 scoped').not.toBe('')
 
-    const indexScoped = src('pages/index/index.vue').match(/\.stat-card\s*\{[^}]*background:\s*var\(--color-primary\)[^}]*\}/)?.[0] ?? ''
-    if (indexScoped) expect(indexScoped, '首页 stat-card 纯色基础值不得用 !important 压过渐变').not.toMatch(/background[^;]*color-primary[^;]*!important/)
-    const loginScoped = src('pages/login/login.vue').match(/\.submit\s*\{[^}]*background:\s*var\(--color-primary\)[^}]*\}/)?.[0] ?? ''
-    if (loginScoped) expect(loginScoped, '登录 submit 纯色基础值不得用 !important 压过渐变').not.toMatch(/background[^;]*color-primary[^;]*!important/)
+    const indexScoped =
+      src('pages/index/index.vue').match(/\.stat-card\s*\{[^}]*background:\s*var\(--color-primary\)[^}]*\}/)?.[0] ?? ''
+    if (indexScoped)
+      expect(indexScoped, '首页 stat-card 纯色基础值不得用 !important 压过渐变').not.toMatch(
+        /background[^;]*color-primary[^;]*!important/,
+      )
+    const loginScoped =
+      src('pages/login/login.vue').match(/\.submit\s*\{[^}]*background:\s*var\(--color-primary\)[^}]*\}/)?.[0] ?? ''
+    if (loginScoped)
+      expect(loginScoped, '登录 submit 纯色基础值不得用 !important 压过渐变').not.toMatch(
+        /background[^;]*color-primary[^;]*!important/,
+      )
   })
-});
+})

@@ -1,8 +1,12 @@
-// @vitest-environment node
-import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-const read = (rel: string) => readFileSync(new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'utf8')
+import { readFileSync } from 'node:fs'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+
+const read = (rel: string) =>
+  readFileSync(new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'utf8')
 
 describe('R455 PC AI 视觉渲染 4 项可达真缺陷修复', () => {
   it('BBSForum .ai-gradient-text 重复类提权使 color:transparent 生效且保留渐变裁剪', () => {

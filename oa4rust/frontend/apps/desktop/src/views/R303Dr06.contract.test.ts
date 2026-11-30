@@ -1,11 +1,18 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // t37 R303Dr06 汇总契约：两处主标题均不得出现原始 work-/im-conv- 串。
-import { describe, expect, it } from 'vitest'
+
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { displayConversationName, displayTodoTitle, foldRawKeySubtext, isRawConversationName, isRawProcessKey } from '../utils/processTitle'
+import { describe, expect, it } from 'vitest'
+import {
+  displayConversationName,
+  displayTodoTitle,
+  foldRawKeySubtext,
+  isRawConversationName,
+  isRawProcessKey,
+} from '../utils/processTitle'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dash = readFileSync(path.join(here, 'Dashboard.vue'), 'utf8')

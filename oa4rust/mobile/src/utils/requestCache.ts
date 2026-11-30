@@ -30,11 +30,7 @@ export interface CacheOptions {
   force?: boolean
 }
 
-export async function cachedRequest<T>(
-  key: string,
-  loader: () => Promise<T>,
-  options: CacheOptions = {},
-): Promise<T> {
+export async function cachedRequest<T>(key: string, loader: () => Promise<T>, options: CacheOptions = {}): Promise<T> {
   const ttl = options.ttlMs ?? 30_000
   if (!options.force) {
     const hit = store.get(key)
@@ -43,12 +39,10 @@ export async function cachedRequest<T>(
     if (running) return running as Promise<T>
   }
 
-  const task = loader().then(
-    (value) => {
-      store.set(key, { value, expiresAt: Date.now() + ttl })
-      return value
-    },
-  )
+  const task = loader().then((value) => {
+    store.set(key, { value, expiresAt: Date.now() + ttl })
+    return value
+  })
   const tracked = task.finally(() => {
     // force 请求会覆盖旧在途项；只清自己对应的那条，避免误删后来的请求。
     if (inflight.get(key) === tracked) inflight.delete(key)

@@ -282,7 +282,8 @@ export const generalApi = {
   dictDelete: (id: string) => api.post(`/api/general/dict/delete/${id}`),
   dictItemList: (dictId: string) => api.get(`/api/general/dict/item/list/${dictId}`),
   /** R315 F3：后端仅 POST /api/general/dict/item/create，dictId 由 body 提供（lib.rs:1078）。 */
-  dictItemCreate: (dictId: string, data: unknown) => api.post('/api/general/dict/item/create', { dictId, ...(data as Record<string, unknown>) }),
+  dictItemCreate: (dictId: string, data: unknown) =>
+    api.post('/api/general/dict/item/create', { dictId, ...(data as Record<string, unknown>) }),
   /** @dead 后端未注册 general/file 直传路由（仅 general/file/create 等），暂留原路径。 */
   fileUpload: (formData: FormData) => api.upload('/api/general/file', formData),
   /** 发票列表（后端 GET general/invoice/list，无分页参数）。 */

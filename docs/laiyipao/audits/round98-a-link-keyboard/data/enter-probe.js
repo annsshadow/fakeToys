@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
  var els=Array.from(document.querySelectorAll(".link"));
  var e=els.find(function(x){return (x.textContent||"").indexOf("保存当前构筑")>=0;});

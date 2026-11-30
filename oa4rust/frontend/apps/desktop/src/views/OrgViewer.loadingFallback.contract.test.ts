@@ -11,9 +11,23 @@ const template = source.slice(source.indexOf('<template>'), source.lastIndexOf('
 
 /** 提取 withTimeout 函数体（内部不含 TS 注解），转为可执行 JS。 */
 function extractWithTimeout(src: string): (p: Promise<unknown>, ms: number) => Promise<unknown> {
-  const m = src.match(/function withTimeout\([^)]*\)\s*:\s*Promise<unknown>\s*\{([\s\S]*?)\n\}/)
-  if (!m) throw new Error('未找到 OrgViewer withTimeout 函数体')
-  return new Function('p', 'ms', m[1]) as (p: Promise<unknown>, ms: number) => Promise<unknown>
+  const start = src.indexOf('function withTimeout(')
+  const open = src.indexOf('{', start)
+  let depth = 0
+  let end = -1
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++
+    else if (src[i] === '}' && --depth === 0) {
+      end = i
+      break
+    }
+  }
+  if (start < 0 || end < 0) throw new Error('未找到 OrgViewer withTimeout 函数体')
+  return new Function(
+    'p',
+    'ms',
+    src.slice(open + 1, end).replace('let timer: ReturnType<typeof setTimeout> | undefined', 'let timer'),
+  ) as (p: Promise<unknown>, ms: number) => Promise<unknown>
 }
 
 describe('R301 DR-03 组织架构加载兜底与中文化', () => {
@@ -29,7 +43,9 @@ describe('R301 DR-03 组织架构加载兜底与中文化', () => {
   })
 
   it('loadOrgTree 用 withTimeout 包裹 api.put（group/list/like 为 PUT），catch 落错误态且 finally 复位 treeLoading', () => {
-    expect(script).toMatch(/await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/)
+    expect(script).toMatch(
+      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+    )
     expect(script).toMatch(/treeError\.value\s*=/)
     expect(script).toMatch(/finally\s*\{[\s\S]{0,160}?treeLoading\.value\s*=\s*false/)
     expect(script).toMatch(/onMounted\(\s*\(\)\s*=>\s*\{\s*void loadOrgTree\(\)\s*\}\s*\)/)
@@ -44,7 +60,15 @@ describe('R301 DR-03 组织架构加载兜底与中文化', () => {
   })
 
   it('详情与成员区英文提示全部改为中文', () => {
-    for (const en of ['Select a node to view details', '>Members<', '>No members<', '>Dept<', '>Person<', '>ID<', '>Name<']) {
+    for (const en of [
+      'Select a node to view details',
+      '>Members<',
+      '>No members<',
+      '>Dept<',
+      '>Person<',
+      '>ID<',
+      '>Name<',
+    ]) {
       expect(template, en).not.toContain(en)
     }
     expect(template).toContain('选择节点查看详情')

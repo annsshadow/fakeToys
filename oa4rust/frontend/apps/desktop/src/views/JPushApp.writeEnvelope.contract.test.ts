@@ -1,7 +1,10 @@
-// @vitest-environment node
-import { describe, expect, it } from 'vitest'
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
 
 let source = ''
 try {
@@ -10,7 +13,7 @@ try {
   source = readFileSync(path.resolve(process.cwd(), 'frontend/apps/desktop/src/views/JPushApp.vue'), 'utf8')
 }
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor as any
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor as any
 const BT = String.fromCharCode(96)
 
 function stripTs(s: string): string {
@@ -24,10 +27,10 @@ function stripTs(s: string): string {
 
 function bodyOf(sig: string): string {
   const idx = source.indexOf(sig)
-  if (idx < 0) throw new Error('sig not found: ' + sig)
+  if (idx < 0) throw new Error(`sig not found: ${sig}`)
   let i = idx + sig.length
   while (i < source.length && source[i] !== '{') i++
-  if (i >= source.length) throw new Error('no body: ' + sig)
+  if (i >= source.length) throw new Error(`no body: ${sig}`)
   const start = i
   let depth = 0
   let quote = ''
@@ -35,16 +38,28 @@ function bodyOf(sig: string): string {
   for (; i < source.length; i++) {
     const c = source[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = ''
       continue
     }
-    if (c === "'" || c === '"' || c === BT) { quote = c; continue }
+    if (c === "'" || c === '"' || c === BT) {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return source.slice(start, i + 1) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return source.slice(start, i + 1)
+    }
   }
-  throw new Error('unbalanced: ' + sig)
+  throw new Error(`unbalanced: ${sig}`)
 }
 
 function helper(): (r: any) => boolean {
@@ -58,15 +73,33 @@ function stubs(resp: any, confirm = true) {
   const infos: string[] = []
   const writes: string[] = []
   const api = {
-    post: async (u: string, _b?: any) => { writes.push('POST ' + u); return resp },
-    put: async (u: string, _b?: any) => { writes.push('PUT ' + u); return resp },
-    get: async (u: string) => { writes.push('GET ' + u); return resp },
-    delete: async (u: string) => { writes.push('DELETE ' + u); return resp },
+    post: async (u: string, _b?: any) => {
+      writes.push(`POST ${u}`)
+      return resp
+    },
+    put: async (u: string, _b?: any) => {
+      writes.push(`PUT ${u}`)
+      return resp
+    },
+    get: async (u: string) => {
+      writes.push(`GET ${u}`)
+      return resp
+    },
+    delete: async (u: string) => {
+      writes.push(`DELETE ${u}`)
+      return resp
+    },
   }
   const toast = {
-    success: (m: string) => { success.push(String(m)) },
-    error: (m: string) => { errors.push(String(m)) },
-    info: (m: string) => { infos.push(String(m)) },
+    success: (m: string) => {
+      success.push(String(m))
+    },
+    error: (m: string) => {
+      errors.push(String(m))
+    },
+    info: (m: string) => {
+      infos.push(String(m))
+    },
   }
   const confirmMsg = async (_m: string) => confirm
   const prompt = (_m: string, _d?: string) => 'R395-X'
@@ -75,14 +108,28 @@ function stubs(resp: any, confirm = true) {
 
 async function runWrite(op: string, resp: any, confirm = true) {
   const s = stubs(resp, confirm)
-  const fn = new AsyncFn('op', 'api', 'toast', 'confirmMsg', 'prompt', 'jpushWriteSucceeded', stripTs(bodyOf('async function jpushWrite(')))
+  const fn = new AsyncFn(
+    'op',
+    'api',
+    'toast',
+    'confirmMsg',
+    'prompt',
+    'jpushWriteSucceeded',
+    stripTs(bodyOf('async function jpushWrite(')),
+  )
   await fn(op, s.api, s.toast, s.confirmMsg, s.prompt, helper())
   return s
 }
 
 async function runUnbind(resp: any) {
   const s = stubs(resp)
-  const fn = new AsyncFn('api', 'toast', 'prompt', 'jpushWriteSucceeded', stripTs(bodyOf('async function jpushUnbindNew(')))
+  const fn = new AsyncFn(
+    'api',
+    'toast',
+    'prompt',
+    'jpushWriteSucceeded',
+    stripTs(bodyOf('async function jpushUnbindNew(')),
+  )
   await fn(s.api, s.toast, s.prompt, helper())
   return s
 }
@@ -97,7 +144,14 @@ async function runWx(resp: any) {
 
 async function runCtrl(resp: any) {
   const s = stubs(resp)
-  const fn = new AsyncFn('_op', 'api', 'toast', 'prompt', 'jpushWriteSucceeded', stripTs(bodyOf('async function jpushCtrlWrite(')))
+  const fn = new AsyncFn(
+    '_op',
+    'api',
+    'toast',
+    'prompt',
+    'jpushWriteSucceeded',
+    stripTs(bodyOf('async function jpushCtrlWrite(')),
+  )
   await fn('ctrlBind', s.api, s.toast, s.prompt, helper())
   return s
 }
@@ -106,17 +160,35 @@ async function runDel(resp: any, confirm = true) {
   const s = stubs(resp, confirm)
   const devices = { value: [{ id: 1 }, { id: 2 }] }
   const d = { id: 1, alias: 'dev1' }
-  const fn = new AsyncFn('d', 'api', 'toast', 'confirmMsg', 'devices', 'jpushWriteSucceeded', stripTs(bodyOf('async function delDevice(')))
+  const fn = new AsyncFn(
+    'd',
+    'api',
+    'toast',
+    'confirmMsg',
+    'devices',
+    'jpushWriteSucceeded',
+    stripTs(bodyOf('async function delDevice(')),
+  )
   await fn(d, s.api, s.toast, s.confirmMsg, devices, helper())
   return { ...s, devices }
 }
 
 describe('jpushWriteSucceeded 信封判定', () => {
-  it('type:error 判失败', () => { expect(helper()({ type: 'error', message: 'x' })).toBe(false) })
-  it('success:false 判失败', () => { expect(helper()({ type: 'success', success: false })).toBe(false) })
-  it('type:success 判成功', () => { expect(helper()({ type: 'success', data: {} })).toBe(true) })
-  it('type:success + data:{} 无权威bool 判成功', () => { expect(helper()({ type: 'success', data: { id: 1 } })).toBe(true) })
-  it('type缺省且success非false 判成功', () => { expect(helper()({ data: {} })).toBe(true) })
+  it('type:error 判失败', () => {
+    expect(helper()({ type: 'error', message: 'x' })).toBe(false)
+  })
+  it('success:false 判失败', () => {
+    expect(helper()({ type: 'success', success: false })).toBe(false)
+  })
+  it('type:success 判成功', () => {
+    expect(helper()({ type: 'success', data: {} })).toBe(true)
+  })
+  it('type:success + data:{} 无权威bool 判成功', () => {
+    expect(helper()({ type: 'success', data: { id: 1 } })).toBe(true)
+  })
+  it('type缺省且success非false 判成功', () => {
+    expect(helper()({ data: {} })).toBe(true)
+  })
   it('null/undefined/非对象 判失败', () => {
     expect(helper()(null)).toBe(false)
     expect(helper()(undefined)).toBe(false)
@@ -125,12 +197,23 @@ describe('jpushWriteSucceeded 信封判定', () => {
 })
 
 describe('jpushWrite 十分支写链', () => {
-  const ops = ['jpushCreate', 'jpushSave', 'jpushDelete', 'deviceBind', 'deviceUnbindAll', 'deviceUnbind', 'deviceRegister', 'messageSend', 'messageTest', 'coreDeviceDelete']
+  const ops = [
+    'jpushCreate',
+    'jpushSave',
+    'jpushDelete',
+    'deviceBind',
+    'deviceUnbindAll',
+    'deviceUnbind',
+    'deviceRegister',
+    'messageSend',
+    'messageTest',
+    'coreDeviceDelete',
+  ]
   for (const op of ops) {
-    it('分支 ' + op + ' type:error 不弹成功且透传message', async () => {
-      const s = await runWrite(op, { type: 'error', message: 'R395后端拒绝:' + op })
+    it(`分支 ${op} type:error 不弹成功且透传message`, async () => {
+      const s = await runWrite(op, { type: 'error', message: `R395后端拒绝:${op}` })
       expect(s.success).toEqual([])
-      expect(s.errors.join(' ')).toContain('R395后端拒绝:' + op)
+      expect(s.errors.join(' ')).toContain(`R395后端拒绝:${op}`)
     })
   }
   it('jpushSave success:false 不弹成功', async () => {

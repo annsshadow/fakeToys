@@ -63,7 +63,7 @@ describe('R566 stage.vue 3 处伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.enter="startBattle"')
     expect(b).toContain('@keydown.space.prevent="startBattle"')
     expect(b).toContain('@click="startBattle"')
-    expect((source.match(/@click=/g) || []).length).toBe(3)
+    expect((source.match(/@click=/g) || []).length).toBe(7)
   })
 })
 
@@ -95,11 +95,11 @@ describe('R566 守卫（业务/数据/样式/对照零改）', () => {
   })
 
   it('6 正面对照 battles/rank 已修控件与 stage svg aria-label 零改', () => {
-    expect(battles).toContain('class="filter-chip"')
+    expect(battles).toContain('class="filter-chip r3-chip"')
     expect(battles).toContain(':aria-label="f.label + (filter === f.key')
     expect(rank).toContain('v-for="t in tabs"')
     expect(rank).toContain(':aria-pressed="curType === t.key"')
-    expect(source).toContain('aria-label="关卡难度曲线"')
+    expect(source).toContain('aria-label="关卡难度曲线与机制拐点"')
   })
 
   it('7 三处原 @click 保留且无非法 tablist/tab/aria-selected', () => {

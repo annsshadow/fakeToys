@@ -62,10 +62,22 @@ describe('R578 数据增强页 6 控件可访问名', () => {
   })
 
   it('核心3：四个 antd Switch 各有对应 aria-label', () => {
-    expect(src.includes('<Switch aria-label="质量检查" checked={useQuality} onChange={setUseQuality} />')).toBe(true)
-    expect(src.includes('<Switch aria-label="智能去重" checked={useDedup} onChange={setUseDedup} />')).toBe(true)
-    expect(src.includes('<Switch aria-label="断点续传" checked={useCheckpoint} onChange={setUseCheckpoint} />')).toBe(true)
-    expect(src.includes('<Switch aria-label="异步引擎" checked={useAsync} onChange={setUseAsync} />')).toBe(true)
+    expect(
+      src.includes(
+        '<Switch aria-label="质量检查" checked={useQuality} onChange={setUseQuality} />',
+      ),
+    ).toBe(true)
+    expect(
+      src.includes('<Switch aria-label="智能去重" checked={useDedup} onChange={setUseDedup} />'),
+    ).toBe(true)
+    expect(
+      src.includes(
+        '<Switch aria-label="断点续传" checked={useCheckpoint} onChange={setUseCheckpoint} />',
+      ),
+    ).toBe(true)
+    expect(
+      src.includes('<Switch aria-label="异步引擎" checked={useAsync} onChange={setUseAsync} />'),
+    ).toBe(true)
   })
 
   it('核心4：全页 aria-label 恰 6 处（真父 0），6 处文案各一次', () => {
@@ -107,7 +119,8 @@ describe('R578 数据增强页 6 控件可访问名', () => {
       'onChange={setUseCheckpoint}',
       'onChange={setUseAsync}',
       'onChange={(e) => setReportTaskId(e.target.value)}',
-    ]) expect(src.includes(binding)).toBe(true)
+    ])
+      expect(src.includes(binding)).toBe(true)
     expect(src.includes("from '../services/api'")).toBe(true)
     expect(src.includes('useEffect')).toBe(true)
     expect(src.includes('MutationObserver')).toBe(false)

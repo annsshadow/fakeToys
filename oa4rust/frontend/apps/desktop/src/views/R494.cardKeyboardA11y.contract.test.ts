@@ -44,8 +44,16 @@ describe('R494 MeetingApp 卡片键盘可达性契约', () => {
   it('业务零改守卫：7 行内按钮 @click.stop 全保留且无一调用 viewMeeting', () => {
     const stops = source.match(/@click\.stop="/g) || []
     expect(stops.length).toBe(7)
-    for (const h of ['joinMeeting','showParticipants','inviteParticipant','manageInvitee','modifyMeetingTime','markMeetingCompleted','showCheckinCode']) {
-      expect(source).toContain('@click.stop="' + h + '(m)"')
+    for (const h of [
+      'joinMeeting',
+      'showParticipants',
+      'inviteParticipant',
+      'manageInvitee',
+      'modifyMeetingTime',
+      'markMeetingCompleted',
+      'showCheckinCode',
+    ]) {
+      expect(source).toContain(`@click.stop="${h}(m)"`)
     }
     expect(source).not.toMatch(/@click\.stop="viewMeeting/)
   })

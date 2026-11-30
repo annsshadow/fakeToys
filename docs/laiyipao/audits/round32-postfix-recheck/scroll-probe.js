@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   const q=s=>document.querySelector(s);
   const wrap=q('.r32-skill-table-scroll .el-scrollbar__wrap');

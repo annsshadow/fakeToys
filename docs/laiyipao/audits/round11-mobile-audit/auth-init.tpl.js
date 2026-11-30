@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 模板：__LYP_TOKEN__ 运行时注入，采集后删除生成文件，真值绝不入库
 (function(){
   try{localStorage.setItem('lyp_token','__LYP_TOKEN__');localStorage.removeItem('lyp_token_exp')}catch(e){}

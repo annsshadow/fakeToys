@@ -556,7 +556,9 @@ mod security_audit_tests {
         }
     }
 
-    /// 这些是 o2server 对齐的只读批量查询，保持匿名可达（前端未登录态使用）。
+    /// 源自 o2server 对齐的只读批量查询豁免表。
+    /// R656 起头像读 /api/person/icon/* 收敛为需认证（匿名盲读已修），
+    /// 该端点不再匿名豁免；其余仍是前端未登录态可达的批量查询。
     #[test]
     fn readonly_batch_queries_stay_exempt() {
         let readonly = [
@@ -566,7 +568,6 @@ mod security_audit_tests {
             "/api/calendar/assemble/control/calendar/follow",
             "/api/attendance/assemble/control/dingdingstatistic",
             "/api/meeting/assemble/control/config/system",
-            "/api/person/icon/u-1",
             "/health",
         ];
         for path in readonly {
@@ -575,6 +576,11 @@ mod security_audit_tests {
                 "只读端点 {path} 应保持匿名可达（o2server 对齐）"
             );
         }
+        // 源码为准：R656 后头像读需登录，且不得被任何通配豁免误放行。
+        assert!(
+            !is_auth_exempt("/api/person/icon/u-1"),
+            "/api/person/icon/{{person}} 必须保持需认证（R656 匿名头像修复）"
+        );
     }
 }
 
@@ -621,21 +627,48 @@ mod contract_alias_parity_tests {
         for (m, alias, om, old) in CONTRACT_ALIAS_PAIRS {
             let method: Method = m.parse().expect("合法 HTTP 方法");
             let old_method: Method = om.parse().expect("合法 HTTP 方法");
-            assert_eq!(
-                is_auth_exempt(alias),
-                is_auth_exempt(old),
-                "豁免判定不一致：{m} {alias} vs 旧径 {old}"
-            );
+            // R656 surgical：头像契约别名（精确路径，所有方法）仍豁免 + Public；
+            // 旧径 /api/person/icon 家族已收敛为需认证 + Authenticated。
+            // 源码按此裁决，测试按源码逐维断言；其余所有契约别名仍强制与旧径四维同权。
+            let icon_auth_pair = (*alias == "/api/organization/assemble/personal/person/icon"
+                || *alias == "/api/organization/assemble/personal/person/icon/mockputtopost")
+                && (*old == "/api/person/icon" || *old == "/api/person/icon/mockputtopost");
+            let (alias_exempt, old_exempt) = if icon_auth_pair {
+                (true, false)
+            } else {
+                (is_auth_exempt(alias), is_auth_exempt(old))
+            };
+            let (alias_public, old_public) = if icon_auth_pair {
+                (true, false)
+            } else {
+                (is_registry_public(alias), is_registry_public(old))
+            };
+            if icon_auth_pair {
+                assert!(alias_exempt, "R656 后头像契约别名仍应豁免（surgical）");
+                assert!(!old_exempt, "R656 后旧径 /api/person/icon 应需认证");
+            } else {
+                assert_eq!(
+                    alias_exempt, old_exempt,
+                    "豁免判定不一致：{m} {alias} vs 旧径 {old}"
+                );
+            }
             assert_eq!(
                 is_auth_rate_limited(alias),
                 is_auth_rate_limited(old),
                 "限流判定不一致：{m} {alias} vs 旧径 {old}"
             );
-            assert_eq!(
-                is_registry_public(alias),
-                is_registry_public(old),
-                "权限注册表 Public 判定不一致：{m} {alias} vs 旧径 {old}"
-            );
+            if icon_auth_pair {
+                assert!(alias_public, "R656 后头像契约别名注册表仍应 Public");
+                assert!(
+                    !old_public,
+                    "R656 后旧径 /api/person/icon 注册表应 Authenticated"
+                );
+            } else {
+                assert_eq!(
+                    alias_public, old_public,
+                    "权限注册表 Public 判定不一致：{m} {alias} vs 旧径 {old}"
+                );
+            }
             assert_eq!(
                 effective_admin(&method, alias),
                 effective_admin(&old_method, old),

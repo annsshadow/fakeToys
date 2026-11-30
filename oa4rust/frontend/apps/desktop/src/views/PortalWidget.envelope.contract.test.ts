@@ -15,7 +15,7 @@ const src = readFileSync(resolve(import.meta.dirname, 'PortalWidgetDesignerApp.v
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -25,23 +25,35 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 
 function execParse(resp: unknown): Promise<unknown> {
   let body = bodyOf(src, 'queryFn: async () => {')
   body = body
-    .split(' as unknown as { data?: unknown }').join('')
-    .split('(r as any)').join('r')
-    .split(' as Item[]').join('')
-  const api = { get: async function (u: string): Promise<unknown> { return resp } }
+    .split(' as unknown as { data?: unknown }')
+    .join('')
+    .split('(r as any)')
+    .join('r')
+    .split(' as Item[]')
+    .join('')
+  const api = { get: async (_u: string): Promise<unknown> => resp }
   const loading = { value: false }
   const listEp = '/api/portal/assemble/designer/widget/list'
-  return new Function('api', 'loading', 'listEp', 'return (async () => {' + body + '})()')(api, loading, listEp)
+  return new Function('api', 'loading', 'listEp', `return (async () => {${body}})()`)(api, loading, listEp)
 }
 
 const double1 = { data: { count: 1, data: [{ id: 'w-1', name: '组件A' }] }, type: 'success' }
-const double2 = { data: { count: 2, data: [{ id: 'w-1', name: '组件A' }, { id: 'w-2', name: '组件B' }] }, type: 'success' }
+const double2 = {
+  data: {
+    count: 2,
+    data: [
+      { id: 'w-1', name: '组件A' },
+      { id: 'w-2', name: '组件B' },
+    ],
+  },
+  type: 'success',
+}
 const single = { data: [{ id: 'w-3', name: '单层' }], type: 'success' }
 const bad = { data: 'oops', type: 'success' }
 

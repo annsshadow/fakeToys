@@ -18,12 +18,12 @@ function count(haystack: string, needle: string): number {
 
 function keyAfter(source: string, anchor: string): string {
   const at = source.indexOf(anchor)
-  if (at < 0) throw new Error('缺少锚点: ' + anchor)
+  if (at < 0) throw new Error(`缺少锚点: ${anchor}`)
   const k = source.indexOf('queryKey: [', at)
-  if (k < 0) throw new Error('锚点后缺少 queryKey: ' + anchor)
+  if (k < 0) throw new Error(`锚点后缺少 queryKey: ${anchor}`)
   const start = k + 'queryKey: ['.length
   const end = source.indexOf(']', start)
-  if (end < 0) throw new Error('queryKey 数组未闭合: ' + anchor)
+  if (end < 0) throw new Error(`queryKey 数组未闭合: ${anchor}`)
   return source.slice(start, end).trim()
 }
 

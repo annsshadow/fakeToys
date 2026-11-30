@@ -113,7 +113,7 @@ const { data, isError, error } = useQuery({
     try {
       const r = (await api.get(listEp)) as unknown as { data?: unknown }
       const d = (r as any)?.data
-      const rows = Array.isArray(d) ? d : (Array.isArray(d?.data) ? d.data : [])
+      const rows = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []
       return (rows as Item[]).map((row: any) => ({
         ...row,
         columnId: row.columnId ?? row.columnid,
