@@ -26760,17 +26760,21 @@ pub async fn attachment_u2b_upload_with_url(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_batch_download_zip_by_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job, site)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
-    u2_att_batch_zip(&pool, "xjob", &job, &site).await
+    let session = u4_require_session(session)?;
+    u2_att_batch_zip(&pool, "xjob", &job, &site, &session).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_batch_download_zip_by_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work, site)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
-    u2_att_batch_zip(&pool, "xwork", &work, &site).await
+    let session = u4_require_session(session)?;
+    u2_att_batch_zip(&pool, "xwork", &work, &site, &session).await
 }
 
 /// 按 xjob/xwork + xsite 取全部附件 blob，打包为 zip（多文件归档）。
@@ -26779,8 +26783,26 @@ async fn u2_att_batch_zip(
     filter_col: &str,
     id: &str,
     site: &str,
+    session: &shared::session::Session,
 ) -> Result<axum::response::Response, AppError> {
     use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
+    // T23 授权门：超管全量放行；其余人仅当该 job/work+site 下所有附件的
+    // xperson 都等于本人（且非空）时才放行，混入他人/无归属附件即 403（fail-closed）。
+    if !u2_is_admin(pool, session).await? {
+        let owner_sql = format!(
+            "SELECT COUNT(*) FROM \"pp_c_attachment\" WHERE {filter_col} = $1 AND xsite = $2 \
+             AND (\"xperson\" IS NULL OR \"xperson\" <> $3)"
+        );
+        let c = shared::db::acquire(pool).await?;
+        let foreign: i64 = c
+            .query_one(&owner_sql, &[&id, &site, &session.person_unique])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .get(0);
+        if foreign > 0 {
+            return Err(AppError::Forbidden);
+        }
+    }
     // filter_col 只来自两个调用点的字面量（"xjob"/"xwork"），非用户输入。
     let sql = format!(
         "SELECT \"xname\", \"xstorage\" FROM \"pp_c_attachment\" WHERE {filter_col} = $1 AND xsite = $2 ORDER BY \"xcreateTime\""
