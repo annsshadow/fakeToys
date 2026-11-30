@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const c = e => getComputedStyle(e);
   const pr = s => { const m=(s||"").match(/rgba?\(([^)]+)\)/); if(!m)return null; const p=m[1].split(",").map(Number); return {r:p[0],g:p[1],b:p[2]}; };

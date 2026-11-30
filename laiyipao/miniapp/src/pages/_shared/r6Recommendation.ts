@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { request } from '@/api/client'
 
 /** R6 §1E.2 用户侧推荐接口允许的 context（本 H5 任务只消费其中三页）。 */

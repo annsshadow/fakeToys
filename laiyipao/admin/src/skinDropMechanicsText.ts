@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R39：Wiki 皮肤图鉴 skins 与结算掉落 drop_rates 的**纯显示辅助**。
 // 口径只对齐公开 /api/v1/config 的 SeedSkin 六字段与 DropRates 六键配置基值，
 // 不翻译机制型 passive code、不把配置基值写成百分比/千分比、不参与结算。

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const lines = document.querySelectorAll('.reaction-line').length;
   const avail = document.querySelectorAll('.r28-attribution[data-r28-enemy]:not([data-r28-enemy="unknown"])').length;

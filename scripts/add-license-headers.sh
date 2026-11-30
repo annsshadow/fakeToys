@@ -1,67 +1,80 @@
 #!/usr/bin/env bash
-# Adds SPDX AGPL-3.0 license headers to source files across the monorepo.
-# Idempotent: files that already contain an SPDX identifier are skipped.
+# Adds SPDX AGPL-3.0 license headers to every tracked source file the
+# license gate checks. Mirrors scripts/check-license-headers.mjs filters:
+#   SOURCE_FILE = \.(ts|tsx|js|mjs|cjs|go|rs|py)$
+#   EXCLUDE     = node_modules|/dist/|target/|vendor/|\.generated\.|\.gen\.|components\.d\.ts$
+# Idempotent: files with an SPDX identifier in the first 600 bytes are skipped.
+# Never touches generated artifacts or third-party directories.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 YEAR=2026
-HOLDER="annsshadow"
-LINE1="Copyright (C) ${YEAR} ${HOLDER}"
+HOLDER=annsshadow
+LINE1="Copyright (C) $YEAR $HOLDER"
 LINE2="SPDX-License-Identifier: AGPL-3.0-or-later"
 
 added=0
 skipped=0
 
-has_header() { grep -q 'SPDX-License-Identifier' "$1"; }
-
-is_generated() {
-  head -20 "$1" | grep -qiE '@generated|AUTO-?GENERATED|This file was generated|DO NOT EDIT'
+has_header() {
+  local head
+  head="$(head -c 600 "$1")"
+  case "$head" in
+    *SPDX-License-Identifier*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
-# Prepend a block, preserving the file's trailing newline behaviour.
+is_generated() {
+  local lead
+  lead="$(head -n 20 "$1")"
+  [[ "$lead" =~ @generated|AUTO-?GENERATED|This\ file\ was\ generated|DO\ NOT\ EDIT ]]
+}
+
+# Prepend header block, keeping a leading shebang as the first line.
 prepend() {
   local file="$1" block="$2"
-  local tmp; tmp="$(mktemp)"
-  printf '%s' "$block" > "$tmp"
-  cat "$file" >> "$tmp"
+  local tmp first
+  tmp="$(mktemp)"
+  first="$(head -n 1 "$file")"
+  case "$first" in
+    '#!'*)
+      printf '%s\n' "$first" > "$tmp"
+      printf '%s' "$block" >> "$tmp"
+      tail -n +2 "$file" >> "$tmp"
+      ;;
+    *)
+      printf '%s' "$block" > "$tmp"
+      cat "$file" >> "$tmp"
+      ;;
+  esac
+  chmod --reference="$file" "$tmp" 2>/dev/null || true
   mv "$tmp" "$file"
 }
 
 process() {
-  local file="$1" style="$2"
+  local file="$1" block
   if has_header "$file"; then skipped=$((skipped+1)); return; fi
   if is_generated "$file"; then skipped=$((skipped+1)); return; fi
 
-  case "$style" in
-    slash)  block="// ${LINE1}"$'\n'"// ${LINE2}"$'\n\n' ;;
-    hash)   block="# ${LINE1}"$'\n'"# ${LINE2}"$'\n\n' ;;
-    vue)    block="<!-- ${LINE1} -->"$'\n'"<!-- ${LINE2} -->"$'\n\n' ;;
+  case "$file" in
+    *.py) block="# $LINE1"$'\n'"# $LINE2"$'\n\n' ;;
+    *)    block="// $LINE1"$'\n'"// $LINE2"$'\n\n' ;;
   esac
   prepend "$file" "$block"
   added=$((added+1))
 }
 
-# Rust
-while IFS= read -r f; do process "$f" slash; done < <(
-  find oa4rust/backend -path '*/target' -prune -o -path '*/target-ci' -prune -o -name '*.rs' -type f -print)
+while IFS= read -r -d '' f; do
+  case "$f" in
+    *.ts|*.tsx|*.js|*.mjs|*.cjs|*.go|*.rs|*.py) ;;
+    *) continue ;;
+  esac
+  if [[ "$f" =~ node_modules|/dist/|target/|vendor/|\.generated\.|\.gen\.|components\.d\.ts$ ]]; then
+    continue
+  fi
+  process "$f"
+done < <(git ls-files -z)
 
-# Vue
-while IFS= read -r f; do process "$f" vue; done < <(
-  find oa4rust/frontend oa4rust/mobile -path '*/node_modules' -prune -o -path '*/dist' -prune -o -name '*.vue' -type f -print)
-
-# TypeScript (web + auto-checkin)
-while IFS= read -r f; do process "$f" slash; done < <(
-  find oa4rust/frontend oa4rust/mobile oa4rust/tests oa4rust/scripts oa4rust/e2e auto-checkin -path '*/node_modules' -prune -o -path '*/dist' -prune -o -name '*.ts' -type f -print)
-
-# Python
-while IFS= read -r f; do process "$f" hash; done < <(
-  find augmentor -path '*/__pycache__' -prune -o -path '*/.pytest_cache' -prune -o \
-    -path '*/node_modules' -prune -o -path '*/bak' -prune -o -path '*/archive' -prune \
-    -o -name '*.py' -type f -print)
-
-# Java
-while IFS= read -r f; do process "$f" slash; done < <(
-  find cool -name '*.java' -type f -print)
-
-echo "added=${added} skipped=${skipped}"
+echo "added=$added skipped=$skipped"

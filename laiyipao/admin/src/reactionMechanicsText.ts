@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R31：Wiki 反应机制字段的**纯显示辅助**。
 // 把服务端 /config 下发的三个机制字段转成玩家可读文案；零/缺失/非法值
 // 统一返回 MECHANISM_EMPTY，绝不输出 "0" / "NaN" / "undefined" / 空串。

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment jsdom
 // 第 69 轮（lybug-r219）：关卡敌人预览竞态回归测试。
 // 用户可见症状：快速从关卡 A 切到关卡 B 时，若关卡 A 的 /levels/{id} 响应

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   const qa=s=>Array.from(document.querySelectorAll(s)); const q=s=>document.querySelector(s);
   const txt=e=>e?(e.innerText||e.textContent||"").trim():"";

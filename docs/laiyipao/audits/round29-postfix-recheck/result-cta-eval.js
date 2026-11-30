@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const sel='.r29-result-timeline-cta';
   const e=document.querySelector(sel);

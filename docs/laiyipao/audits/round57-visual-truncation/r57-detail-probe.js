@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const qa=s=>Array.from(document.querySelectorAll(s)); const rect=el=>{if(!el)return null;const r=el.getBoundingClientRect();return {x:Math.round(r.x),right:Math.round(r.right),w:Math.round(r.width),y:Math.round(r.y)};};
   const st=el=>getComputedStyle(el); const txt=el=>(el?.textContent||'').trim();

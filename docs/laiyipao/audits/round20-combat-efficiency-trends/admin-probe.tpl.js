@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   try { localStorage.setItem('lyp_admin_token','__R20_TOKEN__'); } catch(e){}
   var P={pageErrors:[],consoleErrors:[],apiFailures:[],failedRequests:[],efficiencyResponses:[]}; window.__R20_ADMIN_PROBE__=P;

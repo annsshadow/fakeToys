@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,glob,os,hashlib
 D="docs/laiyipao/audits/round40-wiki-rating-weights"
 for w in (390,768,1280):

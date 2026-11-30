@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   var re=/[0-9]+\.[0-9]{6,}/g;var out=[];
   var nodes=document.querySelectorAll('body *');

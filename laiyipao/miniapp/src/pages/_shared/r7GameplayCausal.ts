@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { myBattleDetail, myBattleHistory, type BattleDetail } from '@/api/client'
 
 /** R7 §1F.4：只从战报接口取数，不重算分数、星级，也不写死示例数值。 */

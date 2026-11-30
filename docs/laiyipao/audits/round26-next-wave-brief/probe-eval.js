@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const brief=document.querySelector('.r26-wave-brief');
   const head=document.querySelector('.r26-brief-head');

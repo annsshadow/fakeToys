@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{
   try {
     const j=JSON.parse(s), d=j.data||j;

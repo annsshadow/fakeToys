@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R36：Wiki 合成技能机制表的**纯显示辅助**。
 // 合成技能与基础技能同为 SeedSkill：格式化一律复用 @/skillMechanicsText，
 // 不写第二套；AI 结论由公开 /config 的 composite_skills 确定性聚合。

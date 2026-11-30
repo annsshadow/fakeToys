@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { request } from '@/api/client'
 import { applyEquipmentImpact, normalizeImpact, type R7ImpactView } from '@/pages/_shared/r7ImpactApply'
 import type { R6Evidence } from '@/pages/_shared/r6Recommendation'

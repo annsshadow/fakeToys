@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json, pathlib
 D=pathlib.Path("docs/laiyipao/audits/round47-r16-verify-cta/data")
 def load(n):
