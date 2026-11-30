@@ -566,7 +566,7 @@ mod tests {
             "u2_reply_get SELECT must include create_time::text"
         );
         assert!(
-            gf.contains("\"createTime\""),
+            gf.contains(r#""createTime""#),
             "u2_reply_get must map createTime"
         );
         let ls = src
@@ -582,7 +582,7 @@ mod tests {
             "both reply/filter/list SELECT branches must include create_time::text"
         );
         assert!(
-            lf.contains("\"createTime\""),
+            lf.contains(r#""createTime""#),
             "reply/filter/list must map createTime"
         );
         assert!(
