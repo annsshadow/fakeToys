@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 var fs=require('fs');
 var files=['docs/laiyipao/audits/round11-mobile-audit/data/batch1.log','docs/laiyipao/audits/round11-mobile-audit/data/batch2.log'];
 var issues=[];var rows=[];

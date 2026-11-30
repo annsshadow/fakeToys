@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const fs=require('fs');
 const d='docs/laiyipao/audits/round48-r12-growth-cta/data/';
 function load(p){let v=JSON.parse(fs.readFileSync(d+p,'utf8'));if(typeof v==='string')v=JSON.parse(v);return v;}

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){var q=function(s){return document.querySelector(s)};var qa=function(s){return [].slice.call(document.querySelectorAll(s))};var p=window.__LYP_PROBE__||{};var u=location.href;var t=document.body.innerText||'';
 var base={url:u,title:document.title,isLogin:u.indexOf('/login')>=0,bodyLen:t.length,hasToken:!!localStorage.getItem('lyp_token'),
 pe:(p.pageErrors||[]).length,ce:(p.consoleErrors||[]).length,af:(p.apiFailures||[]).length,fr:(p.failedRequests||[]).length};

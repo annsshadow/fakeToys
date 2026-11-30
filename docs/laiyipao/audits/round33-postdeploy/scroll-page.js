@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   window.scrollTo(0, 900);
   const q=s=>document.querySelector(s);

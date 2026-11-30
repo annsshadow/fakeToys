@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R32：Wiki 技能作战机制字段的**纯显示辅助**。
 // 把服务端 /config 下发的 kind/cooldown_ms/pierce/aoe_radius/chain 转成玩家可读文案；
 // 0 / 缺失 / 非法值统一返回 MECHANISM_EMPTY，绝不输出 "0" / "NaN" / "undefined" / 空串。

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { const q=s=>document.querySelector(s), qa=(s,r)=>Array.from((r||document).querySelectorAll(s));
  const h=q('#reactions'); let e=h?h.nextElementSibling:null, found=null, hops=[];
  let k=0; while(e && k<8){hops.push(e.tagName+'.'+(typeof e.className==='string'?e.className:''));

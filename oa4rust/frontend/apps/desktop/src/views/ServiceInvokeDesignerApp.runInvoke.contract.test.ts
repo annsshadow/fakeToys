@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment node
 // R436 ServiceInvokeDesignerApp runM.onSuccess 200+type:error 误报成功契约
 import { readFileSync } from 'node:fs'

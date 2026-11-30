@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,sys
 p,o=sys.argv[1:]
 d=json.load(open(p,encoding='utf-8'))

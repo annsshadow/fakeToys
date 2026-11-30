@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,glob,hashlib,sys
 sys.stdout.reconfigure(encoding="utf-8")
 D="docs/laiyipao/audits/round40-wiki-rating-weights"
