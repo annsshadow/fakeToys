@@ -61,7 +61,7 @@ describe('R503 删除断点二次确认', () => {
     expect(src.includes('message.success(')).toBe(true)
     expect(src.includes('断点已删除')).toBe(true)
     expect(src.includes('删除断点失败')).toBe(true)
-    expect(src.includes('apiErrorDetail(err, \'删除断点失败\')')).toBe(true)
+    expect(src.includes("apiErrorDetail(err, '删除断点失败')")).toBe(true)
   })
 
   it('守卫：loadCheckpoints 与 antd 既有 import 零改，未新增端点直连', () => {
@@ -69,7 +69,9 @@ describe('R503 删除断点二次确认', () => {
     expect(load.includes('getCheckpoints()')).toBe(true)
     expect(load.includes('setCheckpoints(result.checkpoints)')).toBe(true)
     expect(load.includes('加载断点列表失败')).toBe(true)
-    expect(src.includes('Card, Button, Space, Select, Switch, message, Progress, Tag, Input')).toBe(true)
+    expect(src.includes('Card, Button, Space, Select, Switch, message, Progress, Tag, Input')).toBe(
+      true,
+    )
     expect(src.includes("from '../services/api'")).toBe(true)
     expect(bodyHasFetch()).toBe(false)
   })
@@ -77,5 +79,5 @@ describe('R503 删除断点二次确认', () => {
 
 function bodyHasFetch(): boolean {
   const body = fnBody('doDeleteCheckpoint')
-  return body.includes('fetch(') || body.includes('axios') || body.includes('api.');
+  return body.includes('fetch(') || body.includes('axios') || body.includes('api.')
 }

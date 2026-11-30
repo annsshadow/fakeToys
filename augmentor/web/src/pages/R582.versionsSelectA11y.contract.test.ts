@@ -34,7 +34,10 @@ function fnBody(name: string): string {
   let depth = 0
   for (let i = open; i < src.length; i++) {
     if (src[i] === '{') depth++
-    else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(open, i + 1) }
+    else if (src[i] === '}') {
+      depth--
+      if (depth === 0) return src.slice(open, i + 1)
+    }
   }
   return ''
 }
@@ -72,7 +75,9 @@ describe('R582 版本页三个原生 select 可访问名', () => {
   it('守卫4：业务 handler 零改（create/diff/load/show）', () => {
     const create = fnBody('handleCreate')
     expect(create.includes("message.warning('请选择文件')")).toBe(true)
-    expect(create.includes('await createVersion(selectedFile, newVersionLabel, newVersionDesc)')).toBe(true)
+    expect(
+      create.includes('await createVersion(selectedFile, newVersionLabel, newVersionDesc)'),
+    ).toBe(true)
     expect(create.includes("message.success('创建版本成功')")).toBe(true)
     const diff = fnBody('handleDiff')
     expect(diff.includes("message.warning('请选择两个版本')")).toBe(true)
@@ -87,11 +92,17 @@ describe('R582 版本页三个原生 select 可访问名', () => {
 
   it('守卫5：select 原生结构与 value/onChange 全量保留', () => {
     for (const binding of [
-      'value={selectedFile}', 'onChange={(e) => setSelectedFile(e.target.value)}',
-      'value={diffVersion1}', 'onChange={(e) => setDiffVersion1(e.target.value)}',
-      'value={diffVersion2}', 'onChange={(e) => setDiffVersion2(e.target.value)}',
-      '<label>选择文件：</label>', '<label>版本 1：</label>', '<label>版本 2：</label>',
-    ]) expect(src.includes(binding)).toBe(true)
+      'value={selectedFile}',
+      'onChange={(e) => setSelectedFile(e.target.value)}',
+      'value={diffVersion1}',
+      'onChange={(e) => setDiffVersion1(e.target.value)}',
+      'value={diffVersion2}',
+      'onChange={(e) => setDiffVersion2(e.target.value)}',
+      '<label>选择文件：</label>',
+      '<label>版本 1：</label>',
+      '<label>版本 2：</label>',
+    ])
+      expect(src.includes(binding)).toBe(true)
     expect(count(src, '<select')).toBe(3)
     expect(count(src, '</select>')).toBe(3)
     expect(count(src, '<option value="">请选择文件</option>')).toBe(1)
@@ -120,8 +131,14 @@ describe('R582 版本页三个原生 select 可访问名', () => {
       "const [selectedFile, setSelectedFile] = useState('')",
       "const [diffVersion1, setDiffVersion1] = useState('')",
       "const [diffVersion2, setDiffVersion2] = useState('')",
-      'getVersions,', 'createVersion,', 'diffVersions,', 'getDataFiles,',
-      "<Modal", 'onOk={handleCreate}', 'onOk={handleDiff}',
-    ]) expect(src.includes(s)).toBe(true)
+      'getVersions,',
+      'createVersion,',
+      'diffVersions,',
+      'getDataFiles,',
+      '<Modal',
+      'onOk={handleCreate}',
+      'onOk={handleDiff}',
+    ])
+      expect(src.includes(s)).toBe(true)
   })
 })
