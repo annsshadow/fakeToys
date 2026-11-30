@@ -11,10 +11,24 @@ const template = source.slice(source.indexOf('<template>'), source.indexOf('</te
 
 /** 从源码提取 withTimeout 的函数体（不含类型注解），转为可执行 JS。 */
 function extractWithTimeout(src: string): (p: Promise<unknown>, ms: number) => Promise<unknown> {
-  const m = src.match(/function withTimeout\([^)]*\)\s*:\s*Promise<unknown>\s*\{([\s\S]*?)\n\}/)
-  if (!m) throw new Error('未找到 withTimeout 函数体')
+  const start = src.indexOf('function withTimeout(')
+  const open = src.indexOf('{', start)
+  let depth = 0
+  let end = -1
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++
+    else if (src[i] === '}' && --depth === 0) {
+      end = i
+      break
+    }
+  }
+  if (start < 0 || end < 0) throw new Error('未找到 withTimeout 函数体')
   // 函数体内部无 TS 类型注解；setTimeout/clearTimeout/Promise/Error 取全局。
-  return new Function('p', 'ms', m[1]) as (p: Promise<unknown>, ms: number) => Promise<unknown>
+  return new Function(
+    'p',
+    'ms',
+    src.slice(open + 1, end).replace('let timer: ReturnType<typeof setTimeout> | undefined', 'let timer'),
+  ) as (p: Promise<unknown>, ms: number) => Promise<unknown>
 }
 
 describe('DR-03b 通讯录加载超时兜底与空态/重试', () => {

@@ -23,7 +23,8 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { computed, provide, ref } from 'vue'
-import { ADMIN_HIDE_PAGE_TITLE } from '../components/admin/'
+// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
+import { ADMIN_HIDE_PAGE_TITLE, AdminFormSection, AdminPageHeader } from '../components/admin/'
 import {
   designerPaths,
   extractList,
