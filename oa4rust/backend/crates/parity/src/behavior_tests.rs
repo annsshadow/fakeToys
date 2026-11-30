@@ -375,6 +375,7 @@ parity_test!(
     handler: conversation_list,
     test_name: parity_behavior__ai__conversation_list,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -459,6 +460,7 @@ parity_test!(
     handler: calendar_list_my,
     test_name: parity_behavior__calendar__calendar_list_my,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -675,6 +677,7 @@ parity_test!(
     handler: list_correlations,
     test_name: parity_behavior__correlation_service_processing__list_correlations,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -760,6 +763,7 @@ parity_test!(
     handler: user_hotpic_filter_list_page_page_count_count,
     test_name: parity_behavior__hotpic_assemble_control__user_hotpic_filter_list_page_page_count_count,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
