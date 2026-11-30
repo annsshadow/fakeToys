@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R38：Wiki 合成配方（recipes）的**纯显示辅助**。
 // 口径只对齐公开 /config 的 SeedRecipe 四字段与 SeedSkill 名称，绝不参与熔炼结算。
 // MECHANISM_EMPTY 从 @/enemyMechanicsText 同源复用，禁止第二份字面量。

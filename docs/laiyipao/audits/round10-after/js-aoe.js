@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (async function(){
   var p=window.__LYP_PROBE__||{};
   var legend=document.querySelector('[aria-label*=图例]');

@@ -236,7 +236,9 @@ describe('init(force) 代际竞态', () => {
 describe('init 在途合并（性能优化）', () => {
   function deferred<T>() {
     let resolve!: (value: T) => void
-    const promise = new Promise<T>((res) => { resolve = res })
+    const promise = new Promise<T>((res) => {
+      resolve = res
+    })
     return { promise, resolve }
   }
 

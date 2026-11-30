@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (()=>{
  var items=[].slice.call(document.querySelectorAll('.grid-item'));
  var me=items.filter(function(x){return (x.innerText||'').trim()==='我的'})[0];

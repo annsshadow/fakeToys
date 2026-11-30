@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 第87轮源码级契约：tab/切换按钮的激活态必须对辅助技术可见（WCAG 4.1.2 Name, Role, Value）。
  * 仓内没有 @vue/test-utils，故用 node:test 对 Vue 模板源码做文本契约；

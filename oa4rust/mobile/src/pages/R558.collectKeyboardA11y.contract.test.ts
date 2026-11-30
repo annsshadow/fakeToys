@@ -24,7 +24,7 @@ function linesWith(source: string, needle: string): string[] {
 function blockWith2(source: string, a: string, b: string): string {
   const all = source.split('\n')
   const i = all.findIndex((l: string) => l.includes(a) && l.includes(b))
-  expect(i, '缺少锚点: ' + a + ' + ' + b).toBeGreaterThanOrEqual(0)
+  expect(i, `缺少锚点: ${a} + ${b}`).toBeGreaterThanOrEqual(0)
   const out: string[] = []
   for (let k = i; k < Math.min(i + 12, all.length); k++) {
     out.push(all[k])
@@ -69,7 +69,7 @@ describe('R558 H5 收藏页伪按钮键盘可达契约', () => {
   it('收藏列表项补 a11y + 动态 aria-label 并复用 openUrl(r)', () => {
     const b = blockWith2(collect, 'class="item"', '@tap="openUrl(r)"')
     a11yAttrs(b)
-    expect(b).toContain(':aria-label="\'查看\' + r.title + \'详情\'"')
+    expect(b).toContain(":aria-label=\"'查看' + r.title + '详情'\"")
     expect(b).toContain('@keydown.enter="openUrl(r)"')
     expect(b).toContain('@keydown.space.prevent="openUrl(r)"')
   })

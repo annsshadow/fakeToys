@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 从 stdin 读取 guest 登录响应，生成浏览器 init-script；不回显任何凭证真值。
 const fs = require('node:fs')
 const out = process.argv[2]

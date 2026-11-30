@@ -156,7 +156,10 @@ function recycleWriteSucceeded(resp: any, flagKey?: string): boolean {
 async function resume(item: RecycleItem) {
   try {
     const r: any = await api.post(`/api/recycle/resume/${item.id}`, null)
-    if (!recycleWriteSucceeded(r, 'resumed')) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!recycleWriteSucceeded(r, 'resumed')) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     allItems.value = allItems.value.filter((i) => i.id !== item.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
@@ -170,7 +173,10 @@ async function permanentDelete(item: RecycleItem) {
   try {
     if (!(await confirmMsg(`确定永久删除「${item.name || item.id}」？此操作不可恢复。`))) return
     const r: any = await api.delete(`/api/recycle/${item.id}/delete`)
-    if (!recycleWriteSucceeded(r, 'deleted')) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!recycleWriteSucceeded(r, 'deleted')) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     allItems.value = allItems.value.filter((i) => i.id !== item.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
@@ -191,7 +197,12 @@ async function batchResume() {
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
       if (r.status === 'fulfilled' && recycleWriteSucceeded(r.value, 'resumed')) succeededIds.push(ids[idx])
-      else failedMessages.push(r.status === 'fulfilled' ? (r.value as any)?.message || '操作未生效' : (r.reason as any)?.message || '请求失败')
+      else
+        failedMessages.push(
+          r.status === 'fulfilled'
+            ? (r.value as any)?.message || '操作未生效'
+            : (r.reason as any)?.message || '请求失败',
+        )
     })
     const ok = succeededIds.length
     allItems.value = allItems.value.filter((i) => !succeededIds.includes(i.id))
@@ -216,7 +227,12 @@ async function batchDelete() {
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
       if (r.status === 'fulfilled' && recycleWriteSucceeded(r.value, 'deleted')) succeededIds.push(ids[idx])
-      else failedMessages.push(r.status === 'fulfilled' ? (r.value as any)?.message || '操作未生效' : (r.reason as any)?.message || '请求失败')
+      else
+        failedMessages.push(
+          r.status === 'fulfilled'
+            ? (r.value as any)?.message || '操作未生效'
+            : (r.reason as any)?.message || '请求失败',
+        )
     })
     const ok = succeededIds.length
     allItems.value = allItems.value.filter((i) => !succeededIds.includes(i.id))
@@ -236,7 +252,10 @@ async function emptyRecycle() {
   try {
     if (!(await confirmMsg('确定清空回收站？所有项目将被永久删除。'))) return
     const r: any = await api.delete('/api/recycle/empty')
-    if (!recycleWriteSucceeded(r)) { toast.error(r?.message || '操作未生效，请刷新后重试'); return }
+    if (!recycleWriteSucceeded(r)) {
+      toast.error(r?.message || '操作未生效，请刷新后重试')
+      return
+    }
     allItems.value = []
     selectedIds.value = []
   } catch (e: any) {

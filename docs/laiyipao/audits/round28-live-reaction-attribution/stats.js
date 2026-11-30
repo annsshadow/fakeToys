@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 const fs=require('fs');
 const p='docs/laiyipao/audits/round28-live-reaction-attribution/data/samples.jsonl';
 const ctaData=require('child_process');

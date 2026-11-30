@@ -199,7 +199,9 @@ async function jpushWrite(op: string) {
       const dn = prompt('设备名:', '') || ''
       const dt = prompt('设备类型:', '') || ''
       if (!(await confirmMsg('确定解绑该设备？'))) return
-      lastResp = await api.delete(`/api/jpush_assemble_control/device/unbind/${encodeURIComponent(dn)}/${encodeURIComponent(dt)}`)
+      lastResp = await api.delete(
+        `/api/jpush_assemble_control/device/unbind/${encodeURIComponent(dn)}/${encodeURIComponent(dt)}`,
+      )
     } else if (op === 'deviceRegister') {
       const userId = prompt('归属用户 unique:', '') || ''
       const platform = prompt('平台(h5/mp-weixin/app):', 'h5') || 'h5'

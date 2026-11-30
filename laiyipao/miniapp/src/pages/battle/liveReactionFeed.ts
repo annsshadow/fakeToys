@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * R28：实时反应 feed 的波次/敌人归因（纯只读派生）。
  * 归因只来自 R15 timeline 记录，绝不拿当前 waveIndex 冒充。

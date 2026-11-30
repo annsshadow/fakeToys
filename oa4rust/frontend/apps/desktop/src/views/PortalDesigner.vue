@@ -363,7 +363,9 @@ async function saveDesign() {
   if (!activeId.value) return
   saving.value = true
   try {
-    const lastResp: any = await api.put(designerPaths.portalSave(activeId.value), { content: serializePortalContent(widgets.value) })
+    const lastResp: any = await api.put(designerPaths.portalSave(activeId.value), {
+      content: serializePortalContent(widgets.value),
+    })
     if (!portalDesignerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -407,7 +409,9 @@ async function pdDesignerOps(op: string) {
         const file = input.files?.[0]
         if (!file) return
         const content = await file.text()
-        const lastResp: any = await api.post(`/api/portal/assemble/designer/file/upload/${encodeURIComponent(fid)}`, { content })
+        const lastResp: any = await api.post(`/api/portal/assemble/designer/file/upload/${encodeURIComponent(fid)}`, {
+          content,
+        })
         if (!portalDesignerWriteSucceeded(lastResp)) {
           toast.error(lastResp?.message || '操作未生效，请刷新后重试')
           return

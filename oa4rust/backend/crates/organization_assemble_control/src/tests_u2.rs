@@ -48,8 +48,14 @@ async fn request(method: Method, uri: &str, body: Option<&str>) -> StatusCode {
 fn unit_create_sort_is_bound_as_int_not_string() {
     use deadpool_postgres::tokio_postgres::types::{ToSql, Type};
     assert!(<i32 as ToSql>::accepts(&Type::INT4), "i32 must accept INT4");
-    assert!(!<i64 as ToSql>::accepts(&Type::INT4), "i64 must NOT accept INT4");
-    assert!(!<String as ToSql>::accepts(&Type::INT4), "String must NOT accept INT4");
+    assert!(
+        !<i64 as ToSql>::accepts(&Type::INT4),
+        "i64 must NOT accept INT4"
+    );
+    assert!(
+        !<String as ToSql>::accepts(&Type::INT4),
+        "String must NOT accept INT4"
+    );
     let sort = 0i32;
     let source = include_str!("u2_org.rs");
     let bind_block = source

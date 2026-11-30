@@ -31,7 +31,7 @@ const SEARCH_SELECTOR = [
 function hasAccessibleName(input: HTMLInputElement): boolean {
   if (input.hasAttribute('aria-label') || input.hasAttribute('aria-labelledby') || input.title.trim()) return true
   const id = input.getAttribute('id')
-  if (id && input.ownerDocument.querySelector('label[for="' + CSS.escape(id) + '"]')) return true
+  if (id && input.ownerDocument.querySelector(`label[for="${CSS.escape(id)}"]`)) return true
   // 包裹式 label：<label>搜索<input class="search-input" /></label>
   return Boolean(input.closest('label'))
 }

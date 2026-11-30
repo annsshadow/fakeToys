@@ -249,8 +249,8 @@ mod tests {
     /// 原实现用 Option<String> 读 TIMESTAMP，有行即 FromSql 失败→500；空表不触发。
     #[tokio::test]
     async fn r328_signature_list_decodes_timestamp_created_at() {
-        use axum::extract::Extension;
         use auth::SessionManager;
+        use axum::extract::Extension;
 
         if !shared::testing::is_db_available().await {
             eprintln!("skipping r328_signature_list_decodes_timestamp_created_at: DATABASE_URL not reachable");
@@ -290,13 +290,9 @@ mod tests {
         .await
         .unwrap();
 
-        let res = crate::signature::list(
-            Extension(pool.clone()),
-            Extension(mgr),
-            headers,
-        )
-        .await
-        .expect("signature/list 不应因 TIMESTAMP 解码失败而 500");
+        let res = crate::signature::list(Extension(pool.clone()), Extension(mgr), headers)
+            .await
+            .expect("signature/list 不应因 TIMESTAMP 解码失败而 500");
         assert_eq!(res.0.r#type.as_deref(), Some("success"));
         let sigs = res.0.data.as_ref().unwrap()["signatures"]
             .as_array()
@@ -306,9 +302,12 @@ mod tests {
         let created = sigs[0]["created_at"].as_str().unwrap_or("");
         assert!(!created.is_empty(), "created_at 应非空且格式正确");
 
-        c.execute("DELETE FROM x_custom WHERE person=$1", &[&PERSON.to_string()])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_custom WHERE person=$1",
+            &[&PERSON.to_string()],
+        )
+        .await
+        .unwrap();
     }
 
     #[test]

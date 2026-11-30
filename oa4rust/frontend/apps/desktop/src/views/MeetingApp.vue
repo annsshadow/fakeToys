@@ -188,7 +188,13 @@ const { data: bData } = useQuery({
   queryFn: () => api.get('/api/meeting/assemble/control/building/list').then((r: any) => (r.data ?? []) as Bldg[]),
   staleTime: 120000,
 })
-watch(bData, (v) => { buildings.value = v ?? [] }, { immediate: true })
+watch(
+  bData,
+  (v) => {
+    buildings.value = v ?? []
+  },
+  { immediate: true },
+)
 // 代际令牌：快速切换楼栋时，旧楼栋晚到的响应不得覆盖新楼栋的会议室选项。
 const formRoomGeneration = createGeneration()
 async function loadRooms() {
@@ -211,7 +217,7 @@ async function loadMeetings() {
     if (statusFilter.value !== '') p.set('status', statusFilter.value)
     const qs = p.toString()
     // 后端无裸 meeting/list；meeting/list/apply/{page}/size/{size} 为真实列表端点。
-    const r = await api.get('/api/meeting/assemble/control/meeting/list/apply/1/size/50' + (qs ? '?' + qs : ''))
+    const r = await api.get(`/api/meeting/assemble/control/meeting/list/apply/1/size/50${qs ? `?${qs}` : ''}`)
     meetings.value = (r.data ?? []) as M[]
   } catch (e) {
     // 失败保留旧会议并显式报错，不能和「真的没有会议」混成同一种空态。
@@ -643,7 +649,7 @@ async function approveMeeting(m: M) {
   try {
     // 审批通过 = confirm/allow。
     const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/confirm/allow`)
-    if (!meetingWriteSucceeded(r, "confirmed")) {
+    if (!meetingWriteSucceeded(r, 'confirmed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
@@ -657,7 +663,7 @@ async function joinMeeting(m: M) {
   try {
     // 加入会议 = accept（接受邀请）。
     const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/accept`)
-    if (!meetingWriteSucceeded(r, "accepted")) {
+    if (!meetingWriteSucceeded(r, 'accepted')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
@@ -672,7 +678,7 @@ async function leaveMeeting(m: M) {
   try {
     // 后端无 /meeting/leave；退出/拒绝继续参与 = reject（最接近的真实语义，待产品确认）。
     const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/reject`)
-    if (!meetingWriteSucceeded(r, "rejected")) {
+    if (!meetingWriteSucceeded(r, 'rejected')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
@@ -689,11 +695,14 @@ async function modifyMeetingTime(m: M) {
   const endTime = prompt('新的结束时间 (可留空):', '') || undefined
   try {
     // POST meeting/{id}/modify/starttime → UPDATE x_meeting start_time(+end_time?)
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/starttime`, {
-      startTime,
-      ...(endTime ? { endTime } : {}),
-    })
-    if (!meetingWriteSucceeded(r, "modified")) {
+    const r: any = await api.post(
+      `/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/starttime`,
+      {
+        startTime,
+        ...(endTime ? { endTime } : {}),
+      },
+    )
+    if (!meetingWriteSucceeded(r, 'modified')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
@@ -715,7 +724,7 @@ async function markMeetingCompleted(m: M) {
   try {
     // POST meeting/{id}/manual/completed → UPDATE x_meeting status='completed'（无 body）
     const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/manual/completed`)
-    if (!meetingWriteSucceeded(r, "completed")) {
+    if (!meetingWriteSucceeded(r, 'completed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }

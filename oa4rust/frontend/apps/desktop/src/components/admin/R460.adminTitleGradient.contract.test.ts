@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 const source = readFileSync(resolve(import.meta.dirname, 'AdminLayout.vue'), 'utf8')
 
 function ruleBody(src: string, selector: string): string {
-  const start = src.indexOf(selector + ' {')
+  const start = src.indexOf(`${selector} {`)
   if (start < 0) return ''
   const open = src.indexOf('{', start)
   if (open < 0) return ''

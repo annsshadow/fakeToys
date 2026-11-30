@@ -20,13 +20,13 @@ interface RoleLike {
 // 从源码 :174 行提取过滤谓词，真实执行（非静态文本断言）
 function extractPredicate(line: string): (x: RoleLike, r: RoleLike) => boolean {
   const match = line.match(/roles\.value\s*=\s*roles\.value\.filter\(\s*\(([^)]*)\)\s*=>\s*(.+)\)\s*$/)
-  if (!match) throw new Error('未找到过滤谓词: ' + line)
+  if (!match) throw new Error(`未找到过滤谓词: ${line}`)
   const params = match[1].split(',').map((s) => s.trim())
   // r 来自 deleteRole(r) 闭包，注入为显式参数供 new Function 求值
-  const js = ts.transpileModule('(' + params.concat('r').join(',') + ') => (' + match[2] + ')', {
+  const js = ts.transpileModule(`(${params.concat('r').join(',')}) => (${match[2]})`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None },
   }).outputText
-  return new Function('return ' + js.trim().replace(/;$/, ''))() as (x: RoleLike, r: RoleLike) => boolean
+  return new Function(`return ${js.trim().replace(/;$/, '')}`)() as (x: RoleLike, r: RoleLike) => boolean
 }
 
 function sourcePredicate(): (x: RoleLike, r: RoleLike) => boolean {

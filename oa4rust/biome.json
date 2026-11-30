@@ -76,6 +76,18 @@
       }
     },
     {
+      "includes": [
+        "frontend/apps/desktop/src/views/*.contract.test.ts",
+        "frontend/apps/desktop/src/components/*.contract.test.ts",
+        "mobile/src/pages/**/*.contract.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": { "noExplicitAny": "off" }
+        }
+      }
+    },
+    {
       "includes": ["**/*.test.ts", "**/*.spec.ts", "e2e/**"],
       "linter": {
         "rules": {

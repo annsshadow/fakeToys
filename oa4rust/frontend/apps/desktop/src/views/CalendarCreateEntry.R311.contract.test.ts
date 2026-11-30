@@ -34,7 +34,9 @@ describe('R311 PC 建日历入口契约', () => {
     expect(scope, '入口传参不是 calCreate').toContain("'calCreate'")
     const branch = calCreateBranch()
     expect(branch, '建日历端点未保留').toContain('/api/calendar/calendar/create')
-    expect(branch, 'create 与 list 双轨混用会导致新建日历在「我的日历」不可见').not.toContain('/api/calendar/core/entity/calendar/create')
+    expect(branch, 'create 与 list 双轨混用会导致新建日历在「我的日历」不可见').not.toContain(
+      '/api/calendar/core/entity/calendar/create',
+    )
   })
 
   it('建日历不再使用 prompt，改为可读表单输入', () => {

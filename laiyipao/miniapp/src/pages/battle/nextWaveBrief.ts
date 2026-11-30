@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R26 选卡阶段下一波敌情简报：纯派生，不碰引擎状态/结算/replay_hash。
 // 数据来源仅为 eng.cfg.level.waves 与 store.enemyMap，调用方传入。
 

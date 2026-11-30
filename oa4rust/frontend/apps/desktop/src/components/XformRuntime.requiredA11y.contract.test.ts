@@ -19,9 +19,9 @@ const source = readFileSync(resolve(import.meta.dirname, 'XformRuntime.vue'), 'u
 /** From an anchor, take the full opening tag of the next matching element. */
 function tagAfter(anchor: string, tag: string): string {
   const anchorIdx = source.indexOf(anchor)
-  expect(anchorIdx, 'anchor missing: ' + anchor).toBeGreaterThan(-1)
-  const start = source.lastIndexOf('<' + tag, anchorIdx)
-  expect(start, 'opening tag missing: ' + tag).toBeGreaterThan(-1)
+  expect(anchorIdx, `anchor missing: ${anchor}`).toBeGreaterThan(-1)
+  const start = source.lastIndexOf(`<${tag}`, anchorIdx)
+  expect(start, `opening tag missing: ${tag}`).toBeGreaterThan(-1)
   const end = source.indexOf('>', start)
   expect(end).toBeGreaterThan(start)
   return source.slice(start, end + 1)

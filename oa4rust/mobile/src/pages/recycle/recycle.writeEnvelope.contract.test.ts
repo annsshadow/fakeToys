@@ -16,7 +16,7 @@ const idxSrc = readFileSync(resolve(import.meta.dirname, '../../services/index.t
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('missing signature: ' + signature)
+  if (start < 0) throw new Error(`missing signature: ${signature}`)
   const open = source.indexOf('{', start)
   let depth = 0
   for (let i = open; i < source.length; i++) {
@@ -26,14 +26,18 @@ function bodyOf(source: string, signature: string): string {
       if (depth === 0) return source.slice(open + 1, i)
     }
   }
-  throw new Error('unbalanced braces: ' + signature)
+  throw new Error(`unbalanced braces: ${signature}`)
 }
 
 const helperFound = pageSrc.includes('function recycleDeleteSucceeded(')
 const helperRaw = helperFound ? bodyOf(pageSrc, 'function recycleDeleteSucceeded(') : ''
-const strip = (s: string): string => s.replace(/:\s*any\b/g, '').replace(/:\s*boolean\b/g, '').replace(/<boolean>/g, '')
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
-const Fn = Object.getPrototypeOf(function () {}).constructor
+const strip = (s: string): string =>
+  s
+    .replace(/:\s*any\b/g, '')
+    .replace(/:\s*boolean\b/g, '')
+    .replace(/<boolean>/g, '')
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
+const Fn = Object.getPrototypeOf(() => {}).constructor
 
 function makeHelper(): (r: unknown) => boolean {
   if (!helperFound) return () => false
@@ -42,16 +46,26 @@ function makeHelper(): (r: unknown) => boolean {
 
 const removeBody = strip(bodyOf(pageSrc, 'async function remove('))
 
-interface Toast { title: string; icon: string }
+interface Toast {
+  title: string
+  icon: string
+}
 
 function runRemove(envelope: unknown, opts: { confirm?: boolean; reject?: Error } = {}) {
   const toasts: Toast[] = []
   let writes = 0
   let loadCount = 0
   let lastPreviousRows: unknown[] | null = null
-  const rows = { value: [{ id: 'FAKE-R424', name: '测试项' }, { id: 'OTHER', name: '保留项' }] }
+  const rows = {
+    value: [
+      { id: 'FAKE-R424', name: '测试项' },
+      { id: 'OTHER', name: '保留项' },
+    ],
+  }
   const uniStub = {
-    showToast: (o: Toast): void => { toasts.push(o) },
+    showToast: (o: Toast): void => {
+      toasts.push(o)
+    },
     showModal: (o: { success: (m: { confirm: boolean }) => void; fail: () => void }): void => {
       if (opts.confirm === false) o.fail()
       else o.success({ confirm: true })
@@ -72,7 +86,17 @@ function runRemove(envelope: unknown, opts: { confirm?: boolean; reject?: Error 
     lastPreviousRows = previousRows ?? null
   }
   const nameOfStub = (row: { name?: string }): string => String(row.name ?? '未命名')
-  const invoke = new AsyncFn('uni', 'busy', 'r', 'recycleApi', 'recycleDeleteSucceeded', 'load', 'rows', 'nameOf', removeBody)
+  const invoke = new AsyncFn(
+    'uni',
+    'busy',
+    'r',
+    'recycleApi',
+    'recycleDeleteSucceeded',
+    'load',
+    'rows',
+    'nameOf',
+    removeBody,
+  )
   return {
     toasts,
     busy,

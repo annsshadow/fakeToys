@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R637: CMS 文章列表/笔记列表归属门契约（implementation 入库，验证用）
 // 真父 RED -> 修复 GREEN；通过 router oneshot 发请求，签名变化前后均可编译。
 use axum::{

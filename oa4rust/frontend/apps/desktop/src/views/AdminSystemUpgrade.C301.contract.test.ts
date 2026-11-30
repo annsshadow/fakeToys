@@ -61,7 +61,7 @@ describe('R301 C7 管理区与系统域实质升级', () => {
 
   it('保留现有角色/三方成员关键操作与真实端点', () => {
     for (const id of ['role-page', 'role-refresh', 'role-create', 'role-members', 'role-edit', 'role-delete']) {
-      expect(role).toContain('data-testid="' + id + '"')
+      expect(role).toContain(`data-testid="${id}"`)
     }
     expect(three).toContain('data-testid="three-member-page"')
     for (const ep of [

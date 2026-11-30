@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   var txt = document.body.innerText || '';
   var hasSkip = txt.indexOf('全部不要了') >= 0;

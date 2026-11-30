@@ -14,7 +14,10 @@ const frontend = read('FileManager.vue')
 
 describe('R314 D2 文件上传 415 修复契约', () => {
   it('后端 upload_file 以 Multipart 接收 multipart/form-data，并把真实字节写入存储与 x_file', () => {
-    const handler = backend.slice(backend.indexOf('pub async fn upload_file'), backend.indexOf('pub async fn create_file'))
+    const handler = backend.slice(
+      backend.indexOf('pub async fn upload_file'),
+      backend.indexOf('pub async fn create_file'),
+    )
     expect(handler).toMatch(/\bmultipart: axum::extract::Multipart\b/)
     expect(handler).not.toContain('axum::extract::Json(body)')
     expect(handler).toContain('axum::extract::Multipart')
@@ -36,7 +39,7 @@ describe('R314 D2 文件上传 415 修复契约', () => {
 
   it('前端上传链路保持 multipart + uploadWithProgress + 上传后刷新列表', () => {
     expect(frontend).toContain("formData.append('file', file)")
-    expect(frontend).toContain('.uploadWithProgress(\'/api/file/assemble/control/file/upload\', formData')
+    expect(frontend).toContain(".uploadWithProgress('/api/file/assemble/control/file/upload', formData")
     expect(frontend).toContain('loadFiles(currentFolder.value)')
   })
 })

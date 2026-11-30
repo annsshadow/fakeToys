@@ -36,8 +36,7 @@ export const authApi = {
   refresh: () => mapi.post<never>('/api/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
   captcha: () => mapi.get<{ image: string; id: string }>('/api/authentication/captcha', { requireAuth: false }),
   // PUT /api/person/password（o2server PasswordAction 契约，desktop Personal.vue 同端点）
-  changePassword: (data: { oldPassword: string; newPassword: string }) =>
-    mapi.put<never>('/api/person/password', data),
+  changePassword: (data: { oldPassword: string; newPassword: string }) => mapi.put<never>('/api/person/password', data),
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -404,11 +403,9 @@ export const meetingApi = {
   /** 拒绝邀请。 */
   reject: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/reject`, null),
   /** 确认出席。 */
-  confirmAllow: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/allow`, null),
+  confirmAllow: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/allow`, null),
   /** 确认缺席。 */
-  confirmDeny: (id: string) =>
-    mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/deny`, null),
+  confirmDeny: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/confirm/deny`, null),
   /** 签到。 */
   checkin: (id: string) => mapi.post<never>(`/api/meeting/assemble/control/meeting/${id}/checkin`, null),
   /** 签到码（二维码内容）。 */

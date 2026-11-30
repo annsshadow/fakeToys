@@ -36,10 +36,10 @@ const handlerName = clickExpr.indexOf('(') > 0 ? clickExpr.slice(0, clickExpr.in
 function hasDefinition(name: string): boolean {
   if (!name) return false
   return (
-    script.indexOf('function ' + name + '(') >= 0 ||
-    script.indexOf('const ' + name + ' =') >= 0 ||
-    script.indexOf('let ' + name + ' =') >= 0 ||
-    script.indexOf('var ' + name + ' =') >= 0
+    script.indexOf(`function ${name}(`) >= 0 ||
+    script.indexOf(`const ${name} =`) >= 0 ||
+    script.indexOf(`let ${name} =`) >= 0 ||
+    script.indexOf(`var ${name} =`) >= 0
   )
 }
 

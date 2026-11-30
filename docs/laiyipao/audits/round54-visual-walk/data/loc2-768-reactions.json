@@ -1,0 +1,137 @@
+{
+  "docW": 845,
+  "innerW": 768,
+  "overflow": [
+    {
+      "cls": "r14-advice r14-enter",
+      "right": 845,
+      "t": "AI · 可执行建议AI 暂时没有足够数据给出建议已拥有技能/装备里没有",
+      "tag": "UNI-VIEW",
+      "w": 154,
+      "x": 691
+    },
+    {
+      "cls": "r14-advice-badge",
+      "right": 822,
+      "t": "AI · 可执行建议",
+      "tag": "UNI-TEXT",
+      "w": 102,
+      "x": 720
+    },
+    {
+      "cls": "r14-advice-empty",
+      "right": 822,
+      "t": "AI 暂时没有足够数据给出建议已拥有技能/装备里没有同槽且数值更优的候选",
+      "tag": "UNI-VIEW",
+      "w": 102,
+      "x": 720
+    },
+    {
+      "cls": "r14-advice-empty-title",
+      "right": 804,
+      "t": "AI 暂时没有足够数据给出建议",
+      "tag": "UNI-TEXT",
+      "w": 68,
+      "x": 737
+    },
+    {
+      "cls": "r14-advice-empty-msg",
+      "right": 804,
+      "t": "已拥有技能/装备里没有同槽且数值更优的候选：已拥有技能里没有同为主战且基",
+      "tag": "UNI-TEXT",
+      "w": 68,
+      "x": 737
+    },
+    {
+      "cls": "r14-advice-empty-cta",
+      "right": 804,
+      "t": "去打一场战斗 →",
+      "tag": "UNI-TEXT",
+      "w": 68,
+      "x": 737
+    },
+    {
+      "cls": "",
+      "right": 802,
+      "t": "已拥有技能/装备里没有同槽且数值更优的候选：已拥有技能里没有同为主战且基",
+      "tag": "SPAN",
+      "w": 65,
+      "x": 737
+    },
+    {
+      "cls": "",
+      "right": 796,
+      "t": "AI 暂时没有足够数据给出建议",
+      "tag": "SPAN",
+      "w": 59,
+      "x": 737
+    },
+    {
+      "cls": "",
+      "right": 795,
+      "t": "AI · 可执行建议",
+      "tag": "SPAN",
+      "w": 64,
+      "x": 731
+    },
+    {
+      "cls": "",
+      "right": 783,
+      "t": "去打一场战斗 →",
+      "tag": "SPAN",
+      "w": 25,
+      "x": 758
+    }
+  ],
+  "overflowCount": 10,
+  "r14": [
+    {
+      "display": "inline-block",
+      "font": "24.576px",
+      "parentW": 102,
+      "rect": {
+        "h": 633,
+        "right": 683,
+        "w": 68,
+        "x": 616,
+        "y": 5681
+      },
+      "text": "去打一场战斗 →",
+      "whiteSpace": "pre-line",
+      "wordBreak": "normal",
+      "writing": "horizontal-tb"
+    },
+    {
+      "display": "inline-block",
+      "font": "24.576px",
+      "parentW": 102,
+      "rect": {
+        "h": 633,
+        "right": 683,
+        "w": 68,
+        "x": 616,
+        "y": 7950
+      },
+      "text": "去打一场战斗 →",
+      "whiteSpace": "pre-line",
+      "wordBreak": "normal",
+      "writing": "horizontal-tb"
+    },
+    {
+      "display": "inline-block",
+      "font": "24.576px",
+      "parentW": 102,
+      "rect": {
+        "h": 633,
+        "right": 657,
+        "w": 68,
+        "x": 590,
+        "y": 10219
+      },
+      "text": "去打一场战斗 →",
+      "whiteSpace": "pre-line",
+      "wordBreak": "normal",
+      "writing": "horizontal-tb"
+    }
+  ]
+}

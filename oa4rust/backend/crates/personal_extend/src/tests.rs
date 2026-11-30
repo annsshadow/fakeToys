@@ -247,7 +247,10 @@ async fn r328_save_signature_writes_both_tables() {
         .await
         .unwrap()
         .get(0);
-    assert_eq!(n_custom, 1, "save_signature 必须桥接写 x_custom 供 list 读取");
+    assert_eq!(
+        n_custom, 1,
+        "save_signature 必须桥接写 x_custom 供 list 读取"
+    );
 
     // 再存一次：UPDATE 路径也要维护 x_custom，且 x_custom 不得重复膨胀。
     // 先把已有行 created_at 调旧 1 小时，确保能区分 UPDATE 是否刷新排序时间。
@@ -275,7 +278,10 @@ async fn r328_save_signature_writes_both_tables() {
         .await
         .unwrap()
         .get(0);
-    assert_eq!(n_custom2, 1, "同人同签名桥接行应更新而非新增（SIGNATURE_ 命名稳定）");
+    assert_eq!(
+        n_custom2, 1,
+        "同人同签名桥接行应更新而非新增（SIGNATURE_ 命名稳定）"
+    );
 
     // R328 D2 次生：list 按 created_at DESC 取首条，UPDATE 必须刷新 created_at，
     // 否则新保存的文本签名永远排在旧图片签名之后，textarea 回显旧值。
@@ -299,11 +305,13 @@ async fn r328_save_signature_writes_both_tables() {
     )
     .await
     .unwrap();
-    c.execute("DELETE FROM x_custom WHERE person=$1", &[&PERSON.to_string()])
-        .await
-        .unwrap();
+    c.execute(
+        "DELETE FROM x_custom WHERE person=$1",
+        &[&PERSON.to_string()],
+    )
+    .await
+    .unwrap();
 }
-
 
 // 回归（四轮审计 A3-N9 · crud 归属版）：x_person_face 人脸行的 save/delete 此前只按 id
 // 落笔、无归属门 ⇒ 改 crud_save_owned/crud_delete_owned（person_id 属主或 admin）。

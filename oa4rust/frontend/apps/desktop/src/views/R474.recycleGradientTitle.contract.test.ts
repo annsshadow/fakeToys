@@ -13,7 +13,7 @@ const source = readFileSync(resolve(import.meta.dirname, 'RecycleApp.vue'), 'utf
 
 /** 精确取选择器规则体（源码选择器后直接跟 {） */
 function ruleBody(src: string, selector: string): string {
-  const at = src.indexOf(selector + '{')
+  const at = src.indexOf(`${selector}{`)
   if (at < 0) return ''
   const open = src.indexOf('{', at)
   const close = src.indexOf('}', open)

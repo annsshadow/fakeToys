@@ -34,7 +34,10 @@ function fnBody(name: string): string {
   let depth = 0
   for (let i = open; i < src.length; i++) {
     if (src[i] === '{') depth++
-    else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(open, i + 1) }
+    else if (src[i] === '}') {
+      depth--
+      if (depth === 0) return src.slice(open, i + 1)
+    }
   }
   return ''
 }
@@ -72,7 +75,9 @@ describe('R582 版本页三个原生 select 可访问名', () => {
   it('守卫4：业务 handler 零改（create/diff/load/show）', () => {
     const create = fnBody('handleCreate')
     expect(create.includes("message.warning('请选择文件')")).toBe(true)
-    expect(create.includes('await createVersion(selectedFile, newVersionLabel, newVersionDesc)')).toBe(true)
+    expect(
+      create.includes('await createVersion(selectedFile, newVersionLabel, newVersionDesc)'),
+    ).toBe(true)
     expect(create.includes("message.success('创建版本成功')")).toBe(true)
     const diff = fnBody('handleDiff')
     expect(diff.includes("message.warning('请选择两个版本')")).toBe(true)
@@ -87,14 +92,20 @@ describe('R582 版本页三个原生 select 可访问名', () => {
 
   it('守卫5：select 原生结构与 value/onChange 全量保留', () => {
     for (const binding of [
-      'value={selectedFile}', 'onChange={(e) => setSelectedFile(e.target.value)}',
-      'value={diffVersion1}', 'onChange={(e) => setDiffVersion1(e.target.value)}',
-      'value={diffVersion2}', 'onChange={(e) => setDiffVersion2(e.target.value)}',
-      '<label>选择文件：</label>', '<label>版本 1：</label>', '<label>版本 2：</label>',
-    ]) expect(src.includes(binding)).toBe(true)
+      'value={selectedFile}',
+      'onChange={(e) => setSelectedFile(e.target.value)}',
+      'value={diffVersion1}',
+      'onChange={(e) => setDiffVersion1(e.target.value)}',
+      'value={diffVersion2}',
+      'onChange={(e) => setDiffVersion2(e.target.value)}',
+      '<label>选择文件：</label>',
+      '<label>版本 1：</label>',
+      '<label>版本 2：</label>',
+    ])
+      expect(src.includes(binding)).toBe(true)
     expect(count(src, '<select')).toBe(3)
     expect(count(src, '</select>')).toBe(3)
-    expect(count(src, '<option value=\"\">请选择文件</option>')).toBe(1)
+    expect(count(src, '<option value="">请选择文件</option>')).toBe(1)
   })
 
   it('守卫6：R578/R580 既有修复零改、无全局增强器', () => {
@@ -103,10 +114,10 @@ describe('R582 版本页三个原生 select 可访问名', () => {
     expect(count(aug, 'aria-label=')).toBe(6)
     expect(count(dm, 'aria-label=')).toBe(37)
     for (const label of ['输入文件', '输出文件', '质量检查', '智能去重', '断点续传', '异步引擎']) {
-      expect(count(aug, 'aria-label=\"' + label + '\"')).toBe(1)
+      expect(count(aug, 'aria-label="' + label + '"')).toBe(1)
     }
     for (const label of ['问题内容', '回答内容']) {
-      expect(count(dm, 'aria-label=\"' + label + '\"')).toBe(1)
+      expect(count(dm, 'aria-label="' + label + '"')).toBe(1)
     }
     expect(src.includes('MutationObserver')).toBe(false)
     expect(src.includes('document.querySelector')).toBe(false)
@@ -114,14 +125,20 @@ describe('R582 版本页三个原生 select 可访问名', () => {
 
   it('守卫7：他页 System 正面对照零改、state/import 零回归', () => {
     const system = readFileSync(resolve(import.meta.dirname, 'System.tsx'), 'utf8')
-    expect(system.includes('aria-label=\"刷新依赖诊断\"')).toBe(true)
-    expect(system.includes('aria-label=\"备份源文件\"')).toBe(true)
+    expect(system.includes('aria-label="刷新依赖诊断"')).toBe(true)
+    expect(system.includes('aria-label="备份源文件"')).toBe(true)
     for (const s of [
       "const [selectedFile, setSelectedFile] = useState('')",
       "const [diffVersion1, setDiffVersion1] = useState('')",
       "const [diffVersion2, setDiffVersion2] = useState('')",
-      'getVersions,', 'createVersion,', 'diffVersions,', 'getDataFiles,',
-      "<Modal", 'onOk={handleCreate}', 'onOk={handleDiff}',
-    ]) expect(src.includes(s)).toBe(true)
+      'getVersions,',
+      'createVersion,',
+      'diffVersions,',
+      'getDataFiles,',
+      '<Modal',
+      'onOk={handleCreate}',
+      'onOk={handleDiff}',
+    ])
+      expect(src.includes(s)).toBe(true)
   })
 })

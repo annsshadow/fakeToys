@@ -81,7 +81,9 @@ describe('侧栏菜单点击必须触发路由跳转（根路径部署）', () =
       expect(screen.getByText(marker)).toBeInTheDocument()
     })
     // 选中态跟随当前路由
-    expect(screen.getByRole('menuitem', { name: new RegExp(label) })).toHaveClass('ant-menu-item-selected')
+    expect(screen.getByRole('menuitem', { name: new RegExp(label) })).toHaveClass(
+      'ant-menu-item-selected',
+    )
   })
 
   it('连续切换菜单：后点的页面覆盖先点的，URL 与选中态一致', async () => {

@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest'
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
 
 const root = resolve(process.cwd())
 const read = (rel: string) => readFileSync(resolve(root, 'src/pages', rel), 'utf8')
@@ -67,11 +70,21 @@ describe('R305 H5 品牌渐变实心深度消费', () => {
     expect(app).toContain('.o2-skeleton')
     expect(app).toContain('.ai-skeleton-list')
     const pages = [
-      'message/message.vue', 'bbs/bbs.vue', 'contacts/contacts.vue',
-      'meeting/meeting.vue', 'process/process.vue', 'attendance/attendance.vue',
-      'calendar/calendar.vue', 'collect/collect.vue', 'browse/browse.vue',
-      'doc/doc.vue', 'chat/chat.vue', 'search/search.vue', 'recycle/recycle.vue',
-      'process/start.vue', 'bbs/topic.vue',
+      'message/message.vue',
+      'bbs/bbs.vue',
+      'contacts/contacts.vue',
+      'meeting/meeting.vue',
+      'process/process.vue',
+      'attendance/attendance.vue',
+      'calendar/calendar.vue',
+      'collect/collect.vue',
+      'browse/browse.vue',
+      'doc/doc.vue',
+      'chat/chat.vue',
+      'search/search.vue',
+      'recycle/recycle.vue',
+      'process/start.vue',
+      'bbs/topic.vue',
     ]
     for (const rel of pages) {
       const source = read(rel)

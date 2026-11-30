@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest'
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
 
 const here = dirname(fileURLToPath(import.meta.url))
 function src(rel: string): string {
@@ -29,8 +32,14 @@ describe('R301 H5 骨架屏与微交互实质升级', () => {
     const index = src('index/index.vue')
     expect((index.match(/class="cell ai-pressable"/g) ?? []).length).toBeGreaterThanOrEqual(12)
     expect(index).toContain('stat-card ai-brand-fill ai-pressable')
-    for (const rel of ['browse/browse.vue', 'collect/collect.vue', 'doc/doc.vue', 'meeting/meeting.vue', 'recycle/recycle.vue']) {
-      expect(src(rel), rel + ' 空态入口应挂 ai-pressable').toContain('empty-guide-link ai-pressable')
+    for (const rel of [
+      'browse/browse.vue',
+      'collect/collect.vue',
+      'doc/doc.vue',
+      'meeting/meeting.vue',
+      'recycle/recycle.vue',
+    ]) {
+      expect(src(rel), `${rel} 空态入口应挂 ai-pressable`).toContain('empty-guide-link ai-pressable')
     }
   })
 
@@ -47,12 +56,14 @@ describe('R301 H5 骨架屏与微交互实质升级', () => {
     ['chat/chat.vue', 1],
   ]
   for (const [rel, minSkeletons] of pages) {
-    it(rel + ' 加载态用骨架屏替代裸文字，且保留真实 v-if 条件', () => {
+    it(`${rel} 加载态用骨架屏替代裸文字，且保留真实 v-if 条件`, () => {
       const s = src(rel)
       const count = (s.match(/ai-skeleton-list/g) ?? []).length
-      expect(count, rel + ' 应含至少 ' + minSkeletons + ' 个结构化骨架容器').toBeGreaterThanOrEqual(minSkeletons)
+      expect(count, `${rel} 应含至少 ${minSkeletons} 个结构化骨架容器`).toBeGreaterThanOrEqual(minSkeletons)
       // 裸加载灰字必须全部让位给骨架屏（不含伪造数据；仅占位）
-      expect(s, rel + ' 不应再有 class="tip" 的裸加载文字').not.toMatch(/class="tip">\s*(?:加载中|搜索中|详情加载中|加载表单)/)
+      expect(s, `${rel} 不应再有 class="tip" 的裸加载文字`).not.toMatch(
+        /class="tip">\s*(?:加载中|搜索中|详情加载中|加载表单)/,
+      )
     })
   }
 })

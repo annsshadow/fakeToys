@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // R10 §1I.2：养成前后可信差值只认两次真实结算，不按配置推算。
 import type { BattleDetail } from '@/api/client'
 

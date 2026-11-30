@@ -11,7 +11,10 @@ import { describe, expect, it } from 'vitest'
 
 const source = readFileSync(resolve(import.meta.dirname, 'QueryStatementDesigner.vue'), 'utf8')
 const darkCss = readFileSync(resolve(import.meta.dirname, '../../../../packages/ui/src/theme/dark.css'), 'utf8')
-const aiTokensCss = readFileSync(resolve(import.meta.dirname, '../../../../packages/ui/src/theme/ai-tokens.css'), 'utf8')
+const aiTokensCss = readFileSync(
+  resolve(import.meta.dirname, '../../../../packages/ui/src/theme/ai-tokens.css'),
+  'utf8',
+)
 
 const styleBody = source.slice(source.indexOf('<style scoped>'))
 

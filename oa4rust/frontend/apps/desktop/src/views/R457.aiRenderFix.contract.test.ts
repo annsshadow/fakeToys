@@ -1,11 +1,16 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 function readSrc(rel: string) {
   return readFileSync(new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'utf8')
 }
-function countOcc(hay: string, needle: string) { return hay.split(needle).length - 1 }
+function countOcc(hay: string, needle: string) {
+  return hay.split(needle).length - 1
+}
 function ruleBody(src: string, selector: string) {
   const i = src.indexOf(selector)
   if (i < 0) return ''
@@ -15,7 +20,12 @@ function ruleBody(src: string, selector: string) {
 }
 function skelOk(src: string, selector: string) {
   const b = ruleBody(src, selector)
-  return b.includes('linear-gradient') && b.includes('var(--ai-skeleton-shine)') && b.includes('background-size:200% 100%') && b.includes('animation:ai-shimmer')
+  return (
+    b.includes('linear-gradient') &&
+    b.includes('var(--ai-skeleton-shine)') &&
+    b.includes('background-size:200% 100%') &&
+    b.includes('animation:ai-shimmer')
+  )
 }
 
 describe('R457 AI 渲染修复契约：4 双重 blur + 4 页纯色骨架', () => {
@@ -36,11 +46,21 @@ describe('R457 AI 渲染修复契约：4 双重 blur + 4 页纯色骨架', () =>
     expect(countOcc(pw, 'backdrop-filter: var(--ai-glass-blur)')).toBeGreaterThanOrEqual(1)
   })
 
-  it('CommonApp .skel 三色渐变 + size200% + shimmer', () => { expect(skelOk(common, '.skel{')).toBe(true) })
-  it('FileManager .skeleton-row 三色渐变 + size200% + shimmer', () => { expect(skelOk(fm, '.skeleton-row{')).toBe(true) })
-  it('FileManager .sk 三色渐变 + size200% + shimmer', () => { expect(skelOk(fm, '.sk{')).toBe(true) })
-  it('PortalWidgetDesignerApp .skel 三色渐变 + size200% + shimmer', () => { expect(skelOk(pwd, '.skel{')).toBe(true) })
-  it('ServiceInvokeDesignerApp .skel 三色渐变 + size200% + shimmer', () => { expect(skelOk(svc, '.skel{')).toBe(true) })
+  it('CommonApp .skel 三色渐变 + size200% + shimmer', () => {
+    expect(skelOk(common, '.skel{')).toBe(true)
+  })
+  it('FileManager .skeleton-row 三色渐变 + size200% + shimmer', () => {
+    expect(skelOk(fm, '.skeleton-row{')).toBe(true)
+  })
+  it('FileManager .sk 三色渐变 + size200% + shimmer', () => {
+    expect(skelOk(fm, '.sk{')).toBe(true)
+  })
+  it('PortalWidgetDesignerApp .skel 三色渐变 + size200% + shimmer', () => {
+    expect(skelOk(pwd, '.skel{')).toBe(true)
+  })
+  it('ServiceInvokeDesignerApp .skel 三色渐变 + size200% + shimmer', () => {
+    expect(skelOk(svc, '.skel{')).toBe(true)
+  })
 
   it('令牌定义零回归：blur 与 shine 令牌仍存在', () => {
     const t = readSrc('../../../../packages/ui/src/theme/ai-tokens.css')
@@ -49,11 +69,14 @@ describe('R457 AI 渲染修复契约：4 双重 blur + 4 页纯色骨架', () =>
   })
 
   const gradPages = [
-    './PortalDesigner.vue', './PortalDictDesignerApp.vue', './PortalPageDesignerApp.vue',
-    './QueryDesigner.vue', './QueryExplorerApp.vue'
+    './PortalDesigner.vue',
+    './PortalDictDesignerApp.vue',
+    './PortalPageDesignerApp.vue',
+    './QueryDesigner.vue',
+    './QueryExplorerApp.vue',
   ]
   for (const p of gradPages) {
-    it('零回归 GRAD ' + p + ' 渐变骨架定义不动', () => {
+    it(`零回归 GRAD ${p} 渐变骨架定义不动`, () => {
       const s = readSrc(p)
       expect(s.includes('var(--ai-skeleton-shine)')).toBe(true)
       expect(s.includes('linear-gradient')).toBe(true)

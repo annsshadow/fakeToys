@@ -242,8 +242,8 @@
 import { useSession, useTheme } from '@oa4rust/sdk'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { type FocusTrapHandle, installFocusTrap } from './focusTrap'
 import { isNavActive } from './navActive'
-import { installFocusTrap, type FocusTrapHandle } from './focusTrap'
 
 const router = useRouter()
 const route = useRoute()
@@ -285,10 +285,17 @@ const filteredCommands = computed(() => {
   const keyword = commandQuery.value.trim().toLowerCase()
   const items = allNavItems.value.map((item) => ({
     ...item,
-    group: [...navGroups, adminGroup].find((group) => group.items.some((candidate) => candidate.path === item.path))?.label ?? '',
+    group:
+      [...navGroups, adminGroup].find((group) => group.items.some((candidate) => candidate.path === item.path))
+        ?.label ?? '',
   }))
   if (!keyword) return items
-  return items.filter((item) => item.label.toLowerCase().includes(keyword) || item.path.toLowerCase().includes(keyword) || item.group.toLowerCase().includes(keyword))
+  return items.filter(
+    (item) =>
+      item.label.toLowerCase().includes(keyword) ||
+      item.path.toLowerCase().includes(keyword) ||
+      item.group.toLowerCase().includes(keyword),
+  )
 })
 
 // R302：管理区（/app/admin/*）页名由 AdminLayout h1 单独承载，topbar 不再重复显示。

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,io,sys
 base='docs/laiyipao/audits/round32-postfix-recheck/data/'
 cfg=json.load(io.open(base+'config.json',encoding='utf-8'))

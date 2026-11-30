@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { request, saveEquippedEquipment } from '@/api/client'
 import { emptyRecommendation, normalizeRecommendation, type R6Card, type R6Evidence } from '@/pages/_shared/r6Recommendation'
 

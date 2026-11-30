@@ -13,8 +13,8 @@ const file = source('FileManager.vue')
 const role = source('RoleManager.vue')
 const proc = source('ProcessWork.vue')
 
-const fileNewCall = '/api/file/assemble/control/file/list/' + String.fromCharCode(36) + "{folderId || 'root'}"
-const fileOldCall = '/api/file/assemble/control/file/list/' + String.fromCharCode(36) + "{folderId || ''}"
+const fileNewCall = `/api/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || 'root'}`
+const fileOldCall = `/api/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || ''}`
 const procRawTitle = '{{ opened.title || opened.processName'
 
 describe('非样式问题修复契约', () => {

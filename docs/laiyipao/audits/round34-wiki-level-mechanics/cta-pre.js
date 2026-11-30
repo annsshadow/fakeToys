@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   const q=(s)=>document.querySelector(s); const txt=e=>e?(e.innerText||e.textContent||'').trim():'';
   const cta=q('[data-r34-cta]');

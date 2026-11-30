@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   // 延迟 /announcements 请求 3.5s 发出，制造骨架屏 loading 窗口（uni.request H5 走 XHR）
   var origSend = XMLHttpRequest.prototype.send;

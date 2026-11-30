@@ -82,7 +82,7 @@ import { api } from '@oa4rust/sdk'
 import { ref } from 'vue'
 // biome-ignore lint/correctness/noUnusedImports: used in Vue template.
 import { AdminPageHeader } from '../components/admin'
-import { toast, confirmMsg } from '../utils/toast'
+import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -217,7 +217,10 @@ async function executeCommand() {
   try {
     // 接入 console/command/execute 真契约（process::Command 真执行且仅 admin）；对齐 serverConsoleOps(cmdExecute) 分支，显式校验失败信封。
     const r: any = await api.post('/api/console/command/execute', { command: command.value })
-    if (!consoleWriteSucceeded(r)) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+    if (!consoleWriteSucceeded(r)) {
+      execError.value = r?.message || '操作未生效，请刷新后重试'
+      return
+    }
     execOutput.value = JSON.stringify(r.data, null, 2)
   } catch (e: any) {
     execError.value = e?.message ?? '命令执行失败'
@@ -256,28 +259,43 @@ async function serverConsoleOps(op: string) {
       const t = encodeURIComponent(prompt('缓存类型:', '') || '')
       if (!(await confirmMsg('确定清理该类型缓存？'))) return
       const r: any = await api.post(`/api/console/cache/clear/${t}`, {})
-      if (!consoleWriteSucceeded(r, 'cleared')) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+      if (!consoleWriteSucceeded(r, 'cleared')) {
+        execError.value = r?.message || '操作未生效，请刷新后重试'
+        return
+      }
     } else if (op === 'cmdExecute') {
       const c = prompt('命令:', '') || ''
       if (!c) return
       const r: any = await api.post('/api/console/command/execute', { command: c })
-      if (!consoleWriteSucceeded(r)) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+      if (!consoleWriteSucceeded(r)) {
+        execError.value = r?.message || '操作未生效，请刷新后重试'
+        return
+      }
     } else if (op === 'sendMessage') {
       const msg = prompt('广播消息:', '') || ''
       if (!msg) return
       const r: any = await api.post('/api/console/send/message', { message: msg })
-      if (!consoleWriteSucceeded(r, 'sent')) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+      if (!consoleWriteSucceeded(r, 'sent')) {
+        execError.value = r?.message || '操作未生效，请刷新后重试'
+        return
+      }
     } else if (op === 'deploySave') {
       const id = encodeURIComponent(prompt('部署 ID:', '') || '')
       if (!id) return
       const r: any = await api.put(`/api/server/deploy/save/${id}`, {})
-      if (!consoleWriteSucceeded(r, 'saved')) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+      if (!consoleWriteSucceeded(r, 'saved')) {
+        execError.value = r?.message || '操作未生效，请刷新后重试'
+        return
+      }
     } else if (op === 'deployDelete') {
       const id = encodeURIComponent(prompt('部署 ID:', '') || '')
       if (!id) return
       if (!(await confirmMsg('确定删除该部署？'))) return
       const r: any = await api.post(`/api/server/deploy/delete/${id}`, {})
-      if (!consoleWriteSucceeded(r, 'deleted')) { execError.value = r?.message || '操作未生效，请刷新后重试'; return }
+      if (!consoleWriteSucceeded(r, 'deleted')) {
+        execError.value = r?.message || '操作未生效，请刷新后重试'
+        return
+      }
     } else {
       const r: any = await api.get('/api/config/system/config')
       execOutput.value = JSON.stringify(r?.data ?? {}, null, 2)

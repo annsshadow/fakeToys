@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   var s=window.__R30_STRESS__;
   if(!s||!s.applied)return JSON.stringify({restored:false});

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json,sys
 rows=[l.rstrip("\n") for l in sys.stdin if l.startswith("CAP|")]
 out=[]; naked=0; ring=0

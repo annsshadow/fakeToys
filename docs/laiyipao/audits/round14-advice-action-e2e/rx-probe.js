@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const q=(s)=>document.querySelectorAll(s).length;
   const cta=document.querySelector('#r14-advice-action-btn.r14-advice-cta[data-r14-source="reactions"]');

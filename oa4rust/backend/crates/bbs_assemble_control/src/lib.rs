@@ -318,7 +318,10 @@ pub async fn section_create(
     if bridge_result.is_err() {
         if let Ok(client) = shared::db::acquire(&pool).await {
             let _ = client
-                .execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id])
+                .execute(
+                    "DELETE FROM x_bbs_assemble_control_section WHERE id = $1",
+                    &[&id],
+                )
                 .await;
         }
         return bridge_result.map(|_| unreachable!());
@@ -371,7 +374,10 @@ pub async fn section_delete(
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
     let deleted_rows = tx
-        .execute("DELETE FROM x_bbs_assemble_control_section WHERE id = $1", &[&id])
+        .execute(
+            "DELETE FROM x_bbs_assemble_control_section WHERE id = $1",
+            &[&id],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     // 同 id 软删桥接 forum；历史无桥接 forum 的 section 此处 affected=0 属正常，不误判。

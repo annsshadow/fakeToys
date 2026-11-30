@@ -1,0 +1,39 @@
+{
+  "bodyLen": 692,
+  "bodyW": 795,
+  "ctaCount": 2,
+  "ctas": [
+    {
+      "cls": "uni-page-head-btn",
+      "cursor": "pointer",
+      "rect": {
+        "h": 26,
+        "w": 26,
+        "x": 5,
+        "y": 9
+      },
+      "t": ""
+    },
+    {
+      "cls": "r3-ai-cta",
+      "cursor": "auto",
+      "rect": {
+        "h": 92,
+        "w": 254,
+        "x": 153,
+        "y": 732
+      },
+      "t": "去看变更影响 →"
+    }
+  ],
+  "docW": 795,
+  "empties": [],
+  "hOverflow": 27,
+  "hash": "#/pages/announcements/announcements",
+  "href": "http://127.0.0.1:5201/#/pages/announcements/announcements",
+  "innerW": 768,
+  "lowContrast": [],
+  "lowContrastCount": 0,
+  "trunc": [],
+  "truncCount": 0
+}

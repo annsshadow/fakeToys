@@ -75,11 +75,15 @@ describe('R580 数据管理编辑弹窗 2 处 TextArea 可访问名', () => {
     expect(edit.includes('setEditingIndex(index)')).toBe(true)
     expect(edit.includes('setEditModalVisible(true)')).toBe(true)
     const save = fnBody('handleSaveEdit')
-    expect(save.includes('await updateDataItem(selectedFile, editingIndex, editingItem)')).toBe(true)
+    expect(save.includes('await updateDataItem(selectedFile, editingIndex, editingItem)')).toBe(
+      true,
+    )
     expect(save.includes("message.success('保存成功')")).toBe(true)
     expect(save.includes('setEditModalVisible(false)')).toBe(true)
     expect(save.includes('loadDataList()')).toBe(true)
-    expect(src.includes('const absoluteIndex = (rowIndex: number) => rowIndices[rowIndex] ?? rowIndex')).toBe(true)
+    expect(
+      src.includes('const absoluteIndex = (rowIndex: number) => rowIndices[rowIndex] ?? rowIndex'),
+    ).toBe(true)
   })
 
   it('守卫5：2 处 onChange 交互/state/弹窗开关零改', () => {
@@ -92,7 +96,8 @@ describe('R580 数据管理编辑弹窗 2 处 TextArea 可访问名', () => {
       'onCancel={() => setEditModalVisible(false)}',
       'const [editModalVisible, setEditModalVisible] = useState(false)',
       'const [editingItem, setEditingItem] = useState<DataItem | null>(null)',
-    ]) expect(src.includes(binding)).toBe(true)
+    ])
+      expect(src.includes(binding)).toBe(true)
   })
 
   it('守卫6：Augmentation R578 修复零改，无全局增强器', () => {

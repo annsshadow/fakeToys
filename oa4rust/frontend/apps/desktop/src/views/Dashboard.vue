@@ -125,6 +125,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatServerDateTime } from '../utils/date'
+// biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import { displayTodoTitle, foldRawKeySubtext } from '../utils/processTitle'
 import { describeListError } from './listQuery'
 
@@ -165,7 +166,11 @@ const quickApps = [
 ]
 
 // 今日日程：先取本人可见日历，再按日历拉事件；无日历/无事件均走真实空态，不展示硬编码安排。
-interface DashboardScheduleItem { id: string; time: string; title: string }
+interface DashboardScheduleItem {
+  id: string
+  time: string
+  title: string
+}
 const scheduleItems = ref<DashboardScheduleItem[]>([])
 const scheduleLoading = ref(false)
 const scheduleLoaded = ref(false)
@@ -177,13 +182,13 @@ function eventTime(raw: unknown): string {
 
 function eventMatchesToday(raw: unknown, todayKey: string): boolean {
   const text = String(raw ?? '')
-  return text.startsWith(todayKey) || text.includes('T') && text.slice(0, 10) === todayKey
+  return text.startsWith(todayKey) || (text.includes('T') && text.slice(0, 10) === todayKey)
 }
 
 async function loadTodaySchedule(): Promise<void> {
   scheduleLoading.value = true
   try {
-    const calendarsResp = await api.get('/api/calendar/calendar/list/my') as any
+    const calendarsResp = (await api.get('/api/calendar/calendar/list/my')) as any
     const calendars: any[] = [
       ...(calendarsResp?.data?.my_calendars ?? []),
       ...(calendarsResp?.data?.unit_calendars ?? []),
@@ -195,12 +200,19 @@ async function loadTodaySchedule(): Promise<void> {
       return
     }
     const lists = await Promise.all(
-      calendars.slice(0, 3).map((cal) =>
-        api.get('/api/calendar/event/list/' + encodeURIComponent(String(cal.id))).catch(() => ({ data: [] })),
-      ),
+      calendars
+        .slice(0, 3)
+        .map((cal) =>
+          api.get(`/api/calendar/event/list/${encodeURIComponent(String(cal.id))}`).catch(() => ({ data: [] })),
+        ),
     )
     const now = new Date()
-    const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
+    const todayKey =
+      now.getFullYear() +
+      '-' +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(now.getDate()).padStart(2, '0')
     const events = lists.flatMap((resp: any) => (Array.isArray(resp?.data) ? resp.data : []))
     scheduleItems.value = events
       .filter((e: any) => {
@@ -304,9 +316,7 @@ const statDistribution = computed<Record<string, number>>(() => {
   // 不使用各卡占比之和为 100% 的口径，避免单项非零就被误读为独占全部。
   const max = Math.max(...values)
   if (max === 0) return {}
-  return Object.fromEntries(
-    stats.value.map((s, i) => [s.label, Math.round((values[i] / max) * 100)]),
-  )
+  return Object.fromEntries(stats.value.map((s, i) => [s.label, Math.round((values[i] / max) * 100)]))
 })
 
 // 待办列表
@@ -346,7 +356,7 @@ const recentLoading = ref(false)
 async function loadRecent(): Promise<void> {
   recentLoading.value = true
   try {
-    const resp = await api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc') as any
+    const resp = (await api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc')) as any
     const rows: any[] = Array.isArray(resp?.data) ? resp.data : []
     recentItems.value = rows.slice(0, 5).map((message) => ({
       icon: '💬',

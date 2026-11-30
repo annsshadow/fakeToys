@@ -1,6 +1,9 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { readFileSync } from 'node:fs'
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
 
 const PAGES = [
   ['RoleManager.vue', 'role-view'],
@@ -32,17 +35,17 @@ describe('R447 R300 B5 六页 scoped 根容器渐变令牌修复', () => {
     const source = readFileSync(new URL(name, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'utf-8')
     const block = scopedBlock(source)
 
-    it(name + ': scoped 根容器使用正确令牌 --ai-gradient-surface', () => {
+    it(`${name}: scoped 根容器使用正确令牌 --ai-gradient-surface`, () => {
       expect(block).toMatch(/background:\s*var\(--ai-gradient-surface\);/)
     })
 
-    it(name + ': scoped 根容器不再误引 --ai-surface-gradient', () => {
+    it(`${name}: scoped 根容器不再误引 --ai-surface-gradient`, () => {
       expect(block).not.toContain('--ai-surface-gradient')
       expect(source).not.toContain('--ai-surface-gradient')
     })
 
-    it(name + ': 保持 R300 独立 B5 体系（ai-page-b5 + data-testid + 原基类，无三标记追加）', () => {
-      expect(source).toMatch(new RegExp('class="' + base + '( [^"]+)* ai-page-b5"'))
+    it(`${name}: 保持 R300 独立 B5 体系（ai-page-b5 + data-testid + 原基类，无三标记追加）`, () => {
+      expect(source).toMatch(new RegExp(`class="${base}( [^"]+)* ai-page-b5"`))
       expect(source).toMatch(/data-testid="[a-z-]+-page"/)
       expect(source).toContain('.ai-page-b5.ai-page-b5, .ai-page-b5 .ai-page-b5 {')
       expect(block).toContain('border: 1px solid var(--ai-glass-border)')

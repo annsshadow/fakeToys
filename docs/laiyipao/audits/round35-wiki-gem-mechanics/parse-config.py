@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 import json, io
 c = json.load(io.open("docs/laiyipao/audits/round35-wiki-gem-mechanics/data/config.json", encoding="utf-8"))
 print("VERSION=" + str(c.get("version")))

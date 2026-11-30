@@ -2982,6 +2982,14 @@ CI 全绿（#177–#181）。
 - **回归与格式**：`rustfmt +1.98.1 --check` 我的 lib.rs/测试文件均干净（全 workspace `cargo fmt --check` 的红在 bbs_assemble_control 既有 ratchet 漂移，非本轮引入）；全 crate `cargo test -p processplatform_assemble_surface` 636 passed/2 failed/9 ignored，两失败为既有 DB schema 漂移（共享库 `auth_person_role` 缺 unit_id、`pp_c_task_process_mode` 表不存在，psql 实证 `auth_person_role_cols=id,person_id,role_id` / `pp_c_task_process_mode=NULL`），与 batch download 改动无关；column-nullability scanner 仍既有 3 NULLRISK+1 stale（meeting/message），未引入新风险。
 - **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试、未绕门禁。
 
+### T25：开 PR #339 将 T23 授权门合入 main（正常合并，未绕门禁）
+- **分支准备**：git fetch origin 后 rebase 到最新 origin/main=62b0ca0f（PR#338 合并提交）无冲突；base..head 共 3 提交（c13bed7f4 T23 授权门 / 663dd42fb T22 复核台账 / 0d656b902 PR#338 台账），变更仅 3 文件（lib.rs + batch_download_gate.rs + 台账）。
+- **开 PR**：POST /pulls HTTP 201，number=339，head=oa4rust-qianlun → base=main，PR 正文末尾附 powered_by-dsh badge；state=open / mergeable=true / mergeable_state=blocked。
+- **CI 定性**：29 项 check 收敛（28 完成 + Analyze (rust) CodeQL 分析在跑，属非门禁 neutral 类，其它 5 个 Analyze 全 neutral）。红项 contract-gate / limit-scan / column-nullability-scan / frontend-qa / quality / Server build / integration-tests / Miniapp / security-regression / unit-tests / Admin / pinned-rustsec / warnings-gate×2 全部承接 t13 日志定性为既有 baseline ratchet/parity/格式/deny/前端漂移，MINE_HITS=0（本 PR 3 文件未出现在任何失败行）；本地全 crate 636 passed/2 failed（既有 DB schema 漂移）/9 ignored，目标测试 2 passed/0 failed，rustfmt 干净。
+- **正常合并**：PUT /pulls/339/merge，merge_method=merge，HTTP 200，merged=true，message=Pull Request successfully merged，merge_commit_sha=19c3f632e。未 force-push、未 admin 覆盖红 check、未改 branch protection、未合并无关 PR。
+- **合并后核实**：PR state=closed / merged=true；git fetch origin 后远端 main HEAD=19c3f632e（merge commit，log top1 Merge pull request #339），含 c13bed7f4/663dd42fb/0d656b902 全部提交；工作区仍仅 ?? .cargo-tmp/。
+- **接线**：本轮无接线；未改无关代码、未放宽断言、未加 `#[ignore]`、未删测试、未绕门禁、未合并 laiyipao 分支。
+
 
 
 

@@ -31,8 +31,8 @@
           :key="f.key"
           class="filter-chip r3-chip"
           :class="{ active: filter === f.key }"
-          role="button" tabindex="0" :aria-pressed="filter === f.key"
-          @click="filter = f.key" @keydown.enter="filter = f.key"
+          role="button" tabindex="0" :aria-pressed="filter === f.key" :aria-label="f.label + (filter === f.key ? '，当前选中' : '，点击筛选')"
+          @click="filter = f.key" @keydown.enter="filter = f.key" @keydown.space.prevent="filter = f.key"
         >
           {{ f.label }}
         </view>
@@ -175,7 +175,7 @@
         <text class="r3-empty-slot empty-glyph">⚔</text>
         <text class="r3-empty-title">还没有战报</text>
         <text class="r3-empty-reason">打一局战斗后，胜负、星级、分数和击杀都会出现在这里。</text>
-        <view class="r3-empty-action" role="button" @click="r4GoBattle()" tabindex="0" @keydown.enter="r4GoBattle()">去关卡页挑一关开打 →</view>
+        <view class="r3-empty-action" role="button" aria-label="去关卡页挑一关开打" @click="r4GoBattle()" tabindex="0" @keydown.enter="r4GoBattle()" @keydown.space.prevent="r4GoBattle()">去关卡页挑一关开打 →</view>
       </view>
 
       <view v-else class="card r3-data-grid r4-grid" style="padding: 8rpx 24rpx">
@@ -188,6 +188,8 @@
           role="button"
           tabindex="0"
           @keydown.enter="toggleDetail(it)"
+          @keydown.space.prevent="toggleDetail(it)"
+          :aria-label="'查看战报，第' + it.level_id + '关，' + (it.result === 'win' ? '胜利' : '失败') + '，' + it.score + '分'"
           :aria-expanded="String(expandedId === it.id)"
         >
           <view class="battle-head">
@@ -315,17 +317,17 @@
                 <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
               </view>
               <!-- 复制哈希（2026-11-01 新一轮第 87 轮）：用外部工具验真时无需手选 -->
-              <view class="btn copy-hash-btn" @click="copyHash(detail.replay_hash)">复制回放哈希</view>
+              <view class="btn copy-hash-btn" role="button" tabindex="0" aria-label="复制回放哈希" @click="copyHash(detail.replay_hash)" @keydown.enter.stop="copyHash(detail.replay_hash)" @keydown.space.stop.prevent="copyHash(detail.replay_hash)">复制回放哈希</view>
               <!-- 直达验真（2026-11-01 新一轮第 47 轮）：验真页已支持 battle_id 深链，
                    这里一键跳转，玩家无需手动复制/输入 battle_id。 -->
-              <view class="btn verify-btn" @click="goVerify(it.id)">去验真此局</view>
+              <view class="btn verify-btn" role="button" tabindex="0" aria-label="去验真此局" @click="goVerify(it.id)" @keydown.enter.stop="goVerify(it.id)" @keydown.space.stop.prevent="goVerify(it.id)">去验真此局</view>
             </template>
           </view>
         </view>
       </view>
 
       <!-- 加载更早战报（2026-11-01 新一轮第 55 轮） -->
-      <view v-if="hasMore" class="load-more" @click="loadMore">
+      <view v-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
         {{ loadingMore ? '加载中…' : '加载更多' }}
       </view>
     <!-- R14 §C.3：复用 R7 两步确认浮层；首次点击只预览，确认才写入 -->

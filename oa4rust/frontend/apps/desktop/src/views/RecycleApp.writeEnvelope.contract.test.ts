@@ -17,44 +17,67 @@ const src = readFileSync(resolve(import.meta.dirname, './RecycleApp.vue'), 'utf8
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
-  if (start < 0) throw new Error('未找到函数: ' + signature)
+  if (start < 0) throw new Error(`未找到函数: ${signature}`)
   const open = source.indexOf('{', start)
-  if (open < 0) throw new Error('未找到函数体: ' + signature)
-  let depth = 0, quote: string | null = null, esc = false
+  if (open < 0) throw new Error(`未找到函数体: ${signature}`)
+  let depth = 0,
+    quote: string | null = null,
+    esc = false
   for (let i = open; i < source.length; i++) {
     const c = source[i]
     if (quote) {
-      if (esc) { esc = false; continue }
-      if (c === '\\') { esc = true; continue }
+      if (esc) {
+        esc = false
+        continue
+      }
+      if (c === '\\') {
+        esc = true
+        continue
+      }
       if (c === quote) quote = null
       continue
     }
-    if (c === "'" || c === '"' || c === '\`') { quote = c; continue }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
     if (c === '{') depth++
-    else if (c === '}') { depth--; if (depth === 0) return source.slice(open + 1, i) }
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return source.slice(open + 1, i)
+    }
   }
-  throw new Error('花括号未配对: ' + signature)
+  throw new Error(`花括号未配对: ${signature}`)
 }
 function safeBody(signature: string): string | null {
-  try { return bodyOf(src, signature) } catch { return null }
+  try {
+    return bodyOf(src, signature)
+  } catch {
+    return null
+  }
 }
 function stripTs(body: string): string {
   return body
-    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, '($1)')
-    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*\)/g, 'catch ($1)')
-    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|\[\]]*/g, '$1 $2')
-    .replace(/\s+as\s+[A-Za-z_$][\w$<>|\[\]]*/g, '')
+    .replace(/\(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, '($1)')
+    .replace(/catch \(([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*\)/g, 'catch ($1)')
+    .replace(/\b(const|let) ([A-Za-z_$][\w$]*): ?[A-Za-z_$][\w$<>|[\]]*/g, '$1 $2')
+    .replace(/\s+as\s+[A-Za-z_$][\w$<>|[\]]*/g, '')
 }
 
-const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor
 type Succeeded = (resp: unknown, flagKey?: string) => boolean
 const helperBody = safeBody('function recycleWriteSucceeded(')
 const succeeded: Succeeded = helperBody
   ? (new Function('resp', 'flagKey', stripTs(helperBody!)) as Succeeded)
-  : (() => false) as Succeeded
+  : ((() => false) as Succeeded)
 
-function ref<T>(v: T): { value: T } { return { value: v } }
-interface Toasts { success: string[]; error: string[] }
+function ref<T>(v: T): { value: T } {
+  return { value: v }
+}
+interface Toasts {
+  success: string[]
+  error: string[]
+}
 interface Opts {
   resp?: unknown
   resps?: unknown[]
@@ -66,38 +89,67 @@ interface Opts {
 
 function compile(sig: string, names: string[]): (...a: unknown[]) => Promise<void> {
   const body = safeBody(sig)
-  expect(body, sig + ' 函数体应可提取').not.toBeNull()
+  expect(body, `${sig} 函数体应可提取`).not.toBeNull()
   return new AsyncFn(...names, stripTs(body!)) as (...a: unknown[]) => Promise<void>
 }
 
 function makeCtx(opts: Opts) {
   const toasts: Toasts = { success: [], error: [] }
   const toast = {
-    success: (msg: string): void => { toasts.success.push(msg) },
-    error: (msg: string): void => { toasts.error.push(msg) },
+    success: (msg: string): void => {
+      toasts.success.push(msg)
+    },
+    error: (msg: string): void => {
+      toasts.error.push(msg)
+    },
   }
-  let postCalls = 0, deleteCalls = 0, confirmCalls = 0, respondIdx = 0
+  let postCalls = 0,
+    deleteCalls = 0,
+    confirmCalls = 0,
+    respondIdx = 0
   const response = (): unknown => {
     if (opts.reject) throw opts.reject
     if (opts.resps) return opts.resps[respondIdx++]
     return opts.resp
   }
   const api = {
-    post: async (): Promise<unknown> => { postCalls++; return response() },
-    delete: async (): Promise<unknown> => { deleteCalls++; return response() },
+    post: async (): Promise<unknown> => {
+      postCalls++
+      return response()
+    },
+    delete: async (): Promise<unknown> => {
+      deleteCalls++
+      return response()
+    },
   }
-  const confirmMsg = async (): Promise<boolean> => { confirmCalls++; return opts.confirmed !== false }
+  const confirmMsg = async (): Promise<boolean> => {
+    confirmCalls++
+    return opts.confirmed !== false
+  }
   const a = { id: 'R384-A', name: '项目A', deleted: true }
   const b = { id: 'R384-B', name: '项目B', deleted: true }
   const c = { id: 'R384-C', name: '项目C', deleted: true }
   const allItems = ref<any[]>([a, b, c])
   const selectedIds = ref<string[]>(opts.selected ? [...opts.selected] : [])
   const busy = ref<boolean>(opts.busy ?? false)
-  const inject = ['recycleWriteSucceeded', 'ref', 'api', 'toast', 'confirmMsg', 'allItems', 'selectedIds', 'busy', 'item']
+  const inject = [
+    'recycleWriteSucceeded',
+    'ref',
+    'api',
+    'toast',
+    'confirmMsg',
+    'allItems',
+    'selectedIds',
+    'busy',
+    'item',
+  ]
   const args = [succeeded, ref, api, toast, confirmMsg, allItems, selectedIds, busy, a]
   const run = (sig: string): Promise<void> => (compile(sig, inject) as (...a: unknown[]) => Promise<void>)(...args)
   return {
-    toasts, allItems, selectedIds, busy,
+    toasts,
+    allItems,
+    selectedIds,
+    busy,
     runResume: () => run('async function resume('),
     runPermanentDelete: () => run('async function permanentDelete('),
     runBatchResume: () => run('async function batchResume('),
@@ -193,9 +245,13 @@ describe('R384 单项目写链失败保留行', () => {
 
 describe('R384 批量写链按 helper 判真', () => {
   it('batchResume 全 type:error：ok=0、失败保留行、零成功提示', async () => {
-    const ctx = makeCtx({ selected: ['R384-A', 'R384-B'], resps: [
-      { type: 'error', message: 'E-A' }, { type: 'error', message: 'E-B' },
-    ] })
+    const ctx = makeCtx({
+      selected: ['R384-A', 'R384-B'],
+      resps: [
+        { type: 'error', message: 'E-A' },
+        { type: 'error', message: 'E-B' },
+      ],
+    })
     await ctx.runBatchResume()
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.toasts.error.join('|')).toContain('E-A')
@@ -203,9 +259,13 @@ describe('R384 批量写链按 helper 判真', () => {
     expect(ctx.selectedIds.value.length).toBe(2)
   })
   it('batchResume 混合成功/失败：仅成功项删行，ok 按真实成功数', async () => {
-    const ctx = makeCtx({ selected: ['R384-A', 'R384-B'], resps: [
-      { type: 'success', data: { resumed: true } }, { type: 'error', message: 'E-B' },
-    ] })
+    const ctx = makeCtx({
+      selected: ['R384-A', 'R384-B'],
+      resps: [
+        { type: 'success', data: { resumed: true } },
+        { type: 'error', message: 'E-B' },
+      ],
+    })
     await ctx.runBatchResume()
     expect(ctx.toasts.success.join('|')).toContain('已恢复 1 个项目')
     expect(ctx.toasts.success.join('|')).toContain('1 个失败')
@@ -215,18 +275,26 @@ describe('R384 批量写链按 helper 判真', () => {
     expect(ctx.selectedIds.value).toEqual(['R384-B'])
   })
   it('batchDelete 全 type:error：ok=0、失败保留行', async () => {
-    const ctx = makeCtx({ selected: ['R384-A', 'R384-B'], resps: [
-      { type: 'error', message: 'E-A' }, { type: 'error', message: 'E-B' },
-    ] })
+    const ctx = makeCtx({
+      selected: ['R384-A', 'R384-B'],
+      resps: [
+        { type: 'error', message: 'E-A' },
+        { type: 'error', message: 'E-B' },
+      ],
+    })
     await ctx.runBatchDelete()
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.allItems.value.length).toBe(3)
     expect(ctx.selectedIds.value.length).toBe(2)
   })
   it('batchDelete 混合成功/失败：仅成功项删行，ok 按真实成功数', async () => {
-    const ctx = makeCtx({ selected: ['R384-A', 'R384-B'], resps: [
-      { type: 'success', data: { deleted: true } }, { type: 'error', message: 'E-B' },
-    ] })
+    const ctx = makeCtx({
+      selected: ['R384-A', 'R384-B'],
+      resps: [
+        { type: 'success', data: { deleted: true } },
+        { type: 'error', message: 'E-B' },
+      ],
+    })
     await ctx.runBatchDelete()
     expect(ctx.toasts.success.join('|')).toContain('已永久删除 1 个项目')
     expect(ctx.toasts.success.join('|')).toContain('1 个失败')
@@ -241,9 +309,13 @@ describe('R384 批量写链按 helper 判真', () => {
     expect(ctx.allItems.value.length).toBe(3)
   })
   it('batch 真成功全部：计数与删行保持原语义', async () => {
-    const ctx = makeCtx({ selected: ['R384-A', 'R384-B'], resps: [
-      { type: 'success', data: { resumed: true } }, { type: 'success', data: { resumed: true } },
-    ] })
+    const ctx = makeCtx({
+      selected: ['R384-A', 'R384-B'],
+      resps: [
+        { type: 'success', data: { resumed: true } },
+        { type: 'success', data: { resumed: true } },
+      ],
+    })
     await ctx.runBatchResume()
     expect(ctx.toasts.success.join('|')).toContain('已恢复 2 个项目')
     expect(ctx.toasts.error.length).toBe(0)

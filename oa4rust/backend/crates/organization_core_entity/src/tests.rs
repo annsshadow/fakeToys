@@ -92,7 +92,10 @@ mod tests {
     #[tokio::test]
     async fn test_custom_list_returns_success() {
         let db = shared::testing::mock_db().await;
-        let app = crate::organization_core_entity_router(db);
+        // /custom/list/{id} 已收会话：注入合法会话越过 401，由 mock_db 死池产生 500。
+        let app = crate::organization_core_entity_router(db).layer(axum::extract::Extension(
+            shared::testing::test_session("u-org-custom-list-route"),
+        ));
 
         let response = app
             .clone()
