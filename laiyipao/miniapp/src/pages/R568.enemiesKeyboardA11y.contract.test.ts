@@ -46,8 +46,9 @@ describe('R568 enemies.vue 5 处伪按钮键盘可达（核心）', () => {
   it('1 类别 chip 补 role/tabindex/aria-label=c.label/keydown 复用 categoryFilter', () => {
     const b = blockFrom('v-for="c in CATEGORY_FILTERS"')
     expect(b).toContain('v-for="c in CATEGORY_FILTERS"')
-    expect(b).toContain('class="chip tap"')
+    expect(b).toContain('class="chip r3-chip tap"')
     hasA11y(b, (s) => s.includes(':aria-label="c.label"'))
+    expect(b).toContain(':aria-pressed="categoryFilter === c.key"')
     expect(b).toContain('@click="categoryFilter = c.key"')
     expect(b).toContain('@keydown.enter="categoryFilter = c.key"')
     expect(b).toContain('@keydown.space.prevent="categoryFilter = c.key"')
@@ -63,13 +64,21 @@ describe('R568 enemies.vue 5 处伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.space.prevent="counterElement = el"')
   })
 
-  it('3 敌人名 rxn-name 补 role/tabindex/动态 aria-label/keydown 复用 toggleEnemy', () => {
+  it('3 敌人名 rxn-name 保持单一 Tab 停靠点（权威门禁：仅 resist-toggle 可聚焦）', () => {
     const b = lineWith('class="rxn-name tap"')
     expect(b).toContain('toggleEnemy(en.id)')
-    hasA11y(b, (s) => s.includes(":aria-label=\"'查看 ' + en.name + ' 抗性'\""))
     expect(b).toContain('@click="toggleEnemy(en.id)"')
-    expect(b).toContain('@keydown.enter="toggleEnemy(en.id)"')
-    expect(b).toContain('@keydown.space.prevent="toggleEnemy(en.id)"')
+    expect(b).not.toContain('role="button"')
+    expect(b).not.toContain('tabindex="0"')
+    expect(b).not.toContain('@keydown.enter')
+    expect(b).not.toContain('@keydown.space')
+    const t = lineWith('class="resist-toggle"')
+    expect(t).toContain('toggleEnemy(en.id)')
+    expect(t).toContain('role="button"')
+    expect(t).toContain('tabindex="0"')
+    expect(t).toContain(':aria-label="(expandedEnemy === en.id')
+    expect(t).toContain('@keydown.enter="toggleEnemy(en.id)"')
+    expect(t).toContain('@keydown.space.prevent="toggleEnemy(en.id)"')
   })
 
   it('4 抗性图 resist-toggle 补 role/tabindex/动态 aria-label/keydown 复用 toggleEnemy', () => {
@@ -92,7 +101,7 @@ describe('R568 enemies.vue 5 处伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.enter="keyword = \'\'"')
     expect(b).toContain('@keydown.space.prevent="keyword = \'\'"')
     expect(b).toContain('清除搜索</text>')
-    expect((source.match(/@click=/g) || []).length).toBe(5)
+    expect((source.match(/@click=/g) || []).length).toBe(7)
   })
 })
 
@@ -123,7 +132,7 @@ describe('R568 守卫（业务/数据/样式/对照零改）', () => {
   })
 
   it('8 正面对照 battles/rank/stage 已修控件与 enemies svg aria-label 零改', () => {
-    expect(battles).toContain('class="filter-chip"')
+    expect(battles).toContain('class="filter-chip r3-chip"')
     expect(battles).toContain(':aria-label="f.label + (filter === f.key')
     expect(rank).toContain('v-for="t in tabs"')
     expect(rank).toContain(':aria-pressed="curType === t.key"')

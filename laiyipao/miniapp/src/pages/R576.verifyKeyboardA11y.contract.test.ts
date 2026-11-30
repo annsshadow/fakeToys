@@ -55,7 +55,7 @@ describe('R576 verify.vue 4类裸@click伪按钮键盘可达契约 (WCAG SC2.1.1
     expect(hasA11y(b, /:aria-label="'回填战报 #' \+ h\.id/, 'refillBattleId\\(h\\.id\\)')).toBe(true)
     expect(b).toContain('@click="refillBattleId(h.id)"')
     const a11y = src.match(/role="button"/g) || []
-    expect(a11y.length).toBe(4)
+    expect(a11y.length).toBe(7)
   })
 
   it('守卫5 业务handler函数体零改', () => {
@@ -84,7 +84,7 @@ describe('R576 verify.vue 4类裸@click伪按钮键盘可达契约 (WCAG SC2.1.1
     expect(src).not.toMatch(/aria-selected/)
     // 全页仍仅4处@click(修复只追加keydown,不删原click)
     const clicks = src.match(/@click="/g) || []
-    expect(clicks.length).toBe(4)
+    expect(clicks.length).toBe(7)
   })
 
   it('守卫8 无原生button标签(避免与已修页混淆)', () => {

@@ -26,8 +26,8 @@
           :key="t.key"
           class="tab r3-chip"
           :class="{ active: curType === t.key }"
-          role="button" tabindex="0" :aria-pressed="curType === t.key"
-          @click="switchTab(t.key)" @keydown.enter="switchTab(t.key)"
+          role="button" tabindex="0" :aria-label="t.label" :aria-pressed="curType === t.key"
+          @click="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)"
         >
           {{ t.label }}
         </view>
