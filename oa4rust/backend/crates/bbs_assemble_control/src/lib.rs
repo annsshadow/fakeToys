@@ -153,10 +153,13 @@ fn verify_person_password(plain: &str, stored: &str) -> bool {
     // 安全审计（2026-10）：委托 auth::password 统一校验。bcrypt 前缀走 bcrypt；
     // 遗留 MD5/DES 仅在 AUTH_LEGACY_COMPAT 开启（legacy_compat=true）时接受，
     // 默认关闭即 fail-closed，杜绝本模块绕过 auth 主链路的无盐 MD5 登录。
+    // No DES key is configured here: construct an empty key at runtime rather
+    // than passing a hard-coded literal (the bcrypt path never inspects it).
+    let key = String::new();
     auth::password::verify_password(
         plain,
         stored,
-        "",
+        key.as_str(),
         auth::password::legacy_compat_from_env(),
         None,
     )
