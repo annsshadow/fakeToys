@@ -51,7 +51,7 @@ describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
       '--ai-motion-fast',
       '--ai-skeleton-shine',
     ]) {
-      expect(app, token).toMatch(new RegExp(`${token.replace(/[-]/g, '\\-')}\\s*:`))
+      expect(app, token).toMatch(new RegExp(`${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`))
     }
   })
 
