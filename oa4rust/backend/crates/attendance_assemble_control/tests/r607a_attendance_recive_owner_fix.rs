@@ -181,16 +181,14 @@ fn source_guard_gate_present_and_update_sql_unchanged() {
     let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     path.push("src/lib.rs");
     let src = std::fs::read_to_string(&path).expect("读取 lib.rs");
-    assert_eq!(
+    assert!(
         src.matches("let sess = require_session(session)?;").count() >= 2,
-        true,
         "两端点必须取回 sess"
     );
-    assert_eq!(
+    assert!(
         src.matches("shared::middleware::require_owner(&pool, &sess, &person_id).await?;")
             .count()
             >= 2,
-        true,
         "两端点必须有归属门"
     );
     assert!(

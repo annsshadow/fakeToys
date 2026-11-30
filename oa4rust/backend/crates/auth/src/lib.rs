@@ -523,12 +523,7 @@ pub async fn whoami(
             map.insert("tokenType".to_string(), Value::String("user".to_string()));
             map.insert(
                 "roleList".to_string(),
-                Value::Array(
-                    role_list
-                        .into_iter()
-                        .map(|name| Value::String(name))
-                        .collect(),
-                ),
+                Value::Array(role_list.into_iter().map(Value::String).collect()),
             );
             map.insert("passwordExpired".to_string(), Value::Bool(false));
             map.insert("identityList".to_string(), Value::Array(vec![]));
