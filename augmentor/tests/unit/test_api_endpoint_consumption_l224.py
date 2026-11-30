@@ -175,7 +175,7 @@ FRONT_SRC = ROOT / "web" / "src"
 
 #: `api.get('...')` / `` api.post(`/x/${id}`, ...) `` —— 只认显式的路径字面量或模板串首段
 CALL = re.compile(r"\bapi\.(get|post|put|delete|patch)\(\s*[`'\"]([^`'\"]*)[`'\"]")
-BASE_URL = re.compile(r"""baseURL:\s*['"](/api)['"]""")
+BASE_URL = re.compile(r"""const\s+API_BASE\s*=\s*import\.meta\.env\.VITE_API_BASE\s*\|\|\s*['"](/api)['"]""")
 SUBCOMMAND = re.compile(r"add_parser\(\s*[`'\"]([a-z0-9_\-]+)[`'\"]")
 
 #: axios 的查询对象 `params: { page, page_size: pageSize }`；块内不许再套花括号
@@ -499,7 +499,7 @@ class TestRulerSeesTheRealSurface:
         assert not outside, f"这些文件绕过服务层直接拼路径：{outside}"
 
     def test_corpus_excludes_test_files(self):
-        """语料口径本身：24 只产品文件在场（含 `api.ts`），26 只测试替身被排除在外
+        """语料口径本身：24 只产品文件在场（含 `api.ts`），31 只测试替身被排除在外
 
         旧写法里的第二支 `assert not any(p == API_TS for p in tests)` 是构造式恒真 ——
         `tests` 是按 `.test.` 筛出来的，而 `API_TS` 叫 `api.ts`，两条名单永不相交。
@@ -511,6 +511,11 @@ class TestRulerSeesTheRealSurface:
         产品数仍是 **23**：`test/` 目录下的共享夹具不是产品文件，不能拿来抬 ratchet。
         23 → **24**：`web/src/lib/echarts.ts`（ECharts 按需引入，2026-10-30 优化）。
         测试替身 23 → **26** = 24 只 `*.test.*` + `test/setup.ts` + `test/valid-response.ts`。
+        26 → **31**（本轮前端格式化/a11y 批次合流后按现量重钉）：现量 28 只 `*.test.*`
+        + `test/setup.ts` + `test/valid-response.ts` + `test/valid-response.test.ts`。
+        新增的 5 只来自 #288 合流后的两批：DataManagement 的 `transform/translate/upload`
+        三只拆分测试、`Quality.healthgate.test.tsx` 与 `services/api.optional-defaults.test.ts`
+        （a11y 三只 `R5xx.*.contract.test.ts` 此前已计入 26）。
         """
         assert len(front_source_files()) == 24, \
             f"前端产品语料现量 24 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
@@ -518,7 +523,7 @@ class TestRulerSeesTheRealSurface:
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 26, f"被排除的测试替身现量 26 只，实得 {len(excluded)} 只"
+        assert len(excluded) == 31, f"被排除的测试替身现量 31 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:
@@ -828,7 +833,7 @@ class TestRulerIsNotBlind:
 
     def test_base_prefix_is_read_not_hardcoded(self):
         assert base_prefix() == "/api"
-        assert API_TS.read_text(encoding="utf-8").count("baseURL") == 1
+        assert API_TS.read_text(encoding="utf-8").count("baseURL: API_BASE") == 1
 
     def test_a_lying_cli_entry_roster_is_named(self):
         """注入臂①：`CLI_ENTRY` 现为空集，主判据那一格读不到东西 ⇒ 喂一份撒谎的名单
