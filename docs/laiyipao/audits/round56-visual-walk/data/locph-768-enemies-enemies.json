@@ -1,0 +1,21 @@
+{
+  "href": "http://127.0.0.1:5201/#/pages/enemies/enemies",
+  "inputs": [
+    {
+      "bg": "rgb(26, 34, 51)",
+      "color": "rgb(150, 160, 173)",
+      "ph": "",
+      "phClass": "",
+      "ratio": 6,
+      "tag": "UNI-INPUT"
+    },
+    {
+      "bg": "rgb(26, 34, 51)",
+      "color": "rgb(230, 237, 243)",
+      "ph": "",
+      "phClass": "",
+      "ratio": 13.46,
+      "tag": "INPUT"
+    }
+  ]
+}
