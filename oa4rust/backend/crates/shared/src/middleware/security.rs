@@ -659,7 +659,10 @@ mod contract_alias_parity_tests {
             );
             if icon_auth_pair {
                 assert!(alias_public, "R656 后头像契约别名注册表仍应 Public");
-                assert!(!old_public, "R656 后旧径 /api/person/icon 注册表应 Authenticated");
+                assert!(
+                    !old_public,
+                    "R656 后旧径 /api/person/icon 注册表应 Authenticated"
+                );
             } else {
                 assert_eq!(
                     alias_public, old_public,

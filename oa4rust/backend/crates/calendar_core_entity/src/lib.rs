@@ -221,9 +221,8 @@ pub async fn calendar_list_my(
          WHERE status = 'OPEN' AND deleted_at IS NULL AND {predicate} \
          ORDER BY create_time DESC LIMIT 50"
     );
-    let rows = db
-        .0
-        .query_all(Statement::from_sql_and_values(
+    let rows =
+        db.0.query_all(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![actor.into()],
@@ -801,12 +800,10 @@ pub async fn event_list_by_calendar(
     session: Option<Extension<shared::session::Session>>,
     Path(calendar_id): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-
     // R602：事件列表此前裸读。先查 x_cal_calendar 归属；私有日历走会话+归属校验
     // （复用本文件 actor_is_admin / require_owner，同 calendar_get 口径），公开日历保持可读。
-    let cal = db
-        .0
-        .query_one(Statement::from_sql_and_values(
+    let cal =
+        db.0.query_one(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT createor, is_public FROM x_cal_calendar \
               WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL",

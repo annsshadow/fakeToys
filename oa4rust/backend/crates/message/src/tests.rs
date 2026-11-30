@@ -115,7 +115,6 @@ mod tests {
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 
-
     // R317 M2: custom_create 的 INSERT 必须写 xconsumer（consume_list/unread_count 的读列），
     // 且与规范列 consumer 同值绑定；否则新系统消息对任何 consumer 都不可见。
     #[test]
@@ -162,7 +161,10 @@ mod tests {
         let cols_start = func
             .find("(id, title, body, type, consumer")
             .expect("INSERT column list");
-        let cols_end = func[cols_start..].find(')').map(|i| cols_start + i).unwrap();
+        let cols_end = func[cols_start..]
+            .find(')')
+            .map(|i| cols_start + i)
+            .unwrap();
         let cols = func[cols_start..cols_end].trim_matches(|c| c == '(' || c == ')');
         let values_start = func.find("VALUES (").expect("VALUES clause");
         let values_end = func[values_start..]
@@ -174,8 +176,14 @@ mod tests {
             .trim_matches(|c| c == '(' || c == ')');
         let col_names: Vec<&str> = cols.split(',').map(|s| s.trim()).collect();
         let val_parts: Vec<&str> = values.split(',').map(|s| s.trim()).collect();
-        let ci = col_names.iter().position(|&c| c == "consumer").expect("consumer column");
-        let xi = col_names.iter().position(|&c| c == "xconsumer").expect("xconsumer column");
+        let ci = col_names
+            .iter()
+            .position(|&c| c == "consumer")
+            .expect("consumer column");
+        let xi = col_names
+            .iter()
+            .position(|&c| c == "xconsumer")
+            .expect("xconsumer column");
         assert_eq!(
             val_parts[xi], val_parts[ci],
             "xconsumer must bind the same placeholder as consumer (同值写入); consumer={} xconsumer={}",
@@ -201,4 +209,3 @@ mod tests {
         );
     }
 }
-
