@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const de=document.documentElement;
   const max=Math.max(0, de.scrollHeight-window.innerHeight);

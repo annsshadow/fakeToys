@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => {
   const el=document.querySelector('.r21-level-coach');
   if(el){ el.scrollIntoView({block:'center',behavior:'instant'}); }

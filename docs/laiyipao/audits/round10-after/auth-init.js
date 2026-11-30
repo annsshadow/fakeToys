@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 模板：__LYP_TOKEN__ 由 mint-token.sh 在运行时替换；真值绝不入库
 (function(){
   try{localStorage.setItem('lyp_token','<YOUR_TEST_TOKEN>');localStorage.removeItem('lyp_token_exp')}catch(e){}

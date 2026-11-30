@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (async function(){
   var out = {steps: []};
   function log(s){ out.steps.push(s); }

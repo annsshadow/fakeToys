@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { const q=s=>document.querySelector(s), qa=s=>Array.from(document.querySelectorAll(s));
  const cnt=(root,sel)=>{const e=q(root); return e?qa(sel,e).length:null;};
  return JSON.stringify({hash:location.hash,

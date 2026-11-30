@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment node
 // R391 PC QueryViewApp 写链失败信封修复契约：源码级提取真实函数体 + new Function/new AsyncFunction 真执行注入桩。
 import { describe, it, expect } from 'vitest'

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (function(){
   var out={};
   var btn=[].slice.call(document.querySelectorAll('.btn')).find(function(b){return (b.textContent||'').indexOf('取复现')>=0});

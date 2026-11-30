@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
  const q=(s,r)=>(r||document).querySelector(s); const note=q('.r42-level-chapter-note'); const a=note&&q('.r42-ai-cta a',note); const ch=q('.r41-chapter-mechanics');
  return JSON.stringify({hash:location.hash,onWiki:location.hash.includes('/wiki'),ctaText:a?(a.innerText||a.textContent||'').trim():null,ctaHref:a?a.getAttribute('href'):null,

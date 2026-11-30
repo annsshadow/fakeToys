@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 (() => { try {
   const q=s=>document.querySelector(s); const txt=e=>e?(e.innerText||e.textContent||"").trim():"";
   const sec=q(".r39-skin-mechanics"); const cta=q(".r39-ai-cta a",sec||document);

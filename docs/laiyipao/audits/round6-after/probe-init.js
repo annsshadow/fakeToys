@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // t57 R6 复查探针：捕获 pageError/unhandledrejection/console.error/失败请求/recommendation API 响应
 (function(){
   var P=window.__LYP_PROBE__={pageErrors:[],consoleErrors:[],failedRequests:[],apiFailures:[],recResponses:[]};
