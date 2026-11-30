@@ -33,7 +33,7 @@ function stripTs(s: string): string {
 }
 
 function makeSucceeded(): (r: any) => boolean {
-  const helperSrc = bodyOf('function documentWriteSucceeded(resp:any)')
+  const helperSrc = bodyOf('function documentWriteSucceeded(')
   if (!helperSrc) return () => false
   return new Function(`${stripTs(helperSrc)}\nreturn documentWriteSucceeded;`)() as (r: any) => boolean
 }

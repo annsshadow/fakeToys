@@ -23,14 +23,14 @@ describe('R301 工作台信息层级与数据可视化实质升级', () => {
     expect(template, '仍存在硬编码假日程').not.toContain('部门例会')
     expect(template, '仍存在硬编码假日程').not.toContain('项目评审')
     expect(template, '缺少日程空态引导').toContain('暂无日程安排')
-    expect(script, '日程未调用真实接口').toMatch(/api\.get\(['"]\/api\/calendar\/event\/list\//)
+    expect(script, '日程未调用真实接口').toMatch(/api\.get\(['"`]\/api\/calendar\/event\/list\//)
     expect(script, '缺少日程加载函数').toContain('loadTodaySchedule')
   })
 
   it('通知公告由真实消息数据填充，不再伪造「报销申请已通过」等动态', () => {
     expect(script, '仍存在伪造动态').not.toContain('您的报销申请已通过审批')
     expect(script, '仍存在伪造动态').not.toContain('张三 给您发了一条消息')
-    expect(script, '公告未调用真实接口').toMatch(/api\.get\(['"]\/api\/message\//)
+    expect(script, '公告未调用真实接口').toMatch(/api\.get\(['"`]\/api\/message\//)
     expect(template, '缺少公告空态').toContain('暂无通知公告')
   })
 

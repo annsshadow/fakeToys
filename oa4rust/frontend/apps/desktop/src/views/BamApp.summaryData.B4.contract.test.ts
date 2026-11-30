@@ -11,8 +11,11 @@ describe('BAM summary query contract', () => {
   it('queryFn returns normalized summary data instead of undefined', () => {
     const marker = 'return { stats: nextStats, events: [] }'
     expect(src).toContain(marker)
-    expect(src).toContain(
-      'const nextStats = { total: totalWork + totalTask, active: pendingTask + processingTask, completed: completedWork, failed: expiredTask }',
+    const nextStatsMatch = src.match(/const nextStats = \{([\s\S]*?)\n\s*\}/)
+    expect(nextStatsMatch, 'nextStats 未包含真实统计快照').not.toBeNull()
+    const body = (nextStatsMatch?.[1] ?? '').replace(/\s+/g, ' ').trim()
+    expect(body).toBe(
+      'total: totalWork + totalTask, active: pendingTask + processingTask, completed: completedWork, failed: expiredTask,',
     )
   })
 })
