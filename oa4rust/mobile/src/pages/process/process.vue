@@ -3,7 +3,7 @@
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { processApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
@@ -150,6 +150,27 @@ function metaOf(row: Record<string, unknown>): string {
   }
   return parts.join(' · ')
 }
+
+/** 概要只消费当前详情行的真实字段：状态/应用名称显式读取，不按 metaOf 位置拆分；无字段时显式空态不造假。 */
+const detailSummary = computed(() => {
+  const row = detailTarget.value?.row
+  const status = row ? (row.taskStatus ?? row.workStatus) : undefined
+  const statusText = typeof status === 'string' ? status : ''
+  const applicantText = row && typeof row.applicationName === 'string' ? row.applicationName : ''
+  return {
+    status: statusText,
+    applicant: applicantText,
+    hasMeta: Boolean(statusText || applicantText),
+  }
+})
+
+/** 详情动作大按钮复用同一审批入口，保留 busy / 意见弹窗 / 幂等守卫，不新增端点。 */
+function actDetail(action: 'approve' | 'reject') {
+  const row = detailTarget.value?.row
+  if (!row) return
+  act(row, action)
+}
+
 
 function fetchPage(tab: TabKey, targetPage: number, size: number) {
   return tab === 'pending'
@@ -321,22 +342,36 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
             <text class="error-text">{{ detailError }}</text>
             <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
           </view>
-          <view class="sec-title">附件 ({{ detailAttachments.length }})</view>
-          <view v-if="detailAttachments.length === 0" class="sec-empty">无附件</view>
-          <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">
-            {{ textOf(a, ['name', 'id'], '附件') }}
+          <view class="detail-summary">
+            <text class="detail-summary-title">{{ detailTitle }}</text>
+            <text class="detail-summary-meta">状态：{{ detailSummary.status || '未知' }}</text>
+            <text class="detail-summary-meta">应用名称：{{ detailSummary.applicant || '未知' }}</text>
+            <view v-if="!detailSummary.hasMeta" class="detail-summary-empty" role="alert">暂无可展示的关键字段</view>
           </view>
-          <view class="sec-title">流转记录 ({{ detailRecords.length }})</view>
-          <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
-          <view v-for="(r, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
-            {{ textOf(r, ['title', 'id'], '记录') }}
-            <text class="sec-time">{{ textOf(r, ['createTime']) }}</text>
+          <view class="detail-form-attachments">
+            <view class="sec-title">表单 / 附件 ({{ detailAttachments.length }})</view>
+            <view v-if="detailAttachments.length === 0" class="sec-empty">无附件</view>
+            <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">
+              {{ textOf(a, ['name', 'id'], '附件') }}
+            </view>
           </view>
-          <view class="sec-title">工作日志 ({{ detailWorklogs.length }})</view>
-          <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
-          <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
-            {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
-            <text class="sec-time">{{ textOf(w, ['createTime']) }}</text>
+          <view class="detail-flow-records">
+            <view class="sec-title">流转记录 ({{ detailRecords.length }})</view>
+            <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
+            <view v-for="(r, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
+              {{ textOf(r, ['title', 'id'], '记录') }}
+              <text class="sec-time">{{ textOf(r, ['createTime']) }}</text>
+            </view>
+            <view class="sec-title">工作日志 ({{ detailWorklogs.length }})</view>
+            <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
+            <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
+              {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
+              <text class="sec-time">{{ textOf(w, ['createTime']) }}</text>
+            </view>
+          </view>
+          <view v-if="detailTarget && active === 'pending'" class="detail-actions">
+            <view class="detail-action detail-action-reject" role="button" tabindex="0" aria-label="驳回审批" :class="{ disabled: busy }" @tap="actDetail('reject')" @keydown.enter="actDetail('reject')" @keydown.space.prevent="actDetail('reject')">✕ 驳回</view>
+            <view class="detail-action detail-action-approve" role="button" tabindex="0" aria-label="通过审批" :class="{ disabled: busy }" @tap="actDetail('approve')" @keydown.enter="actDetail('approve')" @keydown.space.prevent="actDetail('approve')">✓ 通过</view>
           </view>
         </scroll-view>
       </view>
@@ -501,6 +536,54 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
 }
 .sheet-body {
   padding: 16rpx 32rpx 40rpx;
+}
+.detail-summary {
+  padding: 20rpx 0 12rpx;
+  border-bottom: 1px solid var(--color-divider);
+}
+.detail-summary-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.detail-summary-meta {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.detail-summary-empty {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.detail-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx 32rpx 20rpx;
+  border-top: 1px solid var(--color-divider);
+}
+.detail-action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* R11：拇指优先，详情动作大按钮满足 44×44px 最小触控目标。 */
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--color-surface);
+  background: var(--color-text-secondary);
+}
+.detail-action-approve {
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+.detail-action.disabled {
+  opacity: 0.5;
 }
 .sec-title {
   margin-top: 20rpx;
