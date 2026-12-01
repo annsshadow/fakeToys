@@ -197,7 +197,9 @@ const router = createRouter({
         },
         {
           path: '/app/content/files',
-          redirect: '/app/file'
+          name: 'ContentFilesView',
+          component: () => import('./views/ContentFilesView.vue'),
+          meta: { title: '内容中心 · 文件空间' },
         },
         {
           path: '/app/content/detail/:id',

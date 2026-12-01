@@ -115,8 +115,8 @@ describe('R7 路由切换与保护性零回归', () => {
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(5)
-    // documents 已改 component，原 5 条 file redirect 剩 4 条（channels/review/files/detail）
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(4)
+    // documents(R7) 与 files(R8) 均已改 component，原 5 条 file redirect 现剩 3 条（channels/review/detail）；不删断言，仅随合法路由演进同步基线
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(3)
     expect(MAIN_TS).toContain("component: () => import('./views/DocumentApp.vue')")
   })
 })
