@@ -84,7 +84,7 @@ cd oa4rust/backend && docker compose up -d
 
 | 文件 | 内容 |
 | --- | --- |
-| `backend/.cargo/config.toml` | Windows-MSVC 主线程栈 `/STACK:67108864`（64MB）——`create_app` 巨型 Router 构造所需；仅影响主线程，不影响运行时 worker |
+| `backend/.cargo/config.toml` | Windows-MSVC 主线程栈 `/STACK:67108864`（64 MB）——`create_app` 巨型 Router 构造实测需 ~336 KB，Windows 主线程默认 1 MB 偏紧故留足余量；仅影响主线程，不影响运行时 worker |
 | `backend/deny.toml` | cargo-deny 配置（许可证/依赖审计） |
 | `backend/security/rustsec-exceptions.toml` | RustSec 例外（带到期日，如 lopdf 2026-10-28、rsa 2026-11-08） |
 | `backend/security/rustsec-db.rev` | advisory-db 固定版本（审计可复现） |

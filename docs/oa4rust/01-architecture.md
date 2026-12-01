@@ -105,7 +105,7 @@ crates/bbs_assemble_control/src/
 | 决策 | 内容 | 依据位置 |
 | --- | --- | --- |
 | 单二进制单 Router | 全部 crate 路由合并为一个 axum Router；中间件只在顶层挂一次，避免重复/遗漏 | `backend/src/lib.rs`、`shared/src/router.rs` |
-| 64MB 主线程栈 | `create_app` 巨型 Router 构造需 ~64MB 栈；Windows-MSVC 用 `/STACK:67108864`，测试用显式大栈线程 | `backend/.cargo/config.toml`、`lib.rs` cors_guard 测试 |
+| 主线程栈余量 | `create_app` 巨型 Router 构造实测需 ~336 KB 栈（2026-12-01 测量）；Windows 主线程默认仅 1 MB 偏紧，故用 `/STACK:67108864` 留足余量（Linux 默认 8 MB 本就够用）。测试改用显式 1 MB 栈线程，兼作栈用量棘轮 | `backend/.cargo/config.toml`、`lib.rs` cors_guard 测试 |
 | 会话 = HttpOnly Cookie | 浏览器安全基线；Redis 优先存储，不可达降级内存+DB | `backend/docs/security/browser-session-cookie.md` |
 | 响应信封对齐 o2server v9 | `ActionResult<T>`：`data/type/message/date/spent/size/count/position(/prompt)`，`None` 字段跳过序列化（对齐 Gson） | `shared/src/response.rs` |
 | SQL 方言最小抽象 | 只抽象占位符/类型转换/引号/ILIKE 等实际用到的差异；PG 为主，MySQL 经 rewriter 兼容 | `shared/src/db/dialect.rs`、`2026-08-18-sql-dialect-abstraction.md` |
