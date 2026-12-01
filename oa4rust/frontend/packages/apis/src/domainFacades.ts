@@ -41,6 +41,9 @@ export const approvalTaskService = {
     api.post(`/api/task/${encodeURIComponent(taskId)}/complete`, payload),
   rejectTask: (taskId: string, payload: unknown) =>
     api.post(`/api/task/${encodeURIComponent(taskId)}/reject`, payload),
+  // R9 P2-03：我发起的审批催办，复用已注册 GET /api/processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
+  urgeTask: (taskId: string) =>
+    api.get(`/api/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
