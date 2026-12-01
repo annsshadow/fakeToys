@@ -4,6 +4,9 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
+
+type WotAction = { name: string; subname?: string }
+
 import { annApi, attendanceApi, processApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
@@ -21,6 +24,12 @@ const loading = ref(false)
 const notices = ref<Notice[]>([])
 const noticesError = ref('')
 const viewNotice = ref<{ title?: string; content?: string; createTime?: string } | null>(null)
+const quickActionsOpen = ref(false)
+const quickActions: WotAction[] = [
+  { name: '发起流程', subname: '创建审批与业务申请' },
+  { name: '发布主题', subname: '分享经验与问题' },
+  { name: '全局搜索', subname: '快速定位人员和资料' },
+]
 
 function displayName(): string {
   return session.user?.name || session.user?.unique || '用户'
@@ -83,29 +92,67 @@ function goTab(url: string) {
 function goPage(url: string) {
   uni.navigateTo({ url })
 }
+
+const quickRoutes: Record<string, string> = {
+  '发起流程': '/pages/process/start',
+  '发布主题': '/pages/bbs/new',
+  '全局搜索': '/pages/search/search',
+}
+
+function onQuickActionSelect(event: { index: number }) {
+  const action = quickActions[event.index]
+  const route = action ? quickRoutes[action.name] : ''
+  if (route) goPage(route)
+}
 </script>
 
 <template>
+  <wd-config-provider theme="light">
   <view class="page ai-surface-gradient">
-    <view class="hero">
-      <view class="hello">你好，{{ displayName() }}</view>
-      <view class="sub">OA4Rust 工作台</view>
-    </view>
-
-    <view class="stat-card ai-brand-fill ai-pressable" role="button" tabindex="0" aria-label="待办审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
-      <view class="stat-num">
-        {{ loading ? '…' : pendingBadgeText }}
+    <view class="hero o2-page-head">
+      <view>
+        <view class="o2-eyebrow">个人工作台</view>
+        <view class="hello o2-title">你好，{{ displayName() }}</view>
+        <view class="sub o2-subtitle">今天也把重要事项推进一点点</view>
       </view>
-      <view class="stat-label">待办审批{{ pendingOverflow ? ' · 超过 50' : '' }}</view>
+      <view class="hero-action ai-pressable" role="button" tabindex="0" aria-label="打开快捷操作" @tap="quickActionsOpen = true" @keydown.enter="quickActionsOpen = true" @keydown.space.prevent="quickActionsOpen = true">
+        <wd-badge :model-value="loading ? undefined : Number(pendingBadgeText) || 0" :max="99" type="danger">
+          <text class="hero-action-dot">•••</text>
+        </wd-badge>
+      </view>
     </view>
 
-    <view class="stat-card ai-brand-fill ai-pressable" role="button" tabindex="0" aria-label="今日出勤" @tap="goTab('/pages/attendance/attendance')" @keydown.enter="goTab('/pages/attendance/attendance')" @keydown.space.prevent="goTab('/pages/attendance/attendance')">
-      <view class="stat-num">{{ todayRecords === null ? '–' : todayRecords }}</view>
-      <view class="stat-label">今日出勤</view>
+    <view class="o2-stat-strip">
+      <view class="stat-card ai-brand-fill ai-pressable o2-stat-card" role="button" tabindex="0" aria-label="待办审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
+        <view class="stat-num o2-stat-value">
+          {{ loading ? '…' : pendingBadgeText }}
+        </view>
+        <view class="stat-label o2-stat-caption">待办审批{{ pendingOverflow ? ' · 超过 50' : '' }}</view>
+      </view>
+
+      <view class="stat-card ai-brand-fill ai-pressable o2-stat-card" role="button" tabindex="0" aria-label="今日出勤" @tap="goTab('/pages/attendance/attendance')" @keydown.enter="goTab('/pages/attendance/attendance')" @keydown.space.prevent="goTab('/pages/attendance/attendance')">
+        <view class="stat-num o2-stat-value">{{ todayRecords === null ? '–' : todayRecords }}</view>
+        <view class="stat-label o2-stat-caption">今日出勤</view>
+      </view>
+    </view>
+
+    <!-- P0-2 今日焦点：主卡 + 次卡分层 bento，突出当前最需推进的事项 -->
+    <view class="focus-bento">
+      <view class="focus-card focus-primary ai-pressable" role="button" tabindex="0" aria-label="查看待办审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
+        <view class="focus-eyebrow">今日焦点</view>
+        <view class="focus-value">{{ loading ? '…' : pendingBadgeText }}</view>
+        <view class="focus-caption">项待办审批等待处理{{ pendingOverflow ? '（超过 50）' : '' }}</view>
+        <view class="focus-cta">立即处理 →</view>
+      </view>
+      <view class="focus-card focus-secondary ai-pressable" role="button" tabindex="0" aria-label="发起流程" @tap="goPage('/pages/process/start')" @keydown.enter="goPage('/pages/process/start')" @keydown.space.prevent="goPage('/pages/process/start')">
+        <view class="focus-eyebrow">快捷动作</view>
+        <view class="focus-mini-title">发起流程</view>
+        <view class="focus-caption">用三步提交新的审批</view>
+      </view>
     </view>
 
     <view class="section-card">
-      <view class="sec-title">📢 公告</view>
+      <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告</view>
       <view v-if="notices.length === 0 && noticesError" class="sec-error">
         <text class="error-text">{{ noticesError }}</text>
         <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
@@ -125,54 +172,58 @@ function goPage(url: string) {
       </view>
     </view>
 
+    <view class="section-head">
+      <view class="section-heading">常用工作</view>
+      <view class="section-hint">按场景聚合，长按右上角可快速操作</view>
+    </view>
+
     <view class="grid">
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="消息" @tap="goTab('/pages/message/message')" @keydown.enter="goTab('/pages/message/message')" @keydown.space.prevent="goTab('/pages/message/message')">
-        <text class="cell-emoji">💬</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
         <text class="cell-text">消息</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
-        <text class="cell-emoji">✅</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 12 2 2 4-4M4 5h16v14H4z" /></svg></text>
         <text class="cell-text">审批</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="文档" @tap="goPage('/pages/doc/doc')" @keydown.enter="goPage('/pages/doc/doc')" @keydown.space.prevent="goPage('/pages/doc/doc')">
-        <text class="cell-emoji">📄</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8" /></svg></text>
         <text class="cell-text">文档</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="通讯录" @tap="goPage('/pages/contacts/contacts')" @keydown.enter="goPage('/pages/contacts/contacts')" @keydown.space.prevent="goPage('/pages/contacts/contacts')">
-        <text class="cell-emoji">👥</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></text>
         <text class="cell-text">通讯录</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="考勤" @tap="goTab('/pages/attendance/attendance')" @keydown.enter="goTab('/pages/attendance/attendance')" @keydown.space.prevent="goTab('/pages/attendance/attendance')">
-        <text class="cell-emoji">🕘</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" /></svg></text>
         <text class="cell-text">考勤</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="发起流程" @tap="goPage('/pages/process/start')" @keydown.enter="goPage('/pages/process/start')" @keydown.space.prevent="goPage('/pages/process/start')">
-        <text class="cell-emoji">🚀</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></text>
         <text class="cell-text">发起流程</text>
       </view>
-      <!-- 阶段 G：移动端能力扩展新增入口 -->
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="会议" @tap="goPage('/pages/meeting/meeting')" @keydown.enter="goPage('/pages/meeting/meeting')" @keydown.space.prevent="goPage('/pages/meeting/meeting')">
-        <text class="cell-emoji">📅</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6" /></svg></text>
         <text class="cell-text">会议</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="日程" @tap="goPage('/pages/calendar/calendar')" @keydown.enter="goPage('/pages/calendar/calendar')" @keydown.space.prevent="goPage('/pages/calendar/calendar')">
-        <text class="cell-emoji">🗓️</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg></text>
         <text class="cell-text">日程</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="论坛" @tap="goPage('/pages/bbs/bbs')" @keydown.enter="goPage('/pages/bbs/bbs')" @keydown.space.prevent="goPage('/pages/bbs/bbs')">
-        <text class="cell-emoji">🗣</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
         <text class="cell-text">论坛</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="浏览" @tap="goPage('/pages/browse/browse')" @keydown.enter="goPage('/pages/browse/browse')" @keydown.space.prevent="goPage('/pages/browse/browse')">
-        <text class="cell-emoji">📚</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg></text>
         <text class="cell-text">浏览</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="搜索" @tap="goPage('/pages/search/search')" @keydown.enter="goPage('/pages/search/search')" @keydown.space.prevent="goPage('/pages/search/search')">
-        <text class="cell-emoji">🔍</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" /></svg></text>
         <text class="cell-text">搜索</text>
       </view>
       <view class="cell ai-pressable" role="button" tabindex="0" aria-label="回收站" @tap="goPage('/pages/recycle/recycle')" @keydown.enter="goPage('/pages/recycle/recycle')" @keydown.space.prevent="goPage('/pages/recycle/recycle')">
-        <text class="cell-emoji">🗑️</text>
+        <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg></text>
         <text class="cell-text">回收站</text>
       </view>
     </view>
@@ -186,7 +237,16 @@ function goPage(url: string) {
         <button class="nd-close" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
       </view>
     </view>
+
+    <wd-action-sheet
+      v-model="quickActionsOpen"
+      title="快捷操作"
+      cancel-text="取消"
+      :actions="quickActions"
+      @select="onQuickActionSelect"
+    />
   </view>
+  </wd-config-provider>
 </template>
 
 <style scoped>
@@ -198,109 +258,242 @@ function goPage(url: string) {
   gap: 8rpx;
   padding: 16rpx 0;
 }
-.sec-empty .empty-guide-text { font-size: 24rpx; font-weight: 600; color: var(--color-text-primary); }
-.sec-empty .empty-guide-hint { font-size: 22rpx; color: var(--color-text-muted); }
+.sec-empty .empty-guide-text { font-size: var(--font-size-base); font-weight: 600; color: var(--color-text-primary); }
+.sec-empty .empty-guide-hint { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .sec-empty .empty-guide-link {
   display: inline-flex; align-items: center; min-height: 44px;
   padding: 0 24rpx; border-radius: 999rpx;
   border: 1rpx solid var(--color-primary);
-  background: var(--color-primary-soft); color: var(--color-primary); font-size: 24rpx;
+  background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-base);
 }
 
 .page {
-  padding: 32rpx;
+  padding: var(--space-page-gutter);
+}
+/* P0-2 分层 bento：主卡跨列、次卡紧凑，尺寸与层级不再等宽平铺。 */
+.focus-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.focus-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+  box-sizing: border-box;
+}
+.focus-primary {
+  grid-column: span 2;
+  min-height: 128px;
+  background: var(--brand);
+  color: var(--surface);
+}
+.focus-secondary {
+  grid-column: span 2;
+  min-height: 88px;
+  background: var(--surface);
+  border: 1rpx solid var(--hairline);
+}
+.focus-eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+.focus-value {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.focus-caption {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--ink-secondary);
+}
+.focus-primary .focus-caption,
+.focus-primary .focus-eyebrow { color: var(--surface); opacity: 0.9; }
+.focus-mini-title {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+}
+.focus-cta {
+  margin-top: var(--space-3);
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  font-size: var(--font-size-xs);
 }
 .hero {
-  margin-bottom: 40rpx;
+  margin-bottom: var(--space-2);
 }
 .hello {
-  font-size: 40rpx;
-  font-weight: 700;
   color: var(--color-text-primary);
 }
 .sub {
-  margin-top: 8rpx;
-  font-size: 26rpx;
   color: var(--color-text-secondary);
+}
+.hero-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+}
+.hero-action-dot {
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: 2rpx;
 }
 .stat-card {
   background: var(--color-primary);
   color: var(--color-surface);
-  border-radius: 20rpx;
-  padding: 40rpx;
-  margin-bottom: 40rpx;
-  text-align: center;
+  padding: var(--space-4);
+  text-align: left;
 }
 .stat-num {
-  font-size: 64rpx;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .stat-label {
-  margin-top: 8rpx;
-  font-size: 26rpx;
-  opacity: 0.9;
+  opacity: 0.88;
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24rpx;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.grid .cell:first-child {
+  grid-column: span 3;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 56px;
 }
 .cell {
-  background: var(--color-surface);
-  border-radius: 16rpx;
-  padding: 32rpx 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12rpx;
+  justify-content: center;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-2);
+  border: 1rpx solid var(--color-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--elev-1);
 }
 .cell-emoji {
-  font-size: 48rpx;
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+}
+.cell-emoji svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .cell-text {
-  font-size: 24rpx;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.section-heading {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+.section-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
 .section-card {
   background: var(--color-surface);
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 32rpx;
+  border: 1rpx solid var(--color-divider);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  box-shadow: var(--elev-1);
 }
 .sec-title {
-  font-size: 30rpx;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  margin-bottom: 12rpx;
+  margin-bottom: var(--space-2);
+}
+.sec-title-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  margin-right: 8rpx;
+  vertical-align: -4rpx;
+  color: var(--color-primary);
+}
+.sec-title-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .sec-empty {
   color: var(--color-text-secondary);
-  font-size: 24rpx;
+  font-size: var(--font-size-base);
   padding: 12rpx 0;
 }
 .sec-error {
   color: var(--color-error);
-  font-size: 24rpx;
+  font-size: var(--font-size-base);
   padding: 12rpx 0;
 }
 .error-text {
   display: block;
-  margin-bottom: 10rpx;
+  margin-bottom: 8rpx;
   line-height: 1.5;
 }
 .retry-btn {
   display: inline-block;
-  padding: 6rpx 24rpx;
-  border-radius: 22rpx;
+  padding: 8rpx 24rpx;
+  border-radius: var(--radius-md);
   border: 1rpx solid var(--color-error);
   color: var(--color-error);
-  font-size: 24rpx;
+  font-size: var(--font-size-base);
 }
 .notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18rpx 0;
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-divider);
 }
 .notice:last-of-type {
@@ -308,7 +501,7 @@ function goPage(url: string) {
 }
 .notice-title {
   flex: 1;
-  font-size: 27rpx;
+  font-size: var(--font-size-md);
   color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -317,7 +510,7 @@ function goPage(url: string) {
 .notice-meta {
   flex-shrink: 0;
   margin-left: 16rpx;
-  font-size: 22rpx;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 .notice-mask {
@@ -328,11 +521,11 @@ function goPage(url: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48rpx;
+  padding: var(--space-6);
 }
 .notice-dialog {
   background: var(--color-surface);
-  border-radius: 20rpx;
+  border-radius: var(--radius-lg);
   padding: 32rpx;
   width: 100%;
   max-height: 80vh;
@@ -340,27 +533,27 @@ function goPage(url: string) {
   box-sizing: border-box;
 }
 .nd-title {
-  font-size: 34rpx;
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--color-text-primary);
 }
 .nd-meta {
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 .nd-body {
   margin-top: 20rpx;
-  font-size: 28rpx;
+  font-size: var(--font-size-md);
   color: var(--color-text-secondary);
   line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;
 }
 .nd-close {
-  margin-top: 28rpx;
+  margin-top: var(--space-3);
   background: var(--color-primary);
   color: var(--color-surface);
-  font-size: 26rpx;
+  font-size: var(--font-size-sm);
 }
 </style>

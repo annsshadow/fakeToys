@@ -34,7 +34,7 @@ describe('R508 日历新建表单 border 对比度修复契约', () => {
     expect(lineWith('.ai-page .cal-create-cancel {')).toContain('border: 1px solid var(--border-subtle)')
   })
   it('核心：达标令牌在 dark.css 双主题均存在且经对比度契约钉死', () => {
-    expect(darkCss).toContain('--border-subtle: rgba(0, 212, 255, 0.5)')
+    expect(darkCss).toContain('--border-subtle: rgba(129, 140, 248, 0.65)')
     expect(darkCss).toContain('--border-subtle: rgba(0, 0, 0, 0.44)')
     expect(darkCss).toContain('nonTextContrast.contract.test.ts')
   })

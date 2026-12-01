@@ -6,6 +6,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { processApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { feedback, onceAction } from '@/ux/actionFeedback'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError } from '@/utils/loadList'
 import { describeProcessError, loadProcessPage, mergeProcessRows } from './processList'
@@ -249,13 +250,14 @@ function act(row: Record<string, unknown>, action: 'approve' | 'reject') {
 }
 
 async function runAction(taskId: string, action: 'approve' | 'reject', opinion: string) {
+  if (!onceAction(`process-${taskId}-${action}`)) return
   try {
     if (action === 'approve') await processApi.completeTask(taskId, { opinion })
     else await processApi.rejectTask(taskId, { opinion })
-    uni.showToast({ title: action === 'approve' ? '已通过' : '已驳回', icon: 'success' })
+    feedback[action === 'approve' ? 'success' : 'error'](action === 'approve' ? '已通过' : '已驳回')
     loadFirst()
   } catch (e) {
-    uni.showToast({ title: e instanceof Error ? e.message : '操作失败', icon: 'none' })
+    feedback.error(e instanceof Error ? e.message : '操作失败')
   } finally {
     busy.value = false
   }

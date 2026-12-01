@@ -1154,7 +1154,7 @@ async function loadImTwin() {
   padding: 16px 20px; border-bottom: 1px solid var(--border-subtle);
 }
 .sidebar-header h2 {
-  font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--color-primary); margin: 0;
+  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 16px; color: var(--color-primary); margin: 0;
 }
 .header-actions { display: flex; gap: 8px; }
 .new-chat-btn {
@@ -1350,7 +1350,7 @@ async function loadImTwin() {
   gap: var(--ai-grid-2); color: var(--text-muted);
 }
 .placeholder-icon { font-size: 64px; opacity: 0.3; }
-.no-chat-placeholder h2 { font-family: 'Orbitron', sans-serif; color: var(--text-secondary); font-size: 18px; }
+.no-chat-placeholder h2 { font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); color: var(--text-secondary); font-size: 18px; }
 
 @media (max-width: 768px) {
   .im-sidebar { width: 100%; position: absolute; z-index: 10; height: calc(100% - var(--tabbar-height)); }

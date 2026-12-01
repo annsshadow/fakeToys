@@ -291,12 +291,12 @@ const api_list_i_1_574_data = ref<any[]>([])
 <style scoped>
 .mod-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{padding:16px 24px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .content-panel{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat-card{padding:16px;text-align:center}
-.stat-num{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:700}
+.stat-num{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
 .stat-label{font-size:12px;color:var(--text-muted);margin-top:4px}
 .list-toolbar{display:flex;gap:8px}
 .search-input{flex:1;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);color:var(--text-primary);padding:8px 12px;font-size:14px}
@@ -321,7 +321,7 @@ const api_list_i_1_574_data = ref<any[]>([])
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
 .modal-overlay{position:fixed;inset:0;background:var(--bg-overlay);display:flex;align-items:center;justify-content:center;z-index:100}
 .modal{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:24px;max-width:520px;width:90%;max-height:80vh;overflow:auto}
-.modal h3{font-family:'Orbitron',sans-serif;color:var(--color-primary);margin:0 0 12px}
+.modal h3{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);color:var(--color-primary);margin:0 0 12px}
 .detail-pre{background:var(--bg-base);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px;font-size:12px;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-all}
 .btn-close{margin-top:16px;padding:8px 20px;background:transparent;border:1px solid var(--color-primary);color:var(--color-primary);border-radius:var(--radius-md);cursor:pointer}
 @media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr)}}

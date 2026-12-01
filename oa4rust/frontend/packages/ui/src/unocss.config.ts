@@ -23,9 +23,9 @@ export default defineConfig({
       },
     },
     fontFamily: {
-      sans: ['Inter', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
+      sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
       mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
-      display: ['Orbitron', 'Rajdhani', 'sans-serif'],
+      display: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
     },
     borderRadius: {
       none: 'var(--radius-none)',

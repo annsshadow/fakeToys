@@ -1,7 +1,7 @@
 /**
- * 科幻主题 CSS Variables
- * 深色科幻 + Neon + Glassmorphism
- * 完全独立于 o2web 的设计语言
+ * oa4rust 统一设计语言 CSS Variables
+ * 中性底 + 单一电靛主色 + 克制玻璃层次
+ * PC 与移动端同源语义令牌，暗/亮双主题
  */
 
 /* ===== 暗色主题（默认）===== */
@@ -9,16 +9,16 @@
   /* 浏览器原生控件（select/date/autofill/滚动条）按深色渲染，与自定义主题一致（R190）。 */
   color-scheme: dark;
 
-  /* 主色：霓虹青 */
-  --color-primary: #00d4ff;
-  --color-primary-deep: #0099cc;
-  --color-primary-glow: rgba(0, 212, 255, 0.35);
-  --color-primary-soft: rgba(0, 212, 255, 0.08);
+  /* 主色：电靛（暗色提亮保对比） */
+  --color-primary: #818cf8;
+  --color-primary-deep: #6366f1;
+  --color-primary-glow: rgba(129, 140, 248, 0.2);
+  --color-primary-soft: rgba(129, 140, 248, 0.06);
 
-  /* 辅色：紫电 */
-  --color-accent: #c084fc;
-  --color-accent-glow: rgba(168, 85, 247, 0.3);
-  --color-accent-soft: rgba(168, 85, 247, 0.08);
+  /* 辅色：浅靛（同色系层次） */
+  --color-accent: #a5b4fc;
+  --color-accent-glow: rgba(129, 140, 248, 0.18);
+  --color-accent-soft: rgba(129, 140, 248, 0.08);
 
   /* 语义色 */
   --color-success: #10b981;
@@ -27,7 +27,7 @@
   --color-warning-glow: rgba(245, 158, 11, 0.24);
   --color-error: #ff8080;
   --color-error-glow: rgba(239, 68, 68, 0.35);
-  --color-info: #3b82f6;
+  --color-info: #818cf8;
 
   /* 背景层级 */
   --bg-base: #060913;
@@ -37,9 +37,9 @@
   --bg-glass: rgba(13, 21, 37, 0.65);
 
   /* 边框：WCAG 2.1 AA 1.4.11 非文本对比度，合成到 bg-base/surface/elevated 均 ≥3:1（见 nonTextContrast.contract.test.ts）。 */
-  --border-subtle: rgba(0, 212, 255, 0.5);
-  --border-active: rgba(0, 212, 255, 0.7);
-  --border-glow: 0 0 12px rgba(0, 212, 255, 0.15);
+  --border-subtle: rgba(129, 140, 248, 0.65);
+  --border-active: rgba(129, 140, 248, 0.9);
+  --border-glow: 0 0 12px rgba(129, 140, 248, 0.15);
   --border-card: 0 1px 0 rgba(255, 255, 255, 0.04);
 
   /* 玻璃效果 */
@@ -82,19 +82,19 @@
   /* 浏览器原生控件按浅色渲染，与自定义主题一致（R190）。 */
   color-scheme: light;
 
-  --color-primary: #2563eb;
-  --color-primary-deep: #1d4ed8;
-  --color-primary-glow: rgba(37, 99, 235, 0.2);
-  --color-primary-soft: rgba(37, 99, 235, 0.05);
+  --color-primary: #4f46e5;
+  --color-primary-deep: #4338ca;
+  --color-primary-glow: rgba(79, 70, 229, 0.2);
+  --color-primary-soft: rgba(79, 70, 229, 0.05);
 
-  --color-accent: #7c3aed;
-  --color-accent-glow: rgba(124, 58, 237, 0.08);
+  --color-accent: #4338ca;
+  --color-accent-glow: rgba(99, 102, 241, 0.08);
 
   /* R192：语义文字叠在同色 glow 底上仍需 ≥4.5:1（见 semanticTintContrast.contract.test.ts）。 */
   --color-success: #166534;
   --color-warning: #92400e;
   --color-error: #991b1b;
-  --color-info: #2563eb;
+  --color-info: #4f46e5;
 
   --bg-base: #f0f4f8;
   --bg-surface: #ffffff;
@@ -108,8 +108,8 @@
 
   /* WCAG 2.1 AA 1.4.11：边框合成到三种背景均 ≥3:1（见 nonTextContrast.contract.test.ts）。 */
   --border-subtle: rgba(0, 0, 0, 0.44);
-  --border-active: rgba(37, 99, 235, 0.85);
-  --border-glow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  --border-active: rgba(79, 70, 229, 0.9);
+  --border-glow: 0 0 0 2px rgba(79, 70, 229, 0.15);
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -118,7 +118,7 @@
   --text-inverse: #ffffff;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.15);
+  --shadow-glow: 0 0 20px rgba(79, 70, 229, 0.15);
   --shadow-panel: 0 10px 40px rgba(0, 0, 0, 0.12);
 
   --radius-sm: 6px;
@@ -153,7 +153,7 @@ body {
 }
 
 body {
-  font-family: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-primary);
@@ -232,7 +232,7 @@ body {
   box-shadow: var(--shadow-card);
 }
 
-/* 霓虹发光按钮 */
+/* 电靛微光按钮 */
 .neon-button {
   position: relative;
   overflow: hidden;
@@ -277,7 +277,7 @@ body {
 /* ===== 无障碍：键盘焦点可见（WCAG 2.4.7 Focus Visible）=====
  * 桌面存在 149 处 outline:none 移除浏览器原生焦点轮廓，但全仓 CSS 无 :focus-visible
  * 兜底：纯键盘用户用 Tab 导航时看不到焦点落在哪个控件上，基本无法操作。
- * 这里用统一的霓虹青焦点环覆盖——只在键盘交互(:focus-visible)时出现，鼠标点击
+ * 这里用统一的电靛焦点环覆盖——只在键盘交互(:focus-visible)时出现，鼠标点击
  * 不触发，因此不干扰输入框 :focus 时用 border-color 表达聚焦的既有视觉设计。
  * 与 R181 的 reduced-motion 守卫同属全局主题层的统一无障碍标准。
  */

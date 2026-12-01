@@ -121,7 +121,7 @@ async function loadSearchTwin() {
 <style scoped>
 .search-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%}
 .view-header{padding:16px 24px;background:var(--ai-gradient-surface);border:1px solid var(--ai-glass-border)}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .search-panel{padding:24px;flex:1;background:var(--ai-glass-bg);border-color:var(--ai-glass-border);box-shadow:var(--ai-shadow-2)}
 .search-box{display:flex;gap:8px;margin-bottom:24px}
 .search-input-lg{flex:1;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);font-size:16px;outline:none;transition:border-color var(--ai-motion-fast) var(--ai-ease-spring)}

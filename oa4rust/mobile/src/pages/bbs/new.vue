@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { bbsApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { feedback, onceAction } from '@/ux/actionFeedback'
 
 const session = useSession()
 const forums = ref<{ id: string; name: string }[]>([])
@@ -39,6 +40,7 @@ function onForumChange(e: { detail: { value: number | string } }) {
 async function submit() {
   const creator = session.user?.unique ?? ''
   if (!canSubmit() || !creator) return
+  if (!onceAction('bbs-topic-create')) return
   submitting.value = true
   try {
     const resp = await bbsApi.topicCreate({
@@ -48,7 +50,7 @@ async function submit() {
       creator,
     })
     const newId = resp.data?.id ?? ''
-    uni.showToast({ title: '发布成功', icon: 'success' })
+    feedback.success('发布成功')
     // 新主题详情可直接打开；拿不到 id 时退回列表刷新即可。
     // 成功到跳转的 600ms 窗口内保持提交守卫，防止连点重复发帖；跳转发生时才释放。
     setTimeout(() => {
@@ -60,7 +62,7 @@ async function submit() {
       submitting.value = false
     }, 600)
   } catch {
-    uni.showToast({ title: '发布失败，请重试', icon: 'none' })
+    feedback.error('发布失败，请重试')
     // 失败立即释放守卫，允许用户重试。
     submitting.value = false
   }

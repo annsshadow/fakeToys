@@ -24,6 +24,8 @@ import AppShell from '@oa4rust/ui/components/AppShell.vue'
 import LoginScreen from '@oa4rust/ui/components/LoginScreen.vue'
 import OAuthCallback from '@oa4rust/ui/views/OAuthCallback.vue'
 import AdminLayout from './components/admin/AdminLayout.vue'
+// 统一设计系统：Tailwind v4 令牌 + 语义色 + Inter；必须在组件样式之前加载。
+import './styles/o2-design.css'
 
 // 测试服子路径部署：API / WS 走独立前缀，由 nginx 反代到后端服务。
 // 前端代码里的 API 与 WS 路径字面量保持不变，只在入口统一注入前缀。

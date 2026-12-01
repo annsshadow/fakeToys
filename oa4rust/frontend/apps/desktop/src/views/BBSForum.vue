@@ -1389,7 +1389,7 @@ const api_control_list_top_720_data = ref<any[]>([])
 }
 .header-left { display: flex; align-items: center; gap: 20px; }
 .header-left h1 {
-  font-family: 'Orbitron', sans-serif; font-size: 20px; color: var(--color-primary);
+  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary);
   margin: 0; text-shadow: 0 0 15px var(--color-primary-glow);
 }
 .forum-tabs { display: flex; gap: 4px; }
@@ -1497,7 +1497,7 @@ const api_control_list_top_720_data = ref<any[]>([])
 .modal-overlay { position: fixed; inset: 0; background: var(--bg-overlay); z-index: 200; display: flex; align-items: center; justify-content: center; }
 .modal { width: 560px; max-width: 90vw; max-height: 85vh; overflow: auto; padding: 24px; }
 .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.modal-header h3 { color: var(--color-primary); font-family: 'Orbitron', sans-serif; margin: 0; font-size: 16px; }
+.modal-header h3 { color: var(--color-primary); font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); margin: 0; font-size: 16px; }
 .close-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px; }
 .close-btn:hover { color: var(--color-primary); }
 .modal-body { display: flex; flex-direction: column; gap: 16px; }
