@@ -258,18 +258,25 @@ pub async fn create_app_with_sea_orm(
 mod cors_guard {
     use super::*;
 
-    /// `create_app` 将 80 个 crate 的路由链式 `.merge()` 成一个巨型 axum Router，
-    /// 构造过程需要约 64MB 栈（见 `.cargo/config.toml` 的说明）。
+    /// `create_app` 将 80 个 crate 的路由链式 `.merge()` 成一个巨型 axum Router。
+    /// 实测（2026-12-01，显式栈线程逐档下探）构造过程仅需约 **336 KB** 栈：
+    /// 320 KB 必溢出、336 KB 稳定通过，5 次重复一致。早年文档写的 64 MB 是
+    /// 排查期给足余量的估计值，不是测量结果。
+    ///
+    /// 因此这里刻意用 **1 MB** 而不是"给足余量"：既仍留约 3 倍余量，又让本用例
+    /// 从"验证能构造"升级为**栈用量棘轮**——将来路由继续增长到 3 倍以上就会红，
+    /// 而不是等到某个平台的默认栈真的被撑爆。
     ///
     /// 该文件的 `[target.x86_64-pc-windows-msvc]` 链接参数只对 **Windows 主线程**
-    /// 生效；在 Linux/CI 上，`#[tokio::test]` 的 worker 线程走默认栈（约 2MB），
-    /// 于是本用例必然栈溢出 -> panic -> `cargo test` 以 exit code 101 结束，
-    /// 使 `cargo test --workspace --lib` 这个 job 在任何平台上都无法通过
-    /// （CI 历史：该 job 从未成功过一次）。
+    /// 生效，对 `#[tokio::test]` 的 worker 线程无效（默认约 2MB）。历史上正是
+    /// 因为依赖这个链接参数，本用例在 Linux/CI 上栈溢出 -> panic -> `cargo test`
+    /// 以 exit code 101 结束，使 `cargo test --workspace --lib` 在任何平台都
+    /// 无法通过（CI 历史：该 job 从未成功过一次）。
     ///
     /// 因此这里不再依赖平台链接参数，而是在显式指定栈大小的线程上构造 Router，
-    /// 让测试行为与平台无关。
-    const CREATE_APP_STACK_SIZE: usize = 64 * 1024 * 1024;
+    /// 让测试行为与平台无关——显式栈也让"用多大栈"成为可测量的常量，
+    /// 而不是散落在链接参数里的隐式假设。
+    const CREATE_APP_STACK_SIZE: usize = 1024 * 1024;
 
     #[tokio::test]
     async fn create_app_builds_without_panic() {
