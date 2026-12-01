@@ -113,30 +113,87 @@ async function changePassword() {
 
 <template>
   <view class="page ai-surface-gradient" :data-theme="themeDark ? 'dark' : 'light'">
-    <view class="card ai-brand-fill">
-      <view class="avatar">{{ (session.user?.name || 'U').slice(0, 1).toUpperCase() }}</view>
-      <view class="info">
-        <view class="name">{{ session.user?.name || session.user?.unique || '未登录' }}</view>
-        <view class="sub">{{ session.user?.unique || '' }}</view>
+    <view class="profile-section" role="region" aria-label="我的档案">
+      <view class="card ai-brand-fill">
+        <view class="avatar">{{ (session.user?.name || 'U').slice(0, 1).toUpperCase() }}</view>
+        <view class="info">
+          <view class="name">{{ session.user?.name || session.user?.unique || '未登录' }}</view>
+          <view class="sub">{{ session.user?.unique || '' }}</view>
+        </view>
+      </view>
+
+      <view class="rows">
+        <view class="row">
+          <text class="k">邮箱</text>
+          <text class="v">{{ session.user?.email || '—' }}</text>
+        </view>
+        <view class="row">
+          <text class="k">手机号</text>
+          <text class="v">{{ session.user?.mobile || '—' }}</text>
+        </view>
+        <view class="row">
+          <text class="k">所属部门</text>
+          <text class="v">{{ groups.length ? groups.join('、') : '—' }}</text>
+        </view>
       </view>
     </view>
 
-    <view class="rows">
-      <view class="row">
-        <text class="k">邮箱</text>
-        <text class="v">{{ session.user?.email || '—' }}</text>
+    <view class="profile-section" role="region" aria-label="快捷设置">
+      <view class="card entry-card" @tap="goCollect">
+        <text class="entry-k">我的收藏</text>
+        <text class="entry-arrow">›</text>
       </view>
-      <view class="row">
-        <text class="k">手机号</text>
-        <text class="v">{{ session.user?.mobile || '—' }}</text>
+
+      <view class="card push-card">
+        <view class="pwd-title">推送通知</view>
+        <view class="push-row">
+          <text class="push-desc">{{ pushRegistered ? '本机已注册推送通知' : '注册本机以接收推送通知' }}</text>
+          <button class="pwd-btn push-btn" :disabled="pushBusy" @tap="registerPush">
+            {{ pushBusy ? '注册中…' : pushRegistered ? '重新注册' : '开启推送' }}
+          </button>
+        </view>
       </view>
-      <view class="row">
-        <text class="k">所属部门</text>
-        <text class="v">{{ groups.length ? groups.join('、') : '—' }}</text>
+
+      <view class="card pwd-card">
+        <view class="pwd-title">修改密码</view>
+        <input
+          v-model="pwdForm.oldPassword"
+          class="pwd-input"
+          password
+          type="text"
+          placeholder="当前密码"
+          aria-label="旧密码"
+        />
+        <input
+          v-model="pwdForm.newPassword"
+          class="pwd-input"
+          password
+          type="text"
+          placeholder="新密码（至少 10 位）"
+          aria-label="新密码"
+        />
+        <input
+          v-model="pwdForm.confirmPassword"
+          class="pwd-input"
+          password
+          type="text"
+          placeholder="确认新密码"
+          aria-label="确认密码"
+        />
+        <button class="pwd-btn" :disabled="pwdSaving" @tap="changePassword">
+          {{ pwdSaving ? '提交中…' : '保存新密码' }}
+        </button>
       </view>
+
+      <view class="card entry-card theme-card ai-pressable" role="button" tabindex="0" aria-label="切换深浅主题" @tap="toggleTheme" @keydown.enter="toggleTheme" @keydown.space.prevent="toggleTheme">
+        <text class="entry-k">{{ themeDark ? '切换浅色主题' : '切换暗色主题' }}</text>
+        <text class="theme-state">{{ themeDark ? '暗色' : '浅色' }}</text>
+      </view>
+
+      <button class="logout" @tap="logout">退出登录</button>
     </view>
 
-    <view v-if="systemOverview" class="overview-card">
+    <view v-if="systemOverview" class="profile-section overview-section" role="region" aria-label="系统概览">
       <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="系统概览（只读）" @tap="overviewOpen = !overviewOpen" @keydown.enter="overviewOpen = !overviewOpen" @keydown.space.prevent="overviewOpen = !overviewOpen">
         <text class="entry-k">系统概览（只读）</text>
         <text class="entry-arrow">{{ overviewOpen ? '⌃' : '›' }}</text>
@@ -148,59 +205,6 @@ async function changePassword() {
         <view class="overview-hint">只读概览，不提供任何管理或设计器编辑入口。</view>
       </view>
     </view>
-
-    <view class="card entry-card" @tap="goCollect">
-      <text class="entry-k">我的收藏</text>
-      <text class="entry-arrow">›</text>
-    </view>
-
-    <view class="card push-card">
-      <view class="pwd-title">推送通知</view>
-      <view class="push-row">
-        <text class="push-desc">{{ pushRegistered ? '本机已注册推送通知' : '注册本机以接收推送通知' }}</text>
-        <button class="pwd-btn push-btn" :disabled="pushBusy" @tap="registerPush">
-          {{ pushBusy ? '注册中…' : pushRegistered ? '重新注册' : '开启推送' }}
-        </button>
-      </view>
-    </view>
-
-    <view class="card pwd-card">
-      <view class="pwd-title">修改密码</view>
-      <input
-        v-model="pwdForm.oldPassword"
-        class="pwd-input"
-        password
-        type="text"
-        placeholder="当前密码"
-        aria-label="旧密码"
-      />
-      <input
-        v-model="pwdForm.newPassword"
-        class="pwd-input"
-        password
-        type="text"
-        placeholder="新密码（至少 10 位）"
-        aria-label="新密码"
-      />
-      <input
-        v-model="pwdForm.confirmPassword"
-        class="pwd-input"
-        password
-        type="text"
-        placeholder="确认新密码"
-        aria-label="确认密码"
-      />
-      <button class="pwd-btn" :disabled="pwdSaving" @tap="changePassword">
-        {{ pwdSaving ? '提交中…' : '保存新密码' }}
-      </button>
-    </view>
-
-    <view class="card entry-card theme-card ai-pressable" role="button" tabindex="0" aria-label="切换深浅主题" @tap="toggleTheme" @keydown.enter="toggleTheme" @keydown.space.prevent="toggleTheme">
-      <text class="entry-k">{{ themeDark ? '切换浅色主题' : '切换暗色主题' }}</text>
-      <text class="theme-state">{{ themeDark ? '暗色' : '浅色' }}</text>
-    </view>
-
-    <button class="logout" @tap="logout">退出登录</button>
   </view>
 </template>
 
@@ -210,6 +214,9 @@ async function changePassword() {
   background: var(--color-bg-page);
   padding: 32rpx;
   box-sizing: border-box;
+}
+.profile-section {
+  margin-bottom: 40rpx;
 }
 .card {
   display: flex;
