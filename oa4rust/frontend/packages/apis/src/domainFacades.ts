@@ -28,6 +28,19 @@ export const approvalTaskService = {
   listDone: () => api.get(`${SURFACE}/taskcompleted/list/my/paging/0/size/20`),
   // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
   listStarted: () => api.post(`${SURFACE}/work/list/my/paging/1/size/20`),
+  // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
+  getTaskDetail: (taskId: string) =>
+    api.get(`/api/processplatform/service/processing/task/${encodeURIComponent(taskId)}`),
+  listAttachments: (workId: string) =>
+    api.get(`${SURFACE}/file/list/application/${encodeURIComponent(workId)}`),
+  listFlowLog: (workId: string) =>
+    api.get(`${SURFACE}/worklog/list/job/${encodeURIComponent(workId)}`),
+  saveFormData: (workId: string, data: unknown) =>
+    api.put(`/api/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data),
+  approveTask: (taskId: string, payload: unknown) =>
+    api.post(`/api/task/${encodeURIComponent(taskId)}/complete`, payload),
+  rejectTask: (taskId: string, payload: unknown) =>
+    api.post(`/api/task/${encodeURIComponent(taskId)}/reject`, payload),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
