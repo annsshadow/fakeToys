@@ -1,0 +1,37 @@
+# oa4rust IA 100 轮重构 — 开工基线台账
+
+> 本团队（oa4rust-ia-100rounds）专用基线记录。每轮收官后由发布负责人（release-ops）追加，作为 100 轮持续迭代的权威续接锚点。
+> 与旧 opt1000 系列（权威台账 docs/ops/current-state.md，已至 R658）是不同迭代序列，勿混写。
+
+## 开工门禁（2026-12-02，Asia/Shanghai）
+
+- 状态：PASS
+- 基线 HEAD：2555327e09c492abc36d03ed0ad900d0d094be44
+- 基线提交摘要：feat(oa4rust): 双前端彻底重构美化 - 统一设计令牌与电靛主色 - PC/移动 bento 与分层 IA - 登录页品牌化 + 视觉契约
+- 基线提交时间：2026-12-02 00:13:39 +0800
+- 专用分支：ia-business-rebuild-100r（开工时与 main 同 HEAD，无 upstream 跟踪）
+- 工作树：git status --porcelain 为空（干净），无未提交改动阻塞门禁
+- 远端：origin（公开 GitHub 仓库；真值地址不入库，部署凭据走仓库 Secrets / 本地 .local.keys）
+- 排除项：.agent-teams/ 为团队状态区，read-only；本台账不记录任何密钥、口令、真实域名/IP/SSH 端口
+
+## 团队目标（不可缩水）
+
+- oa4rust 前后端业务逻辑与信息架构重构：至少 100 轮持续迭代。
+- 每轮 = 实质增量改进 → test-first RED → GREEN → 真浏览器走查 → 独立评审 verdict + findings → 提交推送 → 部署测试服冒烟。
+- 第 100 轮且连续轮次零 finding 前不得宣称完成。
+
+## 发布纪律（写入后续所有任务）
+
+1. 唯一提交者：release-ops；其他成员不执行提交/部署，代码写域按各自任务划分。
+2. 精确 git add 显式路径，严禁 git add -A / git add .；提交前 git status --porcelain + git diff --cached 自检。
+3. 每轮结束即提交推送；推送遇 schannel 握手失败改 http.version=HTTP/1.1 重试。
+4. 部署按既有口径：构建 → 提交 → 时间戳备份 → 覆盖 → 重启 → 冒烟。
+5. 真实凭据只从 .local.keys / 环境变量读取，严禁入库或回显；提交信息/日志/台账均不写真值。
+6. 文档 0 真值；Fail Loud，不静默跳过任何门禁。
+7. 台账 CAS 用 stat 真实 rev apply，非 dryRun 预览 rev。
+
+## 轮次记录
+
+| 轮次 | 基线 HEAD | 收官 HEAD | 提交/部署 | 评审 verdict/findings | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| R0（开工） | 2555327e09 | 待定 | 台账固化 | — | 门禁 PASS，专用分支就绪 |
