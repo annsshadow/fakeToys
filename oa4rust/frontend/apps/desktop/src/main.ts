@@ -165,7 +165,9 @@ const router = createRouter({
         },
         {
           path: '/app/org/directory',
-          redirect: '/app/directory'
+          name: 'OrgDirectoryView',
+          component: () => import('./views/OrgDirectoryView.vue'),
+          meta: { title: '组织通讯录' },
         },
         {
           path: '/app/org/team',

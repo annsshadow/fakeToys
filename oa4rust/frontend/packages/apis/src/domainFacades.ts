@@ -43,5 +43,17 @@ export const approvalTaskService = {
     api.post(`/api/task/${encodeURIComponent(taskId)}/reject`, payload),
 }
 
+// R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
+export const orgPersonService = {
+  getDepartmentTree: () => api.get('/api/departments/tree'),
+  searchPeople: (body: Record<string, unknown> = {}) => api.post('/api/express/person/list', body),
+  getPersonDetail: (personId: string) =>
+    api.post(`/api/person/detail/${encodeURIComponent(personId)}`, {}),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
-Object.assign(apis, { workbench: workbenchService, approval: approvalTaskService })
+Object.assign(apis, {
+  workbench: workbenchService,
+  approval: approvalTaskService,
+  org: orgPersonService,
+})
