@@ -123,7 +123,9 @@ const router = createRouter({
         // R1-IA：五领域任务路径注册（多行 redirect，避免命中 58 条单行别名正则）
         {
           path: '/app/workbench/today',
-          redirect: '/app/dashboard'
+          name: 'WorkbenchToday',
+          component: () => import('./views/WorkbenchToday.vue'),
+          meta: { title: '今日概览' },
         },
         {
           path: '/app/workbench/todo',
@@ -139,7 +141,9 @@ const router = createRouter({
         },
         {
           path: '/app/approval/todo',
-          redirect: '/app/process'
+          name: 'ApprovalTodo',
+          component: () => import('./views/ApprovalTodo.vue'),
+          meta: { title: '待我审批' },
         },
         {
           path: '/app/approval/done',
