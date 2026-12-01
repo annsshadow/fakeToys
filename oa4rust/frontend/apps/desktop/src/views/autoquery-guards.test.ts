@@ -54,7 +54,10 @@ describe('view auto-query invariants', () => {
     expect(read('Dashboard.vue')).toContain('workbenchService.unreadCount()')
     const facade = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
     expect(facade).toContain('/work/count/currentperson')
-    expect(facade).toContain('/api/message/unread/count/im')
+    // R3 R2-F1：未读计数改走已注册参数化路径 /api/message/unread/count/{}（im 走路径参数）。
+    // 保留「门面命中真实消息计数接口」意图，断言升级为参数化路径 + 禁止字面回退。
+    expect(facade).toContain('/api/message/unread/count/${im}')
+    expect(facade).not.toContain("'/api/message/unread/count/im'")
     expect(read('IMChat.vue')).toContain('/api/message/assemble/communicate/im/conversation/list/my')
     expect(read('MeetingApp.vue')).toContain('/api/meeting/assemble/control/building/list')
     expect(read('JPushApp.vue')).toContain("api.get('/api/jpush_assemble_control/device/list/jpush')")

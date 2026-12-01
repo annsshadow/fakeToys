@@ -14,11 +14,13 @@ const SURFACE = '/api/processplatform/assemble/surface'
 export const workbenchService = {
   countStarted: () => api.get(`${SURFACE}/work/count/currentperson`),
   countCompleted: () => api.get(`${SURFACE}/work/count/completedperson`),
-  unreadCount: () => api.get('/api/message/unread/count/im'),
+  // R3 R2-F1：im 作为路径参数走已注册 /api/message/unread/count/{}（后端 fixture L1466 GET）。
+  unreadCount: (im = 'im') => api.get(`/api/message/unread/count/${im}`),
   listMyTodos: (page: number, size: number) =>
     api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
-  listRecentMessages: () =>
-    api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc'),
+  // R3 R2-F1：count 作为路径参数走已注册 .../count/{}/desc（后端 fixture L1437 GET）。
+  listRecentMessages: (count = 20) =>
+    api.get(`/api/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),
 }
 
 export const approvalTaskService = {

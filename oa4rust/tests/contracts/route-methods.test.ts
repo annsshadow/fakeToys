@@ -137,16 +137,6 @@ const F3_KNOWN_PENDING = new Set<string>(['PUT /api/jpush/core/entity/template/{
 const UNREGISTERED_BASELINE = 860
 const API_UNREGISTERED_BASELINE = 187
 
-// R2 F2 门面化端点平移登记：以下 2 条未注册路径在 HEAD 的 Dashboard.vue（legacy 桶）
-// 已各计 1 次，门面化后字面平移到 packages/apis（apis 桶），全仓调用总数净增为 0。
-// 核实方式：git show HEAD:.../Dashboard.vue 中两字面存在；当前 worktree 的 legacy 桶中
-// 已无这两条、apis 桶 domainFacades.ts 各出现 1 次。登记它们仅为抵消「跨桶平移」，
-// 不是放宽守卫：任何**新增**未注册路径/签名仍会让对应桶超基线变红。
-const RELOCATED_TO_FACADE = new Set<string>([
-  'GET /api/message/unread/count/im',
-  'GET /api/message/assemble/communicate/instant/list/currentperson/count/20/desc',
-])
-
 // fixture 唯一路径数下限（O16-0 恢复 129 条后的实测值）。
 const MIN_REGISTERED_PATHS = 4170
 
@@ -209,13 +199,7 @@ describe('前端 HTTP 方法契约', () => {
           `${call.file}: ${call.method} ${call.path} — 后端仅 [${BACKEND_ROUTE_METHODS[call.path]!.join(', ')}]`,
         )
       else if (v === 'unregistered') {
-        // 跨桶平移抵消：门面化只是把 HEAD 已在 legacy 桶计数的 2 条端点移到 apis 桶，
-        // 不能让 apis 基线被动 +2；同一签名在 legacy 桶仍登记一次等效存在。
-        if (call.source === 'apis' && RELOCATED_TO_FACADE.has(`${call.method} ${call.path}`)) {
-          unregisteredLegacy.push(call)
-        } else {
-          (call.source === 'apis' ? unregisteredApis : unregisteredLegacy).push(call)
-        }
+        (call.source === 'apis' ? unregisteredApis : unregisteredLegacy).push(call)
       }
     }
     expect(mismatches, `方法错配（405 风险）:\n${mismatches.join('\n')}`).toEqual([])

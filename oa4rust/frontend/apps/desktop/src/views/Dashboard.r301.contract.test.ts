@@ -30,11 +30,13 @@ describe('R301 工作台信息层级与数据可视化实质升级', () => {
   it('通知公告由真实消息数据填充，不再伪造「报销申请已通过」等动态', () => {
     expect(script, '仍存在伪造动态').not.toContain('您的报销申请已通过审批')
     expect(script, '仍存在伪造动态').not.toContain('张三 给您发了一条消息')
-    // R2 F2 门面化：视图改调 workbenchService.listRecentMessages()，真实端点字面平移到门面。
-    // 保留「公告非空壳、命中真实消息接口」意图，只是断言锚点从视图移到门面。
+    // R2 F2 门面化 + R3 R2-F1 治理：视图改调 workbenchService.listRecentMessages()，
+    // 门面端点改为已注册参数化路径 .../count/{}/desc（20 走路径参数，不再字面未注册）。
+    // 保留「公告非空壳、命中真实消息接口」意图，并新增「路径参数而非写死 20」强度断言。
     expect(script, '公告未走工作台门面').toContain('workbenchService.listRecentMessages()')
     const facadeSource = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
-    expect(facadeSource, '公告门面未调用真实消息接口').toMatch(/api\.get\(['"`]\/api\/message\/assemble\/communicate\/instant\/list\/currentperson\/count\/20\/desc/)
+    expect(facadeSource, '公告门面未走已注册参数化消息接口').toMatch(/api\.get\([^)]*\/api\/message\/assemble\/communicate\/instant\/list\/currentperson\/count\/\$\{count\}\/desc/)
+    expect(facadeSource, '公告门面不得再写死字面未注册路径 20/desc').not.toMatch(/count\/20\/desc/)
     expect(template, '缺少公告空态').toContain('暂无通知公告')
   })
 
