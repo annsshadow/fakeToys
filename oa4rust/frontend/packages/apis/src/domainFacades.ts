@@ -51,9 +51,18 @@ export const orgPersonService = {
     api.post(`/api/person/detail/${encodeURIComponent(personId)}`, {}),
 }
 
+// R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
+// （/api/cms/article/list GET L638；/api/cms/article/{} GET L639）。
+export const contentCenterService = {
+  listDocuments: () => api.get('/api/cms/article/list'),
+  getArticleDetail: (articleId: string) =>
+    api.get(`/api/cms/article/${encodeURIComponent(articleId)}`),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
   approval: approvalTaskService,
   org: orgPersonService,
+  content: contentCenterService,
 })
