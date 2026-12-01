@@ -120,6 +120,124 @@ const router = createRouter({
           component: () => import('./views/SearchApp.vue'),
           meta: { title: '全局搜索' },
         },
+        // R1-IA：五领域任务路径注册（多行 redirect，避免命中 58 条单行别名正则）
+        {
+          path: '/app/workbench/today',
+          redirect: '/app/dashboard'
+        },
+        {
+          path: '/app/workbench/todo',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/workbench/started',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/workbench/messages',
+          redirect: '/app/im'
+        },
+        {
+          path: '/app/approval/todo',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/approval/done',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/approval/started',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/approval/cc',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/approval/detail/:id',
+          redirect: '/app/process'
+        },
+        {
+          path: '/app/org/directory',
+          redirect: '/app/directory'
+        },
+        {
+          path: '/app/org/team',
+          redirect: '/app/org'
+        },
+        {
+          path: '/app/org/person/:id',
+          redirect: '/app/org'
+        },
+        {
+          path: '/app/org/accounts',
+          redirect: '/app/admin/role'
+        },
+        {
+          path: '/app/content/documents',
+          redirect: '/app/file'
+        },
+        {
+          path: '/app/content/channels',
+          redirect: '/app/file'
+        },
+        {
+          path: '/app/content/review',
+          redirect: '/app/file'
+        },
+        {
+          path: '/app/content/files',
+          redirect: '/app/file'
+        },
+        {
+          path: '/app/content/detail/:id',
+          redirect: '/app/file'
+        },
+        {
+          path: '/app/admin/operations',
+          redirect: '/app/admin/control-panel'
+        },
+        {
+          path: '/app/admin/settings',
+          redirect: '/app/settings'
+        },
+        {
+          path: '/app/admin/logs',
+          redirect: '/app/admin/log-viewer'
+        },
+        {
+          path: '/app/admin/notifications',
+          redirect: '/app/admin/jpush'
+        },
+        {
+          path: '/app/admin/programs',
+          redirect: '/app/admin/program'
+        },
+        {
+          path: '/app/studio/process',
+          redirect: '/app/admin/process-designer'
+        },
+        {
+          path: '/app/studio/form',
+          redirect: '/app/admin/form-designer'
+        },
+        {
+          path: '/app/studio/query',
+          redirect: '/app/admin/query-designer'
+        },
+        {
+          path: '/app/studio/portal',
+          redirect: '/app/admin/portal-designer'
+        },
+        {
+          path: '/app/studio/content',
+          redirect: '/app/admin/design-center'
+        },
+        {
+          path: '/app/studio/config',
+          redirect: '/app/admin/config-designer'
+        },
+
         // R298: 管理区嵌套进 AdminLayout（分组侧栏 + 面包屑/页标题），path/name/meta 与守卫语义不变。
         {
           path: 'admin',

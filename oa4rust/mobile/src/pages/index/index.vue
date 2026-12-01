@@ -86,8 +86,20 @@ onShow(async () => {
   loadTodayAttendance()
 })
 
+// tabBar 页只能用 switchTab；其余页面（如考勤）必须 navigateTo，否则真机跳转失败。
+const TAB_BAR_PAGES = [
+  '/pages/index/index',
+  '/pages/process/process',
+  '/pages/contacts/contacts',
+  '/pages/doc/doc',
+  '/pages/mine/mine',
+]
 function goTab(url: string) {
-  uni.switchTab({ url })
+  if (TAB_BAR_PAGES.includes(url)) {
+    uni.switchTab({ url })
+  } else {
+    uni.navigateTo({ url })
+  }
 }
 function goPage(url: string) {
   uni.navigateTo({ url })
@@ -178,7 +190,7 @@ function onQuickActionSelect(event: { index: number }) {
     </view>
 
     <view class="grid">
-      <view class="cell ai-pressable" role="button" tabindex="0" aria-label="消息" @tap="goTab('/pages/message/message')" @keydown.enter="goTab('/pages/message/message')" @keydown.space.prevent="goTab('/pages/message/message')">
+      <view class="cell ai-pressable" role="button" tabindex="0" aria-label="消息" @tap="goPage('/pages/message/message')" @keydown.enter="goPage('/pages/message/message')" @keydown.space.prevent="goPage('/pages/message/message')">
         <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
         <text class="cell-text">消息</text>
       </view>
@@ -194,7 +206,7 @@ function onQuickActionSelect(event: { index: number }) {
         <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></text>
         <text class="cell-text">通讯录</text>
       </view>
-      <view class="cell ai-pressable" role="button" tabindex="0" aria-label="考勤" @tap="goTab('/pages/attendance/attendance')" @keydown.enter="goTab('/pages/attendance/attendance')" @keydown.space.prevent="goTab('/pages/attendance/attendance')">
+      <view class="cell ai-pressable" role="button" tabindex="0" aria-label="考勤" @tap="goPage('/pages/attendance/attendance')" @keydown.enter="goPage('/pages/attendance/attendance')" @keydown.space.prevent="goPage('/pages/attendance/attendance')">
         <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" /></svg></text>
         <text class="cell-text">考勤</text>
       </view>

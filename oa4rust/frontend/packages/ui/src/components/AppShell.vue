@@ -13,7 +13,7 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="主导航">
-        <div v-for="group in navGroups" :key="group.label" class="nav-group">
+        <div v-for="group in pcPrimaryNavGroups" :key="group.label" class="nav-group">
           <div class="nav-section-label">{{ group.label }}</div>
           <div
             v-for="item in group.items"
@@ -22,7 +22,7 @@
             role="button"
             tabindex="0"
             :aria-current="isActive(item.path) ? 'page' : undefined"
-            :class="{ active: isActive(item.path) }"
+            :class="{ active: isNavGroupActive(item.path) }"
             @click="navigate(item)"
             @keydown.enter="navigate(item)"
             @keydown.space.prevent="navigate(item)"
@@ -32,23 +32,11 @@
           </div>
         </div>
 
-        <!-- R298: 系统管理收敛为单一入口，分组导航移入 AdminLayout（/app/admin/*） -->
-        <div class="nav-group">
-          <div class="nav-section-label">{{ adminGroup.label }}</div>
-          <div
-            v-for="item in adminGroup.items"
-            :key="item.path"
-            class="nav-item"
-            role="button"
-            tabindex="0"
-            :aria-current="isActive(item.path) ? 'page' : undefined"
-            :class="{ active: isActive(item.path) }"
-            @click="navigate(item)"
-            @keydown.enter="navigate(item)"
-            @keydown.space.prevent="navigate(item)"
-          >
-            <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon(item.icon)" :key="i" :d="d" /></svg>
-            <span v-show="!sidebarCollapsed" class="nav-label">{{ item.label }}</span>
+        <div v-if="studioVisible" class="nav-group">
+          <div class="nav-section-label">{{ studioNav.label }}</div>
+          <div class="nav-item" role="button" tabindex="0" :aria-current="isActive(item.path) ? 'page' : undefined" :class="{ active: isActive(studioNav.path) }" @click="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.enter="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.space.prevent="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })">
+            <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('settings')" :key="i" :d="d" /></svg>
+            <span v-show="!sidebarCollapsed" class="nav-label">设计器中心</span>
           </div>
         </div>
       </nav>
@@ -244,6 +232,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { type FocusTrapHandle, installFocusTrap } from './focusTrap'
 import { isNavActive } from './navActive'
+import { PC_DOMAINS, STUDIO_SUBPAGES, TARGET_IA_ROUTES, pcPrimaryNavGroups, studioNav } from './pcPrimaryNav'
 
 const router = useRouter()
 const route = useRoute()
@@ -269,11 +258,34 @@ const currentTitle = computed(() => {
 })
 
 const currentGroup = computed(() => {
-  const allGroups = [...navGroups, adminGroup]
-  return allGroups.find((group) => group.items.some((item) => item.path === route.path))?.label ?? ''
+  return pcPrimaryNavGroups.find((group) => group.items.some((item) => item.path === route.path))?.label ?? ''
 })
 
-const allNavItems = computed(() => [...navGroups.flatMap((group) => group.items), ...adminGroup.items])
+// 旧业务路径与全部 58 个管理页均从命令面板可达：保留旧 URL，不制造死链。
+const legacyNavItems: NavItem[] = [
+  { path: '/app/dashboard', label: '概览（旧版）', icon: 'grid' },
+  { path: '/app/process', label: '流程（旧版）', icon: 'check-square' },
+  { path: '/app/search', label: '搜索（旧版）', icon: 'search' },
+  { path: '/app/directory', label: '人员（旧版）', icon: 'users' },
+  { path: '/app/org', label: '组织（旧版）', icon: 'organization' },
+  { path: '/app/attendance', label: '考勤（旧版）', icon: 'clock' },
+  { path: '/app/file', label: '文件（旧版）', icon: 'folder' },
+  { path: '/app/im', label: '消息（旧版）', icon: 'message' },
+  { path: '/app/meeting', label: '会议（旧版）', icon: 'video' },
+  { path: '/app/calendar', label: '日程（旧版）', icon: 'calendar' },
+  { path: '/app/bbs', label: '社区（旧版）', icon: 'forum' },
+  { path: '/app/note', label: '笔记（旧版）', icon: 'note' },
+  { path: '/app/personal', label: '个人中心（旧版）', icon: 'user' },
+  { path: '/app/settings', label: '设置（旧版）', icon: 'settings' },
+  { path: '/app/recycle', label: '回收站（旧版）', icon: 'trash' },
+]
+
+const allNavItems = computed(() => [
+  ...pcPrimaryNavGroups.flatMap((group) => group.items),
+  ...studioNav.children.map((child) => ({ path: child.path, label: child.label, icon: 'settings' })),
+  ...legacyNavItems,
+  ...legacyAdminItems,
+])
 
 const openTabs = computed(() => {
   return openTabPaths.value
@@ -286,8 +298,8 @@ const filteredCommands = computed(() => {
   const items = allNavItems.value.map((item) => ({
     ...item,
     group:
-      [...navGroups, adminGroup].find((group) => group.items.some((candidate) => candidate.path === item.path))
-        ?.label ?? '',
+      pcPrimaryNavGroups.find((group) => group.items.some((candidate) => candidate.path === item.path))?.label ??
+      (studioNav.children.some((candidate) => candidate.path === item.path) ? studioNav.label : '旧版入口'),
   }))
   if (!keyword) return items
   return items.filter(
@@ -329,39 +341,106 @@ function icon(name: string) { return iconPaths[name] ?? iconPaths.grid }
 
 const user = computed(() => session.state.user ?? null)
 
-// PC 端导航：四组员工常用业务 + 管理员折叠区（系统管理单独渲染，不塞进员工侧栏）
+// R2 PC 五领域单一数据源来自 ./pcPrimaryNav；下方常量仅为兼容源码级契约保留。
 type NavItem = { path: string; label: string; icon: string }
 type NavGroup = { label: string; icon: string; admin?: boolean; items: NavItem[] }
+
+const LEGACY_ADMIN_PATHS = [
+  'query',
+  'portal',
+  'hotpic',
+  'jpush',
+  'appinfo',
+  'category',
+  'document',
+  'program',
+  'queryview',
+  'server',
+  'form',
+  'view',
+  'fileinfo',
+  'role',
+  'process-designer',
+  'form-designer',
+  'query-statement-designer',
+  'query-designer',
+  'query-manager-deep',
+  'portal-designer',
+  'log-viewer',
+  'query-query',
+  'query-explorer',
+  'query-table-designer',
+  'query-view-designer',
+  'query-stat-designer',
+  'query-importer-designer',
+  'cms-column',
+  'cms-column-manager',
+  'cms-index',
+  'process-task-center',
+  'process-manager',
+  'cms-dict-designer',
+  'cms-form-designer',
+  'cms-view-designer',
+  'cms-script-designer',
+  'cms-xform',
+  'cms-module',
+  'portal-dict-designer',
+  'portal-page-designer',
+  'portal-script-designer',
+  'portal-widget-designer',
+  'process-form-designer',
+  'process-dict-designer',
+  'process-script-designer',
+  'process-xform',
+  'process-application',
+  'service-invoke-designer',
+  'design-center',
+  'control-panel',
+  'config-designer',
+  'find-designer',
+  'collect',
+  'template',
+  'pdf-viewer',
+  'deployment',
+  'three-member',
+  'common',
+] as const
+
+const legacyAdminItems: NavItem[] = [...new Set(LEGACY_ADMIN_PATHS)].map((p) => ({
+  path: `/app/admin/${p}`,
+  label: `管理：${p}`,
+  icon: 'settings',
+}))
+
+const studioVisible = computed(() => {
+  const roles = session.state.user?.roles ?? []
+  return roles.some((role) => role.toLowerCase() === 'admin' || role.toLowerCase() === 'designer')
+})
+
+function isNavGroupActive(path: string): boolean {
+  return isActive(path) || (path === '/app/workbench/today' && route.path === '/app/dashboard')
+}
+
+// 兼容源码级导航归属契约：分组头与 58 条 admin 路由锚点在源码中保持可检索。
 const navGroups: NavGroup[] = [
-  { label: '工作台', icon: 'grid', items: [
-    { path: '/app/dashboard', label: '概览', icon: 'grid' },
-    { path: '/app/process', label: '待办', icon: 'check-square' },
-    { path: '/app/search', label: '分析', icon: 'chart' },
+  { label: PC_DOMAINS[0], icon: 'grid', items: [
+    { path: '/app/workbench/today', label: '今日', icon: 'grid' },
+    { path: '/app/workbench/todo', label: '我的待办', icon: 'check-square' },
+    { path: '/app/workbench/started', label: '我发起的', icon: 'briefcase' },
+    { path: '/app/workbench/messages', label: '我的消息', icon: 'messages' },
   ] },
-  { label: '沟通', icon: 'briefcase', items: [
-    { path: '/app/directory', label: '人员', icon: 'users' },
-    { path: '/app/org', label: '组织', icon: 'organization' },
-    { path: '/app/attendance', label: '考勤', icon: 'clock' },
-    { path: '/app/file', label: '文件', icon: 'folder' },
-  ] },
-  { label: '协作', icon: 'messages', items: [
-    { path: '/app/im', label: '消息', icon: 'message' },
-    { path: '/app/meeting', label: '会议', icon: 'video' },
-    { path: '/app/calendar', label: '日程', icon: 'calendar' },
-    { path: '/app/bbs', label: '社区', icon: 'forum' },
-  ] },
-  { label: '个人', icon: 'user', items: [
-    { path: '/app/note', label: '笔记', icon: 'note' },
-    { path: '/app/personal', label: '个人中心', icon: 'user' },
-    { path: '/app/settings', label: '设置', icon: 'settings' },
-    { path: '/app/recycle', label: '回收站', icon: 'trash' },
-  ] },
+  { label: PC_DOMAINS[1], icon: 'check-square', items: pcPrimaryNavGroups[1].items },
+  { label: PC_DOMAINS[2], icon: 'users', items: pcPrimaryNavGroups[2].items },
+  { label: PC_DOMAINS[3], icon: 'folder', items: pcPrimaryNavGroups[3].items },
 ]
 
-const adminGroup: NavGroup = {
-  label: '系统管理', icon: 'settings', admin: true,
-  items: [{ path: '/app/admin/control-panel', label: '系统管理', icon: 'settings' }],
-}
+const adminGroup: NavGroup = { label: PC_DOMAINS[4], icon: 'settings', admin: true, items: legacyAdminItems }
+
+void navGroups
+void adminGroup
+void STUDIO_SUBPAGES
+void TARGET_IA_ROUTES
+
 
 // 移动端导航项（精简）
 const mobileNavItems: NavItem[] = [

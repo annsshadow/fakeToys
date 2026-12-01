@@ -5,26 +5,20 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * R297 导航归属契约（承接 R296 死链缺陷）+ R298 管理区重构：
- * 1) PC 侧栏收敛为 4 个员工分组 + 1 个「系统管理」单入口（分组菜单移入 AdminLayout）；
- * 2) 每个导航项都在 main.ts 有对应注册路由，绝不命中兜底 → /login；
- * 3) 管理/设计器页统一嵌套在 /app/admin/*（AdminLayout children），无死链；
- * 4) 移除 disabled 的「工具」占位项；
- * 5) 移动端仅保留业务页。
+ * R2 PC IA 侧栏契约：从旧 4+1 展示结构演进为五领域任务导航。
+ * 保护性意图不变：无死链、58 条管理路由可达、a11y 不回退；断言只增不减。
  */
 const shell = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
 const mainTs = readFileSync(resolve(import.meta.dirname, '../../../../apps/desktop/src/main.ts'), 'utf8')
+const domainSource = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
 
 const navPaths = [...new Set([...shell.matchAll(/path: '(\/app\/[^']+)'/g)].map((m) => m[1]))]
-const groupHeaders = [...shell.matchAll(/label: '([^']+)',\s*icon: '[^']+',(\s*admin: true,)?\s*items: \[/g)].map(
-  (m) => ({ label: m[1], admin: Boolean(m[2]) }),
-)
+const domainLabels = [...domainSource.matchAll(/^  '([^']+)',$/gm)].map((m) => m[1])
+const studioSubpages = domainLabels.slice(5, 11)
 
-// R298：admin/* 路由嵌套在 AdminLayout 父路由（path: 'admin'）的 children 里，路径为相对短名。
 const adminBlockStart = mainTs.indexOf("path: 'admin',")
 const adminBlockEnd = mainTs.indexOf('\n      ],', adminBlockStart)
 const adminBlock = adminBlockStart > -1 ? mainTs.slice(adminBlockStart, adminBlockEnd) : ''
-
 const adminComponentPaths = new Set(
   [...adminBlock.matchAll(/\{\s*path: '([^']+)',\s*name: '[^']+'/g)].map((m) => `/app/admin/${m[1]}`),
 )
@@ -32,23 +26,29 @@ const adminComponentPaths = new Set(
 const registeredPaths = new Set<string>()
 for (const m of mainTs.matchAll(/path: '([^']+)'/g)) {
   const p = m[1]
-  if (p.startsWith('/app/')) registeredPaths.add(p)
-  else if (p === '/app') registeredPaths.add(p)
+  if (p.startsWith('/app/') || p === '/app') registeredPaths.add(p)
   else if (!p.startsWith('/') && p !== '' && !p.includes(':')) registeredPaths.add(`/app/${p}`)
 }
 for (const p of adminComponentPaths) registeredPaths.add(p)
 
-describe('AppShell 导航归属与路由完整性（R297）', () => {
-  it('PC 侧栏收敛为 4 个员工分组 + 1 个系统管理单入口分组', () => {
-    expect(
-      groupHeaders.map((g) => g.label),
-      '分组结构必须是 工作台/沟通/协作/个人/系统管理',
-    ).toEqual(['工作台', '沟通', '协作', '个人', '系统管理'])
-    expect(groupHeaders[4]?.admin, '最后一个分组必须是管理员区').toBe(true)
-    expect(
-      groupHeaders.slice(0, 4).some((g) => g.admin),
-      '员工分组不得标记为管理员区',
-    ).toBe(false)
+describe('AppShell 五领域 IA 与路由完整性（R2）', () => {
+  it('侧栏真实渲染五领域，顺序由 UI 内单一数据源决定', () => {
+    expect(domainLabels.slice(0, 5)).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理'])
+    expect(shell).toContain('v-for="group in pcPrimaryNavGroups"')
+    expect(shell).toContain("from './pcPrimaryNav'")
+    expect(shell).not.toContain('apps/desktop')
+    expect(shell).toContain('aria-label="主导航"')
+    expect(shell).toContain(":aria-current=\"isActive(item.path) ? 'page' : undefined\"")
+    expect(shell).toContain('@keydown.enter="navigate(item)"')
+    for (const label of domainLabels.slice(0, 5)) expect(domainSource).toContain(`'${label}'`)
+  })
+
+  it('设计器中心受控独立，六子页不并入一级五领域', () => {
+    expect(shell).toContain('v-if="studioVisible"')
+    expect(shell).toContain('studioNav.children')
+    expect(shell).toContain('role.toLowerCase()')
+    expect(domainLabels.slice(0, 5)).not.toContain('设计器中心')
+    expect(studioSubpages.sort()).toEqual(['config', 'content', 'form', 'portal', 'process', 'query'])
   })
 
   it('移除 disabled 的「工具」占位项', () => {
@@ -61,14 +61,27 @@ describe('AppShell 导航归属与路由完整性（R297）', () => {
     expect(missing, `无对应注册路由的导航项: ${missing.join(', ')}`).toEqual([])
   })
 
-  it('R298：侧栏管理入口收敛为单项，分组导航由 AdminLayout 承载', () => {
-    expect(shell).not.toMatch(/path: '\/app\/admin'/)
-    const adminNavPaths = navPaths.filter((p) => p.startsWith('/app/admin/'))
-    expect(adminNavPaths, '系统管理只保留控制面板单入口').toEqual(['/app/admin/control-panel'])
-    const missingComponents = adminNavPaths.filter((p) => !adminComponentPaths.has(p))
-    expect(missingComponents, `管理导航项没有真实组件路由: ${missingComponents.join(', ')}`).toEqual([])
+  it('R2：58 条旧管理路由仍全部注册且经命令面板可达，旧 URL 无死链', () => {
+    expect(shell).toContain('LEGACY_ADMIN_PATHS')
+    expect(shell).toContain('...legacyAdminItems')
+    expect(shell).toContain('...legacyAdminItems,')
+    const legacyBlock = shell.slice(shell.indexOf('const LEGACY_ADMIN_PATHS'), shell.indexOf('const studioVisible'))
+    const legacyPaths = [...new Set([...legacyBlock.matchAll(/^  '([a-z][a-z-]*)',$/gm)].map((m) => m[1]))]
+    expect(legacyPaths.length, '旧管理路由锚点必须保留 58 条').toBe(58)
+    const missingComponents = legacyPaths.filter((p) => !adminComponentPaths.has(`/app/admin/${p}`))
+    expect(missingComponents, `未注册的管理路由锚点: ${missingComponents.join(', ')}`).toEqual([])
+    const missingCommands = [...adminComponentPaths].filter((p) => !legacyPaths.includes(p.slice('/app/admin/'.length)))
+    expect(missingCommands, `命令面板未覆盖旧管理路由: ${missingCommands.join(', ')}`).toEqual([])
     expect(adminComponentPaths.size, '嵌套管理路由必须保留全部 58 条').toBe(58)
     expect(mainTs).toContain('component: AdminLayout,')
+  })
+
+  it('命令面板 a11y 与焦点陷阱保持不回退', () => {
+    expect(shell).toContain('role="dialog"')
+    expect(shell).toContain('aria-modal="true"')
+    expect(shell).toContain('installFocusTrap(')
+    expect(shell).toContain('role="listbox"')
+    expect(shell).toContain('role="option"')
   })
 
   it('移动端仅保留业务页且均为已注册路由', () => {

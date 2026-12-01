@@ -428,6 +428,14 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
   gap: 16rpx;
   justify-content: flex-end;
 }
+/* TOUCH-1：审批原生动作按钮满足 44×44px 最小触控目标。 */
+.actions button {
+  min-height: 44px;
+  min-width: 44px;
+  line-height: 44px;
+  padding: 0 24rpx;
+  margin: 0;
+}
 .footer {
   padding: 24rpx;
   text-align: center;
