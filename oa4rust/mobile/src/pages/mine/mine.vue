@@ -3,7 +3,7 @@
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { authApi, clientDeviceToken, pushApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated, LOGIN_PAGE } from '@/utils/auth-guard'
@@ -40,6 +40,20 @@ async function logout() {
 function goCollect() {
   uni.navigateTo({ url: '/pages/collect/collect' })
 }
+
+// MOB-SCOPE-1：仅管理员显示只读系统概览，不暴露任何管理编辑页或设计器。
+const overviewOpen = ref(false)
+const systemOverview = computed(() => {
+  const roles = Array.isArray(session.user?.roles) ? session.user.roles : []
+  return roles.some((role) => typeof role === 'string' && role.toLowerCase() === 'admin')
+})
+const overviewSummary = computed(() => ({
+  account: session.user?.unique || '—',
+  groups: groups.value.length,
+  roles: Array.isArray(session.user?.roles)
+    ? session.user.roles.filter((role): role is string => typeof role === 'string')
+    : [],
+}))
 
 // ── 推送设备注册（POST /api/jpush/device/create，十类功能8）──
 const pushBusy = ref(false)
@@ -119,6 +133,19 @@ async function changePassword() {
       <view class="row">
         <text class="k">所属部门</text>
         <text class="v">{{ groups.length ? groups.join('、') : '—' }}</text>
+      </view>
+    </view>
+
+    <view v-if="systemOverview" class="overview-card">
+      <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="系统概览（只读）" @tap="overviewOpen = !overviewOpen" @keydown.enter="overviewOpen = !overviewOpen" @keydown.space.prevent="overviewOpen = !overviewOpen">
+        <text class="entry-k">系统概览（只读）</text>
+        <text class="entry-arrow">{{ overviewOpen ? '⌃' : '›' }}</text>
+      </view>
+      <view v-if="overviewOpen" class="overview-body" role="note" aria-label="系统概览只读信息">
+        <view class="row"><text class="k">账号</text><text class="v">{{ overviewSummary.account }}</text></view>
+        <view class="row"><text class="k">部门数</text><text class="v">{{ overviewSummary.groups }}</text></view>
+        <view class="row"><text class="k">角色</text><text class="v">{{ overviewSummary.roles.length ? overviewSummary.roles.join('、') : '—' }}</text></view>
+        <view class="overview-hint">只读概览，不提供任何管理或设计器编辑入口。</view>
       </view>
     </view>
 
@@ -260,6 +287,22 @@ async function changePassword() {
 .entry-arrow {
   color: var(--color-text-secondary);
   font-size: 32rpx;
+}
+.overview-card {
+  margin-bottom: 24rpx;
+}
+.overview-card .entry-card {
+  margin-bottom: 0;
+}
+.overview-body {
+  background: var(--color-surface);
+  border-radius: 0 0 20rpx 20rpx;
+  padding: 8rpx 32rpx 24rpx;
+}
+.overview-hint {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
 }
 .push-card {
   display: block;
