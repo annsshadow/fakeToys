@@ -121,6 +121,7 @@
 
 <script setup lang="ts">
 import { api, useSession } from '@oa4rust/sdk'
+import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -257,8 +258,8 @@ const {
   queryKey: ['dash', 'proc'],
   queryFn: () =>
     Promise.all([
-      api.get('/api/processplatform/assemble/surface/work/count/currentperson'),
-      api.get('/api/processplatform/assemble/surface/work/count/completedperson'),
+      workbenchService.countStarted(),
+      workbenchService.countCompleted(),
     ]),
 })
 const {
@@ -267,7 +268,7 @@ const {
   error: msgError,
 } = useQuery({
   queryKey: ['dash', 'msg'],
-  queryFn: () => api.get('/api/message/unread/count/im'),
+  queryFn: () => workbenchService.unreadCount(),
   staleTime: 15000,
   refetchInterval: 30000,
 })
@@ -351,7 +352,7 @@ async function loadPending(): Promise<void> {
   try {
     // 待办与 ProcessWork「待我处理」同源：GET task/list/my/paging（200，回带 title/processName/createTime）。
     // 旧的 work/list/filter/manage 路由为 3 占位符坏桩（handler 仅 2 参），必 500，弃用。
-    const resp = await api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')
+    const resp = await workbenchService.listMyTodos(1, 20)
     pendingItems.value = ((resp as any)?.data ?? []).slice(0, 5)
     pendingLoaded.value = true
   } catch (e) {
@@ -368,7 +369,7 @@ const recentLoading = ref(false)
 async function loadRecent(): Promise<void> {
   recentLoading.value = true
   try {
-    const resp = (await api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc')) as any
+    const resp = (await workbenchService.listRecentMessages()) as any
     const rows: any[] = Array.isArray(resp?.data) ? resp.data : []
     recentItems.value = rows.slice(0, 5).map((message) => ({
       icon: 'message',

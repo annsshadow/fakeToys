@@ -1,0 +1,32 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * 五领域门面（阶段 1）：以 Object.assign 向 apis 追加 workbench/approval 等新键，
+ * 只包裹既有 @oa4rust/sdk api 的字面端点，不改请求动词/路径/响应形状，
+ * 不动 index.ts 的 62+ 平铺导出与 R313/R315 drift 锚点。
+ */
+import { api } from '@oa4rust/sdk'
+import { apis } from './index'
+
+const SURFACE = '/api/processplatform/assemble/surface'
+
+export const workbenchService = {
+  countStarted: () => api.get(`${SURFACE}/work/count/currentperson`),
+  countCompleted: () => api.get(`${SURFACE}/work/count/completedperson`),
+  unreadCount: () => api.get('/api/message/unread/count/im'),
+  listMyTodos: (page: number, size: number) =>
+    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
+  listRecentMessages: () =>
+    api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc'),
+}
+
+export const approvalTaskService = {
+  listTodo: () => api.get(`${SURFACE}/task/list/my/paging/1/size/20`),
+  listDone: () => api.get(`${SURFACE}/taskcompleted/list/my/paging/0/size/20`),
+  // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
+  listStarted: () => api.post(`${SURFACE}/work/list/my/paging/1/size/20`),
+}
+
+// 只追加新键，既有 apis.auth/process/message 等键恒等不变。
+Object.assign(apis, { workbench: workbenchService, approval: approvalTaskService })
