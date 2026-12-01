@@ -32,6 +32,10 @@ describe('DR-02 待审批统计与待办列表同源', () => {
   })
 
   it('待办列表仍来自真实分页接口（禁止假数据替代）', () => {
-    expect(script).toContain('task/list/my/paging/1/size/20')
+    // R2 F2 门面化：视图改调 workbenchService.listMyTodos()，真实端点字面平移到门面。
+    // 保留「待办来自真实分页接口、禁止假数据」意图，只是断言锚点从视图移到门面。
+    expect(script, '待办未走工作台门面').toContain('workbenchService.listMyTodos(1, 20)')
+    const facadeSource = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
+    expect(facadeSource, '待办门面未命中真实分页接口').toContain('task/list/my/paging/')
   })
 })

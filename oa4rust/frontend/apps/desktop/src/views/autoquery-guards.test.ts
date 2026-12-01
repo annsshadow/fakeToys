@@ -48,8 +48,13 @@ describe('view auto-query invariants', () => {
   it('keeps the consumed first-screen queries', () => {
     expect(read('BBSForum.vue')).toContain("api.get('/api/bbs/assemble/control/section/list')")
     expect(read('CalendarApp.vue')).toContain('/api/calendar_assemble_control/event/list/filter')
-    expect(read('Dashboard.vue')).toContain('/api/processplatform/assemble/surface/work/count/currentperson')
-    expect(read('Dashboard.vue')).toContain('/api/message/unread/count/im')
+    // R2 F2 门面化：首屏查询仍由 Dashboard 触发（useQuery 计数仍为 2），
+    // 但字面端点平移到 domainFacades；断言改为「视图调门面 + 门面命中真实端点」，查询守恒。
+    expect(read('Dashboard.vue')).toContain('workbenchService.countStarted()')
+    expect(read('Dashboard.vue')).toContain('workbenchService.unreadCount()')
+    const facade = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
+    expect(facade).toContain('/work/count/currentperson')
+    expect(facade).toContain('/api/message/unread/count/im')
     expect(read('IMChat.vue')).toContain('/api/message/assemble/communicate/im/conversation/list/my')
     expect(read('MeetingApp.vue')).toContain('/api/meeting/assemble/control/building/list')
     expect(read('JPushApp.vue')).toContain("api.get('/api/jpush_assemble_control/device/list/jpush')")

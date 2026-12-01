@@ -245,6 +245,7 @@
 
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
+import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -294,10 +295,10 @@ const query = useQuery({
     // 显式化后每条调用与注册方法一一对应，reconcile 数据如实）
     const response: any =
       activeTab.value === 'started'
-        ? await api.post('/api/processplatform/assemble/surface/work/list/my/paging/1/size/20')
+        ? await approvalTaskService.listStarted()
         : activeTab.value === 'completed'
-          ? await api.get('/api/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')
-          : await api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')
+          ? await approvalTaskService.listDone()
+          : await approvalTaskService.listTodo()
     return (response?.data?.data ?? response?.data ?? []) as TaskItem[]
   },
   staleTime: 30_000,
