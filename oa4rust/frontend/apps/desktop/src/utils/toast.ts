@@ -49,7 +49,7 @@ function showToast(opts: ToastOptions): void {
     success: '#10b981',
     error: '#ef4444',
     warning: '#f59e0b',
-    info: '#3b82f6',
+    info: '#4f46e5',
   }
   const icons = { success: '✓', error: '✗', warning: '⚠', info: 'ℹ' }
   const color = colors[type] || colors.info
@@ -208,18 +208,18 @@ export function confirmMsg(message: string, title = '确认操作'): Promise<boo
     box.setAttribute('aria-describedby', 'oa4-confirm-desc')
     box.style.cssText = `
       background: rgba(15, 23, 42, 0.98);
-      border: 1px solid rgba(59,130,246,0.4);
+      border: 1px solid rgba(79,70,229,0.4);
       border-radius: 12px; padding: 24px;
       min-width: 300px; max-width: 420px;
-      box-shadow: 0 0 30px rgba(59,130,246,0.2), 0 8px 32px rgba(0,0,0,0.6);
+      box-shadow: 0 0 30px rgba(79,70,229,0.2), 0 8px 32px rgba(0,0,0,0.6);
       font-family: 'JetBrains Mono', monospace; color: #e2e8f0;
     `
 
     const titleEl = document.createElement('div')
     titleEl.style.cssText = `
-      font-family: 'Orbitron', sans-serif; font-size: 14px;
-      color: #3b82f6; margin-bottom: 12px; font-weight: 700;
-      text-shadow: 0 0 10px rgba(59,130,246,0.5);
+      font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 14px;
+      color: #4f46e5; margin-bottom: 12px; font-weight: 700;
+      text-shadow: 0 0 10px rgba(79,70,229,0.5);
     `
     titleEl.id = 'oa4-confirm-title'
     titleEl.textContent = `⚠ ${title}`
@@ -271,18 +271,18 @@ export function confirmMsg(message: string, title = '确认操作'): Promise<boo
     okBtn.textContent = '确认'
     okBtn.style.cssText = `
       padding: 7px 18px; border-radius: 6px; border: none;
-      background: #3b82f6; color: #fff; cursor: pointer;
+      background: #4f46e5; color: #fff; cursor: pointer;
       font-size: 13px; font-family: 'JetBrains Mono', monospace;
       font-weight: 600; transition: all 0.15s;
-      box-shadow: 0 0 10px rgba(59,130,246,0.3);
+      box-shadow: 0 0 10px rgba(79,70,229,0.3);
     `
     okBtn.onmouseover = () => {
-      okBtn.style.background = '#2563eb'
-      okBtn.style.boxShadow = '0 0 15px rgba(37,99,235,0.5)'
+      okBtn.style.background = '#4338ca'
+      okBtn.style.boxShadow = '0 0 15px rgba(79,70,229,0.5)'
     }
     okBtn.onmouseout = () => {
-      okBtn.style.background = '#3b82f6'
-      okBtn.style.boxShadow = '0 0 10px rgba(59,130,246,0.3)'
+      okBtn.style.background = '#4f46e5'
+      okBtn.style.boxShadow = '0 0 10px rgba(79,70,229,0.3)'
     }
     okBtn.onclick = () => finish(true)
 

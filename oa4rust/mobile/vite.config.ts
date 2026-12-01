@@ -32,6 +32,12 @@ export default defineConfig({
     },
   },
   plugins: uni(),
+  css: {
+    // wot-design-uni 的 wd-* 组件使用 SCSS；modern-compiler 避免 sass legacy JS API 弃用告警。
+    preprocessorOptions: {
+      scss: { api: 'modern-compiler' },
+    },
+  },
   server: {
     port: 5174,
     host: true,

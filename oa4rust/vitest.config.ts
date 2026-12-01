@@ -22,7 +22,7 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 15000,
     include: ['**/*.test.ts'],
-    exclude: ['node_modules', 'dist', '**/node_modules/**', 'mobile/**'],
+    exclude: ['node_modules', 'dist', '**/node_modules/**', 'mobile/**', 'test-results/**'],
     // 持久化 transform 缓存：全量跑「transforming modules 45s · re-done on every run」占墙钟近半；
     // 开启 fsModuleCache 后重跑直接命中 node_modules/.vitest-cache，CI（每 job 冷启动）
     // 与本地反复验证均受益，测试语义不变。

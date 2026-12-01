@@ -43,7 +43,19 @@ onShow(onShowGuard)
 
 <template>
   <view class="login ai-surface-gradient">
-    <view class="brand">OA4Rust Mobile</view>
+    <view class="brand-zone">
+      <view class="brand-mark" aria-hidden="true">
+        <svg class="brand-mark-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="44" height="44" rx="12" fill="currentColor" />
+          <rect x="13" y="13" width="9" height="9" rx="2.5" fill="#ffffff" />
+          <rect x="26" y="13" width="9" height="9" rx="2.5" fill="#ffffff" opacity="0.72" />
+          <rect x="13" y="26" width="9" height="9" rx="2.5" fill="#ffffff" opacity="0.72" />
+          <rect x="26" y="26" width="9" height="9" rx="2.5" fill="#ffffff" opacity="0.48" />
+        </svg>
+      </view>
+      <view class="brand">OA4Rust Mobile</view>
+      <text class="brand-tagline">一站式移动协同办公，让工作更从容</text>
+    </view>
     <view class="form">
       <view class="field">
         <text class="label">账号</text>
@@ -64,19 +76,47 @@ onShow(onShowGuard)
 <style scoped>
 .login {
   min-height: 100vh;
-  padding: 80rpx 48rpx;
+  padding: 88rpx 40rpx 64rpx;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.brand-zone {
+  margin-bottom: 56rpx;
+}
+.brand-mark {
+  width: 96rpx;
+  height: 96rpx;
+  color: var(--color-primary);
+  margin-bottom: 32rpx;
+}
+.brand-mark-svg {
+  width: 96rpx;
+  height: 96rpx;
+  display: block;
 }
 .brand {
-  font-size: 44rpx;
+  font-size: 48rpx;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--color-primary);
-  margin-bottom: 64rpx;
+}
+.brand-tagline {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 .form {
   display: flex;
   flex-direction: column;
   gap: 32rpx;
+  padding: 40rpx 32rpx;
+  background: var(--color-surface);
+  border: 1rpx solid var(--color-border);
+  border-radius: 24rpx;
+  box-shadow: var(--elev-2);
 }
 .field {
   display: flex;
@@ -99,11 +139,14 @@ onShow(onShowGuard)
   font-size: 26rpx;
 }
 .submit {
-  margin-top: 16rpx;
+  margin-top: 8rpx;
+  min-height: 88rpx;
+  line-height: 88rpx;
   background: var(--color-primary);
   color: var(--color-surface);
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   font-size: 32rpx;
+  font-weight: 600;
 }
 .submit[disabled] {
   opacity: 0.6;

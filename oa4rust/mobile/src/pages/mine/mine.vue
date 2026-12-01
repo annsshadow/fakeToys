@@ -7,10 +7,18 @@ import { ref } from 'vue'
 import { authApi, clientDeviceToken, pushApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated, LOGIN_PAGE } from '@/utils/auth-guard'
+import { feedback, onceAction } from '@/ux/actionFeedback'
 import { validateNewPassword } from '@/utils/password'
 
 const session = useSession()
 const groups = ref<string[]>([])
+const themeDark = ref(uni.getStorageSync('oa_theme') === 'dark')
+
+function toggleTheme() {
+  themeDark.value = !themeDark.value
+  uni.setStorageSync('oa_theme', themeDark.value ? 'dark' : 'light')
+  feedback.success(themeDark.value ? '已切换暗色主题' : '已切换浅色主题')
+}
 
 function refreshGroups() {
   const g = session.user?.groups
@@ -38,7 +46,7 @@ const pushBusy = ref(false)
 const pushRegistered = ref(false)
 
 async function registerPush() {
-  if (!session.user?.unique) return
+  if (!session.user?.unique || !onceAction('mine-register-push')) return
   pushBusy.value = true
   try {
     await pushApi.deviceCreate({
@@ -47,9 +55,9 @@ async function registerPush() {
       token: clientDeviceToken(),
     })
     pushRegistered.value = true
-    uni.showToast({ title: '推送注册成功', icon: 'success' })
+    feedback.success('推送注册成功')
   } catch (e: unknown) {
-    uni.showToast({ title: e instanceof Error ? e.message : '注册失败', icon: 'none' })
+    feedback.error(e instanceof Error ? e.message : '注册失败')
   } finally {
     pushBusy.value = false
   }
@@ -90,7 +98,7 @@ async function changePassword() {
 </script>
 
 <template>
-  <view class="page ai-surface-gradient">
+  <view class="page ai-surface-gradient" :data-theme="themeDark ? 'dark' : 'light'">
     <view class="card ai-brand-fill">
       <view class="avatar">{{ (session.user?.name || 'U').slice(0, 1).toUpperCase() }}</view>
       <view class="info">
@@ -160,6 +168,11 @@ async function changePassword() {
       </button>
     </view>
 
+    <view class="card entry-card theme-card ai-pressable" role="button" tabindex="0" aria-label="切换深浅主题" @tap="toggleTheme" @keydown.enter="toggleTheme" @keydown.space.prevent="toggleTheme">
+      <text class="entry-k">{{ themeDark ? '切换浅色主题' : '切换暗色主题' }}</text>
+      <text class="theme-state">{{ themeDark ? '暗色' : '浅色' }}</text>
+    </view>
+
     <button class="logout" @tap="logout">退出登录</button>
   </view>
 </template>
@@ -227,6 +240,11 @@ async function changePassword() {
   flex: 1;
   color: var(--color-text-primary);
   font-size: 28rpx;
+}
+.theme-card { margin-top: var(--space-2); }
+.theme-state {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
 }
 .entry-card {
   display: flex;

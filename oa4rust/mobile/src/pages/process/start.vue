@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { fileApi, processApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { feedback, onceAction } from '@/ux/actionFeedback'
 import {
   computeGroupOrder,
   initialValues,
@@ -133,6 +134,7 @@ function groupTitle(label: string): string {
 
 async function submit(): Promise<void> {
   if (submitting.value) return
+  if (!onceAction('process-start-submit')) return
   if (!selectedProcessId.value || !title.value.trim()) {
     submitTip.value = '请选择流程并填写标题'
     return
@@ -160,7 +162,7 @@ async function submit(): Promise<void> {
       }
       await processApi.saveWorkData(workId, payload)
     }
-    uni.showToast({ title: '流程已发起', icon: 'success' })
+    feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
   } catch (e) {

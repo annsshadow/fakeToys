@@ -1315,7 +1315,7 @@ const api_qu_39_data = ref<any[]>([])
 <style scoped>
 .qm{display:flex;flex-direction:column;gap:0;height:100%}
 .qm-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;flex-shrink:0}
-.qm-title h1{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--color-primary);margin:0 0 2px;text-shadow:0 0 15px var(--color-primary-glow)}
+.qm-title h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:18px;color:var(--color-primary);margin:0 0 2px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:11px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .qm-actions{display:flex;gap:8px}
 .btn{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;font-size:13px}

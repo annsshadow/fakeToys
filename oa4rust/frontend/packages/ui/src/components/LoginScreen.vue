@@ -3,16 +3,21 @@
 
 <template>
   <div class="login-container">
-    <!-- 粒子背景 -->
+    <!-- 克制的单色系电靛网格背景：粒子骨架保留（性能/生命周期契约），配色与强度已收敛 -->
     <canvas ref="canvasRef" class="particle-canvas"></canvas>
 
     <div class="login-wrapper">
       <div class="login-card glass-card">
         <!-- Logo -->
         <div class="login-header">
-          <div class="logo-mark">◆</div>
+          <div class="logo-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2 2 12l10 10 10-10L12 2Z" />
+              <path d="M12 7 7 12l5 5 5-5-5-5Z" />
+            </svg>
+          </div>
           <h1 class="logo-title">OA4RUST</h1>
-          <p class="logo-subtitle">下一代智能办公平台</p>
+          <p class="logo-subtitle">统一、高效的现代化办公平台</p>
         </div>
 
         <!-- 登录表单 -->
@@ -50,7 +55,9 @@
                 :aria-pressed="showPassword"
                 @click="showPassword = !showPassword"
               >
-                {{ showPassword ? '🙈' : '👁' }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path :d="eyeIconPath" />
+                </svg>
               </button>
             </div>
           </div>
@@ -82,7 +89,7 @@
 
           <button
             type="submit"
-            class="login-btn neon-button"
+            class="login-btn"
             :disabled="loading || !username || !password"
           >
             <span v-if="loading" class="spinner"></span>
@@ -100,36 +107,42 @@
               class="oauth-btn"
               @click="handleOauth(provider)"
               :title="provider.name"
+              :aria-label="provider.name"
             >
-              <span class="oauth-icon">{{ provider.icon }}</span>
+              <span class="oauth-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path :d="provider.icon" />
+                </svg>
+              </span>
             </button>
           </div>
         </div>
 
         <!-- 系统状态 -->
         <div v-if="systemUninitialized" class="init-warning">
-          ⚠ 系统尚未初始化，请先设置管理员密码
+          <svg class="init-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 9v4 M12 17h.01" />
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+          </svg>
+          <span>系统尚未初始化，请先设置管理员密码</span>
         </div>
       </div>
 
-      <!-- 右侧装饰 -->
+      <!-- 右侧极简品牌阐述 -->
       <div class="login-decoration">
         <div class="deco-content">
-          <h2>智慧办公 · 无限可能</h2>
-          <p>Workflow · Organization · Collaboration · Intelligence</p>
-          <div class="stats-row">
-            <div class="stat-item">
-              <div class="stat-number">3000+</div>
-              <div class="stat-label">API 接口</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-number">40+</div>
-              <div class="stat-label">业务模块</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-number">98%</div>
-              <div class="stat-label">旧系统兼容</div>
-            </div>
+          <div class="deco-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2 2 12l10 10 10-10L12 2Z" />
+              <path d="M12 7 7 12l5 5 5-5-5-5Z" />
+            </svg>
+          </div>
+          <h2>OA4RUST</h2>
+          <p class="deco-tagline">让组织协作更简单、更流畅</p>
+          <div class="capability-tags">
+            <span class="capability-tag">统一身份</span>
+            <span class="capability-tag">流程协同</span>
+            <span class="capability-tag">数据洞察</span>
           </div>
         </div>
       </div>
@@ -138,8 +151,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { resolveSafeRedirect, useSession } from '@oa4rust/sdk'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -159,12 +172,17 @@ const captchaUrl = ref('')
 const canvasRef = ref<HTMLCanvasElement>()
 let animFrame: number
 
-// OAuth 提供商
+// 密码显隐线性图标（lucide 风格内联 SVG path，无第三方依赖）
+const EYE_PATH = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
+const EYE_OFF_PATH = 'M10.7 5a10.7 10.7 0 0 1 11.2 6.6 1 1 0 0 1 0 .7 10.7 10.7 0 0 1-1.4 2.5 M14.1 14.1a3 3 0 0 1-4.2-4.2 M17.5 17.5a10.7 10.7 0 0 1-15.4-5.1 1 1 0 0 1 0-.7A10.7 10.7 0 0 1 6.6 6.6 M2 2l20 20'
+const eyeIconPath = computed(() => (showPassword.value ? EYE_OFF_PATH : EYE_PATH))
+
+// OAuth 提供商：id/name/redirect 保持原值，icon 改为线性 SVG path
 const oauthProviders = [
-  { id: 'qywx', name: '企业微信', icon: '💼', redirect: '/oauth/callback/qywx' },
-  { id: 'dingding', name: '钉钉', icon: '📌', redirect: '/oauth/callback/dingding' },
-  { id: 'mpweixin', name: '微信', icon: '💚', redirect: '/oauth/callback/mpweixin' },
-  { id: 'sso', name: '统一认证', icon: '🔐', redirect: '/sso' },
+  { id: 'qywx', name: '企业微信', icon: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-9h6v9', redirect: '/oauth/callback/qywx' },
+  { id: 'dingding', name: '钉钉', icon: 'm19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z', redirect: '/oauth/callback/dingding' },
+  { id: 'mpweixin', name: '微信', icon: 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z', redirect: '/oauth/callback/mpweixin' },
+  { id: 'sso', name: '统一认证', icon: 'M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1v7Z M9 12l2 2 4-4', redirect: '/sso' },
 ]
 
 const captchaId = ref('')
@@ -188,14 +206,10 @@ async function handleLogin(): Promise<void> {
 
   try {
     await session.login(username.value, password.value, captchaId.value, captchaAnswer.value)
-
-    // 登录后跳转：只接受同源站内路径（反斜杠/控制字符/协议相对会被 helper 拦下）
     router.replace(resolveSafeRedirect(route.query.redirect))
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : '登录失败，请重试'
     error.value = msg
-
-    // 如果是 401 可能需要验证码
     if (msg.includes('captcha') || msg.includes('验证码')) {
       showCaptcha.value = true
       refreshCaptcha()
@@ -209,7 +223,7 @@ function handleOauth(provider: { id: string; name: string; icon: string; redirec
   window.location.href = `/api/authentication/oauth/login/${provider.id}/code/redirect`
 }
 
-// 粒子背景动画
+// 电靛单色系网格背景动画（骨架与性能/生命周期契约一致，配色已去霓虹青）
 function initParticles(): void {
   const canvas = canvasRef.value
   if (!canvas) return
@@ -217,8 +231,6 @@ function initParticles(): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  // 高 DPR 屏按 2 倍封顶：再高的像素密度对 0.5px 粒子线没有可见收益，
-  // 却让 GPU 合成面积翻 4~9 倍；ctx.setTransform 把绘制坐标仍保持在 CSS 像素。
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   canvas.width = Math.floor(window.innerWidth * dpr)
   canvas.height = Math.floor(window.innerHeight * dpr)
@@ -252,22 +264,19 @@ function initParticles(): void {
   function animate(): void {
     ctx.clearRect(0, 0, viewWidth, viewHeight)
 
-    // 绘制粒子
     for (const p of particles) {
       p.x += p.vx
       p.y += p.vy
-
       if (p.x < 0 || p.x > viewWidth) p.vx *= -1
       if (p.y < 0 || p.y > viewHeight) p.vy *= -1
 
       ctx.beginPath()
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(0, 212, 255, ${p.opacity})`
+      ctx.fillStyle = `rgba(79, 70, 229, ${p.opacity * 0.35})`
       ctx.fill()
     }
 
-    // 绘制连线：每帧最多 LINE_LIMIT 条，避免 80 个粒子做 3160 次
-    // 连线计算 + stroke 把低端设备的主线程打死。
+    // 每帧最多 LINE_LIMIT 条连线，杜绝无界 O(n²)；电靛极淡呈现克制网格
     const LINE_LIMIT = 60
     let links = 0
     outer: for (let i = 0; i < particles.length; i++) {
@@ -275,12 +284,11 @@ function initParticles(): void {
         const dx = particles[i].x - particles[j].x
         const dy = particles[i].y - particles[j].y
         const dist = Math.sqrt(dx * dx + dy * dy)
-
         if (dist < 150) {
           ctx.beginPath()
           ctx.moveTo(particles[i].x, particles[i].y)
           ctx.lineTo(particles[j].x, particles[j].y)
-          ctx.strokeStyle = `rgba(0, 212, 255, ${0.1 * (1 - dist / 150)})`
+          ctx.strokeStyle = `rgba(79, 70, 229, ${0.05 * (1 - dist / 150)})`
           ctx.lineWidth = 0.5
           ctx.stroke()
           links++
@@ -302,7 +310,6 @@ function cleanupParticles(): void {
 function handleResize(): void {
   const canvas = canvasRef.value
   if (!canvas) return
-  // resize 后粒子坐标按 CSS 像素保存，重设尺寸会清空画布；下一帧重绘即可。
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   canvas.width = Math.floor(window.innerWidth * dpr)
   canvas.height = Math.floor(window.innerHeight * dpr)
@@ -337,7 +344,10 @@ onBeforeUnmount(() => {
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: var(--bg-base);
+  background:
+    radial-gradient(circle at 18% 18%, var(--color-primary-soft), transparent 46%),
+    radial-gradient(circle at 82% 82%, var(--color-primary-soft), transparent 42%),
+    var(--bg-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -347,6 +357,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 0;
+  opacity: 0.7;
 }
 
 .login-wrapper {
@@ -354,7 +365,7 @@ onBeforeUnmount(() => {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 60px;
+  gap: 72px;
   padding: 40px;
   max-width: 1100px;
   width: 100%;
@@ -372,27 +383,30 @@ onBeforeUnmount(() => {
 }
 
 .logo-mark {
-  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
   color: var(--color-primary);
-  text-shadow: 0 0 30px var(--color-primary-glow);
-  margin-bottom: 12px;
-  display: block;
+}
+
+.logo-mark svg {
+  width: 100%;
+  height: 100%;
 }
 
 .logo-title {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 28px;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 26px;
   font-weight: 700;
-  color: var(--color-primary);
-  letter-spacing: 6px;
+  color: var(--text-primary);
+  letter-spacing: 5px;
   margin-bottom: 8px;
-  text-shadow: 0 0 20px var(--color-primary-glow);
 }
 
 .logo-subtitle {
   font-size: 13px;
   color: var(--text-muted);
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 
 .login-form {
@@ -412,7 +426,6 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
   font-weight: 500;
   letter-spacing: 1px;
-  text-transform: uppercase;
 }
 
 .form-input {
@@ -423,7 +436,7 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
   font-size: 14px;
   outline: none;
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-input:focus {
@@ -450,15 +463,23 @@ onBeforeUnmount(() => {
 .eye-btn {
   position: absolute;
   right: 12px;
+  padding: 4px;
   background: none;
   border: none;
+  color: var(--text-muted);
   cursor: pointer;
-  font-size: 18px;
-  opacity: 0.6;
-  transition: opacity var(--transition-fast);
+  opacity: 0.8;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.eye-btn svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .eye-btn:hover {
+  color: var(--color-primary);
   opacity: 1;
 }
 
@@ -505,7 +526,7 @@ onBeforeUnmount(() => {
 }
 
 .login-btn {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-deep));
+  background: var(--color-primary);
   border: none;
   border-radius: var(--radius-md);
   padding: 14px;
@@ -514,13 +535,12 @@ onBeforeUnmount(() => {
   font-weight: 600;
   letter-spacing: 4px;
   cursor: pointer;
-  transition: all var(--transition-fast);
-  box-shadow: 0 4px 20px var(--color-primary-glow);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .login-btn:hover:not(:disabled) {
+  opacity: 0.9;
   transform: translateY(-1px);
-  box-shadow: 0 6px 30px var(--color-primary-glow);
 }
 
 .login-btn:disabled {
@@ -575,18 +595,24 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
+  color: var(--text-secondary);
   cursor: pointer;
-  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+
+.oauth-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .oauth-btn:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-  transform: translateY(-2px);
+  color: var(--color-primary);
 }
 
 .init-warning {
@@ -600,50 +626,61 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-/* 右侧装饰区 */
+.init-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
+/* 右侧极简品牌阐述 */
 .login-decoration {
   flex: 1;
   max-width: 500px;
 }
 
-.deco-content h2 {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 32px;
-  font-weight: 700;
+.deco-logo {
+  width: 56px;
+  height: 56px;
   color: var(--color-primary);
-  margin-bottom: 12px;
-  text-shadow: 0 0 20px var(--color-primary-glow);
+  margin-bottom: 28px;
 }
 
-.deco-content p {
+.deco-logo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.deco-content h2 {
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 4px;
+  margin-bottom: 12px;
+}
+
+.deco-tagline {
   color: var(--text-secondary);
-  font-size: 14px;
-  letter-spacing: 2px;
+  font-size: 15px;
+  letter-spacing: 1px;
   margin-bottom: 40px;
 }
 
-.stats-row {
+.capability-tags {
   display: flex;
-  gap: 32px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.stat-item {
-  text-align: center;
-}
-
-.stat-number {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--color-primary);
-  text-shadow: 0 0 15px var(--color-primary-glow);
-}
-
-.stat-label {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 4px;
-  letter-spacing: 1px;
+.capability-tag {
+  padding: 8px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 /* 移动端适配 */

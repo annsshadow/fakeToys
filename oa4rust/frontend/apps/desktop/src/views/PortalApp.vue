@@ -573,7 +573,7 @@ async function loadPortalTwin2() {
 <style scoped>
 .portal-view { display: flex; flex-direction: column; gap: 16px; height: 100%; }
 .view-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; }
-.view-header h1 { font-family: 'Orbitron', sans-serif; font-size: 20px; color: var(--color-primary); margin: 0; }
+.view-header h1 { font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary); margin: 0; }
 .subtitle { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; font-family: 'JetBrains Mono', monospace; }
 .new-page-btn { padding: 8px 16px; border-radius: var(--radius-md); border: none; background: var(--color-primary); color: white; cursor: pointer; font-weight: 600; }
 .page-grid { flex: 1; overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }

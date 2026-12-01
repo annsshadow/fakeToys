@@ -165,7 +165,7 @@ function saveToggles() {
 <style scoped>
 .settings-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{padding:16px 24px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0}
 .settings-layout.ai-grid-2{display:flex;flex:1;gap:var(--ai-grid-2);min-height:0;padding:var(--ai-grid-1) 0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -176,7 +176,7 @@ function saveToggles() {
 .s-icon{font-size:18px}
 .s-label{font-size:13px;font-weight:500}
 .s-main{flex:1;overflow-y:auto;padding:20px}
-.s-panel h3{font-size:15px;color:var(--color-primary);margin:0 0 16px;font-family:'Orbitron',sans-serif}
+.s-panel h3{font-size:15px;color:var(--color-primary);margin:0 0 16px;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
 .fg{display:flex;flex-direction:column;gap:6px}
 .fg label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
@@ -196,7 +196,7 @@ input:checked+.slider:before{transform:translateX(20px)}
 .about-info{display:flex;align-items:center;gap:20px;padding:20px}
 .logo-box{font-size:48px;color:var(--color-primary);text-shadow:0 0 20px var(--color-primary-glow)}
 .ai-text{display:flex;flex-direction:column;gap:4px}
-.ai-name{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);font-weight:700}
+.ai-name{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);font-weight:700}
 .ai-version{font-size:12px;color:var(--text-muted)}
 .ai-desc{font-size:13px;color:var(--text-secondary)}
 .ai-tech{font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-top:4px}

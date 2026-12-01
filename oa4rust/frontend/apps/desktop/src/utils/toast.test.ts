@@ -276,11 +276,11 @@ describe('confirmMsg', () => {
     expect(cancel.style.color).toBe('#94a3b8')
 
     ok.onmouseover!()
-    expect(ok.style.background).toBe('#2563eb')
-    expect(ok.style.boxShadow).toBe('0 0 15px rgba(37,99,235,0.5)')
+    expect(ok.style.background).toBe('#4338ca')
+    expect(ok.style.boxShadow).toBe('0 0 15px rgba(79,70,229,0.5)')
     ok.onmouseout!()
-    expect(ok.style.background).toBe('#3b82f6')
-    expect(ok.style.boxShadow).toBe('0 0 10px rgba(59,130,246,0.3)')
+    expect(ok.style.background).toBe('#4f46e5')
+    expect(ok.style.boxShadow).toBe('0 0 10px rgba(79,70,229,0.3)')
 
     ok.onclick!()
     void p

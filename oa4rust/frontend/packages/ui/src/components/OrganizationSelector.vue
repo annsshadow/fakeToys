@@ -253,7 +253,7 @@ defineExpose({ search })
   padding: 9px 18px;
   border: 0;
   border-radius: var(--radius-md, 8px);
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, #4f46e5);
   color: white;
   font-weight: 600;
 }

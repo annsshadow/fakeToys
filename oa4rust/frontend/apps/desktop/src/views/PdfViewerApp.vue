@@ -57,7 +57,7 @@ async function loadPdf() {
 <style scoped>
 .viewer-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%}
 .view-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;flex-wrap:wrap;gap:12px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0}
 .header-actions{display:flex;gap:8px;align-items:center}
 .file-input{padding:8px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);color:var(--text-primary);font-size:13px;width:200px}

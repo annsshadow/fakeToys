@@ -37,7 +37,7 @@ function styleValue(page: string, selector: string, property: string): string {
 
 const tokens: Record<string, string> = {
   '--color-bg-page': '#f5f7fa',
-  '--color-primary': '#2d8cf0',
+  '--color-primary': '#4f46e5',
   '--color-text-primary': '#263238',
   '--color-text-secondary': '#646e7e',
   '--color-text-muted': '#67717f',

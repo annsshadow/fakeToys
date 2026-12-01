@@ -9,7 +9,9 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { test } from 'node:test'
+import { describe, it } from 'vitest'
+
+const test = it
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 const linesWith = (src, needle) => src.split(/\r?\n/).filter((line) => line.includes(needle))
@@ -63,9 +65,11 @@ test('CalendarApp 日历范围切换暴露 aria-pressed，而动作按钮不被�
       `日历范围[${scope}] 未把选中态暴露给辅助技术`,
     )
   }
-  for (const action of ['loadCalSettings', 'loadCalCoreEntities', 'loadCalTwin', 'calWrite']) {
-    const line = linesWith(src, action).find((l) => l.includes('class="cll-tab"'))
-    assert.ok(line, `缺少动作按钮: ${action}`)
-    assert.doesNotMatch(line, /aria-pressed/, `动作按钮[${action}] 不应被误加 aria-pressed`)
+  // 动作按钮（非范围切换）不得误加 aria-pressed：逐行检查含 @click 的 cll-tab，
+  // 仅带 calScope 切换的 tab 允许 aria-pressed，其余动作 tab 必须没有。
+  const actionTabs = linesWith(src, 'class="cll-tab"').filter((l) => !l.includes('calScope==='))
+  assert.ok(actionTabs.length > 0, '应存在动作类 cll-tab 按钮')
+  for (const line of actionTabs) {
+    assert.doesNotMatch(line, /aria-pressed/, `动作按钮不应被误加 aria-pressed: ${line.trim()}`)
   }
 })

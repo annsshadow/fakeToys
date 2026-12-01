@@ -6,6 +6,7 @@ import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { messageApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { feedback, onceAction } from '@/ux/actionFeedback'
 // biome-ignore lint/correctness/noUnusedImports: Vue template consumes the offline copy.
 import { NETWORK_OFFLINE_TEXT, type NetworkStatusApi, networkOffline, watchNetworkStatus } from '@/utils/networkStatus'
 import { loadConversations } from './messageFeed'
@@ -71,6 +72,7 @@ onUnload(() => {
 })
 
 function openConversation(row: Record<string, unknown>) {
+  if (!onceAction(`message-open-${conversationId(row)}`)) return
   const id = conversationId(row)
   if (!id) return
   const name = conversationTitle(row)

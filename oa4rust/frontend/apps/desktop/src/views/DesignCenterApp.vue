@@ -259,7 +259,7 @@ const design_appdict_u3_dedup_target_ref = ref<any[]>([])
 <style scoped>
 .nav-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .header-actions{display:flex;gap:8px}
 .btn-sm{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;font-size:12px}
@@ -294,7 +294,7 @@ const design_appdict_u3_dedup_target_ref = ref<any[]>([])
 .modal-overlay{position:fixed;inset:0;background:var(--bg-overlay);display:flex;align-items:center;justify-content:center;z-index:200}
 .modal{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px;width:700px;max-height:80vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 .modal-header{display:flex;align-items:center;justify-content:space-between}
-.modal-header span{font-family:'Orbitron',sans-serif;color:var(--color-primary);font-size:15px}
+.modal-header span{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);color:var(--color-primary);font-size:15px}
 .btn-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text-muted)}
 .btn-close:hover{color:var(--color-primary)}
 .designer-list{display:flex;flex-direction:column;gap:4px}

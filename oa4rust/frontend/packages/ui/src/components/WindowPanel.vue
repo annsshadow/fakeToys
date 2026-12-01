@@ -89,7 +89,7 @@ function startDrag(e: MouseEvent): void {
   font-size: 13px;
   font-weight: 600;
   color: var(--color-primary);
-  font-family: 'Orbitron', sans-serif;
+  font-family: Inter, sans-serif;
 }
 .window-controls { display: flex; gap: 4px; }
 .win-btn {

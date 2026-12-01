@@ -417,7 +417,7 @@ const api_config_i_771_data = ref<any[]>([])
 <style scoped>
 .editor-view{display:flex;flex-direction:column;gap:0;height:100%}
 .view-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;flex-shrink:0}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--color-primary);margin:0 0 2px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:18px;color:var(--color-primary);margin:0 0 2px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:11px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .header-actions{display:flex;gap:6px;flex-wrap:wrap}
 .btn-outline{padding:5px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:transparent;color:var(--text-primary);cursor:pointer;font-size:12px}
@@ -475,7 +475,7 @@ const api_config_i_771_data = ref<any[]>([])
 /* Modals */
 .modal-overlay{position:fixed;inset:0;background:var(--bg-overlay);display:flex;align-items:center;justify-content:center;z-index:200}
 .modal{padding:20px;width:560px;max-width:90vw;max-height:85vh;display:flex;flex-direction:column;gap:12px;overflow:hidden}
-.modal h3{font-size:15px;color:var(--color-primary);margin:0;font-family:'Orbitron',sans-serif}
+.modal h3{font-size:15px;color:var(--color-primary);margin:0;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--border-color)}
 .btn-cancel{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:transparent;color:var(--text-primary);cursor:pointer;font-size:12px}
 .btn-save{padding:6px 14px;border-radius:var(--radius-md);border:none;background:var(--color-primary);color:#000;cursor:pointer;font-size:12px;font-weight:600}

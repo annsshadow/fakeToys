@@ -1955,17 +1955,17 @@ async function loadAttTwin2() {
 .advanced-group h2{font-size:13px;color:var(--color-primary);margin:0 0 8px;font-weight:600}
 .stat-card{border-radius:var(--radius-md);padding:12px;text-align:center}
 .modern-section{border-radius:var(--radius-md)}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .hr{display:flex;align-items:center;gap:10px}
 .mi{background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 12px;color:var(--text-primary);font-size:13px;outline:none}
 .eb{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--color-primary);background:var(--color-primary-soft);color:var(--color-primary);cursor:pointer;font-size:13px}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat-card{padding:16px;text-align:center}
-.sn{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:700}
+.sn{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
 .sl{font-size:12px;color:var(--text-muted);margin-top:4px}
 .content-panel{flex:1;overflow-y:auto;padding:16px}
-.pt{font-size:14px;color:var(--color-primary);font-weight:600;margin-bottom:12px;font-family:'Orbitron',sans-serif}
+.pt{font-size:14px;color:var(--color-primary);font-weight:600;margin-bottom:12px;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
 .th{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
 .tr{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px 1fr;gap:4px;padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;color:var(--text-primary);transition:all var(--transition-fast)}
 .tr:hover{background:var(--color-primary-soft)}
