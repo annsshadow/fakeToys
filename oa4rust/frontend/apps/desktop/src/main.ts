@@ -159,7 +159,9 @@ const router = createRouter({
         },
         {
           path: '/app/approval/detail/:id',
-          redirect: '/app/process'
+          name: 'ApprovalTaskDetail',
+          component: () => import('./views/ApprovalTaskDetail.vue'),
+          meta: { title: '审批任务详情' },
         },
         {
           path: '/app/org/directory',
