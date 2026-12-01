@@ -1,4 +1,4 @@
-﻿[dev-dependencies]
+[dev-dependencies]
 tower = "0.5"
 tracing-subscriber.workspace = true
 
@@ -25,7 +25,7 @@ shared = { path = "../shared" }
 ldap = { path = "../ldap" }
 chrono = { version = "0.4", features = ["serde"] }
 md5 = "0.7"
-des = "0.8"
+des = "0.9"
 urlencoding = "2"
 cipher = "0.4"
 captcha.workspace = true
