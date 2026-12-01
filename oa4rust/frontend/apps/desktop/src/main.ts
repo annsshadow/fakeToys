@@ -151,7 +151,9 @@ const router = createRouter({
         },
         {
           path: '/app/approval/started',
-          redirect: '/app/process'
+          name: 'StartedWorkView',
+          component: () => import('./views/StartedWorkView.vue'),
+          meta: { title: '我发起的审批' },
         },
         {
           path: '/app/approval/cc',

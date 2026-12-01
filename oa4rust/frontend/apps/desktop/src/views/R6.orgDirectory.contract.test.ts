@@ -99,6 +99,7 @@ describe('R6 路由切换与保护性零回归', () => {
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(5)
+    // R9 起 started 也改 component，原 6 条 process redirect 现剩 4 条；同步活语义基线，断言不删
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(4)
   })
 })
