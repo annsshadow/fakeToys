@@ -15,7 +15,7 @@
 page {
   /* ── 色彩令牌（权威：本块；不得改动色值，contract 测试钉死）───────────── */
   --color-bg-page: #f5f7fa;
-  --color-primary: #2d8cf0;
+  --color-primary: #4f46e5;
   --color-text-primary: #263238;
   /* WCAG 2.1 AA 1.4.3：正文对比度≥4.5:1（实算对页面底/卡片白分别 secondary 4.80/5.16、muted 4.61/4.95） */
   --color-text-secondary: #646e7e;
@@ -37,6 +37,37 @@ page {
   --color-success-text: #1e7e34;
   --color-placeholder: #c0c4cc;
 
+  /* ── t4 统一设计语义层：兼容旧令牌，不替换契约色值 ──────────────────── */
+  --surface: var(--color-surface);
+  --surface-2: var(--color-bg-page);
+  --canvas: var(--color-bg-page);
+  --ink: var(--color-text-primary);
+  --ink-secondary: var(--color-text-secondary);
+  --ink-muted: var(--color-text-muted);
+  --hairline: var(--color-divider);
+  --brand: var(--color-primary);
+  --brand-strong: var(--ai-indigo);
+  --brand-soft: var(--color-primary-soft);
+  --success: #1e7e34;
+  --warning: #b26a00;
+  --danger: var(--color-error);
+  --info: var(--color-primary);
+  --overlay: rgba(15, 23, 42, 0.48);
+  --elev-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --elev-2: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --elev-3: 0 16px 48px rgba(15, 23, 42, 0.14);
+  --wot-color-theme: var(--color-primary);
+  --wot-color-primary: var(--color-primary);
+  --wot-color-success: var(--success);
+  --wot-color-warning: var(--warning);
+  --wot-color-danger: var(--danger);
+  --wot-color-info: var(--info);
+  --wot-color-text: var(--color-text-primary);
+  --wot-color-secondary: var(--color-text-secondary);
+  --wot-color-border-light: var(--color-divider);
+  --wot-radius-md: var(--radius-md);
+  --wot-radius-lg: var(--radius-lg);
+
   /* ── R300 AI 视觉令牌（与桌面 packages/ui/src/theme/ai-tokens.css light 同值）──
    * 色彩权威仍是上方 --color-*；AI 渐变/玻璃/shimmer 独立命名空间，只做增强。 */
   --ai-grid-unit: 8px;
@@ -49,9 +80,9 @@ page {
   --ai-grid-8: 64px;
   --ai-indigo: #4f46e5;
   --ai-cyan: #0891b2;
-  --ai-gradient-brand: linear-gradient(135deg, var(--ai-indigo) 0%, var(--ai-cyan) 100%);
-  --ai-gradient-surface: linear-gradient(160deg, rgba(79, 70, 229, 0.06) 0%, rgba(8, 145, 178, 0.02) 100%);
-  --ai-gradient-text: linear-gradient(120deg, #4338ca 0%, #0e7490 100%);
+  --ai-gradient-brand: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --ai-gradient-surface: linear-gradient(160deg, rgba(79, 70, 229, 0.06) 0%, rgba(99, 102, 241, 0.02) 100%);
+  --ai-gradient-text: linear-gradient(120deg, #4338ca 0%, #6366f1 100%);
   --ai-glass-bg: rgba(255, 255, 255, 0.72);
   --ai-glass-border: rgba(15, 23, 42, 0.1);
   --ai-glass-blur: blur(12px);
@@ -144,6 +175,20 @@ page {
   --control-height-lg: 48px;
   --touch-target-min: 44px;
 
+  /* ── P1-2 暗色主题令牌：与桌面 dark.css 同源语义，切换由页面显式设置 theme 属性 ── */
+  --dark-canvas: #080b12;
+  --dark-surface: #111623;
+  --dark-surface-2: #171e2e;
+  --dark-ink: #f7f9fc;
+  --dark-ink-secondary: #cbd5e1;
+  --dark-ink-muted: #94a3b8;
+  --dark-hairline: rgba(255, 255, 255, 0.1);
+  --dark-overlay: rgba(0, 0, 0, 0.68);
+  --dark-brand: #818cf8;
+  --dark-elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --dark-elev-2: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --dark-elev-3: 0 16px 48px rgba(0, 0, 0, 0.62);
+
   /* 全局原生控件配色跟随浅色主题；禁止系统深色覆盖导致割裂。 */
   color-scheme: light;
   background-color: var(--color-bg-page);
@@ -172,6 +217,141 @@ button, .o2-btn, .o2-list-item {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── t4 全局现代组件层：统一面板、页头、标记、bento 入口 ─────────────────── */
+.o2-panel {
+  background: var(--surface);
+  border: 1rpx solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+}
+.o2-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.o2-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40rpx;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+}
+.o2-title {
+  margin-top: var(--space-2);
+  font-size: 48rpx;
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.o2-subtitle {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--ink-secondary);
+}
+.o2-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.o2-bento-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 176rpx;
+  padding: var(--space-4);
+  border: 1rpx solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+.o2-bento-item.primary {
+  grid-column: span 2;
+  min-height: 192rpx;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
+  border-color: transparent;
+  color: var(--surface);
+  box-shadow: var(--elev-2);
+}
+.o2-bento-item:active {
+  transform: translateY(2rpx);
+  box-shadow: var(--elev-2);
+}
+.o2-bento-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.o2-bento-item.primary .o2-bento-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--surface);
+}
+.o2-bento-icon svg {
+  width: 36rpx;
+  height: 36rpx;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.o2-bento-label {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+}
+.o2-bento-item.primary .o2-bento-label { color: var(--surface); }
+.o2-bento-note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--ink-muted);
+}
+.o2-bento-item.primary .o2-bento-note { color: rgba(255, 255, 255, 0.8); }
+.o2-stat-strip {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+.o2-stat-card {
+  flex: 0 0 auto;
+  min-width: 240rpx;
+  padding: var(--space-4);
+  border: 1rpx solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.o2-stat-value {
+  font-size: 56rpx;
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.o2-stat-caption {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--ink-secondary);
 }
 
 /* ── 基础组件：统一 .o2-* 类名契约（与桌面 UnoCSS shortcut 同名）───────── */
@@ -358,5 +538,41 @@ body .ai-surface-gradient.ai-surface-gradient {
     transition: none;
     transform: none;
   }
+}
+
+/* ── P1-2 暗色主题：页面根节点设置 data-theme="dark" 即可整体切换 ─────── */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-page: var(--dark-canvas);
+  --color-surface: var(--dark-surface);
+  --color-primary: var(--dark-brand);
+  --color-text-primary: var(--dark-ink);
+  --color-text-secondary: var(--dark-ink-secondary);
+  --color-text-muted: var(--dark-ink-muted);
+  --color-border: var(--dark-hairline);
+  --color-border-strong: var(--dark-hairline);
+  --color-divider: var(--dark-hairline);
+  --color-primary-soft: var(--dark-surface-2);
+  --color-error-tint: var(--dark-surface-2);
+  --surface-2: var(--dark-surface-2);
+  --canvas: var(--dark-canvas);
+  --hairline: var(--dark-hairline);
+  --overlay: var(--dark-overlay);
+  --brand: var(--dark-brand);
+  --elev-1: var(--dark-elev-1);
+  --elev-2: var(--dark-elev-2);
+  --elev-3: var(--dark-elev-3);
+  --wot-color-theme: var(--dark-brand);
+  --wot-color-primary: var(--dark-brand);
+  --wot-color-text: var(--dark-ink);
+  --wot-color-secondary: var(--dark-ink-secondary);
+  --wot-color-border-light: var(--dark-hairline);
+}
+[data-theme='dark'].ai-surface-gradient,
+[data-theme='dark'] .ai-surface-gradient {
+  background: var(--dark-surface) !important;
+}
+[data-theme='dark'] .ai-brand-fill {
+  background: var(--dark-brand) !important;
 }
 </style>

@@ -3,6 +3,7 @@
 
 import { resolve } from 'node:path'
 import UnoCSS from '@unocss/vite'
+import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
@@ -10,7 +11,7 @@ export default defineConfig({
   // 测试服与其它项目统一挂在 testmall 域名的子路径下（/oa4rust/）。
   // 产物内所有静态资源、favicon、manifest 均自动加此前缀。
   base: '/oa4rust/',
-  plugins: [vue(), UnoCSS()],
+  plugins: [vue(), UnoCSS(), tailwindcss()],
   resolve: {
     alias: {
       // 用 import.meta.dirname 而非 __dirname：Vite 的 configLoader 'native'（未来默认）

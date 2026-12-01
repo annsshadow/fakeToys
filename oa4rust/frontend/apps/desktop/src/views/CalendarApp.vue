@@ -21,14 +21,14 @@
         class="cll-tab"
         role="tab"
         :aria-selected="calScope==='my'"
-        :class="{on:calScope==='my'}"
+        :class="{on:calScope==='my'}" :aria-pressed="calScope==='my'"
         @click="loadCalendars('my')"
       >我的日历（{{ myCals.length }}）</button>
       <button
         class="cll-tab"
         role="tab"
         :aria-selected="calScope==='public'"
-        :class="{on:calScope==='public'}"
+        :class="{on:calScope==='public'}" :aria-pressed="calScope==='public'"
         @click="loadCalendars('public')"
       >公共日历（{{ pubCals.length }}）</button>
       <div v-if="calListError" class="cll-error">{{ calListError }}</div>
@@ -725,7 +725,7 @@ async function loadCalTwin() {
   padding: 16px 24px;
 }
 .view-header h1 {
-  font-family: 'Orbitron', sans-serif; font-size: 20px; color: var(--color-primary);
+  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary);
   margin: 0; text-shadow: 0 0 15px var(--color-primary-glow);
 }
 .header-controls { display: flex; align-items: center; gap: 12px; }

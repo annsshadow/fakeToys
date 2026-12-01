@@ -414,7 +414,7 @@ async function loadServerTwin3() {
 .content-panel{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
 .grid-2col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .panel{padding:16px;display:flex;flex-direction:column;gap:12px}
-.panel h3{font-size:15px;color:var(--color-primary);margin:0;font-family:'Orbitron',sans-serif}
+.panel h3{font-size:15px;color:var(--color-primary);margin:0;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
 .license-info{display:flex;flex-direction:column;gap:8px}
 .info-row{display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm)}
 .info-key{font-size:13px;color:var(--text-muted);font-weight:600}

@@ -20,9 +20,14 @@
     { "path": "pages/mine/mine", "style": { "navigationBarTitleText": "我的" } },
     { "path": "pages/login/login", "style": { "navigationBarTitleText": "登录" } }
   ],
+  "easycom": {
+    "custom": {
+      "^wd-(.*)": "wot-design-uni/components/wd-$1/wd-$1.vue"
+    }
+  },
   "tabBar": {
     "color": "#90979f",
-    "selectedColor": "#2d8cf0",
+    "selectedColor": "#4f46e5",
     "backgroundColor": "#ffffff",
     "borderStyle": "black",
     "list": [

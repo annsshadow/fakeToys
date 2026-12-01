@@ -110,9 +110,9 @@
           <span class="empty-icon">👥</span>
           <p>{{ busy ? '名册加载中…' : '暂无人员数据，请点击「加载名册」或搜索人员' }}</p>
         </div>
-        <div class="pager-bar" data-testid="org-person-pager">
-          <button type="button" class="page-btn" :disabled="busy || personPage <= 1" @click="personFilterPage(-1)">上一页</button>
-          <button type="button" class="page-btn" :disabled="busy || personPage >= personPageTotalPages" @click="personFilterPage(1)">下一页</button>
+        <div class="pager-bar" data-testid="org-person-pager" data-oa-contact-scope="org-person">
+          <button type="button" class="page-btn" data-oa-contact-adv="prev" :disabled="busy || personPage <= 1" @click="personFilterPage(-1)">上一页</button>
+          <button type="button" class="page-btn" data-oa-contact-adv="next" :disabled="busy || personPage >= personPageTotalPages" @click="personFilterPage(1)">下一页</button>
         </div>
       </section>
     </div>
@@ -121,7 +121,9 @@
 
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useAsyncAction } from '../composables/useAsyncAction'
+import { installContactSheetShortcut } from '../utils/contactSheetShortcut'
 import { confirmMsg, toast } from '../utils/toast'
 
 function writeSucceeded(resp: any): boolean {
@@ -316,16 +318,25 @@ function onPersonSearch(): void {
   personPage.value = 1
   void loadPersonFilter()
 }
+const deptTreeAction = useAsyncAction(async () => {
+  return await withTimeout(api.get('/api/departments/tree'), DEPT_TREE_TIMEOUT_MS)
+})
 function applyDepartmentFilter(dept: string): void {
   unitFilter.value = dept
   personQuery.value = dept
   personPage.value = 1
   lastAction.value = dept
+  void deptTreeAction.run()
   void loadPersonFilter()
 }
+let disposeContactShortcut: (() => void) | undefined
 onMounted(() => {
   void loadPersonFilter()
   void loadDeptTree()
+  disposeContactShortcut = installContactSheetShortcut(document, { scope: 'org-person' })
+})
+onUnmounted(() => {
+  disposeContactShortcut?.()
 })
 async function personFilterPage(delta: number): Promise<void> {
   const next = personPage.value + delta
@@ -677,7 +688,7 @@ async function orgAuth(op: string): Promise<void> {
 .load-error { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--ai-glass-border); border-radius: calc(var(--ai-grid-1) + 2px); background: var(--ai-glass-bg); color: var(--text-secondary); font-size: 12px }
 .empty-icon { font-size: 30px }
 .view-header { padding: 16px 24px }
-.view-header h1 { font-family: 'Orbitron', sans-serif; font-size: 20px; color: var(--color-primary); margin: 0 0 4px }
+.view-header h1 { font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary); margin: 0 0 4px }
 .subtitle { font-size: 12px; color: var(--text-muted); margin: 0; font-family: 'JetBrains Mono', monospace }
 .tabs { display: flex; gap: 8px; padding: 10px 16px }
 .tab-btn { padding: 8px 18px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); font-size: 13px; cursor: pointer }

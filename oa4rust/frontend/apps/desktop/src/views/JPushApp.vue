@@ -326,7 +326,7 @@ loadTemplates() // rev478 注：jpush alias 轨 3 条（create/jpush·update/con
 <style scoped>
 .mod-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%;padding:var(--ai-grid-3);background:var(--ai-gradient-surface);border-radius:var(--ai-grid-2)}
 .view-header{padding:16px 24px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .content-panel{flex:1;overflow-y:auto;padding:var(--ai-grid-2);display:flex;flex-direction:column;gap:var(--ai-grid-2);background:var(--ai-glass-bg);border:1px solid var(--ai-glass-border);backdrop-filter:var(--ai-glass-blur);box-shadow:var(--ai-glass-shadow);border-radius:var(--ai-grid-2)}
 .tabs{display:flex;gap:8px}
@@ -338,7 +338,7 @@ loadTemplates() // rev478 注：jpush alias 轨 3 条（create/jpush·update/con
 .wx-note{font-size:11px;color:var(--text-muted);margin:6px 0 0;font-family:'JetBrains Mono',monospace}
 .stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .stat-card{padding:16px;text-align:center}
-.stat-num{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:700}
+.stat-num{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
 .stat-label{font-size:12px;color:var(--text-muted);margin-top:4px}
 .list-panel{flex:1}
 .item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}

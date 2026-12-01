@@ -13,12 +13,18 @@
     "@oa4rust/sdk": "workspace:*",
     "@oa4rust/ui": "workspace:*",
     "@tanstack/vue-query": "^5.80.0",
+    "@vueuse/core": "15.1.0",
+    "lucide-vue-next": "1.0.0",
+    "motion-v": "2.13.0",
     "naive-ui": "^2.40.3",
     "pinia": "^2.3.1",
+    "tailwindcss": "4.3.5",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "vue-router": "^4.5.0",
+    "vue-sonner": "2.0.9"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-vue": "^5.2.0",
     "@vue/tsconfig": "^0.7.0",
     "typescript": "^5.8.0",

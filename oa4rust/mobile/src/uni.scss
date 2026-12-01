@@ -1,7 +1,7 @@
 /* uni-app 全局样式变量：与 App.vue / 桌面 tokens.css 同名的 Sass 编译期镜像。
  * 运行时样式一律消费 CSS 变量 var(--token)；此处仅供 scss 中需要常量的场景使用，
  * 色值保持单点维护——修改时必须同步 App.vue（契约测试会校验）。 */
-$brand-primary: #2d8cf0;
+$brand-primary: #4f46e5;
 $brand-bg: #f5f7fa;
 
 /* 间距（4px 栅格） */

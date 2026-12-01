@@ -93,12 +93,12 @@ onMounted(loadStats)
 <style scoped>
 .nav-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px}
-.view-header h1{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);margin:0 0 4px}
+.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px}
 .subtitle{font-size:12px;color:var(--text-muted);margin:0}
 .refresh-btn{padding:6px 14px;background:transparent;border:1px solid var(--border-subtle);border-radius:var(--radius-md);cursor:pointer;color:var(--text-secondary);font-size:12px}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}
 .stat-card{text-align:center;padding:12px}
-.stat-num{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:700;margin-bottom:4px}
+.stat-num{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700;margin-bottom:4px}
 .stat-label{font-size:12px;color:var(--text-muted)}
 .content-panel{padding:16px}
 .panel-title{font-size:14px;font-weight:600;color:var(--text-primary);margin:0 0 12px}

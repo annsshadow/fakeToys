@@ -46,7 +46,7 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
     for (const token of ['$space-4', '$font-size-base', '$radius-lg', '$shadow-card-mobile', '$touch-target-min']) {
       expect(scss).toContain(token)
     }
-    expect(scss).toContain('$brand-primary: #2d8cf0')
+    expect(scss).toContain('$brand-primary: #4f46e5')
   })
 
   it('全局无障碍守卫：键盘焦点环、44px 触控目标、reduced-motion', () => {

@@ -1060,7 +1060,7 @@ async function loadMeetingTwin() {
 .new-btn{background: var(--ai-gradient-brand); transition: transform var(--ai-motion-fast) var(--ai-ease-spring)}
 .calendar-day{transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
 .calendar-day:hover{transform:translateY(-2px)}
-.meeting-hero h1{margin:0 0 4px;font-family:'Orbitron',sans-serif;font-size:20px;color:var(--color-primary);text-shadow:0 0 15px var(--color-primary-glow)}
+.meeting-hero h1{margin:0 0 4px;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);text-shadow:0 0 15px var(--color-primary-glow)}
 .meeting-hero .hero-copy{display:flex;flex-direction:column}
 .meeting-hero .subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 @media(max-width:768px){.meeting-hero{flex-direction:column;align-items:flex-start}}
@@ -1088,7 +1088,7 @@ async function loadMeetingTwin() {
 .sk{height:48px;border-radius:var(--radius-md);margin-bottom:8px;background:var(--bg-elevated)}
 .mo{position:fixed;inset:0;background:var(--bg-overlay);z-index:200;display:flex;align-items:center;justify-content:center}
 .modal{width:480px;padding:24px}
-.modal h3{color:var(--color-primary);font-family:'Orbitron',sans-serif;margin:0 0 16px;font-size:16px}
+.modal h3{color:var(--color-primary);font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);margin:0 0 16px;font-size:16px}
 .fg{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .fg label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
 .dv{padding:8px 12px;border-radius:var(--radius-md);background:var(--bg-elevated);color:var(--text-primary);word-break:break-all}
