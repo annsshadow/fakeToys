@@ -109,8 +109,8 @@ describe('R9 路由切换与保护性零回归', () => {
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // started 改 component 后原 6 条 process redirect 剩 4 条；断言不删，随合法 component 化同步
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(4)
+    // started / todo 先后改 component 后原 6 条 process redirect 剩 3 条；断言不删，随合法 component 化同步
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(3)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
     expect(PW, 'ProcessWork.vue 必须本轮未改的旧混杂页').toContain('pressTask')
   })

@@ -18,6 +18,9 @@ export const workbenchService = {
   unreadCount: (im = 'im') => api.get(`/api/message/unread/count/${im}`),
   listMyTodos: (page: number, size: number) =>
     api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
+  // R14 P1-02：跨类型聚合待办入口，复用已注册 GET /api/processplatform/assemble/surface/task/list/my/paging/{}/size/{}（fixture L2987），只追加不改既有。
+  getMyTodos: (page: number, size: number) =>
+    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
   // R3 R2-F1：count 作为路径参数走已注册 .../count/{}/desc（后端 fixture L1437 GET）。
   listRecentMessages: (count = 20) =>
     api.get(`/api/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),

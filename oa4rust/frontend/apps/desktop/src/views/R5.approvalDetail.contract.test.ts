@@ -55,8 +55,8 @@ describe('R5 路由切换与保护性零回归', () => {
   it('旧 /app/process、58 别名、/login 兜底与其余 5 条 process redirect 零回归', () => {
     expect(MAIN_TS).toContain("path: 'process'")
     const redirects = [...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)]
-    // R9 起 started 也改 component，原 5 条 process redirect 现剩 4 条；同步活语义基线，断言不删
-    expect(redirects.length, '旧 process redirect 从 6 条减为 4 条').toBe(4)
+    // R14 起 todo 也改 component，process redirect 由 4 条减为 3 条；同步活语义基线，断言不删
+    expect(redirects.length, '旧 process redirect 从 6 条减为 3 条').toBe(3)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])

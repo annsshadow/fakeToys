@@ -129,7 +129,9 @@ const router = createRouter({
         },
         {
           path: '/app/workbench/todo',
-          redirect: '/app/process'
+          name: 'WorkbenchTodo',
+          component: () => import('./views/WorkbenchTodo.vue'),
+          meta: { title: '我的待办' }
         },
         {
           path: '/app/workbench/started',
