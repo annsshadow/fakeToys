@@ -35,3 +35,4 @@
 | 轮次 | 基线 HEAD | 收官 HEAD | 提交/部署 | 评审 verdict/findings | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | R0（开工） | 2555327e09 | 待定 | 台账固化 | — | 门禁 PASS，专用分支就绪 |
+| R1 | 2555327e09 | 30673cf92c | commit+push PASS（16 files / +1510/-89，无 schannel 重试）；部署冒烟 BLOCKED（测试服凭据/部署脚本/dist 产物均缺，Fail Loud） | needs_revision 60/100；F1【高/blocker】PC 侧栏五领域未落地（t15 已修复，全量 358 files/3351 tests 绿）；F2【中】29 条新路由 redirect 空壳无门面绑定（纳入 R2）；F3【低】新旧 IA 双轨并存（t15 已标废弃） | 精确 git add 16 显式路径；真值扫描 0 命中；QA 真浏览器 E2E 因 BASE_URL/E2E_USERNAME/E2E_PASSWORD UNSET + 端口不可达阻塞，未伪造通过；T2-T5 契约文档与 PC/移动端 IA 重构均已提交 |
