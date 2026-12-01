@@ -57,6 +57,14 @@ export const contentCenterService = {
   listDocuments: () => api.get('/api/cms/article/list'),
   getArticleDetail: (articleId: string) =>
     api.get(`/api/cms/article/${encodeURIComponent(articleId)}`),
+  // R8 P4-04：文件空间三端点均命中 backend-route-methods.fixture 已注册路由与动词
+  // （/api/file/folder/list/top GET L944；/api/file/assemble/control/file/list/{} GET L891；
+  //  /api/file/assemble/control/file/upload POST L899）。folderId 走路径参数，不动旧字面契约。
+  listFolders: () => api.get('/api/file/folder/list/top'),
+  listFiles: (folderId: string) =>
+    api.get(`/api/file/assemble/control/file/list/${encodeURIComponent(folderId)}`),
+  uploadFile: (payload: unknown) =>
+    api.post('/api/file/assemble/control/file/upload', payload),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
