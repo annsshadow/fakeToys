@@ -1,0 +1,112 @@
+<!-- Copyright (C) 2026 annsshadow -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<template>
+  <div class="workbench-todo ai-page" data-testid="workbench-todo-view">
+    <header class="todo-hero ai-panel glass-card">
+      <h1>我的待办</h1>
+      <p>一页聚合所有需要我处理的事：待我审批、待阅、抄送。筛选、排序、点开详情。</p>
+    </header>
+
+    <form class="workbench-todo-filter glass-card" data-testid="workbench-todo-filter" @submit.prevent="onSearch">
+      <label for="workbench-todo-keyword">按标题筛选</label>
+      <input id="workbench-todo-keyword" v-model="keyword" type="search" placeholder="输入标题关键字" aria-label="按标题筛选我的待办" />
+      <button type="submit" class="btn-sm">筛选</button>
+      <label for="workbench-todo-sort-select">排序</label>
+      <select id="workbench-todo-sort-select" v-model="sortBy" aria-label="我的待办排序方式">
+        <option value="dueTime">按截止时间</option>
+        <option value="title">按标题</option>
+        <option value="status">按状态</option>
+      </select>
+    </form>
+
+    <div class="workbench-todo-sort" data-testid="workbench-todo-sort">当前排序：{{ sortLabel }}</div>
+    <div v-if="query.isLoading.value" class="state">加载中...</div>
+    <div v-else-if="query.error.value" class="state error-state" role="alert">
+      加载失败: {{ (query.error.value as Error)?.message }}
+      <button type="button" class="btn-sm" @click="reload">重试</button>
+    </div>
+    <div v-else-if="!sortedTodos.length" class="state modern-empty" role="alert">暂无需要处理的事项</div>
+    <ul v-else class="workbench-todo-list" data-testid="workbench-todo-list">
+      <li v-for="row in sortedTodos" :key="row.id" class="workbench-todo-row" data-testid="workbench-todo-row">
+        <router-link class="todo-title" :to="'/app/approval/detail/' + row.id">{{ row.title }}</router-link>
+        <span class="todo-source">来源：{{ sourceLabel(row.source) }}</span>
+        <span class="todo-due">截止：{{ row.dueTime || '—' }}</span>
+        <span class="todo-status">状态：{{ row.status || '—' }}</span>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { workbenchService } from '../../../../packages/apis/src/domainFacades'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, ref } from 'vue'
+
+interface TodoRow {
+  id: string
+  title?: string
+  source?: string
+  dueTime?: string
+  status?: string
+}
+
+const QUERY_KEY = ['r14', 'workbench', 'todo']
+const keyword = ref('')
+const appliedKeyword = ref('')
+const sortBy = ref<'dueTime' | 'title' | 'status'>('dueTime')
+
+const query = useQuery({
+  queryKey: QUERY_KEY,
+  queryFn: async () => {
+    const response: any = await workbenchService.getMyTodos(1, 20)
+    const list = response?.data?.data ?? response?.data ?? []
+    return (Array.isArray(list) ? list : []) as TodoRow[]
+  },
+  staleTime: 30_000,
+})
+const qc = useQueryClient()
+function reload(): void {
+  void qc.invalidateQueries({ queryKey: QUERY_KEY })
+}
+
+const visibleTodos = computed(() => {
+  const items = query.data.value ?? []
+  const matchKw = (row: TodoRow) => !appliedKeyword.value.trim() || String(row.title ?? '').toLowerCase().includes(appliedKeyword.value.trim().toLowerCase())
+  return items.filter(matchKw)
+})
+
+const sortedTodos = computed(() => {
+  const rows = [...visibleTodos.value]
+  const key = sortBy.value
+  rows.sort((a, b) => String(a[key] ?? '').localeCompare(String(b[key] ?? '')))
+  return rows
+})
+
+const sortLabel = computed(() => ({ dueTime: '截止时间', title: '标题', status: '状态' })[sortBy.value])
+function onSearch(): void {
+  appliedKeyword.value = keyword.value
+}
+function sourceLabel(source?: string): string {
+  if (!source) return '未标注'
+  if (/approve|approval|审批/i.test(source)) return '审批'
+  if (/read|阅/i.test(source)) return '待阅'
+  if (/cc|copy|抄送/i.test(source)) return '抄送'
+  return source
+}
+</script>
+
+<style scoped>
+.workbench-todo { padding: 20px; max-width: 1080px; margin: 0 auto; }
+.todo-hero { padding: 18px 24px; margin-bottom: 16px; }
+.todo-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
+.todo-hero p { margin: 0; opacity: .8; }
+.workbench-todo-filter { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 10px; }
+.workbench-todo-filter input { flex: 1; min-width: 160px; padding: 6px 10px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; }
+.workbench-todo-sort { margin-bottom: 12px; font-size: .85rem; opacity: .75; }
+.state { padding: 20px; text-align: center; }
+.error-state { color: var(--danger, #ef4444); }
+.workbench-todo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.workbench-todo-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.todo-title { font-weight: 600; }
+.todo-source, .todo-due, .todo-status { font-size: .85rem; opacity: .85; }
+</style>
