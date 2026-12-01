@@ -3,7 +3,7 @@
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 type WotAction = { name: string; subname?: string }
 
@@ -111,6 +111,22 @@ const quickRoutes: Record<string, string> = {
   '全局搜索': '/pages/search/search',
 }
 
+/** R10 今日焦点：聚合已加载的待办/出勤/公告三项状态，一屏可读，全部来自真实 ref。 */
+const todayFocus = computed(() => {
+  const pending = loading.value ? '…' : pendingBadgeText.value
+  const attendance = todayRecords.value === null ? '–' : String(todayRecords.value)
+  let notice = '暂无新公告'
+  if (notices.value.length > 0) {
+    notice = notices.value[0].title || '无标题'
+  } else if (noticesError.value) {
+    notice = '公告加载失败'
+  }
+  return { pending, attendance, notice }
+})
+
+/** R10 公告摘要预览：取 notices 前 3 条标题+时间，点击走既有 viewNotice 全文弹窗。 */
+const noticePreview = computed(() => notices.value.slice(0, 3))
+
 function onQuickActionSelect(event: { index: number }) {
   const action = quickActions[event.index]
   const route = action ? quickRoutes[action.name] : ''
@@ -148,12 +164,16 @@ function onQuickActionSelect(event: { index: number }) {
       </view>
     </view>
 
-    <!-- P0-2 今日焦点：主卡 + 次卡分层 bento，突出当前最需推进的事项 -->
-    <view class="focus-bento">
+    <!-- today-focus:start -->
+    <view class="focus-bento today-focus">
       <view class="focus-card focus-primary ai-pressable" role="button" tabindex="0" aria-label="查看待办审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
         <view class="focus-eyebrow">今日焦点</view>
-        <view class="focus-value">{{ loading ? '…' : pendingBadgeText }}</view>
+        <view class="focus-value">{{ todayFocus.pending }}</view>
         <view class="focus-caption">项待办审批等待处理{{ pendingOverflow ? '（超过 50）' : '' }}</view>
+        <view class="focus-facts">
+          <text class="focus-fact">今日出勤 {{ todayFocus.attendance }}</text>
+          <text class="focus-fact">最新公告 {{ todayFocus.notice }}</text>
+        </view>
         <view class="focus-cta">立即处理 →</view>
       </view>
       <view class="focus-card focus-secondary ai-pressable" role="button" tabindex="0" aria-label="发起流程" @tap="goPage('/pages/process/start')" @keydown.enter="goPage('/pages/process/start')" @keydown.space.prevent="goPage('/pages/process/start')">
@@ -161,7 +181,16 @@ function onQuickActionSelect(event: { index: number }) {
         <view class="focus-mini-title">发起流程</view>
         <view class="focus-caption">用三步提交新的审批</view>
       </view>
+      <view class="notice-preview">
+        <view class="notice-preview-head">公告速览</view>
+        <view v-if="noticePreview.length === 0" class="notice-preview-empty" role="alert">{{ todayFocus.notice }}</view>
+        <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item ai-pressable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
+          <text class="notice-preview-title">{{ n.title || '无标题' }}</text>
+          <text class="notice-preview-meta">{{ n.createTime }}</text>
+        </view>
+      </view>
     </view>
+    <!-- today-focus:end -->
 
     <view class="section-card">
       <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告</view>
@@ -567,5 +596,62 @@ function onQuickActionSelect(event: { index: number }) {
   background: var(--color-primary);
   color: var(--color-surface);
   font-size: var(--font-size-sm);
+}
+
+/* R10 今日焦点聚合区：待办/出勤/公告一屏可读，全部走语义 token */
+.today-focus .focus-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.today-focus .focus-fact {
+  font-size: var(--font-size-xs);
+  color: var(--surface);
+  opacity: 0.9;
+}
+.notice-preview {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1rpx solid var(--hairline);
+  background: var(--surface);
+}
+.notice-preview-head {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+  margin-bottom: var(--space-2);
+}
+.notice-preview-empty {
+  font-size: var(--font-size-sm);
+  color: var(--ink-secondary);
+  padding: var(--space-2) 0;
+}
+.notice-preview-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.notice-preview-item:last-of-type {
+  border-bottom: none;
+}
+.notice-preview-title {
+  flex: 1;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-preview-meta {
+  flex-shrink: 0;
+  margin-left: var(--space-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 </style>
