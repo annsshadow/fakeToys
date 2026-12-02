@@ -166,7 +166,8 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(2)
+    // documents(R7)/files(R8)/detail(R21) 均已改 component，原 5 条 file redirect 现剩 1 条（channels）；不删断言，仅随合法路由演进同步基线
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(1)
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")
   })
