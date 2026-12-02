@@ -229,13 +229,13 @@ async function send() {
 
 <template>
   <view class="chat ai-surface-gradient">
-    <view class="head ai-brand-fill">
+    <view class="head ai-brand-fill" role="region" aria-label="会话信息">
       {{ title }}
     </view>
 
     <view v-if="networkOffline" class="offline-banner">{{ NETWORK_OFFLINE_TEXT }}</view>
 
-    <scroll-view class="body" scroll-y :scroll-into-view="scrollIntoView" @scroll="onScroll">
+    <scroll-view class="body" role="region" aria-label="消息记录" scroll-y :scroll-into-view="scrollIntoView" @scroll="onScroll">
       <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
         <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
         <view class="ai-skeleton-line short"></view>
@@ -262,7 +262,7 @@ async function send() {
 
     <view v-if="pendingCount > 0" class="new-msg" @tap="scrollToLatest">{{ pendingCount }} 条新消息</view>
 
-    <view class="composer">
+    <view class="composer" role="region" aria-label="消息输入">
       <input v-model="text" class="input" type="text" placeholder="发消息…" aria-label="消息内容" confirm-type="send" @confirm="send" />
       <button class="send" size="mini" type="primary" :disabled="sending || !text.trim()" @tap="send">
         发送
