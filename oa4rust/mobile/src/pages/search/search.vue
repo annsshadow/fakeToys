@@ -103,7 +103,7 @@ function openRow(r: Row) {
     </view>
     <view v-else-if="rows.length === 0 && searchError" class="tip tip-error">
       <view class="error-text">{{ searchError }}</view>
-      <view class="retry-btn" @tap="doSearch">重试</view>
+      <view class="retry-btn" role="button" tabindex="0" aria-label="重新检索" @tap="doSearch" @keydown.enter.prevent="doSearch" @keydown.space.prevent="doSearch">重试</view>
     </view>
     <view v-else-if="searched && rows.length === 0" class="tip">未找到结果</view>
     </view>
@@ -111,10 +111,10 @@ function openRow(r: Row) {
     <view class="result-section" role="region" aria-label="检索结果">
     <view v-if="rows.length > 0 && searchError" class="error-banner">
       <text class="error-text">{{ searchError }}</text>
-      <view class="retry-btn" @tap="doSearch">重试</view>
+      <view class="retry-btn" role="button" tabindex="0" aria-label="重新检索" @tap="doSearch" @keydown.enter.prevent="doSearch" @keydown.space.prevent="doSearch">重试</view>
     </view>
 
-    <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card" @tap="openRow(r)">
+    <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card" role="button" tabindex="0" :aria-label="'查看 ' + titleOf(r) + ' 结果'" @tap="openRow(r)" @keydown.enter.prevent="openRow(r)" @keydown.space.prevent="openRow(r)">
       <view class="card-head">
         <text class="card-title">{{ titleOf(r) }}</text>
         <text class="tag">{{ r._from }}</text>
