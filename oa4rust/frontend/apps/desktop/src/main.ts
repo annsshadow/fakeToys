@@ -135,7 +135,9 @@ const router = createRouter({
         },
         {
           path: '/app/workbench/started',
-          redirect: '/app/process'
+          name: 'WorkbenchStarted',
+          component: () => import('./views/StartedWorkView.vue'),
+          meta: { title: '我发起的' },
         },
         {
           path: '/app/workbench/messages',

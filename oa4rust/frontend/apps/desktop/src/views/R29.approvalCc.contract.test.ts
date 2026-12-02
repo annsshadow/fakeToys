@@ -69,12 +69,13 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(text, '视图根 testid 缺失').toContain('data-testid="approval-cc-view"')
   })
 
-  it('2 main.ts cc 路由真改 component，process 重定向 2→1，别名与兜底零回归', () => {
+  it('2 main.ts cc 路由真改 component，process 重定向全局清零，别名与兜底零回归', () => {
     expect(MAIN_TS, 'cc 路由未改 component').toMatch(/path: '\/app\/approval\/cc',\s*name: 'ApprovalCcView',\s*component: \(\) => import\('\.\/views\/ApprovalCcView\.vue'\),\s*meta: \{ title: '抄送我的' \}/)
     expect(MAIN_TS, 'cc 路由仍为 redirect').not.toMatch(/path: '\/app\/approval\/cc',\s*redirect:/)
     expect(MAIN_TS, '审批详情路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
     expect(MAIN_TS, '已办路由被破坏').toMatch(/path: '\/app\/approval\/done',\s*name: 'ApprovalDoneView'/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'process 重定向应随 cc component 化由 2 降为 1').toBe(1)
+    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)

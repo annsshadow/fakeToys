@@ -67,7 +67,8 @@ describe('R33 PC 组织架构：三区块 + 真部门树字段 + 门面真消费
     expect(MAIN_TS, 'team 仍 redirect').not.toMatch(/path: '\/app\/org\/team',\s*redirect:/)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/org'/g)].length, 'org redirect 清零').toBe(0)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'file redirect 基线 0 未动').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'process redirect 基线 1 未动').toBe(1)
+    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
