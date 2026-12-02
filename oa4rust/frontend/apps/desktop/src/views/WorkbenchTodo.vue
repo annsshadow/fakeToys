@@ -5,6 +5,7 @@
     <header class="todo-hero ai-panel glass-card">
       <h1>我的待办</h1>
       <p>一页聚合所有需要我处理的事：待我审批、待阅、抄送。筛选、排序、点开详情。</p>
+      <p class="todo-data-note" data-testid="todo-data-note">列表数据源暂不提供应用名称/活动名称/截止时间，相关列以 — 显示。</p>
     </header>
 
     <form class="workbench-todo-filter glass-card" data-testid="workbench-todo-filter" @submit.prevent="onSearch">
@@ -31,7 +32,8 @@
         <router-link class="todo-title" :to="'/app/approval/detail/' + row.id">{{ row.title }}</router-link>
         <span class="todo-source">来源：{{ sourceLabel(row.source) }}</span>
         <span class="todo-due">截止：{{ row.dueTime || '—' }}</span>
-        <span class="todo-status">状态：{{ row.status || '—' }}</span>
+        <span class="todo-status">状态：{{ row.status }}</span>
+        <span class="todo-time">创建：{{ row.createTime }}</span>
       </li>
     </ul>
   </div>
@@ -48,6 +50,11 @@ interface TodoRow {
   source?: string
   dueTime?: string
   status?: string
+  // R47b：真实分页端点仅回 6 字段（id/work/title/processName/taskStatus/createTime），按名消费，禁位置拆分。
+  work?: string
+  processName?: string
+  taskStatus?: string
+  createTime?: string
 }
 
 const QUERY_KEY = ['r14', 'workbench', 'todo']
@@ -60,7 +67,14 @@ const query = useQuery({
   queryFn: async () => {
     const response: any = await workbenchService.getMyTodos(1, 20)
     const list = response?.data?.data ?? response?.data ?? []
-    return (Array.isArray(list) ? list : []) as TodoRow[]
+    const rows = (Array.isArray(list) ? list : []) as TodoRow[]
+    // R47b：真实分页 6 字段按名映射；source←processName/work（流程即来源），status←taskStatus。
+    // dueTime 不映射：端点无截止时间真列，保持 — 诚实降级（数据源限制说明已在页头）。
+    return rows.map((row) => ({
+      ...row,
+      source: row.source ?? row.processName ?? row.work,
+      status: row.status ?? row.taskStatus ?? '待处理',
+    }))
   },
   staleTime: 30_000,
 })
