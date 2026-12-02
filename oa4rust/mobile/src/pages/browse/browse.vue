@@ -119,12 +119,15 @@ function goSearch() {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="filter-section" role="region" aria-label="浏览筛选">
     <view class="tabs ai-brand-fill">
       <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: tab === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
         {{ t.label }}
       </view>
     </view>
+    </view>
 
+    <view class="list-section" role="region" aria-label="只读列表">
     <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -153,7 +156,9 @@ function goSearch() {
         <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       </view>
     </view>
+    </view>
 
+    <view class="detail-section" role="region" aria-label="详情">
     <view v-if="detailLoading" class="ai-skeleton-list" aria-hidden="true">
       <view class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -164,6 +169,7 @@ function goSearch() {
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="detail = null" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
       <text class="detail-body">{{ detailText() }}</text>
+    </view>
     </view>
   </view>
 </template>
