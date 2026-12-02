@@ -76,6 +76,10 @@ function goBrowse() {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="collect-overview ai-panel" role="region" aria-label="收藏概览">
+      <text>我的收藏 · 已收藏 {{ rows.length }} 项，浏览内容时收藏的内容可在此快速找到</text>
+    </view>
+    <view class="collect-sections" role="region" aria-label="收藏状态">
     <view v-if="loading && !loaded" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -93,7 +97,7 @@ function goBrowse() {
         <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">刷新</view>
       </view>
     </view>
-    <view v-else class="list">
+    <view v-else class="list" role="region" aria-label="收藏列表">
       <view v-if="loadError" class="tip-error error-banner">
         <text class="error-text">{{ loadError }}</text>
         <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
@@ -105,6 +109,7 @@ function goBrowse() {
         </view>
         <view class="item-del" :class="{ disabled: removingId !== '' }" role="button" tabindex="0" :aria-label="'删除' + r.title" @tap.stop="removeRow(r)" @keydown.enter.stop="removeRow(r)" @keydown.space.stop.prevent="removeRow(r)">删除</view>
       </view>
+    </view>
     </view>
   </view>
 </template>
