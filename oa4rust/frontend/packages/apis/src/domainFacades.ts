@@ -88,10 +88,17 @@ export const contentCenterService = {
   listColumns: () => api.get('/api/cms/core/entity/column/list'),
 }
 
+// R39 P5-01：系统运行概览门面，只包裹已注册 GET 端点（generated_routes.rs:33339 / 6355）。
+export const systemAdminService = {
+  listApplications: () => api.get('/api/program_center/application/list'),
+  listLogs: () => api.get('/api/log/list'),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
   approval: approvalTaskService,
   org: orgPersonService,
   content: contentCenterService,
+  systemAdmin: systemAdminService,
 })
