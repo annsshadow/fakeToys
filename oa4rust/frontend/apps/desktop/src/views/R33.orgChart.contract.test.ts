@@ -63,7 +63,7 @@ describe('R33 PC 组织架构：三区块 + 真部门树字段 + 门面真消费
   })
 
   it('2 main.ts /app/org/team 真改 component；file/process redirect 基线、58 别名、login 兜底与相邻路由零回归', () => {
-    expect(MAIN_TS, 'team 路由未改 component').toMatch(/path: '\/app\/org\/team',\s*name: 'OrgChartView',\s*component: \(\) => import\('\.\/views\/OrgChartView\.vue'\),\s*meta: \{ title: '组织架构' \}/)
+    expect(MAIN_TS, 'team 路由未改 component').toMatch(/path: '\/app\/org\/team',\s*name: 'MyTeamView',\s*component: \(\) => import\('\.\/views\/MyTeamView\.vue'\),\s*meta: \{ title: '我的团队' \}/)
     expect(MAIN_TS, 'team 仍 redirect').not.toMatch(/path: '\/app\/org\/team',\s*redirect:/)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/org'/g)].length, 'org redirect 清零').toBe(0)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'file redirect 基线 0 未动').toBe(0)
