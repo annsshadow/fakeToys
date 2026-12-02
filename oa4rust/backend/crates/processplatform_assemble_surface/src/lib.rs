@@ -24690,6 +24690,23 @@ pub async fn worklog_list_rollback_workorworkcompleted_workOrWorkCompleted(
     }
 }
 
+fn u2_worklog_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("activity".to_string(), Value::String(row.get::<_, Option<String>>("xactivity").unwrap_or_default())),
+        ("activityName".to_string(), Value::String(row.get::<_, Option<String>>("xactivityName").unwrap_or_default())),
+        ("activityType".to_string(), Value::String(row.get::<_, Option<String>>("xactivityType").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
@@ -24704,31 +24721,7 @@ pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_worklog_list_row).collect();
 
     {
         let count = data.len() as i64;
