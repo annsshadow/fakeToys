@@ -181,7 +181,9 @@ const router = createRouter({
         },
         {
           path: '/app/org/person/:id',
-          redirect: '/app/org'
+          name: 'PersonDetailView',
+          component: () => import('./views/PersonDetailView.vue'),
+          meta: { title: '人员详情' },
         },
         {
           path: '/app/org/accounts',
