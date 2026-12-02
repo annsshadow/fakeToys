@@ -203,7 +203,7 @@ const router = createRouter({
           path: '/app/content/documents',
           name: 'ContentDocumentsView',
           component: () => import('./views/ContentDocumentsView.vue'),
-          meta: { title: '内容中心 · 文档' },
+          meta: { title: '内容中心 · 我的文档' },
         },
         {
           path: '/app/content/channels',
@@ -233,7 +233,7 @@ const router = createRouter({
           path: '/app/admin/operations',
           name: 'SystemOperationsView',
           component: () => import('./views/SystemOperationsView.vue'),
-          meta: { title: '系统运行概览' }
+          meta: { title: '运行概览' }
         },
         {
           path: '/app/admin/settings',

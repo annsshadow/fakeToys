@@ -27,7 +27,7 @@ describe('R39 系统运行概览 三分区 IA 契约', () => {
     const block = main.slice(i, main.indexOf('        },', i))
     expect(block).toContain("name: 'SystemOperationsView'")
     expect(block).toContain("component: () => import('./views/SystemOperationsView.vue')")
-    expect(block).toContain("title: '系统运行概览'")
+    expect(block).toContain("title: '运行概览'")
     expect(block).not.toContain('redirect:')
     const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
