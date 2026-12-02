@@ -84,6 +84,8 @@ export const contentCenterService = {
     action === 'approve'
       ? api.put(`/api/document/publish/${encodeURIComponent(documentId)}`, {})
       : api.put(`/api/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
+  // R31：内容栏目列表 GET /api/cms/core/entity/column/list（fixture L661、backend lib.rs:890）。
+  listColumns: () => api.get('/api/cms/core/entity/column/list'),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。

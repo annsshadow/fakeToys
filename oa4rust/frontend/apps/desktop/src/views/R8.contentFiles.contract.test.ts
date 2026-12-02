@@ -118,7 +118,7 @@ describe('R8 路由切换与保护性零回归', () => {
     // R9 started / R14 todo 先后改 component，原 6 条 process redirect 现剩 3 条；随合法 component 化同步基线，断言不删
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     // R21 detail 路由改 component 后 file redirect 由 2 条降至 1 条（仅 channels）；断言不删不软化，仅同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(1)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/FileManager.vue')")
     expect(FM, 'FileManager.vue 必须本轮未改的旧混杂页').toContain('data-testid="file-create-json"')
     expect(FM, '旧混杂页双栏结构仍在').toContain('file-columns modern-grid')
