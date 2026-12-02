@@ -82,7 +82,10 @@ function openConversation(row: Record<string, unknown>) {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="message-overview" role="region" aria-label="会话概览">
     <view v-if="networkOffline" class="offline-banner ai-brand-fill">{{ NETWORK_OFFLINE_TEXT }}</view>
+    </view>
+    <view class="message-status" role="region" aria-label="会话状态">
     <view v-if="loading && !loaded" class="skeleton" aria-hidden="true">
       <view v-for="i in 4" :key="i" class="o2-skeleton skeleton-row"></view>
     </view>
@@ -96,7 +99,7 @@ function openConversation(row: Record<string, unknown>) {
       <text class="empty-guide-hint">去发起一条聊天，或刷新后再看看</text>
       <view class="empty-guide-link" role="button" tabindex="0" aria-label="刷新会话" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">刷新会话</view>
     </view>
-    <view v-else class="list">
+    <view v-else class="list" role="region" aria-label="会话列表">
       <view v-if="loadError" class="tip-error error-banner">
         <text class="error-text">{{ loadError }}</text>
         <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
@@ -105,6 +108,7 @@ function openConversation(row: Record<string, unknown>) {
         <view class="title">{{ conversationTitle(row) }}</view>
         <view class="meta">{{ (row.lastMessage as string) || ' ' }}</view>
       </view>
+    </view>
     </view>
   </view>
 </template>
