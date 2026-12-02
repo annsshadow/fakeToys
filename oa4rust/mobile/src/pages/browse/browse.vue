@@ -90,9 +90,14 @@ async function open(r: Row): Promise<void> {
       const view = String(r.view_flag ?? r.viewFlag ?? 'view')
       fetched = ((await queryviewApi.execute(view, id)) as { data?: Row }).data ?? r
     } else {
-      const resp = await cmsApi.documentSearch(nameOf(r))
-      const list = (resp.data ?? []) as Row[]
-      fetched = { 文档数: list.length, 栏目: nameOf(r), 首篇: list[0] ? nameOf(list[0]) : '—' }
+      // R56 CMS 栏目详情：只用 columnList 真实行字段，禁合成文档数/首篇（R16c）
+      const desc = descOf(r)
+      fetched = {
+        栏目: nameOf(r),
+        栏目说明: desc || '暂无描述，栏目暂无补充说明',
+        栏目状态: r.status ? String(r.status) : '未设置',
+        创建时间: r.createTime ? String(r.createTime) : '未知',
+      }
     }
     if (!detailGate.isLatest(token)) return
     detail.value = fetched
