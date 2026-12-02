@@ -411,3 +411,96 @@ mod tests {
         assert_ne!(response.status(), StatusCode::NOT_FOUND);
     }
 }
+
+// ── R46 T-01：taskcompleted 已办列表字段吞噬回归守卫 ─────────────────────────
+// B-1/B-2 SELECT 18 列却只序列化 id/createTime/updateTime，前端已办页标题/时间
+// 恒空。契约断言：共享映射函数逐字段按名安全取值，且两个 core handler 都消费该
+// 映射（禁止绕过映射回到三字段吞噬）；taskStatus 无真实列，禁止伪造。
+#[cfg(test)]
+mod r46_taskcompleted_serialization_tests {
+    // R46-GREEN-VERIFY: shared mapping contract
+    use std::fs;
+
+    fn lib_src() -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+        fs::read_to_string(path).expect("read processplatform_assemble_surface lib.rs")
+    }
+
+    fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
+        let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
+        let rest = &src[s..];
+        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        &rest[..e]
+    }
+
+    fn helper_block(src: &str) -> String {
+        between(src, "fn u2_taskcompleted_list_row(", "\n#[allow(non_snake_case)]\nasync fn taskcompleted_list_my_filter_page_size_size_core(").to_string()
+    }
+
+    fn core_block(src: &str, fn_name: &str) -> String {
+        let s = src.find(&format!("async fn {fn_name}(")).unwrap_or_else(|| panic!("missing {fn_name}"));
+        let rest = &src[s..];
+        let e = rest.find("#[allow(non_snake_case)]\npub async fn").unwrap_or_else(|| panic!("missing wrapper after {fn_name}"));
+        rest[..e].to_string()
+    }
+
+    const EXPECTED_FIELDS: &[(&str, &str)] = &[
+        ("id", "xid"),
+        ("job", "xjob"),
+        ("title", "xtitle"),
+        ("startTime", "xstartTime"),
+        ("completedTime", "xcompletedTime"),
+        ("creatorPerson", "xcreatorPerson"),
+        ("creatorIdentity", "xcreatorIdentity"),
+        ("creatorUnit", "xcreatorUnit"),
+        ("application", "xapplication"),
+        ("applicationName", "xapplicationName"),
+        ("applicationAlias", "xapplicationAlias"),
+        ("process", "xprocess"),
+        ("processName", "xprocessName"),
+        ("serial", "xserial"),
+        ("person", "xperson"),
+        ("activityUnique", "xactivityUnique"),
+        ("createTime", "xcreateTime"),
+        ("updateTime", "xupdateTime"),
+    ];
+
+    fn compact(s: &str) -> String {
+        s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    #[test]
+    fn r46_shared_mapping_serializes_all_selected_columns() {
+        let src = lib_src();
+        let helper = helper_block(&src);
+        let c = compact(&helper);
+        for (field, column) in EXPECTED_FIELDS {
+            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            assert!(
+                c.contains(&pattern),
+                "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
+            );
+        }
+        assert!(!helper.contains("taskStatus"), "禁止伪造 SELECT 不存在的 taskStatus 字段");
+        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+    }
+
+    #[test]
+    fn r46_both_endpoints_consume_shared_mapping() {
+        let src = lib_src();
+        for (fn_name, label) in [
+            ("taskcompleted_list_my_filter_page_size_size_core", "B-2 filter"),
+            ("taskcompleted_list_my_paging_page_size_size_core", "B-1 paging"),
+        ] {
+            let block = core_block(&src, fn_name);
+            assert!(
+                compact(&block).contains("rows.iter().map(u2_taskcompleted_list_row).collect()"),
+                "{label} 未消费共享 18 列映射（字段吞噬回归）"
+            );
+            assert!(
+                !compact(&block).contains("Value::Object(serde_json::Map::from_iter(["),
+                "{label} 不得内联再造仅三字段序列化"
+            );
+        }
+    }
+}

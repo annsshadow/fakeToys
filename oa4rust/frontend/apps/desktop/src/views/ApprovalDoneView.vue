@@ -36,7 +36,12 @@
         <li v-for="row in visibleDone" :key="row.id" class="approval-done-row glass-card" data-testid="approval-done-row">
           <span class="done-title">{{ row.title ?? '—' }}</span>
           <span class="done-status">{{ row.taskStatus ?? '—' }}</span>
-          <span class="done-time">{{ row.createTime ?? '—' }}</span>
+          <span class="done-time">{{ row.completedTime ?? row.createTime ?? '—' }}</span>
+          <span class="done-meta">记录时间：{{ row.createTime ?? '—' }}</span>
+          <span class="done-meta">办理人：{{ row.creatorPerson ?? '—' }}</span>
+          <span class="done-meta">应用：{{ row.applicationName ?? '—' }}</span>
+          <span class="done-meta">流程：{{ row.processName ?? '—' }}</span>
+          <span class="done-meta">流水号：{{ row.serial ?? '—' }}</span>
           <button type="button" class="btn-sm primary" @click="openFlow(row)" :aria-label="'查看只读流转：' + (row.title ?? '记录')">查看流转</button>
         </li>
       </ul>
@@ -65,10 +70,24 @@ import { computed, ref } from 'vue'
 
 interface DoneRow {
   id?: string
+  job?: string
   title?: string
+  startTime?: string
+  completedTime?: string
+  creatorPerson?: string
+  creatorIdentity?: string
+  creatorUnit?: string
+  application?: string
+  applicationName?: string
+  applicationAlias?: string
+  process?: string
+  processName?: string
+  serial?: string
+  person?: string
+  activityUnique?: string
   taskStatus?: string
   createTime?: string
-  job?: string
+  updateTime?: string
   work?: string
   workId?: string
 }
@@ -77,7 +96,7 @@ const resultFilter = ref('')
 const appliedResult = ref('')
 const timeOrder = ref<'desc' | 'asc'>('desc')
 const selectedFlow = ref<DoneRow | null>(null)
-// R16b-F2：后端只序列化 id/createTime/updateTime，taskStatus 恒 undefined，筛选降级为诚实禁用态。
+// R46：后端已序列化 18 个真实列，但 SELECT 中仍无 taskStatus；结果筛选继续保持诚实禁用态。
 const resultUnavailable = ref(true)
 const flowLogs = ref<Record<string, unknown>[]>([])
 const flowError = ref('')
@@ -115,8 +134,8 @@ const sortedDone = computed(() => {
   const rows = [...filteredDone.value]
   const order = timeOrder.value
   return rows.sort((a, b) => {
-    const left = String(a.createTime ?? '')
-    const right = String(b.createTime ?? '')
+    const left = String(a.completedTime ?? a.createTime ?? '')
+    const right = String(b.completedTime ?? b.createTime ?? '')
     return order === 'asc' ? left.localeCompare(right) : right.localeCompare(left)
   })
 })
@@ -161,6 +180,7 @@ function reload(): void {
 .approval-done-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .approval-done-row { display: flex; gap: 16px; align-items: center; padding: 12px; }
 .done-title { flex: 1; }
+.done-meta { color: #666; font-size: 12px; }
 .approval-done-flow { padding: 16px; }
 .flow-readonly { color: #888; }
 </style>

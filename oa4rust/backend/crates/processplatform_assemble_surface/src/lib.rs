@@ -18937,6 +18937,31 @@ pub async fn taskcompleted_list_job_job(
     }
 }
 
+// R46 T-01：taskcompleted 列表 SELECT 18 列按名映射，保留原三字段兼容。
+// 字段名来自真实 SELECT，不使用位置拆分；taskStatus 无真实列，禁止伪造。
+fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ( "id".to_string() , Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()) ) ,
+        ( "job".to_string() , Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default()) ) ,
+        ( "title".to_string() , Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()) ) ,
+        ( "startTime".to_string() , Value::String(row.get::<_, Option<String>>("xstartTime").unwrap_or_default()) ) ,
+        ( "completedTime".to_string() , Value::String(row.get::<_, Option<String>>("xcompletedTime").unwrap_or_default()) ) ,
+        ( "creatorPerson".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorPerson").unwrap_or_default()) ) ,
+        ( "creatorIdentity".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorIdentity").unwrap_or_default()) ) ,
+        ( "creatorUnit".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorUnit").unwrap_or_default()) ) ,
+        ( "application".to_string() , Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default()) ) ,
+        ( "applicationName".to_string() , Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default()) ) ,
+        ( "applicationAlias".to_string() , Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default()) ) ,
+        ( "process".to_string() , Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default()) ) ,
+        ( "processName".to_string() , Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()) ) ,
+        ( "serial".to_string() , Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default()) ) ,
+        ( "person".to_string() , Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default()) ) ,
+        ( "activityUnique".to_string() , Value::String(row.get::<_, Option<String>>("xactivityUnique").unwrap_or_default()) ) ,
+        ( "createTime".to_string() , Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default()) ) ,
+        ( "updateTime".to_string() , Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default()) ) ,
+    ]))
+}
+
 #[allow(non_snake_case)]
 async fn taskcompleted_list_my_filter_page_size_size_core(
     pool: Extension<Pool>,
@@ -18954,31 +18979,7 @@ async fn taskcompleted_list_my_filter_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
     {
         let count = data.len() as i64;
@@ -19023,31 +19024,7 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
     {
         let count = data.len() as i64;
