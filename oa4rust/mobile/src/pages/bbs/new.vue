@@ -80,7 +80,7 @@ onLoad(async () => {
 <template>
   <view class="page ai-surface-gradient">
     <view class="form-card">
-      <view class="field">
+      <view class="field" role="region" aria-label="版块选择">
         <text class="label">版块</text>
         <picker class="picker" aria-label="版块" :range="forums.map((f) => f.name)" @change="onForumChange">
           <view class="picker-value" :class="{ placeholder: forumIndex < 0 }">
@@ -88,6 +88,7 @@ onLoad(async () => {
           </view>
         </picker>
       </view>
+      <view class="content-section" role="region" aria-label="主题内容">
       <view class="field">
         <text class="label">标题</text>
         <input v-model="title" class="input" placeholder="请输入标题" maxlength="100" aria-label="标题" />
@@ -96,8 +97,9 @@ onLoad(async () => {
         <text class="label">内容</text>
         <textarea v-model="content" class="textarea" placeholder="请输入内容" aria-label="内容" />
       </view>
+      </view>
     </view>
-    <view class="submit ai-brand-fill" :class="{ disabled: !canSubmit() }" @tap="submit">
+    <view class="submit ai-brand-fill" role="region" aria-label="发布操作" :class="{ disabled: !canSubmit() }" @tap="submit">
       {{ submitting ? '发布中…' : '发布主题' }}
     </view>
   </view>
