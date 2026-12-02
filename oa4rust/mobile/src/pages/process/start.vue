@@ -268,143 +268,147 @@ function removeAttachment(field: MobileFormField, id: string): void {
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="card">
-      <view class="card-title">选择流程</view>
-      <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
-        <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
-        <view class="ai-skeleton-line short"></view>
-      </view>
-      <view v-else-if="processes.length === 0 && processError" class="tip tip-error">
-        <view class="error-text">{{ processError }}</view>
-        <view class="retry-btn" @tap="loadProcesses">重试</view>
-      </view>
-      <view v-else-if="processes.length === 0" class="tip">暂无可发起的流程</view>
-      <view v-else class="proc-list">
-        <view v-if="processError" class="error-banner">
-          <text class="error-text">{{ processError }}</text>
+    <view class="start-section" role="region" aria-label="流程选择">
+      <view class="card">
+        <view class="card-title">选择流程</view>
+        <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
+          <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
+          <view class="ai-skeleton-line short"></view>
+        </view>
+        <view v-else-if="processes.length === 0 && processError" class="tip tip-error">
+          <view class="error-text">{{ processError }}</view>
           <view class="retry-btn" @tap="loadProcesses">重试</view>
         </view>
-        <view
-          v-for="p in processes"
-          :key="p.id"
-          class="proc-item"
-          :class="{ on: selectedProcessId === p.id }"
-          data-testid="h5-start-process-item"
-          @tap="pickProcess(p)"
-        >
-          <text class="proc-name" data-testid="h5-start-process-name">{{ p.name || '未命名流程' }}</text>
-          <text class="proc-id" data-testid="h5-start-process-id">{{ shortProcessId(p.id) }}</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="card">
-      <view class="field">
-        <text class="label">标题</text>
-        <input v-model="title" class="input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
-      </view>
-    </view>
-
-    <view v-if="!showForm && !formLoading && formError" class="card">
-      <view class="tip-error">
-        <view class="error-text">{{ formError }}</view>
-        <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)">重试</view>
-      </view>
-    </view>
-    <view v-if="showForm" class="card">
-      <view class="card-title">填报表单</view>
-      <view v-if="formLoading" class="ai-skeleton-list" aria-hidden="true">
-        <view class="ai-skeleton-line"></view>
-        <view class="ai-skeleton-line short"></view>
-      </view>
-      <template v-else>
-        <view v-for="gLabel in groupOrder" :key="gLabel || 'default'" class="group">
-          <view v-if="groupTitle(gLabel)" class="group-title">{{ groupTitle(gLabel) }}</view>
-          <view v-for="f in fieldsInGroup(gLabel)" :key="f.id" class="field">
-            <text class="label">
-              {{ f.label }}<text v-if="f.required" class="req">*</text>
-            </text>
-            <!-- 文本 / 多行 / 富文本（移动端降级为多行文本） -->
-            <input
-              v-if="f.type === 'text'"
-              class="input"
-              type="text"
-              :placeholder="f.placeholder || '请输入'"
-              :value="values[f.key]"
-              :disabled="f.readonly"
-              @input="onFieldInput(f, $event)"
-            />
-            <textarea
-              v-else-if="f.type === 'textarea' || f.type === 'richtext'"
-              class="textarea"
-              :placeholder="f.placeholder || (f.type === 'richtext' ? '请输入内容（支持富文本）' : '请输入')"
-              :value="values[f.key]"
-              :disabled="f.readonly"
-              @input="onFieldInput(f, $event)"
-            />
-            <!-- 数字 -->
-            <input
-              v-else-if="f.type === 'number'"
-              class="input"
-              type="digit"
-              :placeholder="f.placeholder || '请输入数字'"
-              :value="values[f.key]"
-              :disabled="f.readonly"
-              @input="onFieldInput(f, $event)"
-            />
-            <!-- 日期 -->
-            <input
-              v-else-if="f.type === 'date'"
-              class="input"
-              type="text"
-              placeholder="YYYY-MM-DD"
-              :value="values[f.key]"
-              :disabled="f.readonly"
-              @input="onFieldInput(f, $event)"
-            />
-            <!-- 下拉 -->
-            <picker
-              v-else-if="f.type === 'select'"
-              :range="f.options.map((o) => o.label)"
-              :value="Math.max(0, f.options.findIndex((o) => o.value === values[f.key]))"
-              :disabled="f.readonly"
-              @change="onFieldSelect(f, $event)"
-            >
-              <view class="picker">
-                {{ f.options.find((o) => o.value === values[f.key])?.label || '请选择' }}
-              </view>
-            </picker>
-            <!-- 勾选（多选项） -->
-            <view v-else-if="f.type === 'checkbox'" class="checks">
-              <label v-for="o in f.options" :key="o.value" class="check">
-                <checkbox :checked="isCheckOn(f, o.value)" @tap="toggleCheck(f, o.value)" />
-                <text>{{ o.label }}</text>
-              </label>
-            </view>
-            <!-- 附件（上传落点 = 附件存储 FILE_FILE） -->
-            <view v-else-if="f.type === 'attachment'" class="attach">
-              <view class="attach-list">
-                <view v-for="a in attachments[f.key] ?? []" :key="a.id" class="attach-item">
-                  <text class="attach-name">📎 {{ a.name || a.id }}</text>
-                  <text v-if="!f.readonly" class="attach-del" @tap="removeAttachment(f, a.id)">✕</text>
-                </view>
-                <text v-if="!(attachments[f.key] ?? []).length" class="attach-empty">未上传附件</text>
-              </view>
-              <button v-if="!f.readonly" class="attach-btn" :disabled="uploadingKey === f.key" @tap="pickAttachment(f)">
-                {{ uploadingKey === f.key ? '上传中…' : '+ 添加附件' }}
-              </button>
-            </view>
-            <text v-if="errors[f.key]" class="err">{{ errors[f.key] }}</text>
+        <view v-else-if="processes.length === 0" class="tip">暂无可发起的流程</view>
+        <view v-else class="proc-list">
+          <view v-if="processError" class="error-banner">
+            <text class="error-text">{{ processError }}</text>
+            <view class="retry-btn" @tap="loadProcesses">重试</view>
+          </view>
+          <view
+            v-for="p in processes"
+            :key="p.id"
+            class="proc-item"
+            :class="{ on: selectedProcessId === p.id }"
+            data-testid="h5-start-process-item"
+            @tap="pickProcess(p)"
+          >
+            <text class="proc-name" data-testid="h5-start-process-name">{{ p.name || '未命名流程' }}</text>
+            <text class="proc-id" data-testid="h5-start-process-id">{{ shortProcessId(p.id) }}</text>
           </view>
         </view>
-      </template>
+      </view>
     </view>
+    <view class="start-section" role="region" aria-label="工作信息">
+      <view class="card">
+        <view class="field">
+          <text class="label">标题</text>
+          <input v-model="title" class="input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
+        </view>
+      </view>
 
-    <text v-if="submitTip" class="submit-tip">{{ submitTip }}</text>
+      <view v-if="!showForm && !formLoading && formError" class="card">
+        <view class="tip-error">
+          <view class="error-text">{{ formError }}</view>
+          <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)">重试</view>
+        </view>
+      </view>
+      <view v-if="showForm" class="card">
+        <view class="card-title">填报表单</view>
+        <view v-if="formLoading" class="ai-skeleton-list" aria-hidden="true">
+          <view class="ai-skeleton-line"></view>
+          <view class="ai-skeleton-line short"></view>
+        </view>
+        <template v-else>
+          <view v-for="gLabel in groupOrder" :key="gLabel || 'default'" class="group">
+            <view v-if="groupTitle(gLabel)" class="group-title">{{ groupTitle(gLabel) }}</view>
+            <view v-for="f in fieldsInGroup(gLabel)" :key="f.id" class="field">
+              <text class="label">
+                {{ f.label }}<text v-if="f.required" class="req">*</text>
+              </text>
+              <!-- 文本 / 多行 / 富文本（移动端降级为多行文本） -->
+              <input
+                v-if="f.type === 'text'"
+                class="input"
+                type="text"
+                :placeholder="f.placeholder || '请输入'"
+                :value="values[f.key]"
+                :disabled="f.readonly"
+                @input="onFieldInput(f, $event)"
+              />
+              <textarea
+                v-else-if="f.type === 'textarea' || f.type === 'richtext'"
+                class="textarea"
+                :placeholder="f.placeholder || (f.type === 'richtext' ? '请输入内容（支持富文本）' : '请输入')"
+                :value="values[f.key]"
+                :disabled="f.readonly"
+                @input="onFieldInput(f, $event)"
+              />
+              <!-- 数字 -->
+              <input
+                v-else-if="f.type === 'number'"
+                class="input"
+                type="digit"
+                :placeholder="f.placeholder || '请输入数字'"
+                :value="values[f.key]"
+                :disabled="f.readonly"
+                @input="onFieldInput(f, $event)"
+              />
+              <!-- 日期 -->
+              <input
+                v-else-if="f.type === 'date'"
+                class="input"
+                type="text"
+                placeholder="YYYY-MM-DD"
+                :value="values[f.key]"
+                :disabled="f.readonly"
+                @input="onFieldInput(f, $event)"
+              />
+              <!-- 下拉 -->
+              <picker
+                v-else-if="f.type === 'select'"
+                :range="f.options.map((o) => o.label)"
+                :value="Math.max(0, f.options.findIndex((o) => o.value === values[f.key]))"
+                :disabled="f.readonly"
+                @change="onFieldSelect(f, $event)"
+              >
+                <view class="picker">
+                  {{ f.options.find((o) => o.value === values[f.key])?.label || '请选择' }}
+                </view>
+              </picker>
+              <!-- 勾选（多选项） -->
+              <view v-else-if="f.type === 'checkbox'" class="checks">
+                <label v-for="o in f.options" :key="o.value" class="check">
+                  <checkbox :checked="isCheckOn(f, o.value)" @tap="toggleCheck(f, o.value)" />
+                  <text>{{ o.label }}</text>
+                </label>
+              </view>
+              <!-- 附件（上传落点 = 附件存储 FILE_FILE） -->
+              <view v-else-if="f.type === 'attachment'" class="attach">
+                <view class="attach-list">
+                  <view v-for="a in attachments[f.key] ?? []" :key="a.id" class="attach-item">
+                    <text class="attach-name">📎 {{ a.name || a.id }}</text>
+                    <text v-if="!f.readonly" class="attach-del" @tap="removeAttachment(f, a.id)">✕</text>
+                  </view>
+                  <text v-if="!(attachments[f.key] ?? []).length" class="attach-empty">未上传附件</text>
+                </view>
+                <button v-if="!f.readonly" class="attach-btn" :disabled="uploadingKey === f.key" @tap="pickAttachment(f)">
+                  {{ uploadingKey === f.key ? '上传中…' : '+ 添加附件' }}
+                </button>
+              </view>
+              <text v-if="errors[f.key]" class="err">{{ errors[f.key] }}</text>
+            </view>
+          </view>
+        </template>
+      </view>
+    </view>
+    <view class="start-section" role="region" aria-label="发起操作">
+      <text v-if="submitTip" class="submit-tip">{{ submitTip }}</text>
 
-    <button class="submit ai-brand-fill" :disabled="submitting || !selectedProcessId" @tap="submit">
-      {{ submitting ? '发起中…' : '发起' }}
-    </button>
+      <button class="submit ai-brand-fill" :disabled="submitting || !selectedProcessId" @tap="submit">
+        {{ submitting ? '发起中…' : '发起' }}
+      </button>
+    </view>
   </view>
 </template>
 
