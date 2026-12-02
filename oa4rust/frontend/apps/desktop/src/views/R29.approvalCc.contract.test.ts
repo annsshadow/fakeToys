@@ -1,13 +1,28 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R29 P2-04 抄送我的待阅视图契约：/app/approval/cc 去 redirect 空壳。
- * 三分区：待阅概览 → 待阅列表 → 返回审批；后端只序列化 id/createTime/updateTime，
- * 标题/应用/流程必须破折号占位并声明数据源限制，禁伪造字段与位置拆分。
+ * 三分区：待阅概览 → 待阅列表 → 返回审批；R48 后端 read paging core 已扩 17 真列，
+ * 标题/应用/流程按真字段按名渲染，缺失时破折号诚实占位；禁后端列名/伪造/位置拆分。
+ * 运行时 jsdom 活断言：空洞注入必红，软化后可恢复。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, h, nextTick, ref } from 'vue'
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref(null)
+    const error = ref<unknown>(null)
+    const isLoading = ref(true)
+    Promise.resolve().then(async () => {
+      try { data.value = await opts.queryFn() } catch (err) { error.value = err } finally { isLoading.value = false }
+    })
+    return { data, error, isLoading, refetch: () => {} }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+}))
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'ApprovalCcView.vue')
@@ -39,17 +54,23 @@ const overview = () => between(A_OPEN, B_OPEN)
 const listing = () => between(B_OPEN, C_OPEN)
 const back = () => between(C_OPEN, '</section>')
 
+const READ_PATH = '/api/processplatform/assemble/surface/read/list/my/paging/1/size/20'
+// 真实端点字段形状（PP_C_READ 17 列映射）：含 title/applicationName/processName/createTime，禁塞端点外字段。
+const REAL_READ = [
+  { id: 'cc-r48-alpha', title: 'R48-真实标题-待阅单', applicationName: '费用报销应用', processName: '报销审批流程', createTime: '2026-12-03 09:00', updateTime: '2026-12-03 10:00' },
+]
+let readResponse: unknown[] = REAL_READ
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: (p: string) => { calls.push({ verb: 'get', path: p }); return Promise.resolve({ data: {} }) },
+    get: (p: string) => { calls.push({ verb: 'get', path: p }); if (p === READ_PATH) return Promise.resolve({ data: { data: readResponse } }); return Promise.resolve({ data: {} }) },
     post: (p: string, _b?: unknown) => { calls.push({ verb: 'post', path: p }); return Promise.resolve({ data: {} }) },
     put: (p: string, _b?: unknown) => { calls.push({ verb: 'put', path: p }); return Promise.resolve({ data: {} }) },
     delete: (p: string) => { calls.push({ verb: 'delete', path: p }); return Promise.resolve({ data: {} }) },
   },
   useSession: () => ({ state: { user: null } }),
 }))
-beforeEach(() => { calls.length = 0 })
+beforeEach(() => { calls.length = 0; readResponse = REAL_READ })
 
 describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真消费 + 四态无死控件', () => {
   it('1 三区块 role=region+aria-label 顺序正确且锚点切片非空（待阅概览→待阅列表→返回审批）', () => {
@@ -103,21 +124,20 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(calls).toEqual([{ verb: 'get', path: '/api/processplatform/assemble/surface/read/list/my/paging/3/size/15' }])
   })
 
-  it('4 字段按名诚实降级：时间/记录号按名取，标题/应用/流程破折号占位并注明数据源限制，禁伪造与位置拆分', () => {
+  it('4 字段按名诚实渲染：标题/应用/流程真字段按名取，缺失破折号占位，禁后端列名/伪造/位置拆分', () => {
     expect(has()).toBe(true)
     const text = src()
     const b = listing()
-    expect(b, '时间未按名 createTime??updateTime 取值').toContain('row.createTime ?? row.updateTime')
     expect(b, '记录号未按名 id 显示').toContain('row.id')
-    expect(b, '标题未破折号占位').toContain('cc-title')
-    expect(b, '应用未破折号占位').toContain('cc-app')
-    expect(b, '流程未破折号占位').toContain('cc-process')
-    const dash = '—'
-    expect(b, '标题占位非破折号整串').toContain('标题：' + dash)
-    expect(b, '应用占位非破折号整串').toContain('应用：' + dash)
-    expect(b, '流程占位非破折号整串').toContain('流程：' + dash)
-    expect(b, '禁从行数据伪造标题/应用/流程').not.toMatch(/row\.(xtitle|xapplicationName|xprocessName|title|app|process|flow)\b/)
-    expect(overview(), '未声明数据源限制').toContain('数据源暂不提供')
+    expect(b, '时间未按名 createTime??updateTime 取值').toContain('row.createTime ?? row.updateTime')
+    expect(b, '标题未按名 title 渲染').toContain('row.title')
+    expect(b, '应用未按名 applicationName 渲染').toContain('row.applicationName')
+    expect(b, '流程未按名 processName 渲染').toContain('row.processName')
+    expect(b, '标题缺失须破折号回退').toContain("row.title ?? '—'")
+    expect(b, '应用缺失须破折号回退').toContain("row.applicationName ?? '—'")
+    expect(b, '流程缺失须破折号回退').toContain("row.processName ?? '—'")
+    expect(b, '禁后端 SELECT 列名伪造').not.toMatch(/row\.(xtitle|xapplicationName|xprocessName)\b/)
+    expect(overview(), '未声明缺失占位策略').toContain('缺失时以破折号占位')
     expect(text, '禁 split 位置拆分').not.toMatch(/\.split\(/)
     expect(text, '禁 parts[n] 位置拆分').not.toMatch(/parts\[\d+\]/)
     expect(text, '禁伪造固定 id').not.toMatch(/read-\d+|task-\d+|view-\d+|msg-\d+/)
@@ -163,5 +183,46 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(DONE_VIEW, 'R16c 诚实说明被改').toContain('数据源暂不提供办理结果')
     expect(MAIN_TS, '审批待办路由被破坏').toMatch(/path: '\/app\/approval\/todo',\s*name: 'ApprovalTodo'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const approvalTaskService')
+  })
+
+  async function mountCc() {
+    const { default: View } = await import('./ApprovalCcView.vue')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp(View)
+    app.component('router-link', { props: ['to'], setup(props: any, { slots }: any) { return () => h('a', { href: props.to }, slots.default?.()) } })
+    app.mount(host)
+    for (let i = 0; i < 40; i++) { await Promise.resolve(); await nextTick() }
+    return { host, app }
+  }
+
+  it('7 运行时真渲染：listMyReads 真调 GET 且 17 真列标题/应用/流程进 DOM，零 POST（空洞注入必红）', async () => {
+    const { host, app } = await mountCc()
+    expect(calls.some((c) => c.verb === 'get' && c.path === READ_PATH), '未调待阅真端点').toBe(true)
+    expect(calls.filter((c) => c.verb === 'post').length, '待阅页禁止 POST').toBe(0)
+    const row = host.querySelector('[data-testid="approval-cc-row"]')
+    expect(row, '待阅行未渲染').not.toBeNull()
+    const text = row?.textContent ?? ''
+    for (const value of [REAL_READ[0].title, REAL_READ[0].applicationName, REAL_READ[0].processName]) {
+      expect(text, '真实字段未渲染：' + value).toContain(value)
+    }
+    expect(text).toContain('记录号：cc-r48-alpha')
+    expect(text).toContain('记录时间：2026-12-03 09:00')
+    readResponse = [{ id: 'cc-r48-beta', createTime: '2026-12-03 11:00' }]
+    const { host: host2, app: app2 } = await mountCc()
+    const row2 = host2.querySelector('[data-testid="approval-cc-row"]')
+    expect(row2?.textContent ?? '').toContain('标题：—')
+    expect(row2?.textContent ?? '').toContain('应用：—')
+    expect(row2?.textContent ?? '').toContain('流程：—')
+    app2.unmount(); host2.remove()
+    app.unmount(); host.remove()
+  })
+
+  it('8 空数组空态：listMyReads 返回 [] 显示暂无待阅记录且零 POST', async () => {
+    readResponse = []
+    const { host, app } = await mountCc()
+    expect(host.textContent ?? '').toContain('暂无待阅记录')
+    expect(calls.filter((c) => c.verb === 'post').length, '待阅页禁止 POST').toBe(0)
+    app.unmount(); host.remove()
   })
 })
