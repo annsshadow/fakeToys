@@ -10,7 +10,7 @@
     <section class="glass-card overview-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
       <p class="cc-count">{{ rows.length }}</p>
-      <p class="cc-limit">数据源暂不提供标题、应用与流程名称，列表以破折号占位；仅显示记录号与记录时间。</p>
+      <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；仅列出抄送给我的待阅记录。</p>
     </section>
 
     <section class="glass-card list-section" role="region" aria-label="待阅列表">
@@ -20,9 +20,9 @@
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
       <ul v-else class="cc-rows">
         <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
-          <span class="cc-title">标题：—</span>
-          <span class="cc-app">应用：—</span>
-          <span class="cc-process">流程：—</span>
+          <span class="cc-title">标题：{{ row.title ?? '—' }}</span>
+          <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
+          <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
           <span class="cc-id">记录号：{{ row.id }}</span>
           <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime }}</span>
         </li>
@@ -45,6 +45,9 @@ import { describeListError } from './listQuery'
 
 interface CcRow {
   id?: string
+  title?: string
+  applicationName?: string
+  processName?: string
   createTime?: string
   updateTime?: string
 }

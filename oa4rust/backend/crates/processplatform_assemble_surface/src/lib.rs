@@ -10056,6 +10056,29 @@ pub async fn read_list_my_filter_page_size_size_p3(
     read_list_my_filter_page_size_size_core(pool, page, size).await
 }
 
+// R48 T-03：PP_C_READ 待阅列表 17 列共享映射，按名安全取值，保留原三字段兼容；无 status/source 真列禁伪造。
+fn u2_read_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
+        ("read".to_string(), Value::String(row.get::<_, Option<String>>("xread").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
+        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
+        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
+        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
+        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
+        ("serial".to_string(), Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 async fn read_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
@@ -10073,31 +10096,7 @@ async fn read_list_my_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
     {
         let count = data.len() as i64;
