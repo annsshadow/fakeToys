@@ -201,7 +201,9 @@ const router = createRouter({
         },
         {
           path: '/app/content/channels',
-          redirect: '/app/file'
+          name: 'ContentChannelsView',
+          component: () => import('./views/ContentChannelsView.vue'),
+          meta: { title: '内容中心 · 栏目' }
         },
         {
           path: '/app/content/review',

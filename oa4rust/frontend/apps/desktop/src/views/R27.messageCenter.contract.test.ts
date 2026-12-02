@@ -83,7 +83,7 @@ describe('R27 PC 消息中心视图：三分区 + 门面真消费 + 字段按名
     expect(MAIN_TS, 'messages 路由仍为 redirect').not.toMatch(/path: '\/app\/workbench\/messages',\s*redirect:/)
     expect(MAIN_TS, '/app/im 路由被破坏').toContain("{ path: 'im', name: 'IMChat', component: () => import('./views/IMChat.vue'), meta: { title: '即时通讯' } }")
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/im'/g)].length, 'messages→im 重定向残留').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(1)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)
