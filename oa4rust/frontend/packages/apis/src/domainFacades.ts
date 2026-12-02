@@ -58,6 +58,8 @@ export const approvalTaskService = {
 export const orgPersonService = {
   getDepartmentTree: () => api.get('/api/departments/tree'),
   searchPeople: (body: Record<string, unknown> = {}) => api.post('/api/express/person/list', body),
+  // R41b 修复 R41-F1：账号管理走真实 GET /api/users/list（u2_org.rs users_list，fixture GET 已注册）。
+  listUsers: () => api.get('/api/users/list'),
   getPersonDetail: (personId: string) =>
     api.post(`/api/person/detail/${encodeURIComponent(personId)}`, {}),
 }
