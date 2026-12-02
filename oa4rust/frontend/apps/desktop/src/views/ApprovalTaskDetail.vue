@@ -19,12 +19,16 @@
     <template v-else>
       <section class="glass-card detail-section" data-testid="task-basic">
         <h2>任务基本信息</h2>
+        <p class="data-note" data-testid="task-detail-data-note">数据源不提供应用名称、流程名称、创建时间，相关字段以—显示</p>
         <dl class="kv">
           <dt>任务 ID</dt><dd>{{ taskId }}</dd>
-          <dt>标题</dt><dd>{{ basic.title || '—' }}</dd>
-          <dt>流程</dt><dd>{{ basic.processName || basic.applicationName || '—' }}</dd>
-          <dt>发起人</dt><dd>{{ basic.creator || basic.createUser || '—' }}</dd>
-          <dt>创建时间</dt><dd>{{ basic.createTime || '—' }}</dd>
+          <dt>标题</dt><dd>{{ basic.title ?? '—' }}</dd>
+          <dt>当前环节</dt><dd>{{ basic.activity ?? '—' }}</dd>
+          <dt>处理人</dt><dd>{{ basic.person ?? '—' }}</dd>
+          <dt>任务状态</dt><dd>{{ basic.task_status ?? '—' }}</dd>
+          <dt>开始时间</dt><dd>{{ basic.start_time ?? '—' }}</dd>
+          <dt>截止时间</dt><dd>{{ basic.end_time ?? '—' }}</dd>
+          <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
         </dl>
       </section>
 
