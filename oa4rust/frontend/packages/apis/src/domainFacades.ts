@@ -49,6 +49,9 @@ export const approvalTaskService = {
   // R9 P2-03：我发起的审批催办，复用已注册 GET /api/processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
     api.get(`/api/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`),
+  // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
+  listMyReads: (page: number, size: number) =>
+    api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。

@@ -119,7 +119,7 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
     expect(MAIN_TS, 'person 深链仍为 redirect').not.toMatch(/path: '\/app\/org\/person\/:id',\s*redirect:/)
     expect(MAIN_TS, 'org/directory 路由被破坏').toMatch(/path: '\/app\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(1)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(2)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])

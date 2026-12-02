@@ -81,7 +81,7 @@ describe('R16 P2-02 我已办理视图：历史列表+双筛选+只读流转', (
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(2)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
   })
 })
