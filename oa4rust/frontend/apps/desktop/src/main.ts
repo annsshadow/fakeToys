@@ -211,7 +211,9 @@ const router = createRouter({
         },
         {
           path: '/app/content/detail/:id',
-          redirect: '/app/file'
+          name: 'ContentDetailView',
+          component: () => import('./views/ContentDetailView.vue'),
+          meta: { title: '内容中心 · 文档详情' },
         },
         {
           path: '/app/admin/operations',
