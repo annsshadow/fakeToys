@@ -229,7 +229,9 @@ const router = createRouter({
         },
         {
           path: '/app/admin/operations',
-          redirect: '/app/admin/control-panel'
+          name: 'SystemOperationsView',
+          component: () => import('./views/SystemOperationsView.vue'),
+          meta: { title: '系统运行概览' }
         },
         {
           path: '/app/admin/settings',
