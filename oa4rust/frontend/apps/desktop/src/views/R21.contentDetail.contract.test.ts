@@ -114,7 +114,7 @@ describe('R21 P4-05 内容详情视图：三分区 + id 域一致 + 四态诚实
     expect(MAIN_TS).toMatch(/path: '\/app\/content\/detail\/:id',\s*name: 'ContentDetailView',\s*component: \(\) => import\('\.\/views\/ContentDetailView\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/detail\/:id',\s*redirect:/)
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length).toBe(1)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(2)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])

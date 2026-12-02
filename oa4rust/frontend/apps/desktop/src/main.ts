@@ -163,7 +163,9 @@ const router = createRouter({
         },
         {
           path: '/app/approval/cc',
-          redirect: '/app/process'
+          name: 'ApprovalCcView',
+          component: () => import('./views/ApprovalCcView.vue'),
+          meta: { title: '抄送我的' }
         },
         {
           path: '/app/approval/detail/:id',

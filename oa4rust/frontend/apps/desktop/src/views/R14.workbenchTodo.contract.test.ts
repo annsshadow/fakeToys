@@ -121,7 +121,7 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R9 started 已改 component，本轮 todo 再改一条：4→3 条 process redirect
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length).toBe(3)
+    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R29 cc component 化后 process redirect 基线 2→1').toBe(1)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
     expect(readFileSync(resolve(VDIR, 'ProcessWork.vue'), 'utf8')).toContain('pressTask')
     expect(readFileSync(resolve(VDIR, 'ApprovalTodo.vue'), 'utf8')).toContain('approval-todo-view')
