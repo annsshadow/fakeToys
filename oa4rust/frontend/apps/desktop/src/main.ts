@@ -139,7 +139,9 @@ const router = createRouter({
         },
         {
           path: '/app/workbench/messages',
-          redirect: '/app/im'
+          name: 'MessageCenterView',
+          component: () => import('./views/MessageCenterView.vue'),
+          meta: { title: '消息中心' }
         },
         {
           path: '/app/approval/todo',
