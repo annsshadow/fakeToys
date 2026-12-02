@@ -248,6 +248,12 @@ const router = createRouter({
           redirect: '/app/admin/program'
         },
         {
+          path: '/app/studio',
+          name: 'StudioHub',
+          component: () => import('./views/StudioHubView.vue'),
+          meta: { title: '设计器中心' }
+        },
+        {
           path: '/app/studio/process',
           redirect: '/app/admin/process-designer'
         },
