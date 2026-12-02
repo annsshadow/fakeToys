@@ -199,12 +199,12 @@ function statText(): string {
       </view>
       <view v-else-if="preError && !pre" class="tip tip-error">
         <view class="error-text">{{ preError }}</view>
-        <view class="retry-btn" @tap="load()">重试</view>
+        <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
       </view>
       <block v-else>
         <view v-if="preError" class="tip-error error-banner">
           <text class="error-text">{{ preError }}</text>
-          <view class="retry-btn" @tap="load()">重试</view>
+          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
         </view>
         <view class="buttons">
           <button class="btn ai-brand-fill" :disabled="checking || !pre?.canCheckIn" @tap="doCheck('checkIn')">
@@ -257,7 +257,7 @@ function statText(): string {
         <view class="stat-line">{{ statText() }}</view>
         <view v-if="mineError && myDetails.length > 0" class="tip-error error-banner" role="alert">
           <text class="error-text">{{ mineError }}</text>
-          <view class="retry-btn" @tap="loadMine()">重试</view>
+          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
         </view>
       </view>
     </view>
@@ -270,7 +270,7 @@ function statText(): string {
         </view>
         <view v-else-if="myDetails.length === 0 && mineError" class="tip tip-error">
           <view class="error-text">{{ mineError }}</view>
-          <view class="retry-btn" @tap="loadMine()">重试</view>
+          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
         </view>
         <view v-else-if="myDetails.length === 0" class="tip">暂无考勤明细</view>
         <view v-for="d in myDetails" :key="d.id" class="rec">
