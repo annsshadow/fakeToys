@@ -242,16 +242,16 @@ async function send() {
       </view>
       <view v-else-if="msgs.length === 0 && historyError" class="tip tip-error">
         <view class="error-text">{{ historyError }}</view>
-        <view class="retry-btn" @tap="loadHistory">重试</view>
+        <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载聊天历史" @tap="loadHistory" @keydown.enter.prevent="loadHistory" @keydown.space.prevent="loadHistory">重试</view>
       </view>
       <view v-else-if="msgs.length === 0" class="tip">暂无消息</view>
       <view v-else>
         <view v-if="historyError" class="tip tip-error">
           <view class="error-text">{{ historyError }}</view>
-          <view class="retry-btn" @tap="loadOlder">重试</view>
+          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载更早消息" @tap="loadOlder" @keydown.enter.prevent="loadOlder" @keydown.space.prevent="loadOlder">重试</view>
         </view>
         <view v-else-if="loadingOlder" class="tip">加载更早消息…</view>
-        <view v-else-if="historyHasMore" class="load-older" @tap="loadOlder">加载更早消息</view>
+        <view v-else-if="historyHasMore" class="load-older" role="button" tabindex="0" aria-label="加载更早的聊天消息" @tap="loadOlder" @keydown.enter.prevent="loadOlder" @keydown.space.prevent="loadOlder">加载更早消息</view>
         <view v-else class="tip tip-end">没有更早的消息了</view>
         <view v-for="m in msgs" :key="m.id" class="row" :class="{ me: m.sender === myUnique }">
           <view class="bubble">{{ m.content }}</view>
@@ -260,7 +260,7 @@ async function send() {
       <view id="chat-bottom" class="bottom-anchor"></view>
     </scroll-view>
 
-    <view v-if="pendingCount > 0" class="new-msg" @tap="scrollToLatest">{{ pendingCount }} 条新消息</view>
+    <view v-if="pendingCount > 0" class="new-msg" role="button" tabindex="0" :aria-label="pendingCount + ' 条新消息，点击查看'" @tap="scrollToLatest" @keydown.enter.prevent="scrollToLatest" @keydown.space.prevent="scrollToLatest">{{ pendingCount }} 条新消息</view>
 
     <view class="composer" role="region" aria-label="消息输入">
       <input v-model="text" class="input" type="text" placeholder="发消息…" aria-label="消息内容" confirm-type="send" @confirm="send" />
