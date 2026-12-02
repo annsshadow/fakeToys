@@ -3,32 +3,40 @@
 
 <template>
   <div class="crud-view ai-page-b5" data-testid="log-viewer-page">
-    <div class="view-header glass-card ai-page-b5">
-      <p class="ai-gradient-text b5-title b5-subtitle">日志查看器</p>
-      <button class="btn-refresh" @click="loadData">🔄 刷新</button>
-    </div>
-    <div class="content-panel glass-card">
-      <ListLoadError v-if="items.length > 0 && loadError" mode="banner" :message="loadError" @retry="reload" />
-      <div class="toolbar">
-        <input v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" />
+    <section role="region" aria-label="页面标题与刷新">
+      <div class="view-header glass-card ai-page-b5">
+        <p class="ai-gradient-text b5-title b5-subtitle">日志查看器</p>
+        <button class="btn-refresh" @click="loadData">🔄 刷新</button>
       </div>
-      <div v-if="loading" class="loading-state"><div class="skel" v-for="i in 8" :key="i"></div></div>
-      <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
-      <div v-else-if="items.length === 0" class="empty-state"><div class="empty-icon">📜</div><p>暂无日志</p></div>
-      <table v-else class="data-table">
-        <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情</th></tr></thead>
-        <tbody>
-          <tr v-for="item in filtered" :key="item.id">
-            <td class="mono">{{ item.app_id||'—' }}</td>
-            <td>{{ item.operation_type||'—' }}</td>
-            <td class="mono">{{ item.operation_level||'—' }}</td>
-            <td class="mono">{{ item.person_id||'—' }}</td>
-            <td class="mono">{{ item.ip_address||'—' }}</td>
-            <td class="val-cell">{{ item.operation_detail||'—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    </section>
+    <section role="region" aria-label="日志筛选">
+      <div class="content-panel glass-card">
+        <div class="toolbar">
+          <input v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" />
+        </div>
+      </div>
+    </section>
+    <section role="region" aria-label="日志结果">
+      <div class="content-panel glass-card">
+        <ListLoadError v-if="items.length > 0 && loadError" mode="banner" :message="loadError" @retry="reload" />
+        <div v-if="loading" class="loading-state"><div class="skel" v-for="i in 8" :key="i"></div></div>
+        <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
+        <div v-else-if="items.length === 0" class="empty-state"><div class="empty-icon">📜</div><p>暂无日志</p></div>
+        <table v-else class="data-table">
+          <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情</th></tr></thead>
+          <tbody>
+            <tr v-for="item in filtered" :key="item.id">
+              <td class="mono">{{ item.app_id||'—' }}</td>
+              <td>{{ item.operation_type||'—' }}</td>
+              <td class="mono">{{ item.operation_level||'—' }}</td>
+              <td class="mono">{{ item.person_id||'—' }}</td>
+              <td class="mono">{{ item.ip_address||'—' }}</td>
+              <td class="val-cell">{{ item.operation_detail||'—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
 <script setup lang="ts">
