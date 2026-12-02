@@ -90,11 +90,12 @@ onLoad(async (options) => {
     </view>
     <view v-else-if="!topic" class="tip">主题不存在或已被删除</view>
     <template v-else>
-      <view class="subject">
+      <view class="subject" role="region" aria-label="主题概要">
         <view class="subject-title">{{ titleOf(topic) }}</view>
         <view class="subject-meta">{{ creatorOf(topic) }} · {{ timeOf(topic) }}</view>
         <view v-if="typeof topic.content === 'string' && topic.content" class="subject-content">{{ topic.content }}</view>
       </view>
+      <view class="reply-list" role="region" aria-label="回帖列表">
       <view class="replies-head">回帖（{{ replies.length }}）</view>
       <view v-if="replies.length > 0 && loadError" class="error-banner">
         <text class="error-text">{{ loadError }}</text>
@@ -109,7 +110,8 @@ onLoad(async (options) => {
         <view class="reply-meta">{{ creatorOf(r) }} · {{ timeOf(r) }}</view>
         <view class="reply-content">{{ r.content }}</view>
       </view>
-      <view class="composer">
+      </view>
+      <view class="composer" role="region" aria-label="回帖输入">
         <input v-model="text" class="composer-input" placeholder="写下你的回帖…" aria-label="回帖内容" confirm-type="send" @confirm="send" />
         <view class="composer-send ai-brand-fill" :class="{ disabled: sending || !text.trim() }" @tap="send">
           {{ sending ? '发送中…' : '发送' }}
