@@ -74,7 +74,8 @@ const { data, isError, error } = useQuery({
     loading.value = true
     try {
       const r = (await api.get(listEp)) as unknown as { data?: unknown }
-      return Array.isArray(r?.data) ? (r.data as Item[]) : []
+      const list = (r?.data as { data?: unknown } | null | undefined)?.data ?? r?.data ?? []
+      return Array.isArray(list) ? (list as Item[]) : []
     } finally {
       loading.value = false
     }
