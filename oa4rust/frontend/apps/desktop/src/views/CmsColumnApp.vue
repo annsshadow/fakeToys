@@ -119,7 +119,10 @@ const { data, isError, error } = useQuery({
     loading.value = true
     try {
       const r = (await api.get(listEp)) as unknown as { data?: unknown }
-      const rows = Array.isArray(r?.data) ? (r.data as Item[]) : []
+      // R57：sdk ApiResponse.data 是 ActionResult 双信封，真数组在 r.data.data；兼容单信封。
+      const envelope = r?.data as { data?: unknown } | undefined
+      const list = envelope?.data ?? r?.data ?? []
+      const rows = Array.isArray(list) ? (list as Item[]) : []
       return rows
     } finally {
       loading.value = false
