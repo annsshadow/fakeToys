@@ -183,9 +183,9 @@ const router = createRouter({
         },
         {
           path: '/app/org/team',
-          name: 'OrgChartView',
-          component: () => import('./views/OrgChartView.vue'),
-          meta: { title: '组织架构' },
+          name: 'MyTeamView',
+          component: () => import('./views/MyTeamView.vue'),
+          meta: { title: '我的团队' },
         },
         {
           path: '/app/org/person/:id',
