@@ -28,7 +28,8 @@ export const workbenchService = {
 
 export const approvalTaskService = {
   listTodo: () => api.get(`${SURFACE}/task/list/my/paging/1/size/20`),
-  // R16 P2-02：已办历史查询，page/size 作路径参数命中 fixture L2997/L3086 已注册 GET。
+  // R16/R46 P2-02：已办历史查询，page/size 作路径参数命中 fixture L2997/L3086 已注册 GET。
+  // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改 URL/动词/响应形状。
   listDone: (page = 0, size = 20) =>
     api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`),
   // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
