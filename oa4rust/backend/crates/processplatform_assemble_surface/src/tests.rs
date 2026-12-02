@@ -504,3 +504,114 @@ mod r46_taskcompleted_serialization_tests {
         }
     }
 }
+
+
+// ── R47 T-02：task 待办列表字段吞噬回归守卫 ───────────────────────────────────
+// B-3 task_list_my_filter_page_size_size_core / B-4 task_filter_attribute_filter
+// SELECT 23 列却只序列化 id/createTime/updateTime，工作台待办标题/来源/时间恒空。
+// 契约断言：共享映射函数逐字段按名安全取值，两个 core handler 都消费该映射
+// （B-3 列表 rows.iter().map；B-4 单行 Some(row) 分支）；无 status/source 真列，禁伪造。
+#[cfg(test)]
+mod r47_task_list_serialization_tests {
+    use std::fs;
+
+    fn lib_src() -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+        fs::read_to_string(path).expect("read processplatform_assemble_surface lib.rs")
+    }
+
+    fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
+        let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
+        let rest = &src[s..];
+        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        &rest[..e]
+    }
+
+    fn helper_block(src: &str) -> String {
+        between(src, "fn u2_task_list_row(", "
+#[allow(non_snake_case)]
+pub async fn task_filter_attribute_filter(").to_string()
+    }
+
+    fn core_block(src: &str, marker: &str) -> String {
+        let s = src.find(marker).unwrap_or_else(|| panic!("missing {marker}"));
+        let rest = &src[s..];
+        let e = rest.find("
+#[allow(non_snake_case)]").unwrap_or_else(|| panic!("missing wrapper after {marker}"));
+        rest[..e].to_string()
+    }
+
+    // 实际 SELECT 23 列（审计报告写 22 列，实测多 xactivityToken）；无 xstatus/status/source。
+    const EXPECTED_FIELDS: &[(&str, &str)] = &[
+        ("id", "xid"),
+        ("job", "xjob"),
+        ("title", "xtitle"),
+        ("startTime", "xstartTime"),
+        ("work", "xwork"),
+        ("application", "xapplication"),
+        ("applicationName", "xapplicationName"),
+        ("applicationAlias", "xapplicationAlias"),
+        ("process", "xprocess"),
+        ("processName", "xprocessName"),
+        ("activity", "xactivity"),
+        ("activityName", "xactivityName"),
+        ("activityType", "xactivityType"),
+        ("activityToken", "xactivityToken"),
+        ("person", "xperson"),
+        ("identity", "xidentity"),
+        ("unit", "xunit"),
+        ("creatorPerson", "xcreatorPerson"),
+        ("creatorIdentity", "xcreatorIdentity"),
+        ("creatorUnit", "xcreatorUnit"),
+        ("expireTime", "xexpireTime"),
+        ("createTime", "xcreateTime"),
+        ("updateTime", "xupdateTime"),
+    ];
+
+    fn compact(s: &str) -> String {
+        s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    #[test]
+    fn r47_shared_mapping_serializes_all_selected_columns() {
+        let src = lib_src();
+        let helper = helper_block(&src);
+        let c = compact(&helper);
+        for (field, column) in EXPECTED_FIELDS {
+            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            assert!(
+                c.contains(&pattern),
+                "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
+            );
+        }
+        for bogus in ["taskStatus", "status", "source"] {
+            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+        }
+        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+    }
+
+    #[test]
+    fn r47_b3_and_b4_consume_shared_mapping() {
+        let src = lib_src();
+        let b3 = core_block(&src, "async fn task_list_my_filter_page_size_size_core(");
+        assert!(
+            compact(&b3).contains("rows.iter().map(u2_task_list_row).collect()"),
+            "B-3 未消费共享 23 列映射（字段吞噬回归）"
+        );
+        assert!(
+            !compact(&b3).contains("Value::Object(serde_json::Map::from_iter(["),
+            "B-3 不得内联再造仅三字段序列化"
+        );
+        let b4 = core_block(&src, "pub async fn task_filter_attribute_filter(");
+        assert!(
+            b4.contains("let data = u2_task_list_row(&row);"),
+            "B-4 函数内必须消费共享映射（字段吞噬回归）"
+        );
+        assert!(
+            !compact(&b4).contains("Value::Object(serde_json::Map::from_iter(["),
+            "B-4 不得内联再造仅三字段序列化"
+        );
+        assert!(b4.contains("ActionResult::success(data)"), "B-4 成功形状必须保持不变");
+        assert!(b4.contains("task not found"), "B-4 None 分支语义必须保持不变");
+    }
+}

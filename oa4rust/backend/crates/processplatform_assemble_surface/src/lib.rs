@@ -16037,6 +16037,36 @@ pub async fn task_filter_attribute(
     Ok(Json(ActionResult::success(data)))
 }
 
+fn u2_task_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    // R47 T-02：字段来自 B-3/B-4 真实 SELECT 的 23 列；无 status/source 真列，禁止伪造。
+    // 原 id/createTime/updateTime 三字段保留，确保旧消费方零回归。
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("startTime".to_string(), Value::String(row.get::<_, Option<String>>("xstartTime").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
+        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
+        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
+        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
+        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
+        ("activity".to_string(), Value::String(row.get::<_, Option<String>>("xactivity").unwrap_or_default())),
+        ("activityName".to_string(), Value::String(row.get::<_, Option<String>>("xactivityName").unwrap_or_default())),
+        ("activityType".to_string(), Value::String(row.get::<_, Option<String>>("xactivityType").unwrap_or_default())),
+        ("activityToken".to_string(), Value::String(row.get::<_, Option<String>>("xactivityToken").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
+        ("creatorPerson".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorPerson").unwrap_or_default())),
+        ("creatorIdentity".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorIdentity").unwrap_or_default())),
+        ("creatorUnit".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorUnit").unwrap_or_default())),
+        ("expireTime".to_string(), Value::String(row.get::<_, Option<String>>("xexpireTime").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 pub async fn task_filter_attribute_filter(
     pool: Extension<Pool>,
@@ -16053,26 +16083,7 @@ pub async fn task_filter_attribute_filter(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = u2_task_list_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("task not found"))),
@@ -16343,31 +16354,7 @@ async fn task_list_my_filter_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_task_list_row).collect();
 
     {
         let count = data.len() as i64;
