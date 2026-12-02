@@ -155,6 +155,7 @@ const emptyText = computed(() =>
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="filter-section" role="region" aria-label="会议筛选">
     <view class="tabs ai-brand-fill">
       <view
         v-for="t in TABS"
@@ -188,7 +189,8 @@ const emptyText = computed(() =>
         <view class="empty-guide-link ai-pressable primary" role="button" tabindex="0" aria-label="换个页签" @tap="switchTab(tab === 'mine' ? 'wait' : 'mine')" @keydown.enter="switchTab(tab === 'mine' ? 'wait' : 'mine')" @keydown.space.prevent="switchTab(tab === 'mine' ? 'wait' : 'mine')">换个页签</view>
       </view>
     </view>
-
+    </view>
+    <view class="list-section" role="region" aria-label="会议卡片列表">
     <view v-for="m in rows" :key="m.id" class="card o2-list-item">
       <view class="card-head">
         <text class="card-title">{{ titleOf(m) }}</text>
@@ -219,13 +221,15 @@ const emptyText = computed(() =>
       <view v-else-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">加载更多</view>
       <view v-else>已加载 {{ rows.length }} 条</view>
     </view>
-
-    <view v-if="codeText" class="code-mask" @tap="codeText = ''">
+    </view>
+    <view v-if="codeText" class="code-section" role="region" aria-label="签到码弹窗">
+    <view class="code-mask" @tap="codeText = ''">
       <view class="code-dialog" @tap.stop>
         <view class="code-title">签到码</view>
         <text class="code-body">{{ codeText }}</text>
         <button class="btn" @tap="codeText = ''">关闭</button>
       </view>
+    </view>
     </view>
   </view>
 </template>
