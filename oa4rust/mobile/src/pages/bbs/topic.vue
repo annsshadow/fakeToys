@@ -86,7 +86,7 @@ onLoad(async (options) => {
     </view>
     <view v-else-if="!topic && loadError" class="tip tip-error">
       <view class="error-text">{{ loadError }}</view>
-      <view class="retry-btn" @tap="load">重试</view>
+      <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load" @keydown.enter.prevent="load" @keydown.space.prevent="load">重试</view>
     </view>
     <view v-else-if="!topic" class="tip">主题不存在或已被删除</view>
     <template v-else>
@@ -99,11 +99,11 @@ onLoad(async (options) => {
       <view class="replies-head">回帖（{{ replies.length }}）</view>
       <view v-if="replies.length > 0 && loadError" class="error-banner">
         <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" @tap="load">重试</view>
+        <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load" @keydown.enter.prevent="load" @keydown.space.prevent="load">重试</view>
       </view>
       <view v-else-if="replies.length === 0 && loadError" class="tip tip-error">
         <view class="error-text">{{ loadError }}</view>
-        <view class="retry-btn" @tap="load">重试</view>
+        <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load" @keydown.enter.prevent="load" @keydown.space.prevent="load">重试</view>
       </view>
       <view v-else-if="replies.length === 0" class="tip">暂无回帖，来抢沙发</view>
       <view v-for="(r, i) in replies" :key="i" class="reply">
