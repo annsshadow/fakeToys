@@ -702,6 +702,92 @@ mod r48_read_list_serialization_tests {
     }
 }
 
+// ── R63 T-03：read_id 单条 GET 17 列字段吞噬回归守卫 ────────────────────────
+// read_id SELECT 17 列却只序列化 id/createTime/updateTime 三字段，ProcessWork
+// viewRead 恒降级。契约断言：u2_read_id_row 逐字段按名安全取值，read_id 消费
+// 该映射；三原字段兼容；无 status/source 真列禁伪造；成功/未找到形状不变。
+#[cfg(test)]
+mod r63_read_id_serialization_tests {
+    use std::fs;
+
+    fn lib_src() -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+        fs::read_to_string(path).expect("read processplatform_assemble_surface lib.rs")
+    }
+
+    fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
+        let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
+        let rest = &src[s..];
+        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        &rest[..e]
+    }
+
+    fn helper_block(src: &str) -> String {
+        between(src, "fn u2_read_id_row(", "#[allow(non_snake_case)]\npub async fn read_id(").to_string()
+    }
+
+    fn read_id_block(src: &str) -> String {
+        between(src, "pub async fn read_id(", "#[allow(non_snake_case)]\npub async fn read_id_manage(").to_string()
+    }
+
+    // read_id SELECT 与 read list 同源，实际 17 列；无 status/source 真列。
+    const EXPECTED_FIELDS: &[(&str, &str)] = &[
+        ("id", "xid"),
+        ("job", "xjob"),
+        ("work", "xwork"),
+        ("workCompleted", "xworkCompleted"),
+        ("read", "xread"),
+        ("title", "xtitle"),
+        ("application", "xapplication"),
+        ("applicationName", "xapplicationName"),
+        ("applicationAlias", "xapplicationAlias"),
+        ("process", "xprocess"),
+        ("processName", "xprocessName"),
+        ("serial", "xserial"),
+        ("person", "xperson"),
+        ("identity", "xidentity"),
+        ("unit", "xunit"),
+        ("createTime", "xcreateTime"),
+        ("updateTime", "xupdateTime"),
+    ];
+
+    fn compact(s: &str) -> String {
+        s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    #[test]
+    fn r63_read_id_helper_serializes_all_selected_columns() {
+        let src = lib_src();
+        let helper = helper_block(&src);
+        let c = compact(&helper);
+        for (field, column) in EXPECTED_FIELDS {
+            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            assert!(
+                c.contains(&pattern),
+                "read_id 映射未序列化真实字段 {field}←{column}（17→3 吞噬回归）"
+            );
+        }
+        for bogus in ["status", "source"] {
+            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+        }
+        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+    }
+
+    #[test]
+    fn r63_read_id_consumes_mapping_and_keeps_shape() {
+        let src = lib_src();
+        let core = read_id_block(&src);
+        let cc = compact(&core);
+        assert!(cc.contains("letdata=u2_read_id_row(&row);"), "read_id 必须消费共享 17 列映射");
+        assert!(!cc.contains("Value::Object(serde_json::Map::from_iter(["), "read_id 不得内联再造仅三字段序列化");
+        assert!(core.contains("ActionResult::success(data)"), "成功响应形状必须保持不变");
+        assert!(core.contains("read not found"), "None 分支错误形状必须保持不变");
+        for col in ["xid", "xjob", "xwork", "xworkCompleted", "xread", "xtitle", "xapplication", "xapplicationName", "xapplicationAlias", "xprocess", "xprocessName", "xserial", "xperson", "xidentity", "xunit", "xcreateTime", "xupdateTime"] {
+            assert!(core.contains(col), "SELECT 未真查 {col}");
+        }
+    }
+}
+
 // ── R53b T-03：worklog work 域流转记录字段吞噬回归守卫 ──────────────────────
 // worklog_list_workorworkcompleted_workOrWorkCompleted SELECT 12 列却只序列化
 // id/createTime/updateTime，审批详情流转记录恒为破折号。契约断言：共享映射逐字段
