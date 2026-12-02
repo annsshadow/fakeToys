@@ -701,3 +701,85 @@ mod r48_read_list_serialization_tests {
         assert!(core.contains("ActionResult::legacy_success"), "core 成功形状必须保持不变");
     }
 }
+
+// ── R53b T-03：worklog work 域流转记录字段吞噬回归守卫 ──────────────────────
+// worklog_list_workorworkcompleted_workOrWorkCompleted SELECT 12 列却只序列化
+// id/createTime/updateTime，审批详情流转记录恒为破折号。契约断言：共享映射逐字段
+// 按名安全取值，handler 消费该映射；无 status/source 真列，禁伪造。
+#[cfg(test)]
+mod r53b_worklog_serialization_tests {
+    use std::fs;
+
+    fn lib_src() -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+        fs::read_to_string(path).expect("read processplatform_assemble_surface lib.rs")
+    }
+
+    fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
+        let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
+        let rest = &src[s..];
+        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        &rest[..e]
+    }
+
+    fn helper_block(src: &str) -> String {
+        between(src, "fn u2_worklog_list_row(", "#[allow(non_snake_case)]\npub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(").to_string()
+    }
+
+    fn core_block(src: &str) -> String {
+        between(src, "pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(", "// ═════════ plan002 U2").to_string()
+    }
+
+    // 实际 SELECT 12 列；无 status/source/text/opinion 真列。
+    const EXPECTED_FIELDS: &[(&str, &str)] = &[
+        ("id", "xid"),
+        ("job", "xjob"),
+        ("work", "xwork"),
+        ("workCompleted", "xworkCompleted"),
+        ("title", "xtitle"),
+        ("person", "xperson"),
+        ("identity", "xidentity"),
+        ("activity", "xactivity"),
+        ("activityName", "xactivityName"),
+        ("activityType", "xactivityType"),
+        ("createTime", "xcreateTime"),
+        ("updateTime", "xupdateTime"),
+    ];
+
+    fn compact(s: &str) -> String {
+        s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    #[test]
+    fn r53b_shared_mapping_serializes_all_selected_columns() {
+        let src = lib_src();
+        let helper = helper_block(&src);
+        let c = compact(&helper);
+        for (field, column) in EXPECTED_FIELDS {
+            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            assert!(
+                c.contains(&pattern),
+                "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
+            );
+        }
+        for bogus in ["status", "source", "text", "opinion"] {
+            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+        }
+        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+    }
+
+    #[test]
+    fn r53b_core_consumes_shared_mapping() {
+        let src = lib_src();
+        let core = core_block(&src);
+        assert!(
+            compact(&core).contains("rows.iter().map(u2_worklog_list_row).collect()"),
+            "worklog core 未消费共享 12 列映射（字段吞噬回归）"
+        );
+        assert!(
+            !compact(&core).contains("Value::Object(serde_json::Map::from_iter(["),
+            "core 不得内联再造仅三字段序列化"
+        );
+        assert!(core.contains("ActionResult::legacy_success"), "core 成功形状必须保持不变");
+    }
+}

@@ -148,7 +148,7 @@ function fileUrl(file: Record<string, unknown>): string {
   }
 }
 function flowText(row: Record<string, unknown>): string {
-  return String(row.text || row.opinion || row.description || row.name || JSON.stringify(row))
+  return String(row.title || row.activityName || row.person || row.activity || '—')
 }
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
