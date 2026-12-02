@@ -195,7 +195,9 @@ const router = createRouter({
         },
         {
           path: '/app/org/accounts',
-          redirect: '/app/admin/role'
+          name: 'AccountManagementView',
+          component: () => import('./views/AccountManagementView.vue'),
+          meta: { title: '账号管理' },
         },
         {
           path: '/app/content/documents',
