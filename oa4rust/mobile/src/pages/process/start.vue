@@ -277,13 +277,13 @@ function removeAttachment(field: MobileFormField, id: string): void {
         </view>
         <view v-else-if="processes.length === 0 && processError" class="tip tip-error">
           <view class="error-text">{{ processError }}</view>
-          <view class="retry-btn" @tap="loadProcesses">重试</view>
+          <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
         </view>
         <view v-else-if="processes.length === 0" class="tip">暂无可发起的流程</view>
         <view v-else class="proc-list">
           <view v-if="processError" class="error-banner">
             <text class="error-text">{{ processError }}</text>
-            <view class="retry-btn" @tap="loadProcesses">重试</view>
+            <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
           </view>
           <view
             v-for="p in processes"
@@ -291,7 +291,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
             class="proc-item"
             :class="{ on: selectedProcessId === p.id }"
             data-testid="h5-start-process-item"
-            @tap="pickProcess(p)"
+            @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + (p.name || p.id)" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
           >
             <text class="proc-name" data-testid="h5-start-process-name">{{ p.name || '未命名流程' }}</text>
             <text class="proc-id" data-testid="h5-start-process-id">{{ shortProcessId(p.id) }}</text>
@@ -310,7 +310,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
       <view v-if="!showForm && !formLoading && formError" class="card">
         <view class="tip-error">
           <view class="error-text">{{ formError }}</view>
-          <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)">重试</view>
+          <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
         </view>
       </view>
       <view v-if="showForm" class="card">
