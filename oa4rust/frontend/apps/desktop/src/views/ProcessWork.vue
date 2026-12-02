@@ -117,7 +117,7 @@
           <div class="detail-block">
             <h3>附件 ({{ attachments.length }})</h3>
             <ul v-if="attachments.length" class="detail-list">
-              <li v-for="att in attachments" :key="att.id" class="clickable" @click="viewAttachment(att.id)">
+              <li v-for="att in attachments" :key="att.id" class="clickable" role="button" tabindex="0" :aria-label="'查看附件 ' + (att.name || att.id)" @click="viewAttachment(att.id)" @keydown.enter.prevent="viewAttachment(att.id)" @keydown.space.prevent="viewAttachment(att.id)">
                 <span class="name">{{ att.name || att.id }}</span>
                 <span class="muted">{{ att.extension }} · {{ formatFileSize(att.length) }}</span>
               </li>
@@ -148,7 +148,7 @@
           <div class="detail-block">
             <h3>待阅 ({{ reads.length }})</h3>
             <ul v-if="reads.length" class="detail-list">
-              <li v-for="rd in reads" :key="rd.id" class="clickable" @click="viewRead(rd.id)">
+              <li v-for="rd in reads" :key="rd.id" class="clickable" role="button" tabindex="0" :aria-label="'查看待阅 ' + (rd.person || rd.id)" @click="viewRead(rd.id)" @keydown.enter.prevent="viewRead(rd.id)" @keydown.space.prevent="viewRead(rd.id)">
                 <span class="name">{{ rd.person || rd.id }}</span>
                 <span class="muted">{{ fmtTime(rd.createTime) }}</span>
               </li>
