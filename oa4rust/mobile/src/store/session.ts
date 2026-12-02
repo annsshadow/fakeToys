@@ -32,7 +32,18 @@ export const useSessionStore = defineStore('mobile-session', () => {
   async function restoreCurrentUser(ticket: number): Promise<void> {
     try {
       const resp = await authApi.who()
-      if (ticket === initTicket) user.value = isAuthenticatedUser(resp.data) ? resp.data : null
+      const raw = resp.data as (O2User & { roleList?: unknown; mail?: unknown }) | null
+      const normalized = isAuthenticatedUser(raw)
+        ? {
+            ...raw,
+            roles: Array.isArray(raw.roleList)
+              ? raw.roleList.filter((role: unknown): role is string => typeof role === 'string')
+              : [],
+            email: typeof raw.mail === 'string' ? raw.mail : undefined,
+          }
+        : null
+      // topUnitList（顶级单位）与 O2User.groups（群组/部门）语义不等价，按 R16c 诚实降级不映射。
+      if (ticket === initTicket) user.value = normalized
     } catch {
       if (ticket === initTicket) user.value = null
     }
