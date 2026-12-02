@@ -249,7 +249,9 @@ const router = createRouter({
         },
         {
           path: '/app/admin/programs',
-          redirect: '/app/admin/program'
+          name: 'AdminProgramsView',
+          component: () => import('./views/AdminProgramsView.vue'),
+          meta: { title: '程序与部署' }
         },
         {
           path: '/app/studio',
