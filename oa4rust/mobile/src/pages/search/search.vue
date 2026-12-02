@@ -84,7 +84,7 @@ function openRow(r: Row) {
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="searchbar">
+    <view class="searchbar" role="region" aria-label="搜索条件">
       <input
         v-model="keyword"
         class="input"
@@ -96,6 +96,7 @@ function openRow(r: Row) {
       <button class="btn ai-brand-fill" :disabled="loading" @tap="doSearch">搜索</button>
     </view>
 
+    <view class="status-section" role="region" aria-label="检索状态">
     <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -105,7 +106,9 @@ function openRow(r: Row) {
       <view class="retry-btn" @tap="doSearch">重试</view>
     </view>
     <view v-else-if="searched && rows.length === 0" class="tip">未找到结果</view>
+    </view>
 
+    <view class="result-section" role="region" aria-label="检索结果">
     <view v-if="rows.length > 0 && searchError" class="error-banner">
       <text class="error-text">{{ searchError }}</text>
       <view class="retry-btn" @tap="doSearch">重试</view>
@@ -118,6 +121,7 @@ function openRow(r: Row) {
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       <view v-if="r._from === '论坛' && r.id" class="card-go">查看主题 ›</view>
+    </view>
     </view>
   </view>
 </template>
