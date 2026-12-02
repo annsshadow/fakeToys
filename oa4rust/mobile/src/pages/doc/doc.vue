@@ -170,19 +170,22 @@ function pickFromFilePicker(): void {
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="toolbar">
-      <button class="tool" size="mini" :disabled="uploading" @tap="pickFromAlbumOrCamera">
-        拍照 / 相册
-      </button>
-      <button class="tool" size="mini" :disabled="uploading" @tap="pickFromFilePicker">
-        上传文件
-      </button>
+    <view class="upload-section" role="region" aria-label="上传入口">
+      <view class="toolbar">
+        <button class="tool" size="mini" :disabled="uploading" @tap="pickFromAlbumOrCamera">
+          拍照 / 相册
+        </button>
+        <button class="tool" size="mini" :disabled="uploading" @tap="pickFromFilePicker">
+          上传文件
+        </button>
+      </view>
     </view>
     <view v-if="loading && !loaded" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
     <view v-else class="page-body">
+      <view class="attach-section" role="region" aria-label="我的附件">
       <view class="section">
         <view class="section-title">我的附件（附件存储 FILE_FILE，上传落点）</view>
         <view v-if="attachView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
@@ -217,6 +220,8 @@ function pickFromFilePicker(): void {
           </view>
         </view>
       </view>
+      </view>
+      <view class="files-section" role="region" aria-label="我的文件">
       <view class="section">
         <view class="section-title">我的文件（文档库 x_file）</view>
         <view v-if="filesView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
@@ -249,6 +254,7 @@ function pickFromFilePicker(): void {
             </view>
           </view>
         </view>
+      </view>
       </view>
     </view>
   </view>
@@ -385,5 +391,10 @@ function pickFromFilePicker(): void {
   margin-top: 8rpx;
   font-size: 24rpx;
   color: var(--color-text-secondary);
+}
+.upload-section,
+.attach-section,
+.files-section {
+  margin-bottom: 24rpx;
 }
 </style>
