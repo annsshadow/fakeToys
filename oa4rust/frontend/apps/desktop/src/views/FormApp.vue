@@ -20,7 +20,7 @@
         <ListLoadError v-else-if="items.length===0 && listError" mode="empty" :message="listError" @retry="loadList" />
         <div v-else-if="items.length===0" class="empty ai-empty"><div class="ei">📝</div><p>暂无表单</p><p class="ai-empty-hint">可切换到「表单V2」或新增表单开始配置</p></div>
         <div v-else class="item-grid">
-          <div v-for="f in items" :key="f.id" class="item-card glass-card" @click="viewDetail(f)">
+          <div v-for="f in items" :key="f.id" class="item-card glass-card" role="button" tabindex="0" :aria-label="`查看表单 ${f.name || f.title || '未命名表单'}`" @click="viewDetail(f)" @keydown.enter.prevent="viewDetail(f)" @keydown.space.prevent="viewDetail(f)">
             <div class="ic">📝</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名表单'">{{ f.name || f.title || '未命名表单' }}</div>
@@ -47,7 +47,7 @@
         <ListLoadError v-else-if="itemsV2.length===0 && v2Error" mode="empty" :message="v2Error" @retry="loadV2" />
         <div v-else-if="itemsV2.length===0" class="empty"><div class="ei">📋</div><p>暂无V2表单</p></div>
         <div v-else class="item-grid">
-          <div v-for="f in itemsV2" :key="f.id" class="item-card glass-card" @click="viewDetailV2(f)">
+          <div v-for="f in itemsV2" :key="f.id" class="item-card glass-card" role="button" tabindex="0" :aria-label="`查看表单 ${f.name || f.title || '未命名'}`" @click="viewDetailV2(f)" @keydown.enter.prevent="viewDetailV2(f)" @keydown.space.prevent="viewDetailV2(f)">
             <div class="ic">📋</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名'">{{ f.name || f.title || '未命名' }}</div>
@@ -84,7 +84,7 @@
       <!-- Templates tab -->
       <div v-if="tab==='templates'" class="tab-content">
         <div class="template-grid">
-          <div v-for="(t,ti) in formTemplates" :key="ti" class="template-card glass-card" @click="useTemplate(t)">
+          <div v-for="(t,ti) in formTemplates" :key="ti" class="template-card glass-card" role="button" tabindex="0" :aria-label="`套用模板 ${t.name}`" @click="useTemplate(t)" @keydown.enter.prevent="useTemplate(t)" @keydown.space.prevent="useTemplate(t)">
             <div class="tc-icon">{{ t.icon }}</div>
             <div class="tc-name">{{ t.name }}</div>
             <div class="tc-desc">{{ t.desc }}</div>
@@ -120,7 +120,7 @@
         <h3>🔍 搜索表单</h3>
         <input v-model="searchQuery" class="fi" placeholder="搜索名称、标识..." style="width:100%" />
         <div class="search-results">
-          <div v-for="f in searchedForms" :key="f.id" class="search-result-item" @click="viewDetail(f);showSearch=false">
+          <div v-for="f in searchedForms" :key="f.id" class="search-result-item" role="button" tabindex="0" :aria-label="`查看表单 ${f.name||f.title}`" @click="viewDetail(f);showSearch=false" @keydown.enter.prevent="viewDetail(f);showSearch=false" @keydown.space.prevent="viewDetail(f);showSearch=false">
             <span class="sri-icon">📝</span>
             <span class="sri-name">{{ f.name||f.title }}</span>
             <span class="sri-flag">{{ f.flag||f.formFlag }}</span>
