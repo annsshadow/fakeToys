@@ -143,6 +143,7 @@ function goDoc() {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="list-section" role="region" aria-label="回收站列表">
     <view v-if="listView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -170,7 +171,9 @@ function goDoc() {
       <view v-if="metaOf(r)" class="card-meta">{{ metaOf(r) }}</view>
       <button class="btn danger" :disabled="busy" @tap="remove(r)">彻底删除</button>
     </view>
+    </view>
 
+    <view class="detail-section" role="region" aria-label="条目详情">
     <view v-if="detail" class="card detail">
       <view class="card-head">
         <text class="card-title">{{ nameOf(detail) }}</text>
@@ -178,8 +181,11 @@ function goDoc() {
       </view>
       <text class="detail-body">{{ detailText() }}</text>
     </view>
+    </view>
 
+    <view class="batch-section" role="region" aria-label="批量操作">
     <button v-if="rows.length > 0" class="btn empty" :disabled="busy" @tap="emptyAll">清空回收站</button>
+    </view>
   </view>
 </template>
 
