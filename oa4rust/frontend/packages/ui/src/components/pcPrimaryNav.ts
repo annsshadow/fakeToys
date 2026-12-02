@@ -68,7 +68,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
       { path: '/app/workbench/today', label: '今日', icon: 'grid' },
       { path: '/app/workbench/todo', label: '我的待办', icon: 'check-square' },
       { path: '/app/workbench/started', label: '我发起的', icon: 'briefcase' },
-      { path: '/app/workbench/messages', label: '我的消息', icon: 'messages' },
+      { path: '/app/workbench/messages', label: '消息与通知', icon: 'messages' },
     ],
   },
   {
@@ -76,7 +76,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     icon: 'check-square',
     items: [
       { path: '/app/approval/todo', label: '待我审批', icon: 'check-square' },
-      { path: '/app/approval/done', label: '已办', icon: 'chart' },
+      { path: '/app/approval/done', label: '我已办理', icon: 'chart' },
       { path: '/app/approval/started', label: '我发起的', icon: 'briefcase' },
       { path: '/app/approval/cc', label: '抄送我的', icon: 'messages' },
     ],
@@ -85,7 +85,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     label: '组织与人员',
     icon: 'users',
     items: [
-      { path: '/app/org/directory', label: '人员目录', icon: 'users' },
+      { path: '/app/org/directory', label: '通讯录', icon: 'users' },
       { path: '/app/org/team', label: '我的团队', icon: 'organization' },
       { path: '/app/org/accounts', label: '账号管理', icon: 'settings' },
     ],
@@ -94,8 +94,8 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     label: '内容中心',
     icon: 'folder',
     items: [
-      { path: '/app/content/documents', label: '文档', icon: 'note' },
-      { path: '/app/content/channels', label: '频道', icon: 'forum' },
+      { path: '/app/content/documents', label: '我的文档', icon: 'note' },
+      { path: '/app/content/channels', label: '栏目', icon: 'forum' },
       { path: '/app/content/review', label: '内容审核', icon: 'check-square' },
       { path: '/app/content/files', label: '文件', icon: 'folder' },
     ],
@@ -104,11 +104,11 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     label: '系统管理',
     icon: 'settings',
     items: [
-      { path: '/app/admin/operations', label: '运行总览', icon: 'chart' },
+      { path: '/app/admin/operations', label: '运行概览', icon: 'chart' },
       { path: '/app/admin/settings', label: '系统设置', icon: 'settings' },
-      { path: '/app/admin/logs', label: '日志', icon: 'note' },
-      { path: '/app/admin/notifications', label: '通知配置', icon: 'bell' },
-      { path: '/app/admin/programs', label: '项目配置', icon: 'briefcase' },
+      { path: '/app/admin/logs', label: '日志与审计', icon: 'note' },
+      { path: '/app/admin/notifications', label: '通知与推送', icon: 'bell' },
+      { path: '/app/admin/programs', label: '程序与部署', icon: 'briefcase' },
     ],
   },
 ]
