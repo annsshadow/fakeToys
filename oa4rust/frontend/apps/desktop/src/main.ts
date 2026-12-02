@@ -149,7 +149,9 @@ const router = createRouter({
         },
         {
           path: '/app/approval/done',
-          redirect: '/app/process'
+          name: 'ApprovalDoneView',
+          component: () => import('./views/ApprovalDoneView.vue'),
+          meta: { title: '我已办理' }
         },
         {
           path: '/app/approval/started',
