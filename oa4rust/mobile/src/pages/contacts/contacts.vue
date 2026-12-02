@@ -191,6 +191,7 @@ async function startChat(row: Record<string, unknown>): Promise<void> {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="search-section" role="region" aria-label="查找与切换">
     <view class="search">
       <input
         v-model="keyword"
@@ -211,7 +212,9 @@ async function startChat(row: Record<string, unknown>): Promise<void> {
       <view class="mode" :class="{ on: mode === 'unit' }" role="button" tabindex="0" aria-label="单位" @tap="switchMode('unit')" @keydown.enter="switchMode('unit')" @keydown.space.prevent="switchMode('unit')">单位</view>
       <view class="mode" :class="{ on: mode === 'group' }" role="button" tabindex="0" aria-label="群组" @tap="switchMode('group')" @keydown.enter="switchMode('group')" @keydown.space.prevent="switchMode('group')">群组</view>
     </view>
+    </view>
 
+    <view class="roster-section" role="region" aria-label="名册列表">
     <template v-if="mode === 'person'">
       <view v-if="listView === 'loading'" class="skeleton" aria-hidden="true">
         <view v-for="i in 5" :key="i" class="o2-skeleton skeleton-row"></view>
@@ -261,7 +264,9 @@ async function startChat(row: Record<string, unknown>): Promise<void> {
         </view>
       </view>
     </template>
+    </view>
 
+    <view class="detail-section" role="region" aria-label="详情">
     <view v-if="unitPeopleName" class="detail">
       <view class="detail-head">
         <text class="detail-title">{{ unitPeopleName }} · 人员</text>
@@ -311,10 +316,17 @@ async function startChat(row: Record<string, unknown>): Promise<void> {
         </view>
       </template>
     </view>
+    </view>
   </view>
 </template>
 
 <style scoped>
+/* R17：通讯录三分区 IA 叙事容器（查找与切换 → 名册列表 → 详情） */
+.search-section,
+.roster-section,
+.detail-section {
+  margin-bottom: 24rpx;
+}
 .page {
   min-height: 100vh;
   background: var(--color-bg-page);
