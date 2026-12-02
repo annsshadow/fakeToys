@@ -71,6 +71,14 @@ export const contentCenterService = {
     api.get(`/api/file/assemble/control/file/list/${encodeURIComponent(folderId)}`),
   uploadFile: (payload: unknown) =>
     api.post('/api/file/assemble/control/file/upload', payload),
+  // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /api/document/list/document
+  // 返回 x_cms_data_document 的 id；审核 PUT /api/document/publish/{id} 或 /cancel 直接改同一
+  // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。
+  listForReview: () => api.post('/api/document/list/document', {}),
+  review: (documentId: string, action: 'approve' | 'reject') =>
+    action === 'approve'
+      ? api.put(`/api/document/publish/${encodeURIComponent(documentId)}`, {})
+      : api.put(`/api/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。

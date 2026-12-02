@@ -197,7 +197,9 @@ const router = createRouter({
         },
         {
           path: '/app/content/review',
-          redirect: '/app/file'
+          name: 'ContentReviewView',
+          component: () => import('./views/ContentReviewView.vue'),
+          meta: { title: '内容中心 · 内容审核' },
         },
         {
           path: '/app/content/files',
