@@ -139,7 +139,12 @@ function fileName(file: Record<string, unknown>): string {
 }
 function fileUrl(file: Record<string, unknown>): string {
   const raw = String(file.url || file.link || file.downloadUrl || '')
-  if (!raw || raw === '#') return '#'
+  if (!raw || raw === '#') {
+    const id = String(file.id || '')
+    return id
+      ? '/api/processplatform/assemble/surface/attachment/download/' + encodeURIComponent(id)
+      : '#'
+  }
   try {
     const parsed = new URL(raw, window.location.origin)
     return parsed.origin === window.location.origin ? raw : '#'
