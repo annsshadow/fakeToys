@@ -354,7 +354,7 @@ async function saveForm() {
     showCreate.value = false
     loadList()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? ''}`)
+    toast.error(`保存失败: ${e?.message ?? ''}`)
   } finally {
     saving.value = false
   }
@@ -370,7 +370,7 @@ async function deleteForm(f: FormItem) {
     }
     items.value = items.value.filter((x) => x.id !== f.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 

@@ -85,7 +85,7 @@ async function downloadFile(f: FileInfo) {
     if (r.data?.url) window.open(r.data.url, '_blank', 'noopener,noreferrer')
     else toast.info('下载链接未生成')
   } catch (e: any) {
-    toast.error(`下载失败: : ${e?.message ?? ''}`)
+    toast.error(`下载失败: ${e?.message ?? ''}`)
   }
 }
 

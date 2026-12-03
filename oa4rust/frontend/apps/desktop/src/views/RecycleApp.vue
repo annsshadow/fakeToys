@@ -163,7 +163,7 @@ async function resume(item: RecycleItem) {
     allItems.value = allItems.value.filter((i) => i.id !== item.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
-    toast.error(`恢复失败: : ${e?.message ?? ''}`)
+    toast.error(`恢复失败: ${e?.message ?? ''}`)
   }
 }
 
@@ -259,7 +259,7 @@ async function emptyRecycle() {
     allItems.value = []
     selectedIds.value = []
   } catch (e: any) {
-    toast.error(`清空失败: : ${e?.message ?? ''}`)
+    toast.error(`清空失败: ${e?.message ?? ''}`)
   } finally {
     busy.value = false
   }

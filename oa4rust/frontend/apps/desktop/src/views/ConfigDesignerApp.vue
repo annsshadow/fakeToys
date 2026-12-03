@@ -301,7 +301,7 @@ async function save() {
     qc.invalidateQueries({ queryKey: ['config', 'list'] })
     addHistory(true)
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? ''}`)
+    toast.error(`保存失败: ${e?.message ?? ''}`)
   }
 }
 async function preview() {

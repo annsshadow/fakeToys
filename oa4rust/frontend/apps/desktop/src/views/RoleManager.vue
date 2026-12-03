@@ -164,7 +164,7 @@ async function onSave() {
     form.value = { name: '', flag: '', desc: '' }
     loadRoles()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? '未知错误'}`)
+    toast.error(`保存失败: ${e?.message ?? '未知错误'}`)
   } finally {
     creating.value = false
   }
@@ -176,7 +176,7 @@ async function deleteRole(r: Role) {
     await api.delete(`/api/role/${r.flag || r.id}`)
     roles.value = roles.value.filter((x) => (x.flag || x.id) !== (r.flag || r.id))
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 
