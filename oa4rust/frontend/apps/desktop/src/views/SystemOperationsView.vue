@@ -18,7 +18,7 @@
       <ul v-else class="soa-list">
         <li v-for="app in applications" :key="String(app.name ?? '—')">
           <span class="soa-name">{{ String(app.name ?? '—') }}</span>
-          <span class="soa-meta">最近部署 {{ String(app.deployTime ?? '—') }}</span>
+          <span class="soa-meta">最近创建 {{ String(app.createTime ?? '—') }}</span>
         </li>
       </ul>
       <p class="soa-source">数据源：程序中心 application/list（只读）；服务健康暂无已注册端点，状态以 — 占位，不造假。</p>
@@ -30,7 +30,7 @@
       <ul class="soa-list">
         <li v-for="app in applications" :key="String(app.name ?? '—')">
           <span class="soa-name">{{ String(app.name ?? '—') }}</span>
-          <span class="soa-meta">部署时间 {{ String(app.deployTime ?? '—') }}</span>
+          <span class="soa-meta">创建时间 {{ String(app.createTime ?? '—') }}</span>
         </li>
       </ul>
       <router-link to="/app/admin/program">前往程序中心 →</router-link>

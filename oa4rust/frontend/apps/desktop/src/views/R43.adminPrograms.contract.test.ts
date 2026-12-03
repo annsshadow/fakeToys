@@ -36,8 +36,8 @@ function between(start: string, end: string): string {
 // R43b 运行时 mock：GET /api/program_center/application/list 返回程序中心真实列形状。
 // appsResponse 为可变开关，用于同一测试内切换真实数据/空数据两态。
 const REAL_APPS = [
-  { id: 'p-1', name: '报销程序', deployTime: '2026-11-20 10:00' },
-  { id: 'p-2', name: '审批程序', deployTime: '2026-11-21 11:30' },
+  { id: 'p-1', name: '报销程序', createTime: '2026-11-20 10:00' },
+  { id: 'p-2', name: '审批程序', createTime: '2026-11-21 11:30' },
 ]
 let appsResponse: unknown[] = REAL_APPS
 const calls: Array<{ verb: string; path: string }> = []
@@ -111,7 +111,9 @@ describe('R43 程序与部署 AdminProgramsView 三分区 IA 契约', () => {
   it('④字段按名无位置拆分，id 域一致，门面端点命中且真调用', () => {
     const rows = between(B_OPEN, C_OPEN)
     expect(rows).toContain('app.name')
-    expect(rows).toContain('app.deployTime')
+    expect(rows).toContain('app.createTime')
+    expect(rows).toContain('创建时间')
+    expect(rows).not.toContain('deployTime')
     expect(rows).toContain(':key="applicationKey(app)"')
     expect(src).toContain('function applicationKey')
     expect(src).toContain('String(row.id ?? row.name ?? row.appName ??')
@@ -166,7 +168,7 @@ describe('R43 程序与部署 AdminProgramsView 三分区 IA 契约', () => {
     expect(calls.some((c) => c.verb === 'get' && c.path === '/api/program_center/application/list'), '未调 GET /api/program_center/application/list').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), '本页不应有写请求').toBe(false)
     const text = host.textContent ?? ''
-    for (const value of REAL_APPS.flatMap((a) => [a.name, a.deployTime])) {
+    for (const value of REAL_APPS.flatMap((a) => [a.name, a.createTime])) {
       expect(text, '真实列 ' + value + ' 未渲染进 DOM').toContain(value)
     }
     app.unmount(); host.remove()

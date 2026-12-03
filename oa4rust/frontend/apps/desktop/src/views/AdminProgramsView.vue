@@ -9,7 +9,7 @@
 
     <section class="glass-card apm-overview" role="region" aria-label="程序概览">
       <h2>程序概览</h2>
-      <p>数据源：程序中心 application/list（GET，只读）；当前载入 {{ applications.length }} 个程序，部署时间按列名 deployTime 取值。</p>
+      <p>数据源：程序中心 application/list（GET，只读）；当前载入 {{ applications.length }} 个程序，创建时间按列名 createTime 取值。</p>
       <p class="apm-source">受限操作须前往程序中心执行；本页仅汇总只读视图，不伪造写按钮。</p>
     </section>
 
@@ -24,7 +24,7 @@
       <ul v-else class="apm-list-ul">
         <li v-for="app in applications" :key="applicationKey(app)">
           <span class="apm-name">{{ String(app.name ?? '—') }}</span>
-          <span class="apm-meta">部署时间 {{ String(app.deployTime ?? '—') }}</span>
+          <span class="apm-meta">创建时间 {{ String(app.createTime ?? '—') }}</span>
         </li>
       </ul>
     </section>
