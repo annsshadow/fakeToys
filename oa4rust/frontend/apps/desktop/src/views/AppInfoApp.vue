@@ -62,7 +62,7 @@ onUnmounted(() => {
 })
 
 const appInfoColumns: AdminTableColumn[] = [
-  { key: 'name', label: '应用名称' },
+  { key: 'alias', label: '应用名称' },
   { key: 'appFlag', label: 'Flag' },
   { key: 'appType', label: '类型' },
   { key: 'actions', label: '操作' },
@@ -89,8 +89,8 @@ const detailItem = ref<any | null>(null)
 
 const stats = computed(() => [
   { label: '总计', value: items.value.length, color: 'var(--color-primary)' },
-  { label: '已启用', value: items.value.filter((i) => i.status !== 'disabled').length, color: 'var(--color-success)' },
-  { label: '已禁用', value: items.value.filter((i) => i.status === 'disabled').length, color: 'var(--color-error)' },
+  { label: '已启用', value: items.value.filter((i) => i.enabled !== false).length, color: 'var(--color-success)' },
+  { label: '已禁用', value: items.value.filter((i) => i.enabled === false).length, color: 'var(--color-error)' },
   ...(loading.value ? [{ label: '加载中', value: 1, color: 'var(--color-warning)' }] : []),
 ])
 
@@ -102,7 +102,7 @@ async function doSearch() {
     const r = await api.get('/api/appinfo/list/all')
     const all = (r.data ?? []) as Item[]
     const kw = keyword.value.trim().toLowerCase()
-    items.value = kw ? all.filter((a) => (a.name ?? '').toLowerCase().includes(kw)) : all
+    items.value = kw ? all.filter((a) => (a.alias ?? '').toLowerCase().includes(kw)) : all
   } catch (e) {
     // 失败保留旧列表并显式报错，不能和「真的没有应用」混成同一种空态。
     loadError.value = describeListError('应用列表加载失败', e)
