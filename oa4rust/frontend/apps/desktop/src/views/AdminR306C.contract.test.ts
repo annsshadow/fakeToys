@@ -88,7 +88,7 @@ const specs: PageSpec[] = [
     skeletonSel: '.ai-skeleton-line',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
-    business: ['/api/query/assemble/designer/list/all', '/api/query/assemble/designer/save/', 'selectItem'],
+    business: ['/api/query/assemble/designer/query/list/all', '/api/query/assemble/designer/save/', 'selectItem'],
   },
   {
     file: 'PdfViewerApp.vue',

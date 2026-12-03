@@ -513,7 +513,7 @@ const qc = useQueryClient()
 // 此前 queries 直接引用未定义的查询结果 → setup 阶段 ReferenceError，页面渲染不出来。
 const { data, isError, error } = useQuery({
   queryKey: ['query', 'defs'],
-  queryFn: () => api.get('/api/query/assemble/designer/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
+  queryFn: () => api.get('/api/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
 })
 const queries = ref<QueryDef[]>([])
 watch(

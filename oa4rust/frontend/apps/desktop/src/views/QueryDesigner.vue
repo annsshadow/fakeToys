@@ -323,7 +323,7 @@ async function loadQueries() {
   qLoading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/query/assemble/designer/list/all')
+    const r = await api.get('/api/query/assemble/designer/query/list/all')
     queries.value = r.data ?? []
     if (keyword.value) {
       queries.value = queries.value.filter((q) =>
