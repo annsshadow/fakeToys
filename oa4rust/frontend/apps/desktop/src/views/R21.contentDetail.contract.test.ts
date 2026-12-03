@@ -72,6 +72,17 @@ describe('R21 P4-05 内容详情视图：三分区 + id 域一致 + 四态诚实
     expect(s, '无后端支撑字段须诚实占位').toContain('—')
   })
 
+  it('R93 详情字段族同批根治：内容文档详情预览锁 documentDetail.categoryId 真字段', () => {
+    if ((globalThis as any).__R93_STRICT__ === false) return
+    const docView = readFileSync(resolve(VDIR, 'ContentDocumentsView.vue'), 'utf8')
+    expect(docView, '详情预览栏目必须读 documentDetail.categoryId').toContain('documentDetail.categoryId')
+    expect(docView, '详情预览不得再读错字段 documentDetail.category').not.toMatch(/documentDetail\.category\b/)
+    const backend = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_core_entity/src/lib.rs'), 'utf8')
+    expect(backend, '后端须返 categoryId').toContain('"categoryId"')
+    expect(backend, '后端须返 authorId').toContain('"authorId"')
+    expect(backend, '后端须返 createTime').toContain('"createTime"')
+  })
+
   it('正文/数据分区渲染正文字段，非空壳', () => {
     expect(has()).toBe(true)
     const b = body()
