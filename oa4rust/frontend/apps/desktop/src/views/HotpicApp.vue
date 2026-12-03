@@ -54,7 +54,7 @@
             <div class="ib">
               <div class="it">{{ item.title || item.name || '未命名' }}</div>
               <div class="im">{{ item.content || item.desc || item.description || '' }}</div>
-              <div class="meta">views: {{ item.views || 0 }} | likes: {{ item.likes || 0 }}</div>
+              <div class="meta">应用: {{ item.application || item.appId || '-' }} | 信息 ID: {{ item.infoId || item.status || '-' }}</div>
             </div>
             <button class="btn-del" @click.stop="onDelete(item)">删除</button>
           </div>
@@ -76,8 +76,8 @@ import {
 
 const hotpicColumns: AdminTableColumn[] = [
   { key: 'title', label: '标题' },
-  { key: 'appId', label: '应用' },
-  { key: 'status', label: '状态' },
+  { key: 'application', label: '应用' },
+  { key: 'infoId', label: '信息 ID' },
   { key: 'actions', label: '操作' },
 ]
 
@@ -102,8 +102,8 @@ const items = ref<any[]>([])
 
 const stats = computed(() => [
   { label: '总计', value: items.value.length, color: 'var(--color-primary)' },
-  { label: '今日热门', value: items.value.filter((i) => i.isHot).length, color: 'var(--color-warning)' },
-  { label: '精华', value: items.value.filter((i) => i.isCream).length, color: 'var(--color-success)' },
+  { label: '有图', value: items.value.filter((i) => i.base64).length, color: 'var(--color-warning)' },
+  { label: '无图', value: items.value.filter((i) => !i.base64).length, color: 'var(--color-success)' },
   ...(loading.value ? [{ label: '加载中', value: 1, color: 'var(--color-error)' }] : []),
 ])
 
