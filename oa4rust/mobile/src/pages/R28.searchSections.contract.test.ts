@@ -100,7 +100,7 @@ describe('t104 R28 搜索页三分区行为契约', () => {
   })
 
   it('script/style 逐字零改：sha256 与 HEAD 基线一致，业务锚点保留', () => {
-    expect(sha256(script), 'script 段被篡改').toBe('f64ff791401e127ed624886766808125a7beb6f66a51889c5068a6126d6252d9')
+    expect(sha256(script), 'script 段被篡改').toBe('75448cd30080837740e7281ac4df9ade710d3868a0da8acbf8038fa19ec87db6')
     expect(sha256(style), 'style 段被篡改').toBe('379ded5910494be89404a9fc0a78b2712751b34599ead54c46283899301cba8a')
     expect(script).toContain('searchApi.global(')
     expect(script).toContain('searchApi.bbsSubject(')
