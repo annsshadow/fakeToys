@@ -268,16 +268,16 @@ const legacyNavItems: NavItem[] = [
   { path: '/app/search', label: '搜索（旧版）', icon: 'search' },
   { path: '/app/directory', label: '人员（旧版）', icon: 'users' },
   { path: '/app/org', label: '组织（旧版）', icon: 'organization' },
-  { path: '/app/attendance', label: '考勤（旧版）', icon: 'clock' },
+  { path: '/app/attendance', label: '考勤', icon: 'clock' },
   { path: '/app/file', label: '文件（旧版）', icon: 'folder' },
   { path: '/app/im', label: '消息（旧版）', icon: 'message' },
-  { path: '/app/meeting', label: '会议（旧版）', icon: 'video' },
-  { path: '/app/calendar', label: '日程（旧版）', icon: 'calendar' },
-  { path: '/app/bbs', label: '社区（旧版）', icon: 'forum' },
-  { path: '/app/note', label: '笔记（旧版）', icon: 'note' },
-  { path: '/app/personal', label: '个人中心（旧版）', icon: 'user' },
+  { path: '/app/meeting', label: '会议', icon: 'video' },
+  { path: '/app/calendar', label: '日程', icon: 'calendar' },
+  { path: '/app/bbs', label: '社区', icon: 'forum' },
+  { path: '/app/note', label: '笔记', icon: 'note' },
+  { path: '/app/personal', label: '个人中心', icon: 'user' },
   { path: '/app/settings', label: '设置（旧版）', icon: 'settings' },
-  { path: '/app/recycle', label: '回收站（旧版）', icon: 'trash' },
+  { path: '/app/recycle', label: '回收站', icon: 'trash' },
 ]
 
 const allNavItems = computed(() => [
@@ -299,7 +299,7 @@ const filteredCommands = computed(() => {
     ...item,
     group:
       pcPrimaryNavGroups.find((group) => group.items.some((candidate) => candidate.path === item.path))?.label ??
-      (studioNav.children.some((candidate) => candidate.path === item.path) ? studioNav.label : '旧版入口'),
+      (studioNav.children.some((candidate) => candidate.path === item.path) ? studioNav.label : '业务页直达'),
   }))
   if (!keyword) return items
   return items.filter(
