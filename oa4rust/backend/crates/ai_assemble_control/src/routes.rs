@@ -243,6 +243,16 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             get(config_list_mcp_paging_page_size_size),
         )
         .route("/api/ai/config/get/mcp/{flag}", get(config_get_mcp_flag))
+        // ── R105 规范前缀 /api/ai/assemble/config（参数名统一为 {id}）──────────
+        // 新增简洁规范路径，与上面三前缀 alias 指向同一 handler，零业务逻辑改动。
+        .route(
+            "/api/ai/assemble/config/get/mcp/{id}",
+            get(config_get_mcp_flag),
+        )
+        .route(
+            "/api/ai/assemble/config/list/mcp/paging/{page}/size/{size}",
+            get(config_list_mcp_paging_page_size_size),
+        )
         // ── ann 斜杠路径家族（补齐 KNOWN_BACKEND_GAPS，查 x_ai_ann 096）──
         .route("/api/ai/assemble/control/ann/list", get(ann_list))
         .route("/api/ai/assemble/control/ann/create", post(ann_create))

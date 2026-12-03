@@ -5,6 +5,8 @@
 
 export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/api/ai/app/list',
+  '/api/ai/assemble/config/get/mcp/{id}',
+  '/api/ai/assemble/config/list/mcp/paging/{page}/size/{size}',
   '/api/ai/assemble/control/ann/create',
   '/api/ai/assemble/control/ann/delete/{id}',
   '/api/ai/assemble/control/ann/list',

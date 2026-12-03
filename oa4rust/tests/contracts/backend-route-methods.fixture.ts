@@ -5,6 +5,8 @@
 
 export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/api/ai/app/list': ['GET'],
+  '/api/ai/assemble/config/get/mcp/{}': ['GET'],
+  '/api/ai/assemble/config/list/mcp/paging/{}/size/{}': ['GET'],
   '/api/ai/assemble/control/ann/create': ['POST'],
   '/api/ai/assemble/control/ann/delete/{}': ['DELETE', 'POST'],
   '/api/ai/assemble/control/ann/list': ['GET'],
