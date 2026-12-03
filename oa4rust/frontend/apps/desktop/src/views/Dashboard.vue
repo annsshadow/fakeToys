@@ -52,7 +52,7 @@
     <section class="todo-section glass-card" data-testid="dashboard-todo-section">
       <div class="panel-header">
         <h2>我的待办</h2>
-        <router-link to="/app/process" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
+        <router-link to="/app/approval/todo" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
       </div>
       <div v-if="pendingLoading" class="loading-state">
         <div v-for="i in 3" :key="i" class="skeleton-row"></div>
@@ -72,7 +72,7 @@
             <div class="pending-title">{{ displayTodoTitle(item.title, item.processName) }}</div>
             <div class="pending-meta"><span v-if="foldRawKeySubtext(item.title)" class="raw-key-subtext">{{ foldRawKeySubtext(item.title) }}</span>{{ item.appName || '' }}{{ item.appName && item.createTime ? ' · ' : '' }}{{ fmtTime(item.createTime) }}</div>
           </div>
-          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/app/process')">去处理</button>
+          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/app/approval/detail/'+item.id)">去处理</button>
         </li>
       </ul>
     </section>
