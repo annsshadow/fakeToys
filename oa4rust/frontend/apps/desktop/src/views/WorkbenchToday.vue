@@ -41,7 +41,7 @@
 
 <script setup lang="ts">
 import { useSession } from '@oa4rust/sdk'
-import { workbenchService } from '../../../../packages/apis/src/domainFacades'
+import { workbenchService, contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { describeListError } from './listQuery'
@@ -100,9 +100,21 @@ const notices = useQuery({
     return Array.isArray(list) ? list : []
   },
 })
+const pendingContent = useQuery({
+  queryKey: ['r4', 'workbench', 'pendingContent'],
+  queryFn: async () => {
+    const response: any = await contentCenterService.listForReview()
+    const list = response?.data?.data ?? response?.data ?? []
+    if (!Array.isArray(list)) return 0
+    return list.filter((row: any) => {
+      const status = String(row?.status ?? '')
+      return status === 'draft' || status === ''
+    }).length
+  },
+})
 
 const loadError = computed(() => {
-  const failed = [todos, unread, started, notices].find((query) => query.isError.value)
+  const failed = [todos, unread, started, notices, pendingContent].find((query) => query.isError.value)
   return failed ? describeListError('今日概览数据加载失败', failed.error.value) : ''
 })
 const qc = useQueryClient()
@@ -128,6 +140,7 @@ const cards = computed<Card[]>(() => {
     unread: typeof unread.data.value === 'number' ? unread.data.value : null,
     started: typeof started.data.value === 'number' ? started.data.value : null,
     notice: notices.data.value ? notices.data.value.length : null,
+    pendingContent: typeof pendingContent.data.value === 'number' ? pendingContent.data.value : null,
   }
   return roleCards.value.map((key) => ({ key, ...CARD_META[key]!, value: values[key] ?? null }))
 })
