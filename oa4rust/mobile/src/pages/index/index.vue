@@ -69,11 +69,11 @@ async function loadNotices(force = false) {
   if (!result.ok) noticesError.value = result.error
 }
 
-/** 今日出勤概览：取按日聚合统计的最新一条记录数。 */
+/** 今日出勤概览：取今日预检本人打卡记录数（preCheck），非全公司按日聚合统计。 */
 async function loadTodayAttendance() {
   try {
-    const resp = await attendanceApi.statistics()
-    todayRecords.value = resp.data?.[0]?.records ?? 0
+    const resp = await attendanceApi.preCheck()
+    todayRecords.value = resp.data?.records?.length ?? 0
   } catch {
     todayRecords.value = null
   }
