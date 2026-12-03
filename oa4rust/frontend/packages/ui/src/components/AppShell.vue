@@ -34,7 +34,7 @@
 
         <div v-if="studioVisible" class="nav-group">
           <div class="nav-section-label">{{ studioNav.label }}</div>
-          <div class="nav-item" role="button" tabindex="0" :aria-current="isActive(item.path) ? 'page' : undefined" :class="{ active: isActive(studioNav.path) }" @click="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.enter="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.space.prevent="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })">
+          <div class="nav-item" role="button" tabindex="0" :aria-current="isActive(studioNav.path) ? 'page' : undefined" :class="{ active: isActive(studioNav.path) }" @click="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.enter="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.space.prevent="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })">
             <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('settings')" :key="i" :d="d" /></svg>
             <span v-show="!sidebarCollapsed" class="nav-label">设计器中心</span>
           </div>
