@@ -170,7 +170,7 @@ describe('ModernBusinessC 三页重构契约', () => {
       const tpl = templateOf(form)
       expect(tpl).toContain(`:title=${DQ}f.name`)
       expect(form).toMatch(/text-overflow\s*:\s*ellipsis/)
-      expect(tpl).toContain(attr('v-if', 'f.flag || f.formFlag'))
+      expect(tpl).toContain(attr('v-if', 'f.appId || f.flag || f.formFlag'))
     })
   })
 
