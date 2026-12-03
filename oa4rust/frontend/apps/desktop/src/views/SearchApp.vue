@@ -4,7 +4,7 @@
 <template>
   <div class="search-view modern-page ai-page" data-testid="search-business-view">
     <div class="view-header glass-card search-header ai-page ai-panel" data-testid="search-header">
-      <div><h1>全局搜索</h1><p class="subtitle">跨文档、流程与组织的统一检索</p></div>
+      <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索</p></div>
     </div>
     <div class="search-panel glass-card" data-testid="search-panel">
       <form class="search-form" @submit.prevent="doSearch" data-testid="search-form">
@@ -30,28 +30,19 @@
             </ul>
           </details>
           <details class="result-tab">
-            <summary role="tab">文档</summary>
+            <summary role="tab">查询设计</summary>
             <ul class="result-list">
-              <li v-for="r in results.filter(x=>x.type==='doc')" :key="r.id" class="result-item">
-                <div class="ri-icon">📄</div>
+              <li v-for="r in results.filter(x=>x.type==='design')" :key="r.id" class="result-item">
+                <div class="ri-icon">📐</div>
                 <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
           <details class="result-tab">
-            <summary role="tab">流程</summary>
+            <summary role="tab">查询视图</summary>
             <ul class="result-list">
-              <li v-for="r in results.filter(x=>x.type==='process')" :key="r.id" class="result-item">
-                <div class="ri-icon">⚡</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
-              </li>
-            </ul>
-          </details>
-          <details class="result-tab">
-            <summary role="tab">组织</summary>
-            <ul class="result-list">
-              <li v-for="r in results.filter(x=>x.type==='org')" :key="r.id" class="result-item">
-                <div class="ri-icon">🏢</div>
+              <li v-for="r in results.filter(x=>x.type==='view')" :key="r.id" class="result-item">
+                <div class="ri-icon">📊</div>
                 <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
