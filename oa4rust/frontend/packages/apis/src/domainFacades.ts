@@ -38,7 +38,7 @@ export const approvalTaskService = {
   getTaskDetail: (taskId: string) =>
     api.get(`/api/processplatform/service/processing/task/${encodeURIComponent(taskId)}`),
   listAttachments: (workId: string) =>
-    api.get(`${SURFACE}/file/list/application/${encodeURIComponent(workId)}`),
+    api.get(`${SURFACE}/attachment/list/work/${encodeURIComponent(workId)}`),
   listFlowLog: (workId: string) =>
     api.get(`${SURFACE}/worklog/list/workorworkcompleted/${encodeURIComponent(workId)}`),
   saveFormData: (workId: string, data: unknown) =>
