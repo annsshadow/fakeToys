@@ -24,8 +24,8 @@
             <div class="ic">📝</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名表单'">{{ f.name || f.title || '未命名表单' }}</div>
-              <div v-if="f.flag || f.formFlag" class="im" :title="f.flag || f.formFlag">flag: {{ f.flag || f.formFlag }}</div>
-              <div class="iv">v{{ f.version || '1.0' }}</div>
+              <div v-if="f.appId || f.flag || f.formFlag" class="im" :title="f.appId || f.flag || f.formFlag">标识: {{ f.appId || f.flag || f.formFlag }}</div>
+              <div class="iv">状态: {{ f.status || 'draft' }}</div>
             </div>
             <div class="ia">
               <button class="btn-sm" @click.stop="editForm(f)">✏ 编辑</button>
@@ -51,8 +51,8 @@
             <div class="ic">📋</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名'">{{ f.name || f.title || '未命名' }}</div>
-              <div class="im">version: {{ f.version || '2.0' }}</div>
-              <div class="im">fields: {{ f.fieldCount || 0 }}</div>
+              <div class="im">状态: {{ f.status || 'draft' }}</div>
+              <div class="im">fields: {{ fieldCountOf(f) }}</div>
             </div>
             <div class="ia">
               <button class="btn-sm" @click.stop="editFormV2(f)">✏</button>
@@ -167,12 +167,15 @@ type FormItem = {
   id: string
   name?: string
   title?: string
+  appId?: string
   flag?: string
   formFlag?: string
   version?: string
   category?: string
   schema?: string
   fieldCount?: number
+  status?: string
+  definition?: { fields?: unknown[]; category?: string } | string
   updateTime?: string
   snapshot?: string
   size?: number
@@ -293,9 +296,20 @@ function viewDetail(f: FormItem) {
 function viewDetailV2(f: FormItem) {
   detailItem.value = f
 }
+function definitionObject(f: FormItem): any {
+  const d = f.definition
+  if (typeof d !== 'string') return d
+  try { return JSON.parse(d) } catch { return null }
+}
+function fieldCountOf(f: FormItem): number {
+  if (typeof f.fieldCount === 'number') return f.fieldCount
+  const obj = definitionObject(f)
+  return Array.isArray(obj?.fields) ? obj.fields.length : 0
+}
 function editForm(f: FormItem) {
   editingForm.value = f
-  mform.value = { name: f.name || '', flag: f.flag || '', category: f.category || '', schema: JSON.stringify(f.definition || {}, null, 2) }
+  const obj = definitionObject(f)
+  mform.value = { name: f.name || '', flag: f.appId || f.flag || '', category: f.category || obj?.category || '', schema: JSON.stringify(f.definition || {}, null, 2) }
   showCreate.value = true
 }
 function editFormV2(f: FormItem) {

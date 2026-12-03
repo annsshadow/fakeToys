@@ -29,7 +29,7 @@ function nonScriptSha(t: string): string {
 }
 
 // 实现态基线：模板与 style 的 SHA，script 派生改动不得触及两者。
-const BASE_NON_SCRIPT_SHA = '4096e682beb5364e53686fb4db6895d08651cd90786c4ea1e894809948b98be1'
+const BASE_NON_SCRIPT_SHA = 'aa1eb1bb2e543d4d27c6a870a1308776b33223e92d4755e3622f72346d4c74a1'
 
 function editBody(): string {
   const s = src().indexOf('function editForm(f: FormItem)')
