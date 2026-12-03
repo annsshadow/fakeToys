@@ -32,7 +32,7 @@
           <span class="col-status" :class="docStatusCls(item.status)">{{ statusLabel(item) }}</span>
         </template>
         <template #cell-createdAt="{ row: item }">
-          <span class="font-mono">{{ item.createdAt || '—' }}</span>
+          <span class="font-mono">{{ item.createdAt || item.create_time || '—' }}</span>
         </template>
         <template #cell-actions="{ row: item }">
           <span class="col-actions">
@@ -135,7 +135,7 @@ void AdminToolbar
 void ListLoadError
 
 type Tab = 'published' | 'draft'
-type DocItem = { id: string; title?: string; name?: string; content?: string; status?: string; createdAt?: string }
+type DocItem = { id: string; title?: string; name?: string; content?: string; status?: string; createdAt?: string; create_time?: string }
 
 const tab = ref<Tab>('published')
 const keyword = ref('')

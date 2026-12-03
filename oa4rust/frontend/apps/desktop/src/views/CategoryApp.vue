@@ -20,7 +20,7 @@
         <span class="item-name">{{ row.name || row.title || row.categoryName || '未命名' }}</span>
       </template>
       <template #cell-desc="{ row }">
-        <span class="item-desc">{{ row.desc || row.description || row.alias || '—' }}</span>
+        <span class="item-desc">{{ row.desc || row.description || row.ext_content || row.alias || '—' }}</span>
       </template>
       <template #cell-flag="{ row }">
         <span class="mono">{{ row.flag || row.id }}</span>
@@ -77,7 +77,7 @@ async function load() {
     const kw = keyword.value.trim().toLowerCase()
     items.value = kw
       ? all.filter((c) =>
-          [c.name, c.title, c.categoryName, c.alias].some((v) =>
+          [c.name, c.title, c.categoryName, c.alias, c.ext_content].some((v) =>
             String(v ?? '')
               .toLowerCase()
               .includes(kw),
