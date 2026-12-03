@@ -50,8 +50,8 @@ const loading = ref(false),
   items = ref<Item[]>([]),
   selected = ref<Item | null>(null),
   config = ref('')
-// 后端无 find 族；查询设计器真实列表端点为 designer/list/all。
-const ep = '/api/query/assemble/designer/list/all'
+// 后端无 find 族；查询设计器真实列表端点为 /api/query/assemble/designer/query/list/all。
+const ep = '/api/query/assemble/designer/query/list/all'
 const { data, isError, error, refetch } = useQuery({
   queryKey: ['FindDesigner', 'list'],
   queryFn: async () => {

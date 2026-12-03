@@ -966,7 +966,7 @@ const {
   queryFn: async () => {
     loading.value = true
     try {
-      const r: any = await api.get('/api/query/assemble/designer/list/all')
+      const r: any = await api.get('/api/query/assemble/designer/query/list/all')
       return r?.data ?? []
     } finally {
       loading.value = false

@@ -19,7 +19,7 @@ const src = readFileSync(resolve(import.meta.dirname, 'QueryManager.vue'), 'utf8
 const LINES = src.split('\n')
 const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
 
-const SCRIPT_SHA = '1c01fe613445e72e125c9bcb404e3f66f92a6fe3358f3680dd72585536569163'
+const SCRIPT_SHA = '8f4f2d86f9a1868a85cf0cfc9b597468bfd1f550e84ff014c5e8f0884a47405a'
 const STYLE_SHA = '88e2b81a8bcaa4cfe336e3396f58fa16422cfb5a68d6d976573a49c168d04e6c'
 
 function linesWith(needle: string): { line: number; text: string }[] {

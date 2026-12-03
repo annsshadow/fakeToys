@@ -130,7 +130,7 @@ const sq = ref(''),
   qc = useQueryClient()
 const { data, isError, error } = useQuery({
   queryKey: ['query', 'defs'],
-  queryFn: () => api.get('/api/query/assemble/designer/list/all').then((r: any) => (r.data ?? []) as Q[]),
+  queryFn: () => api.get('/api/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as Q[]),
 })
 watch(
   data,
