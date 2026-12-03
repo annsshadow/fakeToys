@@ -101,9 +101,9 @@
             <span class="person-avatar">{{ fmt(r.name ?? r.unique ?? r.credential ?? '') }}</span>
             <span class="person-info">
               <span class="person-name">{{ fmt(r.name ?? r.unique ?? r.credential ?? '') }}</span>
-              <span class="person-dept">{{ fmt(r.unitName ?? r.unit ?? r.department ?? '') }}</span>
+              <span class="person-dept">{{ fmt(r.unitName ?? r.unit ?? r.department ?? r.unitId ?? '') }}</span>
             </span>
-            <span class="person-contact">{{ fmt(r.phone ?? r.email ?? '') }}</span>
+            <span class="person-contact">{{ fmt(r.mobile ?? r.phone ?? r.email ?? '') }}</span>
           </li>
         </ul>
         <div v-if="rows.length === 0" class="modern-empty" data-testid="org-person-empty">

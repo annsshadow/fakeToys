@@ -485,7 +485,7 @@ pub async fn whoami(
     let row = client
         .query_opt(
             &dialect().format_sql(
-                "SELECT id, unique_id, name, mobile FROM auth_person \
+                "SELECT id, unique_id, name, mobile, email FROM auth_person \
                  WHERE unique_id = $1 AND locked = false AND deleted_at IS NULL",
             ),
             &[&session.person_unique],
@@ -501,6 +501,7 @@ pub async fn whoami(
             let unique_id: String = row.get("unique_id");
             let name: String = row.get("name");
             let mobile: Option<String> = row.get("mobile");
+            let email: Option<String> = row.get("email");
             // 管理区授权依赖 whoami 返回真实角色名：查询该用户未删除、未禁用的角色。
             // 查询失败时 fail-closed 为空列表，不把任何人误判为管理员。
             let role_list: Vec<String> = {
@@ -548,6 +549,7 @@ pub async fn whoami(
             map.insert("lastLoginAddress".to_string(), Value::String(String::new()));
             map.insert("lastLoginClient".to_string(), Value::String(String::new()));
             map.insert("mail".to_string(), Value::String(String::new()));
+            map.insert("email".to_string(), Value::String(email.unwrap_or_default()));
             map.insert(
                 "mobile".to_string(),
                 Value::String(mobile.unwrap_or_default()),
