@@ -3,21 +3,7 @@
 
 <template>
   <div class="nav-view">
-    <AdminPageHeader title="设计中心" subtitle="快速导航到各个设计器 · /api/* 全链路覆盖">
-      <template #actions>
-        <button class="btn-sm" @click="refreshAll">🔄 刷新状态</button>
-        <button class="btn-sm" @click="showStats=true">📊 统计</button>
-      </template>
-    </AdminPageHeader>
-
-    <!-- Stats bar -->
-    <div class="stats-bar glass-card" v-if="showStats">
-      <div class="stat-item"><span class="stat-label">总路由</span><span class="stat-val">{{ totalRoutes }}</span></div>
-      <div class="stat-item"><span class="stat-label">已实现</span><span class="stat-val success">{{ coveredRoutes }}</span></div>
-      <div class="stat-item"><span class="stat-label">覆盖率</span><span class="stat-val primary">{{ coveragePct }}%</span></div>
-      <div class="stat-item"><span class="stat-label">活跃视图</span><span class="stat-val">{{ activeViews }}</span></div>
-      <button class="btn-sm" aria-label="关闭统计" @click="showStats=false">✕</button>
-    </div>
+    <AdminPageHeader title="设计中心" subtitle="快速导航到各个设计器" />
 
     <!-- Main content -->
     <div class="content-panel glass-card">
@@ -73,14 +59,7 @@ import { computed, ref } from 'vue'
 import { AdminPageHeader } from '../components/admin'
 
 const searchQuery = ref('')
-const showStats = ref(false)
 const showAllList = ref(false)
-const totalRoutes = ref(3092)
-const coveredRoutes = ref(2847)
-const activeViews = ref(30)
-const coveragePct = computed(() =>
-  totalRoutes.value ? Math.round((coveredRoutes.value / totalRoutes.value) * 100) : 0,
-)
 
 interface Designer {
   id: string
@@ -245,11 +224,6 @@ const filteredDesigners = computed(() => {
   return allDesigners.value.filter((d) => d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
 })
 
-function refreshAll() {
-  coveredRoutes.value = 2847
-  activeViews.value = 30
-}
-
 const design_appdict_da_1_ref = ref<any[]>([])
 const design_appdict_ref = ref<any[]>([])
 const designer_search_ref = ref<any[]>([])
@@ -264,12 +238,6 @@ const design_appdict_u3_dedup_target_ref = ref<any[]>([])
 .header-actions{display:flex;gap:8px}
 .btn-sm{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;font-size:12px}
 .btn-sm:hover{border-color:var(--color-primary);color:var(--color-primary)}
-.stats-bar{display:flex;align-items:center;gap:16px;padding:10px 24px;font-size:13px}
-.stat-item{display:flex;align-items:center;gap:6px}
-.stat-label{color:var(--text-muted)}
-.stat-val{font-weight:600;font-family:monospace}
-.stat-val.success{color:#10b981}
-.stat-val.primary{color:var(--color-primary);font-size:16px}
 .content-panel{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
 .search-bar{padding-bottom:8px}
 .search-input{width:100%;padding:8px 14px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);font-size:13px;outline:none}
