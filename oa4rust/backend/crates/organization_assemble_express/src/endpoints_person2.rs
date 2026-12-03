@@ -252,7 +252,7 @@ pub async fn person_detail_flag(
     // （duty←identity、role←group），不并发；仅消除这处同表冗余二查。
     let person_rows = client
         .query(
-            "SELECT id, name, unit_id FROM x_org_person \
+            "SELECT id, name, unit_id, email FROM x_org_person \
              WHERE deleted_at IS NULL AND (id = $1 OR name = $1) ORDER BY id LIMIT 1",
             &[&flag],
         )
