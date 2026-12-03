@@ -103,7 +103,7 @@ function switchMode(next: Mode): void {
 
 /** 打开人员详情：并行取身份与角色（任一失败不影响另一）。 */
 async function openPerson(row: Record<string, unknown>): Promise<void> {
-  const flag = typeof row.flag === 'string' ? row.flag : ''
+  const flag = typeof row.flag === 'string' ? row.flag : (typeof row.id === 'string' ? row.id : '')
   const token = personDetailGate.begin()
   detail.value = row
   detailError.value = ''
@@ -169,7 +169,7 @@ function closeUnitPeople(): void {
 
 /** 发起单聊：创建一条 type=single 会话（名字取对方姓名），随即进入聊天页。 */
 async function startChat(row: Record<string, unknown>): Promise<void> {
-  const flag = typeof row.flag === 'string' ? row.flag : ''
+  const flag = typeof row.flag === 'string' ? row.flag : (typeof row.id === 'string' ? row.id : '')
   if (!flag || busyId.value) return
   const name = nameOf(row)
   busyId.value = flag
