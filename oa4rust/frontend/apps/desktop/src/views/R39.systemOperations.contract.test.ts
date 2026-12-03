@@ -66,8 +66,8 @@ describe('R39 系统运行概览 三分区 IA 契约', () => {
     const logs = between(C_OPEN, '</section>')
     expect(apps).toContain('app.name')
     expect(apps).toContain('app.deployTime')
-    expect(logs).toContain('log.operation')
-    expect(logs).toContain('log.createTime')
+    expect(logs).toContain('log.operation_type')
+    expect(logs).toContain('log.create_time')
     for (const bad of ['.split(', '.parts[', '[0]', '[1]']) {
       expect(src).not.toContain(bad)
     }

@@ -42,8 +42,8 @@
       <p v-else-if="logs.length === 0" role="status" class="state">暂无日志与通知（数据源：日志中心）——</p>
       <ul v-else class="soa-list">
         <li v-for="log in logs" :key="String(log.id ?? '—')">
-          <span class="soa-name">{{ String(log.operation ?? '—') }}</span>
-          <span class="soa-meta">{{ String(log.createTime ?? '—') }}</span>
+          <span class="soa-name">{{ String(log.operation_type ?? '—') }}</span>
+          <span class="soa-meta">{{ String(log.create_time ?? '—') }}</span>
         </li>
       </ul>
       <router-link to="/app/admin/logs">查看全部日志 →</router-link>
