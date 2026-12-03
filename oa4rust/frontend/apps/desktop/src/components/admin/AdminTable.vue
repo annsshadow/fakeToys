@@ -140,6 +140,7 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
 }
 
 .admin-table-td {
+  white-space: nowrap;
   padding: var(--space-2) var(--space-3);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-subtle);

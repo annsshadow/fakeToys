@@ -85,12 +85,16 @@ const emit = defineEmits<{
 
 .admin-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+  min-width: 0;
 }
 
 .admin-toolbar-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
