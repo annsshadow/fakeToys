@@ -13632,6 +13632,10 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted(
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
                 ),
                 (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
+                ),
+                (
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("xcreateTime")
@@ -13684,6 +13688,10 @@ async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_si
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
+                ),
+                (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
                 ),
                 (
                     "createTime".to_string(),

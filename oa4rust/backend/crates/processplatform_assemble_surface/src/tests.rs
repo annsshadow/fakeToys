@@ -788,6 +788,66 @@ mod r63_read_id_serialization_tests {
     }
 }
 
+// ── R79：record list work 域流转记录 xtitle→title 真列映射守卫 ───────────────
+// 列表 handler 与分页 core 原仅序列化 id/createTime/updateTime，SELECT 中的 xtitle
+// 被吞噬导致移动端 process.vue textOf(r,['title','id'],'记录') 恒退化为不可读 UUID。
+// 守卫锁死两处 title←xtitle 按名安全映射，保三字段兼容与 SELECT 五列，禁伪字段。
+#[cfg(test)]
+mod r79_record_title_serialization_tests {
+    use std::fs;
+
+    fn lib_src() -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+        fs::read_to_string(path).expect("read processplatform_assemble_surface lib.rs")
+    }
+
+    fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
+        let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
+        let rest = &src[s..];
+        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        &rest[..e]
+    }
+
+    fn handler_block(src: &str) -> String {
+        between(src, "pub async fn record_list_workorworkcompleted_workOrWorkCompleted(", "#[allow(non_snake_case)]\nasync fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(").to_string()
+    }
+
+    fn core_block(src: &str) -> String {
+        between(src, "async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(", "#[allow(non_snake_case)]\npub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size(").to_string()
+    }
+
+    fn compact(s: &str) -> String {
+        s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    #[test]
+    fn r79_handler_and_core_map_title_from_xtitle() {
+        let src = lib_src();
+        let pattern = "(\"title\".to_string(),Value::String(row.get::<_,Option<String>>(\"xtitle\")";
+        for (name, block) in [("handler", handler_block(&src)), ("core", core_block(&src))] {
+            let c = compact(&block);
+            assert!(c.contains(pattern), "{name} 未序列化 title←xtitle 真列（17→3 吞噬回归）");
+            for (field, column) in [("id", "xid"), ("createTime", "xcreateTime"), ("updateTime", "xupdateTime")] {
+                let p = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\"");
+                assert!(c.contains(&p), "{name} 丢失原三字段兼容 {field}←{column}");
+            }
+            for bogus in ["status", "source", "text", "opinion"] {
+                assert!(!block.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+            }
+        }
+    }
+
+    #[test]
+    fn r79_select_still_reads_five_columns_and_keeps_shape() {
+        let src = lib_src();
+        for (name, block) in [("handler", handler_block(&src)), ("core", core_block(&src))] {
+            let c = compact(&block);
+            assert!(c.contains("SELECTxid,xjob,xtitle,"), "{name} SELECT 必须以 xid/xjob/xtitle 开头（五列）");
+            assert!(c.contains("FROMPP_C_RECORDWHERExwork=$1"), "{name} 必须查 PP_C_RECORD 且 WHERE xwork=$1 同域");
+            assert!(block.contains("ActionResult::legacy_success"), "{name} 成功响应形状必须保持不变");
+        }
+    }
+}
 // ── R53b T-03：worklog work 域流转记录字段吞噬回归守卫 ──────────────────────
 // worklog_list_workorworkcompleted_workOrWorkCompleted SELECT 12 列却只序列化
 // id/createTime/updateTime，审批详情流转记录恒为破折号。契约断言：共享映射逐字段
