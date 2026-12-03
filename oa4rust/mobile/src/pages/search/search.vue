@@ -18,6 +18,7 @@ const rows = ref<Row[]>([])
 const loading = ref(false)
 const searched = ref(false)
 const searchError = ref('')
+const expandedRow = ref<Row | null>(null)
 
 onShow(async () => {
   await ensureAuthenticated()
@@ -78,7 +79,10 @@ function openRow(r: Row) {
   const id = typeof r.id === 'string' ? r.id : ''
   if (r._from === '论坛' && id) {
     uni.navigateTo({ url: `/pages/bbs/topic?id=${encodeURIComponent(id)}` })
+    expandedRow.value = null
+    return
   }
+  expandedRow.value = expandedRow.value === r ? null : r
 }
 </script>
 
@@ -88,7 +92,7 @@ function openRow(r: Row) {
       <input
         v-model="keyword"
         class="input"
-        placeholder="搜索文档、主题、数据…"
+        placeholder="搜索主题、设计、视图…"
         aria-label="搜索关键词"
         confirm-type="search"
         @confirm="doSearch"
@@ -121,6 +125,10 @@ function openRow(r: Row) {
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       <view v-if="r._from === '论坛' && r.id" class="card-go">查看主题 ›</view>
+      <view v-if="r._from === '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
+        <view v-for="(val, key) in r" :key="key" class="expand-row"><text class="expand-key">{{ key }}</text><text class="expand-val">{{ val }}</text></view>
+      </view>
+      <view v-if="r._from === '全局'" class="card-go">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
     </view>
     </view>
   </view>
