@@ -2078,7 +2078,7 @@ pub async fn query_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<V
 
     let rows = client
         .query(
-            "SELECT id, name, category, creator, create_time FROM x_query_design WHERE deleted_at IS NULL ORDER BY create_time DESC",
+            "SELECT id, name, category, creator, create_time, update_time FROM x_query_design WHERE deleted_at IS NULL ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -2108,6 +2108,13 @@ pub async fn query_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<V
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "updateTime".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("update_time")
                             .unwrap_or_default(),
                     ),
                 ),
