@@ -232,11 +232,11 @@ function onQuickActionSelect(event: { index: number }) {
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 12 2 2 4-4M4 5h16v14H4z" /></svg></text>
           <text class="cell-text">审批</text>
         </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="文档" @tap="goPage('/pages/doc/doc')" @keydown.enter="goPage('/pages/doc/doc')" @keydown.space.prevent="goPage('/pages/doc/doc')">
+        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="文档" @tap="goTab('/pages/doc/doc')" @keydown.enter="goTab('/pages/doc/doc')" @keydown.space.prevent="goTab('/pages/doc/doc')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8" /></svg></text>
           <text class="cell-text">文档</text>
         </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="通讯录" @tap="goPage('/pages/contacts/contacts')" @keydown.enter="goPage('/pages/contacts/contacts')" @keydown.space.prevent="goPage('/pages/contacts/contacts')">
+        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="通讯录" @tap="goTab('/pages/contacts/contacts')" @keydown.enter="goTab('/pages/contacts/contacts')" @keydown.space.prevent="goTab('/pages/contacts/contacts')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></text>
           <text class="cell-text">通讯录</text>
         </view>
