@@ -182,6 +182,22 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_ai_assemble_control_ai_assemble_config_get_mcp_id",
+        method: HttpMethod::Get,
+        path: "/api/ai/assemble/config/get/mcp/{id}",
+        description: "config_get_mcp_flag handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_ai_assemble_control_ai_assemble_config_list_mcp_paging_page_size_size",
+        method: HttpMethod::Get,
+        path: "/api/ai/assemble/config/list/mcp/paging/{page}/size/{size}",
+        description: "config_list_mcp_paging_page_size_size handler",
+        path_params: &["page", "size"],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_ai_assemble_control_ai_assemble_control_ann_list",
         method: HttpMethod::Get,
         path: "/api/ai/assemble/control/ann/list",
@@ -39000,4 +39016,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 4874;
+pub const GENERATED_TOOL_COUNT: usize = 4876;

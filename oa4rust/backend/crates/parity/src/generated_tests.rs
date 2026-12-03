@@ -10,12 +10,56 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 55   Routes: 4099   Tests: 4098
+// Crates: 55   Routes: 4101   Tests: 4100
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
 
-    // ── x_ai_assemble_control → ai_assemble_control (51 routes) ──
+    // ── x_ai_assemble_control → ai_assemble_control (53 routes) ──
+    #[tokio::test]
+    async fn parity__ai_assemble_control__config_get_mcp_flag() {
+        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/ai/assemble/config/get/mcp/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on ai_assemble_control: /api/ai/assemble/config/get/mcp/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size() {
+        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/ai/assemble/config/list/mcp/paging/test-id/size/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on ai_assemble_control: /api/ai/assemble/config/list/mcp/paging/{{page}}/size/{{size}} (GET)"
+        );
+    }
     #[tokio::test]
     async fn parity__ai_assemble_control__ann_create() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
@@ -193,7 +237,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag() {
+    async fn parity__ai_assemble_control__config_get_mcp_flag_1() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -215,7 +259,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size() {
+    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_1() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -259,7 +303,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag_1() {
+    async fn parity__ai_assemble_control__config_get_mcp_flag_2() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -281,7 +325,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_1() {
+    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_2() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -589,7 +633,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag_2() {
+    async fn parity__ai_assemble_control__config_get_mcp_flag_3() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -655,7 +699,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_2() {
+    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_3() {
         let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -90282,5 +90326,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(4098 > 0, "no parity tests generated — check the Python script output");
+    assert!(4100 > 0, "no parity tests generated — check the Python script output");
 }
