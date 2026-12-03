@@ -130,7 +130,7 @@ const codeText = ref('')
 async function showCode(m: MeetingRow): Promise<void> {
   try {
     const r = await meetingApi.checkinCode(m.id)
-    codeText.value = String((r as { data?: { code?: string } }).data?.code ?? '') || '暂无签到码'
+    codeText.value = String((r as { data?: { checkinCode?: string; code?: string } }).data?.checkinCode ?? (r as { data?: { code?: string } }).data?.code ?? '') || '暂无签到码'
   } catch (e) {
     codeText.value = e instanceof Error ? e.message : '获取签到码失败'
   }
