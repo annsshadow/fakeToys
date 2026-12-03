@@ -293,7 +293,7 @@ const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程'
       <view class="sub-row">
         <text class="sub">我的日历 {{ calendars.length }} 个</text>
         <view class="sub-actions">
-          <text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">+新建日历</text>
+          <text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">+新建日历</text>
           <text class="compose-btn" role="button" tabindex="0" :aria-label="composing ? '取消新建事件' : '新建事件'" @tap="toggleCompose" @keydown.enter="toggleCompose" @keydown.space.prevent="toggleCompose">{{ composing ? '取消' : '+ 新建' }}</text>
         </view>
       </view>

@@ -142,7 +142,7 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
 
   it('守卫：calendar.vue:295 正面对照与样式段零改', () => {
     expect(cal).toContain(
-      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+      '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">',
     )
     const style = index.slice(index.indexOf('<style'))
     expect(style).not.toContain('role="button"')

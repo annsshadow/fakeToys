@@ -141,7 +141,7 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
     expect(pages).toContain('"tabBar"')
     expect(pages).not.toContain('role="button"')
     expect(cal).toContain(
-      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+      '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">',
     )
   })
 
