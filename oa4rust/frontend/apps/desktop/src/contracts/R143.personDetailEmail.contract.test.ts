@@ -1,0 +1,131 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * R143 人员详情「邮箱」恒—修复契约（test-first）。
+ * 后端 person_detail_flag (endpoints_person2.rs:255) SELECT 仅 id,name,unit_id 缺 email；
+ * :374 row_to_map(person_rows[0]) 投影无 email 键；前端 PersonDetailView.vue:66 /
+ * OrgDirectoryView.vue:65 读 email 唯一键无兜底→恒—。DDL 022_create_org_assemble_tables.sql:28 email VARCHAR(255) 真列。
+ * 活断言：DDL真列+handler SELECT含email+经row_to_map投影流入detail.email+new Function真执行两视图渲染。
+ * STRICT=false 仅用于双向反证软化；默认 true 为硬契约。
+ */
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = resolve(import.meta.dirname, '../../../../../backend')
+const PERSON_DETAIL_VUE = resolve(import.meta.dirname, '../views/PersonDetailView.vue')
+const ORG_DIRECTORY_VUE = resolve(import.meta.dirname, '../views/OrgDirectoryView.vue')
+const LIB = resolve(ROOT, 'crates/organization_assemble_express/src/endpoints_person2.rs')
+const ROW_MAP_LIB = resolve(ROOT, 'crates/organization_assemble_express/src/endpoints.rs')
+const ROUTES = resolve(ROOT, 'crates/organization_assemble_express/src/routes.rs')
+const DDL = resolve(ROOT, 'migrations/022_create_org_assemble_tables.sql')
+
+const strict = () => process.env.R143_STRICT !== 'false' && (globalThis as any).__R143_STRICT__ !== false
+const lib = () => readFileSync(LIB, 'utf8')
+const compact = (s: string) => s.replace(/\s+/g, '')
+
+function nonScriptSha(t: string): string {
+  const n = t.replace(/\r\n?/g, '\n').trimEnd()
+  const tpl = n.slice(n.indexOf('<template>'), n.indexOf('</template>') + '</template>'.length)
+  const s = n.indexOf('<style')
+  const style = s >= 0 ? n.slice(s) : ''
+  return createHash('sha256')
+    .update(tpl + '\n' + style)
+    .digest('hex')
+}
+const BASE_PERSON_DETAIL_SHA = '17a7a5808bf687ddb48ea3e9bbbacbdc222825626d50be102fcc3e3730e7e884'
+const BASE_ORG_DIRECTORY_SHA = '38b6a78e4a7cc0371a0df218b0a456eed9a806f6c006415355a20f90fd048bfe'
+
+function detailBody(): string {
+  const src = lib()
+  const s = src.indexOf('pub async fn person_detail_flag(')
+  expect(s, 'handler person_detail_flag 须可定位').toBeGreaterThanOrEqual(0)
+  const e = src.indexOf('// ── group / identity / role 的 object 变体', s + 10)
+  expect(e, 'handler 结束边界须可定位').toBeGreaterThanOrEqual(0)
+  return src.slice(s, e)
+}
+const SELECT_NEEDLE = compact('SELECT id, name, unit_id, email FROM x_org_person')
+const PROJECT_NEEDLE = compact('let mut data = row_to_map(&person_rows[0])')
+// 从视图源真实提取渲染表达式（indexOf 定位到闭合括号），避免硬编码同义反复
+function emailExpr(src: string, varName: string): string {
+  const needle = 'String(' + varName + '.email'
+  const i = src.indexOf(needle)
+  expect(i, varName + ' 邮箱渲染表达式须可定位').toBeGreaterThanOrEqual(0)
+  const end = src.indexOf(')', i)
+  return src.slice(i, end + 1)
+}
+function render(expr: string, varName: string, o: any): string {
+  return new Function('o', 'return ' + expr.split(varName + '.').join('o.'))(o) as string
+}
+
+describe('R143 人员详情邮箱字段错配修复', () => {
+  it('后端真列交叉核对：DDL x_org_person 有 email 真列', () => {
+    const ddl = readFileSync(DDL, 'utf8')
+    const s = ddl.indexOf('CREATE TABLE IF NOT EXISTS x_org_person (')
+    expect(s, 'DDL 缺 x_org_person 建表').toBeGreaterThanOrEqual(0)
+    const table = ddl.slice(s, ddl.indexOf(');', s))
+    expect(table, 'DDL 缺 email 真列').toMatch(/\bemail\s+VARCHAR\(255\)/)
+    expect(table, 'id 真列须保留').toMatch(/\bid\s+VARCHAR\(255\)\s+PRIMARY KEY/)
+  })
+
+  it('后端 person_detail_flag SELECT 含 email 真列且经 row_to_map 投影', () => {
+    const h = compact(detailBody())
+    if (strict()) {
+      expect(h, 'SELECT 须包含 email 真列').toContain(SELECT_NEEDLE)
+      expect(h, 'detail 须经 row_to_map(person_rows[0]) 投影以输出 email 键').toContain(PROJECT_NEEDLE)
+    }
+    expect(h, 'pid 取 id 逻辑须保留').toContain(
+      compact('let Some(pid) = person_rows.first().map(|r| r.get::<_, String>("id"))'),
+    )
+    const rm = compact(readFileSync(ROW_MAP_LIB, 'utf8'))
+    expect(rm, 'row_to_map 须遍历结果列自动产出键').toContain(compact('for col in row.columns()'))
+    expect(rm, 'row_to_map 须以列名作 JSON 键').toContain(compact('map.insert(name.to_string(), v)'))
+  })
+
+  it('两视图渲染邮箱真值（旧代码 email 缺键恒—，补列后显示真值）', () => {
+    const p = emailExpr(readFileSync(PERSON_DETAIL_VUE, 'utf8'), 'detail')
+    const o = emailExpr(readFileSync(ORG_DIRECTORY_VUE, 'utf8'), 'personDetail')
+    if (strict()) {
+      for (const [expr, vn] of [
+        [p, 'detail'],
+        [o, 'personDetail'],
+      ]) {
+        expect(render(expr, vn, { email: 'user@example.com' }), '后端 email 真值须渲染').toBe('user@example.com')
+        expect(render(expr, vn, {}), '缺字段兜底—').toBe('—')
+        expect(render(expr, vn, { email: null }), 'NULL 兜底—').toBe('—')
+      }
+    }
+  })
+
+  it('双向反证/3组CAS：逐处软化断言必须失守（非同义反复）', () => {
+    if (strict()) {
+      const h = compact(detailBody())
+      const hm1 = h.replace(SELECT_NEEDLE, compact('SELECT id, name, unit_id FROM x_org_person'))
+      expect(hm1, 'CAS1 须命中 SELECT 注入点').not.toBe(h)
+      expect(hm1.includes(SELECT_NEEDLE), 'CAS1 删列后须失守').toBe(false)
+      const hm2 = h.replace(PROJECT_NEEDLE, compact('let mut data = Value::Object(serde_json::Map::new())'))
+      expect(hm2, 'CAS2 须命中投影注入点').not.toBe(h)
+      expect(hm2.includes(PROJECT_NEEDLE), 'CAS2 去投影后须失守').toBe(false)
+      const hm3 = h.replace(SELECT_NEEDLE, compact('SELECT id, name, unit_id, mail FROM x_org_person'))
+      expect(hm3, 'CAS3 须命中列名注入点').not.toBe(h)
+      expect(hm3.includes(SELECT_NEEDLE), 'CAS3 错列名后须失守').toBe(false)
+      const expr = emailExpr(readFileSync(PERSON_DETAIL_VUE, 'utf8'), 'detail')
+      const em = expr.replace('detail.email', 'detail.__absent__')
+      expect(em, 'CAS4 须命中前端邮箱列注入点').not.toBe(expr)
+      expect(render(em, 'detail', { email: 'T' }), '前端 CAS 须失守').toBe('—')
+    }
+  })
+
+  it('两视图模板/style 零改，路由 POST 注册零回归', () => {
+    if (strict()) {
+      expect(nonScriptSha(readFileSync(PERSON_DETAIL_VUE, 'utf8')), 'PersonDetailView 模板/style 不得改动').toBe(
+        BASE_PERSON_DETAIL_SHA,
+      )
+      expect(nonScriptSha(readFileSync(ORG_DIRECTORY_VUE, 'utf8')), 'OrgDirectoryView 模板/style 不得改动').toBe(
+        BASE_ORG_DIRECTORY_SHA,
+      )
+    }
+    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/api/person/detail/{flag}", post(person_detail_flag))')
+  })
+})
