@@ -10,7 +10,7 @@ const SRC = readFileSync(P, 'utf8')
 const PAGES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../pages.json'), 'utf8'))
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
 
-const HEAD_SCRIPT = '858e6727ad84edab079a4ff2e511257d367527d3bd3bdfe35bb56ccc123d9bb3'
+const HEAD_SCRIPT = 'a3aef1c3ba7443ba788f79e3a769ba90bdbccd6fe0944440f94de4d5f4ac80f6'
 const HEAD_STYLE = 'c8a19b6972e23cf5adbe4d248e9042eb27adbb704bffcff0bc015ea748309251'
 const TABBAR = ['/pages/index/index', '/pages/process/process', '/pages/contacts/contacts', '/pages/doc/doc', '/pages/mine/mine']
 

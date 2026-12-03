@@ -8,9 +8,10 @@ import { describe, it, expect } from 'vitest'
 const P = resolve(import.meta.dirname, './index.vue')
 const SRC = readFileSync(P, 'utf8')
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
+const STRICT = true // R92 双向反证开关：false 时跳过真行为断言
 
 // R42 BASE（改造前 HEAD==WT，script/style 逐字零改）
-const HEAD_SCRIPT = '858e6727ad84edab079a4ff2e511257d367527d3bd3bdfe35bb56ccc123d9bb3'
+const HEAD_SCRIPT = 'a3aef1c3ba7443ba788f79e3a769ba90bdbccd6fe0944440f94de4d5f4ac80f6'
 const HEAD_STYLE = 'c8a19b6972e23cf5adbe4d248e9042eb27adbb704bffcff0bc015ea748309251'
 
 const A_OPEN = '<view class="index-section" role="region" aria-label="个人概览">'
@@ -131,5 +132,21 @@ describe('R42 index.vue 首页三分区 IA 契约', () => {
     expect(SRC).not.toContain('href="#"')
     expect(overviewSlice).not.toContain('class="section-card"')
     expect(focusSlice).not.toContain('class="grid"')
+  })
+
+  // R92 今日出勤口径错配：statistics→preCheck 真行为契约（test-first 红线）
+  it('⑦今日出勤取 preCheck 今日本人 3 条，非 statistics 全公司 99 条', async () => {
+    if (!STRICT) return
+    expect(SRC).toContain('async function loadTodayAttendance()')
+    const body = (SRC.match(/async function loadTodayAttendance\(\)\s*\{([\s\S]*?)\n\}/) ?? [])[1]
+    expect(body, 'loadTodayAttendance 函数体须可定位').toBeTruthy()
+    const attendanceApi = {
+      statistics: async () => ({ data: [{ date: '2026-12-03', records: 99, status: 'ok' }] }),
+      preCheck: async () => ({ data: { date: '2026-12-03', records: [{ id: 'r1' }, { id: 'r2' }, { id: 'r3' }] } }),
+    }
+    const todayRecords = { value: null as number | null }
+    const runLoad = new Function('attendanceApi', 'todayRecords', 'return (async () => {\n' + body + '\n})()')
+    await runLoad(attendanceApi, todayRecords)
+    expect(todayRecords.value, '须取 preCheck 今日本人 3 条，非 statistics 全公司 99 条').toBe(3)
   })
 })
