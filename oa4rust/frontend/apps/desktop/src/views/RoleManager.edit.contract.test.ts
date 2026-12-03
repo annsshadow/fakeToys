@@ -43,10 +43,28 @@ describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
     const editingRole = { value: null as unknown }
     const showCreate = { value: false }
     const fn = new Function('r', 'editingRole', 'form', 'showCreate', editBody)
-    fn({ id: 'uuid-123', name: '测试角色', desc: 'd' }, editingRole, form, showCreate)
+    fn({ id: 'uuid-123', name: '测试角色', description: 'd' }, editingRole, form, showCreate)
     expect(form.value.flag).toBe('uuid-123')
     expect(editingRole.value).not.toBeNull()
     expect(showCreate.value).toBe(true)
+  })
+
+  it('R137 role_list 真形状 description 经 editRole 后 form.desc 等于真描述', () => {
+    const form = { value: { name: '', flag: '', desc: '' } }
+    const editingRole = { value: null as unknown }
+    const showCreate = { value: false }
+    const fn = new Function('r', 'editingRole', 'form', 'showCreate', editBody)
+    fn({ id: 'uuid-137', name: '重命名角色', description: '真实描述' }, editingRole, form, showCreate)
+    expect(form.value.desc).toBe('真实描述')
+  })
+
+  it('R137 旧字段 desc 兜底保留，兼容历史形状', () => {
+    const form = { value: { name: '', flag: '', desc: '' } }
+    const editingRole = { value: null as unknown }
+    const showCreate = { value: false }
+    const fn = new Function('r', 'editingRole', 'form', 'showCreate', editBody)
+    fn({ id: 'uuid-legacy', name: '历史角色', desc: '旧描述' }, editingRole, form, showCreate)
+    expect(form.value.desc).toBe('旧描述')
   })
 
   it('编辑态 onSave 真发出 PUT 且不被 Flag 校验拦截', async () => {
