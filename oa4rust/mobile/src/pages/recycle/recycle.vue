@@ -137,7 +137,7 @@ async function emptyAll(): Promise<void> {
   }
 }
 function goDoc() {
-  uni.navigateTo({ url: '/pages/doc/doc' })
+  uni.switchTab({ url: '/pages/doc/doc' })
 }
 </script>
 
