@@ -105,14 +105,14 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     await o.review(DOC_ID, 'approve')
     await o.review(DOC_ID, 'reject')
     expect(calls, '列表与审核必须同为 document 维度、动词正确').toEqual([
-      { verb: 'post', path: '/api/document/list/document' },
+      { verb: 'post', path: '/api/document/filter/list/1/size/50/manager' },
       { verb: 'put', path: '/api/document/publish/doc-42' },
       { verb: 'put', path: '/api/document/publish/doc-42/cancel' },
     ])
     const source = readFileSync(FACADE, 'utf8')
     expect(source, '旧 view 发布端点必须清零').not.toContain('/api/cms/view/publish/')
     expect(source, '旧 view 撤销端点必须清零').not.toContain('/api/cms/view/unpublish/')
-    expect(source, '待审列表端点').toContain("api.post('/api/document/list/document'")
+    expect(source, '待审列表端点').toContain("api.post(`/api/document/filter/list/${1}/size/${50}/manager`")
     expect(source, 'approve 必须 PUT publish/{id}').toContain('/api/document/publish/' + '$' + '{')
     expect(source, 'reject 必须 PUT publish/{id}/cancel').toContain('}/cancel')
     expect(source, 'PUT 动词必须存在').toMatch(/api\.put\(/)
