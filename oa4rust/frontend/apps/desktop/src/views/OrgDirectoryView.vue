@@ -53,7 +53,7 @@
 
       <section v-show="view !== 'orgchart'" class="glass-card detail-panel" data-testid="org-person-detail">
         <h2>人员详情</h2>
-        <p v-if="view === 'detail'" class="state" role="status">当前为详情视图：{{ selectedPersonId ? '正在加载人员详情' : '请从人员名册选择一人查看详情' }}</p>
+        <p v-if="view === 'detail' && !selectedPersonId" class="state" role="status">当前为详情视图：{{ selectedPersonId ? '正在加载人员详情' : '请从人员名册选择一人查看详情' }}</p>
         <p v-else-if="!selectedPersonId" class="state">从名册选择人员查看详情</p>
         <template v-else-if="detailQuery.isLoading.value"><p class="state">加载中...</p></template>
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
