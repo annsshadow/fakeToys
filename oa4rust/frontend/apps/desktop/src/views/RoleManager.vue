@@ -104,7 +104,7 @@ function displayMember(m: Member): string {
 }
 function memberSub(m: Member): string {
   const phone = m.mobile ?? m.phone
-  const unit = m.unitName ?? m.departmentName ?? m.orgName
+  const unit = m.unitName ?? m.departmentName ?? m.orgName ?? m.unitId
   return [typeof unit === 'string' ? unit : '', typeof phone === 'string' ? phone : ''].filter(Boolean).join(' · ')
 }
 function memberInitial(m: Member): string {
