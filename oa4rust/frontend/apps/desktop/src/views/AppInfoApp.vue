@@ -64,7 +64,7 @@ onUnmounted(() => {
 const appInfoColumns: AdminTableColumn[] = [
   { key: 'alias', label: '应用名称' },
   { key: 'appFlag', label: 'Flag' },
-  { key: 'appType', label: '类型' },
+  { key: 'app_type', label: '类型' },
   { key: 'actions', label: '操作' },
 ]
 
