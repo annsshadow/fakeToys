@@ -31,7 +31,7 @@ const filteredDocuments = computed(() => {
   const kw = appliedKeyword.value.trim().toLowerCase()
   return documents.value.filter((doc) => {
     const matchKw = !kw || String(doc.title ?? doc.name ?? '').toLowerCase().includes(kw)
-    const matchCat = !selectedCategory.value || String(doc.category ?? doc.column ?? '') === selectedCategory.value
+    const matchCat = !selectedCategory.value || String(doc.categoryId ?? '') === selectedCategory.value
     const matchFav = !favoriteOnly.value || Boolean(doc.favorite ?? doc.collect)
     return matchKw && matchCat && matchFav
   })
@@ -40,7 +40,7 @@ const filteredDocuments = computed(() => {
 const categories = computed(() => {
   const set = new Set<string>()
   documents.value.forEach((doc) => {
-    const c = String(doc.category ?? doc.column ?? '')
+    const c = String(doc.categoryId ?? '')
     if (c) set.add(c)
   })
   return [...set]
@@ -108,9 +108,9 @@ function selectDocument(doc: Record<string, unknown>): void {
           <tbody>
             <tr v-for="doc in filteredDocuments" :key="String(doc.id ?? doc.articleId ?? '')" data-testid="content-document-row" @click="selectDocument(doc)">
               <td>{{ String(doc.title ?? doc.name ?? '—') }}</td>
-              <td>{{ String(doc.category ?? doc.column ?? '—') }}</td>
-              <td>{{ String(doc.editor ?? doc.updater ?? '—') }}</td>
-              <td>{{ String(doc.updateTime ?? doc.time ?? '—') }}</td>
+              <td>{{ String(doc.categoryId ?? '—') }}</td>
+              <td>{{ String(doc.authorId ?? '—') }}</td>
+              <td>{{ String(doc.createTime ?? '—') }}</td>
               <td>{{ doc.favorite ?? doc.collect ? '已收藏' : '—' }}</td>
             </tr>
           </tbody>
@@ -124,7 +124,7 @@ function selectDocument(doc: Record<string, unknown>): void {
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
         <dl v-else-if="documentDetail" class="kv">
           <dt>标题</dt><dd>{{ String(documentDetail.title ?? '—') }}</dd>
-          <dt>栏目</dt><dd>{{ String(documentDetail.category ?? '—') }}</dd>
+          <dt>栏目</dt><dd>{{ String(documentDetail.categoryId ?? '—') }}</dd>
           <dt>内容</dt><dd>{{ String(documentDetail.content ?? '—') }}</dd>
         </dl>
       </section>

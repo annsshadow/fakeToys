@@ -99,6 +99,37 @@ describe('R7 P4-01 内容文档视图：列表+检索四件套+详情同一页',
     expect(source).toContain('approval: approvalTaskService')
     expect(source).toContain('org: orgPersonService')
   })
+
+  it('R93 栏目筛选行为级锁真字段：真 categoryId 文档必须命中，错字段兜底必须拒绝', () => {
+    if ((globalThis as any).__R93_STRICT__ === false) return
+    const text = src()
+    const matchCatLine = text.match(/const matchCat = ([^\n]+)/)?.[1] ?? ''
+    expect(matchCatLine, '栏目筛选谓词必须读 doc.categoryId').toContain('doc.categoryId')
+    expect(matchCatLine, '栏目筛选不得用 doc.category/doc.column 错字段兜底').not.toMatch(/doc\.(category|column)\b/)
+    const runMatchCat = new Function('doc', 'selectedCategory', 'return ' + matchCatLine) as (d: unknown, s: { value: string }) => boolean
+    const realDoc = { categoryId: 'CAT-A', title: '真文档', authorId: 'u1', createTime: '2026-01-01' }
+    expect(runMatchCat(realDoc, { value: 'CAT-A' }), '真字段文档必须被栏目筛选命中').toBe(true)
+    const legacyDoc = { category: 'CAT-A', column: 'CAT-A' }
+    expect(runMatchCat(legacyDoc, { value: 'CAT-A' }), '错字段文档不得命中（禁兜底造假）').toBe(false)
+  })
+
+  it('R93 栏目下拉列表四列与详情预览锁后端真返 camelCase 字段', () => {
+    if ((globalThis as any).__R93_STRICT__ === false) return
+    const text = src()
+    const catLine = text.match(/const c = String\(([^\n]+?)\)/)?.[1] ?? ''
+    expect(catLine, '栏目下拉数据源必须读 doc.categoryId').toContain('doc.categoryId')
+    expect(catLine, '栏目下拉不得用错字段兜底').not.toMatch(/doc\.(category|column)\b/)
+    const rowStart = text.indexOf('<tr v-for="doc in filteredDocuments"')
+    const rowBlock = text.slice(rowStart, text.indexOf('</tr>', rowStart))
+    expect(rowBlock, '栏目列必须读 doc.categoryId').toContain('doc.categoryId')
+    expect(rowBlock, '更新人列必须读 doc.authorId').toContain('doc.authorId')
+    expect(rowBlock, '时间列必须读 doc.createTime').toContain('doc.createTime')
+    const detailStart = text.indexOf('<dl v-else-if="documentDetail"')
+    const detailBlock = text.slice(detailStart, text.indexOf('</dl>', detailStart))
+    expect(detailBlock, '详情预览栏目必须读 documentDetail.categoryId').toContain('documentDetail.categoryId')
+    expect(detailBlock, '详情预览不得读错字段').not.toMatch(/documentDetail\.category\b/)
+    expect(rowBlock, '收藏列后端无字段须保留诚实占位').toMatch(/doc\.favorite \?\? doc\.collect/)
+  })
 })
 
 describe('R7 路由切换与保护性零回归', () => {
