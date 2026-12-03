@@ -95,6 +95,11 @@ pub struct TopicRow {
     pub content: String,
     pub creator: String,
     pub create_time: String,
+    // R126: BBS主列表计数键——前端 BBSForum.vue:97-98/:154-155 读 camelCase 的 replyCount/viewCount
+    #[serde(rename = "replyCount")]
+    pub reply_count: i32,
+    #[serde(rename = "viewCount")]
+    pub view_count: i32,
 }
 
 #[derive(Debug, Serialize)]
@@ -133,6 +138,9 @@ fn row_to_topic(row: &deadpool_postgres::tokio_postgres::Row) -> TopicRow {
         create_time: row
             .get::<_, Option<String>>("create_time")
             .unwrap_or_default(),
+        // R126: try_get 双容错——缺列(Err)/NULL(Err)均归 0，兼容未补列的其余调用点
+        reply_count: row.try_get::<_, i32>("reply_count").unwrap_or(0),
+        view_count: row.try_get::<_, i32>("view_count").unwrap_or(0),
     }
 }
 
@@ -1225,7 +1233,7 @@ pub async fn list_subjects_filtered(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
              WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2",
             &[&count, &offset],
         )
@@ -1264,7 +1272,7 @@ pub async fn list_subjects_index(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_top = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
@@ -1304,7 +1312,7 @@ pub async fn list_subjects_recommended_index(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_recommend = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
@@ -1602,9 +1610,9 @@ pub async fn subject_filter_listsubjectinfo(
     let size_val = body.get("count").and_then(|v| v.as_i64()).unwrap_or(20);
     let (limit_val, offset) = shared::response::page_window(page_val, size_val)?;
     let sql = if forum_id.is_empty() {
-        "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
+        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
     } else {
-        "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic WHERE deleted_at IS NULL AND forum_id = $3 ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
+        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic WHERE deleted_at IS NULL AND forum_id = $3 ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
     };
     let rows = if forum_id.is_empty() {
         client
@@ -1668,7 +1676,7 @@ pub async fn subject_search(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
              ORDER BY create_time::timestamp DESC LIMIT $2 OFFSET $3",
             &[&"%".to_string(), &count, &offset],
