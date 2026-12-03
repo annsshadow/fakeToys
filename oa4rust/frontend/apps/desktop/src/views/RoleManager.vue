@@ -83,7 +83,7 @@ import { confirmMsg, toast } from '../utils/toast'
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
 
-type Role = { flag?: string; id?: string; name?: string; roleName?: string; title?: string; desc?: string }
+type Role = { flag?: string; id?: string; name?: string; roleName?: string; title?: string; desc?: string; description?: string }
 type Member = Record<string, unknown>
 type MemberDetail = { roleName: string; members: Member[] }
 
@@ -145,7 +145,7 @@ async function loadRoles() {
 
 function editRole(r: Role) {
   editingRole.value = r
-  form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.desc || '' }
+  form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.description || r.desc || '' }
   showCreate.value = true
 }
 
