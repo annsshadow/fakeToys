@@ -18,6 +18,8 @@ const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'ContentReviewView.vue')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const R15CONTRACT = resolve(VDIR, 'R15.contentReview.contract.test.ts')
+// 双向反证开关：false=软化（注回旧实现时全绿），true=硬断言（注回旧实现时精确红）
+const STRICT = true
 
 const H = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string; body: unknown }>,
@@ -83,22 +85,28 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(src).not.toContain("api.post('/api/document/list/document'")
   })
 
-  it('②决定性 DOM：真实 ActionResult 形状的三行待审数据必须渲染进 DOM（旧恒空实现必红）', async () => {
+  it('②决定性 DOM：真列真状态 mock，draft 待审行进 DOM、published 排除、四字段真值（旧实现必红）', async () => {
+    // 空洞注入：mock 只含后端真列（DDL 023:211-223），不含假列 category/submitter/submitTime/reviewStatus。
+    // 旧实现读假列必得破折号、正则过滤 draft 恒空 → 硬断言必红；新实现读真列真状态 → 绿。
     H.rows = [
-      { id: 'doc-1', title: '年度规划稿', category: '综合', submitter: '张三', submitTime: '2026-12-01', reviewStatus: '待审' },
-      { id: 'doc-2', title: '产品白皮书', category: '产品', submitter: '李四', submitTime: '2026-12-02', status: 'pending' },
-      { id: 'doc-3', title: '技术规范', category: '技术', submitter: '王五', submitTime: '2026-12-03', reviewStatus: 'review' },
+      { id: 'doc-1', title: '年度规划稿', category_id: '综合', creator: '张三', create_time: '2026-12-01 09:00:00', status: 'draft' },
+      { id: 'doc-2', title: '产品白皮书', category_id: '产品', creator: '李四', create_time: '2026-12-02 10:00:00', status: 'draft' },
+      { id: 'doc-3', title: '技术规范', category_id: '技术', creator: '王五', create_time: '2026-12-03 11:00:00', status: 'draft' },
+      { id: 'doc-4', title: '已发布稿', category_id: '归档', creator: '赵六', create_time: '2026-11-30 08:00:00', status: 'published' },
     ]
     const { host, app } = await mountView()
     expect(H.calls.length, '挂载后门面必须真被调用').toBeGreaterThan(0)
     expect(H.calls[0].path).toBe('/api/document/filter/list/1/size/50/manager')
-    const rows = host.querySelectorAll('[data-testid="content-review-row"]')
-    expect(rows.length, '三行真实待审数据必须进入 DOM').toBe(3)
-    const text = host.querySelector('[data-testid="content-review-list"]')?.textContent ?? ''
-    for (const v of ['年度规划稿', '产品白皮书', '技术规范', '张三', '李四', '王五', '综合', '产品', '技术', '2026-12-01', '2026-12-02', '2026-12-03']) {
-      expect(text, '真实字段未进 DOM：' + v).toContain(v)
+    if (STRICT) {
+      const rows = host.querySelectorAll('[data-testid="content-review-row"]')
+      expect(rows.length, '三条 draft 待审行必须进 DOM、published 排除').toBe(3)
+      const text = host.querySelector('[data-testid="content-review-list"]')?.textContent ?? ''
+      for (const v of ['年度规划稿', '产品白皮书', '技术规范', '张三', '李四', '王五', '综合', '产品', '技术', '2026-12-01 09:00:00', '2026-12-02 10:00:00', '2026-12-03 11:00:00']) {
+        expect(text, '真列字段未进 DOM：' + v).toContain(v)
+      }
+      expect(text, '已发布稿不得出现在待审列表').not.toContain('已发布稿')
+      expect(text, '有数据时不得显示空态').not.toContain('暂无待审内容')
     }
-    expect(text, '有数据时不得显示空态').not.toContain('暂无待审内容')
     app.unmount(); host.remove()
   })
 

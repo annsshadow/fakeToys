@@ -45,8 +45,8 @@ const pendingReviews = computed(() => {
   const kw = appliedKeyword.value.trim().toLowerCase()
   return (listQuery.data.value ?? []).filter((row) => {
     const matchKw = !kw || String(row.title ?? row.name ?? '').toLowerCase().includes(kw)
-    const status = String(row.reviewStatus ?? row.status ?? '')
-    const matchPending = !status || /待审|pending|review/i.test(status)
+    const status = String(row.status ?? '').toLowerCase()
+    const matchPending = status === 'draft' || status === ''
     return matchKw && matchPending
   })
 })
@@ -136,9 +136,9 @@ function doReview(action: 'approve' | 'reject'): void {
               @click="selectReview(row)"
             >
               <td>{{ String(row.title ?? row.name ?? '—') }}</td>
-              <td>{{ String(row.category ?? row.column ?? '—') }}</td>
-              <td>{{ String(row.submitter ?? row.editor ?? '—') }}</td>
-              <td>{{ String(row.submitTime ?? row.updateTime ?? '—') }}</td>
+              <td>{{ String(row.category_id ?? '—') }}</td>
+              <td>{{ String(row.creator ?? '—') }}</td>
+              <td>{{ String(row.create_time ?? '—') }}</td>
               <td>
                 <router-link :to="'/app/content/detail/' + String(row.id ?? '')">查看内容</router-link>
               </td>
