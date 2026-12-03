@@ -4,6 +4,7 @@
       <div>
         <h1>我发起的审批</h1>
         <p>只看我发起的事项：列表 + 当前节点 + 催办，同页闭环</p>
+        <p class="todo-data-note" data-testid="started-work-data-note">数据源暂不提供当前节点名称，相关列以 — 显示。</p>
       </div>
     </header>
 
@@ -101,8 +102,15 @@ async function urge(work: StartedRow): Promise<void> {
     return
   }
   try {
+    urgeStatus.value = '解析任务中...'
+    const tasks = asRows(await approvalTaskService.listTaskByWork(id))
+    const taskId = String(tasks[0]?.id ?? '')
+    if (!taskId) {
+      urgeStatus.value = '未找到可催办的当前任务节点'
+      return
+    }
     urgeStatus.value = '催办中...'
-    await approvalTaskService.urgeTask(id)
+    await approvalTaskService.urgeTask(taskId)
     urgeStatus.value = '已催办：' + String(work.title ?? work.name ?? id)
   } catch {
     urgeStatus.value = '催办失败，请重试'
