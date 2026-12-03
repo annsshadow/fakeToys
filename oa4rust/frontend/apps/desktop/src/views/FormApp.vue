@@ -295,7 +295,7 @@ function viewDetailV2(f: FormItem) {
 }
 function editForm(f: FormItem) {
   editingForm.value = f
-  mform.value = { name: f.name || '', flag: f.flag || '', category: f.category || '', schema: f.schema || '{}' }
+  mform.value = { name: f.name || '', flag: f.flag || '', category: f.category || '', schema: JSON.stringify(f.definition || {}, null, 2) }
   showCreate.value = true
 }
 function editFormV2(f: FormItem) {
