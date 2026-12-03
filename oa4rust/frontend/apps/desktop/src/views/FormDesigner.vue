@@ -1284,7 +1284,7 @@ async function submitPreview() {
     previewData.value = {}
     previewErrors.value = {}
   } catch (e: any) {
-    toast.error(`提交失败: : ${e?.message ?? ''}`)
+    toast.error(`提交失败: ${e?.message ?? ''}`)
   }
 }
 // --- Import/Export ---

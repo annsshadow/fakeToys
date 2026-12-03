@@ -13,7 +13,7 @@ const SRC = readFileSync(fileURLToPath(new URL('./FormApp.vue', import.meta.url)
 const LINES = SRC.split('\n')
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex')
 
-const HEAD_SCRIPT_SHA = '4745cd6b4970addb00f7c3ec8a9848d30d98202dd5c697ae798bf0c747a2d005'
+const HEAD_SCRIPT_SHA = '7d5934bbf2a0134bcda5ef87159a08a8ce1ed5ca53bb903a0eeaecfbca60d260'
 const STYLE_SHA = '6e445886598c4700cd865c75ecf1cc3ceadcdb4f1a29263b671109e1e63d75d6'
 
 function attr(line: string, name: string): string | null {

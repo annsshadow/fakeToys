@@ -314,7 +314,7 @@ async function delDevice(d: any) {
     }
     devices.value = devices.value.filter((x) => x.id !== d.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 

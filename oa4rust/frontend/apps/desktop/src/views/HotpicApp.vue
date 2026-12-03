@@ -283,7 +283,7 @@ async function onDelete(item: any) {
     }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? '未知错误'}`)
+    toast.error(`删除失败: ${e?.message ?? '未知错误'}`)
   }
 }
 

@@ -1439,7 +1439,7 @@ async function deleteRule(rule: any) {
     await api.delete(`/api/attendance/assemble/control/rule/${rule.id}`)
     loadRules()
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 async function submitAppeal() {
@@ -1457,7 +1457,7 @@ async function submitAppeal() {
     })
     loadAppeals()
   } catch (e: any) {
-    toast.error(`申请失败: : ${e?.message ?? ''}`)
+    toast.error(`申请失败: ${e?.message ?? ''}`)
   }
 }
 async function loadAppeals() {

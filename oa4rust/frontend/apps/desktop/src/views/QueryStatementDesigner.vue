@@ -1150,7 +1150,7 @@ async function executeSQL() {
   } catch (e: any) {
     // 失败保留上次结果并显式报错，不能把失败清成「0 行」。
     execError.value = describeListError('SQL 执行失败', e)
-    toast.error(`执行失败: : ${e?.message ?? '未知错误'}`)
+    toast.error(`执行失败: ${e?.message ?? '未知错误'}`)
     lastExecDuration.value = Date.now() - t0
   } finally {
     loadingResult.value = false

@@ -286,7 +286,7 @@ async function onDelete(item: DocItem) {
     }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   } finally {
     deletingId.value = ''
   }
