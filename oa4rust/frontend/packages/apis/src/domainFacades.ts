@@ -50,6 +50,9 @@ export const approvalTaskService = {
   // R9 P2-03：我发起的审批催办，复用已注册 GET /api/processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
     api.get(`/api/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`),
+  // R86 P2-06：催办前按 work id 解析 task id，走已注册 GET .../task/list/work/{work}（work 域同域只读）。
+  listTaskByWork: (workId: string) =>
+    api.get(`${SURFACE}/task/list/work/${encodeURIComponent(workId)}`),
   // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
   listMyReads: (page: number, size: number) =>
     api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`),
