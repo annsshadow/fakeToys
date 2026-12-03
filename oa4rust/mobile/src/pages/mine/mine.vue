@@ -139,7 +139,7 @@ async function changePassword() {
     </view>
 
     <view class="profile-section" role="region" aria-label="快捷设置">
-      <view class="card entry-card" @tap="goCollect">
+      <view class="card entry-card" role="button" tabindex="0" aria-label="我的收藏" @tap="goCollect" @keydown.enter.prevent="goCollect" @keydown.space.prevent="goCollect">
         <text class="entry-k">我的收藏</text>
         <text class="entry-arrow">›</text>
       </view>
