@@ -178,7 +178,7 @@ async function viewDetail(item: Item) {
       open: true,
       loading: false,
       name: String(d.name ?? item.name ?? ''),
-      appId: String(d.app_id ?? item.app_id ?? ''),
+      appId: String(d.appId ?? d.app_id ?? item.app_id ?? ''),
       status: String(d.status ?? ''),
       creator: String(d.creator ?? ''),
       definition: String(d.definition ?? ''),
