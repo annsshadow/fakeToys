@@ -15,11 +15,11 @@
     <div class="ql">
       <aside class="qs glass-card">
         <div class="sb2"><span class="si2">⌕</span><input v-model="sq" placeholder="搜索查询..." class="si3" /></div>
-        <ListLoadError v-if="qs2.length > 0 && loadError" mode="banner" :message="loadError" @retry="reload" />
-        <ListLoadError v-if="qs2.length===0 && loadError" mode="empty" :message="loadError" @retry="reload" />
-        <div v-else-if="qs2.length===0" class="es2 ai-empty"><span class="ai-empty-icon">🔎</span><p>暂无查询定义</p><p class="ai-empty-hint">点击顶部「+ 新建查询」创建第一条查询定义</p></div>
+        <ListLoadError v-if="qsFiltered.length > 0 && loadError" mode="banner" :message="loadError" @retry="reload" />
+        <ListLoadError v-if="qsFiltered.length===0 && loadError" mode="empty" :message="loadError" @retry="reload" />
+        <div v-else-if="qsFiltered.length===0" class="es2 ai-empty"><span class="ai-empty-icon">🔎</span><p>暂无查询定义</p><p class="ai-empty-hint">点击顶部「+ 新建查询」创建第一条查询定义</p></div>
         <ul class="ql2">
-          <li v-for="q in qs2" :key="q.id" class="qi2" :class="{active:selected?.id===q.id}" role="button" tabindex="0" :aria-pressed="selected?.id===q.id" @click="selQ(q)" @keydown.enter="selQ(q)" @keydown.space.prevent="selQ(q)">
+          <li v-for="q in qsFiltered" :key="q.id" class="qi2" :class="{active:selected?.id===q.id}" role="button" tabindex="0" :aria-pressed="selected?.id===q.id" @click="selQ(q)" @keydown.enter="selQ(q)" @keydown.space.prevent="selQ(q)">
             <span class="qicon">{{q.icon||'📊'}}</span>
             <div class="qi2i"><div class="qin">{{q.name||q.queryName||'未命名'}}</div><div class="qim">{{q.category||q.entityCategory||'通用'}}</div></div>
             <span class="qit">{{fmtT(q.updateTime)}}</span>

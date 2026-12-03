@@ -60,7 +60,7 @@ describe('R69 QueryManager.vue:22 查询列表项键盘可达契约', () => {
   it('② 业务零改：@click/v-for/:key/:class 保留 + selQ 函数体零改', () => {
     const hit = qi2()
     expect(attr(hit.text, '@click'), '原 @click handler').toBe('selQ(q)')
-    expect(hit.text).toContain('v-for="q in qs2"')
+    expect(hit.text).toContain('v-for="q in qsFiltered"')
     expect(hit.text).toContain(':key="q.id"')
     expect(hit.text).toContain(':class="{active:selected?.id===q.id}"')
     const script = src.slice(src.indexOf('<script'), src.indexOf('</script>'))
