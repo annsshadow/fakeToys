@@ -37,7 +37,7 @@
       </div>
       <div v-else-if="!items.length" class="state modern-empty">暂无待办任务，去流程中心发起</div>
       <ul v-else class="item-list" data-testid="work-pending-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ displayTitle(item) }}</span>
             <div class="item-meta">
@@ -46,7 +46,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">待处理</span>
-          <button class="btn-sm primary" @click.stop="openWork(item)">办理</button>
+          <button class="btn-sm primary" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>办理</button>
         </li>
       </ul>
     </section>
@@ -59,7 +59,7 @@
       <div v-if="query.isLoading.value" class="state">加载中...</div>
       <div v-else-if="!items.length" class="state modern-empty">暂无发起的流程</div>
       <ul v-else class="item-list" data-testid="work-started-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ item.title || item.processName || item.appName || '未命名流程' }}</span>
             <div class="item-meta">
@@ -68,7 +68,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">我发起</span>
-          <button class="btn-sm" @click.stop="openWork(item)">查看</button>
+          <button class="btn-sm" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>查看</button>
         </li>
       </ul>
     </section>
@@ -81,7 +81,7 @@
       <div v-if="query.isLoading.value" class="state">加载中...</div>
       <div v-else-if="!items.length" class="state modern-empty">暂无已办任务</div>
       <ul v-else class="item-list" data-testid="work-completed-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ item.title || item.processName || item.appName || '未命名流程' }}</span>
             <div class="item-meta">
@@ -90,7 +90,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">已办</span>
-          <button class="btn-sm" @click.stop="openWork(item)">查看</button>
+          <button class="btn-sm" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>查看</button>
         </li>
       </ul>
     </section>
