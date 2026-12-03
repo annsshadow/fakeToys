@@ -25,9 +25,9 @@
           <div v-for="f in files" :key="f.id" class="table-row glass-card">
             <span class="col-name">
               <span class="file-icon">{{ fileIcon(f) }}</span>
-              {{ f.fileName || f.name || '未知文件' }}
+              {{ f.original_name || f.fileName || f.name || '未知文件' }}
             </span>
-            <span class="col-doc font-mono">{{ f.documentId || f.docId || '-' }}</span>
+            <span class="col-doc font-mono">{{ f.doc_id || f.documentId || f.docId || '-' }}</span>
             <span class="col-size">{{ formatFileSize(f.size ?? f.fileSize) }}</span>
             <span class="col-actions">
               <button class="btn-sm" @click="downloadFile(f)">下载</button>
@@ -52,6 +52,9 @@ import { describeListError } from './listQuery'
 
 type FileInfo = {
   id: string
+  original_name?: string
+  doc_id?: string
+  content_type?: string
   fileName?: string
   name?: string
   documentId?: string
@@ -66,7 +69,7 @@ const loadError = ref('')
 const files = ref<FileInfo[]>([])
 
 function fileIcon(f: FileInfo) {
-  const mime = f.mimeType || ''
+  const mime = f.content_type || f.mimeType || ''
   if (mime.includes('pdf')) return '📕'
   if (mime.includes('image')) return '🖼️'
   if (mime.includes('word') || mime.includes('doc')) return '📘'
@@ -101,7 +104,7 @@ async function loadFiles() {
 }
 // rev449：读某文件在指定文档下的元数据（fileinfo_id_document_documentId Path<(file_id,doc_id)> 查 x_cms_fileinfo）
 async function docMeta(f: FileInfo) {
-  const docId = f.documentId || f.docId || prompt('文档 ID:', '') || ''
+  const docId = f.doc_id || f.documentId || f.docId || prompt('文档 ID:', '') || ''
   if (!docId.trim()) return
   try {
     const r: any = await api.get(`/api/fileinfo/${encodeURIComponent(f.id)}/document/${encodeURIComponent(docId)}`)
