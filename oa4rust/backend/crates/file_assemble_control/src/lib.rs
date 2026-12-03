@@ -289,7 +289,7 @@ pub async fn list_files(
 
     let rows = client
         .query(
-            "SELECT id, name, path, size, creator, create_time, folder_id \
+            "SELECT id, name, path, size, creator, create_time, update_time, folder_id \
               FROM x_file WHERE folder_id = $1 AND deleted_at IS NULL \
               AND ($2::bool OR LOWER(TRIM(creator)) = LOWER(TRIM($3))) ORDER BY create_time::timestamp DESC",
             &[&folder_id, &admin, &sess.person_unique],
@@ -324,6 +324,13 @@ pub async fn list_files(
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "updateTime".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("update_time")
                             .unwrap_or_default(),
                     ),
                 ),
