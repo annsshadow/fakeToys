@@ -408,7 +408,7 @@ pub async fn person_list_with_role(
     let sql = format!(
         "SELECT DISTINCT {PERSON_COLS_P} FROM x_org_person p
           JOIN auth_person_role pr ON pr.person_id = p.id
-          JOIN x_org_role r ON r.id = pr.role_id
+          JOIN auth_role r ON r.id = pr.role_id
          WHERE (r.id = $1 OR r.name = $1) AND p.deleted_at IS NULL AND {}",
         owner_scope("p.creator", "$2")
     );
