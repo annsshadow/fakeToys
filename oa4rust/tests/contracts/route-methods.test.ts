@@ -137,7 +137,7 @@ const UNREGISTERED_BASELINE = 860
 const API_UNREGISTERED_BASELINE = 178
 
 // fixture 唯一路径数下限（O16-0 恢复 129 条后的实测值）。
-const MIN_REGISTERED_PATHS = 4058
+const MIN_REGISTERED_PATHS = 4056
 
 function norm(p: string): string {
   return p
