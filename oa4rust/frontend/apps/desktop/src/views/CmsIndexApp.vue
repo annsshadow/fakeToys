@@ -390,6 +390,7 @@ async function createCmsCategory() {
     // POST cms/category/create → INSERT {name, parentId?, sortOrder?, status?}
     await api.post('/api/cms/category/create', { name, parentId: '', sortOrder: 0, status: 'enabled' })
     toast.success('分类已创建')
+    void loadCmsOverview()
   } catch (e: any) {
     toast.error(`新建分类失败: ${e?.message ?? ''}`)
   }
@@ -402,6 +403,7 @@ async function createCmsArticle() {
     // POST cms/article/create → INSERT {title, content, categoryId, authorId?, status?}
     await api.post('/api/cms/article/create', { title, content: '', categoryId, status: 'draft' })
     toast.success('文章已创建')
+    void loadCmsOverview()
   } catch (e: any) {
     toast.error(`新建文章失败: ${e?.message ?? ''}`)
   }
