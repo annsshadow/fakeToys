@@ -100,6 +100,11 @@ pub struct TopicRow {
     pub reply_count: i32,
     #[serde(rename = "viewCount")]
     pub view_count: i32,
+    // R194: BBS主列表卡片精华/置顶标签——前端 BBSForum.vue:85 读 creamed、:86 读 isTop
+    #[serde(rename = "creamed")]
+    pub is_cream: bool,
+    #[serde(rename = "isTop")]
+    pub is_top: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -141,6 +146,9 @@ fn row_to_topic(row: &deadpool_postgres::tokio_postgres::Row) -> TopicRow {
         // R126: try_get 双容错——缺列(Err)/NULL(Err)均归 0，兼容未补列的其余调用点
         reply_count: row.try_get::<_, i32>("reply_count").unwrap_or(0),
         view_count: row.try_get::<_, i32>("view_count").unwrap_or(0),
+        // R194: try_get bool 双容错——缺列(Err)/NULL(Err)均归 false，兼容未补列调用点
+        is_cream: row.try_get::<_, bool>("is_cream").unwrap_or(false),
+        is_top: row.try_get::<_, bool>("is_top").unwrap_or(false),
     }
 }
 
@@ -1233,7 +1241,7 @@ pub async fn list_subjects_filtered(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2",
             &[&count, &offset],
         )
@@ -1272,7 +1280,7 @@ pub async fn list_subjects_index(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_top = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
@@ -1312,7 +1320,7 @@ pub async fn list_subjects_recommended_index(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_recommend = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
@@ -1610,9 +1618,9 @@ pub async fn subject_filter_listsubjectinfo(
     let size_val = body.get("count").and_then(|v| v.as_i64()).unwrap_or(20);
     let (limit_val, offset) = shared::response::page_window(page_val, size_val)?;
     let sql = if forum_id.is_empty() {
-        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
+        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
     } else {
-        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic WHERE deleted_at IS NULL AND forum_id = $3 ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
+        "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic WHERE deleted_at IS NULL AND forum_id = $3 ORDER BY create_time::timestamp DESC LIMIT $1 OFFSET $2"
     };
     let rows = if forum_id.is_empty() {
         client
@@ -1676,7 +1684,7 @@ pub async fn subject_search(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
              ORDER BY create_time::timestamp DESC LIMIT $2 OFFSET $3",
             &[&"%".to_string(), &count, &offset],

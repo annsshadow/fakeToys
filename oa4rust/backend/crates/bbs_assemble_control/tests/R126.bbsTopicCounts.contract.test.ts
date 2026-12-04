@@ -26,7 +26,7 @@ const lib = () => readFileSync(LIB, 'utf8')
 const compact = (s: string) => s.replace(/\s+/g, '')
 
 const SELECT_NEEDLE = compact(
-  'SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic'
+  'SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic'
 )
 const RE_RENAME = '#[serde(rename = "replyCount")]'
 const VIEW_RENAME = '#[serde(rename = "viewCount")]'
@@ -133,5 +133,57 @@ describe('R126 BBS主列表计数键结构错配修复', () => {
     const routes = compact(readFileSync(ROUTES, 'utf8'))
     expect(routes, '主列表路由路径注册零回归').toContain(compact('"/api/bbs/assemble/control/topic/filter/listsubjectinfo"'))
     expect(routes, '主列表路由handler零回归').toContain('post(crate::topic_filter_listsubjectinfo)')
+  })
+})
+
+// ── R194 BBS主列表精华/置顶标签补字段（内建于R126守卫，避免新增第三文件） ──
+const DDL067 = resolve(import.meta.dirname, '../../../migrations/067_bbs_u2_tables.sql')
+const R194_SELECT = compact('SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic')
+const R194_TOP_RENAME = '#[serde(rename = "isTop")]'
+const R194_CREAM_RENAME = '#[serde(rename = "creamed")]'
+const R194_TRYGET = compact('is_cream: row.try_get::<_, bool>("is_cream").unwrap_or(false), is_top: row.try_get::<_, bool>("is_top").unwrap_or(false),')
+
+describe('R194 BBS主列表精华/置顶标签补字段', () => {
+  it('DDL真列交叉核对：x_bbs_topic 有 is_top/is_cream BOOLEAN', () => {
+    const d7 = readFileSync(DDL007, 'utf8')
+    const s = d7.indexOf('CREATE TABLE IF NOT EXISTS bbs_subject_info (')
+    const tbl = d7.slice(s, d7.indexOf(');', s))
+    expect(tbl, 'DDL 缺 is_top BOOLEAN 真列').toMatch(/is_top\s+BOOLEAN\s+DEFAULT\s+FALSE/)
+    const d67 = readFileSync(DDL067, 'utf8')
+    expect(d67, '067 缺 is_cream BOOLEAN NOT NULL 真列').toMatch(/ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\s+"is_cream"\s+BOOLEAN\s+NOT\s+NULL\s+DEFAULT\s+false/)
+  })
+
+  it('TopicRow 含 isTop/creamed serde rename 且 row_to_topic 用 try_get bool 双容错', () => {
+    if (!strict()) return
+    const st = compact(structBody())
+    const rt = compact(rowToTopicBody())
+    expect(st, 'TopicRow 须含 isTop serde rename').toContain(compact(R194_TOP_RENAME))
+    expect(st, 'TopicRow 须含 creamed serde rename(对齐前端标签)').toContain(compact(R194_CREAM_RENAME))
+    expect(rt, 'row_to_topic 须 try_get bool 容错 is_top/is_cream 缺列与 NULL').toContain(R194_TRYGET)
+  })
+
+  it('主列表五handler六处 SELECT 在 view_count 后补 is_top/is_cream', () => {
+    if (!strict()) return
+    const handlers = ['list_subjects_filtered', 'list_subjects_index', 'list_subjects_recommended_index', 'subject_filter_listsubjectinfo', 'subject_search']
+    for (const name of handlers) {
+      expect(compact(fnBody(name)), name + ' SELECT 须补 is_top/is_cream').toContain(R194_SELECT)
+    }
+    expect(compact(fnBody('subject_filter_listsubjectinfo')).split(R194_SELECT).length - 1, '两分支各须补列').toBe(2)
+  })
+
+  it('前端精华/置顶标签消费点锁定 + R194双向反证3组CAS', () => {
+    if (!strict()) return
+    const src = readFileSync(VUE, 'utf8')
+    expect(src, '精华标签须读 topic.creamed').toContain('v-if="topic.creamed"')
+    expect(src, '置顶标签须读 topic.isTop').toContain('v-if="topic.isTop"')
+    const st = compact(structBody())
+    const c1 = st.replace(compact(R194_TOP_RENAME), '')
+    expect(c1, 'CAS1 须命中 isTop rename').not.toBe(st)
+    const rt = compact(rowToTopicBody())
+    const c2 = rt.replace('is_cream:row.try_get::<_,bool>("is_cream").unwrap_or(false),', '')
+    expect(c2, 'CAS2 须命中 is_cream try_get').not.toBe(rt)
+    const h = compact(fnBody('list_subjects_filtered'))
+    const c3 = h.replace(R194_SELECT, compact('SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count FROM x_bbs_topic'))
+    expect(c3, 'CAS3 须命中新增 SELECT 列').not.toBe(h)
   })
 })
