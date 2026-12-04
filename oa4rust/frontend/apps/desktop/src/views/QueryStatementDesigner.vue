@@ -12,6 +12,7 @@
         <button class="btn" @click="newStatement">+ 新建</button>
         <button class="btn btn-outline" @click="loadStatements">🔄 刷新</button>
         <button class="btn btn-success" :disabled="!sql.trim()" @click="executeSQL">▶ 执行</button>
+        <button class="btn btn-outline" @click="showExportImport=true" title="导入导出语句">📤 导入/导出</button>
         <button class="btn btn-primary" :disabled="!currentStatement" @click="saveStatement">💾 保存</button>
         <button class="btn btn-outline" :disabled="!currentStatement" @click="saveByFlag" title="按 flag 覆写保存（PUT statement/{flag}）">🏷️ 按Flag保存</button>
         <button class="btn btn-outline" @click="showVisualEditor=!showVisualEditor" title="SQL可视化编辑器">✏️ 可视化编辑器</button>
