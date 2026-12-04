@@ -6,7 +6,6 @@ use deadpool_postgres::Pool;
 use shared::error::AppError;
 
 pub mod forum;
-pub mod routes;
 pub mod section;
 pub mod subject;
 
