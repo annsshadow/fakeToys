@@ -974,23 +974,6 @@ export const processplatformSurfaceApi = {
   request: createRequest('/api/processplatform/assemble/surface'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// CMS 内容管理 (cms_assemble_control — 405 routes)
-// ─────────────────────────────────────────────────────────────
-export const cmsApi = {
-  log: (id: string) => api.get(`/api/cms/log/${id}`),
-  file: (id: string) => api.get(`/api/cms/file/${id}`),
-  form: (id: string) => api.get(`/api/cms/form/${id}`),
-  view: (id: string) => api.get(`/api/cms/view/${id}`),
-  script: (id: string) => api.get(`/api/cms/script/${id}`),
-  outputList: () => api.get('/api/cms/output/list'),
-  create: (type: string, data: unknown) => api.post(`/api/cms/${type}`, data),
-  update: (type: string, id: string, data: unknown) => api.put(`/api/cms/${type}/${id}`, data),
-  delete: (type: string, id: string) => api.delete(`/api/cms/${type}/${id}`),
-  comment: (id: string) => api.get(`/api/cms/comment/${id}`),
-  document: (id: string) => api.get(`/api/cms/document/${id}`),
-  request: createRequest('/api/cms'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 组织控制 (organization_assemble_control — 235 routes)
@@ -1116,29 +1099,6 @@ export const attendanceControlApi = {
 // 考勤控制 (attendance_assemble_control — 228 routes)
 // ─────────────────────────────────────────────────────────────
 
-// ─────────────────────────────────────────────────────────────
-// 文件控制 (file_assemble_control — 182 routes)
-// ─────────────────────────────────────────────────────────────
-export const fileControlApi = {
-  shareList: () => api.get('/api/file/assemble/control/share/list'),
-  share: (id: string) => api.get(`/api/file/assemble/control/share/${id}`),
-  top: () => api.get('/api/file/assemble/control/complex/top'),
-  editorList: () => api.get('/api/file/assemble/control/editor/list'),
-  folder: (id: string) => api.get(`/api/file/assemble/control/folder/${id}`),
-  fileId: (id: string) => api.get(`/api/file/assemble/control/file/id/${id}`),
-  folder2: (id: string) => api.get(`/api/file/assemble/control/folder2/${id}`),
-  recycleList: () => api.get('/api/file/assemble/control/recycle/list'),
-  shareCreate: (data: unknown) => api.post('/api/file/assemble/control/share', data),
-  config: (data: unknown) => api.post('/api/file/assemble/control/config', data),
-  folderCreate: (data: unknown) => api.post('/api/file/assemble/control/folder', data),
-  folder2Create: (data: unknown) => api.post('/api/file/assemble/control/folder2', data),
-  folderUpdate: (id: string, data: unknown) => api.put(`/api/file/assemble/control/folder/${id}`, data),
-  folder2Update: (id: string, data: unknown) => api.put(`/api/file/assemble/control/folder2/${id}`, data),
-  emptyRecycle: () => api.delete('/api/file/assemble/control/recycle/empty'),
-  deleteShare: (id: string) => api.delete(`/api/file/assemble/control/share/${id}`),
-  deleteFolder: (id: string) => api.delete(`/api/file/assemble/control/folder/${id}`),
-  request: createRequest('/api/file/assemble/control'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 会议控制 (meeting_assemble_control — 109 routes)
@@ -1165,46 +1125,6 @@ export const meetingControlApi = {
   request: createRequest('/api/meeting/assemble/control'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// 门户表面 (portal_assemble_surface — 72 routes)
-// ─────────────────────────────────────────────────────────────
-export const portalSurfaceApi = {
-  list: () => api.get('/api/portal/assemble/surface/list'),
-  preview: (id: string) => api.get(`/api/portal/assemble/surface/${id}/preview`),
-  dictX: (flag: string) => api.get(`/api/portal/assemble/surface/dict/${flag}`),
-  fileX: (flag: string) => api.get(`/api/portal/assemble/surface/file/${flag}`),
-  getFull: (id: string) => api.get(`/api/portal/assemble/surface/get/${id}`),
-  inputCompare: () => api.get('/api/portal/assemble/surface/input/compare'),
-  inputCover: () => api.get('/api/portal/assemble/surface/input/cover'),
-  inputCreate: () => api.post('/api/portal/assemble/surface/input/create', null),
-  listAll: () => api.get('/api/portal/assemble/surface/list/all'),
-  outputList: () => api.get('/api/portal/assemble/surface/output/list'),
-  page: (id: string) => api.get(`/api/portal/assemble/surface/page/${id}`),
-  pageCreate: (data: unknown) => api.post('/api/portal/assemble/surface/page/create', data),
-  pageX: (flag: string) => api.get(`/api/portal/assemble/surface/page/${flag}`),
-  pageversionX: (flag: string) => api.get(`/api/portal/assemble/surface/pageversion/${flag}`),
-  portalAll: () => api.get('/api/portal/assemble/surface/portal/all'),
-  portalList: () => api.get('/api/portal/assemble/surface/portal/list'),
-  portalX: (flag: string) => api.get(`/api/portal/assemble/surface/portal/${flag}`),
-  portalcategoryList: () => api.get('/api/portal/assemble/surface/portalcategor y/list'),
-  saveX: (id: string, data: unknown) => api.put(`/api/portal/assemble/surface/save/${id}`, data),
-  scriptX: (flag: string) => api.get(`/api/portal/assemble/surface/script/${flag}`),
-  scriptversion: (id: string) => api.get(`/api/portal/assemble/surface/scriptversion/${id}`),
-  templatepage: () => api.get('/api/portal/assemble/surface/templatepage'),
-  templatepageList: () => api.get('/api/portal/assemble/surface/templatepage/list'),
-  templatepageX: (flag: string) => api.get(`/api/portal/assemble/surface/templatepage/${flag}`),
-  widget: () => api.get('/api/portal/assemble/surface/widget'),
-  widgetX: (flag: string) => api.get(`/api/portal/assemble/surface/widget/${flag}`),
-  get: (id: string) => api.get(`/api/portal/assemble/surface/get/${id}`),
-  getLayout: () => api.get('/api/portal/assemble/surface/get/layout'),
-  file: (flag: string) => api.get(`/api/portal/assemble/surface/file/${flag}`),
-  script: (id: string) => api.get(`/api/portal/assemble/surface/script/${id}`),
-  publish: (data: Record<string, unknown>) => api.post('/api/portal/assemble/surface/publish', data),
-  create: (data: Record<string, unknown>) => api.post('/api/portal/assemble/surface/create', data),
-  saveLayout: (data: Record<string, unknown>) => api.put('/api/portal/assemble/surface/save/layout', data),
-  deleteLayout: (data: Record<string, unknown>) => api.delete('/api/portal/assemble/surface/delete/layout', data),
-  request: createRequest('/api/portal/assemble/surface'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 通用控制 (general_assemble_control — 94 routes)
