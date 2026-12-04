@@ -153,8 +153,8 @@ const allDesigners = ref<Designer[]>([
     desc: '内容处理脚本编辑',
     path: '/app/admin/cms-script-designer',
     href: '/app/admin/cms-script-designer',
-    status: 'todo',
-    statusText: '待开发',
+    status: 'done',
+    statusText: '已完成',
   },
   {
     id: 'cms-dict',
@@ -163,8 +163,8 @@ const allDesigners = ref<Designer[]>([
     desc: '内容字典配置管理',
     path: '/app/admin/cms-dict-designer',
     href: '/app/admin/cms-dict-designer',
-    status: 'todo',
-    statusText: '待开发',
+    status: 'done',
+    statusText: '已完成',
   },
   {
     id: 'query-view',
@@ -183,8 +183,8 @@ const allDesigners = ref<Designer[]>([
     desc: '统计报表配置与设计',
     path: '/app/admin/query-stat-designer',
     href: '/app/admin/query-stat-designer',
-    status: 'todo',
-    statusText: '待开发',
+    status: 'done',
+    statusText: '已完成',
   },
   {
     id: 'config',
@@ -203,8 +203,8 @@ const allDesigners = ref<Designer[]>([
     desc: '表单转换规则设计',
     path: '/app/admin/cms-xform',
     href: '/app/admin/cms-xform',
-    status: 'todo',
-    statusText: '待开发',
+    status: 'done',
+    statusText: '已完成',
   },
   {
     id: 'script',
@@ -213,8 +213,8 @@ const allDesigners = ref<Designer[]>([
     desc: '前端脚本与插件开发',
     path: '/app/admin/cms-script-designer',
     href: '/app/admin/cms-script-designer',
-    status: 'todo',
-    statusText: '待开发',
+    status: 'done',
+    statusText: '已完成',
   },
 ])
 
