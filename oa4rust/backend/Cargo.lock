@@ -3185,9 +3185,6 @@ dependencies = [
  "message",
  "message_assemble_communicate",
  "message_core_entity",
- "mind",
- "mind_assemble_control",
- "mind_core_entity",
  "organization_assemble_control",
  "organization_assemble_express",
  "organization_core_entity",
@@ -3398,57 +3395,6 @@ checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
 dependencies = [
  "mime",
  "unicase",
-]
-
-[[package]]
-name = "mind"
-version = "0.1.0"
-dependencies = [
- "axum",
- "chrono",
- "deadpool-postgres",
- "serde",
- "serde_json",
- "shared",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "mind_assemble_control"
-version = "0.1.0"
-dependencies = [
- "axum",
- "chrono",
- "deadpool-postgres",
- "serde",
- "serde_json",
- "shared",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "mind_core_entity"
-version = "0.1.0"
-dependencies = [
- "axum",
- "deadpool-postgres",
- "sea-orm",
- "serde",
- "serde_json",
- "shared",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "uuid",
 ]
 
 [[package]]
@@ -3848,9 +3794,6 @@ dependencies = [
  "message",
  "message_assemble_communicate",
  "message_core_entity",
- "mind",
- "mind_assemble_control",
- "mind_core_entity",
  "mysql_async",
  "mysql_common",
  "oa4rust",

@@ -44,7 +44,6 @@ general = { path = "../general" }
 hotpic = { path = "../hotpic" }
 jpush = { path = "../jpush" }
 meeting = { path = "../meeting" }
-mind = { path = "../mind" }
 cms_express = { path = "../cms_express" }
 cms_assemble_control = { path = "../cms_assemble_control" }
 process_express = { path = "../process_express" }
@@ -60,7 +59,6 @@ ai_assemble_control = { path = "../ai_assemble_control" }
 hotpic_assemble_control = { path = "../hotpic_assemble_control" }
 organization_assemble_express = { path = "../organization_assemble_express" }
 organization_assemble_control = { path = "../organization_assemble_control" }
-mind_assemble_control = { path = "../mind_assemble_control" }
 attendance_assemble_control = { path = "../attendance_assemble_control" }
 general_assemble_control = { path = "../general_assemble_control" }
 meeting_assemble_control = { path = "../meeting_assemble_control" }
@@ -98,7 +96,6 @@ hotpic_core_entity = { path = "../hotpic_core_entity" }
 jpush_core_entity = { path = "../jpush_core_entity" }
 meeting_core_entity = { path = "../meeting_core_entity" }
 message_core_entity = { path = "../message_core_entity" }
-mind_core_entity = { path = "../mind_core_entity" }
 organization_core_express = { path = "../organization_core_express" }
 processplatform_assemble_bam = { path = "../processplatform_assemble_bam" }
 processplatform_assemble_designer = { path = "../processplatform_assemble_designer" }
