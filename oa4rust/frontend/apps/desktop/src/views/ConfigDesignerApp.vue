@@ -297,6 +297,10 @@ async function deleteItem(item: ConfigItem) {
 
 async function save() {
   if (!selected.value) return
+  if (configValid.value === false) {
+    toast.error('JSON格式错误，请修正后再保存')
+    return
+  }
   const item = selected.value
   const isNew = item.isNew === true || (/^c\d+$/.test(item.id) && item.id.startsWith('c'))
   const payload = { name: item.name || '', flag: item.flag || '', category: item.category || 'business', value: config.value }

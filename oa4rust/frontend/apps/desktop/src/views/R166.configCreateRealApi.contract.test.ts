@@ -36,7 +36,7 @@ function stripTs(s: string): string {
 }
 
 interface Ctx {
-  selected: any; config: any; items: any; qc: any; configQueryKey: any
+  selected: any; config: any; configValid: any; items: any; qc: any; configQueryKey: any
   addHistory: any; toast: any; api: any
   _writes: any[]; _errors: string[]; _info: string[]; _invalidates: number[]; _history: number[]
 }
@@ -52,6 +52,7 @@ function makeCtx(opts: { isNew?: boolean; id?: string; resp?: any; throw?: boole
       isNew: opts.isNew === undefined ? true : opts.isNew,
     } },
     config: { value: '{"k":"v"}' },
+    configValid: { value: true },
     items: { value: [{ id: 'c1700000000000', name: '测试配置' }] },
     qc: { invalidateQueries: () => { invalidates.push(1) } },
     configQueryKey: ['config', 'list'],
@@ -80,6 +81,7 @@ async function runSave(ctx: Ctx) {
     '"use strict";',
     'var selected = ctx.selected;',
     'var config = ctx.config;',
+    'var configValid = ctx.configValid;',
     'var items = ctx.items;',
     'var qc = ctx.qc;',
     'var configQueryKey = ctx.configQueryKey;',
