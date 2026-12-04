@@ -1131,7 +1131,7 @@ pub async fn list_topics_creamed(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_cream = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
@@ -1171,7 +1171,7 @@ pub async fn list_topics_recommended(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
+            "SELECT id, forum_id, title, content, creator, create_time::text, reply_count, view_count, is_top, is_cream FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND is_recommend = true ORDER BY create_time::timestamp DESC \
              LIMIT $1 OFFSET $2",
             &[&count, &offset],
