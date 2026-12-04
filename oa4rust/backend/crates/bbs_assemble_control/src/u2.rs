@@ -2991,7 +2991,7 @@ pub async fn u2_subject_listsubjectinfo_page(
     let where_sql = conds.join(" AND ");
     let count_sql = format!("SELECT COUNT(*) FROM x_bbs_topic WHERE {}", where_sql);
     let select_sql = format!(
-        "SELECT id, title, content, creator, forum_id, section_name, subject_type FROM x_bbs_topic \
+        "SELECT id, title, content, creator, forum_id, section_name, subject_type, author_id, create_time::text, is_top, is_cream, reply_count, view_count FROM x_bbs_topic \
          WHERE {} ORDER BY create_time DESC LIMIT {} OFFSET {}",
         where_sql, count, offset
     );
@@ -3046,6 +3046,38 @@ pub async fn u2_subject_listsubjectinfo_page(
                     r.get::<_, Option<String>>("subject_type")
                         .map(Value::String)
                         .unwrap_or(Value::Null),
+                ),
+                (
+                    "author".to_string(),
+                    r.get::<_, Option<String>>("author_id")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "createTime".to_string(),
+                    r.get::<_, Option<String>>("create_time")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "isTop".to_string(),
+                    Value::Bool(r.get::<_, Option<bool>>("is_top").unwrap_or(false)),
+                ),
+                (
+                    "creamed".to_string(),
+                    Value::Bool(r.get::<_, Option<bool>>("is_cream").unwrap_or(false)),
+                ),
+                (
+                    "replyCount".to_string(),
+                    Value::Number(serde_json::Number::from(
+                        r.get::<_, Option<i32>>("reply_count").unwrap_or(0),
+                    )),
+                ),
+                (
+                    "viewCount".to_string(),
+                    Value::Number(serde_json::Number::from(
+                        r.get::<_, Option<i32>>("view_count").unwrap_or(0),
+                    )),
                 ),
             ]))
         })
