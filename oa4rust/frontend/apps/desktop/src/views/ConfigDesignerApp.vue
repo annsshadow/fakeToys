@@ -181,6 +181,7 @@ interface ConfigItem {
   config?: string
   updateTime?: string
   createTime?: string
+  isNew?: boolean
 }
 
 const searchKey = ref(''),
@@ -275,7 +276,7 @@ function selectItem(item: ConfigItem) {
   config.value = item.config ? `\n${item.config}` : '{}'
 }
 function createNew() {
-  const n: ConfigItem = { id: `c${Date.now()}`, name: '未命名', flag: '', config: '{}', category: 'business' }
+  const n: ConfigItem = { id: `c${Date.now()}`, name: '未命名', flag: '', config: '{}', category: 'business', isNew: true }
   items.value = [n, ...items.value]
   selectItem(n)
 }
@@ -296,9 +297,26 @@ async function deleteItem(item: ConfigItem) {
 
 async function save() {
   if (!selected.value) return
+  const item = selected.value
+  const isNew = item.isNew === true || (/^c\d+$/.test(item.id) && item.id.startsWith('c'))
+  const payload = { name: item.name || '', flag: item.flag || '', category: item.category || 'business', value: config.value }
   try {
-    await api.put(`/api/config/update/${selected.value.id}`, { ...selected.value, value: config.value })
-    qc.invalidateQueries({ queryKey: ['config', 'list'] })
+    const resp: any = isNew
+      ? await api.post('/api/config/create', payload)
+      : await api.put(`/api/config/update/${item.id}`, payload)
+    const data: any = resp?.data ?? resp
+    if (data?.type === 'error' || data?.success === false || (isNew ? data?.created === false : data?.updated === false)) {
+      toast.error(`保存失败: ${data?.message || '服务端未确认写入'}`)
+      return
+    }
+    if (isNew && data?.id) {
+      item.id = String(data.id)
+      item.isNew = false
+      const idx = items.value.findIndex((x) => x === item)
+      if (idx >= 0) items.value.splice(idx, 1, { ...item })
+      selected.value = items.value[idx] ?? item
+    }
+    qc.invalidateQueries({ queryKey: configQueryKey })
     addHistory(true)
   } catch (e: any) {
     toast.error(`保存失败: ${e?.message ?? ''}`)
