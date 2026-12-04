@@ -2618,15 +2618,61 @@ function unlockField(fid: string): void {
 function openPublishPanel(): void {
   showPublishPanel.value = true
 }
-function publishForm(): void {
-  publishVersions.value.unshift({
-    id: `pub_${Date.now()}`,
-    version: `v${publishVersions.value.length + 1}`,
-    publishedAt: Date.now(),
-    publishedBy: '当前用户',
-    status: 'success',
-  })
-  showToast('表单已发布', 'success')
+async function publishForm(): Promise<void> {
+  try {
+    const form = currentForm.value
+    if (!form || !form.name?.trim()) { toast.info('请输入表单名称'); return }
+    const appId = form.appId || routeAppId.value || 'default'
+    const root = form.fields.map((field) => field.id)
+    const definition = serializeFormDefinition({
+      name: form.name,
+      application: appId,
+      fields: form.fields,
+      base: form.definition,
+      desktop: { root, columns: layoutConfig.value.columns, gutter: layoutConfig.value.gutter },
+      mobile: { ...mobileLayout.value, root: mobileLayout.value.root.length ? mobileLayout.value.root : root },
+      actions: form.definition?.actions,
+      events: form.definition?.events,
+      validation: {
+        ...(form.definition?.validation ?? {}),
+        rules: validationRules.value,
+        groups: validationGroups.value,
+      },
+    })
+    const payload = formSavePayload(definition, {
+      name: form.name,
+      appId,
+      status: 'published',
+    })
+    let resp: any
+    if (form.id) {
+      resp = await api.put(`/api/form/${form.id}`, payload)
+    } else {
+      const created: any = await api.post('/api/form', payload)
+      const newId = created?.data?.id
+      if (!newId) { toast.error('发布失败：未取得表单标识'); return }
+      form.id = newId
+      resp = await api.put(`/api/form/${newId}`, payload)
+    }
+    if (!formDesignerWriteSucceeded(resp)) {
+      toast.error(resp?.message || '发布未生效，请刷新后重试')
+      return
+    }
+    // 写成功后从后端列表读回，刷新页面仍能看到 published 状态
+    await loadForms()
+    form.status = 'published'
+    const data = resp?.data ?? {}
+    publishVersions.value.unshift({
+      id: String(data.id || form.id),
+      version: String(data.version || form.version || 'v' + (publishVersions.value.length + 1)),
+      publishedAt: typeof data.publishedAt === 'number' ? data.publishedAt : Date.now(),
+      publishedBy: String(data.publishedBy || '当前用户'),
+      status: String(data.status || 'published'),
+    })
+    toast.info('表单已发布')
+  } catch (e: any) {
+    toast.error('发布失败: ' + (e?.message ?? ''))
+  }
 }
 function openPreviewPanel(): void {
   showPreviewPanel.value = true
