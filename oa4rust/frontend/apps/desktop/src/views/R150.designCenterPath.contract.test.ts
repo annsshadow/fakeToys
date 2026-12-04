@@ -24,7 +24,7 @@ const DEAD = ['/app/admin/cms-xform-designer', '/app/admin/script-designer']
 const XFORM_LIVE = '/app/admin/cms-xform'
 const SCRIPT_LIVE = '/app/admin/cms-script-designer'
 
-interface Card { id: string; name: string; path: string; href: string; statusText: string }
+interface Card { id: string; name: string; path: string; href: string; status: string; statusText: string }
 
 function realCards(): Card[] {
   const s = src()
@@ -78,9 +78,9 @@ describe('R150 设计中心 path 显示文案死链修复：行为级活断言',
         if (c.id === 'xform' || c.id === 'script') continue
         expect(c.path, c.id + ' path 不得改').toBe(c.href)
       }
-      const todo = cards.filter((c) => c.statusText === '待开发').map((c) => c.id)
-      expect(todo).toContain('xform')
-      expect(todo).toContain('script')
+      const done = cards.filter((c) => c.status === 'done' && c.statusText === '已完成').map((c) => c.id)
+      expect(done).toContain('xform')
+      expect(done).toContain('script')
     })
   })
 
