@@ -615,6 +615,7 @@ async function qdCreate(kind: 'query' | 'statement' | 'stat' | 'importmodel' | '
       return
     }
     toast.success(`${kind} 已创建`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`新建${kind}失败: ${e?.message ?? ''}`)
   }
@@ -639,6 +640,7 @@ async function qdEdit(kind: 'query' | 'statement' | 'stat' | 'view' | 'table' | 
       return
     }
     toast.success(`${kind} 已更新`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`更新${kind}失败: ${e?.message ?? ''}`)
   }
@@ -665,6 +667,7 @@ async function qdDelete(
       return
     }
     toast.success(`${kind} 已删除`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`删除${kind}失败: ${e?.message ?? ''}`)
   }
