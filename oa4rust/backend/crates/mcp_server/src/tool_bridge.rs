@@ -703,23 +703,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         path_params: ["meetingId"],
         body_params: [],
     },
-    // ── mind ────────────────────────────────────────────────────────────────
-    register_tool! {
-        name: "mind_map_list",
-        method: Get,
-        path: "/api/mind/map/list",
-        desc: "List mind maps",
-        path_params: [],
-        body_params: [],
-    },
-    register_tool! {
-        name: "mind_map_create",
-        method: Post,
-        path: "/api/mind/map",
-        desc: "Create a mind map",
-        path_params: [],
-        body_params: ["title", "content"],
-    },
     // ── cms_express ─────────────────────────────────────────────────────────
     register_tool! {
         name: "cms_article_list",
@@ -875,15 +858,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         method: Get,
         path: "/api/organization/assemble/unit/tree",
         desc: "Get organization unit tree",
-        path_params: [],
-        body_params: [],
-    },
-    // ── mind_assemble_control ───────────────────────────────────────────────
-    register_tool! {
-        name: "mind_assemble_list",
-        method: Get,
-        path: "/api/mind/assemble/list",
-        desc: "List assembled mind maps",
         path_params: [],
         body_params: [],
     },
@@ -1220,15 +1194,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         path_params: [],
         body_params: [],
     },
-    // ── mind_core_entity ────────────────────────────────────────────────────
-    register_tool! {
-        name: "mind_core_list",
-        method: Get,
-        path: "/api/mind/core/list",
-        desc: "List mind core entities",
-        path_params: [],
-        body_params: [],
-    },
     // ── organization_core_express ───────────────────────────────────────────
     register_tool! {
         name: "organization_core_express_list",
@@ -1413,7 +1378,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(hotpic::router(pool.clone()))
         .merge(jpush::router(pool.clone()))
         .merge(meeting::router(pool.clone()))
-        .merge(mind::router(pool.clone()))
         .merge(cms_express::router(pool.clone(), sea_orm_pool.clone()))
         .merge(cms_assemble_control::router(pool.clone()))
         .merge(process_express::router(pool.clone()))
@@ -1429,7 +1393,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(hotpic_assemble_control::router(pool.clone()))
         .merge(organization_assemble_express::router(pool.clone()))
         .merge(organization_assemble_control::router(pool.clone()))
-        .merge(mind_assemble_control::router(pool.clone()))
         .merge(attendance_assemble_control::router(pool.clone()))
         .merge(general_assemble_control::router(pool.clone()))
         .merge(meeting_assemble_control::router(pool.clone()))
@@ -1470,7 +1433,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
             pool.clone(),
         ))
         .merge(message_core_entity::router(sea_orm_pool.clone()))
-        .merge(mind_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_express::router(pool.clone()))
         .merge(processplatform_assemble_bam::router(pool.clone()))
         .merge(processplatform_assemble_designer::router(pool.clone()))

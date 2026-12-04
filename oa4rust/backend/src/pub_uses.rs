@@ -33,8 +33,6 @@ pub use meeting;
 pub use meeting_assemble_control;
 pub use message;
 pub use message_assemble_communicate;
-pub use mind;
-pub use mind_assemble_control;
 pub use organization_assemble_express;
 pub use organization_core_entity;
 pub use organization_core_express;

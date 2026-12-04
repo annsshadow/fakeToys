@@ -53,7 +53,6 @@ general = { path = "crates/general" }
 hotpic = { path = "crates/hotpic" }
 jpush = { path = "crates/jpush" }
 meeting = { path = "crates/meeting" }
-mind = { path = "crates/mind" }
 cms_express = { path = "crates/cms_express" }
 cms_assemble_control = { path = "crates/cms_assemble_control" }
 process_express = { path = "crates/process_express" }
@@ -68,7 +67,6 @@ file_assemble_control = { path = "crates/file_assemble_control" }
 ai_assemble_control = { path = "crates/ai_assemble_control" }
 hotpic_assemble_control = { path = "crates/hotpic_assemble_control" }
 organization_assemble_express = { path = "crates/organization_assemble_express" }
-mind_assemble_control = { path = "crates/mind_assemble_control" }
 attendance_assemble_control = { path = "crates/attendance_assemble_control" }
 general_assemble_control = { path = "crates/general_assemble_control" }
 meeting_assemble_control = { path = "crates/meeting_assemble_control" }
@@ -106,7 +104,6 @@ hotpic_core_entity = { path = "crates/hotpic_core_entity" }
 jpush_core_entity = { path = "crates/jpush_core_entity" }
 meeting_core_entity = { path = "crates/meeting_core_entity" }
 message_core_entity = { path = "crates/message_core_entity" }
-mind_core_entity = { path = "crates/mind_core_entity" }
 organization_core_express = { path = "crates/organization_core_express" }
 organization_assemble_control = { path = "crates/organization_assemble_control" }
 organization_assemble_authentication = { path = "crates/organization_assemble_authentication" }
@@ -147,7 +144,6 @@ members = [
     "crates/hotpic",
     "crates/jpush",
     "crates/meeting",
-    "crates/mind",
     "crates/cms_control",
     "crates/cms_express",
     "crates/cms_assemble_control",
@@ -166,7 +162,6 @@ members = [
     "crates/organization_assemble_control",
     "crates/organization_assemble_authentication",
     "crates/organization_assemble_personal",
-    "crates/mind_assemble_control",
     "crates/attendance_assemble_control",
     "crates/general_assemble_control",
     "crates/meeting_assemble_control",
@@ -204,7 +199,6 @@ members = [
     "crates/jpush_core_entity",
     "crates/meeting_core_entity",
     "crates/message_core_entity",
-    "crates/mind_core_entity",
     "crates/organization_core_express",
     "crates/processplatform_assemble_bam",
     "crates/processplatform_assemble_designer",

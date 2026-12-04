@@ -82,8 +82,8 @@ describe('R156 query 设计器族路径统一到权威路径（行为级）', ()
         ['oa4rust/backend/crates/query_assemble_designer/src/lib.rs', 'ea63c21db3b12ed011c7a18f3c1b3c565beaec20a08e41d886503df8b49d5b73'],
         ['oa4rust/backend/crates/query_assemble_designer/src/tests.rs', 'dbe26eb46d2ce01b0d2c9c8d192b2fca3e188929cbf1d475512c368904143618'],
         ['oa4rust/backend/crates/query_assemble_designer/src/tests_generated.rs', '4f7cf16c2f4739523066655482042f929d2b28c7928134cd95606170c9b8223a'],
-        ['oa4rust/backend/crates/parity/src/generated_tests.rs', '9d3a12abf3dfec0c69cc41742ebf60bbc706b228cd93f6bf02703668a6cbd8db'],
-        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', 'f0d6c93c31f5a931a780731af432e2916be821b80dfceef3f6cac7dc50396381'],
+        ['oa4rust/backend/crates/parity/src/generated_tests.rs', '5214d0c0cf2be4c86bd4e5a717f285c9dea9d0bde4ace53128678eacbef86a9c'],
+        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', '00cae2152c7f88b9d25d0097405b184574e9ddbe7cc2900ba7a2d0c3f0d6aa8e'],
         ['docs/audits/o2server-parity-report.json', '632b3087e2f091162eafe894353335b6e0d6e5d0a5d29860fb431b36b106c4fa'],
         ['oa4rust/frontend/apps/desktop/src/views/flowPortalAdminTitleDedup.contract.test.ts', '473572aa3b64d76ed5dba4e9f9664bc73196379ed2c7a88093c92f8d25d132d8'],
       ]

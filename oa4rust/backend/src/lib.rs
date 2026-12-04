@@ -38,8 +38,6 @@ pub use meeting;
 pub use meeting_assemble_control;
 pub use message;
 pub use message_assemble_communicate;
-pub use mind;
-pub use mind_assemble_control;
 pub use organization_assemble_express;
 pub use organization_core_entity;
 pub use organization_core_express;
@@ -137,7 +135,6 @@ pub async fn create_app_with_sea_orm(
         .merge(hotpic::router(pool.clone()))
         .merge(jpush::router(pool.clone()))
         .merge(meeting::router(pool.clone()))
-        .merge(mind::router(pool.clone()))
         .merge(cms_express::router(pool.clone(), sea_orm_pool.clone()))
         .merge(cms_assemble_control::router(pool.clone()))
         .merge(process_express::router(pool.clone()))
@@ -155,7 +152,6 @@ pub async fn create_app_with_sea_orm(
         .merge(hotpic_assemble_control::router(pool.clone()))
         .merge(organization_assemble_express::router(pool.clone()))
         .merge(organization_assemble_control::router(pool.clone()))
-        .merge(mind_assemble_control::router(pool.clone()))
         .merge(attendance_assemble_control::router(pool.clone()))
         .merge(general_assemble_control::router(pool.clone()))
         .merge(meeting_assemble_control::router(pool.clone()))
@@ -197,7 +193,6 @@ pub async fn create_app_with_sea_orm(
             pool.clone(),
         ))
         .merge(message_core_entity::router(sea_orm_pool.clone()))
-        .merge(mind_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_express::router(pool.clone()))
         .merge(processplatform_assemble_bam::router(pool.clone()))
         .merge(processplatform_assemble_designer::router(pool.clone()))
