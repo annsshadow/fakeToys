@@ -1744,35 +1744,11 @@ pub async fn subject_statgrade(
 }
 
 #[allow(non_snake_case)]
-pub async fn topic_creamed_list(
-    pool: Extension<Pool>,
-    Path((page, count)): Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_topics_creamed(pool, Path((page, count))).await
-}
-
-#[allow(non_snake_case)]
-pub async fn topic_filter_list(
-    pool: Extension<Pool>,
-    Path((page, count)): Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_subjects_filtered(pool, Path((page, count))).await
-}
-
-#[allow(non_snake_case)]
 pub async fn topic_filter_listsubjectinfo(
     pool: Extension<Pool>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     subject_filter_listsubjectinfo(pool, body).await
-}
-
-#[allow(non_snake_case)]
-pub async fn topic_index_list(
-    pool: Extension<Pool>,
-    Path((page, count)): Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_subjects_index(pool, Path((page, count))).await
 }
 
 #[allow(non_snake_case)]
@@ -1808,46 +1784,6 @@ pub async fn topic_recommended_list(
     Path((page, count)): Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     list_topics_recommended(pool, Path((page, count))).await
-}
-
-#[allow(non_snake_case)]
-pub async fn topic_search(
-    pool: Extension<Pool>,
-    Path((page, count)): Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let (count, offset) = shared::response::page_window(page, count)?;
-    let rows = client
-        .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
-             WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
-             ORDER BY create_time::timestamp DESC LIMIT $2 OFFSET $3",
-            &[&"%".to_string(), &count, &offset],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let total_row = client
-        .query_one(
-            "SELECT COUNT(*) FROM x_bbs_topic WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1)",
-            &[&"%".to_string()],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let total: i64 = total_row.get(0);
-    let data: Vec<Value> = rows
-        .iter()
-        .map(row_to_topic)
-        .map(|t| serde_json::to_value(t).unwrap())
-        .collect();
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "total".to_string(),
-                Value::Number(serde_json::Number::from(total)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
 }
 
 #[allow(non_snake_case)]
@@ -1958,30 +1894,6 @@ pub async fn user_info(
 }
 
 #[allow(non_snake_case)]
-pub async fn user_reply_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT id, topic_id, content, creator, create_time::text FROM x_bbs_reply \
-             WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let data: Vec<Value> = rows
-        .iter()
-        .map(row_to_reply)
-        .map(|r| serde_json::to_value(r).unwrap())
-        .collect();
-    let total_data = data.len();
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        total_data as i64,
-        0,
-    )))
-}
-
-#[allow(non_snake_case)]
 pub async fn user_role_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -2069,32 +1981,6 @@ pub async fn user_setting(pool: Extension<Pool>) -> Result<Json<ActionResult<Val
         None => Value::Object(serde_json::Map::new()),
     };
     Ok(Json(ActionResult::success(data)))
-}
-
-#[allow(non_snake_case)]
-pub async fn user_subject_list(
-    pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT id, forum_id, title, content, creator, create_time::text FROM x_bbs_topic \
-             WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let data: Vec<Value> = rows
-        .iter()
-        .map(row_to_topic)
-        .map(|t| serde_json::to_value(t).unwrap())
-        .collect();
-    let total_data = data.len();
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        total_data as i64,
-        0,
-    )))
 }
 
 #[allow(non_snake_case)]
