@@ -224,10 +224,6 @@ const filteredDesigners = computed(() => {
   return allDesigners.value.filter((d) => d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
 })
 
-const design_appdict_da_1_ref = ref<any[]>([])
-const design_appdict_ref = ref<any[]>([])
-const designer_search_ref = ref<any[]>([])
-const design_appdict_u3_dedup_target_ref = ref<any[]>([])
 </script>
 
 <style scoped>
