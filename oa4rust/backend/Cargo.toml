@@ -46,7 +46,6 @@ bbs = { path = "crates/bbs" }
 calendar = { path = "crates/calendar" }
 component = { path = "crates/component" }
 file = { path = "crates/file" }
-ai = { path = "crates/ai" }
 attendance = { path = "crates/attendance" }
 correlation = { path = "crates/correlation" }
 general = { path = "crates/general" }
@@ -64,7 +63,6 @@ query_service = { path = "crates/query_service" }
 process_bam = { path = "crates/process_bam" }
 process_surface = { path = "crates/process_surface" }
 file_assemble_control = { path = "crates/file_assemble_control" }
-ai_assemble_control = { path = "crates/ai_assemble_control" }
 hotpic_assemble_control = { path = "crates/hotpic_assemble_control" }
 organization_assemble_express = { path = "crates/organization_assemble_express" }
 attendance_assemble_control = { path = "crates/attendance_assemble_control" }
@@ -95,7 +93,6 @@ bbs_core_entity = { path = "crates/bbs_core_entity" }
 calendar_core_entity = { path = "crates/calendar_core_entity" }
 component_core_entity = { path = "crates/component_core_entity" }
 file_core_entity = { path = "crates/file_core_entity" }
-ai_core_entity = { path = "crates/ai_core_entity" }
 attendance_core_entity = { path = "crates/attendance_core_entity" }
 cms_core_express = { path = "crates/cms_core_express" }
 correlation_core_entity = { path = "crates/correlation_core_entity" }
@@ -137,7 +134,6 @@ members = [
     "crates/calendar",
     "crates/component",
     "crates/file",
-    "crates/ai",
     "crates/attendance",
     "crates/correlation",
     "crates/general",
@@ -156,7 +152,6 @@ members = [
     "crates/process_bam",
     "crates/process_surface",
     "crates/file_assemble_control",
-    "crates/ai_assemble_control",
     "crates/hotpic_assemble_control",
     "crates/organization_assemble_express",
     "crates/organization_assemble_control",
@@ -190,7 +185,6 @@ members = [
     "crates/calendar_core_entity",
     "crates/component_core_entity",
     "crates/file_core_entity",
-    "crates/ai_core_entity",
     "crates/attendance_core_entity",
     "crates/cms_core_express",
     "crates/correlation_core_entity",

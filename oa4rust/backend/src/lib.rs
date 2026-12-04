@@ -6,8 +6,6 @@ use shared::rate_limit::RateLimiter;
 use shared::session::SessionManager;
 use shared::Pool;
 
-pub use ai;
-pub use ai_assemble_control;
 pub use attendance;
 pub use attendance_assemble_control;
 pub use auth;
@@ -128,7 +126,6 @@ pub async fn create_app_with_sea_orm(
         .merge(calendar::router(pool.clone()))
         .merge(component::router(pool.clone()))
         .merge(file::router(pool.clone()))
-        .merge(ai::router(pool.clone()))
         .merge(attendance::router(pool.clone()))
         .merge(correlation::router(pool.clone()))
         .merge(general::router(pool.clone()))
@@ -148,7 +145,6 @@ pub async fn create_app_with_sea_orm(
         .merge(process_bam::router(pool.clone()))
         .merge(process_surface::router(pool.clone()))
         .merge(file_assemble_control::router(pool.clone()))
-        .merge(ai_assemble_control::router(pool.clone()))
         .merge(hotpic_assemble_control::router(pool.clone()))
         .merge(organization_assemble_express::router(pool.clone()))
         .merge(organization_assemble_control::router(pool.clone()))
@@ -181,7 +177,6 @@ pub async fn create_app_with_sea_orm(
         .merge(calendar_core_entity::router(sea_orm_pool.clone()))
         .merge(component_core_entity::router(pool.clone()))
         .merge(file_core_entity::router(sea_orm_pool.clone()))
-        .merge(ai_core_entity::router(sea_orm_pool.clone()))
         .merge(attendance_core_entity::router(sea_orm_pool.clone()))
         .merge(cms_core_express::router(pool.clone()))
         .merge(correlation_core_entity::router(sea_orm_pool.clone()))
