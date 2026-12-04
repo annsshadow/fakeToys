@@ -2842,7 +2842,7 @@ pub async fn u2_subject_search_page(
     if keyword.is_empty() {
         let rows = client
             .query(
-                "SELECT id, title, content, creator, forum_id FROM x_bbs_topic WHERE deleted_at IS NULL \
+                "SELECT id, title, content, creator, forum_id, author_id, section_name, create_time::text, is_top, is_cream, reply_count, view_count FROM x_bbs_topic WHERE deleted_at IS NULL \
                  ORDER BY create_time DESC LIMIT $1 OFFSET $2",
                 &[&count, &offset],
             )
@@ -2862,7 +2862,7 @@ pub async fn u2_subject_search_page(
     let pattern = format!("%{}%", like_escape(&keyword));
     let rows = client
         .query(
-            "SELECT id, title, content, creator, forum_id FROM x_bbs_topic \
+            "SELECT id, title, content, creator, forum_id, author_id, section_name, create_time::text, is_top, is_cream, reply_count, view_count FROM x_bbs_topic \
              WHERE deleted_at IS NULL AND (title ILIKE $1 ESCAPE '\\' OR content ILIKE $1 ESCAPE '\\') \
              ORDER BY create_time DESC LIMIT $2 OFFSET $3",
             &[&pattern, &count, &offset],
@@ -2904,6 +2904,44 @@ fn search_response(rows: &[deadpool_postgres::tokio_postgres::Row], total: i64) 
                     r.get::<_, Option<String>>("forum_id")
                         .map(Value::String)
                         .unwrap_or(Value::Null),
+                ),
+                (
+                    "author".to_string(),
+                    r.get::<_, Option<String>>("author_id")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "sectionName".to_string(),
+                    r.get::<_, Option<String>>("section_name")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "createTime".to_string(),
+                    r.get::<_, Option<String>>("create_time")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
+                ),
+                (
+                    "isTop".to_string(),
+                    Value::Bool(r.get::<_, Option<bool>>("is_top").unwrap_or(false)),
+                ),
+                (
+                    "creamed".to_string(),
+                    Value::Bool(r.get::<_, Option<bool>>("is_cream").unwrap_or(false)),
+                ),
+                (
+                    "replyCount".to_string(),
+                    Value::Number(serde_json::Number::from(
+                        r.get::<_, Option<i32>>("reply_count").unwrap_or(0),
+                    )),
+                ),
+                (
+                    "viewCount".to_string(),
+                    Value::Number(serde_json::Number::from(
+                        r.get::<_, Option<i32>>("view_count").unwrap_or(0),
+                    )),
                 ),
             ]))
         })
