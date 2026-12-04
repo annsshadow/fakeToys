@@ -544,15 +544,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         path_params: ["id"],
         body_params: [],
     },
-    // ── ai ──────────────────────────────────────────────────────────────────
-    register_tool! {
-        name: "ai_chat",
-        method: Post,
-        path: "/api/ai/chat",
-        desc: "Send chat message to AI",
-        path_params: [],
-        body_params: ["prompt", "model"],
-    },
     // ── attendance ──────────────────────────────────────────────────────────
     register_tool! {
         name: "attendance_record_list",
@@ -815,15 +806,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         path: "/api/file/assemble/detail/{id}",
         desc: "Get assembled file detail",
         path_params: ["id"],
-        body_params: [],
-    },
-    // ── ai_assemble_control ─────────────────────────────────────────────────
-    register_tool! {
-        name: "ai_assemble_config",
-        method: Get,
-        path: "/api/ai/assemble/config",
-        desc: "Get AI assemble configuration",
-        path_params: [],
         body_params: [],
     },
     // ── hotpic_assemble_control ─────────────────────────────────────────────
@@ -1113,15 +1095,6 @@ static ROUTE_DEFS: &[RouteDef] = &[
         path_params: [],
         body_params: [],
     },
-    // ── ai_core_entity ──────────────────────────────────────────────────────
-    register_tool! {
-        name: "ai_core_list",
-        method: Get,
-        path: "/api/ai/core/list",
-        desc: "List AI core entities",
-        path_params: [],
-        body_params: [],
-    },
     // ── attendance_core_entity ──────────────────────────────────────────────
     register_tool! {
         name: "attendance_core_list",
@@ -1371,7 +1344,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(calendar::router(pool.clone()))
         .merge(component::router(pool.clone()))
         .merge(file::router(pool.clone()))
-        .merge(ai::router(pool.clone()))
         .merge(attendance::router(pool.clone()))
         .merge(correlation::router(pool.clone()))
         .merge(general::router(pool.clone()))
@@ -1389,7 +1361,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(process_bam::router(pool.clone()))
         .merge(process_surface::router(pool.clone()))
         .merge(file_assemble_control::router(pool.clone()))
-        .merge(ai_assemble_control::router(pool.clone()))
         .merge(hotpic_assemble_control::router(pool.clone()))
         .merge(organization_assemble_express::router(pool.clone()))
         .merge(organization_assemble_control::router(pool.clone()))
@@ -1421,7 +1392,6 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(calendar_core_entity::router(sea_orm_pool.clone()))
         .merge(component_core_entity::router(pool.clone()))
         .merge(file_core_entity::router(sea_orm_pool.clone()))
-        .merge(ai_core_entity::router(sea_orm_pool.clone()))
         .merge(attendance_core_entity::router(sea_orm_pool.clone()))
         .merge(cms_core_express::router(pool.clone()))
         .merge(correlation_core_entity::router(sea_orm_pool.clone()))

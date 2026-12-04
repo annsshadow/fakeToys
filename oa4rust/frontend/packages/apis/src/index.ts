@@ -1258,16 +1258,7 @@ export const messageCommunicateApi = {
  * Hand-maintained（早期一次性生成，仓库内无生成器）— 修改时同步后端路由
  */
 
-// ─────────────────────────────────────────────────────────────
-// ai_core_entity (3 unique endpoints)
-// ─────────────────────────────────────────────────────────────
-export const ai_core_entityApi = {
-  getlist: () => api.get('/api/ai/core/entity/app/list'),
-  getlist_1: () => api.get('/api/ai/core/entity/model/list'),
-  getlist_2: () => api.get('/api/ai/core/entity/conversation/list'),
-  // Generic fallback for 0 remaining paths
-  request: createRequest('/api/'),
-}
+
 
 // ─────────────────────────────────────────────────────────────
 // query_service (3 unique endpoints)
@@ -1366,49 +1357,7 @@ export const signatureApi = {
   request: createRequest('/api/'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// AI 聊天 / 配置 (ai + ai_assemble_control — ~90 routes)
-// ─────────────────────────────────────────────────────────────
-export const aiApi = {
-  chatList: (page: number, size: number) => api.get(`/api/ai_assemble_control/chat/list/paging/${page}/${size}`),
-  chatCompletionList: (clueId: string, page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/chat/list/completion/${clueId}/paging/${page}/${size}`),
-  chatDelete: (clueId: string) => api.delete(`/api/ai_assemble_control/chat/delete/${clueId}`),
-  chatCompletion: (data: unknown) => api.post('/api/ai_assemble_control/chat/completion', data),
-  chatCompletionStream: (data: unknown) => api.post('/api/ai_assemble_control/chat/completion/stream', data),
-  configGet: () => api.get('/api/ai_assemble_control/config/get'),
-  configBase: () => api.get('/api/ai_assemble_control/config/base/config'),
-  configListMcp: (page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/config/list/mcp/paging/${page}/${size}`),
-  configListModel: (page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/config/list/model/paging/${page}/${size}`),
-  configEnableModel: () => api.get('/api/ai_assemble_control/config/list/enable/model'),
-  configCreateMcp: (data: unknown) => api.post('/api/ai_assemble_control/config/create/mcp', data),
-  configCreateModel: (data: unknown) => api.post('/api/ai_assemble_control/config/create/model', data),
-  configUpdateMcp: (flag: string, data: unknown) => api.put(`/api/ai_assemble_control/config/update/mcp/${flag}`, data),
-  configUpdateModel: (flag: string, data: unknown) =>
-    api.put(`/api/ai_assemble_control/config/update/model/${flag}`, data),
-  configDeleteMcp: (flag: string) => api.delete(`/api/ai_assemble_control/config/delete/mcp/${flag}`),
-  configDeleteModel: (flag: string) => api.delete(`/api/ai_assemble_control/config/delete/model/${flag}`),
-  configGetMcp: (flag: string) => api.get(`/api/ai_assemble_control/config/get/mcp/${flag}`),
-  configGetModel: (flag: string) => api.get(`/api/ai_assemble_control/config/get/model/${flag}`),
-  configSave: (data: unknown) => api.put('/api/ai_assemble_control/config/save', data),
-  getControlConfig: () => api.get('/api/ai_assemble_control/get/ai/control/config'),
-  getUsageStats: () => api.get('/api/ai_assemble_control/get/usage/stats'),
-  listModels: () => api.get('/api/ai_assemble_control/list/ai/models'),
-  fileList: (page: number, size: number) => api.get(`/api/ai_assemble_control/file/list/paging/${page}/${size}`),
-  file: (flag: string) => api.get(`/api/ai_assemble_control/file/${flag}`),
-  fileDownload: (flag: string) => api.get(`/api/ai_assemble_control/file/${flag}/download`),
-  fileDelete: (flag: string) => api.delete(`/api/ai_assemble_control/file/delete/${flag}`),
-  fileUpload: (data: unknown) => api.post('/api/ai_assemble_control/file/upload', data),
-  indexDelete: (flag: string) => api.delete(`/api/ai_assemble_control/index/delete/${flag}`),
-  indexList: (page: number, size: number) => api.get(`/api/ai_assemble_control/index/list/paging/${page}/${size}`),
-  indexSync: (data: unknown) => api.post('/api/ai_assemble_control/index/sync/to/knowledge', data),
-  appList: () => api.get('/api/ai/core/entity/app/list'),
-  modelList: () => api.get('/api/ai/core/entity/model/list'),
-  conversationList: () => api.get('/api/ai/core/entity/conversation/list'),
-  request: createRequest('/api/ai'),
-}
+
 
 // ─────────────────────────────────────────────────────────────
 // 角色管理 (role — ~9 routes)
@@ -1426,9 +1375,7 @@ export const roleApi = {
 }
 
 export const extraApis = {
-  ai: aiApi,
   role: roleApi,
-  ai_core_entity: ai_core_entityApi,
   query_service: query_serviceApi,
   query_service_processing: query_service_processingApi,
   empower: empowerApi,

@@ -1,9 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-﻿pub use ai;
-pub use ai_assemble_control;
-pub use attendance;
+﻿pub use attendance;
 pub use attendance_assemble_control;
 pub use auth;
 pub use base;

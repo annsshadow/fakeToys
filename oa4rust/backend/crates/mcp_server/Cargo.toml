@@ -37,7 +37,6 @@ bbs = { path = "../bbs" }
 calendar = { path = "../calendar" }
 component = { path = "../component" }
 file = { path = "../file" }
-ai = { path = "../ai" }
 attendance = { path = "../attendance" }
 correlation = { path = "../correlation" }
 general = { path = "../general" }
@@ -55,7 +54,6 @@ query_service = { path = "../query_service" }
 process_bam = { path = "../process_bam" }
 process_surface = { path = "../process_surface" }
 file_assemble_control = { path = "../file_assemble_control" }
-ai_assemble_control = { path = "../ai_assemble_control" }
 hotpic_assemble_control = { path = "../hotpic_assemble_control" }
 organization_assemble_express = { path = "../organization_assemble_express" }
 organization_assemble_control = { path = "../organization_assemble_control" }
@@ -87,7 +85,6 @@ bbs_core_entity = { path = "../bbs_core_entity" }
 calendar_core_entity = { path = "../calendar_core_entity" }
 component_core_entity = { path = "../component_core_entity" }
 file_core_entity = { path = "../file_core_entity" }
-ai_core_entity = { path = "../ai_core_entity" }
 attendance_core_entity = { path = "../attendance_core_entity" }
 cms_core_express = { path = "../cms_core_express" }
 correlation_core_entity = { path = "../correlation_core_entity" }
