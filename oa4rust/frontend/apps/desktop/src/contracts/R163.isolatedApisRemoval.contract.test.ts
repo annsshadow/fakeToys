@@ -58,7 +58,7 @@ describe('R163 三个孤立零消费 Api 对象删除且基线只降不升', () 
     expect(api, '须读到 API_UNREGISTERED_BASELINE').toBeGreaterThanOrEqual(0)
     expect(api, 'API 未注册基线须从 178 合法下调').toBeLessThan(178)
     expect(api, 'API 未注册基线不得为负或过小').toBeGreaterThan(100)
-    expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'legacy 基线 860 不得改动').toBe(860)
+    expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'legacy 基线 859 不得改动').toBe(859)
     expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'fixture 路径下限 4056 不得改动').toBe(4056)
   })
 

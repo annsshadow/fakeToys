@@ -209,7 +209,7 @@ async function hotpicMore(op: string) {
   try {
     let mr: any
     if (op === 'existsCheck') {
-      mr = await api.get('/api/hotpic/user/hotpic/exists/check')
+      mr = await api.get('/api/hotpic/assemble/control/user/hotpic/exists/check')
     } else if (op === 'byApp') {
       const infoId = prompt('应用 infoId:', '') || ''
       mr = await api.get(`/api/hotpic/assemble/control/user/hotpic/application/${encodeURIComponent(infoId)}`)
