@@ -133,7 +133,7 @@ const F3_KNOWN_PENDING = new Set<string>(['PUT /api/jpush/core/entity/template/{
 
 // 未注册路径调用基线。legacy 仍是原 860；apis 包纳入新增 167（1027-860），
 // 分开计数避免 apis 存量下降掩盖 legacy 新增。只允许下降：修好一批就同步下调。
-const UNREGISTERED_BASELINE = 860
+const UNREGISTERED_BASELINE = 859
 const API_UNREGISTERED_BASELINE = 129
 
 // fixture 唯一路径数下限（O16-0 恢复 129 条后的实测值）。
