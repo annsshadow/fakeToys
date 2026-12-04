@@ -383,6 +383,7 @@ async function designerDelete(kind: 'portal' | 'page' | 'widget' | 'templatepage
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
     }
+    if (kind === 'page') queryClient.invalidateQueries({ queryKey: ['portal', 'pages'] })
     toast.success(`${kind} 已删除`)
   } catch (e: any) {
     toast.error(`删除${kind}失败: ${e?.message ?? ''}`)
