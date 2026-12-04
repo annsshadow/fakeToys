@@ -571,34 +571,6 @@ export const programCenterApi = {
   request: createRequest('/api/program_center'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// 思维导图 (mind — 40 routes)
-// ─────────────────────────────────────────────────────────────
-export const mindApi = {
-  folderTree: () => api.get('/api/mind/folder/tree/my'),
-  folderList: () => api.get('/api/mind/folder/list'),
-  folderDetail: (id: string) => api.get(`/api/mind/folder/${id}`),
-  folderSave: (data: unknown) => api.post('/api/mind/assemble/control/folder/save', data),
-  folderMove: (folderId: string, data: unknown) => api.post(`/api/mind/assemble/control/folder/move/${folderId}`, data),
-  mindList: (id: string, page: number) => api.get(`/api/mind/mind/list/${id}/${page}`),
-  mindDetail: (id: string) => api.get(`/api/mind/mind/${id}`),
-  mindSave: (data: unknown) => api.post('/api/mind/assemble/control/mind/save', data),
-  mindVersionList: (id: string) => api.get(`/api/mind/mind/list/${id}/version`),
-  mindVersion: (id: string, version: string) => api.get(`/api/mind/mind/version/${id}/${version}`),
-  mindFilterList: (id: string, page: number) =>
-    api.get(`/api/mind/assemble/control/mind/filter/list/${id}/next/${page}`),
-  mindRecycled: (id: string, page: number) =>
-    api.get(`/api/mind/assemble/control/mind/filter/recycle/${id}/next/${page}`),
-  mindRestore: (id: string) => api.post(`/api/mind/assemble/control/mind/restore/${id}`, null),
-  mindDelete: (id: string) => api.delete(`/api/mind/assemble/control/mind/${id}/destorymind`),
-  mindIcon: (id: string, size: number) => api.get(`/api/mind/assemble/control/mind/${id}/icon/size/${size}`),
-  mindShare: (id: string) => api.post(`/api/mind/assemble/control/mind/share/${id}`, null),
-  mindUnshare: (id: string) => api.post(`/api/mind/assemble/control/mind/share/${id}/cancel`, null),
-  mindView: (id: string) => api.get(`/api/mind/assemble/control/mind/view/${id}`),
-  config: () => api.get('/api/mind/assemble/control/config'),
-  configUpdate: (data: unknown) => api.put('/api/mind/assemble/control/config/update', data),
-  request: createRequest('/api/mind'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 文档管理 (document)
@@ -944,7 +916,6 @@ export const oa4rustApis = {
   processService: processServiceApi,
   queryView: queryViewApi,
   programCenter: programCenterApi,
-  mind: mindApi,
   document: documentApi,
   calendarDeep: calendarDeepApi,
   attendanceDeep: attendanceDeepApi,
