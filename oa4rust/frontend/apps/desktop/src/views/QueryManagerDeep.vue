@@ -860,6 +860,7 @@ async function qdInput(op: 'compare' | 'cover' | 'create' | 'prepare/cover' | 'p
 async function qdTableRow(op: 'insert' | 'update' | 'delete' | 'save' | 'deleteAll') {
   const flag = prompt('数据表 flag:', '')
   if (!flag) return
+  if ((op === 'delete' || op === 'deleteAll') && !(await confirmMsg(`确定删除该数据表行/全部行？此操作不可逆`))) return
   const ef = encodeURIComponent(flag)
   try {
     let lastResp: any
