@@ -51,7 +51,7 @@ pub async fn applications(pool: Extension<Pool>) -> Result<Json<ActionResult<Val
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, name, app_id, disable FROM x_applications ORDER BY name",
+            "SELECT id, name, app_id, disable, create_time FROM x_applications ORDER BY name",
             &[],
         )
         .await
@@ -76,6 +76,10 @@ pub async fn applications(pool: Extension<Pool>) -> Result<Json<ActionResult<Val
                 (
                     "disable".to_string(),
                     Value::Bool(row.get::<_, Option<bool>>("disable").unwrap_or(false)),
+                ),
+                (
+                    "createTime".to_string(),
+                    Value::String(row.get::<_, Option<String>>("create_time").unwrap_or_default()),
                 ),
             ]))
         })
