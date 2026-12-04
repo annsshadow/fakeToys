@@ -906,7 +906,7 @@ pub async fn appinfo_list_all(
 pub async fn cms_control_dict_list(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "1=1", &[]).await
+    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "deleted_at IS NULL", &[]).await
 }
 
 #[axum::debug_handler]
