@@ -2736,7 +2736,7 @@
         </div>
         <div class="dg-footer">
           <button class="btn-sm" @click="recalcDependencyGraph()">🔄 重算</button>
-          <button class="btn-sm" @click="exportDepGraph()">📥 导出PNG</button>
+          <button class="btn-sm" @click="exportDepGraph()">📥 导出JSON</button>
         </div>
       </div>
     </div>
@@ -11810,7 +11810,8 @@ function getDagNodeBg(type: string): string {
         : 'rgba(245,158,11,0.3)'
 }
 function exportDepGraph(): void {
-  debugLog.value.push({ ts: Date.now(), level: 'info', msg: '依赖图已导出PNG' })
+  const blob = new Blob([JSON.stringify(dependencyGraphData.value, null, 2)], { type: 'application/json' })
+  downloadBlob(blob, 'dependency-graph.json')
 }
 
 // -- Process Map Functions --
