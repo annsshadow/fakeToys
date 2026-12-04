@@ -2456,6 +2456,7 @@ async function uninstallMarket(m: Market) {
   try {
     await guardedWrite(await api.get(`/api/program_center/market/${encodeURIComponent(m.id || '')}/uninstall`))
     toast.success('卸载已触发')
+    checkVersion(m)
   } catch (e: any) {
     toast.error(e?.message ?? '卸载失败')
   }
