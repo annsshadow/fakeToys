@@ -753,36 +753,6 @@ pub async fn permission_subjectPublishable_sectionId(
 }
 
 #[allow(non_snake_case)]
-pub async fn reply_filter_list_page_page_count_count(
-    pool: Extension<Pool>,
-    Path((page, count)): Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let (count, offset) = shared::response::page_window(page, count)?;
-
-    let rows = client
-        .query(
-            "SELECT id, topic_id, content, creator, create_time::text FROM x_bbs_reply WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT $2 OFFSET $1",
-            &[&offset, &count],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<Value> = rows
-        .iter()
-        .map(row_to_reply)
-        .map(|r| serde_json::to_value(r).unwrap())
-        .collect();
-
-    let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
-}
-
-#[allow(non_snake_case)]
 pub async fn reply_list_sub_id(
     pool: Extension<Pool>,
     Path(id): Path<String>,
