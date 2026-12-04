@@ -4142,8 +4142,6 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/hello/world': ['GET'],
   '/mcp': ['GET', 'POST'],
   '/openapi.json': ['GET'],
-  '/preview/convert': ['POST'],
-  '/preview/upload': ['POST'],
   '/ready': ['GET'],
   '/signature/pdf/sign': ['POST'],
   '/signature/pdf/status': ['POST'],

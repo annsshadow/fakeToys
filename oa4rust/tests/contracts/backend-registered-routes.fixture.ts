@@ -4053,8 +4053,6 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/hello/world',
   '/mcp',
   '/openapi.json',
-  '/preview/convert',
-  '/preview/upload',
   '/ready',
   '/signature/pdf/sign',
   '/signature/pdf/status',

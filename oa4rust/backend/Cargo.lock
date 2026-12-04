@@ -3755,7 +3755,6 @@ dependencies = [
  "portal_assemble_surface",
  "portal_core_entity",
  "postgres-types",
- "preview",
  "process_bam",
  "process_designer",
  "process_express",
@@ -4523,24 +4522,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
 dependencies = [
  "zerocopy",
-]
-
-[[package]]
-name = "preview"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "axum",
- "base64 0.22.1",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "uuid",
 ]
 
 [[package]]

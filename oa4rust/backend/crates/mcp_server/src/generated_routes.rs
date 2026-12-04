@@ -20750,22 +20750,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_preview_preview_convert",
-        method: HttpMethod::Post,
-        path: "/preview/convert",
-        description: "preview_convert_handler handler",
-        path_params: &[],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_preview_preview_upload",
-        method: HttpMethod::Post,
-        path: "/preview/upload",
-        description: "preview_upload_handler handler",
-        path_params: &[],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_process_bam_process_state_organization",
         method: HttpMethod::Get,
         path: "/api/process/state/organization",
@@ -38024,4 +38008,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 4752;
+pub const GENERATED_TOOL_COUNT: usize = 4750;
