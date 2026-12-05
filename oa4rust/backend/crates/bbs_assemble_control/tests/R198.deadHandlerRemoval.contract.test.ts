@@ -52,8 +52,10 @@ describe('R198 BBS 零消费死 handler 删除', () => {
 
   it('生成物登记与 route 基线零回归（恒硬）', () => {
     const g = gen()
-    expect(g.includes(GEN_TOOL), '生成物 tool_name 字面量须保留').toBe(true)
-    expect(g.includes(GEN_DESC), '生成物 description 须指向真实 handler').toBe(true)
+    // R207 新口径（队长裁决 A）：孤儿 tool_name 无真实消费者须清零，取代旧的历史保留断言。
+    expect(g.includes(GEN_TOOL), '生成物 tool_name 字面量须清零（R207 新口径）').toBe(false)
+    // R207 裁决 B：GEN_DESC 与裁决 A 的孤儿 tool_name 属同一 RouteDef 块，整块删除后一并清零。
+    expect(g.includes(GEN_DESC), '生成物 description 须清零（R207 裁决 B，与裁决 A 同源）').toBe(false)
     const t = rt()
     expect(t.includes('const UNREGISTERED_BASELINE = 859'), 'UNREGISTERED 基线须为 859').toBe(true)
     expect(t.includes('const API_UNREGISTERED_BASELINE = 129'), 'API_UNREGISTERED 基线须为 129').toBe(true)

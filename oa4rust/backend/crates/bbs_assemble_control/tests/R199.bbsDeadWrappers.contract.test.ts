@@ -59,7 +59,8 @@ describe('R199 BBS 批量删除 6 个零消费死 handler', () => {
   })
 
   it('生成物登记与 route 基线零回归（恒硬）', () => {
-    expect(gen().includes(GEN_PATH), '生成物真实端点路径登记须保留').toBe(true)
+    // R207 裁决 D：GEN_PATH 与裁决 A 的孤儿 tool_name 属同一 RouteDef 块，整块删除后一并清零。
+    expect(gen().includes(GEN_PATH), '生成物孤儿端点路径登记须清零（R207 裁决 D）').toBe(false)
     const t = rt()
     expect(t.includes('const UNREGISTERED_BASELINE = 859'), 'UNREGISTERED 基线须为 859').toBe(true)
     expect(t.includes('const API_UNREGISTERED_BASELINE = 129'), 'API_UNREGISTERED 基线须为 129').toBe(true)

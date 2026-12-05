@@ -3462,14 +3462,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_bbs_assemble_control_bbs_assemble_control_reply_filter_list_page_page_count_count",
-        method: HttpMethod::Put,
-        path: "/api/bbs/assemble/control/reply/filter/list/page/{page}/count/{count}",
-        description: "u2::u2_reply_filter_list handler",
-        path_params: &["page", "count"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_bbs_assemble_control_bbs_assemble_control_section_save_id",
         method: HttpMethod::Put,
         path: "/api/bbs/assemble/control/section/save/{id}",
@@ -38008,4 +38000,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 4750;
+pub const GENERATED_TOOL_COUNT: usize = 4749;
