@@ -10373,6 +10373,9 @@ async fn u2_write_permissions(
     if person_ids.is_empty() {
         return Err(AppError::BadRequest("personIds required".to_string()));
     }
+    let mut person_ids = person_ids;
+    let mut seen = std::collections::HashSet::new();
+    person_ids.retain(|pid| seen.insert(pid.clone()));
     let mut client = shared::db::acquire(pool).await?;
     // 「删旧权限 + 逐人重授」是集合替换语义，必须原子：中途失败不得留下半删半授状态。
     let tx = client.transaction().await?;
@@ -10719,6 +10722,9 @@ async fn u3_save_scope_permissions(
             if person_ids.is_empty() {
                 return Err(AppError::BadRequest("personIds required".to_string()));
             }
+            let mut person_ids = person_ids;
+            let mut seen = std::collections::HashSet::new();
+            person_ids.retain(|pid| seen.insert(pid.clone()));
             let scope_col = if scope == "appInfo" {
                 "app_id"
             } else {
