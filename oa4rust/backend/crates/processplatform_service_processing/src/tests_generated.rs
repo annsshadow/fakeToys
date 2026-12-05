@@ -182,7 +182,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/api/processplatform/service/processing/work/test-id/processing")
-                    .method("PUT")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -2818,6 +2818,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_data_work_update() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/data/work/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "data_work_update route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_data_work_create_path() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -2841,6 +2869,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "data_work_create_path route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_data_work_update_path() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/data/work/test-id/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "data_work_update_path route should be registered"
             );
         }
     }
@@ -3038,6 +3094,31 @@ mod tests {
                 !bytes.is_empty(),
                 "att_delete_with_workcompleted route should be registered"
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_att_edit_id() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/attachment/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "att_edit_id route should be registered");
         }
     }
 
@@ -3384,6 +3465,34 @@ mod tests {
                 .await
                 .unwrap_or_default();
             assert!(!bytes.is_empty(), "record_edit route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_record_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/record/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "record_delete route should be registered"
+            );
         }
     }
 
@@ -4017,6 +4126,56 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_work_edit() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/work/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "work_edit route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_work_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/service/processing/work/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "work_delete route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_work_draft_delete() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -4291,12 +4450,6 @@ mod tests {
     // SKIPPED: cancel not accessible
     // SKIPPED: restore not accessible
     // SKIPPED: register not accessible
-    // SKIPPED: data_work_update not accessible
-    // SKIPPED: data_work_update_path not accessible
-    // SKIPPED: att_edit_id not accessible
-    // SKIPPED: record_delete not accessible
     // SKIPPED: run_log_long_detained not accessible
     // SKIPPED: run_touch_delay not accessible
-    // SKIPPED: work_edit not accessible
-    // SKIPPED: work_delete not accessible
 }

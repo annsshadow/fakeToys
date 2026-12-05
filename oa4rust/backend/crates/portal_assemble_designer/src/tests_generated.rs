@@ -1388,8 +1388,8 @@ mod tests {
     // SKIPPED: widget_save requires Session parameter
     // SKIPPED: widget_delete requires Session parameter
     // SKIPPED: create requires Session parameter
-    // SKIPPED: file_id not accessible
-    // SKIPPED: page_id not accessible
     // SKIPPED: update requires Session parameter
     // SKIPPED: delete requires Session parameter
+    // SKIPPED: file_id not accessible
+    // SKIPPED: page_id not accessible
 }

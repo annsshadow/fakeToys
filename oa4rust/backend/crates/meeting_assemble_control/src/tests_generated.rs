@@ -1803,8 +1803,10 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_attachment_delete requires Session parameter
     // SKIPPED: u2_building_create requires Session parameter
     // SKIPPED: u2_building_edit requires Session parameter
+    // SKIPPED: u2_building_delete requires Session parameter
     // SKIPPED: u2_config_save requires Session parameter
     #[tokio::test]
     async fn test_u2_config_manage_get() {
@@ -1835,6 +1837,8 @@ mod tests {
     }
 
     // SKIPPED: u2_meeting_delete_owned requires Session parameter
+    // SKIPPED: u2_meeting_modify requires Session parameter
+    // SKIPPED: u2_meeting_put_save requires Session parameter
     #[tokio::test]
     async fn test_u2_meeting_checkin_get() {
         let pool = shared::testing::test_pool();
@@ -1893,6 +1897,7 @@ mod tests {
 
     // SKIPPED: u2_room_create requires Session parameter
     // SKIPPED: u2_room_edit requires Session parameter
+    // SKIPPED: u2_room_delete requires Session parameter
     #[tokio::test]
     async fn test_u2_room_set_photo() {
         let pool = shared::testing::test_pool();
@@ -1920,10 +1925,4 @@ mod tests {
             );
         }
     }
-
-    // SKIPPED: u2_attachment_delete requires Session parameter
-    // SKIPPED: u2_building_delete requires Session parameter
-    // SKIPPED: u2_meeting_modify requires Session parameter
-    // SKIPPED: u2_meeting_put_save requires Session parameter
-    // SKIPPED: u2_room_delete requires Session parameter
 }

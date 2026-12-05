@@ -177,6 +177,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: create_pp requires Session parameter
+    // SKIPPED: create_cms requires Session parameter
     // SKIPPED: update_pp requires Session parameter
     // SKIPPED: update_cms requires Session parameter
     // SKIPPED: delete_pp requires Session parameter
@@ -333,7 +335,4 @@ mod tests {
             );
         }
     }
-
-    // SKIPPED: create_pp requires Session parameter
-    // SKIPPED: create_cms requires Session parameter
 }

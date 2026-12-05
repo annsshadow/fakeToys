@@ -35,6 +35,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: bind_confirm requires Session parameter
     // SKIPPED: bind_poll requires Session parameter
     #[tokio::test]
     async fn test_captcha_default() {
@@ -542,7 +543,6 @@ mod tests {
         }
     }
 
-    // SKIPPED: bind_confirm requires Session parameter
     // SKIPPED: try_ldap_authenticate not accessible
     // SKIPPED: captcha_generate not accessible
     // SKIPPED: captcha_verify not accessible

@@ -1327,7 +1327,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/api/processplatform/assemble/designer/mergeitemplan/test-id")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -2131,6 +2131,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: application_id_update requires Session parameter
     // SKIPPED: application_id_icon_update requires Session parameter
     // SKIPPED: application_id_permission_save requires Session parameter
     #[tokio::test]
@@ -2189,6 +2190,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: applicationdict_id_delete requires Session parameter
     #[tokio::test]
     async fn test_file_flag_in_application() {
         let pool = shared::testing::test_pool();
@@ -2497,6 +2499,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: mapping_id_update requires Session parameter
+    // SKIPPED: mapping_id_delete requires Session parameter
     #[tokio::test]
     async fn test_mergeitemplan_create() {
         let pool = shared::testing::test_pool();
@@ -2581,6 +2585,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: mergeitemplan_id_update requires Session parameter
+    // SKIPPED: mergeitemplan_id_delete requires Session parameter
     #[tokio::test]
     async fn test_process_disable_edition_list() {
         let pool = shared::testing::test_pool();
@@ -2637,6 +2643,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: process_id_update requires Session parameter
     // SKIPPED: process_id_permission_save requires Session parameter
     // SKIPPED: process_edition_delete requires Session parameter
     #[tokio::test]
@@ -2992,6 +2999,56 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn test_update() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "update route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "delete route should be registered");
+        }
+    }
+
     // SKIPPED: application_list not accessible
     // SKIPPED: application_list_summary not accessible
     // SKIPPED: file_list_id_prev_count not accessible
@@ -3007,13 +3064,4 @@ mod tests {
     // SKIPPED: script_list_manager not accessible
     // SKIPPED: script_list_id_prev_count not accessible
     // SKIPPED: templateform_list not accessible
-    // SKIPPED: application_id_update requires Session parameter
-    // SKIPPED: applicationdict_id_delete requires Session parameter
-    // SKIPPED: mapping_id_update requires Session parameter
-    // SKIPPED: mapping_id_delete requires Session parameter
-    // SKIPPED: mergeitemplan_id_update requires Session parameter
-    // SKIPPED: mergeitemplan_id_delete requires Session parameter
-    // SKIPPED: process_id_update requires Session parameter
-    // SKIPPED: update not accessible
-    // SKIPPED: delete not accessible
 }

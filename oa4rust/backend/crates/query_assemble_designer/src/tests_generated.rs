@@ -2654,6 +2654,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_statement_edit() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/query/assemble/designer/statement/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "statement_edit route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: statement_delete requires Session parameter
+    #[tokio::test]
     async fn test_statement_get_flag() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -2968,7 +2997,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/row/update/test-id/test-id")
+                    .uri("/api/query/assemble/designer/table/test-id/row/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3150,6 +3179,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: importmodel_edit_flag requires Session parameter
+    // SKIPPED: importmodel_delete_flag requires Session parameter
     // SKIPPED: importmodel_permission_set requires Session parameter
     // SKIPPED: output_select_put requires Session parameter
     #[tokio::test]
@@ -3180,6 +3211,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: query_delete_flag requires Session parameter
     // SKIPPED: query_edit_flag requires Session parameter
     // SKIPPED: query_icon_set requires Session parameter
     // SKIPPED: query_permission_set requires Session parameter
@@ -3271,11 +3303,6 @@ mod tests {
     }
 
     // SKIPPED: require_row_owner not accessible
-    // SKIPPED: statement_edit not accessible
-    // SKIPPED: statement_delete requires Session parameter
     // SKIPPED: table_create not accessible
     // SKIPPED: table_edit not accessible
-    // SKIPPED: importmodel_edit_flag requires Session parameter
-    // SKIPPED: importmodel_delete_flag requires Session parameter
-    // SKIPPED: query_delete_flag requires Session parameter
 }

@@ -2417,6 +2417,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_dict_dictFlag_path_data() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/program_center/dict/test-id/test-id/data")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "dict_dictFlag_path_data route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_dict_dictFlag_path_data_mockdeletetoget() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -2446,6 +2474,31 @@ mod tests {
 
     // SKIPPED: dict_dictFlag_data_post requires Session parameter
     // SKIPPED: dict_dictFlag_path_data_mockputtopost requires Session parameter
+    #[tokio::test]
+    async fn test_dict_id() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/program_center/dict/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "dict_id route should be registered");
+        }
+    }
+
     #[tokio::test]
     async fn test_dingding_get_callback_aes() {
         let pool = shared::testing::test_pool();
@@ -3385,7 +3438,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/api/program_center/market/test-id/install/or/update")
-                    .method("GET")
+                    .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -4686,6 +4739,31 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn test_script_flag() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/program_center/script/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "script_flag route should be registered");
+        }
+    }
+
     // SKIPPED: tokenthreshold_update requires Session parameter
     #[tokio::test]
     async fn test_unexpectederrorlog_list_id_next_count() {
@@ -5279,6 +5357,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_invoke_update requires Session parameter
+    // SKIPPED: u2_invoke_delete requires Session parameter
     // SKIPPED: u2_appstyle_login_avatar_erase_get requires Session parameter
     // SKIPPED: u2_appstyle_launch_logo_erase_get requires Session parameter
     #[tokio::test]
@@ -5310,6 +5390,35 @@ mod tests {
     }
 
     // SKIPPED: agent_delete_flag requires Session parameter
+    #[tokio::test]
+    async fn test_u3_agent_get_flag() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/program_center/agent/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "u3_agent_get_flag route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: u3_agent_update_flag requires Session parameter
     // SKIPPED: u3_agent_flag_disable requires Session parameter
     // SKIPPED: u3_agent_flag_enable requires Session parameter
     // SKIPPED: u3_agent_flag_execute requires Session parameter
@@ -5624,6 +5733,7 @@ mod tests {
     // SKIPPED: u3_config_portal_put requires Session parameter
     // SKIPPED: u3_config_proxy_put requires Session parameter
     // SKIPPED: u3_deploy_server_resource_post requires Session parameter
+    // SKIPPED: u3_dict_update_id requires Session parameter
     #[tokio::test]
     async fn test_u3_distribute_source_get() {
         let pool = shared::testing::test_pool();
@@ -6581,6 +6691,7 @@ mod tests {
     }
 
     // SKIPPED: dict_data_save_put requires Session parameter
+    // SKIPPED: dict_data_delete_path requires Session parameter
     // SKIPPED: dict_delete_id requires Session parameter
     #[tokio::test]
     async fn test_script_create() {
@@ -6611,6 +6722,8 @@ mod tests {
     }
 
     // SKIPPED: script_save_flag requires Session parameter
+    // SKIPPED: script_update_id requires Session parameter
+    // SKIPPED: script_delete_id requires Session parameter
     // SKIPPED: config_get not accessible
     // SKIPPED: agent_flag not accessible
     // SKIPPED: agent_flag_disable not accessible
@@ -6618,22 +6731,11 @@ mod tests {
     // SKIPPED: agent_flag_execute not accessible
     // SKIPPED: collect_controllermobile_name_name_mobile_mobile not accessible
     // SKIPPED: collect_name_name_mobile_mobile_code_code not accessible
-    // SKIPPED: dict_dictFlag_path_data not accessible
-    // SKIPPED: dict_id not accessible
     // SKIPPED: invoke_flag_client_client_token_token_execute not accessible
     // SKIPPED: output_appInfoFlag_select not accessible
     // SKIPPED: qiyeweixin_request_pull_sync not accessible
     // SKIPPED: script_name_name not accessible
     // SKIPPED: script_name_name_imported not accessible
-    // SKIPPED: script_flag not accessible
     // SKIPPED: script_id not accessible
-    // SKIPPED: u2_invoke_update requires Session parameter
-    // SKIPPED: u2_invoke_delete requires Session parameter
-    // SKIPPED: u3_agent_get_flag not accessible
-    // SKIPPED: u3_agent_update_flag requires Session parameter
     // SKIPPED: u3_deploy_web_resource_as_new_post requires Session parameter
-    // SKIPPED: u3_dict_update_id requires Session parameter
-    // SKIPPED: dict_data_delete_path requires Session parameter
-    // SKIPPED: script_update_id requires Session parameter
-    // SKIPPED: script_delete_id requires Session parameter
 }
