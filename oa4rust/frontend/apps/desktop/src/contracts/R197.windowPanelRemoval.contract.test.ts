@@ -95,7 +95,7 @@ describe('R197 UI 零消费面板组件删除且四组件注册零误伤', () =>
     const rt = read(ROUTE_TEST)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'UNREGISTERED_BASELINE 不动').toBe(859)
     expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 不动').toBe(129)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 不动').toBe(4056)
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 不动').toBe(4054)
   })
 
   it('⑥ 软化模式零行为断言（vacuous 反证基座）', () => {

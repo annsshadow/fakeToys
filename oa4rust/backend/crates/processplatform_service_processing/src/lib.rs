@@ -1350,33 +1350,6 @@ pub async fn task_id_press(
 }
 
 #[allow(non_snake_case)]
-pub async fn task_id_expire(
-    pool: Extension<Pool>,
-    session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let session = u4_session(session)?;
-    u4_require_actors(&pool.0, &session, U4ActorKey::Task, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    client
-        .execute(
-            "UPDATE x_task SET task_status = $1 WHERE id = $2",
-            &[&"expired", &id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let row = client
-        .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE id = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or(AppError::NotFound)?;
-    Ok(Json(ActionResult::success(row_to_json(&row))))
-}
-
-#[allow(non_snake_case)]
 pub async fn task_id_pass_expired(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,

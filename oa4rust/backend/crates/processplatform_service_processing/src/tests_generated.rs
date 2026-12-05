@@ -592,7 +592,6 @@ mod tests {
     // SKIPPED: task_id_urge not accessible
     // SKIPPED: task_id_replace not accessible
     // SKIPPED: task_id_press not accessible
-    // SKIPPED: task_id_expire not accessible
     // SKIPPED: task_id_pass_expired not accessible
     // SKIPPED: task_id_will not accessible
     // SKIPPED: task_v2_id not accessible
