@@ -59,12 +59,51 @@ def verify_pool_type_rules():
         fail(f'生成器判据退化：普通 Pool 应判 pool，实得 {plain!r}')
 
 
+def verify_crate_prefix_route_rules():
+    """R215 判据回归自检：带 crate:: 等模块前缀的路由必须提取纯 handler 名。
+
+    旧版 extract_routes 第 3 捕获组是 (\\w+)，遇 get(crate::foo) 只捕获 crate，
+    真实 handler 名被截断，产物被误判 not-accessible。这里对内存 fixture 直接
+    调 extract_routes，钉住前缀不得截断 handler 名这一判据。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做 crate:: 前缀判据自检：{e}')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r215-crate-prefix-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub fn fixture_routes() -> Router {',
+            '    Router::new()',
+            '        .route("/api/x", get(crate::list_control_rules))',
+            '        .route("/api/y", post(crate::attendanceadmin_list_all))',
+            '        .route("/api/z", get(plain_handler))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('list_control_rules', 'attendanceadmin_list_all', 'plain_handler'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：crate:: 前缀路由应提取纯 handler 名 {handler!r}，实得 {sorted(extracted)!r}')
+    if 'crate' in extracted:
+        fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
+
+
 def rel(path):
     return os.path.relpath(path, BACKEND_DIR).replace('\\', '/')
 
 
 def main():
     verify_pool_type_rules()
+    verify_crate_prefix_route_rules()
 
     if not os.path.isfile(GENERATOR):
         fail(f'生成器不存在：{rel(GENERATOR)}')

@@ -2499,6 +2499,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: duty_update_member requires Session parameter
     // SKIPPED: require_admin not accessible
     // SKIPPED: require_admin_opt not accessible
     // SKIPPED: owned_read_row_exists not accessible
@@ -2573,7 +2574,6 @@ mod tests {
     // SKIPPED: duty_edit requires Session parameter
     // SKIPPED: duty_mock_put_to_post requires Session parameter
     // SKIPPED: duty_delete requires Session parameter
-    // SKIPPED: duty_update_member requires Session parameter
     // SKIPPED: duty_list_like not accessible
     // SKIPPED: users_list not accessible
     // SKIPPED: departments_tree not accessible

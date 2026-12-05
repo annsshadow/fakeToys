@@ -39,6 +39,8 @@ mod tests;
 #[cfg(test)]
 mod tests_generated;
 #[cfg(test)]
+mod tests_manual;
+#[cfg(test)]
 mod tests_u2;
 
 thread_local! {

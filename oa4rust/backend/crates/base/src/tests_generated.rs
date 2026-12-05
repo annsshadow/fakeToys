@@ -84,7 +84,34 @@ mod tests {
         }
     }
 
-    // SKIPPED: cache_receive not accessible
+    #[tokio::test]
+    async fn test_cache_receive() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/base/cache")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "cache_receive route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: cache_config_flush not accessible
     // SKIPPED: cache_commonscript_flush not accessible
     // SKIPPED: fireschedule_execute not accessible

@@ -5,7 +5,7 @@
 mod tests {
     #![allow(non_snake_case)]
 
-    // SKIPPED: list_ids not accessible
-    // SKIPPED: get_by_flag not accessible
+    // SKIPPED: list_ids requires tower (not available)
+    // SKIPPED: get_by_flag requires tower (not available)
     // SKIPPED: record_list not accessible
 }
