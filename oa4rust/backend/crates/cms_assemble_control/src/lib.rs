@@ -10677,8 +10677,8 @@ async fn u3_cipher_upsert(
         written += tx
             .execute(
                 "INSERT INTO x_cms_document_cipher (id, doc_id, cipher_text, person_id) \
-                 VALUES (gen_random_uuid()::text, $1, $2, $3) \
-                 ON CONFLICT (doc_id) DO UPDATE SET cipher_text = $2, person_id = $3, create_time = NOW()",
+                 VALUES ($1, $1, $2, $3) \
+                 ON CONFLICT (id) DO UPDATE SET cipher_text = $2, person_id = $3, create_time = NOW()",
                 &[&doc_id, &cipher_text, &person_id],
             )
             .await
