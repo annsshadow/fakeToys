@@ -97,6 +97,47 @@ def verify_crate_prefix_route_rules():
         fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
 
 
+def verify_multiline_route_rules():
+    """R217 判据回归自检：跨行（multiline / cross-line）.route(...) 注册必须被提取。
+
+    旧版 extract_routes 要求 .route( 后紧跟双引号，遇到 .route( 换行 "path" 换行
+    delete(crate::delete_control_rule) 就匹配不到，真实 handler 被误判 not-accessible
+    而落入 SKIPPED，且 R215 的 crate:: 前缀不得回退成只捕获 crate。这里用内存 fixture
+    直接调 extract_routes，钉住跨行空白容忍判据。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做跨行 route 判据自检：{e}')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r217-multiline-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub fn fixture_routes() -> Router {',
+            '    Router::new()',
+            '        .route(',
+            '            "/api/attendance/assemble/control/rule/{id}",',
+            '            delete(crate::delete_control_rule),',
+            '        )',
+            '        .route("/api/single", get(crate::plain_handler))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('delete_control_rule', 'plain_handler'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：跨行 route 应提取纯 handler 名 {handler!r}，实得 {sorted(extracted)!r}')
+    if 'crate' in extracted:
+        fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
+
+
 def rel(path):
     return os.path.relpath(path, BACKEND_DIR).replace('\\', '/')
 
@@ -104,6 +145,7 @@ def rel(path):
 def main():
     verify_pool_type_rules()
     verify_crate_prefix_route_rules()
+    verify_multiline_route_rules()
 
     if not os.path.isfile(GENERATOR):
         fail(f'生成器不存在：{rel(GENERATOR)}')

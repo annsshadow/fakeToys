@@ -38,6 +38,119 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_list_control_sections() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/section/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "list_control_sections route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_section_create() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/section/create")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "section_create route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_section_update() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/section/save/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "section_update route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: section_delete requires Session parameter
+    #[tokio::test]
+    async fn test_update_control_config() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/update/control/config")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "update_control_config route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_list_forums() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -88,6 +201,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_list_topics_by_forum() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/topic/list/forum/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "list_topics_by_forum route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_create_reply() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -109,6 +250,120 @@ mod tests {
                 .await
                 .unwrap_or_default();
             assert!(!bytes.is_empty(), "create_reply route should be registered");
+        }
+    }
+
+    // SKIPPED: delete_forum_body requires Session parameter
+    // SKIPPED: delete_reply_body requires Session parameter
+    // SKIPPED: delete_subject_body requires Session parameter
+    #[tokio::test]
+    async fn test_list_reply_filter() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/list/reply/filter")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "list_reply_filter route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_picture_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/picture/list/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "picture_list route should be registered");
+        }
+    }
+
+    // SKIPPED: shutup_create requires Session parameter
+    // SKIPPED: shutup_delete requires Session parameter
+    #[tokio::test]
+    async fn test_subject_statgrade() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/statgrade")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "subject_statgrade route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_topic_filter_listsubjectinfo() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bbs/assemble/control/topic/filter/listsubjectinfo")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "topic_filter_listsubjectinfo route should be registered"
+            );
         }
     }
 
@@ -141,13 +396,7 @@ mod tests {
         }
     }
 
-    // SKIPPED: list_control_sections not accessible
-    // SKIPPED: section_create not accessible
-    // SKIPPED: section_update not accessible
-    // SKIPPED: section_delete requires Session parameter
-    // SKIPPED: update_control_config not accessible
     // SKIPPED: get_forum not accessible
-    // SKIPPED: list_topics_by_forum not accessible
     // SKIPPED: forum_view_all not accessible
     // SKIPPED: forum_id not accessible
     // SKIPPED: mobile_view_all not accessible
@@ -162,10 +411,6 @@ mod tests {
     // SKIPPED: delete_forum requires Session parameter
     // SKIPPED: delete_reply requires Session parameter
     // SKIPPED: delete_subject requires Session parameter
-    // SKIPPED: delete_forum_body requires Session parameter
-    // SKIPPED: delete_reply_body requires Session parameter
-    // SKIPPED: delete_subject_body requires Session parameter
-    // SKIPPED: list_reply_filter not accessible
     // SKIPPED: list_topics_creamed not accessible
     // SKIPPED: list_topics_recommended not accessible
     // SKIPPED: list_subjects_filtered not accessible
@@ -173,17 +418,12 @@ mod tests {
     // SKIPPED: list_subjects_recommended_index not accessible
     // SKIPPED: login not accessible
     // SKIPPED: logout not accessible
-    // SKIPPED: picture_list not accessible
-    // SKIPPED: shutup_create requires Session parameter
-    // SKIPPED: shutup_delete requires Session parameter
     // SKIPPED: shutup_list not accessible
     // SKIPPED: subject_creamed_list not accessible
     // SKIPPED: subject_filter_list not accessible
     // SKIPPED: subject_filter_listsubjectinfo not accessible
     // SKIPPED: subject_index_list not accessible
     // SKIPPED: subject_search not accessible
-    // SKIPPED: subject_statgrade not accessible
-    // SKIPPED: topic_filter_listsubjectinfo not accessible
     // SKIPPED: topic_recommended_index not accessible
     // SKIPPED: topic_recommended_list not accessible
     // SKIPPED: user_forum_list not accessible

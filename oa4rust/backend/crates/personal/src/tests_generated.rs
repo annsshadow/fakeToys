@@ -90,6 +90,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_check_email() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/person/regist/check/email/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "check_email route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_send_regist_code() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -256,6 +281,7 @@ mod tests {
 
     // SKIPPED: list requires Session parameter
     // SKIPPED: delete requires Session parameter
+    // SKIPPED: manager_list requires Session parameter
     // SKIPPED: set_icon_octet_stream requires Session parameter
     // SKIPPED: upload_multipart_alias requires Session parameter
     #[tokio::test]
@@ -389,12 +415,10 @@ mod tests {
     }
 
     // SKIPPED: signature_list_person requires Session parameter
-    // SKIPPED: check_email not accessible
     // SKIPPED: issue not accessible
     // SKIPPED: verify_and_consume not accessible
     // SKIPPED: insert_expired not accessible
     // SKIPPED: check_password not accessible
-    // SKIPPED: manager_list requires Session parameter
     // SKIPPED: get_my_icon requires Session parameter
     // SKIPPED: regist_check_password not accessible
 }

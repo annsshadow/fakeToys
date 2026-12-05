@@ -568,10 +568,16 @@ mod tests {
         }
     }
 
+    // SKIPPED: dict_create requires Session parameter
     // SKIPPED: dict_save requires Session parameter
     // SKIPPED: dict_delete requires Session parameter
+    // SKIPPED: form_create requires Session parameter
     // SKIPPED: form_save requires Session parameter
     // SKIPPED: form_delete requires Session parameter
+    // SKIPPED: xform_create requires Session parameter
+    // SKIPPED: xform_save requires Session parameter
+    // SKIPPED: xform_delete requires Session parameter
+    // SKIPPED: view_create requires Session parameter
     // SKIPPED: view_save requires Session parameter
     // SKIPPED: view_delete requires Session parameter
     // SKIPPED: templateform_create requires Session parameter
@@ -6977,12 +6983,6 @@ mod tests {
     }
 
     // SKIPPED: viewrecord_unread_u3 requires Session parameter
-    // SKIPPED: dict_create requires Session parameter
-    // SKIPPED: form_create requires Session parameter
-    // SKIPPED: xform_create requires Session parameter
-    // SKIPPED: xform_save requires Session parameter
-    // SKIPPED: xform_delete requires Session parameter
-    // SKIPPED: view_create requires Session parameter
     // SKIPPED: appinfo_id_permission not accessible
     // SKIPPED: categoryinfo_extContent not accessible
     // SKIPPED: categoryinfo_list_objects not accessible
