@@ -66,6 +66,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_get_service_status() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/query/service/processing/status")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "get_service_status route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_reset_service() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -93,7 +121,6 @@ mod tests {
         }
     }
 
-    // SKIPPED: get_service_status not accessible
     // SKIPPED: design_search not accessible
     // SKIPPED: index_directory_document_count not accessible
     // SKIPPED: index_update_extra_document not accessible

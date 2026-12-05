@@ -10,6 +10,96 @@ mod tests {
     use tower::util::ServiceExt;
 
     #[tokio::test]
+    async fn test_qiyeweixin_bind_callback() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/qiyeweixin/bind/test-id/callback/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "qiyeweixin_bind_callback route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: qiyeweixin_bind_confirm requires Session parameter
+    // SKIPPED: qiyeweixin_login requires Session parameter
+    #[tokio::test]
+    async fn test_dingding_bind_callback() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/dingding/bind/test-id/callback/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "dingding_bind_callback route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: dingding_bind_confirm requires Session parameter
+    // SKIPPED: dingding_login requires Session parameter
+    #[tokio::test]
+    async fn test_zhengwudingding_bind_callback() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/zhengwudingding/bind/test-id/callback/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "zhengwudingding_bind_callback route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: zhengwudingding_bind_confirm requires Session parameter
+    // SKIPPED: zhengwudingding_login requires Session parameter
+    #[tokio::test]
     async fn test_oauth_list() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -722,30 +812,204 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn test_mode() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/authentication/mode")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "mode route should be registered");
+        }
+    }
+
     // SKIPPED: logout_get requires Session parameter
+    #[tokio::test]
+    async fn test_captcha_with_size_alias() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/authentication/captcha/width/test-id/height/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "captcha_with_size_alias route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_captcha_rsa_public_key() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/authentication/captchaRSAPublicKey")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "captcha_rsa_public_key route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: captcha_login requires Session parameter
+    // SKIPPED: safe_logout_get requires Session parameter
+    #[tokio::test]
+    async fn test_sso_encrypt_get() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/sso/encrypt/client/test-id/key/test-id/credential/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "sso_encrypt_get route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_bind_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/bind/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "bind_list route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_dingding_info() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/dingding/info")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "dingding_info route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_zhengwudingding_info_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/zhengwudingding/info")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "zhengwudingding_info_post route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: bind_init requires Session parameter
-    // SKIPPED: qiyeweixin_bind_callback not accessible
-    // SKIPPED: qiyeweixin_bind_confirm requires Session parameter
-    // SKIPPED: qiyeweixin_login requires Session parameter
-    // SKIPPED: dingding_bind_callback not accessible
-    // SKIPPED: dingding_bind_confirm requires Session parameter
-    // SKIPPED: dingding_login requires Session parameter
-    // SKIPPED: zhengwudingding_bind_callback not accessible
-    // SKIPPED: zhengwudingding_bind_confirm requires Session parameter
-    // SKIPPED: zhengwudingding_login requires Session parameter
     // SKIPPED: authentication_bind_meta_post not accessible
     // SKIPPED: oauth_info_post not accessible
     // SKIPPED: oauth_info_jira_post not accessible
     // SKIPPED: oauth_token_post not accessible
     // SKIPPED: mpweixin_menu_test_send_to not accessible
-    // SKIPPED: mode not accessible
-    // SKIPPED: captcha_with_size_alias not accessible
-    // SKIPPED: captcha_rsa_public_key not accessible
-    // SKIPPED: captcha_login requires Session parameter
-    // SKIPPED: safe_logout_get requires Session parameter
     // SKIPPED: captcha_default_alias not accessible
-    // SKIPPED: sso_encrypt_get not accessible
-    // SKIPPED: bind_list not accessible
-    // SKIPPED: dingding_info not accessible
-    // SKIPPED: zhengwudingding_info_post not accessible
 }

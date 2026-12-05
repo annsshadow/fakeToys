@@ -7,5 +7,5 @@ mod tests {
 
     // SKIPPED: list_ids requires tower (not available)
     // SKIPPED: get_by_flag requires tower (not available)
-    // SKIPPED: record_list not accessible
+    // SKIPPED: record_list requires tower (not available)
 }

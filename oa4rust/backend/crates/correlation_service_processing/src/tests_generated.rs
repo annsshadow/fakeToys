@@ -119,18 +119,221 @@ mod tests {
     // SKIPPED: save_correlation requires Session parameter
     // SKIPPED: delete_correlation requires Session parameter
     // SKIPPED: unlink_service requires Session parameter
-    // SKIPPED: correlation_type_cms_document_document not accessible
-    // SKIPPED: correlation_type_processplatform_job_job not accessible
-    // SKIPPED: create_pp requires Session parameter
-    // SKIPPED: create_cms requires Session parameter
+    #[tokio::test]
+    async fn test_correlation_type_cms_document_document() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(
+                        "/api/correlation/service/processing/correlation/type/cms/document/test-id",
+                    )
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "correlation_type_cms_document_document route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_correlation_type_processplatform_job_job() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/type/processplatform/job/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "correlation_type_processplatform_job_job route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: update_pp requires Session parameter
     // SKIPPED: update_cms requires Session parameter
     // SKIPPED: delete_pp requires Session parameter
     // SKIPPED: delete_cms requires Session parameter
-    // SKIPPED: readable_pp not accessible
-    // SKIPPED: readable_cms not accessible
-    // SKIPPED: list_pp not accessible
-    // SKIPPED: list_pp_site not accessible
-    // SKIPPED: list_cms not accessible
-    // SKIPPED: list_cms_site not accessible
+    #[tokio::test]
+    async fn test_readable_pp() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/readable/type/processplatform")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "readable_pp route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_readable_cms() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/readable/type/cms")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "readable_cms route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_list_pp() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "list_pp route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_list_pp_site() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id/site/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "list_pp_site route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_list_cms() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/list/type/cms/document/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "list_cms route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_list_cms_site() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/list/type/cms/document/test-id/site/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "list_cms_site route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: create_pp requires Session parameter
+    // SKIPPED: create_cms requires Session parameter
 }

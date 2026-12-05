@@ -10,6 +10,62 @@ mod tests {
     use tower::util::ServiceExt;
 
     #[tokio::test]
+    async fn test_folder_list_top() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/file/core/entity/folder/list/top")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "folder_list_top route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_folder_list_with_folder() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/file/core/entity/folder/list/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "folder_list_with_folder route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_file_list() {
         let db = shared::testing::mock_db().await;
         let app = crate::router(db);
@@ -139,7 +195,4 @@ mod tests {
             assert!(!bytes.is_empty(), "file_create route should be registered");
         }
     }
-
-    // SKIPPED: folder_list_top not accessible
-    // SKIPPED: folder_list_with_folder not accessible
 }
