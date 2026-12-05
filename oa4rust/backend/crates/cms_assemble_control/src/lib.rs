@@ -11106,27 +11106,22 @@ pub async fn design_appdict_create_u3(
         None => "{}".to_string(),
     };
     // 归一化查重：同一 (app, dict, 归一化 pathLevels) 仅允许一行活动数据。
+    // 并发下 SELECT 查重 + 裸 INSERT 存在竞态，改 INSERT ... SELECT ... WHERE NOT EXISTS 原子防重。
     let client = shared::db::acquire(&pool).await?;
-    let dup = client
-        .query_opt(
-            "SELECT id FROM x_cms_surface_appdict \
-             WHERE app_info_flag = $1 AND app_dict_flag = $2 AND path_levels = $3 AND deleted_at IS NULL",
-            &[&app_info_flag, &app_dict_flag, &path_levels],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if dup.is_some() {
-        return Ok(Json(ActionResult::error("appdict data already exists")));
-    }
     let id = uuid::Uuid::new_v4().to_string();
-    client
+    let inserted = client
         .execute(
             "INSERT INTO x_cms_surface_appdict (id, app_info_flag, app_dict_flag, path_levels, data_value, creator) \
-             VALUES ($1, $2, $3, $4, $5, $6)",
+             SELECT $1, $2, $3, $4, $5, $6 \
+             WHERE NOT EXISTS (SELECT 1 FROM x_cms_surface_appdict \
+             WHERE app_info_flag = $2 AND app_dict_flag = $3 AND path_levels = $4 AND deleted_at IS NULL)",
             &[&id, &app_info_flag, &app_dict_flag, &path_levels, &data_value, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted == 0 {
+        return Ok(Json(ActionResult::error("appdict data already exists")));
+    }
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("id".to_string(), Value::String(id))]),
     ))))
