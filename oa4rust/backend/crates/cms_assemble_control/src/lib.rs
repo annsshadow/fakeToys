@@ -9486,6 +9486,7 @@ pub async fn fileinfo_u2_filter(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let doc_id = u2_body_str(&body, "docId").unwrap_or_default();
     let original_name = u2_body_str(&body, "originalName").unwrap_or_default();
+    let original_name = shared::db::escape_like(&original_name);
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
