@@ -5640,6 +5640,7 @@ pub async fn v2_group_list_page_size(
                 .to_string()
         })
         .unwrap_or_default();
+    let filter_name = shared::db::escape_like(&filter_name);
 
     let d = dialect();
     let total: i64 = client
@@ -5864,6 +5865,7 @@ pub async fn v2_shift_list_page_size(
                 .to_string()
         })
         .unwrap_or_default();
+    let filter_name = shared::db::escape_like(&filter_name);
 
     let d = dialect();
     let total: i64 = client
