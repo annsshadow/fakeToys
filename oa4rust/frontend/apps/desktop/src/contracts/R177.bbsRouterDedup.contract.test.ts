@@ -90,7 +90,7 @@ describe('R177 bbs 重复 routes.rs 删除且生产路由零误伤', () => {
     const rt = read(RT)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'UNREGISTERED_BASELINE 不动').toBe(859)
     expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 不动').toBe(129)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 不动').toBe(4056)
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 不动').toBe(4054)
   })
 
   it('⑤ 双向反证 3 组 CAS：注入重复 router 标记必被 detector 捕获', () => {

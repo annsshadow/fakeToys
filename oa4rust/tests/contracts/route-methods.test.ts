@@ -136,8 +136,8 @@ const F3_KNOWN_PENDING = new Set<string>(['PUT /api/jpush/core/entity/template/{
 const UNREGISTERED_BASELINE = 859
 const API_UNREGISTERED_BASELINE = 129
 
-// fixture 唯一路径数下限（O16-0 恢复 129 条后的实测值）。
-const MIN_REGISTERED_PATHS = 4056
+// fixture 唯一路径数下限（O16-0 恢复 129 条后 4056；R170 删除 task_id_expire 两条 expire 路由后下调至 4054 的实测值）。
+const MIN_REGISTERED_PATHS = 4054
 
 function norm(p: string): string {
   return p

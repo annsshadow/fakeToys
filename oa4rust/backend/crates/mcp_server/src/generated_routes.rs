@@ -30910,14 +30910,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_expire_id",
-        method: HttpMethod::Get,
-        path: "/api/processplatform/service/processing/task/expire/{id}",
-        description: "crate::task_id_expire handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_list",
         method: HttpMethod::Get,
         path: "/api/processplatform/service/processing/task/list",
@@ -30986,14 +30978,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Get,
         path: "/api/processplatform/service/processing/task/{id}",
         description: "crate::task_id handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_id_expire",
-        method: HttpMethod::Get,
-        path: "/api/processplatform/service/processing/task/{id}/expire",
-        description: "crate::task_id_expire handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -38000,4 +37984,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 4749;
+pub const GENERATED_TOOL_COUNT: usize = 4747;

@@ -71425,28 +71425,6 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_42() {
-        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/processplatform/service/processing/task/expire/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/task/expire/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
     async fn parity__processplatform_service_processing__crate_43() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
