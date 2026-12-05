@@ -138,6 +138,52 @@ def verify_multiline_route_rules():
         fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
 
 
+def verify_dynamic_route_rules():
+    """R218 判据回归自检：&fmt / format! 动态路由首参必须被 extract_routes 提取。
+
+    旧版 extract_routes 首参强制双引号字面量，遇 &fmt("attachment/{id}") /
+    format!("{p}/...") 直接匹配不到，真实 handler 被误判 not-accessible 落入
+    SKIPPED。这里用内存 fixture 直接调生成器 resolve_route_path / extract_routes，
+    钉住动态首参必须解析、且 R215 crate:: 前缀与 R217 跨行不得回退。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做 &fmt/format! 动态判据自检：{e}')
+        return
+
+    if not hasattr(generator, 'resolve_route_path'):
+        fail('生成器缺少 resolve_route_path：动态路由首参无法解析')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r218-fmt-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+            'pub fn fixture_routes() -> Router {',
+            '    let p = "/api/query/service/processing";',
+            '    Router::new()',
+            '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
+            '        .route(format!("{p}/design/search").as_str(), post(plain_format_handler))',
+            '        .route("/api/single", get(crate::plain_literal))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('u2_attachment_get', 'plain_format_handler', 'plain_literal'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：动态/字面路由应提取 handler {handler!r}，实得 {sorted(extracted)!r}')
+    for fake in ('crate', 'u2'):
+        if fake in extracted:
+            fail(f'extract_routes 判据退化：不应出现伪 key {fake!r}，实得 {sorted(extracted)!r}')
+
+
 def rel(path):
     return os.path.relpath(path, BACKEND_DIR).replace('\\', '/')
 
@@ -146,6 +192,7 @@ def main():
     verify_pool_type_rules()
     verify_crate_prefix_route_rules()
     verify_multiline_route_rules()
+    verify_dynamic_route_rules()
 
     if not os.path.isfile(GENERATOR):
         fail(f'生成器不存在：{rel(GENERATOR)}')

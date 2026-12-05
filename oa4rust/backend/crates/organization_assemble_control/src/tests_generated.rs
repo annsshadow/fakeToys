@@ -342,8 +342,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/group/list/like/pinyin")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/group/list/like/pinyin/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -398,8 +398,10 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/group/list/pinyininitial")
-                    .method("GET")
+                    .uri(
+                        "/api/organization/assemble/control/group/list/pinyininitial/mockputtopost",
+                    )
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -679,8 +681,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/identity/list/like/pinyin")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/identity/list/like/pinyin/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -735,8 +737,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/identity/list/pinyininitial")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/identity/list/pinyininitial/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1211,8 +1213,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/role/list/like/pinyin")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/role/list/like/pinyin/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1267,8 +1269,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/role/list/pinyininitial")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/role/list/pinyininitial/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1831,8 +1833,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/role/list/like")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/role/list/like/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -2310,8 +2312,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/identity/list/like")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/identity/list/like/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -2478,8 +2480,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/group/list/like")
-                    .method("GET")
+                    .uri("/api/organization/assemble/control/group/list/like/mockputtopost")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -2499,19 +2501,6 @@ mod tests {
         }
     }
 
-    // SKIPPED: duty_update_member requires Session parameter
-    // SKIPPED: require_admin not accessible
-    // SKIPPED: require_admin_opt not accessible
-    // SKIPPED: owned_read_row_exists not accessible
-    // SKIPPED: client_of not accessible
-    // SKIPPED: resolve_generic_id not accessible
-    // SKIPPED: soft_delete_generic not accessible
-    // SKIPPED: resolve_id_exact not accessible
-    // SKIPPED: soft_delete_exact not accessible
-    // SKIPPED: normalized_name_dup not accessible
-    // SKIPPED: generic_list_all not accessible
-    // SKIPPED: generic_like_search not accessible
-    // SKIPPED: generic_pinyininitial_filter not accessible
     // SKIPPED: unit_attribute_create requires Session parameter
     // SKIPPED: unit_attribute_edit requires Session parameter
     // SKIPPED: unit_attribute_mock_put_to_post requires Session parameter
@@ -2527,33 +2516,600 @@ mod tests {
     // SKIPPED: person_card_create requires Session parameter
     // SKIPPED: person_card_edit requires Session parameter
     // SKIPPED: person_card_delete requires Session parameter
-    // SKIPPED: person_card_listpaging not accessible
-    // SKIPPED: person_card_listpaging_mock_put_to_post not accessible
-    // SKIPPED: person_card_listpaging_with_group not accessible
-    // SKIPPED: person_card_listpaging_with_group_mock_put_to_post not accessible
+    #[tokio::test]
+    async fn test_person_card_listpaging() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/personcard/listpaging/page/test-id/size/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_card_listpaging route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_card_listpaging_mock_put_to_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/personcard/listpaging/page/test-id/size/test-id/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_card_listpaging_mock_put_to_post route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_card_listpaging_with_group() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/personcard/listpagingwithgroup/page/test-id/size/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_card_listpaging_with_group route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_card_listpaging_with_group_mock_put_to_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/personcard/listpagingwithgroup/page/test-id/size/test-id/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_card_listpaging_with_group_mock_put_to_post route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: input_person_import requires Session parameter
     // SKIPPED: unit_create requires Session parameter
     // SKIPPED: unit_edit requires Session parameter
     // SKIPPED: unit_mock_put_to_post requires Session parameter
     // SKIPPED: unit_delete requires Session parameter
     // SKIPPED: unit_mock_delete_to_get requires Session parameter
-    // SKIPPED: unit_get_root not accessible
-    // SKIPPED: unit_list_top_root not accessible
-    // SKIPPED: unit_list_top_with_type not accessible
-    // SKIPPED: unit_control_top not accessible
-    // SKIPPED: unit_list_types not accessible
-    // SKIPPED: unit_list_prev not accessible
-    // SKIPPED: unit_list_sub_direct not accessible
-    // SKIPPED: unit_list_sub_direct_with_type not accessible
-    // SKIPPED: unit_get_with_identity_level not accessible
-    // SKIPPED: unit_get_with_identity_type not accessible
-    // SKIPPED: unit_get_sup_direct not accessible
-    // SKIPPED: unit_list_by_body not accessible
-    // SKIPPED: unit_list_controller not accessible
-    // SKIPPED: unit_list_with_unit_type not accessible
-    // SKIPPED: unit_list_pinyininitial not accessible
-    // SKIPPED: unit_list_like not accessible
-    // SKIPPED: unit_list_like_pinyin not accessible
+    #[tokio::test]
+    async fn test_unit_get_root() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/get/root")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_get_root route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_top_root() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/top")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_top_root route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_top_with_type() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/top/type/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_top_with_type route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_control_top() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/control/top")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_control_top route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_types() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/type")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_types route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_prev() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/test-id/prev/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_prev route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_sub_direct() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/test-id/sub/direct")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_sub_direct route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_sub_direct_with_type() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/test-id/sub/direct/type/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_sub_direct_with_type route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_get_with_identity_level() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/identity/test-id/level/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_get_with_identity_level route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_get_with_identity_type() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/identity/test-id/type/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_get_with_identity_type route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_get_sup_direct() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/test-id/sup/direct")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_get_sup_direct route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_by_body() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_by_body route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_controller() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/controller")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_controller route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_with_unit_type() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/unit/type/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_with_unit_type route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_pinyininitial() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/pinyininitial/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_pinyininitial route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_like() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/like/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_like route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_unit_list_like_pinyin() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unit/list/like/pinyin/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "unit_list_like_pinyin route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: identity_create requires Session parameter
     // SKIPPED: identity_edit requires Session parameter
     // SKIPPED: identity_mock_put_to_post requires Session parameter
@@ -2574,11 +3130,113 @@ mod tests {
     // SKIPPED: duty_edit requires Session parameter
     // SKIPPED: duty_mock_put_to_post requires Session parameter
     // SKIPPED: duty_delete requires Session parameter
-    // SKIPPED: duty_list_like not accessible
-    // SKIPPED: users_list not accessible
-    // SKIPPED: departments_tree not accessible
-    // SKIPPED: resolve_person_id not accessible
-    // SKIPPED: person_get not accessible
+    // SKIPPED: duty_update_member requires Session parameter
+    #[tokio::test]
+    async fn test_duty_list_like() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/unitduty/list/like")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "duty_list_like route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_users_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/users/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "users_list route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_departments_tree() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/departments/tree")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "departments_tree route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_get() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "person_get route should be registered");
+        }
+    }
+
     // SKIPPED: person_create requires Session parameter
     // SKIPPED: person_edit requires Session parameter
     // SKIPPED: person_mock_put_to_post requires Session parameter
@@ -2586,19 +3244,289 @@ mod tests {
     // SKIPPED: person_mock_delete_to_get requires Session parameter
     // SKIPPED: person_reserve_delete requires Session parameter
     // SKIPPED: person_reserve_mock_delete_to_get requires Session parameter
-    // SKIPPED: person_list_next not accessible
-    // SKIPPED: person_list_prev not accessible
-    // SKIPPED: person_list_group_sub_direct not accessible
-    // SKIPPED: person_list_group_sub_nested not accessible
-    // SKIPPED: person_list_with_role not accessible
-    // SKIPPED: person_list_pinyininitial not accessible
-    // SKIPPED: person_list_like not accessible
-    // SKIPPED: person_list_like_pinyin not accessible
+    #[tokio::test]
+    async fn test_person_list_next() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/test-id/next/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_next route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_prev() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/test-id/prev/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_prev route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_group_sub_direct() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/group/test-id/sub/direct")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_group_sub_direct route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_group_sub_nested() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/group/test-id/sub/nested")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_group_sub_nested route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_with_role() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/role/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_with_role route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_pinyininitial() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/pinyininitial/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_pinyininitial route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_like() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/like/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_like route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_like_pinyin() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/like/pinyin/mockputtopost")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_like_pinyin route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: person_set_password requires Session parameter
     // SKIPPED: person_set_password_mock_put_to_post requires Session parameter
     // SKIPPED: person_reset_password requires Session parameter
-    // SKIPPED: person_check_password not accessible
-    // SKIPPED: person_get_icon not accessible
+    #[tokio::test]
+    async fn test_person_check_password() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/check/password")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_check_password route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_get_icon() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/test-id/icon")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_get_icon route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: person_set_icon requires Session parameter
     // SKIPPED: person_set_icon_mock_put_to_post requires Session parameter
     // SKIPPED: person_lock requires Session parameter
@@ -2606,10 +3534,185 @@ mod tests {
     // SKIPPED: person_ban requires Session parameter
     // SKIPPED: person_unban requires Session parameter
     // SKIPPED: person_set_password_expired_time requires Session parameter
-    // SKIPPED: person_list_filter_paging not accessible
-    // SKIPPED: person_list_delete_paging not accessible
-    // SKIPPED: threemember_list not accessible
-    // SKIPPED: threemember_create not accessible
-    // SKIPPED: threemember_save not accessible
-    // SKIPPED: threemember_delete not accessible
+    #[tokio::test]
+    async fn test_person_list_filter_paging() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/filter/test-id/size/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_filter_paging route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_person_list_delete_paging() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/person/list/delete/test-id/size/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_list_delete_paging route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_threemember_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/threemember/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "threemember_list route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_threemember_create() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/threemember/create")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "threemember_create route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_threemember_save() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/threemember/save/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "threemember_save route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_threemember_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/control/threemember/delete/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "threemember_delete route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: require_admin not accessible
+    // SKIPPED: require_admin_opt not accessible
+    // SKIPPED: owned_read_row_exists not accessible
+    // SKIPPED: client_of not accessible
+    // SKIPPED: resolve_generic_id not accessible
+    // SKIPPED: soft_delete_generic not accessible
+    // SKIPPED: resolve_id_exact not accessible
+    // SKIPPED: soft_delete_exact not accessible
+    // SKIPPED: normalized_name_dup not accessible
+    // SKIPPED: generic_list_all not accessible
+    // SKIPPED: generic_like_search not accessible
+    // SKIPPED: generic_pinyininitial_filter not accessible
+    // SKIPPED: resolve_person_id not accessible
 }

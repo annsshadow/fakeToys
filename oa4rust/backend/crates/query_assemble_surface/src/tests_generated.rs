@@ -2365,7 +2365,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/row/delete/test-id/test-id")
+                    .uri("/api/queryview/table/test-id/row/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),

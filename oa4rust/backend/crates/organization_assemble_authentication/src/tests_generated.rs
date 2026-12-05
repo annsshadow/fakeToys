@@ -539,6 +539,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_authentication_bind_meta_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/authentication/bind/meta/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "authentication_bind_meta_post route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_andfx_moa_sso_token_enter() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -701,6 +729,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_oauth_info_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/oauth/info")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "oauth_info_post route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_oauth_info_jira_get() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -729,6 +785,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_oauth_info_jira_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/oauth/info/jira")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "oauth_info_jira_post route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_oauth_token_get() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -752,6 +836,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "oauth_token_get route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_oauth_token_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/assemble/authentication/oauth/token")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "oauth_token_post route should be registered"
             );
         }
     }
@@ -1006,10 +1118,6 @@ mod tests {
     }
 
     // SKIPPED: bind_init requires Session parameter
-    // SKIPPED: authentication_bind_meta_post not accessible
-    // SKIPPED: oauth_info_post not accessible
-    // SKIPPED: oauth_info_jira_post not accessible
-    // SKIPPED: oauth_token_post not accessible
     // SKIPPED: mpweixin_menu_test_send_to not accessible
     // SKIPPED: captcha_default_alias not accessible
 }

@@ -222,6 +222,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_definition_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/definition/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "definition_delete route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_group_create() {
         let db = shared::testing::mock_db().await;
         let app = crate::router(db);
@@ -268,6 +296,31 @@ mod tests {
                 .await
                 .unwrap_or_default();
             assert!(!bytes.is_empty(), "group_update route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_group_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/group/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "group_delete route should be registered");
         }
     }
 
@@ -323,6 +376,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "identity_update route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_identity_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/identity/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "identity_delete route should be registered"
             );
         }
     }
@@ -384,6 +465,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_person_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/person/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "person_delete route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_custom_create() {
         let db = shared::testing::mock_db().await;
         let app = crate::router(db);
@@ -440,6 +549,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_custom_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/custom/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "custom_delete route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_bind_create() {
         let db = shared::testing::mock_db().await;
         let app = crate::router(db);
@@ -489,10 +626,28 @@ mod tests {
         }
     }
 
-    // SKIPPED: definition_delete not accessible
-    // SKIPPED: group_delete not accessible
-    // SKIPPED: identity_delete not accessible
-    // SKIPPED: person_delete not accessible
-    // SKIPPED: custom_delete not accessible
-    // SKIPPED: bind_delete not accessible
+    #[tokio::test]
+    async fn test_bind_delete() {
+        let db = shared::testing::mock_db().await;
+        let app = crate::router(db);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/organization/bind/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "bind_delete route should be registered");
+        }
+    }
 }

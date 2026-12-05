@@ -224,29 +224,350 @@ def parse_params(param_section: str) -> List[str]:
     return result
 
 
+ROUTE_UNRESOLVED: List[Tuple[str, str]] = []
+
+
+def strip_rust_comments(text: str) -> str:
+    """剥离 Rust 注释（行注释与块注释），保留字符串/字符字面量。"""
+    out = []
+    i, n = 0, len(text)
+    in_str = False
+    in_char = False
+    while i < n:
+        c = text[i]
+        two = text[i:i + 2]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+            continue
+        if in_char:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == "'":
+                in_char = False
+            i += 1
+            continue
+        if c == "/":
+            if two == "//":
+                j = i + 2
+                while j < n and text[j] != "\n":
+                    j += 1
+                i = j
+                continue
+            if two == "/*":
+                j = i + 2
+                while j + 1 < n and not (text[j] == "*" and text[j + 1] == "/"):
+                    j += 1
+                i = j + 2 if j + 1 < n else n
+                out.append(" ")
+                continue
+            out.append(c)
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+            continue
+        if c == "'":
+            if i + 1 < n and text[i + 1] == "\\":
+                in_char = True
+            elif i + 2 < n and text[i + 2] == "'":
+                in_char = True
+            out.append(c)
+            i += 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _mask_strings(s: str) -> str:
+    """把字符串/字符字面量内容替换为同长空格，仅用于定位真正的 .route 站点。"""
+    out = list(s)
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == '"':
+            out[i] = " "
+            i += 1
+            while i < n:
+                if s[i] == "\\":
+                    out[i] = " "
+                    if i + 1 < n:
+                        out[i + 1] = " "
+                    i += 2
+                    continue
+                if s[i] == '"':
+                    out[i] = " "
+                    i += 1
+                    break
+                out[i] = " "
+                i += 1
+            continue
+        i += 1
+    return "".join(out)
+
+
+def _normalize_legacy_path(class_path: str, method_path: str) -> str:
+    """复刻 bbs 的 u2::normalize_legacy_path：去空段 + 去相邻重复段。"""
+    raw = f"{class_path}/{method_path}"
+    segs = []
+    for seg in raw.split("/"):
+        if not seg:
+            continue
+        if segs and segs[-1] == seg:
+            continue
+        segs.append(seg)
+    return "/".join(segs)
+
+
+def _find_binding(text: str, name: str, before: int):
+    """在 before 之前找最后一个 let/const name = 字符串字面量 绑定。"""
+    pat = re.compile(
+        r"\b(?:let|const)\s+" + re.escape(name) + r"\s*(?::\s*&?(?:str|String)\s*)?=\s*\"((?:[^\"\\]|\\.)*)\""
+    )
+    val = None
+    for m in pat.finditer(text[:before]):
+        val = m.group(1)
+    return val
+
+
+def _find_const(text: str, name: str):
+    """全文件查找 const/static name: &str = 字符串字面量。"""
+    pat = re.compile(
+        r"\b(?:pub(?:\(\w+\))?\s+)?(?:const|static)\s+"
+        + re.escape(name)
+        + r"\s*:\s*&(?:\'[^\']+\s+)?str\s*=\s*\"((?:[^\"\\]|\\.)*)\""
+    )
+    m = pat.search(text)
+    return m.group(1) if m else None
+
+
+def _split_top_level_args(s: str):
+    args = []
+    cur = []
+    depth = 0
+    in_str = False
+    esc = False
+    for c in s:
+        if in_str:
+            cur.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            continue
+        if c == '"':
+            in_str = True
+            cur.append(c)
+        elif c in "([{":
+            depth += 1
+            cur.append(c)
+        elif c in ")]}":
+            depth -= 1
+            cur.append(c)
+        elif c == "," and depth == 0:
+            args.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(c)
+    if cur:
+        args.append("".join(cur).strip())
+    return args
+
+
+def _resolve_format_template(tmpl: str, args, text: str, before: int):
+    """展开 format! 模板：双花括号是字面花括号，单花括号是插值；解不出返回 None。"""
+    out = []
+    arg_idx = 0
+    i = 0
+    while i < len(tmpl):
+        c = tmpl[i]
+        if c == "{":
+            if i + 1 < len(tmpl) and tmpl[i + 1] == "{":
+                out.append("{")
+                i += 2
+                continue
+            j = tmpl.find("}", i + 1)
+            if j == -1:
+                return None
+            key = tmpl[i + 1:j].strip()
+            if key == "":
+                if arg_idx >= len(args):
+                    return None
+                val = _resolve_value(args[arg_idx], text, before)
+                arg_idx += 1
+            else:
+                val = _resolve_value(key, text, before)
+            if val is None:
+                return None
+            out.append(val)
+            i = j + 1
+        elif c == "}":
+            if i + 1 < len(tmpl) and tmpl[i + 1] == "}":
+                out.append("}")
+                i += 2
+                continue
+            return None
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def _resolve_value(expr: str, text: str, before: int):
+    """把表达式解析成字符串常量：字面量 / 常量名 / 简单 let 绑定。"""
+    expr = expr.strip()
+    m = re.fullmatch(r'"((?:[^"\\]|\\.)*)"', expr)
+    if m:
+        return m.group(1)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", expr):
+        val = _find_const(text, expr)
+        if val is not None:
+            return val
+        return _find_binding(text, expr, before)
+    return None
+
+
+def resolve_route_path(text: str, expr: str, before: int):
+    """把 .route() 首参表达式解析成真实 URI（O16 同 gen_mcp_tools/gen_openapi_paths）。
+
+    支持字面量 / &fmt("rel")（API_BASE + normalize_legacy_path）/ format!("{p}/...")
+    （局部 let 绑定）/ 常量名；解析不了返回 None，由 extract_routes 兜底或点名。
+    """
+    expr = expr.strip()
+    m = re.fullmatch(r'"((?:[^"\\]|\\.)*)"', expr)
+    if m:
+        return m.group(1)
+
+    m = re.fullmatch(r'&?\s*fmt\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)', expr)
+    if m:
+        base = _find_const(text, "API_BASE")
+        if base is None:
+            return None
+        return "/" + _normalize_legacy_path(base, m.group(1))
+
+    m = re.fullmatch(
+        r'&?\s*format!\s*\(\s*"((?:[^"\\]|\\.)*)"\s*(?:,\s*(.*?))?\s*\)\s*(?:\.(?:as_str|to_string)\s*\(\s*\))?\s*',
+        expr,
+        re.S,
+    )
+    if m:
+        args = _split_top_level_args(m.group(2)) if m.group(2) else []
+        return _resolve_format_template(m.group(1), args, text, before)
+
+    return _resolve_value(expr, text, before)
+
+
+def _fallback_path_from_expr(expr: str):
+    """表达式严格解不出时的兜底：取首个字符串字面量内容（去双花括号转义）。"""
+    m = re.search(r'"((?:[^"\\]|\\.)*)"', expr)
+    if not m:
+        return None
+    return m.group(1).replace('{{', '{').replace('}}', '}')
+
+
 def extract_routes(crate_dir: str) -> Dict[str, Tuple[str, str]]:
     """Extract handler_name -> (http_method, route_path) mapping from all .rs files.
-    
-    Scans routes.rs, lib.rs, and all submodules for .route(...) calls.
+
+    R218：首参按表达式解析（字面量 / &fmt / format! / 常量 / 局部绑定，O16 口径），
+    不再强制双引号字面量。R215 纯 handler 名捕获与 R217 跨行空白容忍逐字保留。
+    解析不出字符串内容者记入 ROUTE_UNRESOLVED，由 main 点名失败退出，绝不静默 SKIPPED。
     """
     rs_files = find_all_rs_files(crate_dir)
     routes: Dict[str, Tuple[str, str]] = {}
-    
+    method_re = re.compile(r'\b(get|post|put|delete|patch|head|options)\s*\(\s*(?:\w+::)*(\w+)')
+
     for rs_file in rs_files:
         try:
             with open(rs_file, 'r', encoding='utf-8') as f:
                 content = f.read()
         except Exception:
             continue
-        
-        # Match: .route("/path", get(handler_name)) or .route("/path", post(handler_name))
-        # Also handle merge() calls like .merge(another_router)
-        for m in re.finditer(r'\.route\(\s*"([^"]+)"\s*,\s*(get|post|put|delete|patch)\s*\(\s*(?:\w+::)*(\w+)', content):
-            path = m.group(1)
-            method = m.group(2)
-            handler = m.group(3)
-            routes[handler] = (method, path)
-    
+
+        text = strip_rust_comments(content)
+        text_flat = re.sub(r'\s+', ' ', text)
+        masked = _mask_strings(text_flat)
+
+        for m in re.finditer(r"\.route\s*\(", masked):
+            start = m.end()
+            depth = 1
+            i = start
+            end = -1
+            in_str = False
+            esc = False
+            while i < len(text_flat):
+                c = text_flat[i]
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif c == "\\":
+                        esc = True
+                    elif c == '"':
+                        in_str = False
+                else:
+                    if c == '"':
+                        in_str = True
+                    elif c in "([{":
+                        depth += 1
+                    elif c in ")]}":
+                        depth -= 1
+                        if depth == 0:
+                            end = i
+                            break
+                    elif c == "," and depth == 1:
+                        end = i
+                        break
+                i += 1
+            if end == -1:
+                continue
+            path_expr = text_flat[start:end]
+            path = resolve_route_path(text_flat, path_expr, m.start())
+            if path is None:
+                path = _fallback_path_from_expr(path_expr)
+                if path is None:
+                    ROUTE_UNRESOLVED.append((rs_file, path_expr.strip()))
+                    continue
+
+            j = end + 1
+            depth = 1
+            in_str = False
+            esc = False
+            while j < len(text_flat):
+                c = text_flat[j]
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif c == "\\":
+                        esc = True
+                    elif c == '"':
+                        in_str = False
+                else:
+                    if c == '"':
+                        in_str = True
+                    elif c == "(":
+                        depth += 1
+                    elif c == ")":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                j += 1
+            for mm in method_re.finditer(text_flat[end + 1:j]):
+                routes[mm.group(2)] = (mm.group(1).upper(), path)
+
     return routes
 
 
@@ -714,6 +1035,12 @@ def main():
             print(w)
     
     print(f'\nTotal: {total_generated} covered, {total_skipped} skipped out of {total_handlers} handlers')
+
+    if ROUTE_UNRESOLVED:
+        print(f'ERROR: {len(ROUTE_UNRESOLVED)} 条路由首参无法静态解析（O16 口径）：', file=sys.stderr)
+        for rs_file, expr in ROUTE_UNRESOLVED[:20]:
+            print(f'  {rs_file}: {expr}', file=sys.stderr)
+        raise SystemExit(2)
 
 
 if __name__ == '__main__':

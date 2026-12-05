@@ -171,6 +171,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_check_password() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/reset/check/password")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "check_password route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_send_code() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -337,6 +365,34 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn test_regist_check_password() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/person/regist/check/password")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "regist_check_password route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: custom_get requires Session parameter
     // SKIPPED: custom_edit requires Session parameter
     // SKIPPED: custom_delete requires Session parameter
@@ -418,7 +474,5 @@ mod tests {
     // SKIPPED: issue not accessible
     // SKIPPED: verify_and_consume not accessible
     // SKIPPED: insert_expired not accessible
-    // SKIPPED: check_password not accessible
     // SKIPPED: get_my_icon requires Session parameter
-    // SKIPPED: regist_check_password not accessible
 }

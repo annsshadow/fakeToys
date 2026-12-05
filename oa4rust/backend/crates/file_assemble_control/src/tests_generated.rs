@@ -200,7 +200,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/api/anonymous/file/test-id/download")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1171,6 +1171,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_u2_file_upload_multipart() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "u2_file_upload_multipart route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_u2_file_upload_callback() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -1200,6 +1228,9 @@ mod tests {
 
     // SKIPPED: u2_attachment_update_content requires Session parameter
     // SKIPPED: u2_attachment_update_content_callback requires Session parameter
+    // SKIPPED: u2_attachment_delete requires Session parameter
+    // SKIPPED: u2_attachment2_update requires Session parameter
+    // SKIPPED: u2_attachment2_delete requires Session parameter
     // SKIPPED: u2_file_delete_by_id requires Session parameter
     // SKIPPED: u2_file_delete_by_reference requires Session parameter
     // SKIPPED: u2_file_list_reference_types requires Session parameter
@@ -1231,6 +1262,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_folder_rename requires Session parameter
+    // SKIPPED: u2_folder_delete requires Session parameter
     // SKIPPED: u2_share_create requires Session parameter
     #[tokio::test]
     async fn test_u2_share_get() {
@@ -1257,6 +1290,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_share_delete requires Session parameter
     // SKIPPED: u2_share_shield requires Session parameter
     #[tokio::test]
     async fn test_u2_share_password_verify() {
@@ -1349,11 +1383,4 @@ mod tests {
     // SKIPPED: attachment2_list_type_page_size_size requires Session parameter
     // SKIPPED: file_list_referencetype not accessible
     // SKIPPED: file_id not accessible
-    // SKIPPED: u2_file_upload_multipart not accessible
-    // SKIPPED: u2_attachment_delete requires Session parameter
-    // SKIPPED: u2_attachment2_update requires Session parameter
-    // SKIPPED: u2_attachment2_delete requires Session parameter
-    // SKIPPED: u2_folder_rename requires Session parameter
-    // SKIPPED: u2_folder_delete requires Session parameter
-    // SKIPPED: u2_share_delete requires Session parameter
 }
