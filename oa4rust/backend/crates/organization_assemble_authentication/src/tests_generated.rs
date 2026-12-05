@@ -722,6 +722,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: logout_get requires Session parameter
     // SKIPPED: bind_init requires Session parameter
     // SKIPPED: qiyeweixin_bind_callback not accessible
     // SKIPPED: qiyeweixin_bind_confirm requires Session parameter
@@ -738,7 +739,6 @@ mod tests {
     // SKIPPED: oauth_token_post not accessible
     // SKIPPED: mpweixin_menu_test_send_to not accessible
     // SKIPPED: mode not accessible
-    // SKIPPED: logout_get requires Session parameter
     // SKIPPED: captcha_with_size_alias not accessible
     // SKIPPED: captcha_rsa_public_key not accessible
     // SKIPPED: captcha_login requires Session parameter

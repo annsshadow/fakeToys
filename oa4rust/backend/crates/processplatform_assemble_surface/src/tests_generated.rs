@@ -228,6 +228,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_anonymous_read_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/anonymous/read/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_read_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_anonymous_task_count_credential() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -251,6 +279,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "anonymous_task_count_credential route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_anonymous_task_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/anonymous/task/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_task_count_credential_p2 route should be registered"
             );
         }
     }
@@ -3424,6 +3480,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3(
+    ) {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/documentversion/list/workorworkcompleted/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_documentversion_work_work() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -3503,6 +3586,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "draft_list_my_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_draft_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/draft/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "draft_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -4080,6 +4191,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "handover_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_handover_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/handover/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "handover_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -4777,6 +4916,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_read_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_read_filter_attribute() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -4861,6 +5028,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_read_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_read_list_date_date_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -4912,6 +5107,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "read_list_filter_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_read_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_list_filter_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -4973,6 +5196,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_read_list_my_filter_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/list/my/filter/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_list_my_filter_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_read_list_my_paging_page_size_size() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -4996,6 +5247,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "read_list_my_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_read_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -5390,6 +5669,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_read_v2_list_create_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/v2/list/create/paging/test-id/test-id/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_v2_list_create_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_read_v2_list_create_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -5469,6 +5776,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "read_v2_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_read_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/read/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_v2_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -5949,6 +6284,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_readcompleted_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_readcompleted_filter_attribute() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -6031,6 +6394,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_readcompleted_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "readcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_readcompleted_list_date_date_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -6082,6 +6471,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "readcompleted_list_filter_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_readcompleted_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_filter_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -6143,6 +6560,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_readcompleted_list_my_filter_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/list/my/filter/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_my_filter_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_readcompleted_list_my_paging_page_size_size() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -6166,6 +6611,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "readcompleted_list_my_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_readcompleted_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -6529,6 +7002,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_readcompleted_v2_list_create_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/v2/list/create/paging/test-id/test-id/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_v2_list_create_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_readcompleted_v2_list_create_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -6608,6 +7109,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "readcompleted_v2_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_readcompleted_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/readcompleted/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_v2_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -7001,6 +7530,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/record/list/workorworkcompleted/paging/test-id/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4 route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_record_id_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -7138,6 +7693,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "review_count_person_credential route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_review_count_person_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/review/person/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "review_count_person_credential_p2 route should be registered"
             );
         }
     }
@@ -7367,6 +7950,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_review_v2_list_create_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/review/v2/list/create/paging/test-id/test-id/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "review_v2_list_create_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_review_v2_list_create_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -7451,6 +8062,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_review_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/review/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "review_v2_list_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_review_v2_list_paging_page_size_size_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -7474,6 +8113,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "review_v2_list_paging_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_review_v2_list_paging_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/review/v2/list/paging/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "review_v2_list_paging_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -7890,6 +8557,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_serialnumber_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/serialnumber/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "serialnumber_list_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_serialnumber_id() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -8279,6 +8974,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_task_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_task_filter_attribute() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -8363,6 +9086,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_task_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_task_list_date_date_hour_hour_exclude_draft_isExcludeDraft_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -8412,6 +9163,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "task_list_filter_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_task_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_list_filter_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -8473,6 +9252,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_task_list_my_filter_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/list/my/filter/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_list_my_filter_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_task_list_my_paging_page_size_size() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -8496,6 +9303,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "task_list_my_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_task_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -8972,6 +9807,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_task_v2_list_create_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/v2/list/create/paging/test-id/test-id/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_v2_list_create_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_task_v2_list_create_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -9051,6 +9914,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "task_v2_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_task_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/task/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "task_v2_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -9754,6 +10645,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_taskcompleted_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_taskcompleted_filter_attribute() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -9836,6 +10755,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_taskcompleted_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "taskcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_taskcompleted_list_date_date_hour_hour_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -9887,6 +10832,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "taskcompleted_list_filter_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_taskcompleted_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_filter_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -9948,6 +10921,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_taskcompleted_list_my_filter_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/list/my/filter/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_my_filter_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_taskcompleted_list_my_paging_page_size_size() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -9971,6 +10972,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "taskcompleted_list_my_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_taskcompleted_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -10390,6 +11419,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_taskcompleted_v2_list_create_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/test-id/test-id/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_v2_list_create_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_taskcompleted_v2_list_create_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -10469,6 +11526,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "taskcompleted_v2_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_taskcompleted_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/taskcompleted/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_v2_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -10863,6 +11948,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_work_count_credential_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "work_count_credential_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_work_count_credential_application_appId() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -11029,6 +12142,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_work_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "work_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_work_list_count_application_applicationFlag_process_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -11051,6 +12192,32 @@ mod tests {
                 .unwrap_or_default();
             assert!(!bytes.is_empty(),
                 "work_list_count_application_applicationFlag_process_manage route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_work_list_count_application_applicationFlag_process_manage_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/list/application/process/manage/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "work_list_count_application_applicationFlag_process_manage_p2 route should be registered");
         }
     }
 
@@ -11078,6 +12245,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "work_list_filter_page_size_size_manage route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_work_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "work_list_filter_page_size_size_manage_p3 route should be registered"
             );
         }
     }
@@ -11111,6 +12306,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_work_list_my_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/list/my/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "work_list_my_paging_page_size_size_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_work_list_paging_page_size_size_application_applicationFlag_filter_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -11133,6 +12356,32 @@ mod tests {
                 .unwrap_or_default();
             assert!(!bytes.is_empty(),
                 "work_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/list/paging/application/filter/manage/test-id/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered");
         }
     }
 
@@ -11621,6 +12870,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "work_v2_list_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_work_v2_list_paging_page_size_size_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/work/v2/list/paging/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "work_v2_list_paging_page_size_size_p3 route should be registered"
             );
         }
     }
@@ -12623,6 +13900,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_workcompleted_list_count_application_applicationFlag_process_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/workcompleted/list/application/process/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_workcompleted_list_count_application_applicationFlag_process_manage() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -12645,6 +13948,32 @@ mod tests {
                 .unwrap_or_default();
             assert!(!bytes.is_empty(),
                 "workcompleted_list_count_application_applicationFlag_process_manage route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_workcompleted_list_count_application_applicationFlag_process_manage_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/workcompleted/list/application/process/manage/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process_manage_p2 route should be registered");
         }
     }
 
@@ -12677,6 +14006,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_workcompleted_list_filter_page_size_size_manage_p3() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/workcompleted/list/filter/manage/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_filter_page_size_size_manage_p3 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage(
     ) {
         let pool = shared::testing::test_pool();
@@ -12700,6 +14057,33 @@ mod tests {
                 .unwrap_or_default();
             assert!(!bytes.is_empty(),
                 "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4(
+    ) {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/processplatform/assemble/surface/workcompleted/list/paging/application/filter/manage/test-id/test-id/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(),
+                "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered");
         }
     }
 
@@ -14918,64 +16302,14 @@ mod tests {
     }
 
     // SKIPPED: process_manager_list not accessible
-    // SKIPPED: anonymous_read_count_credential_p2 not accessible
-    // SKIPPED: anonymous_task_count_credential_p2 not accessible
-    // SKIPPED: documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 not accessible
-    // SKIPPED: draft_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: handover_list_paging_page_size_size_p3 not accessible
     // SKIPPED: keylock_lock not accessible
-    // SKIPPED: read_count_credential_p2 not accessible
     // SKIPPED: read_filter_attribute_filter not accessible
-    // SKIPPED: read_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: read_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: read_list_my_filter_page_size_size_p3 not accessible
-    // SKIPPED: read_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: read_v2_list_create_paging_page_size_size_p3 not accessible
-    // SKIPPED: read_v2_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: readcompleted_count_credential_p2 not accessible
     // SKIPPED: readcompleted_filter_attribute_filter not accessible
-    // SKIPPED: readcompleted_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: readcompleted_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: readcompleted_list_my_filter_page_size_size_p3 not accessible
-    // SKIPPED: readcompleted_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: readcompleted_v2_list_create_paging_page_size_size_p3 not accessible
-    // SKIPPED: readcompleted_v2_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4 not accessible
-    // SKIPPED: review_count_person_credential_p2 not accessible
     // SKIPPED: review_filter_create_entry not accessible
-    // SKIPPED: review_v2_list_create_paging_page_size_size_p3 not accessible
-    // SKIPPED: review_v2_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: review_v2_list_paging_page_size_size_manage_p3 not accessible
     // SKIPPED: review_v2_search not accessible
-    // SKIPPED: serialnumber_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: task_count_credential_p2 not accessible
     // SKIPPED: task_filter_attribute_filter not accessible
-    // SKIPPED: task_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: task_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: task_list_my_filter_page_size_size_p3 not accessible
-    // SKIPPED: task_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: task_v2_list_create_paging_page_size_size_p3 not accessible
-    // SKIPPED: task_v2_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: taskcompleted_count_credential_p2 not accessible
     // SKIPPED: taskcompleted_filter_attribute_filter not accessible
-    // SKIPPED: taskcompleted_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: taskcompleted_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: taskcompleted_list_my_filter_page_size_size_p3 not accessible
-    // SKIPPED: taskcompleted_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: taskcompleted_v2_list_create_paging_page_size_size_p3 not accessible
-    // SKIPPED: taskcompleted_v2_list_paging_page_size_size_p3 not accessible
-    // SKIPPED: work_count_credential_p2 not accessible
-    // SKIPPED: work_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: work_list_count_application_applicationFlag_process_manage_p2 not accessible
-    // SKIPPED: work_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: work_list_my_paging_page_size_size_p3 not accessible
-    // SKIPPED: work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 not accessible
-    // SKIPPED: work_v2_list_paging_page_size_size_p3 not accessible
     // SKIPPED: work_v3_retract not accessible
-    // SKIPPED: workcompleted_list_count_application_applicationFlag_process_p2 not accessible
-    // SKIPPED: workcompleted_list_count_application_applicationFlag_process_manage_p2 not accessible
-    // SKIPPED: workcompleted_list_filter_page_size_size_manage_p3 not accessible
-    // SKIPPED: workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 not accessible
     // SKIPPED: workcompleted_shift_time not accessible
     // SKIPPED: general_file_store not accessible
 }

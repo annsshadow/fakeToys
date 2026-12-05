@@ -141,6 +141,84 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_query_flag() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/query/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "query_flag route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_query_flag_p2() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/test-id/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "query_flag_p2 route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_table_flag() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/table/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "table_flag route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_view_id() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -165,6 +243,138 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn test_statement_get_id() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/statement/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "statement_get_id route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_stat_get_id() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/stat/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "stat_get_id route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_stat_execute() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/stat/test-id/execute")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "stat_execute route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_search_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/search")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "search_post route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_morelikethis_post() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/queryview/morelikethis")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "morelikethis_post route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: view_id_excel_put requires Session parameter
     // SKIPPED: list_surfaces not accessible
     // SKIPPED: explorer_list not accessible
     // SKIPPED: delete_surface not accessible
@@ -188,8 +398,6 @@ mod tests {
     // SKIPPED: neural_list_calculate_model_modelFlag_work_workId_p3 not accessible
     // SKIPPED: query_list_key_key not accessible
     // SKIPPED: query_list_key_key_p3 not accessible
-    // SKIPPED: query_flag not accessible
-    // SKIPPED: query_flag_p2 not accessible
     // SKIPPED: table_list_paging_page_size_size not accessible
     // SKIPPED: table_list_paging_page_size_size_p3 not accessible
     // SKIPPED: table_list_table_tableFlag_row_paging_page_size_size not accessible
@@ -203,7 +411,6 @@ mod tests {
     // SKIPPED: table_list_tableFlag_row_id_next_count_p4 not accessible
     // SKIPPED: table_list_tableFlag_row_id_prev_count not accessible
     // SKIPPED: table_reload_dynamic not accessible
-    // SKIPPED: table_flag not accessible
     // SKIPPED: table_tableFlag_row not accessible
     // SKIPPED: table_tableFlag_row_count_where_where not accessible
     // SKIPPED: table_tableFlag_row_delete_all not accessible
@@ -233,17 +440,12 @@ mod tests {
     // SKIPPED: view_id_execute not accessible
     // SKIPPED: view_id_execute_mockputtopost not accessible
     // SKIPPED: view_id_execute_v2_page_page_size_size not accessible
-    // SKIPPED: statement_get_id not accessible
     // SKIPPED: statement_get_format not accessible
     // SKIPPED: statement_list_with_query not accessible
     // SKIPPED: statement_execute not accessible
     // SKIPPED: statement_execute_mode_v2 not accessible
-    // SKIPPED: stat_get_id not accessible
     // SKIPPED: stat_get_with_query not accessible
     // SKIPPED: stat_list_with_query not accessible
-    // SKIPPED: stat_execute not accessible
-    // SKIPPED: search_post not accessible
-    // SKIPPED: morelikethis_post not accessible
     // SKIPPED: table_row_delete not accessible
     // SKIPPED: table_row_insert not accessible
     // SKIPPED: table_row_insert_one not accessible
@@ -262,7 +464,6 @@ mod tests {
     // SKIPPED: view_execute_v2_id not accessible
     // SKIPPED: view_id_bundle_put requires Session parameter
     // SKIPPED: view_id_bundle_mock requires Session parameter
-    // SKIPPED: view_id_excel_put requires Session parameter
     // SKIPPED: view_id_excel_mock requires Session parameter
     // SKIPPED: view_id_execute_put requires Session parameter
     // SKIPPED: view_id_execute_mock requires Session parameter

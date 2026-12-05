@@ -170,6 +170,31 @@ mod tests {
     // SKIPPED: mpweixin_login requires Session parameter
     // SKIPPED: mpweixin_bind_code requires Session parameter
     #[tokio::test]
+    async fn test_oauth_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::test_router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/authentication/oauth/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "oauth_list route should be registered");
+        }
+    }
+
+    #[tokio::test]
     async fn test_oidc_authorize() {
         let pool = shared::testing::test_pool();
         let app = crate::test_router(pool);
@@ -255,6 +280,32 @@ mod tests {
         }
     }
 
+    // SKIPPED: sso_post_login requires Session parameter
+    #[tokio::test]
+    async fn test_sso_encrypt() {
+        let pool = shared::testing::test_pool();
+        let app = crate::test_router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/authentication/sso/encrypt")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "sso_encrypt route should be registered");
+        }
+    }
+
     // SKIPPED: welink_login requires Session parameter
     // SKIPPED: zwdingding_login requires Session parameter
     #[tokio::test]
@@ -297,7 +348,6 @@ mod tests {
     // SKIPPED: mpweixin_bind_openid requires Session parameter
     // SKIPPED: mpweixin_test_send requires Session parameter
     // SKIPPED: check_oauth_provider_health not accessible
-    // SKIPPED: oauth_list not accessible
     // SKIPPED: oauth_qywx_config not accessible
     // SKIPPED: oauth_dingding_config not accessible
     // SKIPPED: oauth_name_config not accessible
@@ -312,9 +362,7 @@ mod tests {
     // SKIPPED: qiyeweixin_jssdk_sign not accessible
     // SKIPPED: safe_logout requires Session parameter
     // SKIPPED: sms_send not accessible
-    // SKIPPED: sso_post_login requires Session parameter
     // SKIPPED: sso_get_login requires Session parameter
-    // SKIPPED: sso_encrypt not accessible
     // SKIPPED: switch_user requires Session parameter
     // SKIPPED: two_factor_login not accessible
 }

@@ -241,7 +241,7 @@ def extract_routes(crate_dir: str) -> Dict[str, Tuple[str, str]]:
         
         # Match: .route("/path", get(handler_name)) or .route("/path", post(handler_name))
         # Also handle merge() calls like .merge(another_router)
-        for m in re.finditer(r'\.route\("([^"]+)"\s*,\s*(get|post|put|delete|patch)\s*\(\s*(\w+)', content):
+        for m in re.finditer(r'\.route\("([^"]+)"\s*,\s*(get|post|put|delete|patch)\s*\(\s*(?:\w+::)*(\w+)', content):
             path = m.group(1)
             method = m.group(2)
             handler = m.group(3)

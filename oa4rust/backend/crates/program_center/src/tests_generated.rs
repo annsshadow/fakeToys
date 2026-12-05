@@ -2112,31 +2112,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn test_config_token() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/api/program_center/config/token")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(!bytes.is_empty(), "config_token route should be registered");
-        }
-    }
-
+    // SKIPPED: config_token requires Session parameter
     #[tokio::test]
     async fn test_datastructure_fileds_all() {
         let pool = shared::testing::test_pool();
@@ -5271,6 +5247,40 @@ mod tests {
 
     // SKIPPED: cachedispatch_dispatch requires Session parameter
     // SKIPPED: center_regist_applications_update requires Session parameter
+    // SKIPPED: u2_config_centerserver_put requires Session parameter
+    // SKIPPED: u2_config_person_put requires Session parameter
+    // SKIPPED: u2_config_token_put requires Session parameter
+    // SKIPPED: u2_invoke_create requires Session parameter
+    #[tokio::test]
+    async fn test_u2_invoke_get() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/program_center/invoke/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "u2_invoke_get route should be registered"
+            );
+        }
+    }
+
+    // SKIPPED: u2_appstyle_login_avatar_erase_get requires Session parameter
+    // SKIPPED: u2_appstyle_launch_logo_erase_get requires Session parameter
     #[tokio::test]
     async fn test_agent_list_all() {
         let pool = shared::testing::test_pool();
@@ -6617,15 +6627,8 @@ mod tests {
     // SKIPPED: script_name_name_imported not accessible
     // SKIPPED: script_flag not accessible
     // SKIPPED: script_id not accessible
-    // SKIPPED: u2_config_centerserver_put requires Session parameter
-    // SKIPPED: u2_config_person_put requires Session parameter
-    // SKIPPED: u2_config_token_put requires Session parameter
-    // SKIPPED: u2_invoke_create requires Session parameter
-    // SKIPPED: u2_invoke_get not accessible
     // SKIPPED: u2_invoke_update requires Session parameter
     // SKIPPED: u2_invoke_delete requires Session parameter
-    // SKIPPED: u2_appstyle_login_avatar_erase_get requires Session parameter
-    // SKIPPED: u2_appstyle_launch_logo_erase_get requires Session parameter
     // SKIPPED: u3_agent_get_flag not accessible
     // SKIPPED: u3_agent_update_flag requires Session parameter
     // SKIPPED: u3_deploy_web_resource_as_new_post requires Session parameter
