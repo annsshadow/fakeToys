@@ -641,6 +641,17 @@ def main():
             seen.add(key)
             unique_routes.append(r)
 
+    # R207：R198 删函数后残留的孤儿 MCP tool_name 登记（全局无真实消费者）须清零。
+    # 真实路由 handler u2_reply_filter_list 与路径仍保留，fixture 不受影响；
+    # 仅从 MCP 工具表排除该 tool_name，避免重跑生成器后孤儿登记复活。
+    mcp_excluded_tool_names = {
+        "legacy_bbs_assemble_control_bbs_assemble_control_reply_filter_list_page_page_count_count",
+    }
+    mcp_routes = [
+        r for r in unique_routes
+        if path_to_tool_name(r["crate"], r["path"], r["method"]) not in mcp_excluded_tool_names
+    ]
+
     # 生成 Rust 代码
     lines = []
     lines.append("// Copyright (C) 2026 annsshadow")
@@ -651,7 +662,7 @@ def main():
     lines.append("/// 自动生成的 MCP 工具路由定义（Vec 版本，避免宏依赖）")
     lines.append("pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[")
 
-    for r in sorted(unique_routes, key=lambda x: (x["crate"], x["method"], x["path"])):
+    for r in sorted(mcp_routes, key=lambda x: (x["crate"], x["method"], x["path"])):
         tool_name = path_to_tool_name(r["crate"], r["path"], r["method"])
         path_params = extract_path_params(r["path"])
         body_params = infer_body_params(r["method"], r["path"])
@@ -670,7 +681,7 @@ def main():
     lines.append("];")
     lines.append("")
     lines.append(f"/// 生成的工具总数")
-    lines.append(f"pub const GENERATED_TOOL_COUNT: usize = {len(unique_routes)};")
+    lines.append(f"pub const GENERATED_TOOL_COUNT: usize = {len(mcp_routes)};")
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(OUTPUT_FILE, "w", encoding="utf-8", newline="\n") as f:
