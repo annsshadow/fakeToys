@@ -180,10 +180,12 @@ pub async fn update_control_config(
     }
     let client = pool.acquire().await?;
 
-    let enabled = body
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
+    let enabled = match body.get("enabled") {
+        None => true,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
     let default_storage = body
         .get("defaultStorage")
         .and_then(|v| v.as_str())
