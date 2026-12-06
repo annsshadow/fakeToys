@@ -27,7 +27,8 @@ describe('DR-02 待审批统计与待办列表同源', () => {
     const idx = script.indexOf('const approvalCount')
     expect(idx, '缺少 approvalCount 派生计数').toBeGreaterThan(-1)
     const decl = script.slice(idx, idx + 280)
-    expect(decl).toContain('pendingItems.value.length')
+    // CS-01：统计卡改取真实分页条数 pendingTotal，不再用预览 slice 长度；二者同源同一响应。
+    expect(decl).toContain('pendingTotal.value')
     expect(decl, '取数失败/加载中必须返回 null 占位').toContain('? null')
   })
 

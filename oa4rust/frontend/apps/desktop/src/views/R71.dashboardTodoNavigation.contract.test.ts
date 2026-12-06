@@ -23,7 +23,8 @@ const detailSrc = readFileSync(resolve(here, 'ApprovalTaskDetail.vue'), 'utf8')
 const r14Src = readFileSync(resolve(here, 'R14.workbenchTodo.contract.test.ts'), 'utf8')
 
 const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
-const SCRIPT_SHA = '2c6313a5a323db7d224b045c19f8c7d6e6accca7bb21d9de43e04b688bde17a9'
+// CS-01：统计卡派生源改取 pendingTotal（真实分页条数），预览仍 slice(0,5)，script SHA 随实现更新。
+const SCRIPT_SHA = '040cec28db7c6aac2f5263de3d8c0dc411e7089994721263f1535dd8653f9ea0'
 const STYLE_SHA = '5f550e6c84f18a4b70787d21c8184a365f5ea03a35cb0f7b40aae3d69e2233b4'
 
 function templateDoc(): Document {
