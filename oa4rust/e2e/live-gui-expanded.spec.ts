@@ -55,38 +55,39 @@ test.describe('live GUI - 导航与应用外壳', () => {
   test('侧边栏导航切换路由并同步面包屑标题', async ({ page }) => {
     await expect(page).toHaveURL(/\/app\//)
     await page.locator('.sidebar-nav .nav-item', { hasText: '通讯录' }).click()
-    await expect(page).toHaveURL(/\/app\/directory/)
-    await expect(page.locator('.breadcrumb')).toHaveText('组织通讯录')
+    // 五领域 IA：通讯录任务页已迁至 /app/org/directory（旧 /app/directory 仍保留兼容重定向）。
+    await expect(page).toHaveURL(/\/app\/org\/directory/)
+    await expect(page.locator('.breadcrumb')).toContainText('组织通讯录')
     await expect(page.getByRole('heading', { name: '组织通讯录' })).toBeVisible()
   })
 
   test('管理导航指向已注册路由而非跳登录 (R296)', async ({ page }) => {
     await expect(page).toHaveURL(/\/app\//)
-    // R298: 系统管理已收敛为侧栏单一入口，点击直达管理区，不再有折叠子项
-    await page.getByRole('button', { name: '⚙ 系统管理', exact: true }).click()
-    await expect(page).toHaveURL(/\/app\/admin\/control-panel/)
+    // 五领域 IA：系统管理为侧栏分组标题，其下「运行概览」进入管理区（顶层子路由，非 AdminLayout）。
+    await page.locator('.sidebar-nav .nav-item', { hasText: '运行概览' }).click()
+    await expect(page).toHaveURL(/\/app\/admin\/operations/)
     await expect(page).not.toHaveURL(/\/login/)
-    await expect(page.getByRole('navigation', { name: '管理区导航' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '系统运行概览' })).toBeVisible()
   })
 
   test('R297 分组侧栏切换与管理员折叠区均不跳登录', async ({ page }) => {
     await expect(page).toHaveURL(/\/app\//)
-    // 员工四组齐全，disabled「工具」占位已移除
-    for (const group of ['工作台', '沟通', '协作', '个人']) {
+    // 五领域 IA 分组齐全（PC_DOMAINS），旧四组名已升级，disabled「工具」占位已移除
+    for (const group of ['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理']) {
       await expect(page.locator('.nav-section-label', { hasText: group })).toBeVisible()
     }
     await expect(page.locator('.sidebar-nav').getByText('工具', { exact: true })).toHaveCount(0)
 
-    // 员工分组项切换走真实路由，不命中兜底 → /login
-    await page.getByRole('button', { name: '📒 通讯录', exact: true }).click()
-    await expect(page).toHaveURL(/\/app\/directory/)
+    // 分组项切换走真实路由，不命中兜底 → /login
+    await page.locator('.sidebar-nav .nav-item', { hasText: '通讯录' }).click()
+    await expect(page).toHaveURL(/\/app\/org\/directory/)
     await expect(page).not.toHaveURL(/\/login/)
 
-    // R298: 管理区入口收敛为侧栏单一「⚙ 系统管理」，点击直达 AdminLayout 六组导航，不跳登录
-    await page.getByRole('button', { name: '⚙ 系统管理', exact: true }).click()
-    await expect(page).toHaveURL(/\/app\/admin\/control-panel/)
+    // 五领域 IA：系统管理分组下「运行概览」进入运行概览视图（顶层子路由），不跳登录
+    await page.locator('.sidebar-nav .nav-item', { hasText: '运行概览' }).click()
+    await expect(page).toHaveURL(/\/app\/admin\/operations/)
     await expect(page).not.toHaveURL(/\/login/)
-    await expect(page.getByRole('navigation', { name: '管理区导航' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '系统运行概览' })).toBeVisible()
   })
 
   test('用户菜单可打开并跳转到个人中心', async ({ page }) => {
