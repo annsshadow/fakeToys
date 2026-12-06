@@ -1084,7 +1084,9 @@ pub async fn u2_my_subject_list(
                 ),
                 (
                     "createTime".to_string(),
-                    Value::String(r.get("create_time")),
+                    r.get::<_, Option<String>>("create_time")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
                 ),
             ]))
         })
@@ -1148,7 +1150,9 @@ pub async fn u2_my_reply_list(
                 ),
                 (
                     "createTime".to_string(),
-                    Value::String(r.get("create_time")),
+                    r.get::<_, Option<String>>("create_time")
+                        .map(Value::String)
+                        .unwrap_or(Value::Null),
                 ),
             ]))
         })
