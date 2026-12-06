@@ -1182,6 +1182,11 @@ pub async fn attachment_upload_folder_folderId(
             }
         }
     };
+
+    if ext.len() > 50 {
+        return Ok(Json(ActionResult::error("extension too long (max 50 chars)")));
+    }
+
     let content_b64 = base64::engine::general_purpose::STANDARD.encode(&data);
     let ref_type = String::from("attachment");
     client.execute(
