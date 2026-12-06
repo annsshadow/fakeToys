@@ -339,11 +339,13 @@ const pendingItems = ref<
   Array<{ id: string; title?: string; processName?: string; appName?: string; createTime?: string }>
 >([])
 const pendingLoaded = ref(false)
+// 真实待办总数（取自分页响应 count），独立于预览列表 slice(0, 5)，避免统计卡被预览长度截断。
+const pendingTotal = ref<number | null>(null)
 
 // DR-02: 「待审批」统计卡与「我的待办」列表同源，避免同屏出现「统计 0 / 列表 5 条」矛盾。
 // 首次加载完成前与取数失败时返回 null（模板渲染占位），成功后返回真实分页待办条数。
 const approvalCount = computed<number | null>(() =>
-  !pendingLoaded.value || pendingError.value ? null : pendingItems.value.length,
+  !pendingLoaded.value || pendingError.value ? null : pendingTotal.value,
 )
 
 async function loadPending(): Promise<void> {
@@ -353,7 +355,10 @@ async function loadPending(): Promise<void> {
     // 待办与 ProcessWork「待我处理」同源：GET task/list/my/paging（200，回带 title/processName/createTime）。
     // 旧的 work/list/filter/manage 路由为 3 占位符坏桩（handler 仅 2 参），必 500，弃用。
     const resp = await workbenchService.listMyTodos(1, 20)
-    pendingItems.value = ((resp as any)?.data ?? []).slice(0, 5)
+    const rows = ((resp as any)?.data ?? []) as Array<{ id: string; title?: string; processName?: string; appName?: string; createTime?: string }>
+    // 统计卡取真实分页条数（与 H5 同口径），预览只截 5 条，二者分离。
+    pendingTotal.value = (resp as any)?.count ?? rows.length
+    pendingItems.value = rows.slice(0, 5)
     pendingLoaded.value = true
   } catch (e) {
     // 失败保留旧待办并显式报错，不能和「真的没有待办」混成同一种空态。
