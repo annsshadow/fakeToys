@@ -220,10 +220,10 @@ pub async fn create_control_rule(
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
-    let enabled = payload
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let enabled = match payload.get("enabled") {
+        None => false,
+        Some(v) => v.as_bool().ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
     let description = payload
         .get("description")
         .and_then(|v| v.as_str())
@@ -332,10 +332,10 @@ pub async fn toggle_control_rule(
     require_admin_opt(&pool, session.as_deref()).await?;
     let client = shared::db::acquire(&pool).await?;
 
-    let enabled: bool = payload
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let enabled: bool = match payload.get("enabled") {
+        None => false,
+        Some(v) => v.as_bool().ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
 
     let result = client
         .execute(
