@@ -278,6 +278,15 @@ pub async fn create(
         )));
     }
 
+    let pw_len = req.password.chars().count();
+    let has_letter = req.password.chars().any(|c| c.is_alphabetic());
+    let has_digit = req.password.chars().any(|c| c.is_numeric());
+    if !(6..=64).contains(&pw_len) || !has_letter || !has_digit {
+        return Ok(Json(ActionResult::error(
+            "password must be 6-64 characters and contain at least one letter and one digit",
+        )));
+    }
+
     if req.unique_id.len() > 255 || req.name.len() > 255 {
         return Ok(Json(ActionResult::error(
             "unique_id and name must not exceed 255 characters",
