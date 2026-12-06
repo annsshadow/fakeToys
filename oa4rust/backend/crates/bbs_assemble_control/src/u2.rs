@@ -937,19 +937,22 @@ pub async fn u2_vote_submit(
     // 投票=原子地「写投票记录」+「topic 票数 +1」，二写须同事务：否则 INSERT 成功而
     // UPDATE 失败会留下有记录却未计数的态（计数与记录数永久不一致）。
     let tx = client.transaction().await?;
-    tx.execute(
+    let inserted = tx.execute(
         "INSERT INTO x_bbs_vote_record (id, topic_id, person, option_id, option_name) \
-             VALUES ($1, $2, $3, $4, $5)",
+             VALUES ($1, $2, $3, $4, $5) \
+             ON CONFLICT (topic_id, person) DO NOTHING",
         &[&record_id, &topic_id, &person, &option_id, &option_name],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    tx.execute(
-        "UPDATE x_bbs_topic SET vote_count = vote_count + 1 WHERE id = $1 AND deleted_at IS NULL",
-        &[&topic_id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted > 0 {
+        tx.execute(
+            "UPDATE x_bbs_topic SET vote_count = vote_count + 1 WHERE id = $1 AND deleted_at IS NULL",
+            &[&topic_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    }
     tx.commit().await?;
 
     Ok(Json(ActionResult::success(Value::Object(
