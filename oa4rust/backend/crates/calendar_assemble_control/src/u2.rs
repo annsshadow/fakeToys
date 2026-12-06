@@ -1181,14 +1181,18 @@ pub async fn setting_create(
         .get("person")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    client
+    let inserted = client
         .execute(
             "INSERT INTO cal_setting (id, code, name, description, value, order_no, person, create_time) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
+             VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) \
+             ON CONFLICT (code) DO NOTHING",
             &[&id, &code, &name, &description, &value, &order_no, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted == 0 {
+        return Err(AppError::BadRequest("code already exists".to_string()));
+    }
     Ok(Json(ActionResult::success(json!({
         "id": id,
         "code": code,
