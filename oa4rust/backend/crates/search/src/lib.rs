@@ -338,6 +338,36 @@ pub async fn ftsearch_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
     )))
 }
 
+/// H5 首页公告列表：x_ai_ann（096），供 /api/ai/assemble/control/ann/list。
+/// 与 ftsearch_list 同口径：软删过滤 + 时间倒序 + ActionResult 信封。
+/// 表当前为空 → 返回空数组 → 前端展示专业空态（而非 404 飘红）。
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn ann_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, title, content, category, status, creator,              create_time::text AS create_time, update_time::text AS update_time              FROM x_ai_ann WHERE deleted_at IS NULL AND status = 'active'              ORDER BY create_time DESC LIMIT 200",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            let mut m = serde_json::Map::new();
+            for col in ["id", "title", "content", "category", "status", "creator", "create_time", "update_time"] {
+                let v = row.get::<_, Option<String>>(col).unwrap_or_default();
+                m.insert(col.to_string(), Value::String(v));
+            }
+            Value::Object(m)
+        })
+        .collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(Value::Array(data), count, 0)))
+}
+
 // ── ftsearch 家族 CRUD（x_ftsearch_document 096，通用参数化写；score 为 DOUBLE 不映射）──
 fn ftsearch_spec() -> shared::crud::CrudSpec {
     shared::crud::CrudSpec {
@@ -421,6 +451,7 @@ pub async fn ftsearch_delete(
 pub fn router(pool: Pool) -> Router {
     Router::new()
         .route("/api/ftsearch/list", get(ftsearch_list))
+        .route("/api/ai/assemble/control/ann/list", get(ann_list))
         // ── ftsearch 家族 CRUD ──
         .route("/api/ftsearch/create", post(ftsearch_create))
         .route("/api/ftsearch/save/{id}", put(ftsearch_save))
