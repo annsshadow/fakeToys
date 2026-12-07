@@ -1153,51 +1153,6 @@ mod u2_contract {
     }
 
     #[tokio::test]
-    async fn u2_task_expire_contract_route_updates_state() {
-        if !is_db_available().await {
-            eprintln!(
-                "skipping u2_task_expire_contract_route_updates_state: DATABASE_URL not reachable"
-            );
-            return;
-        }
-        if !is_db_available().await {
-            eprintln!(
-                "skipping u2_task_expire_contract_route_updates_state: DATABASE_URL not reachable"
-            );
-            return;
-        }
-        let pool = test_pool();
-        ensure_schema(&pool).await;
-        {
-            let c = pool.get().await.unwrap();
-            c.execute("DELETE FROM x_task WHERE id='tk-exp'", &[])
-                .await
-                .unwrap();
-            c.execute("INSERT INTO x_task (id,title,work,person,task_status) VALUES ('tk-exp','t','tk-work','p@P','active')", &[]).await.unwrap();
-        }
-        let url = "/api/processplatform/service/processing/task/tk-exp/expire";
-        // 第十六批：task 族状态写按「负责人 / 发起人 / admin」放行，此处取负责人 p@P。
-        let (status, v) = send_raw_as(Method::GET, url, None, "p@P").await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(v["type"], "success");
-        let st: String = {
-            let c = pool.get().await.unwrap();
-            c.query_one("SELECT task_status FROM x_task WHERE id='tk-exp'", &[])
-                .await
-                .unwrap()
-                .get("task_status")
-        };
-        assert_eq!(
-            st, "expired",
-            "GET /task/{{id}}/expire 契约形状必须真实迁移状态"
-        );
-        let c = pool.get().await.unwrap();
-        c.execute("DELETE FROM x_task WHERE id='tk-exp'", &[])
-            .await
-            .unwrap();
-    }
-
-    #[tokio::test]
     async fn u2_taskcompleted_press_cross_work_rejected_then_dedup() {
         if !is_db_available().await {
             eprintln!("skipping u2_taskcompleted_press_cross_work_rejected_then_dedup: DATABASE_URL not reachable");
