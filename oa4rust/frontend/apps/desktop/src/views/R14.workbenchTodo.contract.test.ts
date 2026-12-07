@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R14 P1-02 我的待办契约：/workbench/todo 去 redirect 空壳。
+ * R14 P1-02 我的待办契约：/workbench/todo 权威真视图（旧 redirect 空壳已裁撤）。
  * 一页聚合所有需要我处理的事（审批/待阅/抄送），列表(标题/来源/截止时间/状态)+筛选+排序+点开详情。
  * 借鉴 R6-F1（死控件）/R11-F1（位置拆分）/R2-F1（未注册端点）教训：
  * 交互必须真消费响应式状态、字段按名取值、门面端点必须命中 fixture 已注册路由。
@@ -113,17 +113,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(source, 'content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
   })
 
-  it('/workbench/todo 真改 component；旧 /process、58 别名、/login 兜底零改；ProcessWork/ApprovalTodo 未改', () => {
+  it('/workbench/todo 权威 component；裁撤页与旧别名彻底删除；login 兜底保留；ApprovalTodo 仍在', () => {
     expect(MAIN_TS).toMatch(/path: '\/workbench\/todo',\s*name: 'WorkbenchTodo',\s*component: \(\) => import\('\.\/views\/WorkbenchTodo\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/workbench\/todo',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
-    expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
-    expect(readFileSync(resolve(VDIR, 'ProcessWork.vue'), 'utf8')).toContain('pressTask')
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '仅 AppShellHome 与 login 兜底两处合法 redirect').toEqual(['/login', '/workbench/today'])
+    for (const name of ['ProcessWork', 'BBSForum', 'IMChat', 'MeetingApp', 'FormDesigner', 'ProcessDesigner', 'StudioHubView']) {
+      expect(MAIN_TS, '裁撤路由残留 ' + name).not.toContain(name)
+      expect(existsSync(resolve(VDIR, name + '.vue')), '裁撤视图残留 ' + name).toBe(false)
+    }
     expect(readFileSync(resolve(VDIR, 'ApprovalTodo.vue'), 'utf8')).toContain('approval-todo-view')
   })
 })

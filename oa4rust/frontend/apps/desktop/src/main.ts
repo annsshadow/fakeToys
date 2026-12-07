@@ -23,7 +23,6 @@ import '@oa4rust/ui'
 import AppShell from '@oa4rust/ui/components/AppShell.vue'
 import LoginScreen from '@oa4rust/ui/components/LoginScreen.vue'
 import OAuthCallback from '@oa4rust/ui/views/OAuthCallback.vue'
-import AdminLayout from './components/admin/AdminLayout.vue'
 // 统一设计系统：Tailwind v4 令牌 + 语义色 + Inter；必须在组件样式之前加载。
 import './styles/o2-design.css'
 
@@ -32,6 +31,8 @@ import './styles/o2-design.css'
 api.setBase('/oa4rust-api')
 setWebSocketBase('/oa4rust-ws')
 
+// 核心 OA 唯一权威路由表：一功能=唯一 canonical 路径 + 唯一页面组件。
+// 非 OA 功能（论坛/IM/会议/设计器/部署运维/PDF/三方成员等）及旧 URL 别名已彻底裁撤。
 const router = createRouter({
   history: createWebHistory('/oa4rust/'),
   routes: [
@@ -42,75 +43,9 @@ const router = createRouter({
       component: AppShell,
       meta: { requiresAuth: true },
       children: [
-        { path: '', redirect: '/dashboard', name: 'AppShellHome' },
-        {
-          path: 'dashboard',
-          name: 'Dashboard',
-          component: () => import('./views/Dashboard.vue'),
-          meta: { title: '工作台' },
-        },
-        {
-          path: 'org',
-          name: 'OrgViewer',
-          component: () => import('./views/OrgViewer.vue'),
-          meta: { title: '组织架构' },
-        },
-        { path: 'directory', redirect: '/org/directory' },
-        {
-          path: 'process',
-          name: 'ProcessWork',
-          component: () => import('./views/ProcessWork.vue'),
-          meta: { title: '工作流' },
-        },
-        { path: 'im', name: 'IMChat', component: () => import('./views/IMChat.vue'), meta: { title: '即时通讯' } },
-        {
-          path: 'personal',
-          name: 'Personal',
-          component: () => import('./views/Personal.vue'),
-          meta: { title: '个人中心' },
-        },
-        {
-          path: 'settings',
-          name: 'Settings',
-          component: () => import('./views/Settings.vue'),
-          meta: { title: '系统设置' },
-        },
-        {
-          path: 'calendar',
-          name: 'CalendarApp',
-          component: () => import('./views/CalendarApp.vue'),
-          meta: { title: '日历' },
-        },
-        { path: 'file', redirect: '/content/files' },
-        { path: 'bbs', name: 'BBSForum', component: () => import('./views/BBSForum.vue'), meta: { title: '论坛' } },
-        {
-          path: 'meeting',
-          name: 'MeetingApp',
-          component: () => import('./views/MeetingApp.vue'),
-          meta: { title: '会议管理' },
-        },
-        {
-          path: 'attendance',
-          name: 'AttendanceApp',
-          component: () => import('./views/AttendanceApp.vue'),
-          meta: { title: '考勤管理' },
-        },
-        {
-          path: 'recycle',
-          name: 'RecycleApp',
-          component: () => import('./views/RecycleApp.vue'),
-          meta: { title: '回收站' },
-        },
+        { path: '', redirect: '/workbench/today', name: 'AppShellHome' },
 
-        { path: 'bam', name: 'BamApp', component: () => import('./views/BamApp.vue'), meta: { title: '业务活动监控' } },
-        { path: 'note', name: 'NoteApp', component: () => import('./views/NoteApp.vue'), meta: { title: '笔记管理' } },
-        {
-          path: 'search',
-          name: 'SearchApp',
-          component: () => import('./views/SearchApp.vue'),
-          meta: { title: '全局搜索' },
-        },
-        // R1-IA：五领域任务路径注册（多行 redirect，避免命中 58 条单行别名正则）
+        // 我的工作台
         {
           path: '/workbench/today',
           name: 'WorkbenchToday',
@@ -121,15 +56,16 @@ const router = createRouter({
           path: '/workbench/todo',
           name: 'WorkbenchTodo',
           component: () => import('./views/WorkbenchTodo.vue'),
-          meta: { title: '我的待办' }
+          meta: { title: '我的待办' },
         },
-        { path: '/workbench/started', redirect: '/approval/started' },
         {
           path: '/workbench/messages',
           name: 'MessageCenterView',
           component: () => import('./views/MessageCenterView.vue'),
-          meta: { title: '消息中心' }
+          meta: { title: '消息与通知' },
         },
+
+        // 审批与任务
         {
           path: '/approval/todo',
           name: 'ApprovalTodo',
@@ -140,7 +76,7 @@ const router = createRouter({
           path: '/approval/done',
           name: 'ApprovalDoneView',
           component: () => import('./views/ApprovalDoneView.vue'),
-          meta: { title: '我已办理' }
+          meta: { title: '我已办理' },
         },
         {
           path: '/approval/started',
@@ -152,7 +88,7 @@ const router = createRouter({
           path: '/approval/cc',
           name: 'ApprovalCcView',
           component: () => import('./views/ApprovalCcView.vue'),
-          meta: { title: '抄送我的' }
+          meta: { title: '抄送我的' },
         },
         {
           path: '/approval/detail/:id',
@@ -160,11 +96,13 @@ const router = createRouter({
           component: () => import('./views/ApprovalTaskDetail.vue'),
           meta: { title: '审批任务详情' },
         },
+
+        // 组织与人员
         {
           path: '/org/directory',
           name: 'OrgDirectoryView',
           component: () => import('./views/OrgDirectoryView.vue'),
-          meta: { title: '组织通讯录' },
+          meta: { title: '通讯录' },
         },
         {
           path: '/org/team',
@@ -184,17 +122,19 @@ const router = createRouter({
           component: () => import('./views/AccountManagementView.vue'),
           meta: { title: '账号管理' },
         },
+
+        // 内容中心
         {
           path: '/content/documents',
           name: 'ContentDocumentsView',
           component: () => import('./views/ContentDocumentsView.vue'),
-          meta: { title: '内容中心 · 我的文档' },
+          meta: { title: '内容中心 · 文档' },
         },
         {
           path: '/content/channels',
           name: 'ContentChannelsView',
           component: () => import('./views/ContentChannelsView.vue'),
-          meta: { title: '内容中心 · 栏目' }
+          meta: { title: '内容中心 · 栏目' },
         },
         {
           path: '/content/review',
@@ -209,481 +149,65 @@ const router = createRouter({
           meta: { title: '内容中心 · 文件空间' },
         },
         {
+          path: '/content/search',
+          name: 'ContentSearch',
+          component: () => import('./views/SearchApp.vue'),
+          meta: { title: '内容中心 · 搜索' },
+        },
+        {
+          path: '/content/recycle',
+          name: 'ContentRecycle',
+          component: () => import('./views/RecycleApp.vue'),
+          meta: { title: '内容中心 · 回收站' },
+        },
+        {
           path: '/content/detail/:id',
           name: 'ContentDetailView',
           component: () => import('./views/ContentDetailView.vue'),
           meta: { title: '内容中心 · 文档详情' },
         },
+
+        // 个人与出勤（核心 OA 支撑页）
         {
-          path: '/admin/operations',
-          name: 'SystemOperationsView',
-          component: () => import('./views/SystemOperationsView.vue'),
-          meta: { title: '运行概览' }
+          path: '/personal',
+          name: 'Personal',
+          component: () => import('./views/Personal.vue'),
+          meta: { title: '个人中心' },
         },
+        {
+          path: '/calendar',
+          name: 'CalendarApp',
+          component: () => import('./views/CalendarApp.vue'),
+          meta: { title: '日历' },
+        },
+        {
+          path: '/attendance',
+          name: 'AttendanceApp',
+          component: () => import('./views/AttendanceApp.vue'),
+          meta: { title: '考勤管理' },
+        },
+
+        // 系统管理（权威路径，admin 前缀受角色守卫保护）
         {
           path: '/admin/settings',
-          redirect: '/settings'
-        },
-        {
-          path: '/admin/logs',
-          redirect: '/admin/log-viewer'
+          name: 'AdminSettings',
+          component: () => import('./views/Settings.vue'),
+          meta: { title: '系统设置' },
         },
         {
           path: '/admin/notifications',
-          redirect: '/admin/jpush'
-        },
-        {
-          path: '/admin/programs',
-          name: 'AdminProgramsView',
-          component: () => import('./views/AdminProgramsView.vue'),
-          meta: { title: '程序与部署' }
-        },
-        {
-          path: '/studio',
-          name: 'StudioHub',
-          component: () => import('./views/StudioHubView.vue'),
-          meta: { title: '设计器中心' }
-        },
-        {
-          path: '/studio/process',
-          redirect: '/admin/process-designer'
-        },
-        {
-          path: '/studio/form',
-          redirect: '/admin/form-designer'
-        },
-        {
-          path: '/studio/query',
-          redirect: '/admin/query-designer'
-        },
-        {
-          path: '/studio/portal',
-          redirect: '/admin/portal-designer'
-        },
-        {
-          path: '/studio/content',
-          redirect: '/admin/design-center'
-        },
-        {
-          path: '/studio/config',
-          redirect: '/admin/config-designer'
+          name: 'AdminNotifications',
+          component: () => import('./views/JPushApp.vue'),
+          meta: { title: '通知设置' },
         },
 
-        // R298: 管理区嵌套进 AdminLayout（分组侧栏 + 面包屑/页标题），path/name/meta 与守卫语义不变。
+        // 日志与审计：独立一级域，唯一权威路径，不再内嵌系统管理或保留 /admin/logs 别名。
         {
-          path: 'admin',
-          component: AdminLayout,
-          children: [
-            { path: '', redirect: '/admin/control-panel' },
-            {
-              path: 'query',
-              name: 'QueryManager',
-              component: () => import('./views/QueryManager.vue'),
-              meta: { title: '查询管理' },
-            },
-            {
-              path: 'portal',
-              name: 'PortalApp',
-              component: () => import('./views/PortalApp.vue'),
-              meta: { title: '门户管理' },
-            },
-            {
-              path: 'hotpic',
-              name: 'HotpicApp',
-              component: () => import('./views/HotpicApp.vue'),
-              meta: { title: '热帖管理' },
-            },
-            {
-              path: 'jpush',
-              name: 'JPushApp',
-              component: () => import('./views/JPushApp.vue'),
-              meta: { title: '消息推送' },
-            },
-            {
-              path: 'appinfo',
-              name: 'AppInfoApp',
-              component: () => import('./views/AppInfoApp.vue'),
-              meta: { title: '应用管理' },
-            },
-            {
-              path: 'category',
-              name: 'CategoryApp',
-              component: () => import('./views/CategoryApp.vue'),
-              meta: { title: '分类管理' },
-            },
-            {
-              path: 'document',
-              name: 'DocumentApp',
-              component: () => import('./views/DocumentApp.vue'),
-              meta: { title: '文档管理' },
-            },
-            {
-              path: 'program',
-              name: 'ProgramCenterApp',
-              component: () => import('./views/ProgramCenterApp.vue'),
-              meta: { title: '程序中心' },
-            },
-            {
-              path: 'queryview',
-              name: 'QueryViewApp',
-              component: () => import('./views/QueryViewApp.vue'),
-              meta: { title: '查询视图' },
-            },
-            {
-              path: 'server',
-              name: 'ServerApp',
-              component: () => import('./views/ServerApp.vue'),
-              meta: { title: '服务器管理' },
-            },
-            {
-              path: 'form',
-              name: 'FormApp',
-              component: () => import('./views/FormApp.vue'),
-              meta: { title: '表单管理' },
-            },
-            {
-              path: 'view',
-              name: 'ViewApp',
-              component: () => import('./views/ViewApp.vue'),
-              meta: { title: '视图管理' },
-            },
-            {
-              path: 'fileinfo',
-              name: 'FileInfoApp',
-              component: () => import('./views/FileInfoApp.vue'),
-              meta: { title: '文件信息' },
-            },
-            {
-              path: 'role',
-              name: 'RoleManager',
-              component: () => import('./views/RoleManager.vue'),
-              meta: { title: '角色管理' },
-            },
-            {
-              path: 'process-designer',
-              name: 'ProcessDesigner',
-              component: () => import('./views/ProcessDesigner.vue'),
-              meta: { title: '流程设计器' },
-            },
-            {
-              path: 'form-designer',
-              name: 'FormDesigner',
-              component: () => import('./views/FormDesigner.vue'),
-              meta: { title: '表单设计器' },
-            },
-            {
-              path: 'query-statement-designer',
-              name: 'QueryStatementDesigner',
-              component: () => import('./views/QueryStatementDesigner.vue'),
-              meta: { title: 'SQL语句设计器' },
-            },
-            {
-              path: 'query-designer',
-              name: 'QueryDesigner',
-              component: () => import('./views/QueryDesigner.vue'),
-              meta: { title: '查询设计器' },
-            },
-            {
-              path: 'query-manager-deep',
-              name: 'QueryManagerDeep',
-              component: () => import('./views/QueryManagerDeep.vue'),
-              meta: { title: '查询管理深化' },
-            },
-            {
-              path: 'portal-designer',
-              name: 'PortalDesigner',
-              component: () => import('./views/PortalDesigner.vue'),
-              meta: { title: '门户设计器' },
-            },
-            {
-              path: 'log-viewer',
-              name: 'LogViewerApp',
-              component: () => import('./views/LogViewerApp.vue'),
-              meta: { title: '日志查看器' },
-            },
-            {
-              path: 'query-query',
-              name: 'QueryQueryApp',
-              component: () => import('./views/QueryQueryApp.vue'),
-              meta: { title: '查询定义' },
-            },
-            {
-              path: 'query-explorer',
-              name: 'QueryExplorerApp',
-              component: () => import('./views/QueryExplorerApp.vue'),
-              meta: { title: '查询浏览器' },
-            },
-            {
-              path: 'query-table-designer',
-              name: 'QueryTableDesignerApp',
-              component: () => import('./views/QueryTableDesignerApp.vue'),
-              meta: { title: '表格设计器' },
-            },
-            {
-              path: 'query-view-designer',
-              name: 'QueryViewDesignerApp',
-              component: () => import('./views/QueryViewDesignerApp.vue'),
-              meta: { title: '视图设计器' },
-            },
-            {
-              path: 'query-stat-designer',
-              name: 'QueryStatDesignerApp',
-              component: () => import('./views/QueryStatDesignerApp.vue'),
-              meta: { title: '统计设计器' },
-            },
-            {
-              path: 'query-importer-designer',
-              name: 'QueryImporterDesignerApp',
-              component: () => import('./views/QueryImporterDesignerApp.vue'),
-              meta: { title: '导入设计器' },
-            },
-            {
-              path: 'cms-column',
-              name: 'CmsColumnApp',
-              component: () => import('./views/CmsColumnApp.vue'),
-              meta: { title: 'CMS列管理' },
-            },
-            {
-              path: 'cms-column-manager',
-              name: 'CmsColumnManagerApp',
-              component: () => import('./views/CmsColumnManagerApp.vue'),
-              meta: { title: 'CMS列管理器' },
-            },
-            {
-              path: 'cms-index',
-              name: 'CmsIndexApp',
-              component: () => import('./views/CmsIndexApp.vue'),
-              meta: { title: 'CMS索引设计' },
-            },
-            {
-              path: 'process-task-center',
-              name: 'ProcessTaskCenterApp',
-              component: () => import('./views/ProcessTaskCenterApp.vue'),
-              meta: { title: '流程任务中心' },
-            },
-            {
-              path: 'process-manager',
-              name: 'ProcessManagerApp',
-              component: () => import('./views/ProcessManagerApp.vue'),
-              meta: { title: '流程实例管理' },
-            },
-            {
-              path: 'cms-dict-designer',
-              name: 'CmsDictDesignerApp',
-              component: () => import('./views/CmsDictDesignerApp.vue'),
-              meta: { title: 'CMS字典设计器' },
-            },
-            {
-              path: 'cms-form-designer',
-              name: 'CmsFormDesignerApp',
-              component: () => import('./views/CmsFormDesignerApp.vue'),
-              meta: { title: 'CMS表单设计器' },
-            },
-            {
-              path: 'cms-view-designer',
-              name: 'CmsViewDesignerApp',
-              component: () => import('./views/CmsViewDesignerApp.vue'),
-              meta: { title: 'CMS视图设计器' },
-            },
-            {
-              path: 'cms-script-designer',
-              name: 'CmsScriptDesignerApp',
-              component: () => import('./views/CmsScriptDesignerApp.vue'),
-              meta: { title: 'CMS脚本设计器' },
-            },
-            {
-              path: 'cms-xform',
-              name: 'CmsXformApp',
-              component: () => import('./views/CmsXformApp.vue'),
-              meta: { title: 'CMS XForm' },
-            },
-            {
-              path: 'cms-module',
-              name: 'CmsModuleApp',
-              component: () => import('./views/CmsModuleApp.vue'),
-              meta: { title: 'CMS模块管理' },
-            },
-            {
-              path: 'portal-dict-designer',
-              name: 'PortalDictDesignerApp',
-              component: () => import('./views/PortalDictDesignerApp.vue'),
-              meta: { title: '门户字典设计器' },
-            },
-            {
-              path: 'portal-page-designer',
-              name: 'PortalPageDesignerApp',
-              component: () => import('./views/PortalPageDesignerApp.vue'),
-              meta: { title: '门户页面设计器' },
-            },
-            {
-              path: 'portal-script-designer',
-              name: 'PortalScriptDesignerApp',
-              component: () => import('./views/PortalScriptDesignerApp.vue'),
-              meta: { title: '门户脚本设计器' },
-            },
-            {
-              path: 'portal-widget-designer',
-              name: 'PortalWidgetDesignerApp',
-              component: () => import('./views/PortalWidgetDesignerApp.vue'),
-              meta: { title: '门户组件设计器' },
-            },
-            {
-              path: 'process-form-designer',
-              name: 'ProcessFormDesignerApp',
-              component: () => import('./views/ProcessFormDesignerApp.vue'),
-              meta: { title: '流程表单设计器' },
-            },
-            {
-              path: 'process-dict-designer',
-              name: 'ProcessDictDesignerApp',
-              component: () => import('./views/ProcessDictDesignerApp.vue'),
-              meta: { title: '流程字典设计器' },
-            },
-            {
-              path: 'process-script-designer',
-              name: 'ProcessScriptDesignerApp',
-              component: () => import('./views/ProcessScriptDesignerApp.vue'),
-              meta: { title: '流程脚本设计器' },
-            },
-            {
-              path: 'process-xform',
-              name: 'ProcessXformApp',
-              component: () => import('./views/ProcessXformApp.vue'),
-              meta: { title: '流程XForm' },
-            },
-            {
-              path: 'process-application',
-              name: 'ProcessApplicationApp',
-              component: () => import('./views/ProcessApplicationApp.vue'),
-              meta: { title: '流程应用管理' },
-            },
-            {
-              path: 'service-invoke-designer',
-              name: 'ServiceInvokeDesignerApp',
-              component: () => import('./views/ServiceInvokeDesignerApp.vue'),
-              meta: { title: '服务调用设计器' },
-            },
-            {
-              path: 'design-center',
-              name: 'DesignCenterApp',
-              component: () => import('./views/DesignCenterApp.vue'),
-              meta: { title: '设计中心' },
-            },
-            {
-              path: 'control-panel',
-              name: 'ControlPanelApp',
-              component: () => import('./views/ControlPanelApp.vue'),
-              meta: { title: '控制面板' },
-            },
-            {
-              path: 'config-designer',
-              name: 'ConfigDesignerApp',
-              component: () => import('./views/ConfigDesignerApp.vue'),
-              meta: { title: '配置设计器' },
-            },
-            {
-              path: 'find-designer',
-              name: 'FindDesignerApp',
-              component: () => import('./views/FindDesignerApp.vue'),
-              meta: { title: '查找设计器' },
-            },
-            {
-              path: 'collect',
-              name: 'CollectApp',
-              component: () => import('./views/CollectApp.vue'),
-              meta: { title: '收集管理' },
-            },
-            {
-              path: 'template',
-              name: 'TemplateApp',
-              component: () => import('./views/TemplateApp.vue'),
-              meta: { title: '模板管理' },
-            },
-            {
-              path: 'pdf-viewer',
-              name: 'PdfViewerApp',
-              component: () => import('./views/PdfViewerApp.vue'),
-              meta: { title: 'PDF查看器' },
-            },
-            {
-              path: 'deployment',
-              name: 'DeploymentApp',
-              component: () => import('./views/DeploymentApp.vue'),
-              meta: { title: '部署管理' },
-            },
-            {
-              path: 'three-member',
-              name: 'ThreeMemberApp',
-              component: () => import('./views/ThreeMemberApp.vue'),
-              meta: { title: '三方成员管理' },
-            },
-            {
-              path: 'common',
-              name: 'CommonApp',
-              component: () => import('./views/CommonApp.vue'),
-              meta: { title: '公共组件库' },
-            },
-          ],
+          path: '/admin/log-viewer',
+          name: 'LogViewerApp',
+          component: () => import('./views/LogViewerApp.vue'),
+          meta: { title: '日志与审计' },
         },
-        // R297：旧路径保留重定向别名，避免组件内部硬编码链接死链（→ 兜底 → /login）。
-        { path: 'appinfo', redirect: '/admin/appinfo' },
-        { path: 'category', redirect: '/admin/category' },
-        { path: 'cms-column', redirect: '/admin/cms-column' },
-        { path: 'cms-column-manager', redirect: '/admin/cms-column-manager' },
-        { path: 'cms-dict-designer', redirect: '/admin/cms-dict-designer' },
-        { path: 'cms-form-designer', redirect: '/admin/cms-form-designer' },
-        { path: 'cms-index', redirect: '/admin/cms-index' },
-        { path: 'cms-module', redirect: '/admin/cms-module' },
-        { path: 'cms-script-designer', redirect: '/admin/cms-script-designer' },
-        { path: 'cms-view-designer', redirect: '/admin/cms-view-designer' },
-        { path: 'cms-xform', redirect: '/admin/cms-xform' },
-        { path: 'collect', redirect: '/admin/collect' },
-        { path: 'common', redirect: '/admin/common' },
-        { path: 'config-designer', redirect: '/admin/config-designer' },
-        { path: 'control-panel', redirect: '/admin/control-panel' },
-        { path: 'deployment', redirect: '/admin/deployment' },
-        { path: 'design-center', redirect: '/admin/design-center' },
-        { path: 'document', redirect: '/admin/document' },
-        { path: 'fileinfo', redirect: '/admin/fileinfo' },
-        { path: 'find-designer', redirect: '/admin/find-designer' },
-        { path: 'form', redirect: '/admin/form' },
-        { path: 'form-designer', redirect: '/admin/form-designer' },
-        { path: 'hotpic', redirect: '/admin/hotpic' },
-        { path: 'jpush', redirect: '/admin/jpush' },
-        { path: 'log-viewer', redirect: '/admin/log-viewer' },
-        { path: 'pdf-viewer', redirect: '/admin/pdf-viewer' },
-        { path: 'portal', redirect: '/admin/portal' },
-        { path: 'portal-designer', redirect: '/admin/portal-designer' },
-        { path: 'portal-dict-designer', redirect: '/admin/portal-dict-designer' },
-        { path: 'portal-page-designer', redirect: '/admin/portal-page-designer' },
-        { path: 'portal-script-designer', redirect: '/admin/portal-script-designer' },
-        { path: 'portal-widget-designer', redirect: '/admin/portal-widget-designer' },
-        { path: 'process-application', redirect: '/admin/process-application' },
-        { path: 'process-designer', redirect: '/admin/process-designer' },
-        { path: 'process-dict-designer', redirect: '/admin/process-dict-designer' },
-        { path: 'process-form-designer', redirect: '/admin/process-form-designer' },
-        { path: 'process-manager', redirect: '/admin/process-manager' },
-        { path: 'process-script-designer', redirect: '/admin/process-script-designer' },
-        { path: 'process-task-center', redirect: '/admin/process-task-center' },
-        { path: 'process-xform', redirect: '/admin/process-xform' },
-        { path: 'program', redirect: '/admin/program' },
-        { path: 'query', redirect: '/admin/query' },
-        { path: 'query-designer', redirect: '/admin/query-designer' },
-        { path: 'query-explorer', redirect: '/admin/query-explorer' },
-        { path: 'query-importer-designer', redirect: '/admin/query-importer-designer' },
-        { path: 'query-manager-deep', redirect: '/admin/query-manager-deep' },
-        { path: 'query-query', redirect: '/admin/query-query' },
-        { path: 'query-stat-designer', redirect: '/admin/query-stat-designer' },
-        { path: 'query-statement-designer', redirect: '/admin/query-statement-designer' },
-        { path: 'query-table-designer', redirect: '/admin/query-table-designer' },
-        { path: 'query-view-designer', redirect: '/admin/query-view-designer' },
-        { path: 'queryview', redirect: '/admin/queryview' },
-        { path: 'role', redirect: '/admin/role' },
-        { path: 'server', redirect: '/admin/server' },
-        { path: 'service-invoke-designer', redirect: '/admin/service-invoke-designer' },
-        { path: 'template', redirect: '/admin/template' },
-        { path: 'three-member', redirect: '/admin/three-member' },
-        { path: 'view', redirect: '/admin/view' },
       ],
     },
     {
@@ -708,12 +232,12 @@ router.beforeEach(async (to) => {
     if (to.path.startsWith('/admin')) {
       const roles = session.state.user?.roles ?? []
       const isAdmin = roles.some((role) => role.toLowerCase() === 'admin')
-      if (!isAdmin) return { name: 'Dashboard' }
+      if (!isAdmin) return { name: 'WorkbenchToday' }
     }
   }
 })
 
-// 86 条路由均声明 meta.title，导航后同步到 document.title（多标签页/历史记录可辨识）。
+// 路由均声明 meta.title，导航后同步到 document.title（多标签页/历史记录可辨识）。
 // R231：导航后同时播报新页面标题并把键盘焦点移到主内容（WCAG 2.4.3 / 4.1.3）。
 const routeAnnouncer = createRouteAnnouncer()
 router.afterEach((to) => {

@@ -1,77 +1,50 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/**
- * R205 导航高亮边界契约：侧边栏同一时刻只能有一个导航项处于 active。
- *
- * 缺陷证据：AppShell.vue 的 isActive() 用 route.path.startsWith(navPath)。路由表同时
- * 注册了 /file（文件管理）与 /fileinfo（文件信息），访问 /fileinfo 时
- * '/fileinfo'.startsWith('/file') === true，两个导航项同时亮起，用户分不清
- * 当前所在模块。
- *
- * 契约：导航项路径是路由的「段」边界，只有当前路径等于导航路径或以 navPath + '/'
- * 开头时才算命中；既不能错配兄弟路由（file/fileinfo），也不能漏掉合法子路由。
- */
+/** 导航高亮段边界契约（唯一权威模型）：同一时刻侧栏只能一个导航项 active。唯一导航源 pcPrimaryNav.ts 六域；旧路径已作废。 */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isNavActive } from './navActive'
 
-describe('侧边栏导航高亮段边界契约', () => {
-  it('访问 /fileinfo 时，/file 不得高亮（前缀相同但属于不同路由段）', () => {
-    expect(isNavActive('/fileinfo', '/file')).toBe(false)
-  })
+const navPaths = [
+  '/workbench/today', '/workbench/todo', '/workbench/messages',
+  '/approval/todo', '/approval/done', '/approval/started', '/approval/cc',
+  '/org/directory', '/org/team', '/org/accounts',
+  '/content/documents', '/content/channels', '/content/review', '/content/files', '/content/search', '/content/recycle',
+  '/admin/settings', '/admin/notifications', '/admin/log-viewer',
+  '/personal', '/calendar', '/attendance',
+]
 
-  it('访问 /fileinfo 时，/fileinfo 自己必须高亮', () => {
-    expect(isNavActive('/fileinfo', '/fileinfo')).toBe(true)
+describe('侧边栏导航高亮段边界契约（六域唯一路径）', () => {
+  it('共享前缀的兄弟路由不得互相高亮', () => {
+    expect(isNavActive('/workbench/todo', '/workbench/today')).toBe(false)
+    expect(isNavActive('/approval/done', '/approval/todo')).toBe(false)
+    expect(isNavActive('/content/recycle', '/content/review')).toBe(false)
+    expect(isNavActive('/admin/log-viewer', '/admin/log')).toBe(false)
   })
-
   it('精确命中的导航项仍然高亮', () => {
-    expect(isNavActive('/file', '/file')).toBe(true)
-    expect(isNavActive('/dashboard', '/dashboard')).toBe(true)
+    for (const p of navPaths) expect(isNavActive(p, p), p).toBe(true)
   })
-
-  it('真实子路由（navPath + /...）仍然高亮', () => {
-    expect(isNavActive('/process/detail/42', '/process')).toBe(true)
-    expect(isNavActive('/process/', '/process')).toBe(true)
+  it('真实子路由仍高亮', () => {
+    expect(isNavActive('/approval/detail/42', '/approval')).toBe(true)
+    expect(isNavActive('/org/person/7', '/org')).toBe(true)
+    expect(isNavActive('/content/detail/9', '/content')).toBe(true)
+    expect(isNavActive('/workbench/today/', '/workbench/today')).toBe(true)
   })
-
-  it('兄弟路由即使共享前缀也不得高亮', () => {
-    expect(isNavActive('/formdesigner', '/form')).toBe(false)
-    expect(isNavActive('/viewer', '/view')).toBe(false)
-  })
-
-  it('AppShell 必须委托给段边界函数，不得回退到裸 startsWith', () => {
+  it('AppShell 委托段边界函数，不回退裸 startsWith', () => {
     const source = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
     expect(source).toMatch(/isNavActive\(route\.path, path\)/)
     expect(source).not.toMatch(/return route\.path\.startsWith\(path\)/)
   })
-
-  it('同一时刻 active 的导航项至多一个（真实导航路径全量互不误匹配）', () => {
-    const navPaths = [
-      '/dashboard',
-      '/org',
-      '/directory',
-      '/process',
-      '/im',
-      '/calendar',
-      '/meeting',
-      '/file',
-      '/bbs',
-      '/admin',
-      '/mind',
-      '/document',
-      '/program',
-      '/queryview',
-      '/recycle',
-      '/server',
-      '/unit',
-      '/form',
-      '/view',
-      '/fileinfo',
-    ]
+  it('同一时刻 active 至多一个', () => {
     for (const current of navPaths) {
       const active = navPaths.filter((p) => isNavActive(current, p))
-      expect(active, `路径 ${current} 命中了多个导航项: ${active.join(', ')}`).toEqual([current])
+      expect(active, current + ' 命中多个: ' + active.join(', ')).toEqual([current])
     }
+  })
+  it('旧路径不得出现在唯一导航源', () => {
+    const source = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
+    for (const legacy of ['/dashboard', '/process', '/im', '/bbs', '/meeting', '/queryview', '/fileinfo'])
+      expect(source, legacy).not.toContain(legacy)
   })
 })

@@ -59,10 +59,9 @@ describe('R4 路由切换与保护性零回归', () => {
     expect(MAIN_TS).toMatch(/path: '\/approval\/todo',\s*name:[^\n]*\n\s*component:[^\n]*ApprovalTodo/)
   })
 
-  it('58 旧别名 + /login 兜底 + 目标 IA 路径全集保留', () => {
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+  it('旧 URL 作废：仅 AppShellHome 与 login 兜底两处 redirect，目标 IA 路径全集保留', () => {
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     for (const p of ['/workbench/today', '/approval/todo']) expect(MAIN_TS).toContain(p)
   })

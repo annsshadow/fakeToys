@@ -47,7 +47,7 @@ describe('R300 B1 PC AI 应用外壳契约', () => {
 
   it('全局搜索回车跳转到真实全局搜索页面且不丢失标记/快捷键契约', () => {
     expect(source).toContain('@keydown.enter.prevent="submitGlobalSearch"')
-    expect(source).toContain("router.push({ path: '/search', query: { q: query } })")
+    expect(source).toContain("router.push({ path: '/content/search', query: { q: query } })")
     expect(source).toContain('data-oa-global-search')
     expect(source).toContain('@keydown.ctrl.k.prevent')
   })

@@ -78,12 +78,11 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     expect(block).toContain("component: () => import('./views/AccountManagementView.vue')")
     expect(block).toContain("title: '账号管理'")
     expect(block).not.toContain('redirect:')
-    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
+    const redirects = [...main.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(main).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(main).toContain("{ path: '', redirect: '/admin/control-panel' }")
-    expect(main).toContain("name: 'SystemOperationsView'")
-    expect(main).toContain("name: 'StudioHub'")
+    expect(main, '裁撤页 SystemOperationsView 残留').not.toContain("name: 'SystemOperationsView'")
+    expect(main, '裁撤页 StudioHub 残留').not.toContain("name: 'StudioHub'")
     expect(main).toContain("path: '/org/directory'")
   })
 
