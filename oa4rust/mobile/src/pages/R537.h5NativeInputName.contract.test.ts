@@ -70,7 +70,7 @@ describe('R537 H5 原生控件可访问名透传契约', () => {
     expect(lineWith(bbs, 'v-model="content"')).toContain('aria-label="内容"')
   })
 
-  it('main.ts 原有业务逐字保留（pinia/SSR/api/errorHandler/unhandledrejection）', () => {
+  it('main.ts 原有业务逐字保留（pinia/SSR/errorHandler/unhandledrejection）', () => {
     expect(main).toContain("import { createPinia } from 'pinia'")
     expect(main).toContain("import { createSSRApp } from 'vue'")
     expect(main).toContain("import { setApiBase } from '@/services/http'")

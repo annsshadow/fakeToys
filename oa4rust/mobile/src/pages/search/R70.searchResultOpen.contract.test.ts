@@ -128,6 +128,6 @@ describe('R70 全局搜索结果卡片死交互修复契约', () => {
     expect(sha256(script)).toBe(m![1])
     expect(script).toContain('searchApi.global(kw)')
     expect(script).toContain('searchApi.bbsSubject(kw)')
-    expect(facade).toContain("mapi.post<Record<string, unknown>[]>('/api/queryview/search', { key: keyword })")
+    expect(facade).toContain("mapi.post<Record<string, unknown>[]>('/queryview/search', { key: keyword })")
   })
 })

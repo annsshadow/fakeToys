@@ -55,7 +55,7 @@ const overviewSummary = computed(() => ({
     : [],
 }))
 
-// ── 推送设备注册（POST /api/jpush/device/create，十类功能8）──
+// ── 推送设备注册（POST /jpush/device/create，十类功能8）──
 const pushBusy = ref(false)
 const pushRegistered = ref(false)
 
@@ -77,7 +77,7 @@ async function registerPush() {
   }
 }
 
-// ── 修改密码（PUT /api/person/password，对齐桌面 Personal.vue） ──
+// ── 修改密码（PUT /person/password，对齐桌面 Personal.vue） ──
 const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
 const pwdSaving = ref(false)
 

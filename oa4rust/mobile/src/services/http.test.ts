@@ -107,8 +107,8 @@ describe('error classes (transport 语义与 @oa4rust/sdk 对齐)', () => {
 
 describe('apiBase management', () => {
   it('setApiBase strips trailing slashes (single and repeated)', () => {
-    setApiBase('http://host:8080/api/')
-    expect(getApiBase()).toBe('http://host:8080/api')
+    setApiBase('http://host:8080/base/')
+    expect(getApiBase()).toBe('http://host:8080/base')
     setApiBase('http://host:8080///')
     expect(getApiBase()).toBe('http://host:8080')
   })
@@ -126,58 +126,58 @@ describe('apiBase management', () => {
 describe('URL building and param filtering', () => {
   async function lastUrl(): Promise<string> {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/thing')
+    await mapi.get('/thing')
     return uni.requests[0].url
   }
 
   it('serializes params after "?" in fixed key order', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/thing', { params: { a: '1', b: '2' } })
-    expect(uni.requests[0].url).toBe('/api/thing?a=1&b=2')
+    await mapi.get('/thing', { params: { a: '1', b: '2' } })
+    expect(uni.requests[0].url).toBe('/thing?a=1&b=2')
   })
 
   it('filters undefined/null param values out of the query string', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
     // 传输层对 null/undefined 值做运行时过滤（类型上 params 是 Record<string, string>）。
-    await mapi.get('/api/thing', {
+    await mapi.get('/thing', {
       params: { a: '1', b: undefined, c: null, d: '2' } as unknown as Record<string, string>,
     })
-    expect(uni.requests[0].url).toBe('/api/thing?a=1&d=2')
+    expect(uni.requests[0].url).toBe('/thing?a=1&d=2')
   })
 
   it('omits the query string entirely when every param value is empty', async () => {
-    expect(await lastUrl()).toBe('/api/thing')
+    expect(await lastUrl()).toBe('/thing')
   })
 
   it('omits the query string when params exist but every value is undefined/null', async () => {
     // 运行时过滤后 entries 为空 → 不能留下裸 "?" 尾巴。
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/thing', {
+    await mapi.get('/thing', {
       params: { a: undefined, b: null } as unknown as Record<string, string>,
     })
-    expect(uni.requests[0].url).toBe('/api/thing')
+    expect(uni.requests[0].url).toBe('/thing')
   })
 
   it('URL-encodes keys and values', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/thing', { params: { q: 'a b&c' } })
-    expect(uni.requests[0].url).toBe('/api/thing?q=a%20b%26c')
+    await mapi.get('/thing', { params: { q: 'a b&c' } })
+    expect(uni.requests[0].url).toBe('/thing?q=a%20b%26c')
   })
 
   it('appends with "&" when the path already contains a query string', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/thing?x=1', { params: { y: '2' } })
-    expect(uni.requests[0].url).toBe('/api/thing?x=1&y=2')
+    await mapi.get('/thing?x=1', { params: { y: '2' } })
+    expect(uni.requests[0].url).toBe('/thing?x=1&y=2')
   })
 })
 
 describe('method, body, header, and timeout semantics', () => {
   it('GET omits the body while POST/PUT send it and DELETE omits it', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/x')
-    await mapi.post('/api/x', { a: 1 })
-    await mapi.put('/api/x', { a: 2 })
-    await mapi.delete('/api/x')
+    await mapi.get('/x')
+    await mapi.post('/x', { a: 1 })
+    await mapi.put('/x', { a: 2 })
+    await mapi.delete('/x')
     expect(uni.requests[0].data).toBeUndefined()
     expect(uni.requests[1].data).toEqual({ a: 1 })
     expect(uni.requests[2].data).toEqual({ a: 2 })
@@ -188,28 +188,28 @@ describe('method, body, header, and timeout semantics', () => {
 
   it('null body is sent as no data (POST logout 等端点依赖此行为)', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.post('/api/x', null)
+    await mapi.post('/x', null)
     expect(uni.requests[0].data).toBeUndefined()
   })
 
   it('defaults Content-Type to application/json and lets headers override it', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/x', { headers: { 'X-Token': 't' } })
+    await mapi.get('/x', { headers: { 'X-Token': 't' } })
     expect(uni.requests[0].header['Content-Type']).toBe('application/json')
     expect(uni.requests[0].header['X-Token']).toBe('t')
   })
 
   it('defaults the timeout to 30000ms and honors an explicit timeoutMs', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/x')
-    await mapi.get('/api/x', { timeoutMs: 5000 })
+    await mapi.get('/x')
+    await mapi.get('/x', { timeoutMs: 5000 })
     expect(uni.requests[0].timeout).toBe(30000)
     expect(uni.requests[1].timeout).toBe(5000)
   })
 
   it('always sends withCredentials (H5 同源 Cookie 鉴权的前提)', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
-    await mapi.get('/api/x')
+    await mapi.get('/x')
     expect(uni.requests[0].withCredentials).toBe(true)
   })
 })
@@ -217,24 +217,24 @@ describe('method, body, header, and timeout semantics', () => {
 describe('success responses', () => {
   it('200 resolves with the ApiResponse payload untouched', async () => {
     uni.respondRequest((o) => uni.ok(o, { success: true, data: { id: 7 } }))
-    const resp = await mapi.get<{ id: number }>('/api/thing')
+    const resp = await mapi.get<{ id: number }>('/thing')
     expect(resp).toEqual({ success: true, data: { id: 7 } })
   })
 
   it('204 resolves with an empty success envelope', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined, 204))
-    await expect(mapi.post('/api/thing', {})).resolves.toEqual({ success: true, data: undefined })
+    await expect(mapi.post('/thing', {})).resolves.toEqual({ success: true, data: undefined })
   })
 
   it('discardResponse swallows the body (login/refresh 遗留 token 字段不得外泄)', async () => {
     uni.respondRequest((o) => uni.ok(o, { success: true, data: { legacy: 'token' } }))
-    const resp = await mapi.post('/api/thing', {}, { discardResponse: true })
+    const resp = await mapi.post('/thing', {}, { discardResponse: true })
     expect(resp).toEqual({ success: true, data: undefined })
   })
 
   it('non-2xx other than 401/403 rejects with a generic ApiError carrying the status', async () => {
     uni.respondRequest((o) => uni.ok(o, { success: false }, 500))
-    const err = await mapi.get('/api/thing').catch((e) => e)
+    const err = await mapi.get('/thing').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(500)
     expect((err as ApiError).message).toBe('HTTP 500')
@@ -245,7 +245,7 @@ describe('401 handling: auto refresh + single retry', () => {
   function first401Then200(url: string, payload: unknown, firstN401 = 1) {
     const seen = new Map<string, number>()
     uni.respondRequest((o) => {
-      if (o.url === '/api/authentication/refresh') {
+      if (o.url === '/authentication/refresh') {
         uni.ok(o, undefined)
         return
       }
@@ -256,25 +256,25 @@ describe('401 handling: auto refresh + single retry', () => {
   }
 
   it('refreshes the session then retries the original request exactly once', async () => {
-    first401Then200('/api/secret', { success: true, data: 'ok' })
-    const resp = await mapi.get('/api/secret')
+    first401Then200('/secret', { success: true, data: 'ok' })
+    const resp = await mapi.get('/secret')
     expect(resp).toEqual({ success: true, data: 'ok' })
-    expect(uni.requests.map((r) => r.url)).toEqual(['/api/secret', '/api/authentication/refresh', '/api/secret'])
+    expect(uni.requests.map((r) => r.url)).toEqual(['/secret', '/authentication/refresh', '/secret'])
   })
 
   it('does not refresh for requireAuth:false calls (login/who 自身 401 即失败)', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined, 401))
-    const err = await mapi.get('/api/who', { requireAuth: false }).catch((e) => e)
+    const err = await mapi.get('/who', { requireAuth: false }).catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     expect(uni.requests).toHaveLength(1)
   })
 
   it('deduplicates concurrent 401s into a single refresh request', async () => {
-    first401Then200('/api/concurrent', { success: true, data: 'ok' }, 2)
-    const [a, b] = await Promise.all([mapi.get('/api/concurrent'), mapi.get('/api/concurrent')])
+    first401Then200('/concurrent', { success: true, data: 'ok' }, 2)
+    const [a, b] = await Promise.all([mapi.get('/concurrent'), mapi.get('/concurrent')])
     expect(a).toEqual({ success: true, data: 'ok' })
     expect(b).toEqual({ success: true, data: 'ok' })
-    const refreshCalls = uni.requests.filter((r) => r.url === '/api/authentication/refresh')
+    const refreshCalls = uni.requests.filter((r) => r.url === '/authentication/refresh')
     expect(refreshCalls).toHaveLength(1)
     // 2 次首发 + 1 次 refresh + 2 次重试
     expect(uni.requests).toHaveLength(5)
@@ -282,23 +282,23 @@ describe('401 handling: auto refresh + single retry', () => {
 
   it('a second 401 after refresh fails without a further retry loop', async () => {
     uni.respondRequest((o) => {
-      if (o.url === '/api/authentication/refresh') {
+      if (o.url === '/authentication/refresh') {
         uni.ok(o, undefined)
         return
       }
       uni.ok(o, undefined, 401)
     })
-    const err = await mapi.get('/api/secret').catch((e) => e)
+    const err = await mapi.get('/secret').catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     // 首发 + refresh + 重试（仍 401，retried=true 不再刷新）
-    expect(uni.requests.map((r) => r.url)).toEqual(['/api/secret', '/api/authentication/refresh', '/api/secret'])
+    expect(uni.requests.map((r) => r.url)).toEqual(['/secret', '/authentication/refresh', '/secret'])
   })
 
   it('a failed refresh rejects with AuthenticationError and fires the failure handler', async () => {
     const handler = vi.fn()
     setAuthenticationFailureHandler(handler)
     uni.respondRequest((o) => uni.ok(o, undefined, 401))
-    const err = await mapi.get('/api/secret').catch((e) => e)
+    const err = await mapi.get('/secret').catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     expect(err.message).toBe('Session expired, please login again')
     // 会话不可恢复时故障回调必须触发，且同一次失败只通知一次：
@@ -310,14 +310,14 @@ describe('401 handling: auto refresh + single retry', () => {
     uni.respondRequest((o) => uni.ok(o, undefined, 401))
     const err = await mapi.refresh().catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
-    expect(uni.requests.filter((r) => r.url === '/api/authentication/refresh')).toHaveLength(1)
+    expect(uni.requests.filter((r) => r.url === '/authentication/refresh')).toHaveLength(1)
   })
 })
 
 describe('403 handling', () => {
   it('rejects with a PermissionError and performs no refresh', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined, 403))
-    const err = await mapi.get('/api/forbidden').catch((e) => e)
+    const err = await mapi.get('/forbidden').catch((e) => e)
     expect(err).toBeInstanceOf(PermissionError)
     expect((err as PermissionError).status).toBe(403)
     // R138：403 是业务结果，文案必须可读，不能把英文 Permission denied 透给用户
@@ -327,7 +327,7 @@ describe('403 handling', () => {
 
   it('404 映射为可读的「资源不存在」文案并保留 status', async () => {
     uni.respondRequest((o) => uni.ok(o, { success: false }, 404))
-    const err = await mapi.get('/api/gone').catch((e) => e)
+    const err = await mapi.get('/gone').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(404)
     expect((err as ApiError).message).toBe('请求的资源不存在或已被删除')
@@ -337,7 +337,7 @@ describe('403 handling', () => {
 describe('network failures', () => {
   it('超时（request:fail timeout）归一化为中文文案并保留 status 0', async () => {
     uni.respondRequest((o) => o.fail({ errMsg: 'request:fail timeout' }))
-    const err = await mapi.get('/api/thing').catch((e) => e)
+    const err = await mapi.get('/thing').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).message).toBe('请求超时，请检查网络后重试')
     expect((err as ApiError).status).toBe(0)
@@ -345,14 +345,14 @@ describe('network failures', () => {
 
   it('其它传输失败（request:fail）归一化为「网络连接失败」，不把平台英文串透给用户', async () => {
     uni.respondRequest((o) => o.fail({ errMsg: 'request:fail' }))
-    const err = await mapi.get('/api/thing').catch((e) => e)
+    const err = await mapi.get('/thing').catch((e) => e)
     expect((err as ApiError).message).toBe('网络连接失败，请检查网络后重试')
     expect((err as ApiError).status).toBe(0)
   })
 
   it('errMsg 缺失时回退到同一中文文案', async () => {
     uni.respondRequest((o) => o.fail({}))
-    const err = await mapi.get('/api/thing').catch((e) => e)
+    const err = await mapi.get('/thing').catch((e) => e)
     expect((err as ApiError).message).toBe('网络连接失败，请检查网络后重试')
   })
 })
@@ -360,7 +360,7 @@ describe('network failures', () => {
 describe('file upload (uni.uploadFile)', () => {
   it('parses the JSON-string body into an ApiResponse on success', async () => {
     uni.respondUpload((o) => uni.ok(o, JSON.stringify({ success: true, data: { id: 'att-1' } })))
-    const resp = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png', {
+    const resp = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png', {
       name: 'file',
       formData: { name: 'f.png' },
     })
@@ -372,13 +372,13 @@ describe('file upload (uni.uploadFile)', () => {
 
   it('a non-JSON string body resolves as the raw string (parse-failure fallback, not an envelope)', async () => {
     uni.respondUpload((o) => uni.ok(o, 'plain-bytes'))
-    const resp = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/x.bin')
+    const resp = await mapi.upload('/attachment/upload/folder/f1', '/tmp/x.bin')
     expect(resp).toBe('plain-bytes')
   })
 
   it('defaults the multipart field name to "file"', async () => {
     uni.respondUpload((o) => uni.ok(o, '{"success":true}'))
-    await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/x.bin')
+    await mapi.upload('/attachment/upload/folder/f1', '/tmp/x.bin')
     expect(uni.uploads[0].name).toBe('file')
   })
 
@@ -390,15 +390,15 @@ describe('file upload (uni.uploadFile)', () => {
       else uni.ok(o, JSON.stringify({ success: true, data: { id: 'att-2' } }))
     })
     uni.respondRequest((o) => uni.ok(o, undefined))
-    const resp = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png')
+    const resp = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png')
     expect(resp).toEqual({ success: true, data: { id: 'att-2' } })
-    expect(uni.requests.filter((r) => r.url === '/api/authentication/refresh')).toHaveLength(1)
+    expect(uni.requests.filter((r) => r.url === '/authentication/refresh')).toHaveLength(1)
     expect(uni.uploads).toHaveLength(2)
   })
 
   it('403 rejects with PermissionError without refresh', async () => {
     uni.respondUpload((o) => uni.ok(o, undefined, 403))
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect(err).toBeInstanceOf(PermissionError)
     expect((err as PermissionError).message).toBe('没有权限执行该操作')
     expect(uni.requests).toHaveLength(0)
@@ -406,7 +406,7 @@ describe('file upload (uni.uploadFile)', () => {
 
   it('upload 404 同样映射为可读文案', async () => {
     uni.respondUpload((o) => uni.ok(o, undefined, 404))
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(404)
     expect((err as ApiError).message).toBe('请求的资源不存在或已被删除')
@@ -417,13 +417,13 @@ describe('file upload (uni.uploadFile)', () => {
     // 必须走 authenticationFailed() 分支直接 reject，不能无限重试上传。
     uni.respondUpload((o) => uni.ok(o, undefined, 401))
     uni.respondRequest((o) => {
-      if (o.url === '/api/authentication/refresh') uni.ok(o, undefined, 500)
+      if (o.url === '/authentication/refresh') uni.ok(o, undefined, 500)
       else uni.ok(o, undefined)
     })
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     expect(uni.uploads).toHaveLength(1) // 上传只发生一次，refresh 失败后不再重试
-    expect(uni.requests.filter((r) => r.url === '/api/authentication/refresh')).toHaveLength(1)
+    expect(uni.requests.filter((r) => r.url === '/authentication/refresh')).toHaveLength(1)
   })
 
   it('refresh 自身 401 时认证失败回调只触发一次（与请求路径同口径）', async () => {
@@ -433,7 +433,7 @@ describe('file upload (uni.uploadFile)', () => {
     setAuthenticationFailureHandler(handler)
     uni.respondUpload((o) => uni.ok(o, undefined, 401))
     uni.respondRequest((o) => uni.ok(o, undefined, 401)) // refresh 自身也 401
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     expect(uni.uploads).toHaveLength(1)
     expect(handler).toHaveBeenCalledTimes(1)
@@ -442,7 +442,7 @@ describe('file upload (uni.uploadFile)', () => {
   it('requireAuth:false suppresses the refresh-and-retry path', async () => {
     uni.respondUpload((o) => uni.ok(o, undefined, 401))
     const err = await mapi
-      .upload('/api/attachment/upload/folder/f1', '/tmp/f.png', { requireAuth: false })
+      .upload('/attachment/upload/folder/f1', '/tmp/f.png', { requireAuth: false })
       .catch((e) => e)
     expect(err).toBeInstanceOf(AuthenticationError)
     expect(uni.requests).toHaveLength(0)
@@ -450,20 +450,20 @@ describe('file upload (uni.uploadFile)', () => {
 
   it('generic 5xx rejects with the status-bearing ApiError', async () => {
     uni.respondUpload((o) => uni.ok(o, undefined, 502))
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(502)
   })
 
   it('上传网络失败归一化为中文文案（超时与通用失败区分）', async () => {
     uni.respondUpload((o) => o.fail({ errMsg: 'upload:fail abort' }))
-    const err = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect((err as ApiError).message).toBe('上传失败，请检查网络后重试')
     uni.respondUpload((o) => o.fail({ errMsg: 'upload:fail timeout' }))
-    const errTimeout = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const errTimeout = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect((errTimeout as ApiError).message).toBe('上传超时，请检查网络后重试')
     uni.respondUpload((o) => o.fail({}))
-    const err2 = await mapi.upload('/api/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
+    const err2 = await mapi.upload('/attachment/upload/folder/f1', '/tmp/f.png').catch((e) => e)
     expect((err2 as ApiError).message).toBe('上传失败，请检查网络后重试')
   })
 })

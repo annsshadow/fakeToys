@@ -80,16 +80,16 @@ describe('R56 browse CMS 栏目详情诚实降级（行为级活断言）', () =
   })
 
   it('三点实证：columnList 门面真端点 + 路由注册 + handler SELECT 真列含 description/status/createTime', () => {
-    expect(SERVICES).toContain("'/api/cms/core/entity/column/list'")
-    expect(COLUMN_SRC).toContain('"/api/cms/core/entity/column/list"')
+    expect(SERVICES).toContain("'/cms/core/entity/column/list'")
+    expect(COLUMN_SRC).toContain('"/cms/core/entity/column/list"')
     expect(COLUMN_SRC).toContain('get(cms_entity_column_list)')
     expect(COLUMN_SRC).toContain('description, status, create_time::text AS createTime')
     expect(COLUMN_SRC).toContain('FROM x_cms_column WHERE deleted_at IS NULL')
   })
 
   it('三点实证：documentSearch 链仅 id/title/content/rank、SQL 无 column_id——伪指标补不了真值', () => {
-    expect(SERVICES).toContain("'/api/cms_assemble_control/document/search'")
-    expect(ROUTES).toContain('.route("/api/cms_assemble_control/document/search", get(document_search))')
+    expect(SERVICES).toContain("'/cms_assemble_control/document/search'")
+    expect(ROUTES).toContain('.route("/cms_assemble_control/document/search", get(document_search))')
     expect(DOC_HANDLER).toContain('pub async fn document_search(')
     expect(DOC_HANDLER).toContain('search::search_documents_smart(&pool, &query, limit)')
     expect(DOC_HANDLER).toContain('("id".to_string(), Value::String(doc.id.clone()))')

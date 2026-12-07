@@ -155,7 +155,7 @@ describe('R54 H5 搜索页伪按钮键盘可达契约', () => {
     expect(ctx.rows[0]._from).toBe('全局')
   })
 
-  it('三点实证端点零改：门面 searchApi.global 仍 POST /api/queryview/search', () => {
-    expect(facade).toContain("mapi.post<Record<string, unknown>[]>('/api/queryview/search', { key: keyword })")
+  it('三点实证端点零改：门面 searchApi.global 仍 POST /queryview/search', () => {
+    expect(facade).toContain("mapi.post<Record<string, unknown>[]>('/queryview/search', { key: keyword })")
   })
 })

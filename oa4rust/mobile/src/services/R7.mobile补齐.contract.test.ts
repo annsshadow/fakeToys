@@ -37,7 +37,7 @@ describe('R7 移动端补齐契约', () => {
   it('外勤打卡 URL 使用 %20 编码字面且无裸空格', () => {
     const calls = capture()
     void services.attendanceApi.checkFromOut('checkIn')
-    expect(calls[0]?.url).toBe('/api/attendance/assemble/control/v2/mobile/check/%20from/out')
+    expect(calls[0]?.url).toBe('/attendance/assemble/control/v2/mobile/check/%20from/out')
     expect(calls[0]?.url).not.toContain(' from/out')
   })
 
@@ -49,10 +49,10 @@ describe('R7 移动端补齐契约', () => {
     expect(login).toContain('aria-label="验证码答案"')
   })
 
-  it('回收站恢复端点为 POST /api/recycle/resume/{id}', async () => {
+  it('回收站恢复端点为 POST /recycle/resume/{id}', async () => {
     const calls = capture()
     await services.recycleApi.resume('r-1')
-    expect(calls[0]).toMatchObject({ method: 'POST', url: '/api/recycle/resume/r-1' })
+    expect(calls[0]).toMatchObject({ method: 'POST', url: '/recycle/resume/r-1' })
     const recycle = read('pages/recycle/recycle.vue')
     expect(recycle).toContain('await recycleApi.resume(id)')
     expect(recycle).toContain('恢复')
@@ -62,11 +62,11 @@ describe('R7 移动端补齐契约', () => {
   it('contentCenter 三端点与桌面审核同口径且已注册 apis', async () => {
     const calls = capture()
     await services.contentCenter.listForReview()
-    expect(calls[0]).toMatchObject({ method: 'POST', url: '/api/document/filter/list/1/size/50/manager' })
+    expect(calls[0]).toMatchObject({ method: 'POST', url: '/document/filter/list/1/size/50/manager' })
     await services.contentCenter.approve('d-1')
-    expect(calls[1]).toMatchObject({ method: 'PUT', url: '/api/document/publish/d-1' })
+    expect(calls[1]).toMatchObject({ method: 'PUT', url: '/document/publish/d-1' })
     await services.contentCenter.reject('d-1')
-    expect(calls[2]).toMatchObject({ method: 'PUT', url: '/api/document/publish/d-1/cancel' })
+    expect(calls[2]).toMatchObject({ method: 'PUT', url: '/document/publish/d-1/cancel' })
     expect(services.apis.contentCenter).toBe(services.contentCenter)
   })
 
