@@ -27,7 +27,6 @@ const viewNotice = ref<{ title?: string; content?: string; createTime?: string }
 const quickActionsOpen = ref(false)
 const quickActions: WotAction[] = [
   { name: '发起流程', subname: '创建审批与业务申请' },
-  { name: '发布主题', subname: '分享经验与问题' },
   { name: '全局搜索', subname: '快速定位人员和资料' },
 ]
 
@@ -107,7 +106,6 @@ function goPage(url: string) {
 
 const quickRoutes: Record<string, string> = {
   '发起流程': '/pages/process/start',
-  '发布主题': '/pages/bbs/new',
   '全局搜索': '/pages/search/search',
 }
 
@@ -224,10 +222,6 @@ function onQuickActionSelect(event: { index: number }) {
       </view>
 
       <view class="grid">
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="消息" @tap="goPage('/pages/message/message')" @keydown.enter="goPage('/pages/message/message')" @keydown.space.prevent="goPage('/pages/message/message')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
-          <text class="cell-text">消息</text>
-        </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 12 2 2 4-4M4 5h16v14H4z" /></svg></text>
           <text class="cell-text">审批</text>
@@ -248,17 +242,9 @@ function onQuickActionSelect(event: { index: number }) {
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></text>
           <text class="cell-text">发起流程</text>
         </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="会议" @tap="goPage('/pages/meeting/meeting')" @keydown.enter="goPage('/pages/meeting/meeting')" @keydown.space.prevent="goPage('/pages/meeting/meeting')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6" /></svg></text>
-          <text class="cell-text">会议</text>
-        </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="日程" @tap="goPage('/pages/calendar/calendar')" @keydown.enter="goPage('/pages/calendar/calendar')" @keydown.space.prevent="goPage('/pages/calendar/calendar')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg></text>
           <text class="cell-text">日程</text>
-        </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="论坛" @tap="goPage('/pages/bbs/bbs')" @keydown.enter="goPage('/pages/bbs/bbs')" @keydown.space.prevent="goPage('/pages/bbs/bbs')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
-          <text class="cell-text">论坛</text>
         </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="浏览" @tap="goPage('/pages/browse/browse')" @keydown.enter="goPage('/pages/browse/browse')" @keydown.space.prevent="goPage('/pages/browse/browse')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg></text>
