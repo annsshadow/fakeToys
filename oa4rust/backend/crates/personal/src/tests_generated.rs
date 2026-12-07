@@ -17,7 +17,7 @@ mod tests {
     #[tokio::test]
     async fn test_register() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -42,7 +42,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_name() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -67,7 +67,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_mobile() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -92,7 +92,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_email() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -117,7 +117,7 @@ mod tests {
     #[tokio::test]
     async fn test_send_regist_code() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -145,7 +145,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_credential() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -173,7 +173,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_password() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -201,7 +201,7 @@ mod tests {
     #[tokio::test]
     async fn test_send_code() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -226,7 +226,7 @@ mod tests {
     #[tokio::test]
     async fn test_reset_password() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -254,7 +254,7 @@ mod tests {
     #[tokio::test]
     async fn test_reset_password_anonymous() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -282,7 +282,7 @@ mod tests {
     #[tokio::test]
     async fn test_reset_password_mockputtopost() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -315,7 +315,7 @@ mod tests {
     #[tokio::test]
     async fn test_regist_mode() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -340,7 +340,7 @@ mod tests {
     #[tokio::test]
     async fn test_regist_code_mobile() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -368,7 +368,7 @@ mod tests {
     #[tokio::test]
     async fn test_regist_check_password() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -417,7 +417,7 @@ mod tests {
     #[tokio::test]
     async fn test_exmail_callback_get() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()
@@ -445,7 +445,7 @@ mod tests {
     #[tokio::test]
     async fn test_exmail_callback_post() {
         let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::router(pool, shared::SessionManager::new());
         let response = app
             .oneshot(
                 Request::builder()

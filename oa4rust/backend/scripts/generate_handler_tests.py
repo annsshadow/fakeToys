@@ -79,6 +79,13 @@ EXCLUDE_CRATES = {'mcp_server', 'openapi'}
 #   test_router let pool = shared::testing::test_pool();
 #               crate::test_router(pool)   # router 需要 rate_limiter/session 等额外依赖
 #   ws          crate::ws_route()
+#   signature_route
+#               crate::signature_route(crate::PdfSignatureService)
+#               # 路由入口带泛型 state（无 router(pool) 形态）
+#   pool_session
+#               let pool = shared::testing::test_pool();
+#               crate::router(pool, shared::SessionManager::new())
+#               # router 额外要共享 SessionManager（会话与 auth 互认）
 ROUTER_ENTRY_KINDS: Dict[str, str] = {
     # router(db: DatabaseConnection)
     'ai_core_entity': 'db',
@@ -106,6 +113,10 @@ ROUTER_ENTRY_KINDS: Dict[str, str] = {
     'program_center_core_entity': 'test_router',
     # WebSocket 路由
     'realtime': 'ws',
+    # 路由入口签名是 signature_route(service)，没有 router(pool)
+    'signature': 'signature_route',
+    # router(pool, session_manager)：会话需与 auth 登录态互认
+    'personal': 'pool_session',
 }
 DEFAULT_ENTRY_KIND = 'pool'
 
@@ -129,6 +140,11 @@ def entry_lines(kind: str) -> str:
                 '        let app = crate::test_router(pool);')
     if kind == 'ws':
         return '        let app = crate::ws_route();'
+    if kind == 'signature_route':
+        return ('        let app = crate::signature_route(crate::PdfSignatureService);')
+    if kind == 'pool_session':
+        return ('        let pool = shared::testing::test_pool();\n'
+                '        let app = crate::router(pool, shared::SessionManager::new());')
     raise ValueError(f'未知的 ROUTER_ENTRY_KINDS 取值: {kind}')
 
 

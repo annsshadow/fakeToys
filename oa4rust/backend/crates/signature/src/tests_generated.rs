@@ -11,8 +11,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_sign_pdf_handler() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::signature_route(crate::PdfSignatureService);
         let response = app
             .oneshot(
                 Request::builder()
@@ -39,8 +38,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_verify_pdf_handler() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::signature_route(crate::PdfSignatureService);
         let response = app
             .oneshot(
                 Request::builder()
@@ -67,8 +65,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_signature_status_handler() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
+        let app = crate::signature_route(crate::PdfSignatureService);
         let response = app
             .oneshot(
                 Request::builder()

@@ -357,7 +357,16 @@ pub async fn ann_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>
         .iter()
         .map(|row| {
             let mut m = serde_json::Map::new();
-            for col in ["id", "title", "content", "category", "status", "creator", "create_time", "update_time"] {
+            for col in [
+                "id",
+                "title",
+                "content",
+                "category",
+                "status",
+                "creator",
+                "create_time",
+                "update_time",
+            ] {
                 let v = row.get::<_, Option<String>>(col).unwrap_or_default();
                 m.insert(col.to_string(), Value::String(v));
             }
@@ -365,7 +374,11 @@ pub async fn ann_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>
         })
         .collect();
     let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(Value::Array(data), count, 0)))
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 // ── ftsearch 家族 CRUD（x_ftsearch_document 096，通用参数化写；score 为 DOUBLE 不映射）──

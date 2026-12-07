@@ -429,7 +429,9 @@ mod r46_taskcompleted_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
@@ -438,9 +440,13 @@ mod r46_taskcompleted_serialization_tests {
     }
 
     fn core_block(src: &str, fn_name: &str) -> String {
-        let s = src.find(&format!("async fn {fn_name}(")).unwrap_or_else(|| panic!("missing {fn_name}"));
+        let s = src
+            .find(&format!("async fn {fn_name}("))
+            .unwrap_or_else(|| panic!("missing {fn_name}"));
         let rest = &src[s..];
-        let e = rest.find("#[allow(non_snake_case)]\npub async fn").unwrap_or_else(|| panic!("missing wrapper after {fn_name}"));
+        let e = rest
+            .find("#[allow(non_snake_case)]\npub async fn")
+            .unwrap_or_else(|| panic!("missing wrapper after {fn_name}"));
         rest[..e].to_string()
     }
 
@@ -481,16 +487,28 @@ mod r46_taskcompleted_serialization_tests {
                 "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
             );
         }
-        assert!(!helper.contains("taskStatus"), "禁止伪造 SELECT 不存在的 taskStatus 字段");
-        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+        assert!(
+            !helper.contains("taskStatus"),
+            "禁止伪造 SELECT 不存在的 taskStatus 字段"
+        );
+        assert!(
+            helper.contains("row.get::<_, Option<String>>"),
+            "字段安全取值必须使用 Option<String>.unwrap_or_default"
+        );
     }
 
     #[test]
     fn r46_both_endpoints_consume_shared_mapping() {
         let src = lib_src();
         for (fn_name, label) in [
-            ("taskcompleted_list_my_filter_page_size_size_core", "B-2 filter"),
-            ("taskcompleted_list_my_paging_page_size_size_core", "B-1 paging"),
+            (
+                "taskcompleted_list_my_filter_page_size_size_core",
+                "B-2 filter",
+            ),
+            (
+                "taskcompleted_list_my_paging_page_size_size_core",
+                "B-1 paging",
+            ),
         ] {
             let block = core_block(&src, fn_name);
             assert!(
@@ -504,7 +522,6 @@ mod r46_taskcompleted_serialization_tests {
         }
     }
 }
-
 
 // ── R47 T-02：task 待办列表字段吞噬回归守卫 ───────────────────────────────────
 // B-3 task_list_my_filter_page_size_size_core / B-4 task_filter_attribute_filter
@@ -523,21 +540,34 @@ mod r47_task_list_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
     fn helper_block(src: &str) -> String {
-        between(src, "fn u2_task_list_row(", "
+        between(
+            src,
+            "fn u2_task_list_row(",
+            "
 #[allow(non_snake_case)]
-pub async fn task_filter_attribute_filter(").to_string()
+pub async fn task_filter_attribute_filter(",
+        )
+        .to_string()
     }
 
     fn core_block(src: &str, marker: &str) -> String {
-        let s = src.find(marker).unwrap_or_else(|| panic!("missing {marker}"));
+        let s = src
+            .find(marker)
+            .unwrap_or_else(|| panic!("missing {marker}"));
         let rest = &src[s..];
-        let e = rest.find("
-#[allow(non_snake_case)]").unwrap_or_else(|| panic!("missing wrapper after {marker}"));
+        let e = rest
+            .find(
+                "
+#[allow(non_snake_case)]",
+            )
+            .unwrap_or_else(|| panic!("missing wrapper after {marker}"));
         rest[..e].to_string()
     }
 
@@ -585,9 +615,15 @@ pub async fn task_filter_attribute_filter(").to_string()
             );
         }
         for bogus in ["taskStatus", "status", "source"] {
-            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+            assert!(
+                !helper.contains(&format!("\"{bogus}\".to_string()")),
+                "SELECT 无 {bogus} 真列，禁止伪造"
+            );
         }
-        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+        assert!(
+            helper.contains("row.get::<_, Option<String>>"),
+            "字段安全取值必须使用 Option<String>.unwrap_or_default"
+        );
     }
 
     #[test]
@@ -611,8 +647,14 @@ pub async fn task_filter_attribute_filter(").to_string()
             !compact(&b4).contains("Value::Object(serde_json::Map::from_iter(["),
             "B-4 不得内联再造仅三字段序列化"
         );
-        assert!(b4.contains("ActionResult::success(data)"), "B-4 成功形状必须保持不变");
-        assert!(b4.contains("task not found"), "B-4 None 分支语义必须保持不变");
+        assert!(
+            b4.contains("ActionResult::success(data)"),
+            "B-4 成功形状必须保持不变"
+        );
+        assert!(
+            b4.contains("task not found"),
+            "B-4 None 分支语义必须保持不变"
+        );
     }
 }
 // ── R48 T-03：read 待阅列表字段吞噬回归守卫 ─────────────────────────────────────
@@ -631,16 +673,28 @@ mod r48_read_list_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
     fn helper_block(src: &str) -> String {
-        between(src, "fn u2_read_list_row(", "#[allow(non_snake_case)]\nasync fn read_list_my_paging_page_size_size_core(").to_string()
+        between(
+            src,
+            "fn u2_read_list_row(",
+            "#[allow(non_snake_case)]\nasync fn read_list_my_paging_page_size_size_core(",
+        )
+        .to_string()
     }
 
     fn core_block(src: &str) -> String {
-        between(src, "async fn read_list_my_paging_page_size_size_core(", "#[allow(non_snake_case)]\npub async fn read_list_my_paging_page_size_size(").to_string()
+        between(
+            src,
+            "async fn read_list_my_paging_page_size_size_core(",
+            "#[allow(non_snake_case)]\npub async fn read_list_my_paging_page_size_size(",
+        )
+        .to_string()
     }
 
     // 实际 SELECT 17 列；无 status/source 真列。
@@ -681,9 +735,15 @@ mod r48_read_list_serialization_tests {
             );
         }
         for bogus in ["status", "source"] {
-            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+            assert!(
+                !helper.contains(&format!("\"{bogus}\".to_string()")),
+                "SELECT 无 {bogus} 真列，禁止伪造"
+            );
         }
-        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+        assert!(
+            helper.contains("row.get::<_, Option<String>>"),
+            "字段安全取值必须使用 Option<String>.unwrap_or_default"
+        );
     }
 
     #[test]
@@ -698,7 +758,10 @@ mod r48_read_list_serialization_tests {
             !compact(&core).contains("Value::Object(serde_json::Map::from_iter(["),
             "core 不得内联再造仅三字段序列化"
         );
-        assert!(core.contains("ActionResult::legacy_success"), "core 成功形状必须保持不变");
+        assert!(
+            core.contains("ActionResult::legacy_success"),
+            "core 成功形状必须保持不变"
+        );
     }
 }
 
@@ -718,16 +781,28 @@ mod r63_read_id_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
     fn helper_block(src: &str) -> String {
-        between(src, "fn u2_read_id_row(", "#[allow(non_snake_case)]\npub async fn read_id(").to_string()
+        between(
+            src,
+            "fn u2_read_id_row(",
+            "#[allow(non_snake_case)]\npub async fn read_id(",
+        )
+        .to_string()
     }
 
     fn read_id_block(src: &str) -> String {
-        between(src, "pub async fn read_id(", "#[allow(non_snake_case)]\npub async fn read_id_manage(").to_string()
+        between(
+            src,
+            "pub async fn read_id(",
+            "#[allow(non_snake_case)]\npub async fn read_id_manage(",
+        )
+        .to_string()
     }
 
     // read_id SELECT 与 read list 同源，实际 17 列；无 status/source 真列。
@@ -768,9 +843,15 @@ mod r63_read_id_serialization_tests {
             );
         }
         for bogus in ["status", "source"] {
-            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+            assert!(
+                !helper.contains(&format!("\"{bogus}\".to_string()")),
+                "SELECT 无 {bogus} 真列，禁止伪造"
+            );
         }
-        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+        assert!(
+            helper.contains("row.get::<_, Option<String>>"),
+            "字段安全取值必须使用 Option<String>.unwrap_or_default"
+        );
     }
 
     #[test]
@@ -778,11 +859,41 @@ mod r63_read_id_serialization_tests {
         let src = lib_src();
         let core = read_id_block(&src);
         let cc = compact(&core);
-        assert!(cc.contains("letdata=u2_read_id_row(&row);"), "read_id 必须消费共享 17 列映射");
-        assert!(!cc.contains("Value::Object(serde_json::Map::from_iter(["), "read_id 不得内联再造仅三字段序列化");
-        assert!(core.contains("ActionResult::success(data)"), "成功响应形状必须保持不变");
-        assert!(core.contains("read not found"), "None 分支错误形状必须保持不变");
-        for col in ["xid", "xjob", "xwork", "xworkCompleted", "xread", "xtitle", "xapplication", "xapplicationName", "xapplicationAlias", "xprocess", "xprocessName", "xserial", "xperson", "xidentity", "xunit", "xcreateTime", "xupdateTime"] {
+        assert!(
+            cc.contains("letdata=u2_read_id_row(&row);"),
+            "read_id 必须消费共享 17 列映射"
+        );
+        assert!(
+            !cc.contains("Value::Object(serde_json::Map::from_iter(["),
+            "read_id 不得内联再造仅三字段序列化"
+        );
+        assert!(
+            core.contains("ActionResult::success(data)"),
+            "成功响应形状必须保持不变"
+        );
+        assert!(
+            core.contains("read not found"),
+            "None 分支错误形状必须保持不变"
+        );
+        for col in [
+            "xid",
+            "xjob",
+            "xwork",
+            "xworkCompleted",
+            "xread",
+            "xtitle",
+            "xapplication",
+            "xapplicationName",
+            "xapplicationAlias",
+            "xprocess",
+            "xprocessName",
+            "xserial",
+            "xperson",
+            "xidentity",
+            "xunit",
+            "xcreateTime",
+            "xupdateTime",
+        ] {
             assert!(core.contains(col), "SELECT 未真查 {col}");
         }
     }
@@ -804,7 +915,9 @@ mod r79_record_title_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
@@ -823,16 +936,27 @@ mod r79_record_title_serialization_tests {
     #[test]
     fn r79_handler_and_core_map_title_from_xtitle() {
         let src = lib_src();
-        let pattern = "(\"title\".to_string(),Value::String(row.get::<_,Option<String>>(\"xtitle\")";
+        let pattern =
+            "(\"title\".to_string(),Value::String(row.get::<_,Option<String>>(\"xtitle\")";
         for (name, block) in [("handler", handler_block(&src)), ("core", core_block(&src))] {
             let c = compact(&block);
-            assert!(c.contains(pattern), "{name} 未序列化 title←xtitle 真列（17→3 吞噬回归）");
-            for (field, column) in [("id", "xid"), ("createTime", "xcreateTime"), ("updateTime", "xupdateTime")] {
+            assert!(
+                c.contains(pattern),
+                "{name} 未序列化 title←xtitle 真列（17→3 吞噬回归）"
+            );
+            for (field, column) in [
+                ("id", "xid"),
+                ("createTime", "xcreateTime"),
+                ("updateTime", "xupdateTime"),
+            ] {
                 let p = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\"");
                 assert!(c.contains(&p), "{name} 丢失原三字段兼容 {field}←{column}");
             }
             for bogus in ["status", "source", "text", "opinion"] {
-                assert!(!block.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+                assert!(
+                    !block.contains(&format!("\"{bogus}\".to_string()")),
+                    "SELECT 无 {bogus} 真列，禁止伪造"
+                );
             }
         }
     }
@@ -842,9 +966,18 @@ mod r79_record_title_serialization_tests {
         let src = lib_src();
         for (name, block) in [("handler", handler_block(&src)), ("core", core_block(&src))] {
             let c = compact(&block);
-            assert!(c.contains("SELECTxid,xjob,xtitle,"), "{name} SELECT 必须以 xid/xjob/xtitle 开头（五列）");
-            assert!(c.contains("FROMPP_C_RECORDWHERExwork=$1"), "{name} 必须查 PP_C_RECORD 且 WHERE xwork=$1 同域");
-            assert!(block.contains("ActionResult::legacy_success"), "{name} 成功响应形状必须保持不变");
+            assert!(
+                c.contains("SELECTxid,xjob,xtitle,"),
+                "{name} SELECT 必须以 xid/xjob/xtitle 开头（五列）"
+            );
+            assert!(
+                c.contains("FROMPP_C_RECORDWHERExwork=$1"),
+                "{name} 必须查 PP_C_RECORD 且 WHERE xwork=$1 同域"
+            );
+            assert!(
+                block.contains("ActionResult::legacy_success"),
+                "{name} 成功响应形状必须保持不变"
+            );
         }
     }
 }
@@ -864,7 +997,9 @@ mod r53b_worklog_serialization_tests {
     fn between<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
         let s = src.find(start).unwrap_or_else(|| panic!("missing {start}"));
         let rest = &src[s..];
-        let e = rest.find(end).unwrap_or_else(|| panic!("missing {end} after {start}"));
+        let e = rest
+            .find(end)
+            .unwrap_or_else(|| panic!("missing {end} after {start}"));
         &rest[..e]
     }
 
@@ -873,7 +1008,12 @@ mod r53b_worklog_serialization_tests {
     }
 
     fn core_block(src: &str) -> String {
-        between(src, "pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(", "// ═════════ plan002 U2").to_string()
+        between(
+            src,
+            "pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(",
+            "// ═════════ plan002 U2",
+        )
+        .to_string()
     }
 
     // 实际 SELECT 12 列；无 status/source/text/opinion 真列。
@@ -909,9 +1049,15 @@ mod r53b_worklog_serialization_tests {
             );
         }
         for bogus in ["status", "source", "text", "opinion"] {
-            assert!(!helper.contains(&format!("\"{bogus}\".to_string()")), "SELECT 无 {bogus} 真列，禁止伪造");
+            assert!(
+                !helper.contains(&format!("\"{bogus}\".to_string()")),
+                "SELECT 无 {bogus} 真列，禁止伪造"
+            );
         }
-        assert!(helper.contains("row.get::<_, Option<String>>"), "字段安全取值必须使用 Option<String>.unwrap_or_default");
+        assert!(
+            helper.contains("row.get::<_, Option<String>>"),
+            "字段安全取值必须使用 Option<String>.unwrap_or_default"
+        );
     }
 
     #[test]
@@ -926,6 +1072,9 @@ mod r53b_worklog_serialization_tests {
             !compact(&core).contains("Value::Object(serde_json::Map::from_iter(["),
             "core 不得内联再造仅三字段序列化"
         );
-        assert!(core.contains("ActionResult::legacy_success"), "core 成功形状必须保持不变");
+        assert!(
+            core.contains("ActionResult::legacy_success"),
+            "core 成功形状必须保持不变"
+        );
     }
 }

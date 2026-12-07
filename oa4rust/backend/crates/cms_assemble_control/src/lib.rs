@@ -7444,6 +7444,7 @@ pub async fn templateform_list_category_mockputtopost(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
+#[rustfmt::skip]
 pub async fn templateform_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,

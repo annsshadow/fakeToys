@@ -454,6 +454,7 @@ pub async fn logout(
 /// - 完全无凭据 → 匿名 200（o2server 行为，前端首访/探测）。
 /// - 凭据存在但无效（空/过期/篡改，或 Cookie 存在故不回退 Bearer）→ 401。
 #[allow(non_snake_case)]
+#[rustfmt::skip]
 pub async fn whoami(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,

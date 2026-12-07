@@ -2366,7 +2366,6 @@ async function engineRest3(op: string): Promise<void> {
     if (op === 'taskIdProcessing') await api.put(`/api/processplatform/service/processing/task/${id()}/processing`, {})
     else if (op === 'taskIdReplace') await api.post(`/api/processplatform/service/processing/task/${id()}/replace`, {})
     else if (op === 'taskIdPress') await api.get(`/api/processplatform/service/processing/task/${id()}/press`)
-    else if (op === 'taskIdExpire') await api.get(`/api/processplatform/service/processing/task/${id()}/expire`)
     else if (op === 'taskV2Pause') await api.get(`/api/processplatform/service/processing/task/v2/${id()}/pause`)
     else if (op === 'taskV2Reset') await api.put(`/api/processplatform/service/processing/task/v2/${id()}/reset`, {})
     else if (op === 'taskV2Resume') await api.get(`/api/processplatform/service/processing/task/v2/${id()}/resume`)

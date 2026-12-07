@@ -47,6 +47,7 @@ pub struct ConfigSaveRequest {
 }
 
 #[allow(non_snake_case)]
+#[rustfmt::skip]
 pub async fn applications(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
