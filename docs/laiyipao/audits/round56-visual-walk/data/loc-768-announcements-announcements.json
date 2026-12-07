@@ -1,0 +1,24 @@
+{
+  "docW": 795,
+  "innerW": 768,
+  "overflow": [
+    {
+      "cls": "ann-date mono",
+      "right": 795,
+      "t": "2026-11-24 01:10",
+      "tag": "UNI-TEXT",
+      "w": 197,
+      "x": 597
+    },
+    {
+      "cls": "",
+      "right": 783,
+      "t": "2026-11-24 01:10",
+      "tag": "SPAN",
+      "w": 173,
+      "x": 610
+    }
+  ],
+  "overflowCount": 2,
+  "r14": []
+}
