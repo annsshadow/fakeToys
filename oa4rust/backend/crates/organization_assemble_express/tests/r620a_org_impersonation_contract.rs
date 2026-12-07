@@ -102,7 +102,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     // 裸请求: 无会话必须 401。
     let (st, _) = call(
         &app,
-        "/api/personattribute/set/person/name",
+        "/personattribute/set/person/name",
         None,
         json!({"person":"r620a-bob","name":"k","attributeList":["v"]}),
     )
@@ -113,7 +113,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     // 修复后: 非本人且非 admin -> 403, DB 未改。
     let (st, _) = call(
         &app,
-        "/api/personattribute/set/person/name",
+        "/personattribute/set/person/name",
         Some("r620a-alice"),
         json!({"person":"r620a-bob","personId":"r620a-bob","name":"k","attributeList":["v"]}),
     )
@@ -126,7 +126,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     // 本人写自己 -> 200 且落自己名下。
     let (st, _) = call(
         &app,
-        "/api/personattribute/set/person/name",
+        "/personattribute/set/person/name",
         Some("r620a-alice"),
         json!({"person":"r620a-bob","personId":"r620a-alice","name":"k","attributeList":["self"]}),
     )
@@ -139,7 +139,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     // admin 反臂: 显式 body 指定他人 -> 200 且落他人名下。
     let (st, _) = call(
         &app,
-        "/api/personattribute/append/person/name",
+        "/personattribute/append/person/name",
         Some("r620a-admin"),
         json!({"person":"r620a-bob","personId":"r620a-bob","name":"k","attributeList":["adm"]}),
     )
@@ -152,7 +152,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     // unit 属性: 非 admin 伪造 unit -> 403。
     let (st, _) = call(
         &app,
-        "/api/unitattribute/set/unit/name",
+        "/unitattribute/set/unit/name",
         Some("r620a-alice"),
         json!({"unit":"r620a-ub","unitId":"r620a-ub","name":"k","attributeList":["v"]}),
     )
@@ -160,7 +160,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     assert_eq!(st, StatusCode::FORBIDDEN, "伪造 unit 属性 403");
 
     // 授权日志: from/to 非会话人 -> 403。
-    let (st, _) = call(&app, "/api/empowerlog", Some("r620a-alice"),
+    let (st, _) = call(&app, "/empowerlog", Some("r620a-alice"),
         json!({"application":"oa","process":"p1","fromIdentity":"r620a-bob","toIdentity":"r620a-bob"})).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "伪造授权日志 403");
     let n: i64 = {
@@ -177,7 +177,7 @@ async fn r620a_org_impersonation_is_gated_and_binding_enforced() {
     assert_eq!(n, 0, "授权日志未伪造写入");
 
     // 授权日志: 本人作为 from -> 200 且落库。
-    let (st, _) = call(&app, "/api/empowerlog", Some("r620a-alice"),
+    let (st, _) = call(&app, "/empowerlog", Some("r620a-alice"),
         json!({"application":"oa","process":"p1","fromIdentity":"r620a-alice","toIdentity":"r620a-bob"})).await;
     assert_eq!(st, StatusCode::OK, "本人授权日志 200");
     let n: i64 = {

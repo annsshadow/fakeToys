@@ -18,7 +18,7 @@ mod tests {
     }
 
     // ── Route ownership tests ───────────────────────────────────────────────
-    // 留档：35dc00c2 解决跨 crate 路由冲突后，/api/program_center/* 路由统一由
+    // 留档：35dc00c2 解决跨 crate 路由冲突后，/program/* 路由统一由
     // crates/program_center 注册；本 crate 各 handlers::_router 返回空 Router，
     // 重复注册会在 create_app 合并时 panic。以下断言固化该让渡决策：
     // 本 crate 的路由器不得再提供这些路径（404 = 未在本 crate 注册）。
@@ -34,7 +34,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/list")
+                    .uri("/program/application/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -54,7 +54,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script/list")
+                    .uri("/program/script/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -74,7 +74,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/list")
+                    .uri("/program/invoke/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent/list")
+                    .uri("/program/agent/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -114,7 +114,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/structure/list")
+                    .uri("/program/structure/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -139,7 +139,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application")
+                    .uri("/program/application")
                     .method(axum::http::Method::POST)
                     .header("Content-Type", "application/json")
                     .body(Body::from(serde_json::to_string(&body).unwrap()))
@@ -164,7 +164,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/some-id")
+                    .uri("/program/application/some-id")
                     .method(axum::http::Method::PUT)
                     .header("Content-Type", "application/json")
                     .body(Body::from(serde_json::to_string(&body).unwrap()))
@@ -185,7 +185,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/some-id")
+                    .uri("/program/application/some-id")
                     .method(axum::http::Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),
@@ -209,7 +209,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke")
+                    .uri("/program/invoke")
                     .method(axum::http::Method::POST)
                     .header("Content-Type", "application/json")
                     .body(Body::from(serde_json::to_string(&body).unwrap()))
@@ -234,7 +234,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent")
+                    .uri("/program/agent")
                     .method(axum::http::Method::POST)
                     .header("Content-Type", "application/json")
                     .body(Body::from(serde_json::to_string(&body).unwrap()))
@@ -260,7 +260,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/structure")
+                    .uri("/program/structure")
                     .method(axum::http::Method::POST)
                     .header("Content-Type", "application/json")
                     .body(Body::from(serde_json::to_string(&body).unwrap()))
@@ -281,7 +281,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unknown")
+                    .uri("/program/unknown")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

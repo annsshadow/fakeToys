@@ -23,7 +23,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic_assemble_control/get/control/config")
+                    .uri("/hotpic_assemble_control/get/control/config")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic_assemble_control/list/control/panels")
+                    .uri("/hotpic_assemble_control/list/control/panels")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic_assemble_control/list/control/applications")
+                    .uri("/hotpic_assemble_control/list/control/applications")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -80,7 +80,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/list/hotpics")
+                    .uri("/hotpic/list/hotpics")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -99,7 +99,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/get/hotpic/hotpic-001")
+                    .uri("/hotpic/get/hotpic/hotpic-001")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -120,7 +120,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/create/hotpic")
+                    .uri("/hotpic/create/hotpic")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -140,7 +140,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/config")
+                    .uri("/hotpic/assemble/control/config")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -159,7 +159,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/hotpic-001")
+                    .uri("/hotpic/assemble/control/user/hotpic/hotpic-001")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -192,7 +192,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic")
+                    .uri("/hotpic/assemble/control/user/hotpic")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -210,7 +210,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/test-id")
+                    .uri("/hotpic/assemble/control/user/hotpic/test-id")
                     .method(Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),
@@ -227,7 +227,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/cipher/hotpic/bbs/test-id")
+                    .uri("/hotpic/assemble/control/cipher/hotpic/bbs/test-id")
                     .method(Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),

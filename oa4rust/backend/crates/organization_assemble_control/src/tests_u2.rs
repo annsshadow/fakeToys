@@ -8,7 +8,7 @@ use axum::{
 };
 use tower::ServiceExt;
 
-const BASE: &str = "/api/organization/assemble/control";
+const BASE: &str = "/organization/assemble/control";
 
 fn u2_session() -> shared::session::Session {
     shared::session::Session {
@@ -749,7 +749,7 @@ async fn role_duty_permission_attribute_card_input_routes_registered() {
     ));
 }
 
-// ═══ KNOWN_BACKEND_GAPS 最后两条（/api/users/list、/api/departments/tree）实装回归 ═══
+// ═══ KNOWN_BACKEND_GAPS 最后两条（/users/list、/departments/tree）实装回归 ═══
 // 设计器数据源示例默认值所指端点；真 DB 往返（mock_pool 无表，无 DB 时跳过）。
 
 #[tokio::test]
@@ -775,7 +775,7 @@ async fn users_list_returns_seeded_person() {
         .oneshot(
             Request::builder()
                 .method(Method::GET)
-                .uri("/api/users/list")
+                .uri("/users/list")
                 .extension(u2_session())
                 .body(Body::empty())
                 .unwrap(),
@@ -829,7 +829,7 @@ async fn departments_tree_nests_child_under_parent() {
         .oneshot(
             Request::builder()
                 .method(Method::GET)
-                .uri("/api/departments/tree")
+                .uri("/departments/tree")
                 .extension(u2_session())
                 .body(Body::empty())
                 .unwrap(),
@@ -892,7 +892,7 @@ async fn unit_list_with_unit_type_matches_by_id_and_name_respecting_type() {
         .oneshot(
             Request::builder()
                 .method(Method::PUT)
-                .uri("/api/organization/assemble/control/unit/list/unit/type")
+                .uri("/organization/assemble/control/unit/list/unit/type")
                 .header("content-type", "application/json")
                 .extension(u2_session())
                 .body(Body::from(body))
@@ -958,7 +958,7 @@ async fn unit_list_by_body_resolves_flags_in_order_with_duplicates() {
         .oneshot(
             Request::builder()
                 .method(Method::POST)
-                .uri("/api/organization/assemble/control/unit/list")
+                .uri("/organization/assemble/control/unit/list")
                 .header("content-type", "application/json")
                 .extension(u2_session())
                 .body(Body::from(body))

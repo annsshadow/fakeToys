@@ -58,7 +58,7 @@ describe("R268 calendar setting_create 重复 code 约束违反映射", () => {
 
   it("CAS1(路由保留): setting_create 路由未被移除或改路径", () => {
     const routes = src("../src/routes.rs");
-    expect(routes.includes('"/api/calendar_assemble_control/setting"')).toBe(true);
+    expect(routes.includes('"/calendar_assemble_control/setting"')).toBe(true);
     expect(/post\(crate::u2::setting_create\)/.test(routes)).toBe(true);
   });
 

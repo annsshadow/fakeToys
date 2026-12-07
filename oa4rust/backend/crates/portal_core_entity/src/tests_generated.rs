@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/portal/list")
+                    .uri("/portal/portal/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/widget/list")
+                    .uri("/portal/widget/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/page/list")
+                    .uri("/portal/page/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -91,7 +91,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/page/get/test-id")
+                    .uri("/portal/page/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/script/list")
+                    .uri("/portal/script/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

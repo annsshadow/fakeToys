@@ -88,7 +88,7 @@ async fn test_process_query_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/service/processing/process")
+                .uri("/query/service/processing/process")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -116,7 +116,7 @@ async fn test_batch_process_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/service/processing/batch")
+                .uri("/query/service/processing/batch")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -136,7 +136,7 @@ async fn test_get_service_status_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/service/processing/status")
+                .uri("/query/service/processing/status")
                 .method(Method::GET)
                 .extension(shared::testing::test_session("route-probe"))
                 .body(Body::empty())
@@ -158,7 +158,7 @@ async fn test_reset_service_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/service/processing/reset")
+                .uri("/query/service/processing/reset")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -375,7 +375,7 @@ mod u2_contract {
         ensure_schema().await;
         let v = get(
             app(),
-            "/api/query/service/processing/touch/high/freq/work/node/u2node/touch",
+            "/query/service/processing/touch/high/freq/work/node/u2node/touch",
         )
         .await;
         assert_eq!(v["data"]["status"], "touched");
@@ -391,7 +391,7 @@ mod u2_contract {
 
         let v = get(
             app(),
-            "/api/query/service/processing/touch/high/freq/work/node/u2node/reset",
+            "/query/service/processing/touch/high/freq/work/node/u2node/reset",
         )
         .await;
         assert_eq!(v["data"]["status"], "idle");
@@ -412,7 +412,7 @@ mod u2_contract {
         ensure_schema().await;
         let v = get(
             app(),
-            "/api/query/service/processing/touch/optimize/index/n0/touch",
+            "/query/service/processing/touch/optimize/index/n0/touch",
         )
         .await;
         assert_eq!(v["data"]["value"], true);
@@ -427,14 +427,14 @@ mod u2_contract {
             .get("c");
         assert_eq!(n, 1);
 
-        let v = get(app(), "/api/query/service/processing/table/reload/dynamic").await;
+        let v = get(app(), "/query/service/processing/table/reload/dynamic").await;
         assert_eq!(v["type"], "success");
     }
 
     #[tokio::test]
     async fn u2_extra_document_validates_required_fields() {
         ensure_schema().await;
-        let p = "/api/query/service/processing/index/update/extra/document";
+        let p = "/query/service/processing/index/update/extra/document";
         // 缺 type/key/id/createTime/updateTime 必须被拒（对齐 o2server ExceptionEmptyField）
         let v = post(app(), p, r#"{"key":"k","id":"i"}"#.into()).await;
         assert_eq!(v["type"], "error");
@@ -459,7 +459,7 @@ mod u2_contract {
         ensure_schema().await;
         let v = post(
             app(),
-            "/api/query/service/processing/index/directory/document/count",
+            "/query/service/processing/index/directory/document/count",
             "{}".into(),
         )
         .await;
@@ -471,7 +471,7 @@ mod u2_contract {
         // 带 category 过滤时（非全量口径）→ 计数 0 且 exists=false
         let v = post(
             app(),
-            "/api/query/service/processing/index/directory/document/count",
+            "/query/service/processing/index/directory/document/count",
             r#"{"category":"custom","key":"x"}"#.into(),
         )
         .await;
@@ -497,7 +497,7 @@ mod u2_contract {
         }
         let v = post(
             app(),
-            "/api/query/service/processing/design/search",
+            "/query/service/processing/design/search",
             r#"{"keyword":"U2SEARCH目标","moduleList":[{"moduleType":"cms"}]}"#.into(),
         )
         .await;
@@ -514,7 +514,7 @@ mod u2_contract {
         ensure_schema().await;
         let v = post(
             app(),
-            "/api/query/service/processing/design/search",
+            "/query/service/processing/design/search",
             r#"{"keyword":"   ","moduleList":[]}"#.into(),
         )
         .await;
@@ -532,7 +532,7 @@ mod u2_contract {
         .await
         .unwrap();
 
-        let base = "/api/query/service/processing/neural";
+        let base = "/query/service/processing/neural";
         // 未学习：推算必须拒绝（对齐 o2server ExceptionModelNotReady）
         let v = get(
             app(),
@@ -577,7 +577,7 @@ mod u2_contract {
         )
         .await
         .unwrap();
-        let base = "/api/query/service/processing/neural";
+        let base = "/query/service/processing/neural";
         let v = get(app(), &format!("{base}/generate/model/u2gen")).await;
         assert_eq!(v["data"]["action"], "generate");
         // 幂等启动：重复 generate 不新增运行中任务
@@ -606,11 +606,11 @@ mod u2_contract {
         .await
         .unwrap();
 
-        let ins = "/api/query/service/processing/table/u2table/insert";
+        let ins = "/query/service/processing/table/u2table/insert";
         let v = post(app(), ins, r#"{"name":"row-a"}"#.into()).await;
         let bundle = v["data"]["bundle"].as_str().unwrap().to_string();
 
-        let upd = "/api/query/service/processing/table/u2table/update";
+        let upd = "/query/service/processing/table/u2table/update";
         for round in 0..3 {
             let v = post(
                 app(),
@@ -670,7 +670,7 @@ mod u2_contract {
         // found(alpha), found+duplicate(alpha again), found(beta, count 0),
         // not-found(missing), empty(error).
         let body = r#"{"queries":[{"queryType":"u2-bp-alpha"},{"queryType":"u2-bp-alpha"},{"queryType":"u2-bp-beta"},{"queryType":"u2-bp-missing"},{"queryType":""}]}"#;
-        let v = post(app(), "/api/query/service/processing/batch", body.into()).await;
+        let v = post(app(), "/query/service/processing/batch", body.into()).await;
         assert_eq!(v["type"], "success");
         let results = v["data"]["results"].as_array().expect("results array");
         assert_eq!(results.len(), 5);
@@ -736,7 +736,7 @@ mod u2_contract {
         .await
         .unwrap();
 
-        let v = post(app(), "/api/query/service/processing/reset", "{}".into()).await;
+        let v = post(app(), "/query/service/processing/reset", "{}".into()).await;
         assert_eq!(v["type"], "success");
         assert_eq!(
             v["data"]["clearedCache"], true,

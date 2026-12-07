@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/list")
+                    .uri("/query/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/create")
+                    .uri("/query/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

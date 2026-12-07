@@ -23,7 +23,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/config/get")
+                    .uri("/organization/assemble/express/config/get")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/units/list")
+                    .uri("/organization/assemble/express/units/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/data/sync")
+                    .uri("/organization/assemble/express/data/sync")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -80,7 +80,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/status/get")
+                    .uri("/organization/assemble/express/status/get")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

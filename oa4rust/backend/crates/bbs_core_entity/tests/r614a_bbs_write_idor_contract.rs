@@ -119,7 +119,7 @@ async fn forum_writes_require_admin_and_preserve_db() {
     let (pool, db) = fresh_scratch("oa_r614a_forum").await;
     seed(&pool).await;
     let app = bbs_core_entity_router(db);
-    let base = "/api/bbs/core/entity/forum";
+    let base = "/bbs/core/entity/forum";
     assert_eq!(
         call(
             &app,
@@ -229,7 +229,7 @@ async fn section_writes_require_admin_and_preserve_db() {
     let (pool, db) = fresh_scratch("oa_r614a_section").await;
     seed(&pool).await;
     let app = bbs_core_entity_router(db);
-    let base = "/api/bbs/core/entity/section";
+    let base = "/bbs/core/entity/section";
     assert_eq!(
         call(
             &app,
@@ -334,7 +334,7 @@ async fn subject_writes_require_author_or_admin_and_preserve_db() {
     let (pool, db) = fresh_scratch("oa_r614a_subject").await;
     seed(&pool).await;
     let app = bbs_core_entity_router(db);
-    let base = "/api/bbs/core/entity/subject";
+    let base = "/bbs/core/entity/subject";
     assert_eq!(
         call(
             &app,

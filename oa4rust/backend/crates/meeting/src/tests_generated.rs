@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/room/list")
+                    .uri("/meeting/room/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/building/list")
+                    .uri("/meeting/building/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/openmeeting/list/room")
+                    .uri("/meeting/openmeeting/list/room")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/create")
+                    .uri("/meeting/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/test-id")
+                    .uri("/meeting/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -150,7 +150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/list")
+                    .uri("/meeting/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -178,7 +178,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/test-id/participant/add")
+                    .uri("/meeting/test-id/participant/add")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -206,7 +206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/test-id/participant/list")
+                    .uri("/meeting/test-id/participant/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -234,7 +234,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/schedule/days/test-id")
+                    .uri("/meeting/schedule/days/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

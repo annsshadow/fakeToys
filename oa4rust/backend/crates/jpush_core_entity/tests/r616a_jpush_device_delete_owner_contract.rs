@@ -102,8 +102,8 @@ async fn device_delete_owner_guard() {
     let (pool, db) = fresh_scratch(SCRATCH).await;
     seed(&pool).await;
     let app = jpush_core_entity_router(db);
-    let bob_uri = "/api/jpush/core/entity/device/d-bob";
-    let alice_uri = "/api/jpush/core/entity/device/d-alice";
+    let bob_uri = "/jpush/core/entity/device/d-bob";
+    let alice_uri = "/jpush/core/entity/device/d-alice";
     // cross-user: alice -> bob must 403, victim survives
     assert_eq!(
         call(&app, Some("r616a-alice"), bob_uri).await,
@@ -144,7 +144,7 @@ async fn device_delete_owner_guard() {
         call(
             &app,
             Some("r616a-alice"),
-            "/api/jpush/core/entity/device/no-such"
+            "/jpush/core/entity/device/no-such"
         )
         .await,
         StatusCode::NOT_FOUND,

@@ -3,8 +3,8 @@
 //! 安全审计回归（round4 第八十三批 · ORM 盲区系统复查 · jpush_core_entity）：
 //! 2 把 sea_orm CRUD 真写收会话门。
 //!
-//! `device_create`（POST `/api/jpush/core/entity/device/create`，INSERT
-//! jpush_device）与 `device_delete`（DELETE `/api/jpush/core/entity/device/{id}`，
+//! `device_create`（POST `/jpush/core/entity/device/create`，INSERT
+//! jpush_device）与 `device_delete`（DELETE `/jpush/core/entity/device/{id}`，
 //! find + delete）均经 sea_orm 落笔，此前无会话门禁。这些是 ORM 写，审计尺子
 //! "含写"指标不可见（ORM-blindness，§五 尺子缺陷 28）——R7 降 2 但"含写"
 //! 不变属预期。

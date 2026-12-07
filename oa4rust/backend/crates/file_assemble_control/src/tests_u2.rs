@@ -75,7 +75,7 @@ mod u2_tests {
     async fn u2_upload_with_url_requires_url() {
         let (status, _) = respond_auth(
             "POST",
-            "/api/file/assemble/control/file/upload/with/url",
+            "/file/assemble/control/file/upload/with/url",
             JSON,
             Body::from("{}"),
         )
@@ -87,7 +87,7 @@ mod u2_tests {
     async fn u2_upload_with_url_rejects_private_target() {
         let (status, _) = respond_auth(
             "POST",
-            "/api/file/assemble/control/file/upload/with/url",
+            "/file/assemble/control/file/upload/with/url",
             JSON,
             Body::from(r#"{"url":"http://169.254.169.254/latest/meta-data"}"#),
         )
@@ -108,8 +108,8 @@ mod u2_tests {
 
     // ── 1. 系统参数读/写真实现（x_system_config，094 建表）────────────────────
     // 原 fail-loud 501 契约随真实消费转向退役：桌面 Settings 页与 configApi.systemConfig
-    // （/api/config/system）均指向本能力。读 = 未删行全量 legacy_success 信封；
-    // 写 = POST /api/config {"configs":[…]} 按 name UPSERT，value 统一落 TEXT。
+    // （/config/system）均指向本能力。读 = 未删行全量 legacy_success 信封；
+    // 写 = POST /config {"configs":[…]} 按 name UPSERT，value 统一落 TEXT。
 
     #[tokio::test]
     async fn u2_system_config_read_returns_legacy_success_envelope() {
@@ -125,7 +125,7 @@ mod u2_tests {
             )
             .await
             .unwrap();
-        for path in ["/api/config/system/config", "/api/config/system"] {
+        for path in ["/config/system/config", "/config/system"] {
             let response = crate::router(pool.clone())
                 .oneshot(
                     Request::builder()
@@ -168,7 +168,7 @@ mod u2_tests {
         }
         let pool = shared::testing::test_pool();
         let client = pool.get().await.unwrap();
-        // 第五十六批：/api/config 收 admin 门后，注入专用 admin 会话（不改共享 test_session，
+        // 第五十六批：/config 收 admin 门后，注入专用 admin 会话（不改共享 test_session，
         // 避免把 "tester@u2@P" 变成 admin 污染其他用例）。
         let admin = "b56-cfg-admin@u2@P";
         client
@@ -216,7 +216,7 @@ mod u2_tests {
             expires_at: (chrono::Utc::now() + chrono::Duration::hours(1)).naive_utc(),
         };
         // 空/坏请求 fail-loud：缺 content-type 是客户端错误，绝不静默 success
-        let (status, _) = respond("POST", "/api/config", &[], Body::empty()).await;
+        let (status, _) = respond("POST", "/config", &[], Body::empty()).await;
         assert!(
             (400..500).contains(&status.as_u16()),
             "empty body must be client-error, got {status}"
@@ -224,7 +224,7 @@ mod u2_tests {
         let response = crate::router(pool.clone())
             .oneshot(
                 Request::builder()
-                    .uri("/api/config")
+                    .uri("/config")
                     .method("POST")
                     .header("content-type", "application/json")
                     .extension(admin_sess.clone())
@@ -246,7 +246,7 @@ mod u2_tests {
         let response = crate::router(pool.clone())
             .oneshot(
                 Request::builder()
-                    .uri("/api/config")
+                    .uri("/config")
                     .method("POST")
                     .header("content-type", "application/json")
                     .extension(admin_sess.clone())
@@ -290,7 +290,7 @@ mod u2_tests {
     // 批量版无会话时必须 fail loud 401；文件夹版对不存在的文件夹 404。
     #[tokio::test]
     async fn u2_zip_download_batch_requires_session() {
-        let (status, _) = respond("GET", "/api/folder2/batch/download", &[], Body::empty()).await;
+        let (status, _) = respond("GET", "/folder2/batch/download", &[], Body::empty()).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 
@@ -304,7 +304,7 @@ mod u2_tests {
         let response = crate::router(pool)
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/folder2/f-1/download")
+                    .uri("/folder2/f-1/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -356,7 +356,7 @@ mod u2_tests {
         let response = crate::router(pool.clone())
             .oneshot(
                 axum::http::Request::builder()
-                    .uri(format!("/api/folder2/{folder_id}/download"))
+                    .uri(format!("/folder2/{folder_id}/download"))
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -455,7 +455,7 @@ mod u2_tests {
     async fn u2_upload_fails_loud_not_fake_success_without_pg() {
         let expected = StatusCode::INTERNAL_SERVER_ERROR;
         let base =
-            "/api/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1";
+            "/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1";
         for (method, headers, body) in [
             ("POST", &[][..], Body::from(vec![1u8, 2, 3])),
             ("PUT", MP, multipart_body("a.txt")),
@@ -480,7 +480,7 @@ mod u2_tests {
             r#"{"shareType":"password"}"#,
             r#"{"fileId":"f-1","shareType":"password"}"#,
         ] {
-            let (status, _) = respond_auth("POST", "/api/share", JSON, Body::from(body)).await;
+            let (status, _) = respond_auth("POST", "/share", JSON, Body::from(body)).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "body={body}");
         }
     }
@@ -488,9 +488,9 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_folder_create_validates_name_before_db() {
         let (status, _) =
-            respond_auth("POST", "/api/folder", JSON, Body::from(r#"{"name":"  "}"#)).await;
+            respond_auth("POST", "/folder", JSON, Body::from(r#"{"name":"  "}"#)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        let (status, _) = respond_auth("POST", "/api/folder2", JSON, Body::from("{}")).await;
+        let (status, _) = respond_auth("POST", "/folder2", JSON, Body::from("{}")).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 
@@ -498,7 +498,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment_family_routes_reachable() {
-        let b = "/api/attachment";
+        let b = "/attachment";
         let cases: Vec<(&str, String)> = vec![
             ("GET", format!("{b}/list/top")),
             ("GET", format!("{b}/list/editor/o-1")),
@@ -541,7 +541,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment2_family_routes_reachable() {
-        let b = "/api/attachment2";
+        let b = "/attachment2";
         let cases: Vec<(&str, String)> = vec![
             ("GET", format!("{b}/exist/file/md5-1")),
             ("GET", format!("{b}/list/top")),
@@ -585,7 +585,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_file_family_prefixed_routes_reachable() {
-        let b = "/api/file/assemble/control/file";
+        let b = "/file/assemble/control/file";
         let cases: Vec<(&str, String)> = vec![
             ("GET", format!("{b}/list/referencetype")),
             ("GET", format!("{b}/list/referencetype/cms/reference/r-1")),
@@ -642,18 +642,18 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_folder_folder2_routes_reachable() {
         for (method, path) in [
-            ("POST", "/api/folder"),
-            ("GET", "/api/folder/list/top"),
-            ("GET", "/api/folder/list/f-1"),
-            ("GET", "/api/folder/f-1"),
-            ("PUT", "/api/folder/f-1"),
-            ("DELETE", "/api/folder/f-1"),
-            ("POST", "/api/folder2"),
-            ("GET", "/api/folder2/list/top"),
-            ("GET", "/api/folder2/list/f-1"),
-            ("GET", "/api/folder2/f-1"),
-            ("PUT", "/api/folder2/f-1"),
-            ("DELETE", "/api/folder2/f-1"),
+            ("POST", "/folder"),
+            ("GET", "/folder/list/top"),
+            ("GET", "/folder/list/f-1"),
+            ("GET", "/folder/f-1"),
+            ("PUT", "/folder/f-1"),
+            ("DELETE", "/folder/f-1"),
+            ("POST", "/folder2"),
+            ("GET", "/folder2/list/top"),
+            ("GET", "/folder2/list/f-1"),
+            ("GET", "/folder2/f-1"),
+            ("PUT", "/folder2/f-1"),
+            ("DELETE", "/folder2/f-1"),
         ] {
             let needs_body = matches!(method, "PUT" | "POST");
             let (headers, body): (&[(&str, &str)], Body) = if needs_body {
@@ -673,25 +673,25 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_recycle_share_routes_reachable() {
         for (method, path) in [
-            ("DELETE", "/api/recycle/empty"),
-            ("GET", "/api/recycle/list"),
-            ("GET", "/api/recycle/r-1"),
-            ("DELETE", "/api/recycle/r-1/delete"),
-            ("POST", "/api/recycle/r-1/resume"),
-            ("POST", "/api/share"),
-            ("GET", "/api/share/download/share/s-1/file/f-1"),
-            ("GET", "/api/share/list"),
-            ("GET", "/api/share/list/my"),
-            ("GET", "/api/share/list/to/me"),
-            ("GET", "/api/share/list/att/share/s-1/folder/fd-1"),
-            ("GET", "/api/share/list/folder/share/s-1/folder/fd-1"),
-            ("POST", "/api/share/share/s-1/file/f-1/folder/fd-1"),
-            ("GET", "/api/share/shield/s-1"),
-            ("GET", "/api/share/s-1"),
-            ("DELETE", "/api/share/s-1"),
+            ("DELETE", "/recycle/empty"),
+            ("GET", "/recycle/list"),
+            ("GET", "/recycle/r-1"),
+            ("DELETE", "/recycle/r-1/delete"),
+            ("POST", "/recycle/r-1/resume"),
+            ("POST", "/share"),
+            ("GET", "/share/download/share/s-1/file/f-1"),
+            ("GET", "/share/list"),
+            ("GET", "/share/list/my"),
+            ("GET", "/share/list/to/me"),
+            ("GET", "/share/list/att/share/s-1/folder/fd-1"),
+            ("GET", "/share/list/folder/share/s-1/folder/fd-1"),
+            ("POST", "/share/share/s-1/file/f-1/folder/fd-1"),
+            ("GET", "/share/shield/s-1"),
+            ("GET", "/share/s-1"),
+            ("DELETE", "/share/s-1"),
             // SENSITIVE 重设计：取密码路由由 GET 路径参数改为 POST body（防日志/URL 泄露），
-            // 旧 GET /api/share/{id}/password/{password} 已移除，现探 POST verify 契约。
-            ("POST", "/api/file/share/password/verify"),
+            // 旧 GET /share/{id}/password/{password} 已移除，现探 POST verify 契约。
+            ("POST", "/file/share/password/verify"),
         ] {
             let needs_body = matches!(method, "PUT" | "POST");
             let (headers, body): (&[(&str, &str)], Body) = if needs_body {
@@ -711,13 +711,13 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_complex_editor_anonymous_routes_reachable() {
         for (method, path) in [
-            ("GET", "/api/complex/folder/c-1"),
-            ("GET", "/api/complex/top"),
-            ("GET", "/api/editor/list"),
-            ("GET", "/api/config/is/file/manager"),
-            ("GET", "/api/anonymous/file/an-1/download"),
-            ("POST", "/api/anonymous/file/an-1/download"),
-            ("POST", "/api/anonymous/file/an-1/download/stream"),
+            ("GET", "/complex/folder/c-1"),
+            ("GET", "/complex/top"),
+            ("GET", "/editor/list"),
+            ("GET", "/config/is/file/manager"),
+            ("GET", "/anonymous/file/an-1/download"),
+            ("POST", "/anonymous/file/an-1/download"),
+            ("POST", "/anonymous/file/an-1/download/stream"),
         ] {
             let (status, _) = respond(method, path, &[], Body::empty()).await;
             assert_ne!(
@@ -735,7 +735,7 @@ mod u2_tests {
     async fn u2_legacy_prefixed_list_route_still_matches_after_param_rename() {
         let (status, _) = respond(
             "GET",
-            "/api/file/assemble/control/file/list/test-id",
+            "/file/assemble/control/file/list/test-id",
             &[],
             Body::empty(),
         )
@@ -745,7 +745,7 @@ mod u2_tests {
         // 同路径不同方法共存（GET 元数据 / DELETE 删除）
         let (del, _) = respond(
             "DELETE",
-            "/api/file/assemble/control/file/test-id",
+            "/file/assemble/control/file/test-id",
             &[],
             Body::empty(),
         )
@@ -756,7 +756,7 @@ mod u2_tests {
     /// 同一路径的 GET 与 POST 必须都路由到下载 handler（o2server download/postDownload 对）。
     #[tokio::test]
     async fn u2_same_path_multi_method_routing() {
-        let path = "/api/attachment/a-1/download";
+        let path = "/attachment/a-1/download";
         for method in ["GET", "POST"] {
             let (status, _) = respond(method, path, &[], Body::empty()).await;
             assert_ne!(status, StatusCode::METHOD_NOT_ALLOWED, "{method} {path}");

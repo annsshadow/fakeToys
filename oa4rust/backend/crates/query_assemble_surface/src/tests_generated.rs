@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/get/test-id")
+                    .uri("/query/assemble/surface/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/create")
+                    .uri("/query/assemble/surface/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/list/test-id")
+                    .uri("/query/assemble/surface/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/explorer/list")
+                    .uri("/query/assemble/surface/explorer/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/save/test-id")
+                    .uri("/query/assemble/surface/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -150,7 +150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/delete/test-id")
+                    .uri("/query/assemble/surface/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -178,7 +178,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/surface/preview/test-id")
+                    .uri("/query/assemble/surface/preview/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -206,7 +206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/execute/record/test-id")
+                    .uri("/queryview/importmodel/execute/record/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -234,7 +234,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/flag/test-id/query/test-id")
+                    .uri("/queryview/importmodel/flag/test-id/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -262,7 +262,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/importmodel/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -290,7 +290,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/query/test-id")
+                    .uri("/queryview/importmodel/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -318,7 +318,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/test-id/test-id")
+                    .uri("/queryview/importmodel/list/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -346,7 +346,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/record/item/paging/test-id/size/test-id")
+                    .uri("/queryview/importmodel/list/record/item/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -374,7 +374,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/record/item/paging/test-id/test-id/test-id")
+                    .uri("/queryview/importmodel/list/record/item/paging/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -402,7 +402,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/record/paging/test-id/size/test-id")
+                    .uri("/queryview/importmodel/list/record/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -430,7 +430,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/list/record/paging/test-id/test-id/test-id")
+                    .uri("/queryview/importmodel/list/record/paging/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -458,7 +458,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/record/test-id")
+                    .uri("/queryview/importmodel/record/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -486,7 +486,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/record/test-id/mockdeletetoget")
+                    .uri("/queryview/importmodel/record/test-id/mockdeletetoget")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -514,7 +514,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/record/test-id/status")
+                    .uri("/queryview/importmodel/record/test-id/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -542,7 +542,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/record/test-id/test-id")
+                    .uri("/queryview/importmodel/record/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -570,7 +570,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/uuid")
+                    .uri("/queryview/importmodel/uuid")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -598,7 +598,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/test-id")
+                    .uri("/queryview/importmodel/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -626,7 +626,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/test-id/execute")
+                    .uri("/queryview/importmodel/test-id/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -654,7 +654,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/neural/list/calculate/model/test-id/work/test-id")
+                    .uri("/queryview/neural/list/calculate/model/test-id/work/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -682,7 +682,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/neural/list/calculate/model/test-id/test-id/test-id")
+                    .uri("/queryview/neural/list/calculate/model/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -710,7 +710,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/query/list")
+                    .uri("/queryview/query/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -735,7 +735,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/query/list/key/test-id")
+                    .uri("/queryview/query/list/key/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -763,7 +763,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/list/test-id/test-id/test-id")
+                    .uri("/queryview/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -791,7 +791,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/query/test-id")
+                    .uri("/queryview/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -816,7 +816,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/test-id/test-id")
+                    .uri("/queryview/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -844,7 +844,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/paging/test-id/size/test-id")
+                    .uri("/queryview/table/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -872,7 +872,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/paging/test-id/test-id/test-id")
+                    .uri("/queryview/table/list/paging/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -900,7 +900,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/table/test-id/row/paging/test-id/size/test-id")
+                    .uri("/queryview/table/list/table/test-id/row/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -928,7 +928,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/table/row/paging/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/table/list/table/row/paging/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -954,7 +954,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/next/test-id")
+                    .uri("/queryview/table/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -982,7 +982,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/test-id/test-id")
+                    .uri("/queryview/table/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1010,7 +1010,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/prev/test-id")
+                    .uri("/queryview/table/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1038,7 +1038,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/row/select/test-id")
+                    .uri("/queryview/table/list/row/select/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1066,7 +1066,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/row/select/where/test-id")
+                    .uri("/queryview/table/list/test-id/row/select/where/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1094,7 +1094,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/row/test-id/next/test-id")
+                    .uri("/queryview/table/list/test-id/row/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1122,7 +1122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/row/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/table/list/row/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1150,7 +1150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/row/test-id/prev/test-id")
+                    .uri("/queryview/table/list/test-id/row/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1178,7 +1178,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/reload/dynamic")
+                    .uri("/queryview/table/reload/dynamic")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1206,7 +1206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id")
+                    .uri("/queryview/table/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1231,7 +1231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/row/test-id")
+                    .uri("/queryview/table/row/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1259,7 +1259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/count/where/test-id")
+                    .uri("/queryview/table/test-id/row/count/where/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1287,7 +1287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/delete/all")
+                    .uri("/queryview/table/test-id/row/delete/all")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -1315,7 +1315,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/delete/all/mockdeletetoget")
+                    .uri("/queryview/table/test-id/row/delete/all/mockdeletetoget")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1343,7 +1343,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/row/one/test-id")
+                    .uri("/queryview/table/row/one/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1371,7 +1371,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/test-id")
+                    .uri("/queryview/table/test-id/row/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1399,7 +1399,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/test-id/mockdeletetoget")
+                    .uri("/queryview/table/test-id/row/test-id/mockdeletetoget")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1427,7 +1427,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/test-id/mockputtopost")
+                    .uri("/queryview/table/test-id/row/test-id/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1455,7 +1455,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/test-id/part/update")
+                    .uri("/queryview/table/test-id/row/test-id/part/update")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1483,7 +1483,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/excel/result/test-id")
+                    .uri("/queryview/view/excel/result/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1511,7 +1511,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/excel/result/test-id/test-id")
+                    .uri("/queryview/excel/result/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1539,7 +1539,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/flag/test-id/query/test-id")
+                    .uri("/queryview/view/flag/test-id/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1567,7 +1567,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1595,7 +1595,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/bundle/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/bundle/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1623,7 +1623,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/bundle/mockputtopost/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/bundle/mockputtopost/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1651,7 +1651,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/excel/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/excel/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1679,7 +1679,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/excel/mockputtopost/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/excel/mockputtopost/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1707,7 +1707,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/test-id/application/test-id/execute")
+                    .uri("/queryview/test-id/application/test-id/execute")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1735,7 +1735,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/execute/mockputtopost/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/execute/mockputtopost/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1763,7 +1763,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/test-id/application/test-id/execute/page/test-id/size/test-id")
+                    .uri("/queryview/test-id/application/test-id/execute/page/test-id/size/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1789,7 +1789,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/list/query/test-id")
+                    .uri("/queryview/view/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1817,7 +1817,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/test-id")
+                    .uri("/queryview/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1842,7 +1842,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/bundle/test-id/test-id")
+                    .uri("/queryview/bundle/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1870,7 +1870,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/bundle/mockputtopost/test-id/test-id")
+                    .uri("/queryview/bundle/mockputtopost/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1898,7 +1898,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/bundle/v2/test-id/test-id")
+                    .uri("/queryview/bundle/v2/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1926,7 +1926,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/excel/test-id/test-id")
+                    .uri("/queryview/excel/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1954,7 +1954,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/test-id/excel/mockputtopost")
+                    .uri("/queryview/view/test-id/excel/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1982,7 +1982,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/execute/test-id/test-id")
+                    .uri("/queryview/execute/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2010,7 +2010,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/test-id/execute/mockputtopost")
+                    .uri("/queryview/view/test-id/execute/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2038,7 +2038,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/execute/v2/test-id/test-id/test-id/test-id")
+                    .uri("/queryview/execute/v2/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2066,7 +2066,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/statement/test-id")
+                    .uri("/queryview/statement/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2094,7 +2094,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/statement/test-id/format")
+                    .uri("/queryview/statement/test-id/format")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2122,7 +2122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/statement/list/query/test-id")
+                    .uri("/queryview/statement/list/query/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2150,7 +2150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/statement/test-id/execute/page/test-id/size/test-id")
+                    .uri("/queryview/statement/test-id/execute/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2178,7 +2178,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/statement/test-id/execute/mode/test-id/page/test-id/size/test-id")
+                    .uri("/queryview/statement/test-id/execute/mode/test-id/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2206,7 +2206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/test-id")
+                    .uri("/queryview/stat/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2231,7 +2231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/flag/test-id/query/test-id")
+                    .uri("/queryview/stat/flag/test-id/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2259,7 +2259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/list/query/test-id")
+                    .uri("/queryview/stat/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2287,7 +2287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/execute/mockputtopost/test-id")
+                    .uri("/queryview/stat/execute/mockputtopost/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2312,7 +2312,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/search")
+                    .uri("/queryview/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2337,7 +2337,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/morelikethis")
+                    .uri("/queryview/morelikethis")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2365,7 +2365,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/test-id")
+                    .uri("/queryview/table/test-id/row/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -2393,7 +2393,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row")
+                    .uri("/queryview/table/test-id/row")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2421,7 +2421,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/test-id/row/one")
+                    .uri("/queryview/table/test-id/row/one")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2449,7 +2449,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/record/test-id")
+                    .uri("/queryview/importmodel/record/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -2477,7 +2477,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/importmodel/execute/record/test-id")
+                    .uri("/queryview/importmodel/execute/record/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2505,7 +2505,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/test-id/bundle/v2")
+                    .uri("/queryview/view/test-id/bundle/v2")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2533,7 +2533,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/flag/test-id/query/test-id/execute")
+                    .uri("/queryview/stat/flag/test-id/query/test-id/execute")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2561,7 +2561,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/stat/flag/test-id/query/test-id/execute/mockputtopost")
+                    .uri("/queryview/stat/flag/test-id/query/test-id/execute/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2595,7 +2595,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/flag/test-id/query/test-id/execute/v2/page/test-id/size/test-id")
+                    .uri("/queryview/view/flag/test-id/query/test-id/execute/v2/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2623,7 +2623,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/view/test-id/execute/v2/page/test-id/size/test-id")
+                    .uri("/queryview/view/test-id/execute/v2/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2655,7 +2655,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/table/list/test-id/row/select")
+                    .uri("/queryview/table/list/test-id/row/select")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

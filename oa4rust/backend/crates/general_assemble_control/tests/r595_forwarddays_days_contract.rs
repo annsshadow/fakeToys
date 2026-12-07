@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const SCRATCH_DB: &str = "oa_par_general_r595";
 const SCRATCH_DB2: &str = "oa_par_general_r595b";
 const SCRATCH_DB3: &str = "oa_par_general_r595c";
-const BASE: &str = "/api/general/assemble/control/worktime";
+const BASE: &str = "/general/assemble/control/worktime";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL").expect("R595 需 DATABASE_URL 指向临时 PG");

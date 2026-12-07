@@ -153,7 +153,7 @@ async fn update_single_owner_guard() {
     assert_paths(
         &app,
         &pool,
-        "/api/message/consume/b-xid/type/read",
+        "/message/consume/b-xid/type/read",
         "updated",
     )
     .await;
@@ -165,7 +165,7 @@ async fn mark_read_owner_guard() {
     let pool = fresh_scratch(SCRATCH_MARK).await;
     seed(&pool).await;
     let app = router(pool.clone());
-    assert_paths(&app, &pool, "/api/message/mark_read/b-xid", "markedRead").await;
+    assert_paths(&app, &pool, "/message/mark_read/b-xid", "markedRead").await;
     drop_scratch(SCRATCH_MARK).await;
 }
 

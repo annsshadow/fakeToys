@@ -31,7 +31,7 @@ async fn test_get_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/get/control/config")
+                .uri("/component_assemble_control/get/control/config")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -50,7 +50,7 @@ async fn test_list_control_categories_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/list/control/categories")
+                .uri("/component_assemble_control/list/control/categories")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -73,7 +73,7 @@ async fn test_update_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/update/control/config")
+                .uri("/component_assemble_control/update/control/config")
                 .method(Method::GET)
                 .header("content-type", "application/json")
                 .body(Body::from(req_body))
@@ -93,7 +93,7 @@ async fn test_u2_post_component_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/component")
+                .uri("/component_assemble_control/component")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req_body))
@@ -111,7 +111,7 @@ async fn test_u2_delete_component_by_id_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/component/test-id")
+                .uri("/component_assemble_control/component/test-id")
                 .method(Method::DELETE)
                 .body(Body::empty())
                 .unwrap(),
@@ -129,7 +129,7 @@ async fn test_u2_put_component_by_id_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/component_assemble_control/component/test-id")
+                .uri("/component_assemble_control/component/test-id")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from(req_body))

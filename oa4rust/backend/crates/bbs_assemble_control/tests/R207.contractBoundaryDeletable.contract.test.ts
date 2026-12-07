@@ -100,7 +100,7 @@ describe('R207 契约面可删新口径：可删⟺全局无真实消费者', ()
     expect(regressed.includes(ORPHAN_TOOL), 'CAS2 孤儿登记回归须被可删断言捕捉').toBe(true)
 
     const protectedLine =
-      "  attendanceconfigList: () => api.get('/api/attendance/assemble/control/attendanceconfig/list'),"
+      "  attendanceconfigList: () => api.get('/attendance/assemble/control/attendanceconfig/list'),"
     const brokenApis = apis().replace(protectedLine, '')
     expect(brokenApis, 'CAS3 须命中前端 API 注入点').not.toBe(apis())
     expect(brokenApis.includes('attendanceconfigList'), 'CAS3 前端 API 误删须被保护断言捕捉').toBe(false)

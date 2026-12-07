@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/room/list")
+                    .uri("/meeting/core/entity/room/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/room/test-id")
+                    .uri("/meeting/core/entity/room/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/meeting/list")
+                    .uri("/meeting/core/entity/meeting/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/meeting/list/by/test-id")
+                    .uri("/meeting/core/entity/meeting/list/by/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -122,7 +122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/meeting/create")
+                    .uri("/meeting/core/entity/meeting/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -150,7 +150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/core/entity/meeting/test-id")
+                    .uri("/meeting/core/entity/meeting/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

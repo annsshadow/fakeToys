@@ -168,7 +168,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::POST,
-                &format!("/api/general/file/update/{target}"),
+                &format!("/general/file/update/{target}"),
                 Some(json!({ "name": "r6w-hacked", "mimeType": "r6w-hacked" })),
             )
             .await;
@@ -186,7 +186,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            &format!("/api/general/file/update/{fa}"),
+            &format!("/general/file/update/{fa}"),
             Some(json!({ "name": "r6w-owned", "mimeType": "text/plain" })),
         )
         .await;
@@ -218,7 +218,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::POST,
-                &format!("/api/general/file/delete/{target}"),
+                &format!("/general/file/delete/{target}"),
                 None,
             )
             .await;
@@ -237,7 +237,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            &format!("/api/general/file/delete/{fa}"),
+            &format!("/general/file/delete/{fa}"),
             None,
         )
         .await;
@@ -269,7 +269,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::POST,
-                &format!("/api/general/invoice/update/{target}"),
+                &format!("/general/invoice/update/{target}"),
                 Some(json!({
                     "number": "r6w-hacked",
                     "date": "2026-01-01",
@@ -290,7 +290,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            &format!("/api/general/invoice/update/{ia}"),
+            &format!("/general/invoice/update/{ia}"),
             Some(json!({
                 "number": "r6w-owned",
                 "date": "2026-01-02",
@@ -327,7 +327,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::POST,
-                &format!("/api/general/invoice/delete/{target}"),
+                &format!("/general/invoice/delete/{target}"),
                 None,
             )
             .await;
@@ -346,7 +346,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            &format!("/api/general/invoice/delete/{ia}"),
+            &format!("/general/invoice/delete/{ia}"),
             None,
         )
         .await;
@@ -374,7 +374,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/general/file/create",
+            "/general/file/create",
             Some(json!({ "name": "r6w-c", "mimeType": "text/plain", "size": 1, "creator": B })),
         )
         .await;
@@ -384,7 +384,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/general/invoice/create",
+            "/general/invoice/create",
             Some(json!({ "number": "r6w-c", "creator": B })),
         )
         .await;
@@ -395,7 +395,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/general/file/create",
+            "/general/file/create",
             Some(json!({ "name": "r6w-c-own", "mimeType": "text/plain", "size": 1 })),
         )
         .await;
@@ -414,7 +414,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/general/invoice/create",
+            "/general/invoice/create",
             Some(json!({ "number": "r6w-c-own" })),
         )
         .await;
@@ -459,7 +459,7 @@ mod tests {
             &db,
             Some(&admin),
             Method::POST,
-            &format!("/api/general/file/update/{fb}"),
+            &format!("/general/file/update/{fb}"),
             Some(json!({ "name": "r6w-admin-ok", "mimeType": "text/plain" })),
         )
         .await;

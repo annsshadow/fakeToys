@@ -61,10 +61,10 @@ mod tests {
     fn test_app(state: SecurityState) -> Router {
         Router::new()
             .route("/health", get(|| async { "ok" }))
-            .route("/api/unit/list", get(|| async { "ok" }))
-            .route("/api/authentication/login", post(|| async { "ok" }))
-            .route("/api/reset", post(|| async { "ok" }))
-            .route("/api/person", post(|| async { "ok" }))
+            .route("/unit/list", get(|| async { "ok" }))
+            .route("/authentication/login", post(|| async { "ok" }))
+            .route("/reset", post(|| async { "ok" }))
+            .route("/person", post(|| async { "ok" }))
             .layer(middleware::from_fn_with_state(
                 state.clone(),
                 authorize_middleware,
@@ -133,7 +133,7 @@ mod tests {
     #[tokio::test]
     async fn test_protected_route_requires_token() {
         let app = test_app(security_state());
-        let status = send(&app, Method::GET, "/api/unit/list", None, None).await;
+        let status = send(&app, Method::GET, "/unit/list", None, None).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 
@@ -143,7 +143,7 @@ mod tests {
         let status = send(
             &app,
             Method::GET,
-            "/api/unit/list",
+            "/unit/list",
             Some("bogus-token"),
             None,
         )
@@ -156,7 +156,7 @@ mod tests {
         let state = security_state();
         let token = make_token(&state.session_manager, "admin").await;
         let app = test_app(state);
-        let status = send(&app, Method::GET, "/api/unit/list", Some(&token), None).await;
+        let status = send(&app, Method::GET, "/unit/list", Some(&token), None).await;
         assert_eq!(status, StatusCode::OK);
     }
 
@@ -167,7 +167,7 @@ mod tests {
         let app = test_app(state);
         let req = Request::builder()
             .method(Method::GET)
-            .uri("/api/unit/list")
+            .uri("/unit/list")
             .header(header::COOKIE, format!("{}={}", SESSION_COOKIE_NAME, token))
             .body(Body::empty())
             .unwrap();
@@ -182,7 +182,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list")
+                    .uri("/unit/list")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -238,7 +238,7 @@ mod tests {
 
         let request = Request::builder()
             .method(Method::POST)
-            .uri("/api/reset")
+            .uri("/reset")
             .header(header::COOKIE, format!("{}={}", SESSION_COOKIE_NAME, token))
             .body(Body::empty())
             .unwrap();
@@ -249,7 +249,7 @@ mod tests {
 
         let request = Request::builder()
             .method(Method::POST)
-            .uri("/api/reset")
+            .uri("/reset")
             .header(header::COOKIE, format!("{}={}", SESSION_COOKIE_NAME, token))
             .header(header::ORIGIN, "http://localhost:3000")
             .body(Body::empty())
@@ -261,7 +261,7 @@ mod tests {
 
         let request = Request::builder()
             .method(Method::POST)
-            .uri("/api/reset")
+            .uri("/reset")
             .header(header::AUTHORIZATION, format!("Bearer {}", token))
             .body(Body::empty())
             .unwrap();
@@ -279,7 +279,7 @@ mod tests {
 
         let request = Request::builder()
             .method(Method::POST)
-            .uri("/api/reset")
+            .uri("/reset")
             .header(header::COOKIE, format!("{}={}", SESSION_COOKIE_NAME, token))
             .header(header::ORIGIN, "http://localhost:3000")
             .body(Body::empty())
@@ -512,7 +512,7 @@ mod tests {
 
         let req = Request::builder()
             .method(Method::GET)
-            .uri("/api/unit/list")
+            .uri("/unit/list")
             .header(header::COOKIE, format!("{}=bogus", SESSION_COOKIE_NAME))
             .header(header::AUTHORIZATION, format!("Bearer {good}"))
             .body(Body::empty())
@@ -537,7 +537,7 @@ mod tests {
         let max = crate::middleware::auth_rate_limit();
         assert!(max > 0, "auth rate limit must be positive");
         for i in 0..=max {
-            let status = send(&app, Method::POST, "/api/authentication/login", None, None).await;
+            let status = send(&app, Method::POST, "/authentication/login", None, None).await;
             if i < max {
                 assert_eq!(status, StatusCode::OK, "第 {} 次认证请求应成功", i + 1);
             } else {
@@ -561,7 +561,7 @@ mod tests {
         let max = crate::middleware::auth_rate_limit();
         assert!(max > 0, "auth rate limit must be positive");
         for i in 0..=max {
-            let status = send(&app, Method::POST, "/api/reset", None, None).await;
+            let status = send(&app, Method::POST, "/reset", None, None).await;
             if i < max {
                 assert_eq!(status, StatusCode::OK, "第 {} 次重置请求应成功", i + 1);
             } else {
@@ -589,7 +589,7 @@ mod tests {
             let status = send(
                 &app,
                 Method::POST,
-                "/api/authentication/login",
+                "/authentication/login",
                 None,
                 Some("203.0.113.1"),
             )
@@ -601,7 +601,7 @@ mod tests {
             let status = send(
                 &app,
                 Method::POST,
-                "/api/authentication/login",
+                "/authentication/login",
                 None,
                 Some("198.51.100.7"),
             )
@@ -616,7 +616,7 @@ mod tests {
         let status = send(
             &app,
             Method::POST,
-            "/api/authentication/login",
+            "/authentication/login",
             None,
             Some("203.0.113.1"),
         )
@@ -643,7 +643,7 @@ mod tests {
                 send(
                     &app,
                     Method::POST,
-                    "/api/authentication/login",
+                    "/authentication/login",
                     None,
                     Some("198.51.100.20"),
                 )
@@ -679,7 +679,7 @@ mod tests {
         // 用普通端点打满与认证预算同等数量的请求。它们会被认证中间件拒绝（401），
         // 但必须计入普通桶；修复前它们与认证共用 `ip` 桶，登录会提前 429。
         for i in 0..auth_max {
-            let status = send(&app, Method::GET, "/api/unit/list", None, None).await;
+            let status = send(&app, Method::GET, "/unit/list", None, None).await;
             assert_ne!(
                 status,
                 StatusCode::TOO_MANY_REQUESTS,
@@ -690,7 +690,7 @@ mod tests {
 
         // 认证桶仍有完整预算：前 auth_max 次成功，第 auth_max+1 次才 429。
         for i in 0..=auth_max {
-            let status = send(&app, Method::POST, "/api/authentication/login", None, None).await;
+            let status = send(&app, Method::POST, "/authentication/login", None, None).await;
             if i < auth_max {
                 assert_eq!(
                     status,
@@ -761,7 +761,7 @@ mod tests {
         let state = security_state();
         let token = make_token(&state.session_manager, "user-1").await;
         let app = test_app(state);
-        let status = send(&app, Method::POST, "/api/person", Some(&token), None).await;
+        let status = send(&app, Method::POST, "/person", Some(&token), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
     }
 
@@ -770,7 +770,7 @@ mod tests {
         let state = security_state();
         let token = make_token(&state.session_manager, "person-admin").await;
         let app = test_app(state);
-        let status = send(&app, Method::POST, "/api/person", Some(&token), None).await;
+        let status = send(&app, Method::POST, "/person", Some(&token), None).await;
         assert!(
             status == StatusCode::OK || status == StatusCode::FORBIDDEN,
             "DB 可达时 admin 应通过，不可达时 fail-closed 403，实际 {}",
@@ -785,7 +785,7 @@ mod tests {
         let state = security_state();
         let token = make_token(&state.session_manager, "admin").await;
         let app = test_app(state);
-        let status = send(&app, Method::POST, "/api/person", Some(&token), None).await;
+        let status = send(&app, Method::POST, "/person", Some(&token), None).await;
         assert!(
             status == StatusCode::OK || status == StatusCode::FORBIDDEN,
             "DB 可达时 admin 应通过，不可达时 fail-closed 403，实际 {}",
@@ -798,7 +798,7 @@ mod tests {
         let state = security_state();
         let token = make_token(&state.session_manager, "user-1").await;
         let app = test_app(state);
-        let status = send(&app, Method::GET, "/api/unit/list", Some(&token), None).await;
+        let status = send(&app, Method::GET, "/unit/list", Some(&token), None).await;
         assert_eq!(status, StatusCode::OK);
     }
 

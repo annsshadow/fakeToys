@@ -215,64 +215,64 @@ async fn r6_routes_reject_anonymous_writes() {
     let cases: Vec<(&str, Request<Body>)> = vec![
         (
             "collect_add",
-            json("/api/program_center/collect", r#"{"title":"t"}"#),
+            json("/program/collect", r#"{"title":"t"}"#),
         ),
         (
             "collect_add/add",
-            json("/api/program_center/collect/add", r#"{"title":"t"}"#),
+            json("/program/collect/add", r#"{"title":"t"}"#),
         ),
         (
             "collect_create",
-            json("/api/program_center/collect/create", r#"{"title":"t"}"#),
+            json("/program/collect/create", r#"{"title":"t"}"#),
         ),
         (
             "u3_config_change_password_post",
             json(
-                "/api/program_center/config/change/password",
+                "/program/config/change/password",
                 r#"{"oldPassword":"o","newPassword":"n"}"#,
             ),
         ),
         (
             "dict_create",
-            json("/api/program_center/dict", r#"{"name":"d"}"#),
+            json("/program/dict", r#"{"name":"d"}"#),
         ),
         (
             "u3_mpweixin_template_send_post",
-            json("/api/program_center/mpweixin/message/template/send", "{}"),
+            json("/program/mpweixin/message/template/send", "{}"),
         ),
         (
             "u3_prompterrorlog_create",
             json(
-                "/api/program_center/prompterrorlog",
+                "/program/prompterrorlog",
                 r#"{"message":"boom"}"#,
             ),
         ),
         (
             "u3_unexpectederrorlog_create",
             json(
-                "/api/program_center/unexpectederrorlog",
+                "/program/unexpectederrorlog",
                 r#"{"message":"boom"}"#,
             ),
         ),
         (
             "u3_qiyeweixin_create",
-            empty("/api/program_center/qiyeweixin", "POST"),
+            empty("/program/qiyeweixin", "POST"),
         ),
         (
             "script_create",
-            json("/api/program_center/script", r#"{"name":"s"}"#),
+            json("/program/script", r#"{"name":"s"}"#),
         ),
         (
             "u3_module_compare_upload_put",
-            json_put("/api/program_center/module/compare/upload", "{}"),
+            json_put("/program/module/compare/upload", "{}"),
         ),
         (
             "u3_module_list_put",
-            json_put("/api/program_center/module/list", "{}"),
+            json_put("/program/module/list", "{}"),
         ),
         (
             "u3_module_output_put",
-            json_put("/api/program_center/module/output", "{}"),
+            json_put("/program/module/output", "{}"),
         ),
     ];
     assert_eq!(cases.len(), 13, "本批 13 把写路由必须逐条点名");

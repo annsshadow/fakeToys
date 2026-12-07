@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/status")
+                    .uri("/organization/core/express/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/sync")
+                    .uri("/organization/core/express/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/config")
+                    .uri("/organization/core/express/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/test-id")
+                    .uri("/component/core/entity/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

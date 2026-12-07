@@ -3,11 +3,11 @@
 
 //! 安全审计回归（2026-10 四轮 · 第五十六批）：file_assemble_control 剩余写面 3 把。
 //!
-//! - `delete_file`（POST/DELETE `/api/file/assemble/control/file/delete/{id}`，软删 x_file）
+//! - `delete_file`（POST/DELETE `/file/assemble/control/file/delete/{id}`，软删 x_file）
 //!   收归属档：按 `x_file.creator` 校归属，无会话 401，行不存在保留 not-found；
-//! - `create_file_entity`（POST `/api/file/core/entity/file/create`，INSERT x_file）
+//! - `create_file_entity`（POST `/file/core/entity/file/create`，INSERT x_file）
 //!   收会话档（无会话 401）；creator 仍硬写 "system"（残留记 §五）；
-//! - `u2_config_save_system_config`（POST `/api/config`，UPSERT 系统参数）收 admin 档
+//! - `u2_config_save_system_config`（POST `/config`，UPSERT 系统参数）收 admin 档
 //!   （`u2_require_admin`：无会话 401 / 非 admin 403）。
 //!
 //! 余下载/列表/校验族（`*_download`、`*_download_stream`、`u2_attachment2_list_*`、

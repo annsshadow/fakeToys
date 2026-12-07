@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/create")
+                    .uri("/processplatform/assemble/designer/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/get/test-id")
+                    .uri("/processplatform/assemble/designer/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/list/test-id")
+                    .uri("/processplatform/assemble/designer/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -91,7 +91,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer")
+                    .uri("/processplatform/assemble/designer")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/save/test-id")
+                    .uri("/processplatform/assemble/designer/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -144,7 +144,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/delete/test-id")
+                    .uri("/processplatform/assemble/designer/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -169,7 +169,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/preview/test-id")
+                    .uri("/processplatform/assemble/designer/preview/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -194,7 +194,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/list/applicationcategory/test-id")
+                    .uri("/processplatform/assemble/designer/application/list/applicationcategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -220,7 +220,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/list/summary/applicationcategory/test-id")
+                    .uri("/processplatform/assemble/designer/application/list/summary/applicationcategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -246,7 +246,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/test-id")
+                    .uri("/processplatform/assemble/designer/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -274,7 +274,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/icon/test-id")
+                    .uri("/processplatform/assemble/designer/application/icon/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -302,7 +302,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/permission/test-id")
+                    .uri("/processplatform/assemble/designer/application/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -330,7 +330,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/application/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/application/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -358,7 +358,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationcategory/list")
+                    .uri("/processplatform/assemble/designer/applicationcategory/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -386,7 +386,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationdict/list/application/test-id")
+                    .uri("/processplatform/assemble/designer/applicationdict/list/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -414,7 +414,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationdict/list/paging/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/applicationdict/list/paging/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -442,7 +442,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationdict/test-id")
+                    .uri("/processplatform/assemble/designer/applicationdict/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -470,9 +470,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/designer/elementtool/applicationdict/orphan",
-                    )
+                    .uri("/processplatform/assemble/designer/elementtool/applicationdict/orphan")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -500,7 +498,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/elementtool/form/orphan")
+                    .uri("/processplatform/assemble/designer/elementtool/form/orphan")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -528,7 +526,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/elementtool/process/orphan")
+                    .uri("/processplatform/assemble/designer/elementtool/process/orphan")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -556,7 +554,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/elementtool/script/orphan")
+                    .uri("/processplatform/assemble/designer/elementtool/script/orphan")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -584,7 +582,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/list/application/test-id")
+                    .uri("/processplatform/assemble/designer/file/list/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -612,7 +610,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/list/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/file/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -640,7 +638,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/test-id")
+                    .uri("/processplatform/assemble/designer/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -665,7 +663,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/application/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/file/application/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -693,7 +691,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/content/test-id")
+                    .uri("/processplatform/assemble/designer/file/content/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -721,7 +719,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/download/test-id")
+                    .uri("/processplatform/assemble/designer/file/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -749,7 +747,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/upload/test-id")
+                    .uri("/processplatform/assemble/designer/file/upload/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -777,7 +775,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/application/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -805,7 +803,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/formfield/application/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/formfield/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -833,7 +831,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/formfield/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/formfield/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -861,7 +859,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -889,7 +887,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/test-id")
+                    .uri("/processplatform/assemble/designer/form/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -914,7 +912,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/formversion/list/form/test-id")
+                    .uri("/processplatform/assemble/designer/formversion/list/form/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -942,7 +940,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/formversion/test-id")
+                    .uri("/processplatform/assemble/designer/formversion/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -970,7 +968,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -995,7 +993,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item/access/delete/process/path/path/test-id")
+                    .uri("/processplatform/assemble/designer/item/access/delete/process/path/path/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1023,7 +1021,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item/access/path/test-id")
+                    .uri("/processplatform/assemble/designer/item/access/path/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1051,7 +1049,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/process/test-id")
+                    .uri("/processplatform/assemble/designer/item-access/process/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1079,7 +1077,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item/access/process/path/path/test-id")
+                    .uri("/processplatform/assemble/designer/item/access/process/path/path/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1107,7 +1105,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/test-id")
+                    .uri("/processplatform/assemble/designer/item-access/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1135,7 +1133,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/list/application/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/list/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1163,7 +1161,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/list/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1191,7 +1189,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1216,7 +1214,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/execute/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/execute/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1244,7 +1242,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/estimate")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/estimate")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1272,7 +1270,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/list/application/paging/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/list/application/paging/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1298,7 +1296,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/list/paging/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/list/paging/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1326,7 +1324,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/test-id")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1354,7 +1352,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/output/select/test-id")
+                    .uri("/processplatform/assemble/designer/output/select/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1382,7 +1380,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/activity/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/process/activity/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1410,7 +1408,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/application/test-id")
+                    .uri("/processplatform/assemble/designer/process/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1438,7 +1436,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/application/disable/edition/test-id")
+                    .uri("/processplatform/assemble/designer/process/application/disable/edition/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1466,7 +1464,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/application/edition/edition/test-id")
+                    .uri("/processplatform/assemble/designer/process/application/edition/edition/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1494,7 +1492,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/form/test-id")
+                    .uri("/processplatform/assemble/designer/process/form/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1523,7 +1521,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/test-id")
+                    .uri("/processplatform/assemble/designer/process/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1550,7 +1548,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/enabled/test-id")
+                    .uri("/processplatform/assemble/designer/process/enabled/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1578,9 +1576,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/designer/process/execute/projection/test-id",
-                    )
+                    .uri("/processplatform/assemble/designer/process/execute/projection/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1608,7 +1604,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/lead/out/test-id")
+                    .uri("/processplatform/assemble/designer/process/lead/out/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1636,7 +1632,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/list/element/test-id")
+                    .uri("/processplatform/assemble/designer/process/list/element/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1664,7 +1660,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/permission/test-id")
+                    .uri("/processplatform/assemble/designer/process/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1692,7 +1688,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/process/test-id")
+                    .uri("/processplatform/assemble/designer/process/process/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1721,7 +1717,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/process/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1749,7 +1745,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/edition/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/process/edition/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1777,7 +1773,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/processversion/list/process/test-id")
+                    .uri("/processplatform/assemble/designer/processversion/list/process/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1805,7 +1801,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/processversion/test-id")
+                    .uri("/processplatform/assemble/designer/processversion/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1833,7 +1829,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/application/test-id")
+                    .uri("/processplatform/assemble/designer/script/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1861,7 +1857,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/application/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/script/application/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1889,7 +1885,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/list/paging/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/script/list/paging/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1917,7 +1913,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/list/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/designer/script/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1945,7 +1941,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .uri("/processplatform/assemble/designer/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1970,7 +1966,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/scriptversion/list/script/test-id")
+                    .uri("/processplatform/assemble/designer/scriptversion/list/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1998,7 +1994,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/scriptversion/test-id")
+                    .uri("/processplatform/assemble/designer/scriptversion/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2026,7 +2022,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/templateform/list/test-id")
+                    .uri("/processplatform/assemble/designer/templateform/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2054,7 +2050,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/templateform/test-id")
+                    .uri("/processplatform/assemble/designer/templateform/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2082,7 +2078,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/workcompleted/application/merge/data/test-id")
+                    .uri("/processplatform/assemble/designer/workcompleted/application/merge/data/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2110,7 +2106,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/workcompleted/process/merge/data/test-id")
+                    .uri("/processplatform/assemble/designer/workcompleted/process/merge/data/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2141,7 +2137,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationdict")
+                    .uri("/processplatform/assemble/designer/applicationdict")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2169,7 +2165,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/applicationdict/list/paging/test-id/size/test-id")
+                    .uri("/processplatform/assemble/designer/applicationdict/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2198,7 +2194,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/file/test-id/application/test-id")
+                    .uri("/processplatform/assemble/designer/file/test-id/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2226,7 +2222,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/test-id/next/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2254,7 +2250,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list/test-id/prev/test-id")
+                    .uri("/processplatform/assemble/designer/form/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2282,7 +2278,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access")
+                    .uri("/processplatform/assemble/designer/item-access")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2310,7 +2306,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/bach/save")
+                    .uri("/processplatform/assemble/designer/item-access/bach/save")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2338,7 +2334,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/delete/process/test-id/path/test-id")
+                    .uri("/processplatform/assemble/designer/item-access/delete/process/test-id/path/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -2366,7 +2362,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/path/test-id")
+                    .uri("/processplatform/assemble/designer/item-access/path/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2394,7 +2390,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/item-access/process/test-id/path/test-id")
+                    .uri("/processplatform/assemble/designer/item-access/process/test-id/path/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2422,7 +2418,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping")
+                    .uri("/processplatform/assemble/designer/mapping")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2450,7 +2446,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/list/test-id/next/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2478,7 +2474,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mapping/list/test-id/prev/test-id")
+                    .uri("/processplatform/assemble/designer/mapping/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2508,7 +2504,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan")
+                    .uri("/processplatform/assemble/designer/mergeitemplan")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2536,7 +2532,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/list/application/test-id/paging/test-id/size/test-id")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/list/application/test-id/paging/test-id/size/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2564,7 +2560,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/mergeitemplan/list/paging/test-id/size/test-id")
+                    .uri("/processplatform/assemble/designer/mergeitemplan/list/paging/test-id/size/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2594,7 +2590,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/application/test-id/disable/edition")
+                    .uri("/processplatform/assemble/designer/process/application/test-id/disable/edition")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2622,7 +2618,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/process/application/test-id/edition/test-id")
+                    .uri("/processplatform/assemble/designer/process/application/test-id/edition/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2653,7 +2649,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/application/test-id/name/test-id")
+                    .uri("/processplatform/assemble/designer/script/application/test-id/name/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2681,7 +2677,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/dict/list")
+                    .uri("/processplatform/assemble/designer/dict/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2706,7 +2702,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/dict/create")
+                    .uri("/processplatform/assemble/designer/dict/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2731,7 +2727,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/dict/save/test-id")
+                    .uri("/processplatform/assemble/designer/dict/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2756,7 +2752,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/dict/delete/test-id")
+                    .uri("/processplatform/assemble/designer/dict/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2781,7 +2777,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/list")
+                    .uri("/processplatform/assemble/designer/form/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2806,7 +2802,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/create")
+                    .uri("/processplatform/assemble/designer/form/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2831,7 +2827,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/save/test-id")
+                    .uri("/processplatform/assemble/designer/form/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2856,7 +2852,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/form/delete/test-id")
+                    .uri("/processplatform/assemble/designer/form/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2881,7 +2877,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/xform/list")
+                    .uri("/processplatform/assemble/designer/xform/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2906,7 +2902,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/xform/create")
+                    .uri("/processplatform/assemble/designer/xform/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2931,7 +2927,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/xform/save/test-id")
+                    .uri("/processplatform/assemble/designer/xform/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2956,7 +2952,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/xform/delete/test-id")
+                    .uri("/processplatform/assemble/designer/xform/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2981,7 +2977,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script")
+                    .uri("/processplatform/assemble/designer/script")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3006,7 +3002,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .uri("/processplatform/assemble/designer/script/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3031,7 +3027,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .uri("/processplatform/assemble/designer/script/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),

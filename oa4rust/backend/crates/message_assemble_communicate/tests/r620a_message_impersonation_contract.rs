@@ -87,7 +87,7 @@ async fn r620a_message_identity_is_bound_to_session() {
     let dbname = "r620a_message_contract";
     let pool = fresh_scratch(dbname).await;
     let app = router(pool.clone());
-    let path = "/api/message/assemble/communicate/connector";
+    let path = "/message/assemble/communicate/connector";
 
     // 裸请求: 无会话必须 401。
     let (st, _) = call(&app, path, None, json!({"person":"r620a-bob","body":"x"})).await;

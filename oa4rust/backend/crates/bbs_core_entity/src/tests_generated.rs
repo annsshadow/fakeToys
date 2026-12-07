@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/forum/list")
+                    .uri("/bbs/core/entity/forum/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/section/list/test-id")
+                    .uri("/bbs/core/entity/section/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject/top/test-id")
+                    .uri("/bbs/core/entity/subject/top/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject/list/test-id")
+                    .uri("/bbs/core/entity/subject/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/forum")
+                    .uri("/bbs/core/entity/forum")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -144,7 +144,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/forum/test-id")
+                    .uri("/bbs/core/entity/forum/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -169,7 +169,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/forum/test-id")
+                    .uri("/bbs/core/entity/forum/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -194,7 +194,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/section")
+                    .uri("/bbs/core/entity/section")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -222,7 +222,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/section/test-id")
+                    .uri("/bbs/core/entity/section/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -250,7 +250,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/section/test-id")
+                    .uri("/bbs/core/entity/section/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -278,7 +278,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject")
+                    .uri("/bbs/core/entity/subject")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -306,7 +306,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject/test-id")
+                    .uri("/bbs/core/entity/subject/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -334,7 +334,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject/test-id")
+                    .uri("/bbs/core/entity/subject/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -362,7 +362,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/reply")
+                    .uri("/bbs/core/entity/reply")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -387,7 +387,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/core/entity/subject/search")
+                    .uri("/bbs/core/entity/subject/search")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

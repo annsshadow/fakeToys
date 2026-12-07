@@ -17,7 +17,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/status")
+                    .uri("/general/assemble/control/status")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -34,7 +34,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/status/update")
+                    .uri("/general/assemble/control/status/update")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -55,7 +55,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/permissions/mind")
+                    .uri("/general/assemble/control/permissions/mind")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/status/update")
+                    .uri("/general/assemble/control/status/update")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -93,7 +93,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/area/list")
+                    .uri("/general/assemble/control/area/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -111,7 +111,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/area/test-id")
+                    .uri("/general/assemble/control/area/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -129,7 +129,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/attendscope/list")
+                    .uri("/general/assemble/control/attendscope/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/ecnet/check")
+                    .uri("/general/assemble/control/ecnet/check")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -165,7 +165,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/excel/result/flag/test-id")
+                    .uri("/general/assemble/control/excel/result/flag/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -183,7 +183,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/excel/test-id")
+                    .uri("/general/assemble/control/excel/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -201,7 +201,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/generalfile/download/flag/test-id")
+                    .uri("/general/assemble/control/generalfile/download/flag/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -219,7 +219,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/download/flag/test-id")
+                    .uri("/general/assemble/control/invoice/download/flag/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -237,7 +237,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/get/test-id")
+                    .uri("/general/assemble/control/invoice/get/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -255,7 +255,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/list/paging/test-id/size/test-id")
+                    .uri("/general/assemble/control/invoice/list/paging/test-id/size/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -273,7 +273,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/office/html/to/word/result/flag/test-id")
+                    .uri("/general/assemble/control/office/html/to/word/result/flag/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -291,7 +291,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/permissions/test-id")
+                    .uri("/general/assemble/control/permissions/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -309,7 +309,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/qrcode/list")
+                    .uri("/general/assemble/control/qrcode/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -327,7 +327,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/qrcode/test-id")
+                    .uri("/general/assemble/control/qrcode/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -345,7 +345,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/securityclearance/object")
+                    .uri("/general/assemble/control/securityclearance/object")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -363,7 +363,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/status")
+                    .uri("/general/assemble/control/status")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -381,7 +381,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/upgrade/2021090901")
+                    .uri("/general/assemble/control/upgrade/2021090901")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -399,7 +399,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/worktime/between/holiday/count/start/test-id/end/test-id")
+                    .uri("/general/assemble/control/worktime/between/holiday/count/start/test-id/end/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -417,7 +417,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/area/create")
+                    .uri("/general/assemble/control/area/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -435,7 +435,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/area/delete/test-id")
+                    .uri("/general/assemble/control/area/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -453,7 +453,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/area/update/test-id")
+                    .uri("/general/assemble/control/area/update/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -471,7 +471,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/attendscope/create")
+                    .uri("/general/assemble/control/attendscope/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -489,7 +489,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/excel/upload")
+                    .uri("/general/assemble/control/excel/upload")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -507,7 +507,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/create")
+                    .uri("/general/assemble/control/invoice/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -525,7 +525,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/delete/test-id")
+                    .uri("/general/assemble/control/invoice/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -543,7 +543,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/invoice/update/apply/status/test-id")
+                    .uri("/general/assemble/control/invoice/update/apply/status/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -561,7 +561,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/office/html/to/word")
+                    .uri("/general/assemble/control/office/html/to/word")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -579,7 +579,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/qrcode/delete/test-id")
+                    .uri("/general/assemble/control/qrcode/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -597,7 +597,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/qrcode/width/test-id/height/test-id/text/test-id")
+                    .uri("/general/assemble/control/qrcode/width/test-id/height/test-id/text/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -615,7 +615,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/securityclearance/create")
+                    .uri("/general/assemble/control/securityclearance/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -633,7 +633,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/status/update")
+                    .uri("/general/assemble/control/status/update")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -649,7 +649,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/ecnet/check")
+                    .uri("/general/assemble/control/ecnet/check")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -665,7 +665,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/worktime/isholiday/2024-01-01")
+                    .uri("/general/assemble/control/worktime/isholiday/2024-01-01")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -682,7 +682,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/assemble/control/office")
+                    .uri("/general/assemble/control/office")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))

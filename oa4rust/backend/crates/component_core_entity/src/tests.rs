@@ -25,7 +25,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/list/all")
+                    .uri("/component/core/entity/list/all")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -45,7 +45,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/test-id")
+                    .uri("/component/core/entity/test-id")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -71,7 +71,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/nonexistent")
+                    .uri("/component/core/entity/nonexistent")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

@@ -200,7 +200,7 @@ async fn unauthenticated_request_is_401_at_app_layer() {
     ));
     let req = Request::builder()
         .method(Method::POST)
-        .uri("/api/meeting/r633-bob-meeting/participant/add")
+        .uri("/meeting/r633-bob-meeting/participant/add")
         .header("content-type", "application/json")
         .body(Body::from("{\"invitee\":\"r633-anon\"}"))
         .unwrap();

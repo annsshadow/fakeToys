@@ -23,7 +23,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/securityclearance/enable")
+                    .uri("/general/securityclearance/enable")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -43,7 +43,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/worktime/isworkday/20240101")
+                    .uri("/general/worktime/isworkday/20240101")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -62,7 +62,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/worktime/isworkday/")
+                    .uri("/general/worktime/isworkday/")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -81,7 +81,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/area/list")
+                    .uri("/general/area/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

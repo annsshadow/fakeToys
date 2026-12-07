@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/config")
+                    .uri("/bbs/assemble/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/list")
+                    .uri("/bbs/assemble/control/section/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/create")
+                    .uri("/bbs/assemble/control/section/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/save/test-id")
+                    .uri("/bbs/assemble/control/section/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -129,7 +129,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/update/control/config")
+                    .uri("/bbs/assemble/control/update/control/config")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -157,7 +157,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/forum/list")
+                    .uri("/bbs/assemble/control/forum/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -182,7 +182,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/forum/test-id")
+                    .uri("/bbs/assemble/control/forum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -207,7 +207,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/topic/create")
+                    .uri("/bbs/assemble/control/topic/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -232,7 +232,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/topic/list/forum/test-id")
+                    .uri("/bbs/assemble/control/topic/list/forum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -260,7 +260,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/reply/create")
+                    .uri("/bbs/assemble/control/reply/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -285,7 +285,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .uri("/bbs/assemble/control/forum/view/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -313,7 +313,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/mobile/view/all")
+                    .uri("/bbs/assemble/control/mobile/view/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -341,7 +341,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/permission/replyPublishable/test-id")
+                    .uri("/bbs/assemble/control/permission/replyPublishable/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -369,7 +369,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/permission/subjectPublishable/test-id")
+                    .uri("/bbs/assemble/control/permission/subjectPublishable/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -397,7 +397,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/reply/list/sub/test-id")
+                    .uri("/bbs/assemble/control/reply/list/sub/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -425,7 +425,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/view/test-id")
+                    .uri("/bbs/assemble/control/subject/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -453,7 +453,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/top/test-id")
+                    .uri("/bbs/assemble/control/subject/top/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -481,7 +481,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/permission/section/test-id")
+                    .uri("/bbs/assemble/control/permission/section/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -509,7 +509,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/permission/subject/test-id")
+                    .uri("/bbs/assemble/control/permission/subject/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -537,7 +537,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/viewforum/test-id")
+                    .uri("/bbs/assemble/control/section/viewforum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -568,7 +568,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/list/reply/filter")
+                    .uri("/bbs/assemble/control/list/reply/filter")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -596,7 +596,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/login")
+                    .uri("/bbs/assemble/control/login")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -621,7 +621,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/logout")
+                    .uri("/bbs/assemble/control/logout")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -646,7 +646,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/picture/list/test-id")
+                    .uri("/bbs/assemble/control/picture/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -673,7 +673,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/shutup/list/paging/test-id/size/test-id")
+                    .uri("/bbs/assemble/control/shutup/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -698,9 +698,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/bbs/assemble/control/subject/creamed/list/page/test-id/count/test-id",
-                    )
+                    .uri("/bbs/assemble/control/subject/creamed/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -728,7 +726,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/filter/list/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/subject/filter/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -756,7 +754,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/index/list/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/subject/index/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -784,7 +782,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/statgrade")
+                    .uri("/bbs/assemble/control/subject/statgrade")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -812,7 +810,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/topic/filter/listsubjectinfo")
+                    .uri("/bbs/assemble/control/topic/filter/listsubjectinfo")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -840,7 +838,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/recommended/index/test-id")
+                    .uri("/bbs/assemble/control/subject/recommended/index/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -868,7 +866,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/recommended/list/page/test-id/count/test-id")
+                    .uri(
+                        "/bbs/assemble/control/subject/recommended/list/page/test-id/count/test-id",
+                    )
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -896,7 +896,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/forum/all")
+                    .uri("/bbs/assemble/control/user/forum/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -925,7 +925,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/section/all")
+                    .uri("/bbs/assemble/control/user/section/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -953,7 +953,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/uuid")
+                    .uri("/bbs/assemble/control/uuid")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -981,7 +981,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/download/test-id")
+                    .uri("/bbs/assemble/control/attachment/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1009,7 +1009,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/download/test-id/stream/test-id")
+                    .uri("/bbs/assemble/control/attachment/download/test-id/stream/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1037,7 +1037,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/upload/subject/test-id")
+                    .uri("/bbs/assemble/control/attachment/upload/subject/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1065,7 +1065,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/upload/subject/test-id/callback/test-id")
+                    .uri("/bbs/assemble/control/attachment/upload/subject/test-id/callback/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1093,7 +1093,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/picture/encode/base64/size/test-id")
+                    .uri("/bbs/assemble/control/picture/encode/base64/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1122,7 +1122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/syn")
+                    .uri("/bbs/assemble/control/section/syn")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1147,7 +1147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/subject/test-id")
+                    .uri("/bbs/assemble/control/user/subject/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1175,7 +1175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/subject")
+                    .uri("/bbs/assemble/control/user/subject")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1207,7 +1207,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/subject/vote/submit")
+                    .uri("/bbs/assemble/control/user/subject/vote/submit")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1235,7 +1235,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/subject/voterecord/list/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/user/subject/voterecord/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1265,7 +1265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/reply/test-id")
+                    .uri("/bbs/assemble/control/reply/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1290,7 +1290,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/reply/filter/list/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/reply/filter/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1318,7 +1318,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/reply")
+                    .uri("/bbs/assemble/control/user/reply")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1350,7 +1350,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/test-id")
+                    .uri("/bbs/assemble/control/section/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1378,7 +1378,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/section/viewsub/test-id")
+                    .uri("/bbs/assemble/control/section/viewsub/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1406,7 +1406,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/section/forum/test-id")
+                    .uri("/bbs/assemble/control/user/section/forum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1434,7 +1434,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/section/sub/test-id")
+                    .uri("/bbs/assemble/control/user/section/sub/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1465,7 +1465,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/test-id")
+                    .uri("/bbs/assemble/control/user/role/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1490,7 +1490,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/all")
+                    .uri("/bbs/assemble/control/user/role/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1517,7 +1517,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/forum/test-id")
+                    .uri("/bbs/assemble/control/user/role/forum/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1545,7 +1545,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/section/test-id")
+                    .uri("/bbs/assemble/control/user/role/section/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1575,7 +1575,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/rolecode/selected")
+                    .uri("/bbs/assemble/control/user/role/rolecode/selected")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1603,7 +1603,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/unit/selected")
+                    .uri("/bbs/assemble/control/user/role/unit/selected")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1631,7 +1631,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/role/user/selected")
+                    .uri("/bbs/assemble/control/user/role/user/selected")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1659,7 +1659,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/permission")
+                    .uri("/bbs/assemble/control/permission")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1687,7 +1687,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/permission/forum/test-id")
+                    .uri("/bbs/assemble/control/user/permission/forum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1715,7 +1715,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/permission/section/test-id")
+                    .uri("/bbs/assemble/control/user/permission/section/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1743,7 +1743,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/permission/role/test-id")
+                    .uri("/bbs/assemble/control/user/permission/role/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1771,7 +1771,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/setting/bbsName")
+                    .uri("/bbs/assemble/control/setting/bbsName")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1799,7 +1799,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/setting/test-id")
+                    .uri("/bbs/assemble/control/user/setting/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1827,7 +1827,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/setting/all")
+                    .uri("/bbs/assemble/control/user/setting/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1856,7 +1856,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/user/setting/code")
+                    .uri("/bbs/assemble/control/user/setting/code")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1885,7 +1885,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/userinfo")
+                    .uri("/bbs/assemble/control/userinfo")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1913,7 +1913,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/test-id")
+                    .uri("/bbs/assemble/control/attachment/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1941,7 +1941,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/attachment/list/subject/test-id")
+                    .uri("/bbs/assemble/control/attachment/list/subject/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1970,7 +1970,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subjectattach/test-id")
+                    .uri("/bbs/assemble/control/subjectattach/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1998,7 +1998,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subjectattach/list/subject/test-id")
+                    .uri("/bbs/assemble/control/subjectattach/list/subject/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2026,7 +2026,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subjectattach/test-id/binary/base64/test-id")
+                    .uri("/bbs/assemble/control/subjectattach/test-id/binary/base64/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2057,7 +2057,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/statgrade/sectionName/test-id/subjectType/test-id")
+                    .uri("/bbs/assemble/control/subject/statgrade/sectionName/test-id/subjectType/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2082,7 +2082,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/search/list/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/subject/search/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2110,7 +2110,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/assemble/control/subject/filter/listsubjectinfo/page/test-id/count/test-id")
+                    .uri("/bbs/assemble/control/subject/filter/listsubjectinfo/page/test-id/count/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

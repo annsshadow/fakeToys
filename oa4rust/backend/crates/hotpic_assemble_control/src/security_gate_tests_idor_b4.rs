@@ -84,7 +84,7 @@ mod tests {
         }
         let request = Request::builder()
             .uri(format!(
-                "/api/hotpic/assemble/control/user/hotpic/{id}/{id2}"
+                "/hotpic/assemble/control/user/hotpic/{id}/{id2}"
             ))
             .method(Method::DELETE)
             .body(Body::empty())

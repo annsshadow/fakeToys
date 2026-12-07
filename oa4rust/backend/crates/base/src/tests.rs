@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/echo/get")
+                    .uri("/base/echo/get")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -39,7 +39,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/openapi/info")
+                    .uri("/base/openapi/info")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/echo/get")
+                    .uri("/base/echo/get")
                     .body(Body::empty())
                     .unwrap(),
             )

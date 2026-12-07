@@ -23,7 +23,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/query")
+                    .uri("/express/query")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -51,7 +51,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/companies")
+                    .uri("/express/companies")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -79,7 +79,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/subscribe")
+                    .uri("/express/subscribe")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

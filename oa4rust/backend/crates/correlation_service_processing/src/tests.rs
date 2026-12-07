@@ -189,7 +189,7 @@ async fn test_link_service_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/link")
+                .uri("/correlation/service/processing/link")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -207,7 +207,7 @@ async fn test_get_link_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/link/message/msg-1")
+                .uri("/correlation/service/processing/link/message/msg-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -228,7 +228,7 @@ async fn test_list_links_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/list/message")
+                .uri("/correlation/service/processing/list/message")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -250,7 +250,7 @@ async fn test_unlink_service_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/unlink/message/msg-1/process/proc-1")
+                .uri("/correlation/service/processing/unlink/message/msg-1/process/proc-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -269,7 +269,7 @@ async fn test_get_correlation_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/test-id")
+                .uri("/correlation/service/processing/test-id")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -291,7 +291,7 @@ async fn test_create_correlation_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/create")
+                .uri("/correlation/service/processing/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -310,7 +310,7 @@ async fn test_save_correlation_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/save/test-id")
+                .uri("/correlation/service/processing/save/test-id")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -328,7 +328,7 @@ async fn test_delete_correlation_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/delete/test-id")
+                .uri("/correlation/service/processing/delete/test-id")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -345,7 +345,7 @@ async fn test_correlation_delete_type_cms_document_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/delete/type/cms/document/doc-1")
+                .uri("/correlation/service/processing/correlation/delete/type/cms/document/doc-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(serde_json::json!({"idList": ["probe-id"]}).to_string()))
@@ -363,7 +363,7 @@ async fn test_correlation_delete_type_processplatform_job_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/delete/type/processplatform/job/job-1")
+                .uri("/correlation/service/processing/correlation/delete/type/processplatform/job/job-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(serde_json::json!({"idList": ["probe-id"]}).to_string()))
@@ -381,7 +381,7 @@ async fn test_correlation_list_type_cms_document_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/list/type/cms/document/doc-1")
+                .uri("/correlation/service/processing/correlation/list/type/cms/document/doc-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -398,7 +398,7 @@ async fn test_correlation_list_type_cms_document_site_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/list/type/cms/document/doc-1/site/site-1")
+                .uri("/correlation/service/processing/correlation/list/type/cms/document/doc-1/site/site-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -415,7 +415,7 @@ async fn test_correlation_list_type_processplatform_job_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/job-1")
+                .uri("/correlation/service/processing/correlation/list/type/processplatform/job/job-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -432,7 +432,7 @@ async fn test_correlation_list_type_processplatform_job_site_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/job-1/site/site-1")
+                .uri("/correlation/service/processing/correlation/list/type/processplatform/job/job-1/site/site-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -449,7 +449,7 @@ async fn test_correlation_readable_type_cms_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/readable/type/cms")
+                .uri("/correlation/service/processing/correlation/readable/type/cms")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"person":"p","doucment":"d"}"#))
@@ -468,7 +468,7 @@ async fn test_correlation_readable_type_processplatform_route_exists() {
         .oneshot(
             Request::builder()
                 .uri(
-                    "/api/correlation/service/processing/correlation/readable/type/processplatform",
+                    "/correlation/service/processing/correlation/readable/type/processplatform",
                 )
                 .method(Method::POST)
                 .header("content-type", "application/json")
@@ -487,7 +487,7 @@ async fn test_correlation_type_cms_document_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/type/cms/document/doc-1")
+                .uri("/correlation/service/processing/correlation/type/cms/document/doc-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -504,7 +504,7 @@ async fn test_correlation_type_processplatform_job_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/type/processplatform/job/job-1")
+                .uri("/correlation/service/processing/correlation/type/processplatform/job/job-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -522,7 +522,7 @@ async fn test_correlation_update_type_cms_document_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/update/type/cms/document/doc-1")
+                .uri("/correlation/service/processing/correlation/update/type/cms/document/doc-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -542,7 +542,7 @@ async fn test_correlation_update_type_processplatform_job_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/correlation/update/type/processplatform/job/job-1")
+                .uri("/correlation/service/processing/correlation/update/type/processplatform/job/job-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -596,7 +596,7 @@ async fn test_create_correlation_empty_person_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/create")
+                .uri("/correlation/service/processing/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -615,7 +615,7 @@ async fn test_create_correlation_missing_type() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/create")
+                .uri("/correlation/service/processing/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -634,7 +634,7 @@ async fn test_save_correlation_missing_target_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/save/test-id")
+                .uri("/correlation/service/processing/save/test-id")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -652,7 +652,7 @@ async fn test_link_service_empty_body() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/correlation/service/processing/link")
+                .uri("/correlation/service/processing/link")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::empty())
@@ -690,7 +690,7 @@ async fn test_unlink_service_route_ok() {
         .unwrap();
     }
     let uri = format!(
-        "/api/correlation/service/processing/unlink/type1/{}/type2/{}",
+        "/correlation/service/processing/unlink/type1/{}/type2/{}",
         person, target
     );
     let response = app_with(admin)
@@ -783,7 +783,7 @@ mod u2_contract {
             let response = app_with(admin.clone())
                 .oneshot(
                     Request::builder()
-                        .uri("/api/correlation/service/processing/correlation/type/processplatform/job/job-1")
+                        .uri("/correlation/service/processing/correlation/type/processplatform/job/job-1")
                         .method(Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(body.to_string()))
@@ -835,7 +835,7 @@ mod u2_contract {
         let response = app_with(seed_admin_session().await)
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/type/processplatform/job/job-2")
+                    .uri("/correlation/service/processing/correlation/type/processplatform/job/job-2")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body.to_string()))
@@ -873,7 +873,7 @@ mod u2_contract {
         let response = app_with(seed_admin_session().await)
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/delete/type/processplatform/job/job-1")
+                    .uri("/correlation/service/processing/correlation/delete/type/processplatform/job/job-1")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body.to_string()))
@@ -910,7 +910,7 @@ mod u2_contract {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/readable/type/processplatform")
+                    .uri("/correlation/service/processing/correlation/readable/type/processplatform")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"person":"someone@P","job":"job-empty"}"#))
@@ -942,7 +942,7 @@ mod u2_contract {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/readable/type/processplatform")
+                    .uri("/correlation/service/processing/correlation/readable/type/processplatform")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"person":"creator-a@P","job":"job-target"}"#))
@@ -979,7 +979,7 @@ mod u2_contract {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/list/type/cms/document/doc-l/site/s1")
+                    .uri("/correlation/service/processing/correlation/list/type/cms/document/doc-l/site/s1")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -1022,7 +1022,7 @@ mod u2_contract {
         let response = app_with(seed_admin_session().await)
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/update/type/cms/document/doc-u")
+                    .uri("/correlation/service/processing/correlation/update/type/cms/document/doc-u")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body.to_string()))

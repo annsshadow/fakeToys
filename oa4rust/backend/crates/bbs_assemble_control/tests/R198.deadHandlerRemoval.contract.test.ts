@@ -59,7 +59,7 @@ describe('R198 BBS 零消费死 handler 删除', () => {
     const t = rt()
     expect(t.includes('const UNREGISTERED_BASELINE = 859'), 'UNREGISTERED 基线须为 859').toBe(true)
     expect(t.includes('const API_UNREGISTERED_BASELINE = 129'), 'API_UNREGISTERED 基线须为 129').toBe(true)
-    expect(t.includes('const MIN_REGISTERED_PATHS = 4054'), 'MIN_REGISTERED 基线须为 4054').toBe(true)
+    expect(t.includes('const MIN_REGISTERED_PATHS = 4052'), 'MIN_REGISTERED 基线须为 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(true)
   })
 
   it('双向反证/3组 CAS：死定义回归、真实 handler 改线、基线上调均须被锁住', () => {

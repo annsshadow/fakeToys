@@ -153,7 +153,7 @@ mod tests {
                 &pool,
                 Some(who),
                 Method::PUT,
-                &format!("/api/program_center/collect/save/{target}"),
+                &format!("/program/collect/save/{target}"),
                 Some(json!({ "title": "r6b3-hacked" })),
             )
             .await;
@@ -173,7 +173,7 @@ mod tests {
             &pool,
             Some(A),
             Method::PUT,
-            &format!("/api/program_center/collect/save/{fa}"),
+            &format!("/program/collect/save/{fa}"),
             Some(json!({ "title": "r6b3-owned", "personId": B })),
         )
         .await;
@@ -205,7 +205,7 @@ mod tests {
                 &pool,
                 Some(who),
                 Method::DELETE,
-                &format!("/api/program_center/collect/delete/{target}"),
+                &format!("/program/collect/delete/{target}"),
                 None,
             )
             .await;
@@ -221,7 +221,7 @@ mod tests {
             &pool,
             Some(A),
             Method::DELETE,
-            &format!("/api/program_center/collect/delete/{fa}"),
+            &format!("/program/collect/delete/{fa}"),
             None,
         )
         .await;
@@ -233,7 +233,7 @@ mod tests {
             &pool,
             Some(A),
             Method::DELETE,
-            "/api/program_center/collect/delete/r6b3-missing",
+            "/program/collect/delete/r6b3-missing",
             None,
         )
         .await;
@@ -261,7 +261,7 @@ mod tests {
                 &pool,
                 Some(who),
                 Method::DELETE,
-                &format!("/api/program_center/module/remove/structure/{target}"),
+                &format!("/program/module/remove/structure/{target}"),
                 None,
             )
             .await;
@@ -276,7 +276,7 @@ mod tests {
             &pool,
             Some(A),
             Method::DELETE,
-            &format!("/api/program_center/module/remove/structure/{ma}"),
+            &format!("/program/module/remove/structure/{ma}"),
             None,
         )
         .await;
@@ -302,7 +302,7 @@ mod tests {
                 &pool,
                 Some(who),
                 Method::PUT,
-                &format!("/api/program_center/module/write/{target}"),
+                &format!("/program/module/write/{target}"),
                 None,
             )
             .await;
@@ -317,7 +317,7 @@ mod tests {
             &pool,
             Some(A),
             Method::PUT,
-            &format!("/api/program_center/module/write/{ma}"),
+            &format!("/program/module/write/{ma}"),
             None,
         )
         .await;
@@ -346,7 +346,7 @@ mod tests {
             &pool,
             Some(&admin),
             Method::DELETE,
-            &format!("/api/program_center/collect/delete/{fb}"),
+            &format!("/program/collect/delete/{fb}"),
             None,
         )
         .await;
@@ -357,7 +357,7 @@ mod tests {
             &pool,
             Some(&admin),
             Method::PUT,
-            &format!("/api/program_center/module/write/{mb}"),
+            &format!("/program/module/write/{mb}"),
             None,
         )
         .await;
@@ -379,7 +379,7 @@ mod tests {
             &pool,
             None,
             Method::DELETE,
-            &format!("/api/program_center/collect/delete/{fa}"),
+            &format!("/program/collect/delete/{fa}"),
             None,
         )
         .await;
@@ -398,7 +398,7 @@ mod tests {
             &pool,
             Some(A),
             Method::POST,
-            "/api/program_center/collect/create",
+            "/program/collect/create",
             Some(json!({
                 "title": "r6b3-create",
                 "url": "r6b3-create",

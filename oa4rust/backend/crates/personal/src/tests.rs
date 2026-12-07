@@ -712,7 +712,7 @@ mod u2_contract {
         let response = app(pool, sm)
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/custom/u2cfg")
+                    .uri("/person/custom/u2cfg")
                     .method("GET")
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -733,7 +733,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/custom/u2cfg")
+                    .uri("/person/custom/u2cfg")
                     .method("PUT")
                     .header("authorization", &auth)
                     .header("content-type", "text/plain")
@@ -754,7 +754,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/custom/u2cfg")
+                    .uri("/person/custom/u2cfg")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -769,7 +769,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/custom/u2cfg")
+                    .uri("/person/custom/u2cfg")
                     .method("PUT")
                     .header("authorization", &auth)
                     .body(axum::body::Body::from("v2"))
@@ -793,7 +793,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/custom/u2cfg")
+                    .uri("/person/custom/u2cfg")
                     .method("DELETE")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
@@ -822,7 +822,7 @@ mod u2_contract {
         let put = |router: &axum::Router, body: &'static str| {
             router.clone().oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/definition/u2def")
+                    .uri("/person/definition/u2def")
                     .method("PUT")
                     .header("authorization", &auth)
                     .body(axum::body::Body::from(body))
@@ -836,7 +836,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/definition/u2def")
+                    .uri("/person/definition/u2def")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -862,7 +862,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/definition/u2def")
+                    .uri("/person/definition/u2def")
                     .method("DELETE")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
@@ -935,7 +935,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/empowerlog/list/currentperson/paging/1/size/10")
+                    .uri("/person/empowerlog/list/currentperson/paging/1/size/10")
                     .method("POST")
                     .header("content-type", "application/json")
                     .header("authorization", &auth)
@@ -987,7 +987,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/exmail/new/count/passive")
+                    .uri("/person/exmail/new/count/passive")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -1001,7 +1001,7 @@ mod u2_contract {
         let response = router
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/exmail/new/count/passive")
+                    .uri("/person/exmail/new/count/passive")
                     .body(axum::body::Body::empty())
                     .unwrap(),
             )
@@ -1019,7 +1019,7 @@ mod u2_contract {
         let response = router
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/person/signature/list/person/u2-admin@P")
+                    .uri("/person/signature/list/person/u2-admin@P")
                     .header("authorization", &auth)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -1082,7 +1082,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri(format!("/api/person/empower/list/person/{}", admin_uid))
+                    .uri(format!("/person/empower/list/person/{}", admin_uid))
                     .header("authorization", &attacker)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -1100,7 +1100,7 @@ mod u2_contract {
             .clone()
             .oneshot(
                 axum::http::Request::builder()
-                    .uri(format!("/api/person/empower/list/person/{}", user_uid))
+                    .uri(format!("/person/empower/list/person/{}", user_uid))
                     .header("authorization", &attacker)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -1116,7 +1116,7 @@ mod u2_contract {
         let resp = router
             .oneshot(
                 axum::http::Request::builder()
-                    .uri(format!("/api/person/empower/list/person/{}", user_uid))
+                    .uri(format!("/person/empower/list/person/{}", user_uid))
                     .header("authorization", &admin)
                     .body(axum::body::Body::empty())
                     .unwrap(),

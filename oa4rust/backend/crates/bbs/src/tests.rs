@@ -43,7 +43,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/forum/view/all")
+                    .uri("/bbs/forum/view/all")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/forum/view/1")
+                    .uri("/bbs/forum/view/1")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -79,7 +79,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/section/view/all")
+                    .uri("/bbs/section/view/all")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/list/1")
+                    .uri("/bbs/subject/list/1")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -117,7 +117,7 @@ mod tests {
             .expect("subject::create must exist")..];
         assert!(
             create.contains("INSERT INTO x_bbs_topic"),
-            "POST /api/bbs/subject/create must insert into active table x_bbs_topic"
+            "POST /bbs/subject/create must insert into active table x_bbs_topic"
         );
         assert!(
             !create.contains("INSERT INTO bbs_subject_info"),
@@ -151,7 +151,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/create")
+                    .uri("/bbs/subject/create")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -183,7 +183,7 @@ mod tests {
         );
         assert!(
             list.contains("FROM x_bbs_topic"),
-            "GET /api/bbs/subject/list/{{sectionId}} must read active table x_bbs_topic"
+            "GET /bbs/subject/list/{{sectionId}} must read active table x_bbs_topic"
         );
         assert!(
             !list.contains("FROM bbs_subject_info"),

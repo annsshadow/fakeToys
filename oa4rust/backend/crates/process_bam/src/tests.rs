@@ -50,7 +50,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/state/summary")
+                    .uri("/process/state/summary")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -80,7 +80,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/state/running")
+                    .uri("/process/state/running")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -111,7 +111,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/state/organization")
+                    .uri("/process/state/organization")
                     .body(Body::empty())
                     .unwrap(),
             )

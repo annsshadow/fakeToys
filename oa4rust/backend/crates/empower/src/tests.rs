@@ -51,20 +51,20 @@ mod tests {
             let app = build_app(pool);
 
             let paths = [
-                ("POST", "/api/person/empower"),
-                ("GET", "/api/person/empower/some-id"),
-                ("PUT", "/api/person/empower/some-id"),
-                ("DELETE", "/api/person/empower/some-id"),
-                ("POST", "/api/person/empower/some-id/enable"),
-                ("POST", "/api/person/empower/some-id/disable"),
-                ("POST", "/api/person/empower/manager"),
-                ("PUT", "/api/person/empower/manager/some-id"),
-                ("DELETE", "/api/person/empower/manager/some-id"),
-                ("POST", "/api/person/empower/manager/list/paging/1/size/10"),
-                ("GET", "/api/person/empower/list/currentperson"),
-                ("GET", "/api/person/empower/list/currentperson/enable"),
-                ("GET", "/api/person/empower/list/to"),
-                ("GET", "/api/person/empower/list/to/enable"),
+                ("POST", "/person/empower"),
+                ("GET", "/person/empower/some-id"),
+                ("PUT", "/person/empower/some-id"),
+                ("DELETE", "/person/empower/some-id"),
+                ("POST", "/person/empower/some-id/enable"),
+                ("POST", "/person/empower/some-id/disable"),
+                ("POST", "/person/empower/manager"),
+                ("PUT", "/person/empower/manager/some-id"),
+                ("DELETE", "/person/empower/manager/some-id"),
+                ("POST", "/person/empower/manager/list/paging/1/size/10"),
+                ("GET", "/person/empower/list/currentperson"),
+                ("GET", "/person/empower/list/currentperson/enable"),
+                ("GET", "/person/empower/list/to"),
+                ("GET", "/person/empower/list/to/enable"),
             ];
 
             for (method, path) in &paths {

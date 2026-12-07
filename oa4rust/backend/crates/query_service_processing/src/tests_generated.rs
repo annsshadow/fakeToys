@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/process")
+                    .uri("/query/service/processing/process")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/batch")
+                    .uri("/query/service/processing/batch")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/status")
+                    .uri("/query/service/processing/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/reset")
+                    .uri("/query/service/processing/reset")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -128,7 +128,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/design/search")
+                    .uri("/query/service/processing/design/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -156,7 +156,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/index/directory/document/count")
+                    .uri("/query/service/processing/index/directory/document/count")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -184,7 +184,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/index/update/extra/document")
+                    .uri("/query/service/processing/index/update/extra/document")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -212,7 +212,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/touch/optimize/index/test-id/touch")
+                    .uri("/query/service/processing/touch/optimize/index/test-id/touch")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -240,7 +240,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/table/test-id/insert")
+                    .uri("/query/service/processing/table/test-id/insert")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -265,7 +265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/table/test-id/update/test-id")
+                    .uri("/query/service/processing/table/test-id/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -293,7 +293,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/table/reload/dynamic")
+                    .uri("/query/service/processing/table/reload/dynamic")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -321,7 +321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/neural/generate/model/test-id")
+                    .uri("/query/service/processing/neural/generate/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -349,7 +349,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/neural/stop/generating/model/test-id")
+                    .uri("/query/service/processing/neural/stop/generating/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -377,7 +377,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/neural/learn/model/test-id")
+                    .uri("/query/service/processing/neural/learn/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -402,7 +402,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/neural/stop/learning/model/test-id")
+                    .uri("/query/service/processing/neural/stop/learning/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -430,7 +430,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/neural/list/calculate/model/test-id/work/test-id")
+                    .uri("/query/service/processing/neural/list/calculate/model/test-id/work/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

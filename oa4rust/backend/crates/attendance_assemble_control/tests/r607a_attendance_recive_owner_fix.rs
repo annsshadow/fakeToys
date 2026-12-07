@@ -18,8 +18,8 @@ use serde_json::{json, Value};
 use shared::session::Session;
 use tower::ServiceExt;
 
-const RECIVE: &str = "/api/attendance/assemble/control/attendancedetail/recive";
-const RECIVE_SINGLE: &str = "/api/attendance/assemble/control/attendancedetail/reciveSingle";
+const RECIVE: &str = "/attendance/assemble/control/attendancedetail/recive";
+const RECIVE_SINGLE: &str = "/attendance/assemble/control/attendancedetail/reciveSingle";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL")

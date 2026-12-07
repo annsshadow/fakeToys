@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/update/control/config")
+                    .uri("/file/assemble/control/update/control/config")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/list/test-id")
+                    .uri("/file/assemble/control/file/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/test-id")
+                    .uri("/file/assemble/control/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload")
+                    .uri("/file/assemble/control/file/upload")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/create")
+                    .uri("/file/assemble/control/file/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -144,7 +144,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/delete/test-id")
+                    .uri("/file/assemble/control/file/delete/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -169,7 +169,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/core/entity/file/create")
+                    .uri("/file/core/entity/file/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -199,7 +199,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/anonymous/file/test-id/download")
+                    .uri("/anonymous/file/test-id/download")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -227,7 +227,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/anonymous/file/test-id/download/stream")
+                    .uri("/anonymous/file/test-id/download/stream")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -256,7 +256,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/list/folder/test-id")
+                    .uri("/attachment/list/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -285,7 +285,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/list/top")
+                    .uri("/attachment/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -313,7 +313,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/upload/folder/test-id")
+                    .uri("/attachment/upload/folder/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -341,7 +341,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/upload/folder/test-id/callback/test-id")
+                    .uri("/attachment/upload/folder/test-id/callback/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -369,7 +369,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/upload/folder/callback/callback/test-id")
+                    .uri("/attachment/upload/folder/callback/callback/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -405,7 +405,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment2/exist/file/test-id")
+                    .uri("/attachment2/exist/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -434,7 +434,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment2/list/filter/test-id")
+                    .uri("/attachment2/list/filter/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -462,7 +462,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment2/list/folder/test-id")
+                    .uri("/attachment2/list/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -491,7 +491,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment2/list/top")
+                    .uri("/attachment2/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -519,7 +519,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment2/upload/folder/test-id")
+                    .uri("/attachment2/upload/folder/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -556,7 +556,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/complex/folder/test-id")
+                    .uri("/complex/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -584,7 +584,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/complex/top")
+                    .uri("/complex/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -610,7 +610,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/config/system")
+                    .uri("/config/system")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -638,7 +638,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/editor/list")
+                    .uri("/editor/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -663,7 +663,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/clean/unused/referencetype/cmsdocument/manage")
+                    .uri(
+                        "/file/assemble/control/file/clean/unused/referencetype/cmsdocument/manage",
+                    )
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -692,7 +694,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/copy/attachment/test-id/referencetype/test-id/reference/test-id/scale/test-id")
+                    .uri("/file/assemble/control/file/copy/attachment/test-id/referencetype/test-id/reference/test-id/scale/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -719,7 +721,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/list/unused/referencetype/cmsdocument/manage")
+                    .uri("/file/assemble/control/file/list/unused/referencetype/cmsdocument/manage")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -755,7 +757,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload/with/url")
+                    .uri("/file/assemble/control/file/upload/with/url")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -786,7 +788,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder/list/top")
+                    .uri("/folder/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -814,7 +816,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder/list/test-id")
+                    .uri("/folder/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -842,7 +844,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder/test-id")
+                    .uri("/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -867,7 +869,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2/batch/download")
+                    .uri("/folder2/batch/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -895,7 +897,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2/list/top")
+                    .uri("/folder2/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -923,7 +925,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2/list/test-id")
+                    .uri("/folder2/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -951,7 +953,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2/test-id")
+                    .uri("/folder2/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -976,7 +978,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2/test-id/download")
+                    .uri("/folder2/test-id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1006,7 +1008,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/recycle/test-id")
+                    .uri("/recycle/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1033,7 +1035,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/share/download/share/test-id/file/test-id")
+                    .uri("/share/download/share/test-id/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1062,7 +1064,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/share/list/att/share/test-id/folder/test-id")
+                    .uri("/share/list/att/share/test-id/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1090,7 +1092,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/share/list/folder/share/test-id/folder/test-id")
+                    .uri("/share/list/folder/share/test-id/folder/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1124,7 +1126,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/share/test-id")
+                    .uri("/file/share/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1149,7 +1151,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
+                    .uri("/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1177,7 +1179,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
+                    .uri("/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1205,7 +1207,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id/callback/test-id")
+                    .uri("/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id/callback/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1241,7 +1243,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/folder2")
+                    .uri("/folder2")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1272,7 +1274,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/share/test-id")
+                    .uri("/share/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1299,7 +1301,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/share/password/verify")
+                    .uri("/file/share/password/verify")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1327,7 +1329,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/share/share/test-id/file/test-id/folder/test-id")
+                    .uri("/share/share/test-id/file/test-id/folder/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1356,7 +1358,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/config")
+                    .uri("/config")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

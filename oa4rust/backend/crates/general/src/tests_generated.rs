@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/area/list")
+                    .uri("/general/area/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/securityclearance/enable")
+                    .uri("/general/securityclearance/enable")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/worktime/isworkday/test-id")
+                    .uri("/general/worktime/isworkday/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

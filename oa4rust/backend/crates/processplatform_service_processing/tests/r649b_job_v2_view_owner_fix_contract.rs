@@ -73,7 +73,7 @@ async fn seed(pool: &Pool) {
 async fn view(pool: &Pool, actor: Option<&str>, person: &str) -> (StatusCode, String) {
     let app = processplatform_service_processing::router(pool.clone());
     let uri = format!(
-        "/api/processplatform/service/processing/job/v2/r649b-work/person/{}/view",
+        "/processplatform/service/processing/job/v2/r649b-work/person/{}/view",
         person
     );
     let mut req = Request::builder().uri(&uri).body(Body::empty()).unwrap();

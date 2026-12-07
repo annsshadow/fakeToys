@@ -76,7 +76,7 @@ async fn send(pool: &Pool, actor: Option<&str>) -> (StatusCode, Value) {
         app = app.layer(Extension(test_session(person)));
     }
     let req = Request::builder()
-        .uri("/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/200")
+        .uri("/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/200")
         .method("GET")
         .body(Body::empty())
         .unwrap();

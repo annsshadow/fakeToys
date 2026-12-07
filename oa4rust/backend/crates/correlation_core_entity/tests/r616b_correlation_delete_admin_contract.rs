@@ -106,7 +106,7 @@ async fn correlation_delete_requires_admin_and_preserves_db() {
     let (pool, db) = fresh_scratch("oa_r616b_admin_gate").await;
     seed(&pool).await;
     let app = router(db);
-    let del = |id: &str| format!("/api/correlation/core/entity/delete/{id}");
+    let del = |id: &str| format!("/correlation/core/entity/delete/{id}");
 
     // 1) 跨用户: alice 凭 bob 关联 id 删除必须 403, 且 bob 记录未被软删
     assert_eq!(
@@ -176,7 +176,7 @@ async fn admin_delete_missing_id_is_noop() {
     let (pool, db) = fresh_scratch("oa_r616b_missing").await;
     seed(&pool).await;
     let app = router(db);
-    let uri = "/api/correlation/core/entity/delete/does-not-exist";
+    let uri = "/correlation/core/entity/delete/does-not-exist";
     // ActionResult::error 仍映射 200 OK(既有响应形状, 本轮不改)
     assert_eq!(
         call(&app, Some("r616b-admin"), "DELETE", uri, json!({})).await,

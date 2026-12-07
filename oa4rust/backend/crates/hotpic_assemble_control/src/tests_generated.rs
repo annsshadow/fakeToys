@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/config")
+                    .uri("/hotpic/assemble/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/list/control/panels")
+                    .uri("/hotpic/assemble/control/list/control/panels")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -73,7 +73,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/list/control/applications")
+                    .uri("/hotpic/assemble/control/list/control/applications")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -101,7 +101,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/list/hotpics")
+                    .uri("/hotpic/list/hotpics")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -126,7 +126,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/get/hotpic/test-id")
+                    .uri("/hotpic/get/hotpic/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -152,7 +152,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/cipher/hotpic/bbs/test-id")
+                    .uri("/hotpic/assemble/control/cipher/hotpic/bbs/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -180,7 +180,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/cipher/hotpic/cms/test-id")
+                    .uri("/hotpic/assemble/control/cipher/hotpic/cms/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -208,7 +208,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/test-id/count/test-id")
+                    .uri("/hotpic/assemble/control/cipher/hotpic/filter/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -236,7 +236,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/cipher/hotpic/test-id")
+                    .uri("/hotpic/assemble/control/cipher/hotpic/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -264,7 +264,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/changeTitle")
+                    .uri("/hotpic/assemble/control/user/hotpic/changeTitle")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -292,7 +292,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/exists/check")
+                    .uri("/hotpic/assemble/control/user/hotpic/exists/check")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -320,7 +320,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/filter/list/page/test-id/count/test-id")
+                    .uri("/hotpic/assemble/control/user/hotpic/filter/list/page/test-id/count/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -348,7 +348,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/test-id/test-id}")
+                    .uri("/hotpic/assemble/control/user/hotpic/test-id/test-id}")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -376,7 +376,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/test-id")
+                    .uri("/hotpic/assemble/control/user/hotpic/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -404,7 +404,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/assemble/control/user/hotpic/test-id/test-id")
+                    .uri("/hotpic/assemble/control/user/hotpic/test-id/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),

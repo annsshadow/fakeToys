@@ -30,7 +30,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/user/hotpic/exists/check")
+                    .uri("/hotpic/user/hotpic/exists/check")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -51,7 +51,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/user/hotpic/hotpic-001")
+                    .uri("/hotpic/user/hotpic/hotpic-001")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/user/hotpic/CMS/doc-123")
+                    .uri("/hotpic/user/hotpic/CMS/doc-123")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

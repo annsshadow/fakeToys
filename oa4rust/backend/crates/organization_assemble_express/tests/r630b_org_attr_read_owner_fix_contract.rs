@@ -88,7 +88,7 @@ async fn r630b_personattr_cross_person_read_requires_owner_or_admin() {
     let pool = fresh_scratch("r630b_contract").await;
     seed(&pool).await;
     let app = router(pool.clone());
-    let path = "/api/personattribute/list/attribute/person/name";
+    let path = "/personattribute/list/attribute/person/name";
     // 真父 RED: alice 读 bob 属性 -> 200 且泄露 BOB_SECRET_VALUE; 修复后 -> 403。
     let (st, body) = call(
         &app,
@@ -132,19 +132,19 @@ async fn r630b_read_endpoints_require_session_before_db() {
     // 四个裸读端点无会话一律 401, 门在 DB 访问前。
     let cases = [
         (
-            "/api/personattribute/list/attribute/person/name",
+            "/personattribute/list/attribute/person/name",
             json!({"person":"r630b-bob","name":"secret"}),
         ),
         (
-            "/api/personattribute/list/person/object",
+            "/personattribute/list/person/object",
             json!({"personList":["r630b-bob"]}),
         ),
         (
-            "/api/unitattribute/list/unit/object",
+            "/unitattribute/list/unit/object",
             json!({"unitList":["unit-a"]}),
         ),
         (
-            "/api/empower/list/identity/object",
+            "/empower/list/identity/object",
             json!({"identityList":["r630b-bob"]}),
         ),
     ];
@@ -162,7 +162,7 @@ async fn r630b_unitattr_and_empower_are_admin_only() {
     // 真父 RED: alice 读 unit/empower -> 200 泄露; 修复后 admin-only -> 403。
     let (st, body) = call(
         &app,
-        "/api/unitattribute/list/unit/object",
+        "/unitattribute/list/unit/object",
         Some("r630b-alice"),
         json!({"unitList":["unit-a"]}),
     )
@@ -175,7 +175,7 @@ async fn r630b_unitattr_and_empower_are_admin_only() {
     assert!(!body.contains("UNIT_SECRET_VALUE"), "不得泄露 unit 属性");
     let (st, body) = call(
         &app,
-        "/api/empower/list/identity/object",
+        "/empower/list/identity/object",
         Some("r630b-alice"),
         json!({"identityList":["r630b-bob"]}),
     )
@@ -189,7 +189,7 @@ async fn r630b_unitattr_and_empower_are_admin_only() {
     // admin 两端点 -> 200 且可见。
     let (st, body) = call(
         &app,
-        "/api/unitattribute/list/unit/object",
+        "/unitattribute/list/unit/object",
         Some("r630b-admin"),
         json!({"unitList":["unit-a"]}),
     )
@@ -198,7 +198,7 @@ async fn r630b_unitattr_and_empower_are_admin_only() {
     assert!(body.contains("UNIT_SECRET_VALUE"), "admin 可见 unit 属性");
     let (st, body) = call(
         &app,
-        "/api/empower/list/identity/object",
+        "/empower/list/identity/object",
         Some("r630b-admin"),
         json!({"identityList":["r630b-bob"]}),
     )

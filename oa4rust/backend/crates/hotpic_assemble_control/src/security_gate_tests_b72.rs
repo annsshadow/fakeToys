@@ -3,7 +3,7 @@
 //! 安全审计回归（round4 第七十二批·hotpic_assemble_control）：
 //! user_hotpic_delete_by_ids 真写收会话门。
 //!
-//! `user_hotpic_delete_by_ids`（DELETE `/api/hotpic/assemble/control/user/hotpic/{id}/{id2}`，
+//! `user_hotpic_delete_by_ids`（DELETE `/hotpic/assemble/control/user/hotpic/{id}/{id2}`，
 //! `UPDATE x_hotpic SET deleted_at = NOW() WHERE id = ANY($1)`）此前无会话门禁：
 //! 任何匿名调用方即可软删任意两条热图。本批加"会话存在档"门禁（沿用本 crate
 //! `user_hotpic_changeTitle` 的 inline let-else 惯例，无会话 401，门在首个

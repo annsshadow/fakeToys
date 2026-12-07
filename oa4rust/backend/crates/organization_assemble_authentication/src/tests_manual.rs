@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/authentication/person/test-id/icon")
+                    .uri("/organization/assemble/authentication/person/test-id/icon")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/authentication/identity/test-id")
+                    .uri("/organization/assemble/authentication/identity/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

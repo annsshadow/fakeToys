@@ -72,8 +72,8 @@ describe('R201 BBS精华/推荐tab主题卡片标签恒false修复', () => {
     expect(vue, '置顶卡片 isTop 标签').toContain('v-if="topic.isTop"')
     expect(vue, '回复计数消费点').toMatch(/topic\.replyCount\s*\?\?\s*0/)
     expect(vue, '浏览计数消费点').toMatch(/topic\.viewCount\s*\?\?\s*0/)
-    expect(vue, '精华tab api.put').toContain('/api/bbs/assemble/control/subject/creamed/list/page/')
-    expect(vue, '推荐tab api.put').toContain('/api/bbs/assemble/control/subject/recommended/list/page/')
+    expect(vue, '精华tab api.put').toContain('/bbs/assemble/control/subject/creamed/list/page/')
+    expect(vue, '推荐tab api.put').toContain('/bbs/assemble/control/subject/recommended/list/page/')
   })
 
   it('list_topics_creamed SELECT 在 create_time::text 后补齐四个真列', () => {

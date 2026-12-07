@@ -37,10 +37,10 @@ beforeAll(() => {
       fixtureFile,
       [
         'use axum::routing::{get, post, delete};',
-        'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+        'pub const API_BASE: &str = "/bbs/assemble/control";',
         'pub fn router() -> Router {',
         '    Router::new()',
-        '        .route("/api/x", get(plain_handler))',
+        '        .route("/x", get(plain_handler))',
         '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
         '        .route(&fmt("attachment/{id}"), delete(u2::u2_attachment_delete))',
         '        .route(&fmt("login"), post(login))',
@@ -103,9 +103,9 @@ describe('R216 契约面：动态路由（&fmt/format!）不得被生成器静�
     const lib = read(OAPI_LIB)
     // 只认 bbs 前缀的动态路由：产物里 file/meeting/processplatform 也有
     // attachment/{id}，不能误绿。前缀形态由 GREEN 的 normalize 决定，这里
-    // 用 /api/bbs/ 开头 + attachment/{id} 结尾兼容两种口径。
-    const bbsGetPat = /#\[utoipa::path\(get,\s*path = "\/api\/bbs\/[^\"]*attachment\/\{id\}"/g
-    const bbsDelPat = /#\[utoipa::path\(delete,\s*path = "\/api\/bbs\/[^\"]*attachment\/\{id\}"/g
+    // 用 /bbs/ 开头 + attachment/{id} 结尾锁定真实 bbs 动态路由口径。
+    const bbsGetPat = /#\[utoipa::path\(get,\s*path = "\/bbs\/[^\"]*attachment\/\{id\}"/g
+    const bbsDelPat = /#\[utoipa::path\(delete,\s*path = "\/bbs\/[^\"]*attachment\/\{id\}"/g
     expect((lib.match(bbsGetPat) ?? []).length >= 1, '产物须含 bbs 动态路由 attachment/{id} 的 get 条目').toBe(true)
     expect((lib.match(bbsDelPat) ?? []).length >= 1, '产物须含 bbs 动态路由 attachment/{id} 的 delete 条目').toBe(true)
   })
@@ -120,9 +120,9 @@ describe('R216 契约面：动态路由（&fmt/format!）不得被生成器静�
   })
 
   // 受保护 CAS1：静态字面量路由解析不退化。
-  it('CAS1 受保护：标准 .route("/api/x", get(handler)) 仍被解析', () => {
+  it('CAS1 受保护：标准 .route("/x", get(handler)) 仍被解析', () => {
     expect(parseError, parseError || '生成器调用应成功').toBe('')
-    expect(parsedPaths(), '静态路由解析不得退化，实得 ' + JSON.stringify(parsedPaths())).toContain('/api/x')
+    expect(parsedPaths(), '静态路由解析不得退化，实得 ' + JSON.stringify(parsedPaths())).toContain('/x')
   })
 
   // 受保护 CAS2：format! 样本构造合法（本轮不断言解析结果，避免额外 RED）。

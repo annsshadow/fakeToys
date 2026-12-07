@@ -16,7 +16,7 @@ async fn test_portal_list_returns_success() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/portal/list")
+                .uri("/portal/portal/list")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -36,7 +36,7 @@ async fn test_widget_list_returns_success() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/widget/list")
+                .uri("/portal/widget/list")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -56,7 +56,7 @@ async fn test_page_list_returns_error_without_db() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/page/list")
+                .uri("/portal/page/list")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -76,7 +76,7 @@ async fn test_page_get_returns_error_without_db() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/page/get/test-page-id")
+                .uri("/portal/page/get/test-page-id")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -104,7 +104,7 @@ async fn test_page_create_returns_error_without_db() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/page/create")
+                .uri("/portal/page/create")
                 .method(axum::http::Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -133,7 +133,7 @@ async fn test_page_update_returns_error_without_db() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/page/update")
+                .uri("/portal/page/update")
                 .method(axum::http::Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -159,7 +159,7 @@ async fn test_page_remove_returns_error_without_db() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/page/remove")
+                .uri("/portal/page/remove")
                 .method(axum::http::Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -180,7 +180,7 @@ async fn test_script_list_returns_success() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/portal/script/list")
+                .uri("/portal/script/list")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),

@@ -3,8 +3,8 @@
 //! 安全审计回归（round4 第八十三批 · ORM 盲区系统复查 · correlation_core_entity）：
 //! 2 把 sea_orm CRUD 真写收会话门。
 //!
-//! `create`（POST `/api/correlation/core/entity/create`，INSERT correlation）与
-//! `delete_by_id`（DELETE `/api/correlation/core/entity/delete/{id}`，DELETE）
+//! `create`（POST `/correlation/core/entity/create`，INSERT correlation）与
+//! `delete_by_id`（DELETE `/correlation/core/entity/delete/{id}`，DELETE）
 //! 均经 sea_orm 落笔，此前无会话门禁。这些是 ORM 写，审计尺子"含写"指标
 //! 不可见（ORM-blindness，§五 尺子缺陷 28）——R7 降 2 但"含写"不变属预期。
 //!

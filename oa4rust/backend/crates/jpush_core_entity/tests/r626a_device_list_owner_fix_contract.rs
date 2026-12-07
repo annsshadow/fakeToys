@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! R626a: jpush device_list identity-blind read (P1) real-fix regression.
-//! Parent: GET /api/jpush/core/entity/device/list takes only db; bare Entity::find()
+//! Parent: GET /jpush/core/entity/device/list takes only db; bare Entity::find()
 //!         .limit(20) returns every user's userId+token to any logged-in caller.
 //! Fix: device_list takes Option<Extension<Session>> + require_session gate before DB,
 //!       scoped SQL reuses the owner predicate so non-admin sees only own devices,
@@ -75,7 +75,7 @@ async fn seed(pool: &Pool) {
 async fn call(app: &Router, who: Option<&str>) -> (StatusCode, String) {
     let req = Request::builder()
         .method("GET")
-        .uri("/api/jpush/core/entity/device/list")
+        .uri("/jpush/core/entity/device/list")
         .body(Body::empty())
         .unwrap();
     let resp = match who {

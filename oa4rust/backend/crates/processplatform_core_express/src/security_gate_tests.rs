@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! 安全审计回归（2026-10 四轮 R4-6）：`GET /api/processplatform/work/terminate/{id}`
+//! 安全审计回归（2026-10 四轮 R4-6）：`GET /processplatform/work/terminate/{id}`
 //! 此前既不取会话也不校归属——按 ID 即可把任意 work 置为 terminated，且注册在 GET 上，
 //! 不受 csrf_middleware（只覆盖 POST/PUT/PATCH/DELETE）与 requires_admin（只认三个方法）保护。
 //! 现在：无会话 401；有会话但非属主且非 admin 403（`require_owner`，admin 旁路）。
@@ -27,7 +27,7 @@ mod security_gate_tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/work/terminate/work-r4-6")
+                    .uri("/processplatform/work/terminate/work-r4-6")
                     .method(Method::GET)
                     .body(Body::empty())
                     .expect("build request"),

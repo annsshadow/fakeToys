@@ -83,7 +83,7 @@ async fn test_get_status_route_exists() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/console/status")
+                .uri("/console/status")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -106,7 +106,7 @@ async fn test_get_logs_route_exists() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/console/logs/error")
+                .uri("/console/logs/error")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -135,7 +135,7 @@ async fn test_send_message_route_exists() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/console/send/message")
+                .uri("/console/send/message")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -159,7 +159,7 @@ async fn test_clear_cache_route_exists() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/console/cache/clear/all")
+                .uri("/console/cache/clear/all")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -182,7 +182,7 @@ async fn test_get_metric_route_exists() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/console/metric/cpu_usage")
+                .uri("/console/metric/cpu_usage")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),

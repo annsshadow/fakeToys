@@ -19,7 +19,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/get/test-id")
+                    .uri("/processplatform/service/processing/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/create")
+                    .uri("/processplatform/service/processing/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -73,7 +73,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/list/test-id")
+                    .uri("/processplatform/service/processing/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/execute/test-id")
+                    .uri("/processplatform/service/processing/execute/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -127,7 +127,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/instance/test-id")
+                    .uri("/processplatform/service/processing/instance/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -154,7 +154,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/cancel/test-id")
+                    .uri("/processplatform/service/processing/cancel/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/processing")
+                    .uri("/work/test-id/processing")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -208,7 +208,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/terminate")
+                    .uri("/work/test-id/terminate")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -235,7 +235,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/retract")
+                    .uri("/work/test-id/retract")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -262,7 +262,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/work/list")
+                    .uri("/processplatform/service/processing/work/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -289,7 +289,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/process/test-id/complex")
+                    .uri("/processplatform/service/processing/process/test-id/complex")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -316,7 +316,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/start")
+                    .uri("/work/test-id/start")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -343,7 +343,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/complete")
+                    .uri("/work/test-id/complete")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -370,7 +370,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/task/test-id/claim")
+                    .uri("/task/test-id/claim")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -397,7 +397,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/task/test-id/complete")
+                    .uri("/task/test-id/complete")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -424,7 +424,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/task/test-id/reject")
+                    .uri("/task/test-id/reject")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -451,7 +451,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/task/test-id/transfer/test-id")
+                    .uri("/task/test-id/transfer/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -479,7 +479,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/gateway/test-id/test-id/join")
+                    .uri("/gateway/test-id/test-id/join")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -506,7 +506,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/gateway/fork/test-id")
+                    .uri("/processplatform/service/processing/gateway/fork/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -533,7 +533,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/timer/start")
+                    .uri("/processplatform/service/processing/timer/start")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -560,7 +560,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/timer/test-id/cancel")
+                    .uri("/processplatform/service/processing/timer/test-id/cancel")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

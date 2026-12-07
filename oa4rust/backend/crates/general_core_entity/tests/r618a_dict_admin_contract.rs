@@ -139,23 +139,23 @@ async fn dict_writes_require_admin_and_preserve_db() {
 
     let endpoints: Vec<(&str, Value)> = vec![
         (
-            "/api/general/dict/create",
+            "/general/dict/create",
             json!({"name":"x","application":"app"}),
         ),
         (
-            "/api/general/dict/update/d-1",
+            "/general/dict/update/d-1",
             json!({"name":"x","application":"app"}),
         ),
-        ("/api/general/dict/delete/d-1", json!({})),
+        ("/general/dict/delete/d-1", json!({})),
         (
-            "/api/general/dict/item/create",
+            "/general/dict/item/create",
             json!({"dictId":"d-1","name":"x","value":"v"}),
         ),
         (
-            "/api/general/dict/item/update/di-1",
+            "/general/dict/item/update/di-1",
             json!({"dictId":"d-1","name":"x","value":"v"}),
         ),
-        ("/api/general/dict/item/delete/di-1", json!({})),
+        ("/general/dict/item/delete/di-1", json!({})),
     ];
 
     for (uri, body) in &endpoints {

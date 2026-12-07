@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/record/list")
+                    .uri("/attendance/core/entity/record/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/rule/list")
+                    .uri("/attendance/core/entity/rule/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/record/create")
+                    .uri("/attendance/core/entity/record/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/record/test-id/update")
+                    .uri("/attendance/core/entity/record/test-id/update")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -122,7 +122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/record/test-id/delete")
+                    .uri("/attendance/core/entity/record/test-id/delete")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -150,7 +150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/rule/create")
+                    .uri("/attendance/core/entity/rule/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -175,7 +175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/rule/test-id/update")
+                    .uri("/attendance/core/entity/rule/test-id/update")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -200,7 +200,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/core/entity/rule/test-id/delete")
+                    .uri("/attendance/core/entity/rule/test-id/delete")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

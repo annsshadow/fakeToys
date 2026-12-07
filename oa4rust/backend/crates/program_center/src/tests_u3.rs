@@ -52,28 +52,28 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_agent_param_family_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/agent/a-1").await,
+            status_of("GET", "/program/agent/a-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/agent/a-1/disable").await,
+            status_of("GET", "/program/agent/a-1/disable").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/agent/a-1/enable").await,
+            status_of("GET", "/program/agent/a-1/enable").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/agent/a-1/execute").await,
+            status_of("GET", "/program/agent/a-1/execute").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         // PUT file：会话扩展缺失先拒绝（500），但绝非 404/405
-        let put_status = status_of("PUT", "/api/program_center/agent/a-1/file").await;
+        let put_status = status_of("PUT", "/program/agent/a-1/file").await;
         assert_ne!(put_status, StatusCode::NOT_FOUND);
         assert_ne!(put_status, StatusCode::METHOD_NOT_ALLOWED);
         // POST /agent（o2server 创建入口）
         assert_ne!(
-            status_of("POST", "/api/program_center/agent").await,
+            status_of("POST", "/program/agent").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -83,17 +83,17 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_appstyle_put_and_erase_get_reachable() {
         assert_ne!(
-            status_of("PUT", "/api/program_center/appstyle").await,
+            status_of("PUT", "/program/appstyle").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("GET", "/api/program_center/appstyle/current/update").await,
+            status_of("GET", "/program/appstyle/current/update").await,
             StatusCode::NOT_FOUND
         );
         for uri in [
-            "/api/program_center/appstyle/image/application/top",
-            "/api/program_center/appstyle/image/menu/logo/blur",
-            "/api/program_center/appstyle/image/process/default",
+            "/program/appstyle/image/application/top",
+            "/program/appstyle/image/menu/logo/blur",
+            "/program/appstyle/image/process/default",
         ] {
             assert_ne!(
                 status_of("PUT", uri).await,
@@ -102,11 +102,11 @@ mod u3_tests {
             );
         }
         for uri in [
-            "/api/program_center/appstyle/image/application/top/erase",
-            "/api/program_center/appstyle/image/menu/logo/blur/erase",
-            "/api/program_center/appstyle/image/menu/logo/focus/erase",
-            "/api/program_center/appstyle/image/process/default/erase",
-            "/api/program_center/appstyle/image/setup/about/logo/erase",
+            "/program/appstyle/image/application/top/erase",
+            "/program/appstyle/image/menu/logo/blur/erase",
+            "/program/appstyle/image/menu/logo/focus/erase",
+            "/program/appstyle/image/process/default/erase",
+            "/program/appstyle/image/setup/about/logo/erase",
         ] {
             assert_eq!(
                 status_of("GET", uri).await,
@@ -121,29 +121,29 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_bar_foo_param_routes_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/bar/create/mass/0/10").await,
+            status_of("GET", "/program/bar/create/mass/0/10").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/foo/create/mass/5/20").await,
+            status_of("GET", "/program/foo/create/mass/5/20").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/bar/select1/field/status/value/open/count/10"
+                "/program/bar/select1/field/status/value/open/count/10"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/bar/select2/count/10").await,
+            status_of("GET", "/program/bar/select2/count/10").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/bar/select3/field/name/value/x/count/5"
+                "/program/bar/select3/field/name/value/x/count/5"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -151,7 +151,7 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/bar/select4/field/entity/value/y/count/5"
+                "/program/bar/select4/field/entity/value/y/count/5"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -165,7 +165,7 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "POST",
-                "/api/program_center/captcha/v2/create/width/200/height/80"
+                "/program/captcha/v2/create/width/200/height/80"
             )
             .await,
             StatusCode::UNAUTHORIZED
@@ -173,19 +173,19 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/captcha/c-1/validate/answer/1234"
+                "/program/captcha/c-1/validate/answer/1234"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("POST", "/api/program_center/code/create/mobile/13800000000").await,
+            status_of("POST", "/program/code/create/mobile/13800000000").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/code/validate/mobile/13800000000/answer/123456"
+                "/program/code/validate/mobile/13800000000/answer/123456"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -193,13 +193,13 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/code/validate/mobile/13800000000/answer/123456/cascade"
+                "/program/code/validate/mobile/13800000000/answer/123456/cascade"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/code/list/paging/1/size/20").await,
+            status_of("POST", "/program/code/list/paging/1/size/20").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -209,17 +209,17 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_collect_family_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/collect").await,
+            status_of("GET", "/program/collect").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/collect").await,
+            status_of("POST", "/program/collect").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
             status_of(
                 "DELETE",
-                "/api/program_center/collect/name/n/mobile/m/code/c"
+                "/program/collect/name/n/mobile/m/code/c"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -227,18 +227,18 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/collect/controllermobile/name/n/mobile/m"
+                "/program/collect/controllermobile/name/n/mobile/m"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/collect/name/n/exist").await,
+            status_of("GET", "/program/collect/name/n/exist").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         for uri in [
-            "/api/program_center/collect/resetpassword",
-            "/api/program_center/collect/urlMapping",
+            "/program/collect/resetpassword",
+            "/program/collect/urlMapping",
         ] {
             let s = status_of("PUT", uri).await;
             assert_ne!(s, StatusCode::NOT_FOUND, "PUT {uri}");
@@ -251,31 +251,31 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_config_family_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/config").await,
+            status_of("GET", "/program/config").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/config-open/get/disable/export/enable"
+                "/program/config-open/get/disable/export/enable"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         for uri in [
-            "/api/program_center/config/change/password",
-            "/api/program_center/config/open",
-            "/api/program_center/config/open/run/time/config",
-            "/api/program_center/config/ternary/management",
+            "/program/config/change/password",
+            "/program/config/open",
+            "/program/config/open/run/time/config",
+            "/program/config/ternary/management",
         ] {
             let s = status_of("POST", uri).await;
             assert_ne!(s, StatusCode::NOT_FOUND, "POST {uri}");
             assert_ne!(s, StatusCode::METHOD_NOT_ALLOWED, "POST {uri}");
         }
         for uri in [
-            "/api/program_center/config/collect",
-            "/api/program_center/config/portal",
-            "/api/program_center/config/proxy",
+            "/program/config/collect",
+            "/program/config/portal",
+            "/program/config/proxy",
         ] {
             let s = status_of("PUT", uri).await;
             assert_ne!(s, StatusCode::NOT_FOUND, "PUT {uri}");
@@ -288,17 +288,17 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_deploy_dict_distribute_reachable() {
         assert_ne!(
-            status_of("POST", "/api/program_center/deploy/list/paging/1/size/20").await,
+            status_of("POST", "/program/deploy/list/paging/1/size/20").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/deploy/server/resource").await,
+            status_of("POST", "/program/deploy/server/resource").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
             status_of(
                 "POST",
-                "/api/program_center/deploy/web/resource/as/new/newname"
+                "/program/deploy/web/resource/as/new/newname"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -307,29 +307,29 @@ mod u3_tests {
         // 参数化字典路由：段值避开静态 dictFlag/list 以命中参数节点
         // 写 IDOR 批次 4：dict_id 收归属校验，无会话先 401（原直通 DB 503）。
         assert_eq!(
-            status_of("GET", "/api/program_center/dict/d-id").await,
+            status_of("GET", "/program/dict/d-id").await,
             StatusCode::UNAUTHORIZED
         );
-        let put_status = status_of("PUT", "/api/program_center/dict/d-id").await;
+        let put_status = status_of("PUT", "/program/dict/d-id").await;
         assert_ne!(put_status, StatusCode::NOT_FOUND);
         assert_ne!(put_status, StatusCode::METHOD_NOT_ALLOWED);
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/dict/my-flag/my-path/data/mockdeletetoget"
+                "/program/dict/my-flag/my-path/data/mockdeletetoget"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         let post_status = status_of(
             "POST",
-            "/api/program_center/dict/my-flag/my-path/data/mockputtopost",
+            "/program/dict/my-flag/my-path/data/mockputtopost",
         )
         .await;
         assert_ne!(post_status, StatusCode::NOT_FOUND);
         assert_ne!(post_status, StatusCode::METHOD_NOT_ALLOWED);
         assert_ne!(
-            status_of("POST", "/api/program_center/dict/list/paging/1/size/20").await,
+            status_of("POST", "/program/dict/list/paging/1/size/20").await,
             StatusCode::NOT_FOUND
         );
 
@@ -338,37 +338,37 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/dingding/sync/organization/register/callback/true"
+                "/program/dingding/sync/organization/register/callback/true"
             )
             .await,
             StatusCode::UNAUTHORIZED
         );
         // 写 IDOR 批次 4：deploy_id 收归属校验，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/deploy/d-1").await,
+            status_of("GET", "/program/deploy/d-1").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/dict/my-flag/data").await,
+            status_of("GET", "/program/dict/my-flag/data").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/dict/my-flag/my-path/data").await,
+            status_of("GET", "/program/dict/my-flag/my-path/data").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         // 写 IDOR 批次 4：module_id_compare 收归属校验，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/module/m-1/compare").await,
+            status_of("GET", "/program/module/m-1/compare").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/distribute/assemble/source/o2").await,
+            status_of("GET", "/program/distribute/assemble/source/o2").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/distribute/webserver/assemble/source/o2"
+                "/program/distribute/webserver/assemble/source/o2"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -380,27 +380,27 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_invoke_extras_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/invoke").await,
+            status_of("GET", "/program/invoke").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/invoke/list/with/category/cms").await,
+            status_of("GET", "/program/invoke/list/with/category/cms").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         // 第十七批安全审计：invoke 执行（GET 面）收 admin 档，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/invoke/i-1/execute/get").await,
+            status_of("GET", "/program/invoke/i-1/execute/get").await,
             StatusCode::UNAUTHORIZED
         );
         for uri in [
-            "/api/program_center/invoke/i-1/execute",
-            "/api/program_center/invoke/i-1/client/web/token/tk-1/execute",
+            "/program/invoke/i-1/execute",
+            "/program/invoke/i-1/client/web/token/tk-1/execute",
         ] {
             let s = status_of("POST", uri).await;
             assert_ne!(s, StatusCode::NOT_FOUND, "POST {uri}");
             assert_ne!(s, StatusCode::METHOD_NOT_ALLOWED, "POST {uri}");
         }
-        let file_put = status_of("PUT", "/api/program_center/invoke/i-1/file").await;
+        let file_put = status_of("PUT", "/program/invoke/i-1/file").await;
         assert_ne!(file_put, StatusCode::NOT_FOUND);
         assert_ne!(file_put, StatusCode::METHOD_NOT_ALLOWED);
     }
@@ -412,51 +412,51 @@ mod u3_tests {
         // 2026-10 安全审计：jest 清缓存降为需会话（admin 门禁），无会话先 401，
         // 不再直通 DB 层 500。
         assert_eq!(
-            status_of("GET", "/api/program_center/jest/clear/cache/es").await,
+            status_of("GET", "/program/jest/clear/cache/es").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1").await,
+            status_of("GET", "/program/market/m-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1/cover/pic").await,
+            status_of("GET", "/program/market/m-1/cover/pic").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1/download").await,
+            status_of("GET", "/program/market/m-1/download").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1/install/log").await,
+            status_of("GET", "/program/market/m-1/install/log").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("GET", "/api/program_center/market/m-1/install/or/update").await,
+            status_of("GET", "/program/market/m-1/install/or/update").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("PUT", "/api/program_center/market/m-1/install/or/update").await,
+            status_of("PUT", "/program/market/m-1/install/or/update").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1/installed/version").await,
+            status_of("GET", "/program/market/m-1/installed/version").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         // 第十七批安全审计：market 卸载（GET /market/{flag}/uninstall）收 admin 档，
         // 无会话先 401。同一 handler 的 install/or/update（上方两条 assert_ne）同样被门拦住。
         assert_eq!(
-            status_of("GET", "/api/program_center/market/m-1/uninstall").await,
+            status_of("GET", "/program/market/m-1/uninstall").await,
             StatusCode::UNAUTHORIZED
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/market/list/paging/1/size/20").await,
+            status_of("POST", "/program/market/list/paging/1/size/20").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
             status_of(
                 "POST",
-                "/api/program_center/market/list/install/log/paging/1/size/20"
+                "/program/market/list/install/log/paging/1/size/20"
             )
             .await,
             StatusCode::NOT_FOUND
@@ -464,7 +464,7 @@ mod u3_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/market/list/paging/1/size/20/category/cms"
+                "/program/market/list/paging/1/size/20/category/cms"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -472,42 +472,42 @@ mod u3_tests {
 
         // 写 IDOR 批次 4：module/output/{id}/file 收归属校验，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/module/output/m-1/file").await,
+            status_of("GET", "/program/module/output/m-1/file").await,
             StatusCode::UNAUTHORIZED
         );
         // 2026-11 写 IDOR 批次 3：remove/write 收归属谓词，无会话先 401（原直通 DB 503）。
         assert_eq!(
-            status_of("DELETE", "/api/program_center/module/remove/structure/m-1").await,
+            status_of("DELETE", "/program/module/remove/structure/m-1").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("PUT", "/api/program_center/module/write/m-1").await,
+            status_of("PUT", "/program/module/write/m-1").await,
             StatusCode::UNAUTHORIZED
         );
 
         assert_eq!(
-            status_of("POST", "/api/program_center/mpweixin/check").await,
+            status_of("POST", "/program/mpweixin/check").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/mpweixin/menu/update/wm-1").await,
+            status_of("POST", "/program/mpweixin/menu/update/wm-1").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            status_of("DELETE", "/api/program_center/mpweixin/menu/delete/wm-1").await,
+            status_of("DELETE", "/program/mpweixin/menu/delete/wm-1").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/mpweixin/menu/create/to/weixin").await,
+            status_of("GET", "/program/mpweixin/menu/create/to/weixin").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
 
         assert_eq!(
-            status_of("GET", "/api/program_center/output/f-1/select/file").await,
+            status_of("GET", "/program/output/f-1/select/file").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("PUT", "/api/program_center/output/f-1/select").await,
+            status_of("PUT", "/program/output/f-1/select").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -517,98 +517,98 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_logs_misc_reachable() {
         assert_ne!(
-            status_of("POST", "/api/program_center/prompterrorlog").await,
+            status_of("POST", "/program/prompterrorlog").await,
             StatusCode::NOT_FOUND
         );
         // 写 IDOR 批次 4：prompterrorlog_id 收归属校验，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/prompterrorlog/p-1").await,
+            status_of("GET", "/program/prompterrorlog/p-1").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/prompterrorlog/list/p-1/next/10").await,
+            status_of("GET", "/program/prompterrorlog/list/p-1/next/10").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/prompterrorlog/list/p-1/next/10/date/2026-08-24"
+                "/program/prompterrorlog/list/p-1/next/10/date/2026-08-24"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/unexpectederrorlog").await,
+            status_of("POST", "/program/unexpectederrorlog").await,
             StatusCode::NOT_FOUND
         );
         // 写 IDOR 批次 4：unexpectederrorlog_id 收归属校验，无会话先 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/unexpectederrorlog/u-1").await,
+            status_of("GET", "/program/unexpectederrorlog/u-1").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/unexpectederrorlog/list/u-1/prev/5"
+                "/program/unexpectederrorlog/list/u-1/prev/5"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
 
         assert_eq!(
-            status_of("GET", "/api/program_center/qiyeweixin").await,
+            status_of("GET", "/program/qiyeweixin").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("POST", "/api/program_center/qiyeweixin").await,
+            status_of("POST", "/program/qiyeweixin").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("POST", "/api/program_center/qiyeweixin/request/pull/sync").await,
+            status_of("POST", "/program/qiyeweixin/request/pull/sync").await,
             StatusCode::UNAUTHORIZED
         );
 
         assert_ne!(
-            status_of("POST", "/api/program_center/schedule/schedule/fire").await,
+            status_of("POST", "/program/schedule/schedule/fire").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/schedule/list/schedulelog/application/app-1"
+                "/program/schedule/list/schedulelog/application/app-1"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
 
-        let script_name_post = status_of("POST", "/api/program_center/script/name/demo").await;
+        let script_name_post = status_of("POST", "/program/script/name/demo").await;
         assert_ne!(script_name_post, StatusCode::NOT_FOUND);
         assert_ne!(script_name_post, StatusCode::METHOD_NOT_ALLOWED);
         assert_eq!(
-            status_of("GET", "/api/program_center/script/sc-flag").await,
+            status_of("GET", "/program/script/sc-flag").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/script/name/demo/imported").await,
+            status_of("GET", "/program/script/name/demo/imported").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/script/list/paging/1/size/20").await,
+            status_of("POST", "/program/script/list/paging/1/size/20").await,
             StatusCode::NOT_FOUND
         );
 
         // 第十七批安全审计：validation/timeout 与 welink 同步（均 GET 上挂写）收 admin 档，
         // 无会话先 401；POST /welink/request/pull/sync（第六轮 R7 收口）同收 admin 档，无会话 401。
         assert_eq!(
-            status_of("GET", "/api/program_center/validation/timeout/30000").await,
+            status_of("GET", "/program/validation/timeout/30000").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/welink/pull/sync").await,
+            status_of("GET", "/program/welink/pull/sync").await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("POST", "/api/program_center/welink/request/pull/sync").await,
+            status_of("POST", "/program/welink/request/pull/sync").await,
             StatusCode::UNAUTHORIZED
         );
     }

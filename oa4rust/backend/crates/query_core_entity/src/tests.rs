@@ -28,7 +28,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/item/list")
+                    .uri("/query/item/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -48,7 +48,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/list")
+                    .uri("/query/view/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -68,7 +68,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/test-view-id")
+                    .uri("/query/view/test-view-id")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -93,7 +93,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/create")
+                    .uri("/query/view/create")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"name":"test"}"#))
@@ -114,7 +114,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/import/list")
+                    .uri("/query/import/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

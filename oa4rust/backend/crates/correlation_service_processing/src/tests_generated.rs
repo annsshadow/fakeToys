@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/link")
+                    .uri("/correlation/service/processing/link")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/link/test-id/test-id")
+                    .uri("/correlation/service/processing/link/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/list/test-id")
+                    .uri("/correlation/service/processing/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/test-id")
+                    .uri("/correlation/service/processing/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -126,9 +126,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/correlation/service/processing/correlation/type/cms/document/test-id",
-                    )
+                    .uri("/correlation/service/processing/correlation/type/cms/document/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -156,7 +154,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/type/processplatform/job/test-id")
+                    .uri("/correlation/service/processing/correlation/type/processplatform/job/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -190,7 +188,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/readable/type/processplatform")
+                    .uri(
+                        "/correlation/service/processing/correlation/readable/type/processplatform",
+                    )
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -215,7 +215,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/readable/type/cms")
+                    .uri("/correlation/service/processing/correlation/readable/type/cms")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -240,7 +240,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id")
+                    .uri("/correlation/service/processing/correlation/list/type/processplatform/job/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -265,7 +265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id/site/test-id")
+                    .uri("/correlation/service/processing/correlation/list/type/processplatform/job/test-id/site/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -290,7 +290,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/list/type/cms/document/test-id")
+                    .uri("/correlation/service/processing/correlation/list/type/cms/document/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -315,7 +315,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/service/processing/correlation/list/type/cms/document/test-id/site/test-id")
+                    .uri("/correlation/service/processing/correlation/list/type/cms/document/test-id/site/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

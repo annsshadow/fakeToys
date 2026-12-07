@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/test-id/setting")
+                    .uri("/organization/assemble/personal/test-id/setting")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/test-id/role/list")
+                    .uri("/organization/assemble/personal/test-id/role/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/custom/test-id/mockputtopost")
+                    .uri("/organization/assemble/personal/custom/test-id/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

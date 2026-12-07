@@ -144,7 +144,7 @@ mod security_gate_tests {
             .unwrap();
     }
 
-    /// 分片 A 读越权（IDOR）回归：`get_meeting`（GET `/api/meeting/core/entity/meeting/{id}`）
+    /// 分片 A 读越权（IDOR）回归：`get_meeting`（GET `/meeting/core/entity/meeting/{id}`）
     /// 原无会话、无归属过滤。修复后归属谓词写在 SQL WHERE 内。
     /// 双向：A 读 B 的会议 403；B 读 A 的会议 403；本人 200 且真返回该行。
     #[tokio::test]

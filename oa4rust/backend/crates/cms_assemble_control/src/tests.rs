@@ -78,7 +78,7 @@ async fn test_get_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/cms_assemble_control/get/control/config")
+                .uri("/cms_assemble_control/get/control/config")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -97,7 +97,7 @@ async fn test_post_document_id_view_count() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/document/test-id/view/count")
+                .uri("/document/test-id/view/count")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -116,7 +116,7 @@ async fn test_get_application_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/application/test-id")
+                .uri("/application/test-id")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -135,7 +135,7 @@ async fn test_get_document_search() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/cms_assemble_control/document/search")
+                .uri("/cms_assemble_control/document/search")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -154,7 +154,7 @@ async fn test_get_anonymous_document_id_view() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/anonymous/document/test-id/view")
+                .uri("/anonymous/document/test-id/view")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -174,7 +174,7 @@ async fn test_get_data_document_id_array_data() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/data/document/test-id/array/data")
+                .uri("/data/document/test-id/array/data")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -193,7 +193,7 @@ async fn test_get_data_document_id_mockdeletetoget() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/data/document/test-id/mockdeletetoget")
+                .uri("/data/document/test-id/mockdeletetoget")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -212,7 +212,7 @@ async fn test_post_data_document_id_mockputtopost() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/data/document/test-id/mockputtopost")
+                .uri("/data/document/test-id/mockputtopost")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -231,7 +231,7 @@ async fn test_get_data_document_id_path0() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/data/document/test-id/path0")
+                .uri("/data/document/test-id/path0")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -250,7 +250,7 @@ async fn test_get_fileinfo_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/fileinfo/test-id")
+                .uri("/fileinfo/test-id")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -269,7 +269,7 @@ async fn test_get_fileinfo_id_mockdeletetoget() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/fileinfo/test-id/mockdeletetoget")
+                .uri("/fileinfo/test-id/mockdeletetoget")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -288,7 +288,7 @@ async fn test_get_anonymous_fileinfo_download_document_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/anonymous/fileinfo/download/document/test-id")
+                .uri("/anonymous/fileinfo/download/document/test-id")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -307,7 +307,7 @@ async fn test_get_fileinfo_download_document_id() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/fileinfo/download/document/test-id")
+                .uri("/fileinfo/download/document/test-id")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -326,7 +326,7 @@ async fn test_post_fileinfo_upload_document_docId() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/fileinfo/upload/document/test-id")
+                .uri("/fileinfo/upload/document/test-id")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -348,7 +348,7 @@ async fn test_update_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/cms_assemble_control/update/control/config")
+                .uri("/cms_assemble_control/update/control/config")
                 .method(Method::GET)
                 .header("content-type", "application/json")
                 .body(Body::from(req_body))
@@ -393,7 +393,7 @@ async fn test_document_crud_end_to_end() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri(format!("/api/anonymous/document/{}/view", doc_id))
+                .uri(format!("/anonymous/document/{}/view", doc_id))
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -462,7 +462,7 @@ async fn test_document_soft_delete() {
 
     let app = crate::router(test_pool());
     let req = Request::builder()
-        .uri(format!("/api/data/document/{}/mockdeletetoget", doc_id))
+        .uri(format!("/data/document/{}/mockdeletetoget", doc_id))
         .method(Method::GET)
         .extension(session)
         .body(Body::empty())
@@ -521,7 +521,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/application/test-id")
+                    .uri("/application/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -538,7 +538,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms_assemble_control/get/control/config")
+                    .uri("/cms_assemble_control/get/control/config")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -555,7 +555,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms_assemble_control/list/control/sections")
+                    .uri("/cms_assemble_control/list/control/sections")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -572,7 +572,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms_assemble_control/update/control/config")
+                    .uri("/cms_assemble_control/update/control/config")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -589,7 +589,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/commend/list/paging/test-id")
+                    .uri("/commend/list/paging/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -606,7 +606,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/queryview/flag/test-id/definition/test-id")
+                    .uri("/queryview/flag/test-id/definition/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -623,7 +623,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/document/test-id/view/count")
+                    .uri("/document/test-id/view/count")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -655,10 +655,10 @@ mod tests {
         let pool = build_test_pool();
         let app = crate::cms_assemble_control_router(pool);
         for uri in [
-            "/api/cms/assemble/control/dict/list",
-            "/api/cms/assemble/control/form/list",
-            "/api/cms/assemble/control/view/list",
-            "/api/cms/assemble/control/xform/list",
+            "/cms/assemble/control/dict/list",
+            "/cms/assemble/control/form/list",
+            "/cms/assemble/control/view/list",
+            "/cms/assemble/control/xform/list",
         ] {
             let status = get_status(&app, uri).await;
             assert_ne!(

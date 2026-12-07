@@ -27,7 +27,7 @@ async fn test_uuid_random_returns_uuid() {
         .await
         .oneshot(
             Request::builder()
-                .uri("/api/cms/uuid/random")
+                .uri("/cms/uuid/random")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -55,7 +55,7 @@ async fn test_template_form_list_returns_data() {
         .await
         .oneshot(
             Request::builder()
-                .uri("/api/cms/templateform/list")
+                .uri("/cms/templateform/list")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -71,7 +71,7 @@ async fn test_view_publish_route_exists() {
         .await
         .oneshot(
             Request::builder()
-                .uri("/api/cms/view/publish/view-001")
+                .uri("/cms/view/publish/view-001")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -92,7 +92,7 @@ async fn test_view_unpublish_route_exists() {
         .await
         .oneshot(
             Request::builder()
-                .uri("/api/cms/view/unpublish/view-001")
+                .uri("/cms/view/unpublish/view-001")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),

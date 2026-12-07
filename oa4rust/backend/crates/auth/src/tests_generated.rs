@@ -17,7 +17,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/bind")
+                    .uri("/authentication/bind")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/captcha")
+                    .uri("/authentication/captcha")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/captcha/width/test-id/height/test-id")
+                    .uri("/authentication/captcha/width/test-id/height/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/secret/captcha/verify")
+                    .uri("/secret/captcha/verify")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -130,7 +130,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/code/credential/test-id")
+                    .uri("/authentication/code/credential/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -156,7 +156,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/unit/list")
+                    .uri("/authentication/unit/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/role/list")
+                    .uri("/authentication/role/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -206,7 +206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/group/list")
+                    .uri("/authentication/group/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -235,7 +235,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oauth/list")
+                    .uri("/authentication/oauth/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -260,7 +260,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oauth/qywx/config")
+                    .uri("/authentication/oauth/qywx/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -288,7 +288,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oauth/dingding/config")
+                    .uri("/authentication/oauth/dingding/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -316,7 +316,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oauth/name/test-id")
+                    .uri("/authentication/oauth/name/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -348,7 +348,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oidc/authorize")
+                    .uri("/authentication/oidc/authorize")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -379,7 +379,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/qiyeweixin/jssdk/sign/info")
+                    .uri("/qiyeweixin/jssdk/sign/info")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -408,7 +408,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/sms/send")
+                    .uri("/authentication/sms/send")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -436,7 +436,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/sms/verify")
+                    .uri("/authentication/sms/verify")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -466,7 +466,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/sso/encrypt")
+                    .uri("/authentication/sso/encrypt")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -492,7 +492,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/two_factor")
+                    .uri("/authentication/two_factor")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -522,7 +522,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/zhengwudingding/info")
+                    .uri("/zhengwudingding/info")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

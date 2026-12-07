@@ -43,7 +43,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/query?code=TEST123&company=SF")
+                    .uri("/express/query?code=TEST123&company=SF")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -62,7 +62,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/companies")
+                    .uri("/express/companies")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -86,7 +86,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/subscribe")
+                    .uri("/express/subscribe")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -110,7 +110,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/list")
+                    .uri("/express/person/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -131,7 +131,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/list")
+                    .uri("/express/person/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from("{}".to_string()))
@@ -158,7 +158,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/list")
+                    .uri("/express/person/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -180,7 +180,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/unit/list")
+                    .uri("/express/unit/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -202,7 +202,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/identity/list")
+                    .uri("/express/identity/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -224,7 +224,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/group/list")
+                    .uri("/express/group/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -246,7 +246,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/role/list")
+                    .uri("/express/role/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -268,7 +268,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/with/unit")
+                    .uri("/express/person/with/unit")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -290,7 +290,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/with/identity")
+                    .uri("/express/person/with/identity")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -313,7 +313,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/list")
+                    .uri("/express/person/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -340,7 +340,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/unit/list")
+                    .uri("/express/unit/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -367,7 +367,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/express/person/list")
+                    .uri("/express/person/list")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))

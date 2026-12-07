@@ -22,7 +22,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/core/entity/list")
+                    .uri("/hotpic/core/entity/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/core/entity/list/by/app/app-001/info-001")
+                    .uri("/hotpic/core/entity/list/by/app/app-001/info-001")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -67,7 +67,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/core/entity/exists/check/app/app-001/info-001")
+                    .uri("/hotpic/core/entity/exists/check/app/app-001/info-001")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -116,7 +116,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/core/entity/create")
+                    .uri("/hotpic/core/entity/create")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -140,7 +140,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/hotpic/core/entity/delete/hotpic-test-001")
+                    .uri("/hotpic/core/entity/delete/hotpic-test-001")
                     .method(axum::http::Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),

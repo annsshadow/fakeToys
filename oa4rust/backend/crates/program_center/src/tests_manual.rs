@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/centerserver")
+                    .uri("/program/config/centerserver")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -39,7 +39,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/person")
+                    .uri("/program/config/person")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/token")
+                    .uri("/program/config/token")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -77,7 +77,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke")
+                    .uri("/program/invoke")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/some-flag")
+                    .uri("/program/invoke/some-flag")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -115,7 +115,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/some-flag")
+                    .uri("/program/invoke/some-flag")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -134,7 +134,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/some-flag")
+                    .uri("/program/invoke/some-flag")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/login/avatar/erase")
+                    .uri("/program/appstyle/image/login/avatar/erase")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -172,7 +172,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/launch/logo/erase")
+                    .uri("/program/appstyle/image/launch/logo/erase")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

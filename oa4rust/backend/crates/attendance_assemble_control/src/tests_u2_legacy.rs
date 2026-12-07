@@ -31,7 +31,7 @@ mod u2_legacy_tests {
         .status()
     }
 
-    const BASE: &str = "/api/attendance/assemble/control";
+    const BASE: &str = "/attendance/assemble/control";
 
     // ── dingding / qywx 路由可达 ───────────────────────────────
 

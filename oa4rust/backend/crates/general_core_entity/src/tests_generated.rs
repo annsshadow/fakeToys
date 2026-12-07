@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/list")
+                    .uri("/general/dict/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/list/test-id")
+                    .uri("/general/dict/item/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/create")
+                    .uri("/general/dict/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/test-id")
+                    .uri("/general/dict/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/update/test-id")
+                    .uri("/general/dict/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -144,7 +144,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/delete/test-id")
+                    .uri("/general/dict/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -169,7 +169,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/create")
+                    .uri("/general/dict/item/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -197,7 +197,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/test-id")
+                    .uri("/general/dict/item/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -225,7 +225,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/update/test-id")
+                    .uri("/general/dict/item/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -253,7 +253,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/delete/test-id")
+                    .uri("/general/dict/item/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -281,7 +281,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/list")
+                    .uri("/general/file/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -306,7 +306,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/list")
+                    .uri("/general/invoice/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -331,7 +331,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/create")
+                    .uri("/general/file/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -356,7 +356,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/test-id")
+                    .uri("/general/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -381,7 +381,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/update/test-id")
+                    .uri("/general/file/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -406,7 +406,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/delete/test-id")
+                    .uri("/general/file/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -431,7 +431,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/file/download/test-id")
+                    .uri("/general/file/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -459,7 +459,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/create")
+                    .uri("/general/invoice/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -487,7 +487,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/test-id")
+                    .uri("/general/invoice/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -512,7 +512,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/update/test-id")
+                    .uri("/general/invoice/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -540,7 +540,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/delete/test-id")
+                    .uri("/general/invoice/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

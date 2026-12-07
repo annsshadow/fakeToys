@@ -138,7 +138,7 @@ mod tests {
             return;
         };
         seed_admin(&db).await;
-        let uri = "/api/bbs/core/entity/subject";
+        let uri = "/bbs/core/entity/subject";
 
         // 非管理员冒名 → 403，且不落库。
         let (status, _) = send(
@@ -214,7 +214,7 @@ mod tests {
             return;
         };
         seed_admin(&db).await;
-        let uri = "/api/bbs/core/entity/reply";
+        let uri = "/bbs/core/entity/reply";
 
         // 非管理员冒名 → 403，且不落库。
         let (status, _) = send(

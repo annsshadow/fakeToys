@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/list/public")
+                    .uri("/calendar/core/entity/calendar/list/public")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/list/my")
+                    .uri("/calendar/core/entity/calendar/list/my")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/test-id")
+                    .uri("/calendar/core/entity/calendar/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/create")
+                    .uri("/calendar/core/entity/calendar/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/update")
+                    .uri("/calendar/core/entity/calendar/update")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/remove")
+                    .uri("/calendar/core/entity/calendar/remove")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/event/create")
+                    .uri("/calendar/core/entity/event/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -206,7 +206,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/event/update")
+                    .uri("/calendar/core/entity/event/update")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -231,7 +231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/event/remove")
+                    .uri("/calendar/core/entity/event/remove")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -256,7 +256,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/event/list/test-id")
+                    .uri("/calendar/core/entity/event/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

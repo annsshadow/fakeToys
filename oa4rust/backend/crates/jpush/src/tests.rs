@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/device/list")
+                    .uri("/jpush/device/list")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -79,7 +79,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/device/test-id")
+                    .uri("/jpush/device/test-id")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -98,7 +98,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/template/list")
+                    .uri("/jpush/template/list")
                     .body(Body::empty())
                     .unwrap(),
             )

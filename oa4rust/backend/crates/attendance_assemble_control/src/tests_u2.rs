@@ -37,7 +37,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_config_get_reachable() {
         assert_eq!(
-            status_of("GET", "/api/attendance/assemble/control/v2/config").await,
+            status_of("GET", "/attendance/assemble/control/v2/config").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -45,7 +45,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_config_post_chained_on_same_path() {
         assert_eq!(
-            status_of("POST", "/api/attendance/assemble/control/v2/config").await,
+            status_of("POST", "/attendance/assemble/control/v2/config").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -53,7 +53,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_config_person_routes_reachable() {
         assert_eq!(
-            status_of("GET", "/api/attendance/assemble/control/v2/config/person").await,
+            status_of("GET", "/attendance/assemble/control/v2/config/person").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         // POST 已加 require_session：带合法 JSON body 的请求在 DB 访问前 401。
@@ -61,7 +61,7 @@ mod u2_tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/v2/config/person")
+                    .uri("/attendance/assemble/control/v2/config/person")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{}"#))
@@ -77,14 +77,14 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_group_create_and_list_reachable() {
         assert_eq!(
-            status_of("POST", "/api/attendance/assemble/control/v2/group").await,
+            status_of("POST", "/attendance/assemble/control/v2/group").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         // 路径含字面量段 size：/list/{page}/size/{size}
         assert_eq!(
             status_of(
                 "POST",
-                "/api/attendance/assemble/control/v2/group/list/1/size/20"
+                "/attendance/assemble/control/v2/group/list/1/size/20"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -97,7 +97,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/group/person/u001/date/2026-08-01"
+                "/attendance/assemble/control/v2/group/person/u001/date/2026-08-01"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -105,7 +105,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/group/some-id/delete"
+                "/attendance/assemble/control/v2/group/some-id/delete"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -113,7 +113,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/group/some-id/refresh/participate"
+                "/attendance/assemble/control/v2/group/some-id/refresh/participate"
             )
             .await,
             // 第二十一批：这把是 GET 动词别名上的写操作（刷考勤组参与人），收归属档并挡在
@@ -125,7 +125,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_group_get_by_id_reachable() {
         assert_eq!(
-            status_of("GET", "/api/attendance/assemble/control/v2/group/some-id").await,
+            status_of("GET", "/attendance/assemble/control/v2/group/some-id").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -135,9 +135,9 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_shift_write_and_list_reachable() {
         for uri in [
-            "/api/attendance/assemble/control/v2/shift/create",
-            "/api/attendance/assemble/control/v2/shift/update",
-            "/api/attendance/assemble/control/v2/shift/list/1/size/20",
+            "/attendance/assemble/control/v2/shift/create",
+            "/attendance/assemble/control/v2/shift/update",
+            "/attendance/assemble/control/v2/shift/list/1/size/20",
         ] {
             // O2：死池下 503（取连失败）与 500（缺会话扩展）均证明路由可达
             assert!(
@@ -153,14 +153,14 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_shift_read_and_delete_reachable() {
         assert_eq!(
-            status_of("GET", "/api/attendance/assemble/control/v2/shift/abc").await,
+            status_of("GET", "/attendance/assemble/control/v2/shift/abc").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         // 静态段 delete 优先于 {id} 参数段
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/shift/delete/abc"
+                "/attendance/assemble/control/v2/shift/delete/abc"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -172,13 +172,13 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_leave_routes_reachable() {
         assert_eq!(
-            status_of("POST", "/api/attendance/assemble/control/v2/leave").await,
+            status_of("POST", "/attendance/assemble/control/v2/leave").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/leave/delete/l-1"
+                "/attendance/assemble/control/v2/leave/delete/l-1"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -186,7 +186,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "POST",
-                "/api/attendance/assemble/control/v2/leave/list/1/size/20"
+                "/attendance/assemble/control/v2/leave/list/1/size/20"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -196,13 +196,13 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_v2_leave_import_and_result_reachable() {
         assert_eq!(
-            status_of("POST", "/api/attendance/assemble/control/v2/leave/import").await,
+            status_of("POST", "/attendance/assemble/control/v2/leave/import").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/attendance/assemble/control/v2/leave/import/result/flag/flag-x"
+                "/attendance/assemble/control/v2/leave/import/result/flag/flag-x"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -215,7 +215,7 @@ mod u2_tests {
     async fn u2_v2_record_routes_reachable() {
         // 读端点已要求会话：死池 503 / 缺会话 401 / 取连失败 500 均证明路由可达
         assert!(matches!(
-            status_of("GET", "/api/attendance/assemble/control/v2/record/r-1").await,
+            status_of("GET", "/attendance/assemble/control/v2/record/r-1").await,
             StatusCode::SERVICE_UNAVAILABLE
                 | StatusCode::UNAUTHORIZED
                 | StatusCode::INTERNAL_SERVER_ERROR
@@ -223,7 +223,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "POST",
-                "/api/attendance/assemble/control/v2/record/list/1/size/20"
+                "/attendance/assemble/control/v2/record/list/1/size/20"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -241,7 +241,7 @@ mod u2_tests {
         let status = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/v2/detail/list/1/size/50")
+                    .uri("/attendance/assemble/control/v2/detail/list/1/size/50")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -251,7 +251,7 @@ mod u2_tests {
             .status();
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
-            status_of("POST", "/api/attendance/assemble/control/v2/my/statistic").await,
+            status_of("POST", "/attendance/assemble/control/v2/my/statistic").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -261,10 +261,10 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_legacy_post_creates_reachable() {
         for uri in [
-            "/api/attendance/assemble/control/attendanceadmin",
-            "/api/attendance/assemble/control/attendanceselfholiday",
-            "/api/attendance/assemble/control/workplace",
-            "/api/attendance/assemble/control/selfholidaysimple",
+            "/attendance/assemble/control/attendanceadmin",
+            "/attendance/assemble/control/attendanceselfholiday",
+            "/attendance/assemble/control/workplace",
+            "/attendance/assemble/control/selfholidaysimple",
         ] {
             assert_eq!(
                 status_of("POST", uri).await,
@@ -278,10 +278,10 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_legacy_deletes_chained_on_existing_paths() {
         for uri in [
-            "/api/attendance/assemble/control/attendanceadmin/a-1",
-            "/api/attendance/assemble/control/attendancedetail/d-1",
-            "/api/attendance/assemble/control/workplace/w-1",
-            "/api/attendance/assemble/control/selfholidaysimple/docId/doc-1",
+            "/attendance/assemble/control/attendanceadmin/a-1",
+            "/attendance/assemble/control/attendancedetail/d-1",
+            "/attendance/assemble/control/workplace/w-1",
+            "/attendance/assemble/control/selfholidaysimple/docId/doc-1",
         ] {
             assert_eq!(
                 status_of("DELETE", uri).await,
@@ -294,11 +294,11 @@ mod u2_tests {
     async fn u2_toggle_path_accepts_both_verbs_without_panic() {
         // 原代码对同一路径注册两次会导致 axum 构建 panic；合并后两个动词都应可达
         assert_ne!(
-            status_of("POST", "/api/attendance/assemble/control/rule/r-1/toggle").await,
+            status_of("POST", "/attendance/assemble/control/rule/r-1/toggle").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/attendance/assemble/control/rule/r-1/toggle").await,
+            status_of("PUT", "/attendance/assemble/control/rule/r-1/toggle").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -306,7 +306,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_router_sanity_known_legacy_route_still_works() {
         assert_eq!(
-            status_of("GET", "/api/attendance/assemble/control/workplace/list/all").await,
+            status_of("GET", "/attendance/assemble/control/workplace/list/all").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -318,28 +318,28 @@ mod u2_tests {
         for (method, uri, expect) in [
             (
                 "PUT",
-                "/api/attendance/assemble/control/attendancedetail/filter/list",
+                "/attendance/assemble/control/attendancedetail/filter/list",
                 StatusCode::UNAUTHORIZED,
             ),
             (
                 "PUT",
-                "/api/attendance/assemble/control/statisticshow/filter/unitDay/list/x/next/5",
+                "/attendance/assemble/control/statisticshow/filter/unitDay/list/x/next/5",
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
             (
                 "GET",
-                "/api/attendance/assemble/control/statistic/do",
+                "/attendance/assemble/control/statistic/do",
                 StatusCode::INTERNAL_SERVER_ERROR,
             ),
             (
                 // 第二十一批：全员生效的开关，GET 档本批收 admin 门 → 无会话先 401
                 "GET",
-                "/api/attendance/assemble/control/attendancesetting/enable/type",
+                "/attendance/assemble/control/attendancesetting/enable/type",
                 StatusCode::UNAUTHORIZED,
             ),
             (
                 "DELETE",
-                "/api/attendance/assemble/control/attendancedetail/mobile/m-1",
+                "/attendance/assemble/control/attendancedetail/mobile/m-1",
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
         ] {
@@ -363,7 +363,7 @@ mod u2_tests {
         // 反证：同一个 status_of 对未注册路径必须 404。
         // 否则上面把 503 改成 401 的那条就可能是「无论路由在不在都通过」，无法证明路由存在。
         assert_eq!(
-            status_of("PUT", "/api/attendance/assemble/control/__not_a_route__").await,
+            status_of("PUT", "/attendance/assemble/control/__not_a_route__").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -377,7 +377,7 @@ mod u2_tests {
         let got = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/attendancedetail/filter/list")
+                    .uri("/attendance/assemble/control/attendancedetail/filter/list")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),

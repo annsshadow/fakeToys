@@ -80,10 +80,10 @@ const referenceImplPresent = (src: string): boolean => {
     body.includes('LIMIT $1::bigint OFFSET $2::bigint') && body.includes('legacy_success')
 }
 const PROTECTED_ROUTES = [
-  '/api/processplatform/assemble/surface/read/list/filter/{page}/size/{size}/manage',
-  '/api/processplatform/assemble/surface/read/list/filter/manage/{page}/{size}/{size}',
-  '/api/processplatform/assemble/surface/work/list/filter/{page}/size/{size}/manage',
-  '/api/processplatform/assemble/surface/work/list/filter/manage/{page}/{size}/{size}',
+  '/processplatform/assemble/surface/read/list/filter/{page}/size/{size}/manage',
+  '/processplatform/assemble/surface/read/list/filter/manage/{page}/{size}/{size}',
+  '/processplatform/assemble/surface/work/list/filter/{page}/size/{size}/manage',
+  '/processplatform/assemble/surface/work/list/filter/manage/{page}/{size}/{size}',
 ]
 const protectedRoutesPresent = (src: string): boolean => PROTECTED_ROUTES.every(r => src.includes(r))
 // R170 已收官项：task_id_pass_expired tool_name 须保留（相邻名，不得误伤）

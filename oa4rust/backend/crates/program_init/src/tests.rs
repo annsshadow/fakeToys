@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/secret/check")
+                    .uri("/secret/check")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -64,7 +64,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/secret/set")
+                    .uri("/secret/set")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -85,7 +85,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/secret/set/cancel")
+                    .uri("/secret/set/cancel")
                     .body(Body::empty())
                     .unwrap(),
             )

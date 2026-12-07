@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/console/status")
+                    .uri("/console/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/console/logs/test-id")
+                    .uri("/console/logs/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -68,7 +68,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/console/metric/test-id")
+                    .uri("/console/metric/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/console/system/info")
+                    .uri("/console/system/info")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/server/deploy/list")
+                    .uri("/server/deploy/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

@@ -139,55 +139,55 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "excel_upload",
             json(
-                "/api/general/assemble/control/excel/upload",
+                "/general/assemble/control/excel/upload",
                 r#"{"name":"e"}"#,
             ),
         ),
         (
             "excel_upload_with_url",
             json(
-                "/api/general/assemble/control/excel/upload/with/url",
+                "/general/assemble/control/excel/upload/with/url",
                 r#"{"name":"e"}"#,
             ),
         ),
         (
             "generalfile_create",
             json(
-                "/api/general/assemble/control/generalfile",
+                "/general/assemble/control/generalfile",
                 r#"{"name":"g","content":"c"}"#,
             ),
         ),
         (
             "invoice_create",
             json(
-                "/api/general/assemble/control/invoice/create",
+                "/general/assemble/control/invoice/create",
                 r#"{"name":"i"}"#,
             ),
         ),
         (
             "invoice_upload",
             json(
-                "/api/general/assemble/control/invoice/upload",
+                "/general/assemble/control/invoice/upload",
                 r#"{"name":"i"}"#,
             ),
         ),
         (
             "invoice_upload_for_create",
             json(
-                "/api/general/assemble/control/invoice/upload/for/create",
+                "/general/assemble/control/invoice/upload/for/create",
                 r#"{"name":"i"}"#,
             ),
         ),
         (
             "invoice_upload_with_url",
             json(
-                "/api/general/assemble/control/invoice/upload/with/url",
+                "/general/assemble/control/invoice/upload/with/url",
                 r#"{"name":"i"}"#,
             ),
         ),
         (
             "qrcode_create",
-            json("/api/general/assemble/control/qrcode", r#"{"text":"q"}"#),
+            json("/general/assemble/control/qrcode", r#"{"text":"q"}"#),
         ),
     ];
     assert_eq!(cases.len(), 8, "本批 8 条写路由必须逐条点名");

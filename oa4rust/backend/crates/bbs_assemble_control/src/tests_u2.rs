@@ -158,7 +158,7 @@ fn test_like_escape_neutralizes_wildcards() {
 // 3. 全集注册矩阵（106 条）——防漏挂的权威断言
 // ────────────────────────────────────────────────────────────────
 
-const BASE: &str = "/api/bbs/assemble/control";
+const BASE: &str = "/bbs/assemble/control";
 
 /// o2server x_bbs_assemble_control o2server 全集（类级+方法级拼接、归一化后 106 条）。
 const LEGACY_ENDPOINTS: &[(&str, &str)] = &[
@@ -1014,7 +1014,7 @@ async fn test_section_crud_roundtrip() {
     let (st_nb, _) = send_with_session(
         crate::router(pool.clone()),
         Method::POST,
-        "/api/bbs/assemble/control/section/create",
+        "/bbs/assemble/control/section/create",
         Some(json!({ "name": "w14-nonadmin" })),
         Some(make_session("w14-section-nonadmin", "nb")),
     )
@@ -1025,7 +1025,7 @@ async fn test_section_crud_roundtrip() {
     let (st, body) = send_with_session(
         app.clone(),
         Method::POST,
-        "/api/bbs/assemble/control/section/create",
+        "/bbs/assemble/control/section/create",
         Some(json!({ "name": "w14-section-it" })),
         None,
     )
@@ -1049,7 +1049,7 @@ async fn test_section_crud_roundtrip() {
     let (st, body) = send_with_session(
         app.clone(),
         Method::POST,
-        &format!("/api/bbs/assemble/control/section/save/{}", id),
+        &format!("/bbs/assemble/control/section/save/{}", id),
         Some(json!({ "name": "w14-section-it-renamed" })),
         None,
     )
@@ -1069,7 +1069,7 @@ async fn test_section_crud_roundtrip() {
     let (st, body) = send_with_session(
         app.clone(),
         Method::GET,
-        "/api/bbs/assemble/control/section/list",
+        "/bbs/assemble/control/section/list",
         None,
         None,
     )
@@ -1093,7 +1093,7 @@ async fn test_section_crud_roundtrip() {
     let (st, _) = send_with_session(
         crate::router(pool.clone()),
         Method::POST,
-        &format!("/api/bbs/assemble/control/section/delete/{}", id),
+        &format!("/bbs/assemble/control/section/delete/{}", id),
         None,
         Some(make_session("w14-section-nonadmin", "nb")),
     )
@@ -1125,7 +1125,7 @@ async fn test_section_crud_roundtrip() {
     let (st, body) = send_with_session(
         crate::router(pool.clone()),
         Method::POST,
-        &format!("/api/bbs/assemble/control/section/delete/{}", id),
+        &format!("/bbs/assemble/control/section/delete/{}", id),
         None,
         Some(make_session("u2-admin-section-probe", "admin-probe")),
     )

@@ -111,15 +111,15 @@ mod tests {
         }
 
         let cases = [
-            ("/api/general/assemble/control/area/w1-area", "w1-area"),
+            ("/general/assemble/control/area/w1-area", "w1-area"),
             (
-                "/api/general/assemble/control/attendscope/w1-scope",
+                "/general/assemble/control/attendscope/w1-scope",
                 "w1-scope",
             ),
-            ("/api/general/assemble/control/invoice/get/w1-inv", "w1-inv"),
-            ("/api/general/assemble/control/qrcode/w1-qr", "w1-qr"),
+            ("/general/assemble/control/invoice/get/w1-inv", "w1-inv"),
+            ("/general/assemble/control/qrcode/w1-qr", "w1-qr"),
             (
-                "/api/general/assemble/control/securityclearance/w1-sec",
+                "/general/assemble/control/securityclearance/w1-sec",
                 "w1-sec",
             ),
         ];
@@ -163,7 +163,7 @@ mod tests {
             &pool,
             Some(ADMIN),
             Method::POST,
-            "/api/general/assemble/control/area/create",
+            "/general/assemble/control/area/create",
             spoof.clone(),
         )
         .await;
@@ -183,7 +183,7 @@ mod tests {
             &pool,
             Some(ADMIN),
             Method::POST,
-            "/api/general/assemble/control/attendscope/create",
+            "/general/assemble/control/attendscope/create",
             spoof,
         )
         .await;
@@ -204,7 +204,7 @@ mod tests {
             &pool,
             Some(ADMIN),
             Method::POST,
-            "/api/general/assemble/control/securityclearance/create",
+            "/general/assemble/control/securityclearance/create",
             spoof,
         )
         .await;

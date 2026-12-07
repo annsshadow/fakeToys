@@ -61,7 +61,7 @@ async fn test_portal_get_returns_internal_error() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/test-id")
+                .uri("/portal/test-id")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -80,7 +80,7 @@ async fn test_portal_list_returns_internal_error() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/list")
+                .uri("/portal/list")
                 .method(axum::http::Method::GET)
                 .body(Body::empty())
                 .unwrap(),

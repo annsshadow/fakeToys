@@ -144,28 +144,28 @@ async fn r6_routes_reject_anonymous_writes() {
     let cases: Vec<(&str, Request<Body>)> = vec![
         (
             "attachment_upload_folder_folderId",
-            multipart("/api/attachment/upload/folder/fd-1", "POST"),
+            multipart("/attachment/upload/folder/fd-1", "POST"),
         ),
         (
             "attachment_upload_folder_folderId_callback_callback",
-            multipart("/api/attachment/upload/folder/fd-1/callback/cb-1", "POST"),
+            multipart("/attachment/upload/folder/fd-1/callback/cb-1", "POST"),
         ),
         (
             "attachment2_upload_folder_folderId",
-            multipart("/api/attachment2/upload/folder/fd-1", "POST"),
+            multipart("/attachment2/upload/folder/fd-1", "POST"),
         ),
         (
             "create_file",
-            json("/api/file/assemble/control/file/create", "POST", r#"{"name":"n"}"#),
+            json("/file/assemble/control/file/create", "POST", r#"{"name":"n"}"#),
         ),
         (
             "upload_file",
-            multipart("/api/file/assemble/control/file/upload", "POST"),
+            multipart("/file/assemble/control/file/upload", "POST"),
         ),
         (
             "u2_file_upload_octet_stream",
             Request::builder()
-                .uri("/api/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1")
+                .uri("/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1")
                 .method("POST")
                 .body(Body::from(vec![1u8, 2, 3]))
                 .unwrap(),
@@ -173,34 +173,34 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "u2_file_upload_callback",
             multipart(
-                "/api/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1/callback/cb-1",
+                "/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1/callback/cb-1",
                 "POST",
             ),
         ),
         (
             "file_upload_with_url",
             json(
-                "/api/file/assemble/control/file/upload/with/url",
+                "/file/assemble/control/file/upload/with/url",
                 "POST",
                 r#"{"url":"https://example.com/a.txt"}"#,
             ),
         ),
         (
             "create_file_entity",
-            json("/api/file/core/entity/file/create", "POST", r#"{"name":"n"}"#),
+            json("/file/core/entity/file/create", "POST", r#"{"name":"n"}"#),
         ),
         (
             "u2_folder_create/folder",
-            json("/api/folder", "POST", r#"{"name":"n"}"#),
+            json("/folder", "POST", r#"{"name":"n"}"#),
         ),
         (
             "u2_folder_create/folder2",
-            json("/api/folder2", "POST", r#"{"name":"n"}"#),
+            json("/folder2", "POST", r#"{"name":"n"}"#),
         ),
         (
             "u2_share_save_to_folder",
             Request::builder()
-                .uri("/api/share/share/s-1/file/f-1/folder/fd-1")
+                .uri("/share/share/s-1/file/f-1/folder/fd-1")
                 .method("POST")
                 .body(Body::empty())
                 .unwrap(),
@@ -208,7 +208,7 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "u2_file_upload_multipart",
             multipart(
-                "/api/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1",
+                "/file/assemble/control/file/upload/referencetype/taskReport/reference/w-9/scale/1",
                 "PUT",
             ),
         ),

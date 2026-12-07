@@ -73,7 +73,7 @@ async fn test_get_surface_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/surface/get/surface-1")
+                .uri("/portal/assemble/surface/get/surface-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -103,7 +103,7 @@ async fn test_create_surface_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/surface/create")
+                .uri("/portal/assemble/surface/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -128,7 +128,7 @@ async fn test_list_surfaces_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/surface/list/default")
+                .uri("/portal/assemble/surface/list/default")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -152,7 +152,7 @@ async fn test_preview_surface_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/surface/preview/surface-1")
+                .uri("/portal/assemble/surface/preview/surface-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -176,7 +176,7 @@ async fn test_publish_surface_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/surface/publish/surface-1")
+                .uri("/portal/assemble/surface/publish/surface-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -200,7 +200,7 @@ async fn test_surface_list_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/surface/list")
+                .uri("/portal/surface/list")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -224,7 +224,7 @@ async fn test_surface_preview_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/surface/surface-1/preview")
+                .uri("/portal/surface/surface-1/preview")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -253,7 +253,7 @@ async fn test_surface_publish_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/surface/publish")
+                .uri("/portal/surface/publish")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -275,71 +275,71 @@ async fn test_u2_surface_gap_routes_exist() {
     use axum::http::{Method, Request, StatusCode};
 
     let cases: Vec<(&str, &str)> = vec![
-        ("GET", "/api/portal/assemble/surface/dict/d1/portal/p1"),
-        ("GET", "/api/portal/assemble/surface/dict/d1/portal/p1/data"),
+        ("GET", "/portal/assemble/surface/dict/d1/portal/p1"),
+        ("GET", "/portal/assemble/surface/dict/d1/portal/p1/data"),
         (
             "DELETE",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data",
         ),
         (
             "GET",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data",
         ),
         (
             "POST",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data",
         ),
         (
             "PUT",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data",
         ),
         (
             "GET",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data/mockdeletetoget",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data/mockdeletetoget",
         ),
         (
             "POST",
-            "/api/portal/assemble/surface/dict/d1/portal/p1/x/data/mockputtopost",
+            "/portal/assemble/surface/dict/d1/portal/p1/x/data/mockputtopost",
         ),
         (
             "GET",
-            "/api/portal/assemble/surface/file/f1/portal/p1/content",
+            "/portal/assemble/surface/file/f1/portal/p1/content",
         ),
         (
             "GET",
-            "/api/portal/assemble/surface/file/f1/portal/p1/download",
+            "/portal/assemble/surface/file/f1/portal/p1/download",
         ),
-        ("GET", "/api/portal/assemble/surface/page/list/portal/p1"),
-        ("GET", "/api/portal/assemble/surface/page/v2/id1"),
-        ("GET", "/api/portal/assemble/surface/page/v2/id1/mobile"),
-        ("GET", "/api/portal/assemble/surface/page/v2/f1/portal/p1"),
+        ("GET", "/portal/assemble/surface/page/list/portal/p1"),
+        ("GET", "/portal/assemble/surface/page/v2/id1"),
+        ("GET", "/portal/assemble/surface/page/v2/id1/mobile"),
+        ("GET", "/portal/assemble/surface/page/v2/f1/portal/p1"),
         (
             "GET",
-            "/api/portal/assemble/surface/page/v2/f1/portal/p1/mobile",
+            "/portal/assemble/surface/page/v2/f1/portal/p1/mobile",
         ),
-        ("GET", "/api/portal/assemble/surface/page/id1/mobile"),
-        ("GET", "/api/portal/assemble/surface/page/f1/portal/p1"),
+        ("GET", "/portal/assemble/surface/page/id1/mobile"),
+        ("GET", "/portal/assemble/surface/page/f1/portal/p1"),
         (
             "GET",
-            "/api/portal/assemble/surface/page/f1/portal/p1/mobile",
+            "/portal/assemble/surface/page/f1/portal/p1/mobile",
         ),
-        ("GET", "/api/portal/assemble/surface/portal/list/mobile"),
-        ("GET", "/api/portal/assemble/surface/portal/f1/corner/mark"),
-        ("GET", "/api/portal/assemble/surface/portal/id1/icon"),
-        ("GET", "/api/portal/assemble/surface/portal/id1/icon/base64"),
+        ("GET", "/portal/assemble/surface/portal/list/mobile"),
+        ("GET", "/portal/assemble/surface/portal/f1/corner/mark"),
+        ("GET", "/portal/assemble/surface/portal/id1/icon"),
+        ("GET", "/portal/assemble/surface/portal/id1/icon/base64"),
         (
             "POST",
-            "/api/portal/assemble/surface/script/portal/p1/name/n1",
+            "/portal/assemble/surface/script/portal/p1/name/n1",
         ),
         (
             "GET",
-            "/api/portal/assemble/surface/script/portal/p1/name/n1/imported",
+            "/portal/assemble/surface/script/portal/p1/name/n1/imported",
         ),
-        ("GET", "/api/portal/assemble/surface/widget/w1/mobile"),
-        ("GET", "/api/portal/assemble/surface/widget/f1/portal/p1"),
+        ("GET", "/portal/assemble/surface/widget/w1/mobile"),
+        ("GET", "/portal/assemble/surface/widget/f1/portal/p1"),
         (
             "GET",
-            "/api/portal/assemble/surface/widget/f1/portal/p1/mobile",
+            "/portal/assemble/surface/widget/f1/portal/p1/mobile",
         ),
     ];
 

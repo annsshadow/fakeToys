@@ -94,7 +94,7 @@ async fn r637_cms_list_owner_gate() {
     let app = router(db, pool);
 
     // 文章列表：真父裸查全表 -> alice/匿名可见 bob 私有草稿；修复后仅本人+公开+admin。
-    let (st, body) = call(&app, "/api/cms/article/list", Some("r637-alice")).await;
+    let (st, body) = call(&app, "/cms/article/list", Some("r637-alice")).await;
     assert_eq!(st, StatusCode::OK, "alice 文章列表 200");
     let got = ids(&body);
     assert!(
@@ -111,7 +111,7 @@ async fn r637_cms_list_owner_gate() {
     );
 
     // 匿名：published 可读，但 bob 私有草稿必须不可见。
-    let (st, body) = call(&app, "/api/cms/article/list", None).await;
+    let (st, body) = call(&app, "/cms/article/list", None).await;
     assert_eq!(st, StatusCode::OK, "匿名文章列表 200");
     let got = ids(&body);
     assert!(
@@ -124,7 +124,7 @@ async fn r637_cms_list_owner_gate() {
     );
 
     // admin 反臂：全量可见（行为不变）。
-    let (st, body) = call(&app, "/api/cms/article/list", Some("r637-admin")).await;
+    let (st, body) = call(&app, "/cms/article/list", Some("r637-admin")).await;
     assert_eq!(st, StatusCode::OK, "admin 文章列表 200");
     let got = ids(&body);
     assert!(
@@ -137,11 +137,11 @@ async fn r637_cms_list_owner_gate() {
     );
 
     // 笔记列表：真父匿名 200 裸读全表；修复后匿名 401。
-    let (st, _) = call(&app, "/api/cms/core/entity/note/list", None).await;
+    let (st, _) = call(&app, "/cms/core/entity/note/list", None).await;
     assert_eq!(st, StatusCode::UNAUTHORIZED, "笔记列表匿名必须 401");
 
     // alice 只见本人笔记。
-    let (st, body) = call(&app, "/api/cms/core/entity/note/list", Some("r637-alice")).await;
+    let (st, body) = call(&app, "/cms/core/entity/note/list", Some("r637-alice")).await;
     assert_eq!(st, StatusCode::OK, "alice 笔记列表 200");
     let got = ids(&body);
     assert!(
@@ -154,7 +154,7 @@ async fn r637_cms_list_owner_gate() {
     );
 
     // admin 反臂：全量笔记可见。
-    let (st, body) = call(&app, "/api/cms/core/entity/note/list", Some("r637-admin")).await;
+    let (st, body) = call(&app, "/cms/core/entity/note/list", Some("r637-admin")).await;
     assert_eq!(st, StatusCode::OK, "admin 笔记列表 200");
     let got = ids(&body);
     assert!(

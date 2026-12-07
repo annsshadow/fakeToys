@@ -20,7 +20,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri(format!(
-                        "/api/organization/assemble/personal/{}/setting",
+                        "/organization/assemble/personal/{}/setting",
                         TEST_PERSON_ID
                     ))
                     .method(axum::http::Method::GET)
@@ -49,7 +49,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri(format!(
-                        "/api/organization/assemble/personal/{}/role/list",
+                        "/organization/assemble/personal/{}/role/list",
                         TEST_PERSON_ID
                     ))
                     .method(axum::http::Method::GET)
@@ -76,7 +76,7 @@ mod tests {
         let response = app
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/organization/assemble/personal/custom/test-id/mockputtopost")
+                    .uri("/organization/assemble/personal/custom/test-id/mockputtopost")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/organization/assemble/personal/custom/alt-id/mockputtopost")
+                    .uri("/organization/assemble/personal/custom/alt-id/mockputtopost")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(axum::body::Body::from(body))

@@ -19,7 +19,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/work/terminate/test-id")
+                    .uri("/processplatform/work/terminate/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/work/retract/test-id")
+                    .uri("/processplatform/work/retract/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -73,7 +73,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/work/processing/test-id")
+                    .uri("/processplatform/work/processing/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/task/processing/test-id")
+                    .uri("/processplatform/task/processing/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -127,7 +127,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/work/count/with/person/test-id")
+                    .uri("/processplatform/work/count/with/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -154,7 +154,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/task/count/with/person/test-id")
+                    .uri("/processplatform/task/count/with/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

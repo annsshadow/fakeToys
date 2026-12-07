@@ -31,7 +31,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/category/list")
+                        .uri("/cms/category/list")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -54,7 +54,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/category/test-category-id")
+                        .uri("/cms/category/test-category-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -79,7 +79,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/category/list")
+                        .uri("/cms/category/list")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -103,7 +103,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/category/test-category-id")
+                        .uri("/cms/category/test-category-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -127,7 +127,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/article/create")
+                        .uri("/cms/article/create")
                         .method(axum::http::Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(r#"{"title":"test","categoryId":"cat-001"}"#))
@@ -153,7 +153,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/article/list")
+                        .uri("/cms/article/list")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -176,7 +176,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/cms/article/test-article-id")
+                        .uri("/cms/article/test-article-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -241,11 +241,11 @@ mod tests {
             let db = shared::testing::mock_db().await;
             let app = crate::cms_core_entity_router(db, test_pool());
             for uri in [
-                "/api/cms/core/entity/column/list",
-                "/api/cms/core/entity/column_manager/list",
-                "/api/cms/core/entity/index/list",
-                "/api/cms/core/entity/module/list",
-                "/api/cms/core/entity/note/list",
+                "/cms/core/entity/column/list",
+                "/cms/core/entity/column_manager/list",
+                "/cms/core/entity/index/list",
+                "/cms/core/entity/module/list",
+                "/cms/core/entity/note/list",
             ] {
                 let response = app
                     .clone()

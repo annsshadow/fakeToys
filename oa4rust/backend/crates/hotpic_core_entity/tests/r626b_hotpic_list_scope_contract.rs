@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! R626b: hotpic list 绕过 visible_scope 身份盲读真修复回归契约。
-//! 真父: GET /api/hotpic/core/entity/list 仅 db 无 session, 裸 Entity::find() 全表
+//! 真父: GET /hotpic/core/entity/list 仅 db 无 session, 裸 Entity::find() 全表
 //!       limit20 回传 base64, 任意视图可读他人热图。
 //! 修复: list 加 Option<Extension<Session>> + require_session 门(匿名401)置于 DB 访问前,
 //!       可见范围 = 本人创建 creator=me OR admin OR 全局行(application 与 info_id 皆空)。
@@ -99,7 +99,7 @@ fn ids(body: &str) -> Vec<String> {
         .collect()
 }
 
-const LIST_URI: &str = "/api/hotpic/core/entity/list";
+const LIST_URI: &str = "/hotpic/core/entity/list";
 
 #[tokio::test]
 async fn r626b_list_non_admin_sees_only_self_and_global() {

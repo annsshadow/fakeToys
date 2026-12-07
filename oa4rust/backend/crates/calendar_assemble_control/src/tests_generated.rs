@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/get/control/config")
+                    .uri("/calendar_assemble_control/get/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/list/control/calendars")
+                    .uri("/calendar_assemble_control/list/control/calendars")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/update/control/config")
+                    .uri("/calendar_assemble_control/update/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -102,7 +102,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/list/public")
+                    .uri("/calendar_assemble_control/calendar/list/public")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -133,7 +133,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting/list/all")
+                    .uri("/calendar_assemble_control/setting/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -162,7 +162,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar")
+                    .uri("/calendar_assemble_control/calendar")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -195,7 +195,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/test-id")
+                    .uri("/calendar_assemble_control/calendar/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -223,7 +223,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event")
+                    .uri("/calendar_assemble_control/event")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -248,7 +248,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/after/test-id")
+                    .uri("/calendar_assemble_control/event/after/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -276,7 +276,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/all/test-id")
+                    .uri("/calendar_assemble_control/event/all/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -307,7 +307,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/manage")
+                    .uri("/calendar_assemble_control/event/manage")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -333,7 +333,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/single/test-id")
+                    .uri("/calendar_assemble_control/event/single/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -361,7 +361,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/update/after/test-id")
+                    .uri("/calendar_assemble_control/event/update/after/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -389,7 +389,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/update/all/test-id")
+                    .uri("/calendar_assemble_control/event/update/all/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -417,7 +417,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/update/single/test-id")
+                    .uri("/calendar_assemble_control/event/update/single/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -445,7 +445,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/message")
+                    .uri("/calendar_assemble_control/message")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -473,7 +473,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting")
+                    .uri("/calendar_assemble_control/setting")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -501,7 +501,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting/code/test-id")
+                    .uri("/calendar_assemble_control/setting/code/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -529,7 +529,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting/test-id")
+                    .uri("/calendar_assemble_control/setting/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

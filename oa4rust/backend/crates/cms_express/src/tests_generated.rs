@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/uuid/random")
+                    .uri("/cms/uuid/random")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/templateform/list")
+                    .uri("/cms/templateform/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/view/list/all")
+                    .uri("/cms/view/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

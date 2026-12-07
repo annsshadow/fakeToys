@@ -65,23 +65,23 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_document_read_routes_reachable() {
         assert_eq!(
-            status_of("GET", "/api/document/d-1").await,
+            status_of("GET", "/document/d-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/document/d-1/document/data").await,
+            status_of("GET", "/document/d-1/document/data").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/document/document/fields").await,
+            status_of("GET", "/document/document/fields").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/document/d-1/top").await,
+            status_of("GET", "/document/d-1/top").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/document/d-1/unTop").await,
+            status_of("GET", "/document/d-1/unTop").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -90,56 +90,56 @@ mod u2_tests {
     async fn u2_document_write_routes_reachable() {
         // 带 Json 提取器的写端点：空 body → 415，仍 ≠404/405
         assert_ne!(
-            status_of("POST", "/api/document").await,
+            status_of("POST", "/document").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/d-1/update").await,
+            status_of("POST", "/document/d-1/update").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/document/category/change").await,
+            status_of("PUT", "/document/category/change").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/category/change/mockputtopost").await,
+            status_of("POST", "/document/category/change/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/list/document").await,
+            status_of("POST", "/document/list/document").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/document/filter/count").await,
+            status_of("PUT", "/document/filter/count").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/filter/count/mockputtopost").await,
+            status_of("POST", "/document/filter/count/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/publish/d-1/mockputtopost").await,
+            status_of("POST", "/document/publish/d-1/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
         // DELETE / publish / cancel：会话缺失在 handler 前被拒（500），证明已注册
         assert_eq!(
-            status_of("DELETE", "/api/document/d-1").await,
+            status_of("DELETE", "/document/d-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("PUT", "/api/document/publish/d-1").await,
+            status_of("PUT", "/document/publish/d-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("PUT", "/api/document/publish/d-1/cancel").await,
+            status_of("PUT", "/document/publish/d-1/cancel").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/document/d-1/commend").await,
+            status_of("GET", "/document/d-1/commend").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/document/d-1/uncommend").await,
+            status_of("GET", "/document/d-1/uncommend").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -147,19 +147,19 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_comment_routes_reachable() {
         assert_ne!(
-            status_of("POST", "/api/comment").await,
+            status_of("POST", "/comment").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            status_of("DELETE", "/api/comment/c-1").await,
+            status_of("DELETE", "/comment/c-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("PUT", "/api/comment/list/1/size/10").await,
+            status_of("PUT", "/comment/list/1/size/10").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_ne!(
-            status_of("POST", "/api/comment/list/1/size/10/mockputtopost").await,
+            status_of("POST", "/comment/list/1/size/10/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -167,28 +167,28 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_correlation_file_fileinfo_routes_reachable() {
         assert_ne!(
-            status_of("POST", "/api/correlation/doc/doc-9/delete").await,
+            status_of("POST", "/correlation/doc/doc-9/delete").await,
             StatusCode::NOT_FOUND
         );
-        assert_ne!(status_of("POST", "/api/file").await, StatusCode::NOT_FOUND);
+        assert_ne!(status_of("POST", "/file").await, StatusCode::NOT_FOUND);
         assert_ne!(
-            status_of("POST", "/api/file/f-1/mockputtopost").await,
+            status_of("POST", "/file/f-1/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            status_of("DELETE", "/api/fileinfo/fi-1").await,
+            status_of("DELETE", "/fileinfo/fi-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_ne!(
-            status_of("POST", "/api/fileinfo/list/filter").await,
+            status_of("POST", "/fileinfo/list/filter").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/fileinfo/copy/to/doc/doc-9").await,
+            status_of("POST", "/fileinfo/copy/to/doc/doc-9").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/fileinfo/replace/to/doc/doc-9").await,
+            status_of("POST", "/fileinfo/replace/to/doc/doc-9").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -196,12 +196,12 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_design_resource_routes_reachable() {
         for uri in [
-            "/api/form",
-            "/api/script",
-            "/api/templateform",
-            "/api/view",
-            "/api/viewcategory",
-            "/api/viewfieldconfig",
+            "/form",
+            "/script",
+            "/templateform",
+            "/view",
+            "/viewcategory",
+            "/viewfieldconfig",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -210,16 +210,16 @@ mod u2_tests {
             );
         }
         for (method, uri) in [
-            ("PUT", "/api/form/f-1"),
-            ("DELETE", "/api/form/f-1"),
-            ("PUT", "/api/script/s-1"),
-            ("DELETE", "/api/script/s-1"),
-            ("DELETE", "/api/templateform/tf-1"),
-            ("PUT", "/api/view/v-1"),
-            ("DELETE", "/api/view/v-1"),
-            ("DELETE", "/api/viewcategory/vc-1"),
-            ("PUT", "/api/viewfieldconfig/vfc-1"),
-            ("DELETE", "/api/viewfieldconfig/vfc-1"),
+            ("PUT", "/form/f-1"),
+            ("DELETE", "/form/f-1"),
+            ("PUT", "/script/s-1"),
+            ("DELETE", "/script/s-1"),
+            ("DELETE", "/templateform/tf-1"),
+            ("PUT", "/view/v-1"),
+            ("DELETE", "/view/v-1"),
+            ("DELETE", "/viewcategory/vc-1"),
+            ("PUT", "/viewfieldconfig/vfc-1"),
+            ("DELETE", "/viewfieldconfig/vfc-1"),
         ] {
             assert_ne!(
                 status_of(method, uri).await,
@@ -233,7 +233,7 @@ mod u2_tests {
             );
         }
         assert_eq!(
-            status_of("POST", "/api/script/list/manager").await,
+            status_of("POST", "/script/list/manager").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -241,12 +241,12 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_appinfo_categoryinfo_permission_appconfig_designer_reachable() {
         for uri in [
-            "/api/appinfo",
-            "/api/categoryinfo",
-            "/api/appinfo/a-1/permission",
-            "/api/categoryinfo/c-1/permission",
-            "/api/appconfig/app-1",
-            "/api/designer/search",
+            "/appinfo",
+            "/categoryinfo",
+            "/appinfo/a-1/permission",
+            "/categoryinfo/c-1/permission",
+            "/appconfig/app-1",
+            "/designer/search",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -255,15 +255,15 @@ mod u2_tests {
             );
         }
         assert_eq!(
-            status_of("DELETE", "/api/appinfo/a-1").await,
+            status_of("DELETE", "/appinfo/a-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("DELETE", "/api/categoryinfo/c-1").await,
+            status_of("DELETE", "/categoryinfo/c-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("GET", "/api/appconfig/a-1").await,
+            status_of("GET", "/appconfig/a-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -473,7 +473,7 @@ mod u2_tests {
         }
 
         // 读：无会话可读
-        let (status, json) = call("GET", &format!("/api/document/{doc_id}"), None, None).await;
+        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"]["title"], "U2 Lifecycle");
@@ -481,7 +481,7 @@ mod u2_tests {
         // 发布（所有者）：状态真实落库
         let (status, json) = call(
             "PUT",
-            &format!("/api/document/publish/{doc_id}"),
+            &format!("/document/publish/{doc_id}"),
             None,
             Some(session(OWNER)),
         )
@@ -489,13 +489,13 @@ mod u2_tests {
         assert_eq!(status, StatusCode::OK, "publish: {json}");
         assert_eq!(json["data"]["published"], true);
 
-        let (_, json) = call("GET", &format!("/api/document/{doc_id}"), None, None).await;
+        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
         assert_eq!(json["data"]["status"], "published");
 
         // 过滤计数命中刚发布的文档（此时仍是 published）
         let (status, json) = call(
             "PUT",
-            "/api/document/filter/count",
+            "/document/filter/count",
             Some(json!({"status": "published"})),
             None,
         )
@@ -506,19 +506,19 @@ mod u2_tests {
         // mockputtopost 别名与 PUT 共用同一发布语义：cancel 恢复草稿
         let (status, _) = call(
             "PUT",
-            &format!("/api/document/publish/{doc_id}/cancel"),
+            &format!("/document/publish/{doc_id}/cancel"),
             None,
             Some(session(OWNER)),
         )
         .await;
         assert_eq!(status, StatusCode::OK);
-        let (_, json) = call("GET", &format!("/api/document/{doc_id}"), None, None).await;
+        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
         assert_eq!(json["data"]["status"], "draft");
 
         // top 标记真实落库
         let (status, json) = call(
             "GET",
-            &format!("/api/document/{doc_id}/top"),
+            &format!("/document/{doc_id}/top"),
             None,
             Some(session(OWNER)),
         )
@@ -529,13 +529,13 @@ mod u2_tests {
         // 删除后再读 → 明确 not found 语义
         let (status, json) = call(
             "DELETE",
-            &format!("/api/document/{doc_id}"),
+            &format!("/document/{doc_id}"),
             None,
             Some(session(OWNER)),
         )
         .await;
         assert_eq!(status, StatusCode::OK, "delete: {json}");
-        let (status, json) = call("GET", &format!("/api/document/{doc_id}"), None, None).await;
+        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "error");
         assert_eq!(json["message"], "document not found");
@@ -566,20 +566,20 @@ mod u2_tests {
         // 非所有者删除 → 403，且文档未被删除
         let (status, _) = call(
             "DELETE",
-            &format!("/api/document/{doc_id}"),
+            &format!("/document/{doc_id}"),
             None,
             Some(session(STRANGER)),
         )
         .await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        let (status, json) = call("GET", &format!("/api/document/{doc_id}"), None, None).await;
+        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
 
         // 所有者删除成功
         let (status, json) = call(
             "DELETE",
-            &format!("/api/document/{doc_id}"),
+            &format!("/document/{doc_id}"),
             None,
             Some(session(OWNER)),
         )
@@ -616,7 +616,7 @@ mod u2_tests {
 
         let (status, json) = call(
             "POST",
-            "/api/comment",
+            "/comment",
             Some(json!({"docId": doc_id, "content": "hello u2"})),
             Some(session(OWNER)),
         )
@@ -625,14 +625,14 @@ mod u2_tests {
         assert_eq!(json["type"], "success");
         let comment_id = json["data"]["id"].as_str().unwrap().to_string();
 
-        let (status, json) = call("PUT", "/api/comment/list/1/size/50", None, None).await;
+        let (status, json) = call("PUT", "/comment/list/1/size/50", None, None).await;
         assert_eq!(status, StatusCode::OK, "paging: {json}");
         assert!(json["data"]["count"].as_i64().unwrap() >= 1);
         assert_eq!(json["data"]["page"], 1);
 
         let (status, json) = call(
             "DELETE",
-            &format!("/api/comment/{comment_id}"),
+            &format!("/comment/{comment_id}"),
             None,
             Some(session(OWNER)),
         )
@@ -686,7 +686,7 @@ mod u2_tests {
         });
         let (status, created) = call(
             "POST",
-            "/api/form",
+            "/form",
             Some(json!({
                 "appId": app_id,
                 "name": "Contract Form",
@@ -700,12 +700,12 @@ mod u2_tests {
         assert_eq!(created["data"]["definition"], definition);
         let form_id = created["data"]["id"].as_str().unwrap().to_string();
 
-        let (_, fetched) = call("GET", &format!("/api/form/{form_id}"), None, None).await;
+        let (_, fetched) = call("GET", &format!("/form/{form_id}"), None, None).await;
         assert_eq!(fetched["data"]["appId"], app_id);
         assert_eq!(fetched["data"]["definition"], definition);
         assert!(fetched["data"].get("app_id").is_none());
 
-        let (_, listed) = call("GET", &format!("/api/form/list/app/{app_id}"), None, None).await;
+        let (_, listed) = call("GET", &format!("/form/list/app/{app_id}"), None, None).await;
         let listed_form = listed["data"]
             .as_array()
             .unwrap()
@@ -714,7 +714,7 @@ mod u2_tests {
             .unwrap();
         assert_eq!(listed_form["definition"], definition);
 
-        let (_, desktop) = call("GET", &format!("/api/form/v2/{form_id}"), None, None).await;
+        let (_, desktop) = call("GET", &format!("/form/v2/{form_id}"), None, None).await;
         assert_eq!(desktop["data"]["form"]["definition"], definition);
         assert_eq!(desktop["data"]["form"]["hasMobile"], true);
         assert!(desktop["data"]["relatedFormMap"].is_object());
@@ -723,7 +723,7 @@ mod u2_tests {
             serde_json::from_str(desktop["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(desktop_data, definition["pcData"]);
 
-        let (_, mobile) = call("GET", &format!("/api/form/v2/{form_id}/mobile"), None, None).await;
+        let (_, mobile) = call("GET", &format!("/form/v2/{form_id}/mobile"), None, None).await;
         let mobile_data: serde_json::Value =
             serde_json::from_str(mobile["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(mobile_data, definition["mobileData"]);
@@ -736,7 +736,7 @@ mod u2_tests {
         });
         let (status, updated) = call(
             "PUT",
-            &format!("/api/form/{form_id}"),
+            &format!("/form/{form_id}"),
             Some(json!({"definition": updated_definition})),
             Some(session(OWNER)),
         )
@@ -780,7 +780,7 @@ mod u2_tests {
         }
         let (status, json) = call(
             "POST",
-            "/api/designer/search",
+            "/designer/search",
             Some(json!({"keyword": "U2SearchProbe"})),
             None,
         )
@@ -825,7 +825,7 @@ mod u2_tests {
         // 非管理者写配置 → 403
         let (status, _) = call(
             "POST",
-            &format!("/api/appconfig/{app_id}"),
+            &format!("/appconfig/{app_id}"),
             Some(json!({"maxDocs": 5})),
             Some(session(STRANGER)),
         )
@@ -835,7 +835,7 @@ mod u2_tests {
         // 管理者写配置并回读
         let (status, json) = call(
             "POST",
-            &format!("/api/appconfig/{app_id}"),
+            &format!("/appconfig/{app_id}"),
             Some(json!({"maxDocs": 5})),
             Some(session(OWNER)),
         )
@@ -843,7 +843,7 @@ mod u2_tests {
         assert_eq!(status, StatusCode::OK, "appconfig save: {json}");
         assert_eq!(json["data"]["saved"], true);
 
-        let (status, json) = call("GET", &format!("/api/appconfig/{app_id}"), None, None).await;
+        let (status, json) = call("GET", &format!("/appconfig/{app_id}"), None, None).await;
         assert_eq!(status, StatusCode::OK, "appconfig get: {json}");
         assert_eq!(json["data"]["maxDocs"], 5);
 
@@ -884,7 +884,7 @@ mod u2_tests {
         // 视图非所有者不能挂字段配置 → 403
         let (status, _) = call(
             "POST",
-            "/api/viewfieldconfig",
+            "/viewfieldconfig",
             Some(json!({"viewId": view_id, "fieldName": "f1"})),
             Some(session(STRANGER)),
         )
@@ -894,7 +894,7 @@ mod u2_tests {
         // 所有者可以创建，随后按 id 更新与删除
         let (status, json) = call(
             "POST",
-            "/api/viewfieldconfig",
+            "/viewfieldconfig",
             Some(json!({"viewId": view_id, "fieldName": "f1"})),
             Some(session(OWNER)),
         )
@@ -904,7 +904,7 @@ mod u2_tests {
 
         let (status, json) = call(
             "PUT",
-            &format!("/api/viewfieldconfig/{vfc_id}"),
+            &format!("/viewfieldconfig/{vfc_id}"),
             Some(json!({"sortOrder": 3})),
             Some(session(OWNER)),
         )
@@ -913,7 +913,7 @@ mod u2_tests {
 
         let (status, _) = call(
             "DELETE",
-            &format!("/api/viewfieldconfig/{vfc_id}"),
+            &format!("/viewfieldconfig/{vfc_id}"),
             None,
             Some(session(OWNER)),
         )
@@ -961,7 +961,7 @@ mod u2_tests {
         // 复制附件到目标文档
         let (status, json) = call(
             "POST",
-            &format!("/api/fileinfo/copy/to/doc/{d2}"),
+            &format!("/fileinfo/copy/to/doc/{d2}"),
             Some(json!({"attachmentIds": [fi]})),
             Some(session(OWNER)),
         )
@@ -972,7 +972,7 @@ mod u2_tests {
         // 移动原附件到目标文档
         let (status, json) = call(
             "POST",
-            &format!("/api/fileinfo/replace/to/doc/{d2}"),
+            &format!("/fileinfo/replace/to/doc/{d2}"),
             Some(json!({"attachmentIds": [fi]})),
             Some(session(OWNER)),
         )

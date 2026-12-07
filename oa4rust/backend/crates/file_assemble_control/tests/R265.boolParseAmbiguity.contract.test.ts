@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// R265 A 类：update_control_config（PUT /api/file/assemble/control/update/control/config）
+// R265 A 类：update_control_config（PUT /file/assemble/control/update/control/config）
 // 对 body.enabled 用 and_then(as_bool).unwrap_or(true)：字段存在但非 bool（"false"/0/null）
 // 时 as_bool()→None→默认 true，管理员意图禁用却仍启用并返回 success；合法 bool false 才正确禁用。
 // 本测试编码 why：字段存在但类型错配须显式拒绝（参照 attendance ControlRule.enabled: bool 强类型），
@@ -58,8 +58,8 @@ describe('R265: update_control_config enabled 非 bool 静默翻转', () => {
     expect(/pub enabled: bool/.test(ruleBody), 'attendance ControlRule 须有 pub enabled: bool 强类型字段').toBe(true)
   })
 
-  it('CAS1: 路由 /api/file/assemble/control/update/control/config -> put(update_control_config) 保留', () => {
-    expect(/\.route\s*\(\s*"\/api\/file\/assemble\/control\/update\/control\/config"\s*,\s*put\s*\(\s*update_control_config\s*\)\s*\)/.test(routes),
+  it('CAS1: 路由 /file/assemble/control/update/control/config -> put(update_control_config) 保留', () => {
+    expect(/\.route\s*\(\s*"\/file\/assemble\/control\/update\/control\/config"\s*,\s*put\s*\(\s*update_control_config\s*\)\s*\)/.test(routes),
       'routes.rs 须保留 update_control_config 路由').toBe(true)
   })
 

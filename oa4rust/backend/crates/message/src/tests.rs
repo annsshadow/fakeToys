@@ -43,7 +43,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/consume/list/testuser/count/10")
+                    .uri("/message/consume/list/testuser/count/10")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -62,7 +62,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/custom/create")
+                    .uri("/message/custom/create")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -86,7 +86,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/mark_read/test-id")
+                    .uri("/message/mark_read/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -105,7 +105,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/unread/count/testuser")
+                    .uri("/message/unread/count/testuser")
                     .body(Body::empty())
                     .unwrap(),
             )

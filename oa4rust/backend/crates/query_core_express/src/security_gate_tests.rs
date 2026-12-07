@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! 安全审计回归（2026-10 四轮 A2-F12）：`/api/query/core/express/execute` 此前只判
+//! 安全审计回归（2026-10 四轮 A2-F12）：`/query/core/express/execute` 此前只判
 //! `Statement::Query`，行级过滤靠列名拼接——任意认证用户可读全库任意表（自带
 //! `x_identity`/`x_unit_id` 别名即贯穿；过滤器取不到身份/单位时更是原样执行未过滤 SQL）。
 //! 修复后：裸 SQL 执行面收 admin（无 DB 时 `is_admin` fail-closed → 403），

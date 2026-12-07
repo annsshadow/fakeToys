@@ -23,7 +23,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/forum/list")
+                        .uri("/bbs/core/entity/forum/list")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/section/list/test-forum-id")
+                        .uri("/bbs/core/entity/section/list/test-forum-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/subject/top/test-section-id")
+                        .uri("/bbs/core/entity/subject/top/test-section-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -92,7 +92,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/subject/list/test-section-id")
+                        .uri("/bbs/core/entity/subject/list/test-section-id")
                         .method(axum::http::Method::GET)
                         .body(Body::empty())
                         .unwrap(),
@@ -115,7 +115,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/forum")
+                        .uri("/bbs/core/entity/forum")
                         .method(axum::http::Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(r#"{"name":"测试论坛"}"#))
@@ -139,7 +139,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/forum/forum-001")
+                        .uri("/bbs/core/entity/forum/forum-001")
                         .method(axum::http::Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(r#"{"name":"更新论坛名称"}"#))
@@ -163,7 +163,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/forum/forum-001")
+                        .uri("/bbs/core/entity/forum/forum-001")
                         .method(axum::http::Method::DELETE)
                         .body(Body::empty())
                         .unwrap(),
@@ -186,7 +186,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/section")
+                        .uri("/bbs/core/entity/section")
                         .method(axum::http::Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(r#"{"name":"前端版块","forumId":"forum-001"}"#))
@@ -210,7 +210,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/section/section-001")
+                        .uri("/bbs/core/entity/section/section-001")
                         .method(axum::http::Method::DELETE)
                         .body(Body::empty())
                         .unwrap(),
@@ -233,7 +233,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/subject")
+                        .uri("/bbs/core/entity/subject")
                         .method(axum::http::Method::POST)
                         .header("content-type", "application/json")
                         .body(Body::from(
@@ -259,7 +259,7 @@ mod tests {
                 .clone()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/bbs/core/entity/subject/subject-001")
+                        .uri("/bbs/core/entity/subject/subject-001")
                         .method(axum::http::Method::DELETE)
                         .body(Body::empty())
                         .unwrap(),
@@ -470,7 +470,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method(axum::http::Method::POST)
-                    .uri("/api/bbs/core/entity/forum")
+                    .uri("/bbs/core/entity/forum")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         serde_json::to_vec(&serde_json::json!({

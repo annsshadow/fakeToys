@@ -17,7 +17,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/get/test-id")
+                    .uri("/portal/assemble/designer/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer")
+                    .uri("/portal/assemble/designer")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -68,7 +68,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/page/list/test-id")
+                    .uri("/portal/assemble/designer/page/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/page/test-id")
+                    .uri("/portal/assemble/designer/page/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -124,7 +124,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/design/list")
+                    .uri("/portal/design/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -149,7 +149,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/design/test-id")
+                    .uri("/portal/design/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -175,7 +175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/designer/search")
+                    .uri("/portal/assemble/designer/designer/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -203,7 +203,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/dict/list/paging/test-id/test-id/test-id")
+                    .uri("/portal/assemble/designer/dict/list/paging/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -231,7 +231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/dict/list/portal/test-id")
+                    .uri("/portal/assemble/designer/dict/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -259,7 +259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/dict/test-id")
+                    .uri("/portal/assemble/designer/dict/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -284,7 +284,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/file/list/application/test-id")
+                    .uri("/portal/assemble/designer/file/list/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -312,7 +312,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/file/list/test-id/test-id/test-id")
+                    .uri("/portal/assemble/designer/file/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -340,7 +340,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/file/list/test-id/prev/test-id")
+                    .uri("/portal/assemble/designer/file/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -368,7 +368,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/file/test-id")
+                    .uri("/portal/assemble/designer/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -393,7 +393,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/file/download/test-id")
+                    .uri("/portal/assemble/designer/file/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -422,7 +422,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/test-id/test-id")
+                    .uri("/portal/assemble/designer/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -447,7 +447,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/input/compare")
+                    .uri("/portal/assemble/designer/input/compare")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -477,7 +477,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/input/prepare/cover")
+                    .uri("/portal/assemble/designer/input/prepare/cover")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -506,7 +506,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/output/list")
+                    .uri("/portal/assemble/designer/output/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -531,7 +531,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/output/select/file/test-id")
+                    .uri("/portal/assemble/designer/output/select/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -559,7 +559,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/output/select/test-id")
+                    .uri("/portal/assemble/designer/output/select/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -587,7 +587,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/page/list/portal/test-id")
+                    .uri("/portal/assemble/designer/page/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -615,7 +615,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/pageversion/list/page/test-id")
+                    .uri("/portal/assemble/designer/pageversion/list/page/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -643,7 +643,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/list/portal/test-id/test-id")
+                    .uri("/portal/assemble/designer/list/portal/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -671,7 +671,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/pageversion/list/test-id/test-id")
+                    .uri("/portal/assemble/designer/pageversion/list/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -699,7 +699,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/pageversion/test-id")
+                    .uri("/portal/assemble/designer/pageversion/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -727,7 +727,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/list")
+                    .uri("/portal/assemble/designer/portal/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -752,7 +752,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/list/portalcategory/test-id")
+                    .uri("/portal/assemble/designer/portal/list/portalcategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -780,7 +780,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/list/summary")
+                    .uri("/portal/assemble/designer/portal/list/summary")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -808,7 +808,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/list/summary/portalcategory/test-id")
+                    .uri("/portal/assemble/designer/portal/list/summary/portalcategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -836,7 +836,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/list/summary/v2")
+                    .uri("/portal/assemble/designer/portal/list/summary/v2")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -864,7 +864,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/test-id")
+                    .uri("/portal/assemble/designer/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -889,7 +889,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/icon/test-id")
+                    .uri("/portal/assemble/designer/portal/icon/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -917,7 +917,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portal/permission/test-id")
+                    .uri("/portal/assemble/designer/portal/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -945,7 +945,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/portalcategory/list")
+                    .uri("/portal/assemble/designer/portalcategory/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -973,7 +973,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/script/list/manager")
+                    .uri("/portal/assemble/designer/script/list/manager")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1001,7 +1001,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/script/list/paging/test-id/test-id/test-id")
+                    .uri("/portal/assemble/designer/script/list/paging/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1029,7 +1029,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/script/list/portal/test-id")
+                    .uri("/portal/assemble/designer/script/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1057,7 +1057,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/script/test-id")
+                    .uri("/portal/assemble/designer/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1082,7 +1082,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/scriptversion/list/script/test-id")
+                    .uri("/portal/assemble/designer/scriptversion/list/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1110,7 +1110,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/scriptversion/test-id")
+                    .uri("/portal/assemble/designer/scriptversion/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1138,7 +1138,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/templatepage/list")
+                    .uri("/portal/assemble/designer/templatepage/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1166,7 +1166,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/templatepage/list/category")
+                    .uri("/portal/assemble/designer/templatepage/list/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1194,7 +1194,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/templatepage/test-id")
+                    .uri("/portal/assemble/designer/templatepage/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1222,7 +1222,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/widget/list/portal/test-id")
+                    .uri("/portal/assemble/designer/widget/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1250,7 +1250,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/widget/test-id")
+                    .uri("/portal/assemble/designer/widget/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1281,7 +1281,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/templatepage/list/category")
+                    .uri("/portal/assemble/designer/templatepage/list/category")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1313,7 +1313,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/dict/list")
+                    .uri("/portal/assemble/designer/dict/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1341,7 +1341,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/page/list")
+                    .uri("/portal/assemble/designer/page/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1366,7 +1366,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/designer/widget/list")
+                    .uri("/portal/assemble/designer/widget/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

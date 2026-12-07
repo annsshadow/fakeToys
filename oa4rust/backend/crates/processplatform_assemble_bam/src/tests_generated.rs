@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/get/test-id")
+                    .uri("/processplatform/assemble/bam/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -45,7 +45,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/list/test-id")
+                    .uri("/processplatform/assemble/bam/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -71,7 +71,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/status/test-id")
+                    .uri("/processplatform/assemble/bam/status/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -99,7 +99,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/application")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -127,7 +127,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -155,7 +155,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/application/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -183,7 +183,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -212,7 +212,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -239,7 +239,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -266,7 +266,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -293,7 +293,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -319,7 +319,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/by/application/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/by/application/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -346,7 +346,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/application/process/by/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/application/process/by/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -373,7 +373,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -400,7 +400,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -426,7 +426,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/completed/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -453,7 +453,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -480,7 +480,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -507,7 +507,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -534,7 +534,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -560,7 +560,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/by/application/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/by/application/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -587,7 +587,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/application/process/by/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/application/process/by/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -614,7 +614,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -641,7 +641,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -667,7 +667,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -694,7 +694,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/application/process/activity/by/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -721,7 +721,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/application/process/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -748,7 +748,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/application/process/by/activity/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -775,7 +775,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -801,7 +801,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/by/application/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -828,7 +828,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/application/process/by/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/application/process/by/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -855,7 +855,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/application/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -882,7 +882,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/application/by/process/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -908,7 +908,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/by/application/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/by/application/test-id/test-id/test-id/test-id/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -934,7 +934,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/application")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -962,7 +962,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -990,9 +990,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/bam/period/list/expired/application/test-id",
-                    )
+                    .uri("/processplatform/assemble/bam/period/list/expired/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1020,7 +1018,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/expired/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1048,7 +1046,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/application/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/application/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1076,7 +1074,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/task/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/task/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1104,9 +1102,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/bam/period/list/application/test-id/test-id",
-                    )
+                    .uri("/processplatform/assemble/bam/period/list/application/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1134,7 +1130,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/test-id/test-id/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/test-id/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1162,7 +1158,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/applicationtstubs/trigger")
+                    .uri("/processplatform/assemble/bam/state/applicationtstubs/trigger")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1190,7 +1186,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/category")
+                    .uri("/processplatform/assemble/bam/state/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1219,7 +1215,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/organization")
+                    .uri("/processplatform/assemble/bam/state/organization")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1247,7 +1243,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/running")
+                    .uri("/processplatform/assemble/bam/state/running")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1275,7 +1271,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/summary")
+                    .uri("/processplatform/assemble/bam/state/summary")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1303,7 +1299,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/applicationstubs")
+                    .uri(
+                        "/processplatform/assemble/bam/period/list/completed/task/applicationstubs",
+                    )
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1331,7 +1329,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/task/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/completed/task/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1359,7 +1357,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/work/applicationstubs")
+                    .uri(
+                        "/processplatform/assemble/bam/period/list/completed/work/applicationstubs",
+                    )
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1387,7 +1387,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/completed/work/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/completed/work/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1415,7 +1415,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/applicationstubs")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/applicationstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1443,7 +1443,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/task/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/expired/task/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1471,7 +1471,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/work/applicationstubs")
+                    .uri("/processplatform/assemble/bam/period/list/expired/work/applicationstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1499,7 +1499,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/expired/work/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/expired/work/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1527,9 +1527,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/bam/period/list/start/task/applicationstubs",
-                    )
+                    .uri("/processplatform/assemble/bam/period/list/start/task/applicationstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1557,7 +1555,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/start/task/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/start/task/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1585,9 +1583,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/processplatform/assemble/bam/period/list/start/work/applicationstubs",
-                    )
+                    .uri("/processplatform/assemble/bam/period/list/start/work/applicationstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1615,7 +1611,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/start/work/unitstubs")
+                    .uri("/processplatform/assemble/bam/period/list/start/work/unitstubs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1643,7 +1639,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/activity/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/activity/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1671,7 +1667,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1699,7 +1695,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1727,7 +1723,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/task/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1755,7 +1751,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/task/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/task/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1783,7 +1779,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/process/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/process/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1811,7 +1807,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/process/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/process/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1839,7 +1835,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/work/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1867,7 +1863,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/completed/work/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/completed/work/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1895,7 +1891,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/activity/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/activity/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1923,7 +1919,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1951,7 +1947,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1979,7 +1975,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/task/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2007,7 +2003,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/task/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/task/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2035,7 +2031,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/process/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/process/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2063,7 +2059,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/process/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/process/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2091,7 +2087,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/work/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2119,7 +2115,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/expired/work/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/expired/work/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2147,7 +2143,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/activity/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/activity/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2175,7 +2171,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/activity/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2203,7 +2199,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/task/application/test-id/process/test-id/unit/test-id/person/test-id/by/activity")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2231,7 +2227,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/task/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/task/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2259,7 +2255,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/task/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/task/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2287,7 +2283,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/work/application/test-id/process/test-id/by/unit")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/work/application/test-id/process/test-id/by/unit")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2315,7 +2311,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/work/application/test-id/process/test-id/unit/test-id/person/test-id")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/work/application/test-id/process/test-id/unit/test-id/person/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2343,7 +2339,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/work/application/test-id/unit/test-id/person/test-id/by/process")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/work/application/test-id/unit/test-id/person/test-id/by/process")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2371,7 +2367,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/period/list/count/start/work/unit/test-id/person/test-id/by/application")
+                    .uri("/processplatform/assemble/bam/period/list/count/start/work/unit/test-id/person/test-id/by/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2399,7 +2395,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/bam/state/category/trigger")
+                    .uri("/processplatform/assemble/bam/state/category/trigger")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

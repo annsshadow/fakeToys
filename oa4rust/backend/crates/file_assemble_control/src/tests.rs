@@ -327,7 +327,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/list/folder-1")
+                    .uri("/file/assemble/control/file/list/folder-1")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -346,7 +346,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/file-1")
+                    .uri("/file/assemble/control/file/file-1")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -368,7 +368,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload")
+                    .uri("/file/assemble/control/file/upload")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -391,7 +391,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/create")
+                    .uri("/file/assemble/control/file/create")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -410,7 +410,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/delete/file-1")
+                    .uri("/file/assemble/control/file/delete/file-1")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -428,7 +428,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/unknown/path")
+                    .uri("/file/assemble/control/unknown/path")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -449,7 +449,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/create")
+                    .uri("/file/assemble/control/file/create")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -471,7 +471,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload")
+                    .uri("/file/assemble/control/file/upload")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -490,7 +490,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/delete/")
+                    .uri("/file/assemble/control/file/delete/")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -508,7 +508,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/attachment2/some-id/office/preview/type/docx")
+                    .uri("/file/assemble/control/attachment2/some-id/office/preview/type/docx")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -656,7 +656,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/anonymous/file/test-id/download/stream")
+                    .uri("/anonymous/file/test-id/download/stream")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -674,7 +674,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attachment/download/test-id/stream")
+                    .uri("/attachment/download/test-id/stream")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -692,7 +692,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/attachment2/test-id/office/preview/type/test-id")
+                    .uri("/file/assemble/control/attachment2/test-id/office/preview/type/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -710,7 +710,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/list/test-id")
+                    .uri("/file/assemble/control/file/list/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -728,7 +728,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/test-id")
+                    .uri("/file/assemble/control/file/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -746,7 +746,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/test-id/download/stream")
+                    .uri("/file/test-id/download/stream")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -764,7 +764,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/create")
+                    .uri("/file/assemble/control/file/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -782,7 +782,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/delete/test-id")
+                    .uri("/file/assemble/control/file/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -800,7 +800,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/file/upload")
+                    .uri("/file/assemble/control/file/upload")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -818,7 +818,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/core/entity/file/create")
+                    .uri("/file/core/entity/file/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -836,7 +836,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/core/entity/file/delete/test-id")
+                    .uri("/file/core/entity/file/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -854,7 +854,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/core/entity/file/update/test-id")
+                    .uri("/file/core/entity/file/update/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),

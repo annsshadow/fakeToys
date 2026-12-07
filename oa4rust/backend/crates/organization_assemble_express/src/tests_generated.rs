@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/auth/info/test-id")
+                    .uri("/person/auth/info/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/nick/name/test-id")
+                    .uri("/person/nick/name/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/mobile/test-id")
+                    .uri("/person/mobile/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list")
+                    .uri("/person/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/object")
+                    .uri("/person/list/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/all")
+                    .uri("/person/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/all/object")
+                    .uri("/person/list/all/object")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -209,7 +209,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/has/role")
+                    .uri("/person/has/role")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -237,7 +237,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/identity")
+                    .uri("/person/list/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -265,7 +265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/group")
+                    .uri("/person/list/group")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -293,7 +293,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/role")
+                    .uri("/person/list/role")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -321,7 +321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/filter/test-id/size/test-id")
+                    .uri("/person/list/filter/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -349,7 +349,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list")
+                    .uri("/identity/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -377,7 +377,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/object")
+                    .uri("/identity/list/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -405,7 +405,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/person")
+                    .uri("/identity/list/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -433,7 +433,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/sub/direct")
+                    .uri("/identity/list/unit/sub/direct")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -461,7 +461,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/sub/nested")
+                    .uri("/identity/list/unit/sub/nested")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -489,7 +489,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/personattribute/list/name/person")
+                    .uri("/personattribute/list/name/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -517,7 +517,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/personattribute/list/attribute/person/name")
+                    .uri("/personattribute/list/attribute/person/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -545,7 +545,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/personattribute/list/person/object")
+                    .uri("/personattribute/list/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -573,7 +573,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/personattribute/set/person/name")
+                    .uri("/personattribute/set/person/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -601,7 +601,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/personattribute/append/person/name")
+                    .uri("/personattribute/append/person/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -629,7 +629,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitattribute/list/name/unit")
+                    .uri("/unitattribute/list/name/unit")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -657,7 +657,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitattribute/list/attribute/unit/name")
+                    .uri("/unitattribute/list/attribute/unit/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -685,7 +685,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitattribute/list/unit/object")
+                    .uri("/unitattribute/list/unit/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -713,7 +713,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitattribute/set/unit/name")
+                    .uri("/unitattribute/set/unit/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -741,7 +741,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitattribute/append/unit/name")
+                    .uri("/unitattribute/append/unit/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -769,7 +769,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/empower/list/identity/object")
+                    .uri("/empower/list/identity/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -797,7 +797,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/empowerlog")
+                    .uri("/empowerlog")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -825,7 +825,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/distinguishedname/list")
+                    .uri("/distinguishedname/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -853,7 +853,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/role/list/object")
+                    .uri("/role/list/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -881,7 +881,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/role/list/person/object")
+                    .uri("/role/list/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -909,7 +909,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/identity/unit/name")
+                    .uri("/unitduty/list/identity/unit/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -937,7 +937,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/identity/unit/name/object")
+                    .uri("/unitduty/list/identity/unit/name/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -965,7 +965,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/name/identity")
+                    .uri("/unitduty/list/name/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -993,7 +993,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/unit/object")
+                    .uri("/unitduty/list/unit/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1021,7 +1021,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/find/by/unit/name")
+                    .uri("/unitduty/find/by/unit/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1049,7 +1049,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/has/role")
+                    .uri("/group/has/role")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1077,7 +1077,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/person/object")
+                    .uri("/group/list/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1105,7 +1105,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/identity")
+                    .uri("/group/list/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1133,7 +1133,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/identity/object")
+                    .uri("/group/list/identity/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1161,7 +1161,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/group/tree")
+                    .uri("/group/list/group/tree")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1189,7 +1189,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list")
+                    .uri("/unit/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1214,7 +1214,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/object")
+                    .uri("/unit/list/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1242,7 +1242,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/all")
+                    .uri("/unit/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1270,7 +1270,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/all/object")
+                    .uri("/unit/list/all/object")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1298,7 +1298,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sub/direct")
+                    .uri("/unit/list/unit/sub/direct")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1326,7 +1326,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sub/nested")
+                    .uri("/unit/list/unit/sub/nested")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1354,7 +1354,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sup/direct")
+                    .uri("/unit/list/unit/sup/direct")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1382,7 +1382,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sup/nested")
+                    .uri("/unit/list/unit/sup/nested")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1410,7 +1410,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sub/direct/object")
+                    .uri("/unit/list/unit/sub/direct/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1438,7 +1438,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sub/nested/object")
+                    .uri("/unit/list/unit/sub/nested/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1466,7 +1466,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sup/direct/object")
+                    .uri("/unit/list/unit/sup/direct/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1494,7 +1494,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/sup/nested/object")
+                    .uri("/unit/list/unit/sup/nested/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1522,7 +1522,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/check/unit/has/person")
+                    .uri("/unit/check/unit/has/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1550,7 +1550,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list")
+                    .uri("/group/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1575,7 +1575,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/object")
+                    .uri("/group/list/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1603,7 +1603,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/group/list/person")
+                    .uri("/group/list/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1631,7 +1631,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/role/list")
+                    .uri("/role/list")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1656,7 +1656,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/role/list/person")
+                    .uri("/role/list/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1684,7 +1684,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/name")
+                    .uri("/unitduty/list/name")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1712,7 +1712,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unitduty/list/name/unit")
+                    .uri("/unitduty/list/name/unit")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1740,7 +1740,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/person")
+                    .uri("/identity/list/unit/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1768,7 +1768,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/person/object")
+                    .uri("/identity/list/unit/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1796,7 +1796,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/group")
+                    .uri("/identity/list/group")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1824,7 +1824,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/group/object")
+                    .uri("/identity/list/group/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1852,7 +1852,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/major/person")
+                    .uri("/identity/list/major/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1880,7 +1880,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/major/person/object")
+                    .uri("/identity/list/major/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1908,7 +1908,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/person/object")
+                    .uri("/identity/list/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1936,7 +1936,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/sub/direct/object")
+                    .uri("/identity/list/unit/sub/direct/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1964,7 +1964,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/list/unit/sub/nested/object")
+                    .uri("/identity/list/unit/sub/nested/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1992,7 +1992,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/login/after")
+                    .uri("/person/list/login/after")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2020,7 +2020,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/login/after/object")
+                    .uri("/person/list/login/after/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2048,7 +2048,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/login/recent")
+                    .uri("/person/list/login/recent")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2076,7 +2076,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/login/recent/object")
+                    .uri("/person/list/login/recent/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2104,7 +2104,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/pair/identity")
+                    .uri("/person/list/pair/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2132,7 +2132,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/detail/test-id")
+                    .uri("/person/detail/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2160,7 +2160,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/group/object")
+                    .uri("/person/list/group/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2188,7 +2188,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/identity/object")
+                    .uri("/person/list/identity/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2216,7 +2216,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/role/object")
+                    .uri("/person/list/role/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2244,7 +2244,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/personattribute")
+                    .uri("/person/list/personattribute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2272,7 +2272,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/list/personattribute/object")
+                    .uri("/person/list/personattribute/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2300,7 +2300,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/identity/level")
+                    .uri("/unit/identity/level")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2328,7 +2328,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/identity/level/object")
+                    .uri("/unit/identity/level/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2356,7 +2356,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/identity/type")
+                    .uri("/unit/identity/type")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2384,7 +2384,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/identity/type/object")
+                    .uri("/unit/identity/type/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2412,7 +2412,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/identity")
+                    .uri("/unit/list/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2440,7 +2440,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/identity/object")
+                    .uri("/unit/list/identity/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2468,7 +2468,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/identity/sup/nested")
+                    .uri("/unit/list/identity/sup/nested")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2496,7 +2496,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/identity/sup/nested/object")
+                    .uri("/unit/list/identity/sup/nested/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2524,7 +2524,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/level")
+                    .uri("/unit/list/level")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2552,7 +2552,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/level/object")
+                    .uri("/unit/list/level/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2580,7 +2580,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/level/name/object")
+                    .uri("/unit/list/level/name/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2608,7 +2608,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/person")
+                    .uri("/unit/list/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2636,7 +2636,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/person/object")
+                    .uri("/unit/list/person/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2664,7 +2664,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/person/sup/nested")
+                    .uri("/unit/list/person/sup/nested")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2692,7 +2692,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/person/sup/nested/object")
+                    .uri("/unit/list/person/sup/nested/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2720,7 +2720,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unitattribute")
+                    .uri("/unit/list/unitattribute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2748,7 +2748,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unitattribute/object")
+                    .uri("/unit/list/unitattribute/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2776,7 +2776,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unitduty")
+                    .uri("/unit/list/unitduty")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2804,7 +2804,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unitduty/object")
+                    .uri("/unit/list/unitduty/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2832,7 +2832,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/check/unit/has/identity")
+                    .uri("/unit/check/unit/has/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2860,7 +2860,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/check/test-id")
+                    .uri("/unit/check/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2888,7 +2888,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/check/unit/has/unit")
+                    .uri("/unit/check/unit/has/unit")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2916,7 +2916,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/types")
+                    .uri("/unit/list/types")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2944,7 +2944,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/types/object")
+                    .uri("/unit/list/types/object")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2972,7 +2972,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/type/test-id/object")
+                    .uri("/unit/list/type/test-id/object")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3000,7 +3000,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/unit/list/unit/tree")
+                    .uri("/unit/list/unit/tree")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3028,7 +3028,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/config/get")
+                    .uri("/organization/assemble/express/config/get")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3056,7 +3056,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/units/list")
+                    .uri("/organization/assemble/express/units/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3084,7 +3084,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/data/sync")
+                    .uri("/organization/assemble/express/data/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3112,7 +3112,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/express/status/get")
+                    .uri("/organization/assemble/express/status/get")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

@@ -96,8 +96,8 @@ describe('R254: CMS ON CONFLICT 目标列必须有 UNIQUE（否则 PG 42P10 → 
   })
 
   it('CAS2: 发布加密两路由与管理门禁、upsert 调用点逐字保留', () => {
-    expect(routes.includes('.route("/api/document/cipher/publish/content", put(document_cipher_publish_workflow_u3))')).toBe(true)
-    expect(routes.includes('.route("/api/document/cipher/publish/content/mockputtopost", post(document_cipher_publish_workflow_mock_u3))')).toBe(true)
+    expect(routes.includes('.route("/document/cipher/publish/content", put(document_cipher_publish_workflow_u3))')).toBe(true)
+    expect(routes.includes('.route("/document/cipher/publish/content/mockputtopost", post(document_cipher_publish_workflow_mock_u3))')).toBe(true)
     const u3 = fnBody(lib, 'pub async fn document_cipher_publish_workflow_u3(')
     const mock = fnBody(lib, 'pub async fn document_cipher_publish_workflow_mock_u3(')
     expect(u3.includes('u2_require_admin(&pool, &session).await?;')).toBe(true)

@@ -69,7 +69,7 @@ describe('R200 BBS搜索结果页主题卡片字段错配修复', () => {
     expect(d67, '067 缺 is_cream 真列').toContain('"is_cream" BOOLEAN NOT NULL DEFAULT false')
     expect(d67, '067 缺 section_name 真列').toContain('"section_name" VARCHAR(255)')
     const vue = readFileSync(VUE, 'utf8')
-    expect(vue, '搜索分支须走 u2_subject_search_page').toContain('/api/bbs/assemble/control/subject/search/list/page/')
+    expect(vue, '搜索分支须走 u2_subject_search_page').toContain('/bbs/assemble/control/subject/search/list/page/')
     expect(vue, '搜索分支无 author 归一兜底').toContain('selectedSection.value && !searchQuery.value')
   })
 

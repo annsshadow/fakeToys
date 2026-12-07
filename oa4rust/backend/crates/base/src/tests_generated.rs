@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/echo")
+                    .uri("/base/echo")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache/detail")
+                    .uri("/base/cache/detail")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/openapi/info")
+                    .uri("/base/openapi/info")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -91,7 +91,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache")
+                    .uri("/base/cache")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -119,7 +119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache/config/flush")
+                    .uri("/base/cache/config/flush")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache/commonscript/flush")
+                    .uri("/base/cache/commonscript/flush")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -175,7 +175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/fireschedule/classname/test-id")
+                    .uri("/base/fireschedule/classname/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -203,7 +203,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/sysresource/filePath/test-id")
+                    .uri("/base/sysresource/filePath/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

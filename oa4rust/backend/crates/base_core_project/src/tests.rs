@@ -45,12 +45,12 @@ mod tests {
 
     #[test]
     fn test_api_base_constant() {
-        assert_eq!(crate::API_BASE, "/api");
+        assert_eq!(crate::API_BASE, "/");
     }
 
     #[tokio::test]
     async fn test_echo_returns_success_envelope() {
-        let body = get_ok("/api/echo").await;
+        let body = get_ok("/echo").await;
         assert_eq!(body["type"], "success");
         assert_eq!(body["data"]["message"], "pong");
         // 成功信封不得携带 prompt（o2server 实测形状）。
@@ -59,30 +59,30 @@ mod tests {
 
     #[tokio::test]
     async fn test_openapi_stub_shape() {
-        let body = get_ok("/api/openapi").await;
+        let body = get_ok("/openapi").await;
         assert_eq!(body["data"]["openapi"], "3.0");
     }
 
     #[tokio::test]
     async fn test_cache_flush_routes() {
-        let cfg = get_ok("/api/cache/config/flush").await;
+        let cfg = get_ok("/cache/config/flush").await;
         assert_eq!(cfg["data"]["status"], "flushed");
-        let cs = get_ok("/api/cache/commonscript/flush").await;
+        let cs = get_ok("/cache/commonscript/flush").await;
         assert_eq!(cs["data"]["status"], "flushed");
     }
 
     #[tokio::test]
     async fn test_cache_detail_route() {
-        let body = get_ok("/api/cache/detail").await;
+        let body = get_ok("/cache/detail").await;
         assert_eq!(body["data"]["detail"], "cache info");
     }
 
     #[tokio::test]
     async fn test_param_routes_carry_path_segments() {
         // 路径段 {className} / {filePath} 必须原样透传（含特殊字符的编码段）。
-        let fire = get_ok("/api/fireschedule/classname/com.x.task").await;
+        let fire = get_ok("/fireschedule/classname/com.x.task").await;
         assert_eq!(fire["data"]["class"], "test");
-        let res = get_ok("/api/sysresource/filePath/a%20b").await;
+        let res = get_ok("/sysresource/filePath/a%20b").await;
         assert_eq!(res["data"]["path"], "/");
     }
 
@@ -91,7 +91,7 @@ mod tests {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/api/cache")
+                    .uri("/cache")
                     .method(Method::POST)
                     .header(axum::http::header::CONTENT_TYPE, "application/json")
                     .body(Body::from(r#"{"k":"v"}"#))
@@ -112,7 +112,7 @@ mod tests {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/api/does-not-exist")
+                    .uri("/does-not-exist")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
