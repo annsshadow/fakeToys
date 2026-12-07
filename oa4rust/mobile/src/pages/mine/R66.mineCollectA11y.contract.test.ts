@@ -72,8 +72,8 @@ describe('R66 mine.vue 收藏入口键盘可达契约', () => {
     expect(attr(text, '@keydown.space.prevent'), 'space 须复用 @tap').toBe(tap)
   })
 
-  it('④ 全页 keydown 行数精确 3（原 :188/:197 两处范式未误改）', () => {
-    expect(linesWith('@keydown').length, 'keydown 行数应=3').toBe(3)
+  it('④ 全页 keydown 行数精确 5（原 :188/:197 两处范式 + R7 团队/审核入口未误改）', () => {
+    expect(linesWith('@keydown').length, 'keydown 行数应=5').toBe(5)
     const theme = linesWith('@tap="toggleTheme"')[0]
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.enter="toggleTheme"')
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.space.prevent="toggleTheme"')

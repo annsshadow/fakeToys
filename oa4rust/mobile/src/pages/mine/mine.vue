@@ -144,6 +144,16 @@ async function changePassword() {
         <text class="entry-arrow">›</text>
       </view>
 
+      <view class="card entry-card" role="button" tabindex="0" aria-label="我的团队" @tap="uni.navigateTo({ url: '/pages/team/team' })" @keydown.enter="uni.navigateTo({ url: '/pages/team/team' })" @keydown.space.prevent="uni.navigateTo({ url: '/pages/team/team' })">
+        <text class="entry-k">我的团队</text>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="card entry-card" role="button" tabindex="0" aria-label="内容审核" @tap="uni.navigateTo({ url: '/pages/review/review' })" @keydown.enter="uni.navigateTo({ url: '/pages/review/review' })" @keydown.space.prevent="uni.navigateTo({ url: '/pages/review/review' })">
+        <text class="entry-k">内容审核</text>
+        <text class="entry-arrow">›</text>
+      </view>
+
       <view class="card push-card">
         <view class="pwd-title">推送通知</view>
         <view class="push-row">

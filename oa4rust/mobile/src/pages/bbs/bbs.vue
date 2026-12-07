@@ -133,6 +133,11 @@ function newTopic() {
   background: var(--color-primary);
   color: var(--color-surface);
   font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .tip {
   text-align: center;
