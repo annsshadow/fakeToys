@@ -22,7 +22,7 @@ import { REGISTERED_BACKEND_ROUTES } from './backend-registered-routes.fixture'
 // 并登记进 backend-registered-routes.fixture.ts，故此处清空。若日后新增未实现端点，
 // 在此显式声明（不虚构），并在 fixture 之外由本守卫拦下。
 // 2026-09-28（优化轮3）：最后两条缺口（表单设计器数据源示例默认值所指的
-// /api/users/list、/api/departments/tree）已在 organization_assemble_control 实装，
+// /users/list、/departments/tree）已在 organization_assemble_control 实装，
 // KNOWN_BACKEND_GAPS 清零；此后新增未实现端点须在此显式声明（不虚构）。
 const KNOWN_BACKEND_GAPS: string[] = []
 
@@ -30,8 +30,8 @@ const KNOWN_BACKEND_GAPS: string[] = []
 // 实际调用的子路径均已注册（processplatform_assemble_surface / service_processing routes.rs），
 // 裸值本身不是独立端点。提取正则会把常量字面量误判为未注册端点，故显式豁免（有据，不虚构）。
 const BASE_PREFIX_ALLOWLIST: string[] = [
-  '/api/processplatform/assemble/surface',
-  '/api/processplatform/service/processing',
+  '/processplatform/assemble/surface',
+  '/processplatform/service/processing',
 ]
 
 const desktopSrcRoot = resolve(import.meta.dirname, '../../frontend/apps/desktop/src')

@@ -90,7 +90,7 @@ describe('R63 read_id 单条 GET 17 列真字段按名映射（行为级活断�
   it('前端 viewRead 零改消费链被后端输出键完整覆盖', () => {
     expect(vueSrc).toContain('d.xtitle ?? d.title ?? id')
     expect(vueSrc).toContain('d.xperson ?? d.person ?? \'—\'')
-    expect(vueSrc).toContain('api.get(`/api/processplatform/assemble/surface/read/${id}`)')
+    expect(vueSrc).toContain('api.get(`/processplatform/assemble/surface/read/${id}`)')
     if (STRICT) {
       expect(helperC).toContain('("title".to_string()')
       expect(helperC).toContain('("person".to_string()')
@@ -101,8 +101,8 @@ describe('R63 read_id 单条 GET 17 列真字段按名映射（行为级活断�
   })
 
   it('相邻写端点与 R48 列表映射守卫零回归', () => {
-    expect(routesSrc).toContain('.route("/api/processplatform/assemble/surface/read/manage/{id}", get(read_id_manage))')
-    expect(routesSrc).toContain('.route("/api/processplatform/assemble/surface/read/{id}/processing", post(read_id_processing))')
+    expect(routesSrc).toContain('.route("/processplatform/assemble/surface/read/manage/{id}", get(read_id_manage))')
+    expect(routesSrc).toContain('.route("/processplatform/assemble/surface/read/{id}/processing", post(read_id_processing))')
     expect(libSrc).toContain('fn u2_read_list_row(')
     expect(libSrc).toContain('rows.iter().map(u2_read_list_row).collect()')
   })

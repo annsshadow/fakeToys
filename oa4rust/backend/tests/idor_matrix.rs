@@ -99,10 +99,10 @@ mod idor_matrix {
     /// 后两条同理：注册路径字面量缺 `{param}` 但 handler 提取 Path（arity 家族，
     /// 与「表里有行」无关），同属 arity_probe 面，种子化扫描不重复计。
     const KNOWN_ARTIFACT_ROUTES: &[&str] = &[
-        "/api/file/upload/referencetype/reference/reference/scale/scale/{referenceType}",
-        "/api/file/upload/referencetype/reference/reference/scale/scale/callback/callback/{referenceType}",
-        "/api/file/share/share/shareId/file/fileId/folder/folderId",
-        "/api/file/share/shield/id",
+        "/file/upload/referencetype/reference/reference/scale/scale/{referenceType}",
+        "/file/upload/referencetype/reference/reference/scale/scale/callback/callback/{referenceType}",
+        "/file/share/share/shareId/file/fileId/folder/folderId",
+        "/file/share/shield/id",
     ];
 
     #[derive(Clone, Copy, PartialEq)]
@@ -1241,8 +1241,8 @@ mod idor_matrix {
     ///
     /// 新增任何允许项都必须写理由；未登记的 401 一律红（破坏实验锚点）。
     const WRITE_401_ALLOWED: &[&str] = &[
-        "POST /api/authentication/refresh",
-        "POST /api/meeting/assemble/control/config/system/config/manage",
+        "POST /authentication/refresh",
+        "POST /meeting/assemble/control/config/system/config/manage",
     ];
 
     /// 从本次请求捕获的 ERROR 串里判定类别：优先取失败列名 / SQLSTATE /

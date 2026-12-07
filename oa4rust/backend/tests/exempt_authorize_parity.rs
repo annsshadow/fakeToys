@@ -17,8 +17,8 @@
 //! ## 不变量
 //! 1. 对所有列名路由：**带合法 admin 会话**必须拿不到 401（401=中间件把路拦死）。
 //!    这条与「该路本来该公开还是该登录」无关，是纯粹的可达性下限。
-//! 2. 对设计上必须匿名可达的两条（注册 `/api/person/regist`、登录验证码
-//!    `/api/secret/captcha/verify`）：**匿名**也必须拿不到 401。
+//! 2. 对设计上必须匿名可达的两条（注册 `/person/regist`、登录验证码
+//!    `/secret/captcha/verify`）：**匿名**也必须拿不到 401。
 //!    注：注册路由的 handler 侧校验/限流由 `regist` 自己负责，本文件用空体触发其校验，
 //!    不产生真实注册行。
 //!
@@ -40,62 +40,62 @@ mod exempt_authorize_parity {
             (
                 "invoice_create",
                 Method::POST,
-                "/api/general/assemble/control/invoice/create",
+                "/general/assemble/control/invoice/create",
                 json!({ "name": "r48-parity-invoice-create" }),
             ),
             (
                 "invoice_upload",
                 Method::POST,
-                "/api/general/assemble/control/invoice/upload",
+                "/general/assemble/control/invoice/upload",
                 json!({ "name": "r48-parity-invoice-upload", "creator": "r48-spoofed-actor" }),
             ),
             (
                 "meeting_create_alias",
                 Method::POST,
-                "/api/meeting/assemble/control/meeting/create",
+                "/meeting/assemble/control/meeting/create",
                 Value::Null,
             ),
             (
                 "meeting_create_root",
                 Method::POST,
-                "/api/meeting/assemble/control/meeting",
+                "/meeting/assemble/control/meeting",
                 Value::Null,
             ),
             // 6c D2：豁免表里的字面量只读路由，注册表没有 Public，`/api`→Authenticated 兜死
             (
                 "meeting_get_by_id",
                 Method::GET,
-                "/api/meeting/assemble/control/meeting/r48-parity-nonexistent",
+                "/meeting/assemble/control/meeting/r48-parity-nonexistent",
                 Value::Null,
             ),
             (
                 "queryview_list",
                 Method::GET,
-                "/api/queryview/list",
+                "/queryview/list",
                 Value::Null,
             ),
             (
                 "queryview_view_by_id",
                 Method::GET,
-                "/api/queryview/view/r48-parity-nonexistent",
+                "/queryview/view/r48-parity-nonexistent",
                 Value::Null,
             ),
             (
                 "surface_task_list_work",
                 Method::GET,
-                "/api/processplatform/assemble/surface/task/list/work/r48-parity-nonexistent",
+                "/processplatform/assemble/surface/task/list/work/r48-parity-nonexistent",
                 Value::Null,
             ),
             (
                 "surface_attachment_list_work",
                 Method::GET,
-                "/api/processplatform/assemble/surface/attachment/list/work/r48-parity-nonexistent",
+                "/processplatform/assemble/surface/attachment/list/work/r48-parity-nonexistent",
                 Value::Null,
             ),
             (
                 "captcha_verify",
                 Method::POST,
-                "/api/secret/captcha/verify",
+                "/secret/captcha/verify",
                 Value::Null,
             ),
         ]
@@ -107,13 +107,13 @@ mod exempt_authorize_parity {
             (
                 "person_regist",
                 Method::POST,
-                "/api/person/regist",
+                "/person/regist",
                 json!({}),
             ),
             (
                 "captcha_verify",
                 Method::POST,
-                "/api/secret/captcha/verify",
+                "/secret/captcha/verify",
                 json!({}),
             ),
         ]

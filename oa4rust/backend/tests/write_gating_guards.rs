@@ -39,25 +39,25 @@ use std::path::{Path, PathBuf};
 
 /// 有意保留的匿名 GET 写（协议回调 / 系统引导族）。2026-10-30 收口后仅剩两条，
 /// 均已在 A4 批逐条定性：
-/// - `/api/qiyeweixin/update/person/detail/{code}`：企微扫码登录回调，一次性
+/// - `/qiyeweixin/update/person/detail/{code}`：企微扫码登录回调，一次性
 ///   code 由企微 OAuth 侧验证，GET 是外部回调契约的一部分，必须匿名可达；
-/// - `/api/secret/set/cancel`：系统初始化密钥取消，与 `/api/secret/set` 同属
+/// - `/secret/set/cancel`：系统初始化密钥取消，与 `/secret/set` 同属
 ///   首次引导族（仅系统未初始化时可写）。
 const INTENTIONAL_GET_WRITES: &[&str] = &[
-    "/api/qiyeweixin/update/person/detail/{code}",
-    "/api/secret/set/cancel",
+    "/qiyeweixin/update/person/detail/{code}",
+    "/secret/set/cancel",
 ];
 
 /// 落在「admin 写前缀 ∩ 注册表 Public」但设计上不设体内门的写路由。
 /// 目前只有认证前置族：注册（匿名注册是产品设计，门在中间件的限流与
-/// 验证码侧）与密码重置（`/api/organization/assemble/personal/reset*` 是
+/// 验证码侧）与密码重置（`/organization/assemble/personal/reset*` 是
 /// personal crate 的自服务密码重置流程，必须在认证前置阶段可用）。
 const INTENTIONAL_UNGATED_INTERSECTION_WRITES: &[&str] = &[
-    "/api/person/regist",
-    "/api/organization/assemble/personal/regist",
-    "/api/organization/assemble/personal/reset",
-    "/api/organization/assemble/personal/reset/mockputtopost",
-    "/api/organization/assemble/personal/reset/password/anonymous",
+    "/person/regist",
+    "/organization/assemble/personal/regist",
+    "/organization/assemble/personal/reset",
+    "/organization/assemble/personal/reset/mockputtopost",
+    "/organization/assemble/personal/reset/password/anonymous",
 ];
 
 /// 写方法（POST/PUT/PATCH/DELETE）路由中，设计上必须匿名且不带体内门的写
@@ -66,32 +66,32 @@ const INTENTIONAL_UNGATED_INTERSECTION_WRITES: &[&str] = &[
 /// - 登录 / 登出 / 验证码（含 organization_assemble_authentication 别名）
 /// - 注册（含契约别名）
 /// - 口令重置（含契约别名）
-/// - 系统初始化（`/api/secret/*`，仅系统未初始化时可写）
+/// - 系统初始化（`/secret/*`，仅系统未初始化时可写）
 /// - 企微扫码登录回调（一次性 code 由企微 OAuth 侧验证）
 const INTENTIONAL_ANONYMOUS_WRITES: &[&str] = &[
-    "/api/authentication",
-    "/api/authentication/login",
-    "/api/authentication/logout",
-    "/api/authentication/code",
-    "/api/authentication/code/credential/{credential}",
-    "/api/authentication/captcha",
-    "/api/authentication/captcha/width/{width}/height/{height}",
-    "/api/secret/captcha/verify",
-    "/api/organization/assemble/authentication/authentication",
-    "/api/organization/assemble/authentication/authentication/code",
-    "/api/program_center/authentication",
-    "/api/person/regist",
-    "/api/person/regist/code",
-    "/api/organization/assemble/personal/regist",
-    "/api/reset",
-    "/api/reset/password/anonymous",
-    "/api/reset/code",
-    "/api/reset/set",
-    "/api/organization/assemble/personal/reset",
-    "/api/organization/assemble/personal/reset/password/anonymous",
-    "/api/secret/set",
-    "/api/secret/check",
-    "/api/qiyeweixin/update/person/detail/{code}",
+    "/authentication",
+    "/authentication/login",
+    "/authentication/logout",
+    "/authentication/code",
+    "/authentication/code/credential/{credential}",
+    "/authentication/captcha",
+    "/authentication/captcha/width/{width}/height/{height}",
+    "/secret/captcha/verify",
+    "/organization/assemble/authentication/authentication",
+    "/organization/assemble/authentication/authentication/code",
+    "/program/authentication",
+    "/person/regist",
+    "/person/regist/code",
+    "/organization/assemble/personal/regist",
+    "/reset",
+    "/reset/password/anonymous",
+    "/reset/code",
+    "/reset/set",
+    "/organization/assemble/personal/reset",
+    "/organization/assemble/personal/reset/password/anonymous",
+    "/secret/set",
+    "/secret/check",
+    "/qiyeweixin/update/person/detail/{code}",
 ];
 
 // ──────────────────────────────────────────────────────────────────────────────

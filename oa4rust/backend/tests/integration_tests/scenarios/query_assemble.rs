@@ -46,7 +46,7 @@ pub async fn query_assemble_flow() {
     let designer_query = "SELECT 1";
 
     let d_create_resp = client
-        .post(format!("{}/api/query/assemble/designer/create", base))
+        .post(format!("{}/query/assemble/designer/create", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "name": designer_name,
@@ -75,7 +75,7 @@ pub async fn query_assemble_flow() {
 
     let d_list_resp = client
         .get(format!(
-            "{}/api/query/assemble/designer/list/{}",
+            "{}/query/assemble/designer/list/{}",
             base, designer_category
         ))
         .header("Authorization", &auth_header)
@@ -104,7 +104,7 @@ pub async fn query_assemble_flow() {
     let surface_content = "SELECT * FROM x_query_surface";
 
     let s_create_resp = client
-        .post(format!("{}/api/query/assemble/surface/create", base))
+        .post(format!("{}/query/assemble/surface/create", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "name": surface_name,
@@ -133,7 +133,7 @@ pub async fn query_assemble_flow() {
 
     let s_list_resp = client
         .get(format!(
-            "{}/api/query/assemble/surface/list/{}",
+            "{}/query/assemble/surface/list/{}",
             base, surface_category
         ))
         .header("Authorization", &auth_header)
@@ -160,7 +160,7 @@ pub async fn query_assemble_flow() {
     // 出处：query_assemble_surface/src/lib.rs:310-326（该端点不读 DB）。
     let s_preview_resp = client
         .get(format!(
-            "{}/api/query/assemble/surface/preview/{}",
+            "{}/query/assemble/surface/preview/{}",
             base, surface_id
         ))
         .header("Authorization", &auth_header)

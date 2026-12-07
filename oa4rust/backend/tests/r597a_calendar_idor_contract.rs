@@ -19,9 +19,9 @@ use serde_json::Value;
 use shared::session::Session;
 use tower::ServiceExt;
 
-const SQL_MY: &str = "/api/calendar/calendar/list/my";
-const ORM_MY: &str = "/api/calendar/core/entity/calendar/list/my";
-const SQL_PUBLIC: &str = "/api/calendar/calendar/list/public";
+const SQL_MY: &str = "/calendar/calendar/list/my";
+const ORM_MY: &str = "/calendar/core/entity/calendar/list/my";
+const SQL_PUBLIC: &str = "/calendar/calendar/list/public";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL")

@@ -52,7 +52,7 @@ async fn case_attendance_post(client: &Client, base: &str, auth: &str, pool: &Ar
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/attendance/assemble/control/statistic/do"),
+        &format!("{base}/attendance/assemble/control/statistic/do"),
         Some(json!({ "personId": PERSON_ID, "year": YEAR, "month": MONTH })),
     )
     .await;
@@ -81,7 +81,7 @@ async fn case_attendance_post(client: &Client, base: &str, auth: &str, pool: &Ar
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/attendance/assemble/control/statistic/do"),
+        &format!("{base}/attendance/assemble/control/statistic/do"),
         Some(json!({ "personId": PERSON_ID, "year": YEAR, "month": MONTH })),
     )
     .await;
@@ -113,7 +113,7 @@ async fn case_attendance_get_variant(client: &Client, base: &str, auth: &str) {
         client,
         auth,
         reqwest::Method::GET,
-        &format!("{base}/api/attendance/assemble/control/statistic/do"),
+        &format!("{base}/attendance/assemble/control/statistic/do"),
         Some(json!({})),
     )
     .await;
@@ -125,7 +125,7 @@ async fn case_calendar_config(client: &Client, base: &str, auth: &str, pool: &Ar
         client,
         auth,
         reqwest::Method::GET,
-        &format!("{base}/api/calendar_assemble_control/update/control/config"),
+        &format!("{base}/calendar_assemble_control/update/control/config"),
         Some(json!({ "enabled": false, "defaultTimeZone": "UTC+8", "allowSharing": false })),
     )
     .await;
@@ -149,7 +149,7 @@ async fn case_calendar_config(client: &Client, base: &str, auth: &str, pool: &Ar
         client,
         auth,
         reqwest::Method::GET,
-        &format!("{base}/api/calendar_assemble_control/update/control/config"),
+        &format!("{base}/calendar_assemble_control/update/control/config"),
         Some(json!({ "enabled": true, "defaultTimeZone": "UTC+8", "allowSharing": true })),
     )
     .await;

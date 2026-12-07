@@ -38,7 +38,7 @@ pub async fn work_delete_paths_flow(pool: Arc<TestPool>) {
         &client,
         &auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/processplatform/service/processing/work/{WORK_ID}"),
+        &format!("{base}/processplatform/service/processing/work/{WORK_ID}"),
     )
     .await;
     assert_eq!(
@@ -76,7 +76,7 @@ pub async fn work_delete_paths_flow(pool: Arc<TestPool>) {
         &client,
         &auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/processplatform/service/processing/work/{MISSING_ID}"),
+        &format!("{base}/processplatform/service/processing/work/{MISSING_ID}"),
     )
     .await;
     assert_eq!(raw.0, reqwest::StatusCode::OK, "body={}", raw.1);

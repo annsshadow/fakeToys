@@ -24,8 +24,8 @@ const SHA = (s: string) => createHash('sha256').update(s).digest('hex')
 const STRICT = true
 const WORK_ID = 'W-R86-ALPHA'
 const TASK_ID = 'T-R86-OMEGA'
-const LIST_PATH = '/api/processplatform/assemble/surface/task/list/work/'
-const URGE_PATH = '/api/processplatform/service/processing/task/'
+const LIST_PATH = '/processplatform/assemble/surface/task/list/work/'
+const URGE_PATH = '/processplatform/service/processing/task/'
 
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
@@ -67,7 +67,7 @@ describe('R86 StartedWorkView 催办 id 域错配修复（行为级活契约）'
     expect(SERVICE_LIB).toContain('pub async fn task_id_urge')
     expect(SERVICE_ROUTES, 'urge 双注册').toContain('task/urge/{id}')
     expect(SERVICE_ROUTES).toContain('task/{id}/urge')
-    expect(ASSEMBLE_ROUTES, '解析端点真注册').toContain('/api/processplatform/assemble/surface/task/list/work/{work}')
+    expect(ASSEMBLE_ROUTES, '解析端点真注册').toContain('/processplatform/assemble/surface/task/list/work/{work}')
     expect(ASSEMBLE_LIB).toContain('pub async fn task_list_work_work')
     const fn = ASSEMBLE_LIB.slice(ASSEMBLE_LIB.indexOf('pub async fn task_list_work_work'), ASSEMBLE_LIB.indexOf('pub async fn task_list_id_next_count'))
     expect(fn, '解析端点按 work 域同域查询').toContain('WHERE xwork = $1')
