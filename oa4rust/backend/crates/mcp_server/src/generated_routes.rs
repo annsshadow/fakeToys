@@ -37870,6 +37870,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_search_ai_assemble_control_ann_list",
+        method: HttpMethod::Get,
+        path: "/api/ai/assemble/control/ann/list",
+        description: "ann_list handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_search_ftsearch_list",
         method: HttpMethod::Get,
         path: "/api/ftsearch/list",
@@ -37984,4 +37992,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 4747;
+pub const GENERATED_TOOL_COUNT: usize = 4748;
