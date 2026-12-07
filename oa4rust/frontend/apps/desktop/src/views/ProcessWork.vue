@@ -37,7 +37,7 @@
       </div>
       <div v-else-if="!items.length" class="state modern-empty">暂无待办任务，去流程中心发起</div>
       <ul v-else class="item-list" data-testid="work-pending-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ displayTitle(item) }}</span>
             <div class="item-meta">
@@ -46,7 +46,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">待处理</span>
-          <button class="btn-sm primary" @click.stop="openWork(item)">办理</button>
+          <button class="btn-sm primary" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>办理</button>
         </li>
       </ul>
     </section>
@@ -59,7 +59,7 @@
       <div v-if="query.isLoading.value" class="state">加载中...</div>
       <div v-else-if="!items.length" class="state modern-empty">暂无发起的流程</div>
       <ul v-else class="item-list" data-testid="work-started-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ item.title || item.processName || item.appName || '未命名流程' }}</span>
             <div class="item-meta">
@@ -68,7 +68,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">我发起</span>
-          <button class="btn-sm" @click.stop="openWork(item)">查看</button>
+          <button class="btn-sm" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>查看</button>
         </li>
       </ul>
     </section>
@@ -81,7 +81,7 @@
       <div v-if="query.isLoading.value" class="state">加载中...</div>
       <div v-else-if="!items.length" class="state modern-empty">暂无已办任务</div>
       <ul v-else class="item-list" data-testid="work-completed-list">
-        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" @click="openWork(item)">
+        <li v-for="item in items" :key="item.id" class="item-card item-body modern-card" role="button" tabindex="0" :aria-label="'查看工作 ' + displayTitle(item)" @click="openWork(item)" @keydown.enter.prevent="openWork(item)" @keydown.space.prevent="openWork(item)">
           <div class="item-info">
             <span class="item-title">{{ item.title || item.processName || item.appName || '未命名流程' }}</span>
             <div class="item-meta">
@@ -90,7 +90,7 @@
             </div>
           </div>
           <span class="item-status modern-chip">已办</span>
-          <button class="btn-sm" @click.stop="openWork(item)">查看</button>
+          <button class="btn-sm" @click.stop="openWork(item)" @keydown.enter.stop @keydown.space.stop>查看</button>
         </li>
       </ul>
     </section>
@@ -117,7 +117,7 @@
           <div class="detail-block">
             <h3>附件 ({{ attachments.length }})</h3>
             <ul v-if="attachments.length" class="detail-list">
-              <li v-for="att in attachments" :key="att.id" class="clickable" @click="viewAttachment(att.id)">
+              <li v-for="att in attachments" :key="att.id" class="clickable" role="button" tabindex="0" :aria-label="'查看附件 ' + (att.name || att.id)" @click="viewAttachment(att.id)" @keydown.enter.prevent="viewAttachment(att.id)" @keydown.space.prevent="viewAttachment(att.id)">
                 <span class="name">{{ att.name || att.id }}</span>
                 <span class="muted">{{ att.extension }} · {{ formatFileSize(att.length) }}</span>
               </li>
@@ -148,7 +148,7 @@
           <div class="detail-block">
             <h3>待阅 ({{ reads.length }})</h3>
             <ul v-if="reads.length" class="detail-list">
-              <li v-for="rd in reads" :key="rd.id" class="clickable" @click="viewRead(rd.id)">
+              <li v-for="rd in reads" :key="rd.id" class="clickable" role="button" tabindex="0" :aria-label="'查看待阅 ' + (rd.person || rd.id)" @click="viewRead(rd.id)" @keydown.enter.prevent="viewRead(rd.id)" @keydown.space.prevent="viewRead(rd.id)">
                 <span class="name">{{ rd.person || rd.id }}</span>
                 <span class="muted">{{ fmtTime(rd.createTime) }}</span>
               </li>
@@ -245,6 +245,7 @@
 
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
+import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -294,10 +295,10 @@ const query = useQuery({
     // 显式化后每条调用与注册方法一一对应，reconcile 数据如实）
     const response: any =
       activeTab.value === 'started'
-        ? await api.post('/api/processplatform/assemble/surface/work/list/my/paging/1/size/20')
+        ? await approvalTaskService.listStarted()
         : activeTab.value === 'completed'
-          ? await api.get('/api/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')
-          : await api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')
+          ? await approvalTaskService.listDone()
+          : await approvalTaskService.listTodo()
     return (response?.data?.data ?? response?.data ?? []) as TaskItem[]
   },
   staleTime: 30_000,
@@ -2365,7 +2366,6 @@ async function engineRest3(op: string): Promise<void> {
     if (op === 'taskIdProcessing') await api.put(`/api/processplatform/service/processing/task/${id()}/processing`, {})
     else if (op === 'taskIdReplace') await api.post(`/api/processplatform/service/processing/task/${id()}/replace`, {})
     else if (op === 'taskIdPress') await api.get(`/api/processplatform/service/processing/task/${id()}/press`)
-    else if (op === 'taskIdExpire') await api.get(`/api/processplatform/service/processing/task/${id()}/expire`)
     else if (op === 'taskV2Pause') await api.get(`/api/processplatform/service/processing/task/v2/${id()}/pause`)
     else if (op === 'taskV2Reset') await api.put(`/api/processplatform/service/processing/task/v2/${id()}/reset`, {})
     else if (op === 'taskV2Resume') await api.get(`/api/processplatform/service/processing/task/v2/${id()}/resume`)

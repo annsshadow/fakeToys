@@ -18,7 +18,6 @@
           <button class="btn-primary" @click="loadDocMeta">字段/批量状态</button>
           <button class="btn-primary" @click="loadManagerList">管理视图</button>
           <button class="btn-primary" @click="loadDocTwin">孪生端点</button>
-          <button class="btn-primary" @click="loadDocTwin2">孪生端点B</button>
           <button class="btn-primary" @click="loadDocTwin3">数据·文档深度C</button>
           <button class="btn-primary" @click="loadCipherList">密文文档列表</button>
           <span v-if="docMetaText" class="doc-meta-note">{{ docMetaText }}</span>
@@ -32,7 +31,7 @@
           <span class="col-status" :class="docStatusCls(item.status)">{{ statusLabel(item) }}</span>
         </template>
         <template #cell-createdAt="{ row: item }">
-          <span class="font-mono">{{ item.createdAt || '—' }}</span>
+          <span class="font-mono">{{ item.createdAt || item.create_time || '—' }}</span>
         </template>
         <template #cell-actions="{ row: item }">
           <span class="col-actions">
@@ -135,7 +134,7 @@ void AdminToolbar
 void ListLoadError
 
 type Tab = 'published' | 'draft'
-type DocItem = { id: string; title?: string; name?: string; content?: string; status?: string; createdAt?: string }
+type DocItem = { id: string; title?: string; name?: string; content?: string; status?: string; createdAt?: string; create_time?: string }
 
 const tab = ref<Tab>('published')
 const keyword = ref('')
@@ -286,7 +285,7 @@ async function onDelete(item: DocItem) {
     }
     items.value = items.value.filter((i) => i.id !== item.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   } finally {
     deletingId.value = ''
   }
@@ -528,16 +527,6 @@ async function loadDocTwin() {
     toast.success(`文档孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
     toast.error(`文档孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
-// rev484（桶外 off-metric 波）：预览服务 转换/上传 真注册路由 2 条（arity 已校验）
-async function loadDocTwin2() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([s(api.post('/preview/convert', {})), s(api.post('/preview/upload', {}))])
-    toast.success(`文档孪生端点B ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`文档孪生端点B失败: ${e?.message ?? ''}`)
   }
 }
 // rev485（桶外 off-metric 第二波）：data/document 深段族（GET×8 深度、POST/PUT/DELETE path 变体各 8）

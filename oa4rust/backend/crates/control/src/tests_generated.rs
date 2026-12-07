@@ -5,11 +5,11 @@
 mod tests {
     #![allow(non_snake_case)]
 
-    // SKIPPED: get not accessible
-    // SKIPPED: list_next not accessible
-    // SKIPPED: list_prev not accessible
-    // SKIPPED: create not accessible
-    // SKIPPED: update not accessible
-    // SKIPPED: delete not accessible
-    // SKIPPED: list not accessible
+    // SKIPPED: get requires tower (not available)
+    // SKIPPED: list_next requires tower (not available)
+    // SKIPPED: list_prev requires tower (not available)
+    // SKIPPED: create requires tower (not available)
+    // SKIPPED: update requires tower (not available)
+    // SKIPPED: delete requires tower (not available)
+    // SKIPPED: list requires tower (not available)
 }

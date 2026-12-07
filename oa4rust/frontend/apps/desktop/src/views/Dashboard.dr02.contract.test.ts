@@ -27,11 +27,16 @@ describe('DR-02 待审批统计与待办列表同源', () => {
     const idx = script.indexOf('const approvalCount')
     expect(idx, '缺少 approvalCount 派生计数').toBeGreaterThan(-1)
     const decl = script.slice(idx, idx + 280)
-    expect(decl).toContain('pendingItems.value.length')
+    // CS-01：统计卡改取真实分页条数 pendingTotal，不再用预览 slice 长度；二者同源同一响应。
+    expect(decl).toContain('pendingTotal.value')
     expect(decl, '取数失败/加载中必须返回 null 占位').toContain('? null')
   })
 
   it('待办列表仍来自真实分页接口（禁止假数据替代）', () => {
-    expect(script).toContain('task/list/my/paging/1/size/20')
+    // R2 F2 门面化：视图改调 workbenchService.listMyTodos()，真实端点字面平移到门面。
+    // 保留「待办来自真实分页接口、禁止假数据」意图，只是断言锚点从视图移到门面。
+    expect(script, '待办未走工作台门面').toContain('workbenchService.listMyTodos(1, 20)')
+    const facadeSource = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
+    expect(facadeSource, '待办门面未命中真实分页接口').toContain('task/list/my/paging/')
   })
 })

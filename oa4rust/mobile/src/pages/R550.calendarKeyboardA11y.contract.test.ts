@@ -129,7 +129,7 @@ describe('R550 H5 日历页伪按钮键盘可达契约', () => {
 
   it('守卫：同页 :295 正面对照与表单 input 零改', () => {
     expect(cal).toContain(
-      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">+新建日历</text>',
+      '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">+新建日历</text>',
     )
     expect(cal).toContain('v-model="newCalendarName"')
     expect(cal).toContain('aria-label="日历名称"')

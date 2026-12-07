@@ -17,6 +17,8 @@
     { "path": "pages/browse/browse", "style": { "navigationBarTitleText": "浏览" } },
     { "path": "pages/search/search", "style": { "navigationBarTitleText": "搜索" } },
     { "path": "pages/recycle/recycle", "style": { "navigationBarTitleText": "回收站" } },
+    { "path": "pages/team/team", "style": { "navigationBarTitleText": "我的团队" } },
+    { "path": "pages/review/review", "style": { "navigationBarTitleText": "内容审核" } },
     { "path": "pages/mine/mine", "style": { "navigationBarTitleText": "我的" } },
     { "path": "pages/login/login", "style": { "navigationBarTitleText": "登录" } }
   ],
@@ -32,9 +34,9 @@
     "borderStyle": "black",
     "list": [
       { "pagePath": "pages/index/index", "text": "工作台" },
-      { "pagePath": "pages/message/message", "text": "消息" },
       { "pagePath": "pages/process/process", "text": "审批" },
-      { "pagePath": "pages/attendance/attendance", "text": "考勤" },
+      { "pagePath": "pages/contacts/contacts", "text": "通讯录" },
+      { "pagePath": "pages/doc/doc", "text": "内容" },
       { "pagePath": "pages/mine/mine", "text": "我的" }
     ]
   },

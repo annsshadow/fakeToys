@@ -1,15 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R298 管理区重构契约：分组侧栏数据与 main.ts 嵌套路由必须一一对应。
- *
- * 缺陷证据（用户 turn 27）：/app/admin/* 约 58 个管理页在 AppShell 侧栏堆叠/折叠混杂，
- * 「人根本没法用」。重构为 AdminLayout 六组分组侧栏 + 嵌套路由。
- *
- * 契约：
- * 1) adminNav.ts 恰好六组（组织与权限/内容管理/流程管理/查询中心/门户管理/系统运维）；
- * 2) 分组条目与 main.ts AdminLayout 嵌套 children 的 58 条路由双向全覆盖、无重复；
- * 3) 条目标签与路由 meta.title 一致（面包屑/侧栏/文档标题三处同源）；
+ * R298/R103 管理区契约：分组侧栏是 main.ts 嵌套路由的安全子集。
+ * R103 起 6 个零硬编码 o2oa 遗留设计器页面仅从侧栏移除（IA 瘦身），
+ * 路由与 R297 别名保留（旧 URL 不落 /login、29 份保护契约不回归）。
+ * 1) adminNav.ts 恰好六组，条目按定稿归类；
+ * 2) 侧栏 52 项 ⊆ main.ts AdminLayout children 58 条路由，标签与 meta.title 同源；
+ * 3) 6 个被砍页面仍在 main.ts 路由/别名中可达，但不在侧栏；
  * 4) main.ts 嵌套结构：import AdminLayout + path 'admin' + '' redirect 控制面板；
  * 5) 58 条 R297 旧路径 redirect 别名与 admin 角色守卫逐字保留。
  */
@@ -31,81 +28,32 @@ function adminChildrenBlock(): string {
 const EXPECTED_GROUPS: Record<string, string[]> = {
   组织与权限: ['role', 'three-member', 'appinfo'],
   内容管理: [
-    'document',
-    'category',
-    'hotpic',
-    'template',
-    'collect',
-    'form',
-    'view',
-    'fileinfo',
-    'cms-column',
-    'cms-column-manager',
-    'cms-index',
-    'cms-dict-designer',
-    'cms-form-designer',
-    'cms-view-designer',
-    'cms-script-designer',
-    'cms-xform',
-    'cms-module',
+    'document', 'category', 'hotpic', 'template', 'collect', 'form', 'view', 'fileinfo',
+    'cms-column', 'cms-column-manager', 'cms-index', 'cms-dict-designer',
+    'cms-form-designer', 'cms-view-designer', 'cms-script-designer', 'cms-xform',
   ],
   流程管理: [
-    'process-designer',
-    'form-designer',
-    'process-task-center',
-    'process-manager',
-    'process-form-designer',
-    'process-dict-designer',
-    'process-script-designer',
-    'process-xform',
-    'process-application',
-    'service-invoke-designer',
+    'process-designer', 'form-designer', 'process-task-center', 'process-manager',
+    'process-form-designer', 'process-dict-designer', 'process-xform', 'process-application',
   ],
   查询中心: [
-    'query',
-    'queryview',
-    'query-query',
-    'query-explorer',
-    'query-manager-deep',
-    'query-designer',
-    'query-statement-designer',
-    'query-table-designer',
-    'query-view-designer',
-    'query-stat-designer',
-    'query-importer-designer',
-    'find-designer',
+    'query', 'queryview', 'query-query', 'query-explorer', 'query-manager-deep',
+    'query-designer', 'query-statement-designer', 'query-table-designer',
+    'query-view-designer', 'query-stat-designer',
   ],
-  门户管理: [
-    'portal',
-    'portal-designer',
-    'portal-dict-designer',
-    'portal-page-designer',
-    'portal-script-designer',
-    'portal-widget-designer',
-  ],
+  门户管理: ['portal', 'portal-designer', 'portal-dict-designer', 'portal-page-designer', 'portal-widget-designer'],
   系统运维: [
-    'control-panel',
-    'design-center',
-    'program',
-    'server',
-    'config-designer',
-    'deployment',
-    'log-viewer',
-    'jpush',
-    'pdf-viewer',
-    'common',
+    'control-panel', 'design-center', 'program', 'server', 'config-designer',
+    'deployment', 'log-viewer', 'jpush', 'pdf-viewer', 'common',
   ],
 }
+
+const PRUNED = ['find-designer', 'cms-module', 'query-importer-designer', 'service-invoke-designer', 'process-script-designer', 'portal-script-designer']
 
 describe('R298 管理区分组侧栏与嵌套路由契约', () => {
   it('恰好六组，组名与归类符合定稿', () => {
     expect(adminNavGroups.map((g) => g.label)).toEqual([
-      '组织与权限',
-      '内容管理',
-      '流程管理',
-      '查询中心',
-      '门户管理',
-      '系统运维',
+      '组织与权限', '内容管理', '流程管理', '查询中心', '门户管理', '系统运维',
     ])
     for (const group of adminNavGroups) {
       expect(group.icon, `${group.label} 组必须有图标`).toBeTruthy()
@@ -127,23 +75,29 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     }
   })
 
-  it('分组条目与 main.ts 嵌套 children 的 58 条路由双向全覆盖，标签与 meta.title 同源', () => {
+  it('侧栏52项是main.ts嵌套children的单向安全子集，标签与meta.title同源', () => {
     const block = adminChildrenBlock()
     const routes = [
       ...block.matchAll(
         /\{\s*path: '([^']+)',\s*name: '[^']+',\s*component: \(\) => import\('\.\/views\/[^']+'\),\s*meta: \{ title: '([^']+)' \},?\s*\}/g,
       ),
     ].map((m) => ({ path: m[1], title: m[2] }))
-    expect(routes.length, '嵌套管理区必须保留全部 58 条路由').toBe(58)
+    expect(routes.length, '嵌套管理区必须保留全部 58 条路由（R103 不删路由）').toBe(58)
     const navItems = new Map(adminNavGroups.flatMap((g) => g.items).map((i) => [i.path, i.label]))
-    for (const route of routes) {
-      const full = `/app/admin/${route.path}`
-      expect(navItems.has(full), `${full} 必须出现在分组侧栏`).toBe(true)
-      expect(navItems.get(full), `${full} 侧栏标签必须等于 meta.title`).toBe(route.title)
+    expect(navItems.size, '侧栏应为 52 项').toBe(52)
+    const routeMap = new Map(routes.map((r) => ['/app/admin/' + r.path, r.title]))
+    for (const [path, label] of navItems) {
+      expect(routeMap.get(path), `${path} 侧栏标签必须等于 meta.title`).toBe(label)
     }
-    const routePaths = new Set(routes.map((r) => `/app/admin/${r.path}`))
-    for (const path of navItems.keys()) {
-      expect(routePaths.has(path), `${path} 必须有嵌套注册路由`).toBe(true)
+  })
+
+  it('R103 六页从侧栏移除，但路由与R297别名仍可达（旧URL不落login）', () => {
+    const block = adminChildrenBlock()
+    const navPaths = adminNavGroups.flatMap((g) => g.items).map((i) => i.path)
+    for (const p of PRUNED) {
+      expect(navPaths.some((x) => x === '/app/admin/' + p), p + ' 不应出现在侧栏').toBe(false)
+      expect(block.includes("path: '" + p + "'"), p + ' 路由必须保留以免旧URL死链').toBe(true)
+      expect(mainTs.includes("{ path: '" + p + "', redirect: '/app/admin/" + p + "' }"), p + ' R297别名必须保留').toBe(true)
     }
   })
 
@@ -160,7 +114,7 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     for (const m of aliases) expect(m[1]).toBe(m[2])
     const block = adminChildrenBlock()
     for (const m of aliases) {
-      expect(block.includes(`{ path: '${m[2]}',`), `别名 ${m[1]} 的目标必须已注册`).toBe(true)
+      expect(block.includes("{ path: '" + m[2] + "',"), '别名 ' + m[1] + ' 的目标必须已注册').toBe(true)
     }
   })
 

@@ -379,6 +379,7 @@ pub async fn config_create(
         .to_string();
     let value = payload
         .get("value")
+        .or_else(|| payload.get("config"))
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();

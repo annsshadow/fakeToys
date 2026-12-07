@@ -75,7 +75,7 @@ describe('R300 查询/CMS/设计器页标题去重契约', () => {
       ['QueryDesigner.vue', 'api/query/assemble/designer'],
       ['CmsIndexApp.vue', 'api/cms/core/entity/index'],
       ['ConfigDesignerApp.vue', 'api/config'],
-      ['FindDesignerApp.vue', 'api/query/assemble/designer/list/all'],
+      ['FindDesignerApp.vue', 'api/query/assemble/designer/query/list/all'],
       ['ServiceInvokeDesignerApp.vue', 'api/program_center/invoke'],
       ['PdfViewerApp.vue', 'api/'],
       ['ViewApp.vue', 'api/view'],

@@ -6,8 +6,9 @@ use shared::rate_limit::RateLimiter;
 use shared::session::SessionManager;
 use shared::Pool;
 
-pub use ai;
-pub use ai_assemble_control;
+// R4：只读 canonical 领域门面（根 crate 模块，不进生成物，见 facade.rs 文档）。
+pub mod facade;
+
 pub use attendance;
 pub use attendance_assemble_control;
 pub use auth;
@@ -38,8 +39,6 @@ pub use meeting;
 pub use meeting_assemble_control;
 pub use message;
 pub use message_assemble_communicate;
-pub use mind;
-pub use mind_assemble_control;
 pub use organization_assemble_express;
 pub use organization_core_entity;
 pub use organization_core_express;
@@ -130,14 +129,12 @@ pub async fn create_app_with_sea_orm(
         .merge(calendar::router(pool.clone()))
         .merge(component::router(pool.clone()))
         .merge(file::router(pool.clone()))
-        .merge(ai::router(pool.clone()))
         .merge(attendance::router(pool.clone()))
         .merge(correlation::router(pool.clone()))
         .merge(general::router(pool.clone()))
         .merge(hotpic::router(pool.clone()))
         .merge(jpush::router(pool.clone()))
         .merge(meeting::router(pool.clone()))
-        .merge(mind::router(pool.clone()))
         .merge(cms_express::router(pool.clone(), sea_orm_pool.clone()))
         .merge(cms_assemble_control::router(pool.clone()))
         .merge(process_express::router(pool.clone()))
@@ -151,11 +148,9 @@ pub async fn create_app_with_sea_orm(
         .merge(process_bam::router(pool.clone()))
         .merge(process_surface::router(pool.clone()))
         .merge(file_assemble_control::router(pool.clone()))
-        .merge(ai_assemble_control::router(pool.clone()))
         .merge(hotpic_assemble_control::router(pool.clone()))
         .merge(organization_assemble_express::router(pool.clone()))
         .merge(organization_assemble_control::router(pool.clone()))
-        .merge(mind_assemble_control::router(pool.clone()))
         .merge(attendance_assemble_control::router(pool.clone()))
         .merge(general_assemble_control::router(pool.clone()))
         .merge(meeting_assemble_control::router(pool.clone()))
@@ -185,7 +180,6 @@ pub async fn create_app_with_sea_orm(
         .merge(calendar_core_entity::router(sea_orm_pool.clone()))
         .merge(component_core_entity::router(pool.clone()))
         .merge(file_core_entity::router(sea_orm_pool.clone()))
-        .merge(ai_core_entity::router(sea_orm_pool.clone()))
         .merge(attendance_core_entity::router(sea_orm_pool.clone()))
         .merge(cms_core_express::router(pool.clone()))
         .merge(correlation_core_entity::router(sea_orm_pool.clone()))
@@ -197,12 +191,13 @@ pub async fn create_app_with_sea_orm(
             pool.clone(),
         ))
         .merge(message_core_entity::router(sea_orm_pool.clone()))
-        .merge(mind_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_express::router(pool.clone()))
         .merge(processplatform_assemble_bam::router(pool.clone()))
         .merge(processplatform_assemble_designer::router(pool.clone()))
         .merge(query_core_express::router(pool.clone()))
         .merge(query_service_processing::router(pool.clone()))
+        // R4：只读 canonical 领域门面，纯加法别名层（旧端点零删除，见 facade.rs）。
+        .merge(facade::router(pool.clone()))
         // P5：IM 实时协议 WebSocket（realtime crate，自带 RealtimeManager state）
         .merge(realtime::ws_route());
 

@@ -46,14 +46,12 @@ bbs = { path = "crates/bbs" }
 calendar = { path = "crates/calendar" }
 component = { path = "crates/component" }
 file = { path = "crates/file" }
-ai = { path = "crates/ai" }
 attendance = { path = "crates/attendance" }
 correlation = { path = "crates/correlation" }
 general = { path = "crates/general" }
 hotpic = { path = "crates/hotpic" }
 jpush = { path = "crates/jpush" }
 meeting = { path = "crates/meeting" }
-mind = { path = "crates/mind" }
 cms_express = { path = "crates/cms_express" }
 cms_assemble_control = { path = "crates/cms_assemble_control" }
 process_express = { path = "crates/process_express" }
@@ -65,10 +63,8 @@ query_service = { path = "crates/query_service" }
 process_bam = { path = "crates/process_bam" }
 process_surface = { path = "crates/process_surface" }
 file_assemble_control = { path = "crates/file_assemble_control" }
-ai_assemble_control = { path = "crates/ai_assemble_control" }
 hotpic_assemble_control = { path = "crates/hotpic_assemble_control" }
 organization_assemble_express = { path = "crates/organization_assemble_express" }
-mind_assemble_control = { path = "crates/mind_assemble_control" }
 attendance_assemble_control = { path = "crates/attendance_assemble_control" }
 general_assemble_control = { path = "crates/general_assemble_control" }
 meeting_assemble_control = { path = "crates/meeting_assemble_control" }
@@ -97,7 +93,6 @@ bbs_core_entity = { path = "crates/bbs_core_entity" }
 calendar_core_entity = { path = "crates/calendar_core_entity" }
 component_core_entity = { path = "crates/component_core_entity" }
 file_core_entity = { path = "crates/file_core_entity" }
-ai_core_entity = { path = "crates/ai_core_entity" }
 attendance_core_entity = { path = "crates/attendance_core_entity" }
 cms_core_express = { path = "crates/cms_core_express" }
 correlation_core_entity = { path = "crates/correlation_core_entity" }
@@ -106,7 +101,6 @@ hotpic_core_entity = { path = "crates/hotpic_core_entity" }
 jpush_core_entity = { path = "crates/jpush_core_entity" }
 meeting_core_entity = { path = "crates/meeting_core_entity" }
 message_core_entity = { path = "crates/message_core_entity" }
-mind_core_entity = { path = "crates/mind_core_entity" }
 organization_core_express = { path = "crates/organization_core_express" }
 organization_assemble_control = { path = "crates/organization_assemble_control" }
 organization_assemble_authentication = { path = "crates/organization_assemble_authentication" }
@@ -117,7 +111,6 @@ query_core_express = { path = "crates/query_core_express" }
   openapi = { path = "crates/openapi" }
   query_service_processing = { path = "crates/query_service_processing" }
   realtime = { path = "crates/realtime" }
-  preview = { path = "crates/preview" }
   oa4rust_signature = { path = "crates/signature" }
 
 
@@ -140,14 +133,12 @@ members = [
     "crates/calendar",
     "crates/component",
     "crates/file",
-    "crates/ai",
     "crates/attendance",
     "crates/correlation",
     "crates/general",
     "crates/hotpic",
     "crates/jpush",
     "crates/meeting",
-    "crates/mind",
     "crates/cms_control",
     "crates/cms_express",
     "crates/cms_assemble_control",
@@ -160,13 +151,11 @@ members = [
     "crates/process_bam",
     "crates/process_surface",
     "crates/file_assemble_control",
-    "crates/ai_assemble_control",
     "crates/hotpic_assemble_control",
     "crates/organization_assemble_express",
     "crates/organization_assemble_control",
     "crates/organization_assemble_authentication",
     "crates/organization_assemble_personal",
-    "crates/mind_assemble_control",
     "crates/attendance_assemble_control",
     "crates/general_assemble_control",
     "crates/meeting_assemble_control",
@@ -195,7 +184,6 @@ members = [
     "crates/calendar_core_entity",
     "crates/component_core_entity",
     "crates/file_core_entity",
-    "crates/ai_core_entity",
     "crates/attendance_core_entity",
     "crates/cms_core_express",
     "crates/correlation_core_entity",
@@ -204,7 +192,6 @@ members = [
     "crates/jpush_core_entity",
     "crates/meeting_core_entity",
     "crates/message_core_entity",
-    "crates/mind_core_entity",
     "crates/organization_core_express",
     "crates/processplatform_assemble_bam",
     "crates/processplatform_assemble_designer",
@@ -214,7 +201,6 @@ members = [
     "crates/parity",
     "crates/openapi",
     "crates/realtime",
-    "crates/preview",
     "crates/signature",
     "crates/search",
     "crates/captcha_store",

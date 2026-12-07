@@ -83,7 +83,7 @@ import { confirmMsg, toast } from '../utils/toast'
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
 
-type Role = { flag?: string; id?: string; name?: string; roleName?: string; title?: string; desc?: string }
+type Role = { flag?: string; id?: string; name?: string; roleName?: string; title?: string; desc?: string; description?: string }
 type Member = Record<string, unknown>
 type MemberDetail = { roleName: string; members: Member[] }
 
@@ -104,7 +104,7 @@ function displayMember(m: Member): string {
 }
 function memberSub(m: Member): string {
   const phone = m.mobile ?? m.phone
-  const unit = m.unitName ?? m.departmentName ?? m.orgName
+  const unit = m.unitName ?? m.departmentName ?? m.orgName ?? m.unitId
   return [typeof unit === 'string' ? unit : '', typeof phone === 'string' ? phone : ''].filter(Boolean).join(' · ')
 }
 function memberInitial(m: Member): string {
@@ -145,7 +145,7 @@ async function loadRoles() {
 
 function editRole(r: Role) {
   editingRole.value = r
-  form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.desc || '' }
+  form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.description || r.desc || '' }
   showCreate.value = true
 }
 
@@ -164,7 +164,7 @@ async function onSave() {
     form.value = { name: '', flag: '', desc: '' }
     loadRoles()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? '未知错误'}`)
+    toast.error(`保存失败: ${e?.message ?? '未知错误'}`)
   } finally {
     creating.value = false
   }
@@ -176,7 +176,7 @@ async function deleteRole(r: Role) {
     await api.delete(`/api/role/${r.flag || r.id}`)
     roles.value = roles.value.filter((x) => (x.flag || x.id) !== (r.flag || r.id))
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 

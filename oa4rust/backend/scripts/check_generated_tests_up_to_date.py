@@ -9,8 +9,11 @@
 同时守住几条“生成物不能被绕过”的硬约束：
   1. 生成器本身必须被 git 跟踪（openapi-paths 的教训：脚本没入库 = 门禁空转）。
   2. 每个产物 crate 的 lib.rs 必须由生成器写入了 `mod tests_generated;`。
-  3. 集合规模下限：产物文件数 ≥ 90、`#[tokio::test]` 总数 ≥ 1200。
+  3. 集合规模下限：产物文件数 ≥ 84、`#[tokio::test]` 总数 ≥ 1200。
      防止生成器某次改动把整批用例“生成”成空壳后，逐字比对反而全绿。
+     产物数下限随 R169 同步下调：R169 删除了生产零消费的 ai/mind/preview 三个 crate
+     及其 tests_generated.rs（91 → 88 个产物文件），下限若仍停在 90 会误判为“空壳”。
+     下调下限时必须同步下调这里，否则删 crate 的改动会让门禁永久红灯。
 """
 
 import os
@@ -22,7 +25,7 @@ BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 GENERATOR = os.path.join(BACKEND_DIR, 'scripts', 'generate_handler_tests.py')
 CRATES_DIR = os.path.join(BACKEND_DIR, 'crates')
 
-MIN_FILES = 90
+MIN_FILES = 84
 MIN_TESTS = 1200
 
 failures = []
@@ -59,12 +62,140 @@ def verify_pool_type_rules():
         fail(f'生成器判据退化：普通 Pool 应判 pool，实得 {plain!r}')
 
 
+def verify_crate_prefix_route_rules():
+    """R215 判据回归自检：带 crate:: 等模块前缀的路由必须提取纯 handler 名。
+
+    旧版 extract_routes 第 3 捕获组是 (\\w+)，遇 get(crate::foo) 只捕获 crate，
+    真实 handler 名被截断，产物被误判 not-accessible。这里对内存 fixture 直接
+    调 extract_routes，钉住前缀不得截断 handler 名这一判据。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做 crate:: 前缀判据自检：{e}')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r215-crate-prefix-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub fn fixture_routes() -> Router {',
+            '    Router::new()',
+            '        .route("/api/x", get(crate::list_control_rules))',
+            '        .route("/api/y", post(crate::attendanceadmin_list_all))',
+            '        .route("/api/z", get(plain_handler))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('list_control_rules', 'attendanceadmin_list_all', 'plain_handler'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：crate:: 前缀路由应提取纯 handler 名 {handler!r}，实得 {sorted(extracted)!r}')
+    if 'crate' in extracted:
+        fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
+
+
+def verify_multiline_route_rules():
+    """R217 判据回归自检：跨行（multiline / cross-line）.route(...) 注册必须被提取。
+
+    旧版 extract_routes 要求 .route( 后紧跟双引号，遇到 .route( 换行 "path" 换行
+    delete(crate::delete_control_rule) 就匹配不到，真实 handler 被误判 not-accessible
+    而落入 SKIPPED，且 R215 的 crate:: 前缀不得回退成只捕获 crate。这里用内存 fixture
+    直接调 extract_routes，钉住跨行空白容忍判据。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做跨行 route 判据自检：{e}')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r217-multiline-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub fn fixture_routes() -> Router {',
+            '    Router::new()',
+            '        .route(',
+            '            "/api/attendance/assemble/control/rule/{id}",',
+            '            delete(crate::delete_control_rule),',
+            '        )',
+            '        .route("/api/single", get(crate::plain_handler))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('delete_control_rule', 'plain_handler'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：跨行 route 应提取纯 handler 名 {handler!r}，实得 {sorted(extracted)!r}')
+    if 'crate' in extracted:
+        fail(f'extract_routes 判据退化：不应出现伪 key crate，实得 {sorted(extracted)!r}')
+
+
+def verify_dynamic_route_rules():
+    """R218 判据回归自检：&fmt / format! 动态路由首参必须被 extract_routes 提取。
+
+    旧版 extract_routes 首参强制双引号字面量，遇 &fmt("attachment/{id}") /
+    format!("{p}/...") 直接匹配不到，真实 handler 被误判 not-accessible 落入
+    SKIPPED。这里用内存 fixture 直接调生成器 resolve_route_path / extract_routes，
+    钉住动态首参必须解析、且 R215 crate:: 前缀与 R217 跨行不得回退。
+    """
+    sys.path.insert(0, os.path.dirname(GENERATOR))
+    try:
+        import generate_handler_tests as generator
+    except Exception as e:
+        fail(f'无法导入生成器做 &fmt/format! 动态判据自检：{e}')
+        return
+
+    if not hasattr(generator, 'resolve_route_path'):
+        fail('生成器缺少 resolve_route_path：动态路由首参无法解析')
+        return
+
+    with tempfile.TemporaryDirectory(prefix='r218-fmt-') as fixture_dir:
+        src_dir = os.path.join(fixture_dir, 'src')
+        os.makedirs(src_dir)
+        routes_rs = os.path.join(src_dir, 'routes.rs')
+        fixture = [
+            'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+            'pub fn fixture_routes() -> Router {',
+            '    let p = "/api/query/service/processing";',
+            '    Router::new()',
+            '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
+            '        .route(format!("{p}/design/search").as_str(), post(plain_format_handler))',
+            '        .route("/api/single", get(crate::plain_literal))',
+            '}',
+            '',
+        ]
+        with open(routes_rs, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(fixture))
+        extracted = generator.extract_routes(fixture_dir)
+
+    for handler in ('u2_attachment_get', 'plain_format_handler', 'plain_literal'):
+        if handler not in extracted:
+            fail(f'extract_routes 判据退化：动态/字面路由应提取 handler {handler!r}，实得 {sorted(extracted)!r}')
+    for fake in ('crate', 'u2'):
+        if fake in extracted:
+            fail(f'extract_routes 判据退化：不应出现伪 key {fake!r}，实得 {sorted(extracted)!r}')
+
+
 def rel(path):
     return os.path.relpath(path, BACKEND_DIR).replace('\\', '/')
 
 
 def main():
     verify_pool_type_rules()
+    verify_crate_prefix_route_rules()
+    verify_multiline_route_rules()
+    verify_dynamic_route_rules()
 
     if not os.path.isfile(GENERATOR):
         fail(f'生成器不存在：{rel(GENERATOR)}')

@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
+import { authApi } from '@/services'
 import { useSession } from '@/store/session'
 import { navigateHome } from '@/utils/auth-guard'
 
@@ -12,6 +13,11 @@ const credential = ref('')
 const password = ref('')
 const submitting = ref(false)
 const error = ref('')
+const captchaOpen = ref(false)
+const captchaImage = ref('')
+const captchaId = ref('')
+const captchaAnswer = ref('')
+const captchaBusy = ref(false)
 
 async function onShowGuard() {
   // 已登录则直接进工作台，避免重复显示登录页。
@@ -19,6 +25,26 @@ async function onShowGuard() {
   // 在微信小程序上 reLaunch 当前页会重触发 onShow → 无限重载循环。
   await session.init()
   if (session.isAuthenticated) navigateHome()
+}
+
+async function refreshCaptcha() {
+  captchaBusy.value = true
+  error.value = ''
+  try {
+    const result = await authApi.captcha()
+    captchaId.value = result.id ?? ''
+    captchaImage.value = result.image ?? ''
+    captchaAnswer.value = ''
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '验证码加载失败'
+  } finally {
+    captchaBusy.value = false
+  }
+}
+
+function toggleCaptcha() {
+  captchaOpen.value = !captchaOpen.value
+  if (captchaOpen.value && !captchaImage.value) void refreshCaptcha()
 }
 
 async function submit() {
@@ -29,7 +55,11 @@ async function submit() {
   submitting.value = true
   error.value = ''
   try {
-    await session.login(credential.value, password.value)
+    if (captchaOpen.value) {
+      await session.login(credential.value, password.value, captchaId.value, captchaAnswer.value)
+    } else {
+      await session.login(credential.value, password.value)
+    }
     navigateHome()
   } catch (e) {
     error.value = e instanceof Error ? e.message : '登录失败'
@@ -64,6 +94,12 @@ onShow(onShowGuard)
       <view class="field">
         <text class="label">密码</text>
         <input v-model="password" type="password" placeholder="密码" aria-label="密码" />
+      </view>
+      <text class="captcha-toggle" role="button" tabindex="0" aria-label="验证码选项" @tap="toggleCaptcha" @keydown.enter="toggleCaptcha" @keydown.space.prevent="toggleCaptcha">验证码选项（选填）</text>
+      <view v-if="captchaOpen" class="captcha-section">
+        <image v-if="captchaImage" class="captcha-image" :src="captchaImage" mode="aspectFit" aria-label="验证码图片" />
+        <button class="captcha-refresh" :disabled="captchaBusy" @tap="refreshCaptcha">{{ captchaBusy ? '加载中…' : '刷新验证码' }}</button>
+        <input v-model="captchaAnswer" class="captcha-input" type="text" placeholder="验证码（选填）" aria-label="验证码答案" />
       </view>
       <text v-if="error" class="error">{{ error }}</text>
       <button class="submit ai-brand-fill" :disabled="submitting" @tap="submit">
@@ -128,6 +164,37 @@ onShow(onShowGuard)
   color: var(--color-text-secondary);
 }
 .field input {
+  border: 1px solid var(--color-border);
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  font-size: 30rpx;
+  background: var(--color-surface);
+}
+.captcha-toggle {
+  font-size: 24rpx;
+  color: var(--color-primary);
+  text-decoration: underline;
+  min-height: 44rpx;
+  line-height: 44rpx;
+}
+.captcha-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.captcha-image {
+  width: 240rpx;
+  height: 80rpx;
+  align-self: flex-start;
+}
+.captcha-refresh {
+  align-self: flex-start;
+  min-height: 44rpx;
+  font-size: 24rpx;
+  color: var(--color-primary);
+  background: var(--color-surface);
+}
+.captcha-input {
   border: 1px solid var(--color-border);
   border-radius: 12rpx;
   padding: 20rpx 24rpx;

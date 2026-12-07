@@ -106,9 +106,11 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
   })
 
   // ===== 守卫：业务零改（真父亦须通过）=====
-  it('守卫：goTab/goPage 业务函数体逐字零改', () => {
-    expect(index).toContain('function goTab(url: string) {\n  uni.switchTab({ url })\n}')
+  it('守卫：goTab 智能分发且 goPage 逐字零改', () => {
     expect(index).toContain('function goPage(url: string) {\n  uni.navigateTo({ url })\n}')
+    // a11y 可达性意图保留；路由 API 按目标是否在 tabBar 智能分发，禁止对非 tabBar 页误用 switchTab。
+    expect(index).toContain('const TAB_BAR_PAGES')
+    expect(index).toMatch(/if \(TAB_BAR_PAGES\.includes\(url\)\) \{\n\s+uni\.switchTab\(\{ url \}\)\n\s+\} else \{\n\s+uni\.navigateTo\(\{ url \}\)\n\s+\}/)
   })
 
   it('守卫：loadNotices/viewNotice/onShow 业务逻辑逐字零改', () => {
@@ -140,7 +142,7 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
 
   it('守卫：calendar.vue:295 正面对照与样式段零改', () => {
     expect(cal).toContain(
-      '<text class="calendar-create-btn ai-brand-fill" role="button" aria-label="新建日历" @tap="toggleCalendarForm">',
+      '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">',
     )
     const style = index.slice(index.indexOf('<style'))
     expect(style).not.toContain('role="button"')

@@ -80,10 +80,11 @@ function newTopic() {
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="toolbar">
+    <view class="toolbar" role="region" aria-label="论坛操作">
       <view class="toolbar-title">最新主题</view>
       <view class="new-btn ai-brand-fill" role="button" tabindex="0" aria-label="发帖" @tap="newTopic" @keydown.enter="newTopic" @keydown.space.prevent="newTopic">发帖</view>
     </view>
+    <view class="topic-sections" role="region" aria-label="主题状态">
     <view v-if="loading && !loaded" class="skeleton" aria-hidden="true">
       <view v-for="i in 4" :key="i" class="o2-skeleton skeleton-row"></view>
     </view>
@@ -95,7 +96,7 @@ function newTopic() {
       <view class="o2-empty-icon" aria-hidden="true"></view>
       <text class="o2-empty-text">论坛暂无主题</text>
     </view>
-    <view v-else class="topic-list">
+    <view v-else class="topic-list" role="region" aria-label="主题列表">
       <view v-if="bbsError" class="error-banner">
         <text class="error-text">{{ bbsError }}</text>
         <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
@@ -105,6 +106,7 @@ function newTopic() {
         <view v-if="excerptOf(row)" class="topic-excerpt">{{ excerptOf(row) }}</view>
         <view class="topic-meta">{{ creatorOf(row) }} · {{ timeOf(row) }}</view>
       </view>
+    </view>
     </view>
   </view>
 </template>
@@ -131,6 +133,11 @@ function newTopic() {
   background: var(--color-primary);
   color: var(--color-surface);
   font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .tip {
   text-align: center;

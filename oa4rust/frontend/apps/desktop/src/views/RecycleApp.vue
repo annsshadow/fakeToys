@@ -12,7 +12,7 @@
         <h2 class="section-title">回收概览</h2>
         <div class="stats-row">
           <div class="stat-card glass-card"><div class="stat-num">{{ allItems.length }}</div><div class="stat-label">回收项目</div></div>
-          <div class="stat-card glass-card"><div class="stat-num" style="color:var(--color-error)">{{ allItems.filter(i=>i.deleted).length }}</div><div class="stat-label">已删除</div></div>
+          <div class="stat-card glass-card"><div class="stat-num" style="color:var(--color-error)">{{ allItems.filter(i=>i.deletedAt || i.deleteTime).length }}</div><div class="stat-label">已删除</div></div>
         </div>
       </section>
       <section class="recycle-toolbar" data-testid="recycle-toolbar">
@@ -101,7 +101,7 @@ const selectedIds = ref<string[]>([])
 const hasItems = computed(() => allItems.value.length > 0)
 
 function itemType(item: RecycleItem): 'deleted' | 'active' {
-  return item.deleted ? 'deleted' : 'active'
+  return item.deletedAt || item.deleteTime ? 'deleted' : 'active'
 }
 
 // allItems 保留服务端原始回收项；items 仅为当前筛选视图，避免筛选后丢失未显示项目。
@@ -163,7 +163,7 @@ async function resume(item: RecycleItem) {
     allItems.value = allItems.value.filter((i) => i.id !== item.id)
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
-    toast.error(`恢复失败: : ${e?.message ?? ''}`)
+    toast.error(`恢复失败: ${e?.message ?? ''}`)
   }
 }
 
@@ -259,7 +259,7 @@ async function emptyRecycle() {
     allItems.value = []
     selectedIds.value = []
   } catch (e: any) {
-    toast.error(`清空失败: : ${e?.message ?? ''}`)
+    toast.error(`清空失败: ${e?.message ?? ''}`)
   } finally {
     busy.value = false
   }
