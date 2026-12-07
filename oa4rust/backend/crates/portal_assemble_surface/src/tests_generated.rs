@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/get/test-id")
+                    .uri("/portal/assemble/surface/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -42,7 +42,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/list/test-id")
+                    .uri("/portal/assemble/surface/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -70,7 +70,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/preview/test-id")
+                    .uri("/portal/assemble/surface/preview/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -99,7 +99,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/surface/list")
+                    .uri("/portal/surface/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -124,7 +124,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/surface/test-id/preview")
+                    .uri("/portal/surface/test-id/preview")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -156,7 +156,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/list/portal/test-id")
+                    .uri("/portal/assemble/surface/dict/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -184,7 +184,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/test-id/portal/test-id")
+                    .uri("/portal/assemble/surface/dict/test-id/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -212,7 +212,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/test-id/portal/test-id/data")
+                    .uri("/portal/assemble/surface/dict/test-id/portal/test-id/data")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -240,7 +240,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/test-id/portal/test-id/test-id/data")
+                    .uri("/portal/assemble/surface/dict/test-id/portal/test-id/test-id/data")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -268,7 +268,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/portal/path/data/test-id/test-id")
+                    .uri("/portal/assemble/surface/dict/portal/path/data/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -296,7 +296,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/dict/test-id/portal/test-id/test-id/data/mockdeletetoget")
+                    .uri("/portal/assemble/surface/dict/test-id/portal/test-id/test-id/data/mockdeletetoget")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -323,7 +323,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/file/list/portal/test-id")
+                    .uri("/portal/assemble/surface/file/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -351,7 +351,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/file/test-id")
+                    .uri("/portal/assemble/surface/file/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -376,7 +376,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/file/download/test-id")
+                    .uri("/portal/assemble/surface/file/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -404,7 +404,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/file/test-id/portal/test-id/content")
+                    .uri("/portal/assemble/surface/file/test-id/portal/test-id/content")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -432,7 +432,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/file/test-id/portal/test-id/download")
+                    .uri("/portal/assemble/surface/file/test-id/portal/test-id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -460,7 +460,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/list/portal/test-id")
+                    .uri("/portal/assemble/surface/page/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -488,7 +488,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/v2/test-id/portal/test-id")
+                    .uri("/portal/assemble/surface/page/v2/test-id/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -516,7 +516,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/v2/portal/test-id/test-id/test-id")
+                    .uri("/portal/assemble/surface/v2/portal/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -544,7 +544,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/v2/test-id/portal/test-id/mobile")
+                    .uri("/portal/assemble/surface/page/v2/test-id/portal/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -572,7 +572,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/v2/portal/mobile/test-id/test-id/test-id")
+                    .uri("/portal/assemble/surface/v2/portal/mobile/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -600,7 +600,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/v2/test-id")
+                    .uri("/portal/assemble/surface/page/v2/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -625,7 +625,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/v2/test-id/test-id")
+                    .uri("/portal/assemble/surface/v2/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -653,7 +653,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/v2/test-id/mobile")
+                    .uri("/portal/assemble/surface/page/v2/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -681,7 +681,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/v2/mobile/test-id/test-id")
+                    .uri("/portal/assemble/surface/v2/mobile/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -709,7 +709,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/test-id/portal/test-id")
+                    .uri("/portal/assemble/surface/page/test-id/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -737,7 +737,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/test-id/test-id/test-id")
+                    .uri("/portal/assemble/surface/portal/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -765,7 +765,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/test-id/portal/test-id/mobile")
+                    .uri("/portal/assemble/surface/page/test-id/portal/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -793,7 +793,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/mobile/test-id/test-id/test-id")
+                    .uri("/portal/assemble/surface/portal/mobile/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -821,7 +821,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/test-id/test-id")
+                    .uri("/portal/assemble/surface/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -846,7 +846,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/page/test-id/mobile")
+                    .uri("/portal/assemble/surface/page/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -874,7 +874,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/mobile/test-id/test-id")
+                    .uri("/portal/assemble/surface/mobile/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -902,7 +902,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/list/mobile")
+                    .uri("/portal/assemble/surface/portal/list/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -930,7 +930,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/test-id")
+                    .uri("/portal/assemble/surface/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -955,7 +955,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/test-id/corner/mark")
+                    .uri("/portal/assemble/surface/portal/test-id/corner/mark")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -983,7 +983,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/test-id/icon")
+                    .uri("/portal/assemble/surface/portal/test-id/icon")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1011,7 +1011,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/portal/test-id/icon/base64")
+                    .uri("/portal/assemble/surface/portal/test-id/icon/base64")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1039,7 +1039,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/script/list/portal/test-id")
+                    .uri("/portal/assemble/surface/script/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1067,7 +1067,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/script/portal/portal/test-id/test-id")
+                    .uri("/portal/assemble/surface/script/portal/portal/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1095,7 +1095,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/script/portal/test-id/name/test-id/imported")
+                    .uri("/portal/assemble/surface/script/portal/test-id/name/test-id/imported")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1123,7 +1123,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/script/test-id")
+                    .uri("/portal/assemble/surface/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1148,7 +1148,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/widget/list/portal/test-id")
+                    .uri("/portal/assemble/surface/widget/list/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1176,7 +1176,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/widget/test-id/portal/test-id")
+                    .uri("/portal/assemble/surface/widget/test-id/portal/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1204,7 +1204,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/widget/test-id/portal/test-id/mobile")
+                    .uri("/portal/assemble/surface/widget/test-id/portal/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1232,7 +1232,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/widget/test-id")
+                    .uri("/portal/assemble/surface/widget/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1257,7 +1257,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/portal/assemble/surface/widget/test-id/mobile")
+                    .uri("/portal/assemble/surface/widget/test-id/mobile")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

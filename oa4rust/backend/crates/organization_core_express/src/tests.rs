@@ -26,7 +26,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/status")
+                    .uri("/organization/core/express/status")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/sync")
+                    .uri("/organization/core/express/sync")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/core/express/config")
+                    .uri("/organization/core/express/config")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

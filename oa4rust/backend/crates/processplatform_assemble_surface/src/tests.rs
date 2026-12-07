@@ -99,7 +99,7 @@ async fn test_create_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/create")
+                .uri("/processplatform/assemble/surface/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -120,7 +120,7 @@ async fn test_get_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/get/surface-1")
+                .uri("/processplatform/assemble/surface/get/surface-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -140,7 +140,7 @@ async fn test_list_surfaces_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/list/processplatform")
+                .uri("/processplatform/assemble/surface/list/processplatform")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -164,7 +164,7 @@ async fn test_save_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/save/surface-1")
+                .uri("/processplatform/assemble/surface/save/surface-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -185,7 +185,7 @@ async fn test_delete_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/delete/surface-1")
+                .uri("/processplatform/assemble/surface/delete/surface-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -205,7 +205,7 @@ async fn test_preview_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/preview/surface-1")
+                .uri("/processplatform/assemble/surface/preview/surface-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -225,7 +225,7 @@ async fn test_publish_surface_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/surface/publish/surface-1")
+                .uri("/processplatform/assemble/surface/publish/surface-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -251,7 +251,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/get/test-id")
+                    .uri("/processplatform/assemble/surface/get/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -268,7 +268,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/list/test-id")
+                    .uri("/processplatform/assemble/surface/list/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -285,7 +285,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/preview/test-id")
+                    .uri("/processplatform/assemble/surface/preview/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -302,7 +302,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/create")
+                    .uri("/processplatform/assemble/surface/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -319,7 +319,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/delete/test-id")
+                    .uri("/processplatform/assemble/surface/delete/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -336,7 +336,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/publish/test-id")
+                    .uri("/processplatform/assemble/surface/publish/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -353,7 +353,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/save/test-id")
+                    .uri("/processplatform/assemble/surface/save/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -369,7 +369,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/task/list/date/2024-01-01/hour/09/exclude/draft/true/manage")
+                    .uri("/processplatform/assemble/surface/task/list/date/2024-01-01/hour/09/exclude/draft/true/manage")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -385,7 +385,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/task/list/person/p1/exclude/draft/true/manage")
+                    .uri("/processplatform/assemble/surface/task/list/person/p1/exclude/draft/true/manage")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -401,7 +401,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/attachment/download/x/work/w/abc.txt.def")
+                    .uri("/processplatform/assemble/surface/attachment/download/x/work/w/abc.txt.def")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),

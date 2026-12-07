@@ -113,8 +113,8 @@ describe('R170 task_id_expire 整体删除：可删目标归零 + 受保护项�
     // why：证明“归零”断言不是恒真——注入一条 expire 路由后 expireRouteCount 须翻转为 1。
     const cRoutes = compact(routes())
     expect(count(cRoutes, compact(EXPIRE_ROUTE_GUARD)), 'CAS3 干净 routes 须无 expire 路由').toBe(0)
-    const route1 = compact('.route("/api/processplatform/service/processing/task/expire/{id}", get(crate::task_id_expire))')
-    const anchorRoute = compact('.route("/api/processplatform/service/processing/task/{id}/pass/expired", get(crate::task_id_pass_expired))')
+    const route1 = compact('.route("/processplatform/service/processing/task/expire/{id}", get(crate::task_id_expire))')
+    const anchorRoute = compact('.route("/processplatform/service/processing/task/{id}/pass/expired", get(crate::task_id_pass_expired))')
     expect(cRoutes.includes(anchorRoute), 'CAS3 注入锚点 PASS 路由须存在').toBe(true)
     const injectedRoutes = cRoutes.replace(anchorRoute, route1 + anchorRoute)
     expect(injectedRoutes, 'CAS3 须命中注入点').not.toBe(cRoutes)

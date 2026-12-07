@@ -37,23 +37,23 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_person_get_endpoints_reachable() {
         assert_eq!(
-            status_of("GET", "/api/person/auth/info/p1").await,
+            status_of("GET", "/person/auth/info/p1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/person/nick/name/p1").await,
+            status_of("GET", "/person/nick/name/p1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/person/mobile/p1").await,
+            status_of("GET", "/person/mobile/p1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/person/list/all").await,
+            status_of("GET", "/person/list/all").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/person/list/all/object").await,
+            status_of("GET", "/person/list/all/object").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -61,13 +61,13 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_person_post_endpoints_registered() {
         for uri in [
-            "/api/person/list",
-            "/api/person/list/object",
-            "/api/person/has/role",
-            "/api/person/list/identity",
-            "/api/person/list/group",
-            "/api/person/list/role",
-            "/api/person/list/filter/1/size/20",
+            "/person/list",
+            "/person/list/object",
+            "/person/has/role",
+            "/person/list/identity",
+            "/person/list/group",
+            "/person/list/role",
+            "/person/list/filter/1/size/20",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -80,11 +80,11 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_identity_endpoints_registered() {
         for uri in [
-            "/api/identity/list",
-            "/api/identity/list/object",
-            "/api/identity/list/person",
-            "/api/identity/list/unit/sub/direct",
-            "/api/identity/list/unit/sub/nested",
+            "/identity/list",
+            "/identity/list/object",
+            "/identity/list/person",
+            "/identity/list/unit/sub/direct",
+            "/identity/list/unit/sub/nested",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -97,21 +97,21 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_unit_get_and_post_endpoints_registered() {
         assert_eq!(
-            status_of("GET", "/api/unit/list/all").await,
+            status_of("GET", "/unit/list/all").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/unit/list/all/object").await,
+            status_of("GET", "/unit/list/all/object").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         for uri in [
-            "/api/unit/list",
-            "/api/unit/list/object",
-            "/api/unit/list/unit/sub/direct",
-            "/api/unit/list/unit/sub/nested",
-            "/api/unit/list/unit/sup/direct",
-            "/api/unit/list/unit/sup/nested",
-            "/api/unit/check/unit/has/person",
+            "/unit/list",
+            "/unit/list/object",
+            "/unit/list/unit/sub/direct",
+            "/unit/list/unit/sub/nested",
+            "/unit/list/unit/sup/direct",
+            "/unit/list/unit/sup/nested",
+            "/unit/check/unit/has/person",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -124,13 +124,13 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_group_role_unitduty_endpoints_registered() {
         for uri in [
-            "/api/group/list",
-            "/api/group/list/object",
-            "/api/group/list/person",
-            "/api/role/list",
-            "/api/role/list/person",
-            "/api/unitduty/list/name",
-            "/api/unitduty/list/name/unit",
+            "/group/list",
+            "/group/list/object",
+            "/group/list/person",
+            "/role/list",
+            "/role/list/person",
+            "/unitduty/list/name",
+            "/unitduty/list/name/unit",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -145,11 +145,11 @@ mod u2_tests {
         // 未实现的路径必须仍是 404；person/detail 已注册为 POST，
         // 其 GET 变体返回 405（方法不匹配）而非 404
         assert_eq!(
-            status_of("GET", "/api/person/detail/p1").await,
+            status_of("GET", "/person/detail/p1").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_eq!(
-            status_of("POST", "/api/person/no/such/legacy/action").await,
+            status_of("POST", "/person/no/such/legacy/action").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -302,7 +302,7 @@ mod u2_tests {
                 .oneshot(
                     Request::builder()
                         .method(axum::http::Method::POST)
-                        .uri(format!("/api/person/detail/{flag}"))
+                        .uri(format!("/person/detail/{flag}"))
                         .header("content-type", "application/json")
                         .body(Body::from("{}"))
                         .unwrap(),

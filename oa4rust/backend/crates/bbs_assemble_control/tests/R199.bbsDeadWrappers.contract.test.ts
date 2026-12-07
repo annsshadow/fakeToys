@@ -38,7 +38,7 @@ const LIVE_FNS = [
 ]
 const LIVE_ROUTES = ['post(crate::topic_filter_listsubjectinfo)','put(subject_creamed_list)','put(subject_filter_list)','put(subject_index_list)']
 const LIVE_IMPORTS = ['subject_creamed_list','subject_filter_list','subject_index_list']
-const GEN_PATH = 'path: "/api/bbs/assemble/control/reply/filter/list/page/{page}/count/{count}",'
+const GEN_PATH = 'path: "/bbs/assemble/control/reply/filter/list/page/{page}/count/{count}",'
 
 describe('R199 BBS 批量删除 6 个零消费死 handler', () => {
   it('6 个死 handler 定义全部清零：lib.rs/routes.rs 不得再声明', () => {
@@ -64,7 +64,7 @@ describe('R199 BBS 批量删除 6 个零消费死 handler', () => {
     const t = rt()
     expect(t.includes('const UNREGISTERED_BASELINE = 859'), 'UNREGISTERED 基线须为 859').toBe(true)
     expect(t.includes('const API_UNREGISTERED_BASELINE = 129'), 'API_UNREGISTERED 基线须为 129').toBe(true)
-    expect(t.includes('const MIN_REGISTERED_PATHS = 4054'), 'MIN_REGISTERED 基线须为 4054').toBe(true)
+    expect(t.includes('const MIN_REGISTERED_PATHS = 4052'), 'MIN_REGISTERED 基线须为 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(true)
   })
 
   it('双向反证/3组 CAS：死定义回归、真实现误删、基线上调均须被锁住', () => {

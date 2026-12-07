@@ -19,7 +19,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/anonymous/file/id/download")
+                    .uri("/file/anonymous/file/id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -43,7 +43,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment/list/top")
+                    .uri("/file/attachment/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -63,7 +63,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment/id/download")
+                    .uri("/file/attachment/id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -87,7 +87,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment2/list/top")
+                    .uri("/file/attachment2/list/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -107,7 +107,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment2/id/download")
+                    .uri("/file/attachment2/id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -130,7 +130,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment2/id/download/image/width/width/height/height")
+                    .uri("/file/attachment2/id/download/image/width/width/height/height")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/attachment2/id/download/stream")
+                    .uri("/file/attachment2/id/download/stream")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -176,7 +176,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/folder2/id/download")
+                    .uri("/file/folder2/id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -199,7 +199,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/share/download/share/shareId/file/fileId")
+                    .uri("/file/share/download/share/shareId/file/fileId")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

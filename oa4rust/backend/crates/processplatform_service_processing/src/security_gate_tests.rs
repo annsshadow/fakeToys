@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! 安全审计回归（2026-10 四轮 R4-1）：引擎运行面的 14 把状态/归属写
-//! （`POST /api/task/{id}/claim|complete|reject`、`POST /api/task/{id}/transfer/{person}`、
-//! `POST /api/work/{id}/terminate|retract`、
-//! `GET /api/processplatform/service/processing/v3/retract/{work}`（物理状态写注册在 GET 上，
+//! （`POST /task/{id}/claim|complete|reject`、`POST /task/{id}/transfer/{person}`、
+//! `POST /work/{id}/terminate|retract`、
+//! `GET /processplatform/service/processing/v3/retract/{work}`（物理状态写注册在 GET 上，
 //! 方法本身属 A3-N12 GET-写族，本批先补归属门）、
-//! `POST /api/work/{id}/start|complete`、`PUT /api/work/{id}/processing`、
-//! `POST /api/processplatform/service/processing/execute|cancel/{id}`、
-//! `POST /api/gateway/{work_id}/{token}/join`、`POST .../gateway/fork/{gateway_instance_id}`）
+//! `POST /work/{id}/start|complete`、`PUT /work/{id}/processing`、
+//! `POST /processplatform/service/processing/execute|cancel/{id}`、
+//! `POST /gateway/{work_id}/{token}/join`、`POST .../gateway/fork/{gateway_instance_id}`）
 //! 此前既不取 Session 也不校归属：任一登录用户按 ID 即可完成/退回/转办他人待办，
 //! 按 ID 启动、推进、终止或撤销他人流程。
 //! 现在：无会话 401（不触库，可离线证）；有会话但非任务负责人 / 非 work 发起人 → 403
@@ -18,7 +18,7 @@
 //! `x_record.creator` 原硬编码 `"system"`，现写真实操作人。
 //!
 //! 四轮 R4-2 追加：本 crate `u2` 面的 16 把工作流实体写——
-//! `PUT/DELETE /api/processplatform/service/processing/work/{id}`、
+//! `PUT/DELETE /processplatform/service/processing/work/{id}`、
 //! `DELETE work/{id}/draft`、`POST work/v3/retract`、`DELETE task/{id}`、
 //! `DELETE taskcompleted/{id}`、`DELETE readcompleted/{id}`、
 //! `PUT/DELETE record/{id}`、`DELETE review/{id}`、
@@ -32,7 +32,7 @@
 //! `work_v3_retract_body` 的留痕 creator 同样由 `"system"` 改会话权威。
 //!
 //! 四轮 R4-2 第二批追加：同面再 13 把写（前缀均为
-//! `/api/processplatform/service/processing`）——
+//! `/processplatform/service/processing`）——
 //! `DELETE attachment/{id}/work/{workId}`、`DELETE attachment/{id}/workcompleted/{workCompletedId}`、
 //! `POST attachment/copy/work/{workId}`、
 //! `DELETE read/{id}`、`PUT read/{id}/processing`、`POST read/{id}/replace`、`POST read/{id}/reset`、
@@ -50,7 +50,7 @@
 //! （`work_start_impl` 现收 `person`，冒名建单不再生效）。
 //!
 //! 第十六批追加：本 crate 的 **GET 面**（注册 27 条 / handler 22 把，前缀均为
-//! `/api/processplatform/service/processing`）——`GET snap/work/{workId}/type/*`、
+//! `/processplatform/service/processing`）——`GET snap/work/{workId}/type/*`、
 //! `GET snap/workcompleted/{id}/type/*`、`GET snap/{id}/restore`、
 //! `GET workcompleted/rollback/{id}`、`GET work/v2/{id}/goback|rollback|reroute/{p2}`、
 //! `GET task/{id}/urge|replace|press|expire|pass_expired`、`GET task/v2/{id}/pause|resume`，

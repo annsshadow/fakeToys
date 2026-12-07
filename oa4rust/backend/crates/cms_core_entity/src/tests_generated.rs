@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/category/list")
+                    .uri("/cms/category/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/category/test-id")
+                    .uri("/cms/category/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/category/create")
+                    .uri("/cms/category/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/article/list")
+                    .uri("/cms/article/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -122,7 +122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/article/test-id")
+                    .uri("/cms/article/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/article/create")
+                    .uri("/cms/article/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -175,7 +175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column/list")
+                    .uri("/cms/core/entity/column/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -203,7 +203,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column_manager/list")
+                    .uri("/cms/core/entity/column_manager/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -231,7 +231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/index/list")
+                    .uri("/cms/core/entity/index/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -259,7 +259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/module/list")
+                    .uri("/cms/core/entity/module/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -287,7 +287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/note/list")
+                    .uri("/cms/core/entity/note/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -315,7 +315,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column/create")
+                    .uri("/cms/core/entity/column/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -343,7 +343,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column/save/test-id")
+                    .uri("/cms/core/entity/column/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -371,7 +371,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column/delete/test-id")
+                    .uri("/cms/core/entity/column/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -399,7 +399,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column_manager/create")
+                    .uri("/cms/core/entity/column_manager/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -427,7 +427,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column_manager/save/test-id")
+                    .uri("/cms/core/entity/column_manager/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -455,7 +455,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/column_manager/delete/test-id")
+                    .uri("/cms/core/entity/column_manager/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -483,7 +483,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/index/create")
+                    .uri("/cms/core/entity/index/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -511,7 +511,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/index/save/test-id")
+                    .uri("/cms/core/entity/index/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -539,7 +539,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/index/delete/test-id")
+                    .uri("/cms/core/entity/index/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -567,7 +567,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/module/create")
+                    .uri("/cms/core/entity/module/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -595,7 +595,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/module/save/test-id")
+                    .uri("/cms/core/entity/module/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -623,7 +623,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/module/delete/test-id")
+                    .uri("/cms/core/entity/module/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -651,7 +651,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/note/create")
+                    .uri("/cms/core/entity/note/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -679,7 +679,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/note/save/test-id")
+                    .uri("/cms/core/entity/note/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -707,7 +707,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms/core/entity/note/delete/test-id")
+                    .uri("/cms/core/entity/note/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/list/my")
+                    .uri("/calendar_assemble_control/calendar/list/my")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -39,7 +39,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/list/public")
+                    .uri("/calendar_assemble_control/calendar/list/public")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/some-id")
+                    .uri("/calendar_assemble_control/calendar/some-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -77,7 +77,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/calendar/ismanager")
+                    .uri("/calendar_assemble_control/calendar/ismanager")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/event/some-id")
+                    .uri("/calendar_assemble_control/event/some-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -115,7 +115,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting/list/all")
+                    .uri("/calendar_assemble_control/setting/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -134,7 +134,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar_assemble_control/setting/ismanager")
+                    .uri("/calendar_assemble_control/setting/ismanager")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

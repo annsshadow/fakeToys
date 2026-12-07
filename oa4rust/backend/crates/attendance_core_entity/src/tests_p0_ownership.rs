@@ -14,7 +14,7 @@ mod tests {
     use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement, Value};
     use tower::ServiceExt;
 
-    const BASE: &str = "/api/attendance/core/entity";
+    const BASE: &str = "/attendance/core/entity";
 
     async fn connect() -> Option<DatabaseConnection> {
         if !shared::testing::is_db_available().await {

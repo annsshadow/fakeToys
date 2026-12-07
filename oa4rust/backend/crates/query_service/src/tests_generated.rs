@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/neural/generate/test-id")
+                    .uri("/query/service/neural/generate/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/neural/list")
+                    .uri("/query/service/neural/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/service/processing/execute")
+                    .uri("/query/service/processing/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

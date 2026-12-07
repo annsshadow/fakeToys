@@ -136,9 +136,9 @@ mod tests {
         }
 
         for uri in [
-            "/api/general/file/w2-file",
-            "/api/general/file/download/w2-file",
-            "/api/general/invoice/w2-inv",
+            "/general/file/w2-file",
+            "/general/file/download/w2-file",
+            "/general/invoice/w2-inv",
         ] {
             let (status, body) = send(&db, Some(ATTACKER), Method::GET, uri, None).await;
             assert_eq!(
@@ -179,8 +179,8 @@ mod tests {
 
         // 非管理员冒名 → 403，且不落库。
         for (uri, id_prefix) in [
-            ("/api/general/file/create", "w2-file"),
-            ("/api/general/invoice/create", "w2-inv"),
+            ("/general/file/create", "w2-file"),
+            ("/general/invoice/create", "w2-inv"),
         ] {
             let (status, _) = send(
                 &db,
@@ -206,7 +206,7 @@ mod tests {
             &db,
             Some(ATTACKER),
             Method::POST,
-            "/api/general/file/create",
+            "/general/file/create",
             Some(serde_json::json!({ "name": "w2-self" })),
         )
         .await;
@@ -219,7 +219,7 @@ mod tests {
             &db,
             Some(ADMIN),
             Method::POST,
-            "/api/general/invoice/create",
+            "/general/invoice/create",
             Some(serde_json::json!({ "creator": VICTIM, "number": "w2-admin" })),
         )
         .await;

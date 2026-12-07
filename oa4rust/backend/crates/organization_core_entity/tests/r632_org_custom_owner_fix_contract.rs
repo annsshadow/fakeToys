@@ -175,7 +175,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         None,
         Method::GET,
-        "/api/organization/custom/list/r632-bob-id",
+        "/organization/custom/list/r632-bob-id",
         None,
     )
     .await;
@@ -184,7 +184,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         None,
         Method::POST,
-        "/api/organization/custom",
+        "/organization/custom",
         Some(json!({"identity_id":"r632-bob-id","field_name":"k","field_value":"x"})),
     )
     .await;
@@ -193,7 +193,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         None,
         Method::PUT,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         Some(json!({"field_name":"hacked"})),
     )
     .await;
@@ -202,7 +202,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         None,
         Method::DELETE,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         None,
     )
     .await;
@@ -213,7 +213,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::GET,
-        "/api/organization/custom/list/r632-bob-id",
+        "/organization/custom/list/r632-bob-id",
         None,
     )
     .await;
@@ -226,7 +226,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::GET,
-        "/api/organization/custom/list/r632-alice-id",
+        "/organization/custom/list/r632-alice-id",
         None,
     )
     .await;
@@ -235,7 +235,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ADMIN),
         Method::GET,
-        "/api/organization/custom/list/r632-bob-id",
+        "/organization/custom/list/r632-bob-id",
         None,
     )
     .await;
@@ -247,7 +247,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::POST,
-        "/api/organization/custom",
+        "/organization/custom",
         Some(json!({"identity_id":"r632-bob-id","field_name":"injected","field_value":"x"})),
     )
     .await;
@@ -265,7 +265,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::POST,
-        "/api/organization/custom",
+        "/organization/custom",
         Some(json!({"identity_id":"r632-alice-id","field_name":"self","field_value":"x"})),
     )
     .await;
@@ -274,7 +274,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ADMIN),
         Method::POST,
-        "/api/organization/custom",
+        "/organization/custom",
         Some(json!({"identity_id":"r632-bob-id","field_name":"adm","field_value":"x"})),
     )
     .await;
@@ -285,7 +285,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::PUT,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         Some(json!({"field_name":"hacked","field_value":"hacked"})),
     )
     .await;
@@ -299,7 +299,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::PUT,
-        "/api/organization/custom/r632-alice-rec",
+        "/organization/custom/r632-alice-rec",
         Some(json!({"field_value":"self-updated"})),
     )
     .await;
@@ -312,7 +312,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ADMIN),
         Method::PUT,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         Some(json!({"field_value":"admin-updated"})),
     )
     .await;
@@ -323,7 +323,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::DELETE,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         None,
     )
     .await;
@@ -336,7 +336,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ALICE),
         Method::DELETE,
-        "/api/organization/custom/r632-alice-rec",
+        "/organization/custom/r632-alice-rec",
         None,
     )
     .await;
@@ -345,7 +345,7 @@ async fn r632_xorg_custom_owner_gate() {
         &db,
         Some(ADMIN),
         Method::DELETE,
-        "/api/organization/custom/r632-bob-rec",
+        "/organization/custom/r632-bob-rec",
         None,
     )
     .await;

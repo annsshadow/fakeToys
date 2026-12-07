@@ -107,7 +107,7 @@ async fn folder_update_owner_guard() {
     let pool = fresh_scratch(UPDATE_SCRATCH).await;
     seed(&pool).await;
     let app = file::router(pool.clone());
-    let uri = "/api/file/folder/update";
+    let uri = "/file/folder/update";
     // cross-user rename must be 403 and MUST NOT persist
     assert_eq!(
         call(
@@ -167,7 +167,7 @@ async fn folder_remove_owner_guard() {
     let pool = fresh_scratch(REMOVE_SCRATCH).await;
     seed(&pool).await;
     let app = file::router(pool.clone());
-    let uri = "/api/file/folder/remove";
+    let uri = "/file/folder/remove";
     // cross-user soft-delete must be 403 and MUST NOT persist
     assert_eq!(
         call(&app, Some("r628a-alice"), uri, json!({"id": BOB_FOLDER})).await,

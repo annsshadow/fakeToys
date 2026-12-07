@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/section/view/all")
+                    .uri("/bbs/section/view/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/forum/view/test-id")
+                    .uri("/bbs/forum/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/section/viewforum/test-id")
+                    .uri("/bbs/section/viewforum/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -91,7 +91,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/top/test-id")
+                    .uri("/bbs/subject/top/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -116,7 +116,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/list/test-id")
+                    .uri("/bbs/subject/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -141,7 +141,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/view/test-id")
+                    .uri("/bbs/subject/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -166,7 +166,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/create")
+                    .uri("/bbs/subject/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -191,7 +191,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/bbs/subject/search")
+                    .uri("/bbs/subject/search")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

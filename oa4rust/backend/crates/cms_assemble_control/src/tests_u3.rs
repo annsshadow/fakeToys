@@ -64,17 +64,17 @@ mod u3_tests {
     async fn u3_document_management_routes_reachable() {
         // 管理面 GET：无会话在提取器前被拒（500）或 DB 失败（500），均 ≠404/405
         for uri in [
-            "/api/document/achive/d-1",
-            "/api/document/batch/status",
-            "/api/document/batch/b-1/status",
-            "/api/document/batch/b-1/mockdeletetoget",
-            "/api/document/cipher/c-1/permission/read/person/p-1",
-            "/api/document/d-1/control",
-            "/api/document/d-1/mockdeletetoget",
-            "/api/document/d-1/permission/read",
-            "/api/document/d-1/persons",
-            "/api/document/d-1/view",
-            "/api/document/d-1/view/count",
+            "/document/achive/d-1",
+            "/document/batch/status",
+            "/document/batch/b-1/status",
+            "/document/batch/b-1/mockdeletetoget",
+            "/document/cipher/c-1/permission/read/person/p-1",
+            "/document/d-1/control",
+            "/document/d-1/mockdeletetoget",
+            "/document/d-1/permission/read",
+            "/document/d-1/persons",
+            "/document/d-1/view",
+            "/document/d-1/view/count",
         ] {
             assert_ne!(
                 status_of("GET", uri).await,
@@ -89,35 +89,35 @@ mod u3_tests {
         }
         // 带 Json 提取器的写端点：空 body → 415，仍 ≠404/405
         assert_ne!(
-            status_of("PUT", "/api/document/filter/list/i-1/next/10").await,
+            status_of("PUT", "/document/filter/list/i-1/next/10").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
             status_of(
                 "POST",
-                "/api/document/filter/list/i-1/next/10/mockputtopost"
+                "/document/filter/list/i-1/next/10/mockputtopost"
             )
             .await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/filter/list/i-1/size/10/manager").await,
+            status_of("POST", "/document/filter/list/i-1/size/10/manager").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/document/publish/content").await,
+            status_of("PUT", "/document/publish/content").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/document/cipher/publish/content").await,
+            status_of("PUT", "/document/cipher/publish/content").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/document/list/document/data").await,
+            status_of("POST", "/document/list/document/data").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            status_of("DELETE", "/api/document/batch/b-1").await,
+            status_of("DELETE", "/document/batch/b-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -125,26 +125,26 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_file_fileinfo_canonical_routes_reachable() {
         assert_eq!(
-            status_of("PUT", "/api/file/f-1").await,
+            status_of("PUT", "/file/f-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("DELETE", "/api/file/f-1").await,
+            status_of("DELETE", "/file/f-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         for uri in [
-            "/api/file/f-1/mockdeletetoget",
-            "/api/file/f-1/content",
-            "/api/file/f-1/download",
-            "/api/file/f-1/appInfo/app-1",
-            "/api/file/f-1/appInfo/app-1/content",
-            "/api/file/f-1/appInfo/app-1/download",
-            "/api/file/list/i-1/next/10",
-            "/api/fileinfo/fi-1/online/info",
-            "/api/fileinfo/fi-1/preview/pdf",
-            "/api/fileinfo/fi-1/binary/base64/64",
-            "/api/fileinfo/download/transfer/flag/x",
-            "/api/fileinfo/download/document/d-1/stream",
+            "/file/f-1/mockdeletetoget",
+            "/file/f-1/content",
+            "/file/f-1/download",
+            "/file/f-1/appInfo/app-1",
+            "/file/f-1/appInfo/app-1/content",
+            "/file/f-1/appInfo/app-1/download",
+            "/file/list/i-1/next/10",
+            "/fileinfo/fi-1/online/info",
+            "/fileinfo/fi-1/preview/pdf",
+            "/fileinfo/fi-1/binary/base64/64",
+            "/fileinfo/download/transfer/flag/x",
+            "/fileinfo/download/document/d-1/stream",
         ] {
             assert_ne!(
                 status_of("GET", uri).await,
@@ -153,19 +153,19 @@ mod u3_tests {
             );
         }
         assert_ne!(
-            status_of("POST", "/api/file/f-1/upload").await,
+            status_of("POST", "/file/f-1/upload").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/fileinfo/upload/with/url").await,
+            status_of("POST", "/fileinfo/upload/with/url").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("POST", "/api/fileinfo/update/c-1/content").await,
+            status_of("POST", "/fileinfo/update/c-1/content").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of("PUT", "/api/fileinfo/edit/e-1/doc/d-1").await,
+            status_of("PUT", "/fileinfo/edit/e-1/doc/d-1").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -173,25 +173,25 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_design_permission_review_routes_reachable() {
         for uri in [
-            "/api/design/appdict",
-            "/api/design/appdict/da-1/mockputtopost",
-            "/api/design/appdict/list/paging/1/size/10",
-            "/api/review/v2/search",
-            "/api/docpermission",
-            "/api/comment/c-1/commend",
-            "/api/comment/c-1/uncommend",
-            "/api/correlation/doc/d-1",
-            "/api/correlation/update/doc/d-1",
-            "/api/categoryinfo/extContent",
-            "/api/categoryinfo/list/objects",
-            "/api/categoryinfo/c-1/execute/projection",
-            "/api/script/s-1/app/app-1",
-            "/api/script/s-1/appInfo/app-1",
-            "/api/view/viewdata/list/v-1/next/10",
-            "/api/viewrecord/unread/mockputtopost",
-            "/api/output/o-1/select/mockputtopost",
-            "/api/log/list/filter/1/size/10",
-            "/api/image/encode/base64",
+            "/design/appdict",
+            "/design/appdict/da-1/mockputtopost",
+            "/design/appdict/list/paging/1/size/10",
+            "/review/v2/search",
+            "/docpermission",
+            "/comment/c-1/commend",
+            "/comment/c-1/uncommend",
+            "/correlation/doc/d-1",
+            "/correlation/update/doc/d-1",
+            "/categoryinfo/extContent",
+            "/categoryinfo/list/objects",
+            "/categoryinfo/c-1/execute/projection",
+            "/script/s-1/app/app-1",
+            "/script/s-1/appInfo/app-1",
+            "/view/viewdata/list/v-1/next/10",
+            "/viewrecord/unread/mockputtopost",
+            "/output/o-1/select/mockputtopost",
+            "/log/list/filter/1/size/10",
+            "/image/encode/base64",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -200,12 +200,12 @@ mod u3_tests {
             );
         }
         for (method, uri) in [
-            ("PUT", "/api/design/appdict/da-1"),
-            ("DELETE", "/api/design/appdict/da-1"),
-            ("PUT", "/api/viewrecord/unread"),
-            ("PUT", "/api/output/o-1/select"),
-            ("PUT", "/api/templateform/list/category"),
-            ("PUT", "/api/categoryinfo/bind/c-1/view"),
+            ("PUT", "/design/appdict/da-1"),
+            ("DELETE", "/design/appdict/da-1"),
+            ("PUT", "/viewrecord/unread"),
+            ("PUT", "/output/o-1/select"),
+            ("PUT", "/templateform/list/category"),
+            ("PUT", "/categoryinfo/bind/c-1/view"),
         ] {
             assert_ne!(
                 status_of(method, uri).await,
@@ -215,12 +215,12 @@ mod u3_tests {
         }
         // permission save 家族 ×6
         for uri in [
-            "/api/permission/manager/appInfo/a-1",
-            "/api/permission/publisher/appInfo/a-1",
-            "/api/permission/viewer/appInfo/a-1",
-            "/api/permission/manager/categoryInfo/c-1",
-            "/api/permission/publisher/categoryInfo/c-1",
-            "/api/permission/viewer/categoryInfo/c-1",
+            "/permission/manager/appInfo/a-1",
+            "/permission/publisher/appInfo/a-1",
+            "/permission/viewer/appInfo/a-1",
+            "/permission/manager/categoryInfo/c-1",
+            "/permission/publisher/categoryInfo/c-1",
+            "/permission/viewer/categoryInfo/c-1",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -233,39 +233,39 @@ mod u3_tests {
     #[tokio::test]
     async fn u3_anonymous_and_designer_readonly_routes_reachable() {
         for (method, uri) in [
-            ("GET", "/api/anonymous/form/f-1"),
-            ("GET", "/api/anonymous/form/v2/f-1"),
-            ("GET", "/api/anonymous/form/v2/f-1/mobile"),
-            ("GET", "/api/anonymous/form/v2/lookup/document/d-1"),
-            ("GET", "/api/anonymous/form/v2/lookup/document/d-1/mobile"),
-            ("GET", "/api/anonymous/fileinfo/list/document/d-1"),
-            ("GET", "/api/anonymous/fileinfo/fi-1/document/d-1"),
+            ("GET", "/anonymous/form/f-1"),
+            ("GET", "/anonymous/form/v2/f-1"),
+            ("GET", "/anonymous/form/v2/f-1/mobile"),
+            ("GET", "/anonymous/form/v2/lookup/document/d-1"),
+            ("GET", "/anonymous/form/v2/lookup/document/d-1/mobile"),
+            ("GET", "/anonymous/fileinfo/list/document/d-1"),
+            ("GET", "/anonymous/fileinfo/fi-1/document/d-1"),
             (
                 "GET",
-                "/api/anonymous/fileinfo/download/document/d-1/stream",
+                "/anonymous/fileinfo/download/document/d-1/stream",
             ),
-            ("GET", "/api/formversion/fv-1"),
-            ("GET", "/api/formversion/list/form/f-1"),
-            ("GET", "/api/scriptversion/sv-1"),
-            ("GET", "/api/scriptversion/list/script/s-1"),
-            ("GET", "/api/templateform/tf-1"),
-            ("GET", "/api/templateform/tf-1/mockdeletetoget"),
-            ("GET", "/api/view/v-1/mockdeletetoget"),
-            ("GET", "/api/viewcategory/vc-1/mockdeletetoget"),
-            ("GET", "/api/viewfieldconfig/vfc-1/mockdeletetoget"),
-            ("GET", "/api/script/s-1/app/app-1/imported"),
-            ("GET", "/api/script/list/i-1/next/10"),
-            ("GET", "/api/viewrecord/person/p-1"),
-            ("GET", "/api/viewrecord/document/d-1/has/view"),
-            ("GET", "/api/appinfo/a-1/control"),
-            ("GET", "/api/appinfo/a-1/mockdeletetoget"),
-            ("GET", "/api/appinfo/get/user/publish/app-1"),
-            ("GET", "/api/appinfo/alias/alpha"),
-            ("GET", "/api/categoryinfo/c-1/control"),
-            ("GET", "/api/categoryinfo/alias/alpha"),
-            ("GET", "/api/form/f-1/appinfo/app-1"),
-            ("GET", "/api/form/f-1/mockdeletetoget"),
-            ("GET", "/api/form/v2/f-1/mobile"),
+            ("GET", "/formversion/fv-1"),
+            ("GET", "/formversion/list/form/f-1"),
+            ("GET", "/scriptversion/sv-1"),
+            ("GET", "/scriptversion/list/script/s-1"),
+            ("GET", "/templateform/tf-1"),
+            ("GET", "/templateform/tf-1/mockdeletetoget"),
+            ("GET", "/view/v-1/mockdeletetoget"),
+            ("GET", "/viewcategory/vc-1/mockdeletetoget"),
+            ("GET", "/viewfieldconfig/vfc-1/mockdeletetoget"),
+            ("GET", "/script/s-1/app/app-1/imported"),
+            ("GET", "/script/list/i-1/next/10"),
+            ("GET", "/viewrecord/person/p-1"),
+            ("GET", "/viewrecord/document/d-1/has/view"),
+            ("GET", "/appinfo/a-1/control"),
+            ("GET", "/appinfo/a-1/mockdeletetoget"),
+            ("GET", "/appinfo/get/user/publish/app-1"),
+            ("GET", "/appinfo/alias/alpha"),
+            ("GET", "/categoryinfo/c-1/control"),
+            ("GET", "/categoryinfo/alias/alpha"),
+            ("GET", "/form/f-1/appinfo/app-1"),
+            ("GET", "/form/f-1/mockdeletetoget"),
+            ("GET", "/form/v2/f-1/mobile"),
         ] {
             assert_ne!(
                 status_of(method, uri).await,
@@ -274,15 +274,15 @@ mod u3_tests {
             );
         }
         for (method, uri) in [
-            ("PUT", "/api/comment/list/i-1/next/10"),
-            ("PUT", "/api/comment/list/i-1/prev/10"),
-            ("PUT", "/api/anonymous/document/filter/list/i-1/next/10"),
-            ("PUT", "/api/anonymous/document/filter/list/p-1/size/10"),
-            ("PUT", "/api/appinfo/filter/list/i-1/next/10"),
-            ("PUT", "/api/categoryinfo/filter/list/p-1/size/10"),
-            ("PUT", "/api/document/cipher/filter/list/p-1/size/10"),
-            ("PUT", "/api/document/draft/list/i-1/next/10"),
-            ("POST", "/api/log/filter/list/i-1/next/10"),
+            ("PUT", "/comment/list/i-1/next/10"),
+            ("PUT", "/comment/list/i-1/prev/10"),
+            ("PUT", "/anonymous/document/filter/list/i-1/next/10"),
+            ("PUT", "/anonymous/document/filter/list/p-1/size/10"),
+            ("PUT", "/appinfo/filter/list/i-1/next/10"),
+            ("PUT", "/categoryinfo/filter/list/p-1/size/10"),
+            ("PUT", "/document/cipher/filter/list/p-1/size/10"),
+            ("PUT", "/document/draft/list/i-1/next/10"),
+            ("POST", "/log/filter/list/i-1/next/10"),
         ] {
             assert_ne!(
                 status_of(method, uri).await,
@@ -291,7 +291,7 @@ mod u3_tests {
             );
         }
         assert_ne!(
-            status_of("POST", "/api/appinfo/a-1/icon/size/64").await,
+            status_of("POST", "/appinfo/a-1/icon/size/64").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -489,14 +489,14 @@ mod u3_tests {
                 .unwrap();
         }
 
-        let (status, body) = call("GET", "/api/document/batch/u3-batch-x/status", None, None).await;
+        let (status, body) = call("GET", "/document/batch/u3-batch-x/status", None, None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["count"], serde_json::json!(2));
 
         // 非管理员删除批次 → 403（IDOR 门禁）
         let (status, _) = call(
             "DELETE",
-            "/api/document/batch/u3-batch-x",
+            "/document/batch/u3-batch-x",
             None,
             Some(session(STRANGER)),
         )
@@ -506,7 +506,7 @@ mod u3_tests {
         // mockdeletetoget 只预览不删除
         let (status, body) = call(
             "GET",
-            "/api/document/batch/u3-batch-x/mockdeletetoget",
+            "/document/batch/u3-batch-x/mockdeletetoget",
             None,
             None,
         )
@@ -525,7 +525,7 @@ mod u3_tests {
         };
         let (status, body) = call(
             "DELETE",
-            "/api/document/batch/u3-batch-x",
+            "/document/batch/u3-batch-x",
             None,
             Some(admin),
         )
@@ -557,7 +557,7 @@ mod u3_tests {
         };
         let _ = call(
             "DELETE",
-            "/api/design/appdict/u3-dedup-target",
+            "/design/appdict/u3-dedup-target",
             None,
             Some(admin.clone()),
         )
@@ -571,7 +571,7 @@ mod u3_tests {
         });
         let (status, body) = call(
             "POST",
-            "/api/design/appdict",
+            "/design/appdict",
             Some(payload),
             Some(admin.clone()),
         )
@@ -588,7 +588,7 @@ mod u3_tests {
         });
         let (status, body) = call(
             "POST",
-            "/api/design/appdict",
+            "/design/appdict",
             Some(dup_payload),
             Some(admin),
         )
@@ -628,7 +628,7 @@ mod u3_tests {
 
         let (status, body) = call(
             "GET",
-            "/api/comment/u3-cmt/commend",
+            "/comment/u3-cmt/commend",
             None,
             Some(session(OWNER)),
         )
@@ -638,7 +638,7 @@ mod u3_tests {
 
         let (status, body) = call(
             "GET",
-            "/api/comment/u3-cmt/uncommend",
+            "/comment/u3-cmt/uncommend",
             None,
             Some(session(OWNER)),
         )
@@ -686,7 +686,7 @@ mod u3_tests {
 
         let (status, body) = call(
             "POST",
-            "/api/review/v2/search",
+            "/review/v2/search",
             Some(json!({"keyword": "needle"})),
             None,
         )
@@ -737,7 +737,7 @@ mod u3_tests {
 
         let (status, body) = call(
             "POST",
-            "/api/correlation/update/doc/u3-cor-doc",
+            "/correlation/update/doc/u3-cor-doc",
             Some(json!({"relatedDocId": "u3-cor-target", "correlationType": "reference"})),
             Some(admin),
         )
@@ -802,7 +802,7 @@ mod u3_tests {
         for (who, target) in [(FAKE_A, doc_b.as_str()), (FAKE_B, doc_a.as_str())] {
             let (status, _) = call(
                 "GET",
-                &format!("/api/document/{target}/control"),
+                &format!("/document/{target}/control"),
                 None,
                 Some(session(who)),
             )
@@ -817,7 +817,7 @@ mod u3_tests {
         // 本人读自己 → 200，且管理位只对本人开放
         let (status, body) = call(
             "GET",
-            &format!("/api/document/{doc_a}/control"),
+            &format!("/document/{doc_a}/control"),
             None,
             Some(session(FAKE_A)),
         )
@@ -837,7 +837,7 @@ mod u3_tests {
             .unwrap();
         let (status, body) = call(
             "GET",
-            &format!("/api/document/{doc_b}/control"),
+            &format!("/document/{doc_b}/control"),
             None,
             Some(session(FAKE_A)),
         )
@@ -870,7 +870,7 @@ mod u3_tests {
         for (who, target) in [(FAKE_A, doc_b.as_str()), (FAKE_B, doc_a.as_str())] {
             let (status, _) = call(
                 "GET",
-                &format!("/api/document/{target}/permission/read"),
+                &format!("/document/{target}/permission/read"),
                 None,
                 Some(session(who)),
             )
@@ -884,7 +884,7 @@ mod u3_tests {
 
         let (status, body) = call(
             "GET",
-            &format!("/api/document/{doc_a}/permission/read"),
+            &format!("/document/{doc_a}/permission/read"),
             None,
             Some(session(FAKE_A)),
         )
@@ -913,7 +913,7 @@ mod u3_tests {
         // 非管理员用路径参数冒充他人身份探测 → 403（主体只能取自会话）
         let (status, _) = call(
             "GET",
-            &format!("/api/document/cipher/{doc_a}/permission/read/person/person-admin"),
+            &format!("/document/cipher/{doc_a}/permission/read/person/person-admin"),
             None,
             Some(session(FAKE_B)),
         )
@@ -927,7 +927,7 @@ mod u3_tests {
         // 他人查「自己」能否读别人的 draft：文档本身不可读 → 403
         let (status, _) = call(
             "GET",
-            &format!("/api/document/cipher/{doc_a}/permission/read/person/{FAKE_B}"),
+            &format!("/document/cipher/{doc_a}/permission/read/person/{FAKE_B}"),
             None,
             Some(session(FAKE_B)),
         )
@@ -937,7 +937,7 @@ mod u3_tests {
         // 本人在自己的 draft 上查询 → 200，回显主体仍是会话本人
         let (status, body) = call(
             "GET",
-            &format!("/api/document/cipher/{doc_a}/permission/read/person/{FAKE_A}"),
+            &format!("/document/cipher/{doc_a}/permission/read/person/{FAKE_A}"),
             None,
             Some(session(FAKE_A)),
         )

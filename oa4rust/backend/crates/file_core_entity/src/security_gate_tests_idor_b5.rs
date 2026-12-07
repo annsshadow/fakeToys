@@ -82,7 +82,7 @@ mod tests {
             app = app.layer(Extension(shared::testing::test_session(person)));
         }
         let request = Request::builder()
-            .uri(format!("/api/file/core/entity/folder/{id}"))
+            .uri(format!("/file/core/entity/folder/{id}"))
             .method(Method::DELETE)
             .body(Body::empty())
             .unwrap();

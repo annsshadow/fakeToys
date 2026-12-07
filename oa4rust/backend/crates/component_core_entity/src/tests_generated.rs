@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/list/all")
+                    .uri("/component/core/entity/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/test-id")
+                    .uri("/component/core/entity/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/core/entity/count")
+                    .uri("/component/core/entity/count")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

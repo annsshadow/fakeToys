@@ -21,7 +21,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri(format!(
-                        "/api/organization/assemble/authentication/person/{}/icon",
+                        "/organization/assemble/authentication/person/{}/icon",
                         TEST_PERSON_ID
                     ))
                     .method(axum::http::Method::GET)
@@ -43,7 +43,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri(format!(
-                        "/api/organization/assemble/authentication/identity/{}",
+                        "/organization/assemble/authentication/identity/{}",
                         TEST_IDENTITY_ID
                     ))
                     .method(axum::http::Method::GET)
@@ -64,7 +64,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/authentication/qiyeweixin/login/testcode")
+                    .uri("/organization/assemble/authentication/qiyeweixin/login/testcode")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/authentication/mode")
+                        .uri("/organization/assemble/authentication/authentication/mode")
                         .body(Body::empty())
                         .unwrap(),
                 )
@@ -212,7 +212,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/authentication/captcha")
+                        .uri("/organization/assemble/authentication/authentication/captcha")
                         .method("POST")
                         .header("content-type", "application/json")
                         .body(Body::from(body.to_string()))
@@ -252,7 +252,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/authentication/captcha")
+                        .uri("/organization/assemble/authentication/authentication/captcha")
                         .method("POST")
                         .header("content-type", "application/json")
                         .body(Body::from(body.to_string()))
@@ -277,7 +277,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/authentication/captcha")
+                        .uri("/organization/assemble/authentication/authentication/captcha")
                         .method("POST")
                         .header("content-type", "application/json")
                         .body(Body::from(bad.to_string()))
@@ -310,7 +310,7 @@ mod u2_contract {
         let v = body_bytes(
             app.oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/authentication/authentication/safe/logout")
+                    .uri("/organization/assemble/authentication/authentication/safe/logout")
                     .header("authorization", format!("Bearer {t1}"))
                     .body(Body::empty())
                     .unwrap(),
@@ -345,7 +345,7 @@ mod u2_contract {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/authentication/authentication/mockdeletetoget")
+                    .uri("/organization/assemble/authentication/authentication/mockdeletetoget")
                     .header("authorization", format!("Bearer {token}"))
                     .body(Body::empty())
                     .unwrap(),
@@ -365,7 +365,7 @@ mod u2_contract {
     async fn u2_sso_encrypt_get_returns_encrypted_payload() {
         let v = body_bytes(app().oneshot(
             Request::builder()
-                .uri("/api/organization/assemble/authentication/sso/encrypt/client/u2c/key/u2key-1234567890-abcdef-/credential/user@P")
+                .uri("/organization/assemble/authentication/sso/encrypt/client/u2c/key/u2key-1234567890-abcdef-/credential/user@P")
                 .body(Body::empty())
                 .unwrap(),
         ).await.unwrap()).await;
@@ -382,7 +382,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/dingding/info")
+                        .uri("/organization/assemble/authentication/dingding/info")
                         .method("POST")
                         .header("content-type", "application/json")
                         .body(Body::from(r#"{"url":"https://e.x"}"#))
@@ -423,7 +423,7 @@ mod u2_contract {
             app()
                 .oneshot(
                     Request::builder()
-                        .uri("/api/organization/assemble/authentication/bind/list")
+                        .uri("/organization/assemble/authentication/bind/list")
                         .body(Body::empty())
                         .unwrap(),
                 )
@@ -450,7 +450,7 @@ mod u2_contract {
         let response = app
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/organization/assemble/authentication/oauth/auth?client_id=test")
+                    .uri("/organization/assemble/authentication/oauth/auth?client_id=test")
                     .method(axum::http::Method::GET)
                     .body(axum::body::Body::empty())
                     .unwrap(),
@@ -467,7 +467,7 @@ mod u2_contract {
         let response = app
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/organization/assemble/authentication/oauth/info")
+                    .uri("/organization/assemble/authentication/oauth/info")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(axum::body::Body::from(body))
@@ -486,7 +486,7 @@ mod u2_contract {
         let response = app
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/organization/assemble/authentication/qiyeweixin/info/sign")
+                    .uri("/organization/assemble/authentication/qiyeweixin/info/sign")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(axum::body::Body::from(body))

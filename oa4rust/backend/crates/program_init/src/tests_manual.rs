@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/externaldatasources/check")
+                    .uri("/externaldatasources/check")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -39,7 +39,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/externaldatasources/list")
+                    .uri("/externaldatasources/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/externaldatasources/set")
+                    .uri("/externaldatasources/set")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -77,7 +77,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/externaldatasources/set/cancel")
+                    .uri("/externaldatasources/set/cancel")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/externaldatasources/validate")
+                    .uri("/externaldatasources/validate")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -115,7 +115,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/h2/check")
+                    .uri("/h2/check")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -134,7 +134,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/restore/upload")
+                    .uri("/restore/upload")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/restore/upload/cancel")
+                    .uri("/restore/upload/cancel")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -172,7 +172,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/server/execute")
+                    .uri("/server/execute")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -191,7 +191,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/server/execute/status")
+                    .uri("/server/execute/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -210,7 +210,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/server/license")
+                    .uri("/server/license")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -229,7 +229,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/server/stop")
+                    .uri("/server/stop")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

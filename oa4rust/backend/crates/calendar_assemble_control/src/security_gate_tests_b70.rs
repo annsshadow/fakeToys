@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! 安全审计回归（round4 第七十批·calendar_assemble_control）：setting_create 真写收会话门。
 //!
-//! `setting_create`（POST `/api/calendar_assemble_control/setting`，INSERT
+//! `setting_create`（POST `/calendar_assemble_control/setting`，INSERT
 //! INTO cal_setting）此前无会话门禁：任何匿名调用方即可写设置行。本批加
 //! "会话存在档"门禁（`require_session`，无会话 401，门在首个 DB 访问
 //! `pool.get()` 之前）。

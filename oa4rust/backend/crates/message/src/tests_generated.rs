@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/consume/list/test-id/count/test-id")
+                    .uri("/message/consume/list/test-id/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/consume/test-id/type/test-id")
+                    .uri("/message/consume/test-id/type/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -70,7 +70,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/mark_read/test-id")
+                    .uri("/message/mark_read/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -95,7 +95,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/unread/count/test-id")
+                    .uri("/message/unread/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

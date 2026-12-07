@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! R649a: list_correlations 身份盲读真修复回归契约。
-//! 目标端点 GET /api/correlation/service/processing/list/{personId}。
+//! 目标端点 GET /correlation/service/processing/list/{personId}。
 //! 原 handler 无 Session、SQL 只按路径 person_id 过滤，任意登录者换 personId 拉他人全部关联。
 //! 修复：对齐 get_correlation，取会话 + CORRELATION_READ_OWNER_PREDICATE（本人/creator/admin）。
 
@@ -54,7 +54,7 @@ async fn seed(pool: &Pool) {
 }
 
 async fn list(app: &Router, who: Option<&str>, person_id: &str) -> (StatusCode, String) {
-    let uri = format!("/api/correlation/service/processing/list/{}", person_id);
+    let uri = format!("/correlation/service/processing/list/{}", person_id);
     let req = Request::builder()
         .method("GET")
         .uri(&uri)

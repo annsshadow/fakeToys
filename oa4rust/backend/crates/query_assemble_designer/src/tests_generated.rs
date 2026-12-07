@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table")
+                    .uri("/query/assemble/designer/table")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id")
+                    .uri("/query/assemble/designer/table/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/execute")
+                    .uri("/query/assemble/designer/table/test-id/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/get/test-id")
+                    .uri("/query/assemble/designer/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/create")
+                    .uri("/query/assemble/designer/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -153,7 +153,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list/test-id")
+                    .uri("/query/assemble/designer/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -181,7 +181,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/save/test-id")
+                    .uri("/query/assemble/designer/save/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -209,7 +209,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/delete/test-id")
+                    .uri("/query/assemble/designer/delete/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -237,7 +237,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list")
+                    .uri("/query/assemble/designer/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -265,7 +265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/save")
+                    .uri("/query/assemble/designer/save")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -293,7 +293,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/delete")
+                    .uri("/query/assemble/designer/delete")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -321,7 +321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/search")
+                    .uri("/query/assemble/designer/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -349,7 +349,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/test-id/test-id")
+                    .uri("/query/assemble/designer/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -374,7 +374,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/list/query/test-id")
+                    .uri("/query/assemble/designer/importmodel/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -402,7 +402,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/list/test-id/test-id")
+                    .uri("/query/assemble/designer/importmodel/list/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -430,7 +430,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/test-id")
+                    .uri("/query/assemble/designer/importmodel/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -458,7 +458,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/permission/test-id")
+                    .uri("/query/assemble/designer/importmodel/permission/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -486,7 +486,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/input/compare")
+                    .uri("/query/assemble/designer/input/compare")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -514,7 +514,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/input/cover")
+                    .uri("/query/assemble/designer/input/cover")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -539,7 +539,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/input/create")
+                    .uri("/query/assemble/designer/input/create")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -564,7 +564,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/input/prepare/cover")
+                    .uri("/query/assemble/designer/input/prepare/cover")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -592,7 +592,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/input/prepare/create")
+                    .uri("/query/assemble/designer/input/prepare/create")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -620,7 +620,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/generate/model/test-id")
+                    .uri("/query/assemble/designer/neural/generate/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -648,7 +648,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/learn/model/test-id")
+                    .uri("/query/assemble/designer/neural/learn/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -676,7 +676,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/list/model")
+                    .uri("/query/assemble/designer/neural/list/model")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -704,7 +704,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/model")
+                    .uri("/query/assemble/designer/neural/model")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -729,7 +729,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/model/test-id")
+                    .uri("/query/assemble/designer/neural/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -757,7 +757,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/model/test-id/reset/status")
+                    .uri("/query/assemble/designer/neural/model/test-id/reset/status")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -785,7 +785,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/model/reset/test-id/test-id")
+                    .uri("/query/assemble/designer/neural/model/reset/test-id/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -813,7 +813,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/stop/generating/model/test-id")
+                    .uri("/query/assemble/designer/neural/stop/generating/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -841,7 +841,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/stop/learn/model/test-id")
+                    .uri("/query/assemble/designer/neural/stop/learn/model/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -869,7 +869,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/output/list")
+                    .uri("/query/assemble/designer/output/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -894,7 +894,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/output/test-id/select/file")
+                    .uri("/query/assemble/designer/output/test-id/select/file")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -922,7 +922,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/output/select/test-id")
+                    .uri("/query/assemble/designer/output/select/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -950,7 +950,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/entity/test-id/category/test-id/properties")
+                    .uri(
+                        "/query/assemble/designer/query/entity/test-id/category/test-id/properties",
+                    )
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -978,7 +980,9 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/entity/entity/properties/test-id/test-id/test-id")
+                    .uri(
+                        "/query/assemble/designer/entity/entity/properties/test-id/test-id/test-id",
+                    )
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1004,7 +1008,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/list/all")
+                    .uri("/query/assemble/designer/query/list/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1032,7 +1036,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/list/querycategory/test-id")
+                    .uri("/query/assemble/designer/query/list/querycategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1060,7 +1064,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list/querycategory/test-id/test-id")
+                    .uri("/query/assemble/designer/list/querycategory/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1088,7 +1092,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/list/summary")
+                    .uri("/query/assemble/designer/query/list/summary")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1116,7 +1120,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/list/summary/querycategory/test-id")
+                    .uri("/query/assemble/designer/query/list/summary/querycategory/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1144,7 +1148,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list/summary/querycategory/test-id/test-id")
+                    .uri("/query/assemble/designer/list/summary/querycategory/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1172,7 +1176,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/querycategory/list")
+                    .uri("/query/assemble/designer/query/querycategory/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1200,7 +1204,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query/test-id")
+                    .uri("/query/assemble/designer/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1225,7 +1229,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/icon/test-id/test-id")
+                    .uri("/query/assemble/designer/icon/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1253,7 +1257,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/permission/test-id/test-id")
+                    .uri("/query/assemble/designer/permission/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1281,7 +1285,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list/query/test-id")
+                    .uri("/query/assemble/designer/stat/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1309,7 +1313,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list/test-id/test-id")
+                    .uri("/query/assemble/designer/stat/list/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1337,7 +1341,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list/test-id/next/test-id")
+                    .uri("/query/assemble/designer/stat/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1365,7 +1369,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list/test-id/test-id/test-id")
+                    .uri("/query/assemble/designer/stat/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1393,7 +1397,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list/test-id/prev/test-id")
+                    .uri("/query/assemble/designer/stat/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1421,7 +1425,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/test-id")
+                    .uri("/query/assemble/designer/stat/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1446,7 +1450,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/permission/test-id")
+                    .uri("/query/assemble/designer/stat/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1474,7 +1478,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/simulate/test-id")
+                    .uri("/query/assemble/designer/stat/simulate/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1502,7 +1506,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/export/test-id/count/test-id")
+                    .uri("/query/assemble/designer/table/export/test-id/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1530,7 +1534,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/export/test-id/test-id/test-id")
+                    .uri("/query/assemble/designer/table/export/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1558,7 +1562,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/manage")
+                    .uri("/query/assemble/designer/table/list/manage")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1586,7 +1590,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/query/test-id")
+                    .uri("/query/assemble/designer/table/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1614,7 +1618,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/test-id/test-id")
+                    .uri("/query/assemble/designer/table/list/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1642,7 +1646,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/test-id/row/select/where/test-id")
+                    .uri("/query/assemble/designer/table/list/test-id/row/select/where/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1670,7 +1674,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/test-id/row/test-id/next/test-id")
+                    .uri("/query/assemble/designer/table/list/test-id/row/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1698,7 +1702,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/row/test-id/test-id/test-id/test-id")
+                    .uri("/query/assemble/designer/table/list/row/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1726,7 +1730,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/list/test-id/row/test-id/prev/test-id")
+                    .uri("/query/assemble/designer/table/list/test-id/row/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1754,7 +1758,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/build/query/test-id")
+                    .uri("/query/assemble/designer/table/build/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1782,7 +1786,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/reload/dynamic")
+                    .uri("/query/assemble/designer/table/reload/dynamic")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1810,7 +1814,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id")
+                    .uri("/query/assemble/designer/table/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1835,7 +1839,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/execute/test-id")
+                    .uri("/query/assemble/designer/table/execute/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1863,7 +1867,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/status/build")
+                    .uri("/query/assemble/designer/table/test-id/status/build")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1891,7 +1895,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/build/test-id/test-id")
+                    .uri("/query/assemble/designer/table/build/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1919,7 +1923,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/status/draft")
+                    .uri("/query/assemble/designer/table/test-id/status/draft")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1947,7 +1951,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/draft/test-id/test-id")
+                    .uri("/query/assemble/designer/table/draft/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1975,7 +1979,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/permission/test-id")
+                    .uri("/query/assemble/designer/table/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2003,7 +2007,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/query/test-id/build")
+                    .uri("/query/assemble/designer/table/query/test-id/build")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2031,7 +2035,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/row/test-id")
+                    .uri("/query/assemble/designer/table/row/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2059,7 +2063,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row/count/where/test-id")
+                    .uri("/query/assemble/designer/table/test-id/row/count/where/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2087,7 +2091,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row/delete/all")
+                    .uri("/query/assemble/designer/table/test-id/row/delete/all")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -2115,7 +2119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row/save")
+                    .uri("/query/assemble/designer/table/test-id/row/save")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2143,7 +2147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row/test-id")
+                    .uri("/query/assemble/designer/table/test-id/row/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2171,7 +2175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/list/query/test-id")
+                    .uri("/query/assemble/designer/view/list/query/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2199,7 +2203,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list/test-id/test-id/test-id")
+                    .uri("/query/assemble/designer/list/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2227,7 +2231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/list/test-id/next/test-id")
+                    .uri("/query/assemble/designer/view/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2255,7 +2259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/list/test-id/test-id/test-id/test-id")
+                    .uri("/query/assemble/designer/list/test-id/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2283,7 +2287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/list/test-id/prev/test-id")
+                    .uri("/query/assemble/designer/view/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2311,7 +2315,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/test-id")
+                    .uri("/query/assemble/designer/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2336,7 +2340,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/bundle/test-id/test-id")
+                    .uri("/query/assemble/designer/bundle/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2364,7 +2368,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/permission/test-id")
+                    .uri("/query/assemble/designer/view/permission/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2392,7 +2396,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/simulate/test-id/test-id")
+                    .uri("/query/assemble/designer/simulate/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2420,7 +2424,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importer/list")
+                    .uri("/query/assemble/designer/importer/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2448,7 +2452,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importer/create")
+                    .uri("/query/assemble/designer/importer/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2476,7 +2480,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importer/save/test-id")
+                    .uri("/query/assemble/designer/importer/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2504,7 +2508,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importer/delete/test-id")
+                    .uri("/query/assemble/designer/importer/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2532,7 +2536,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/list")
+                    .uri("/query/assemble/designer/stat/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2557,7 +2561,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/create")
+                    .uri("/query/assemble/designer/stat/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2582,7 +2586,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/save/test-id")
+                    .uri("/query/assemble/designer/stat/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2607,7 +2611,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/delete/test-id")
+                    .uri("/query/assemble/designer/stat/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2632,7 +2636,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement")
+                    .uri("/query/assemble/designer/statement")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2660,7 +2664,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/test-id")
+                    .uri("/query/assemble/designer/statement/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2689,7 +2693,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/test-id")
+                    .uri("/query/assemble/designer/statement/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2717,7 +2721,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/list/manage")
+                    .uri("/query/assemble/designer/statement/list/manage")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2745,7 +2749,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/list/query/test-id")
+                    .uri("/query/assemble/designer/statement/list/query/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2773,7 +2777,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/test-id/permission")
+                    .uri("/query/assemble/designer/statement/test-id/permission")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2801,7 +2805,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/test-id/execute/page/test-id/size/test-id")
+                    .uri("/query/assemble/designer/statement/test-id/execute/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2829,7 +2833,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/statement/test-id/execute/mode/test-id/page/test-id/size/test-id")
+                    .uri("/query/assemble/designer/statement/test-id/execute/mode/test-id/page/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2857,7 +2861,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel")
+                    .uri("/query/assemble/designer/importmodel")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2885,7 +2889,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/edit/test-id")
+                    .uri("/query/assemble/designer/importmodel/edit/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2915,7 +2919,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/neural/model/test-id")
+                    .uri("/query/assemble/designer/neural/model/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2943,7 +2947,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/test-id")
+                    .uri("/query/assemble/designer/stat/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2969,7 +2973,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row")
+                    .uri("/query/assemble/designer/table/test-id/row")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2997,7 +3001,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/row/test-id")
+                    .uri("/query/assemble/designer/table/test-id/row/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3026,7 +3030,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view")
+                    .uri("/query/assemble/designer/view")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3051,7 +3055,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/view/test-id")
+                    .uri("/query/assemble/designer/view/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3077,7 +3081,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/icon/set/test-id")
+                    .uri("/query/assemble/designer/icon/set/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3105,7 +3109,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/designer/search")
+                    .uri("/query/assemble/designer/designer/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3133,7 +3137,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/id/test-id")
+                    .uri("/query/assemble/designer/id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3158,7 +3162,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/importmodel/test-id")
+                    .uri("/query/assemble/designer/importmodel/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3190,7 +3194,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/query")
+                    .uri("/query/assemble/designer/query")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3225,7 +3229,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/table/test-id/build/dispatch")
+                    .uri("/query/assemble/designer/table/test-id/build/dispatch")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3256,7 +3260,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/execute")
+                    .uri("/query/assemble/designer/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3284,7 +3288,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/assemble/designer/stat/do")
+                    .uri("/query/assemble/designer/stat/do")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

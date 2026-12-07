@@ -27,7 +27,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/list/all")
+                    .uri("/component/list/all")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -48,7 +48,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/comp-001")
+                    .uri("/component/comp-001")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/count")
+                    .uri("/component/count")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

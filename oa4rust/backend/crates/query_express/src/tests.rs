@@ -7,7 +7,7 @@ use axum::http::{Method, Request, StatusCode};
 use tower::util::ServiceExt;
 
 /// O9：router 改注 sea_orm DatabaseConnection（修复 DatabaseConnection 从未注入、
-/// /api/query/* 生产恒定 500 的接线缺陷）；路由存在性测试用不可达懒连接即可。
+/// /query/* 生产恒定 500 的接线缺陷）；路由存在性测试用不可达懒连接即可。
 async fn build_test_db() -> sea_orm::DatabaseConnection {
     shared::testing::mock_db().await
 }
@@ -18,7 +18,7 @@ async fn test_query_list_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/list")
+                .uri("/query/list")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -34,7 +34,7 @@ async fn test_unknown_route_returns_404() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/nonexistent")
+                .uri("/query/nonexistent")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -84,7 +84,7 @@ async fn test_create_query_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/create")
+                .uri("/query/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"name":"测试查询","queryType":"simple"}"#))

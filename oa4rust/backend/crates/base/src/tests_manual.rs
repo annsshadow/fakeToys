@@ -20,7 +20,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache")
+                    .uri("/base/cache")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -39,7 +39,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache/config/flush")
+                    .uri("/base/cache/config/flush")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/cache/commonscript/flush")
+                    .uri("/base/cache/commonscript/flush")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -77,7 +77,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/fireschedule/classname/com.x.processplatform.service.processing.ScheduleApplication")
+                    .uri("/base/fireschedule/classname/com.x.processplatform.service.processing.ScheduleApplication")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/base/sysresource/filePath/(0)")
+                    .uri("/base/sysresource/filePath/(0)")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

@@ -18,7 +18,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/core/entity/list")
+                    .uri("/correlation/core/entity/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -38,7 +38,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/core/entity/list/by/user/user-001")
+                    .uri("/correlation/core/entity/list/by/user/user-001")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -84,7 +84,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/core/entity/create")
+                    .uri("/correlation/core/entity/create")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"sourceType":"user","sourceId":"u1","targetType":"doc","targetId":"d1","weight":5}"#))
@@ -106,7 +106,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/correlation/core/entity/delete/corr-test-001")
+                    .uri("/correlation/core/entity/delete/corr-test-001")
                     .method(axum::http::Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),

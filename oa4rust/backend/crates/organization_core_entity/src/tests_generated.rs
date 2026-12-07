@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition/list")
+                    .uri("/organization/definition/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group/list")
+                    .uri("/organization/group/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity/list")
+                    .uri("/organization/identity/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/list")
+                    .uri("/organization/person/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -122,7 +122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom/list/test-id")
+                    .uri("/organization/custom/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind/list")
+                    .uri("/organization/bind/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -172,7 +172,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition")
+                    .uri("/organization/definition")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -200,7 +200,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition/test-id")
+                    .uri("/organization/definition/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -228,7 +228,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition/test-id")
+                    .uri("/organization/definition/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -256,7 +256,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group")
+                    .uri("/organization/group")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -281,7 +281,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group/test-id")
+                    .uri("/organization/group/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -306,7 +306,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group/test-id")
+                    .uri("/organization/group/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -331,7 +331,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity")
+                    .uri("/organization/identity")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -359,7 +359,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity/test-id")
+                    .uri("/organization/identity/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -387,7 +387,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity/test-id")
+                    .uri("/organization/identity/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -415,7 +415,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person")
+                    .uri("/organization/person")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -443,7 +443,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/test-id")
+                    .uri("/organization/person/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -471,7 +471,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/test-id")
+                    .uri("/organization/person/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -499,7 +499,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom")
+                    .uri("/organization/custom")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -527,7 +527,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom/test-id")
+                    .uri("/organization/custom/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -555,7 +555,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom/test-id")
+                    .uri("/organization/custom/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -583,7 +583,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind")
+                    .uri("/organization/bind")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -608,7 +608,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind/test-id")
+                    .uri("/organization/bind/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -633,7 +633,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind/test-id")
+                    .uri("/organization/bind/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),

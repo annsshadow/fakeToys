@@ -107,8 +107,8 @@ async fn r645_consumed_owner_gate() {
     let pool = fresh_scratch("r645_consumed_test").await;
     seed(&pool).await;
     let app = router(pool.clone());
-    let msg_uri = "/api/message/assemble/communicate/consume/type/t1/mockputtopost";
-    let ins_uri = "/api/message/assemble/communicate/instant/currentperson/consumed/mockputtopost";
+    let msg_uri = "/message/assemble/communicate/consume/type/t1/mockputtopost";
+    let ins_uri = "/message/assemble/communicate/instant/currentperson/consumed/mockputtopost";
 
     // 臂① 跨人: alice 凭 bob 消息 id 改 consumed → 403 且未改库
     let (s1, b1) = call(

@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/device/list")
+                    .uri("/jpush/core/entity/device/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/device/test-id")
+                    .uri("/jpush/core/entity/device/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/device/create")
+                    .uri("/jpush/core/entity/device/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -94,7 +94,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/template/list")
+                    .uri("/jpush/core/entity/template/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -122,7 +122,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/template/test-id")
+                    .uri("/jpush/core/entity/template/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/device/test-id")
+                    .uri("/jpush/core/entity/device/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),

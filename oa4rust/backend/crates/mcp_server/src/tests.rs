@@ -225,9 +225,9 @@ mod tests {
         // This validates the register_tool! macro path handling
         let paths = vec![
             "/health",
-            "/api/authentication/login",
-            "/api/person/{id}",
-            "/api/bbs/topic/{id}",
+            "/authentication/login",
+            "/person/{id}",
+            "/bbs/topic/{id}",
         ];
         for path in &paths {
             assert!(path.starts_with('/'), "Path must start with /: {}", path);

@@ -88,7 +88,7 @@ fn flag(v: &Value, key: &str) -> bool {
 async fn fallback_weekday_uses_real_calendar_on_all_four_endpoints() {
     let pool = fresh_scratch(SCRATCH_DB).await;
     let app = general_assemble_control_router(pool.clone());
-    let base = "/api/general/assemble/control/worktime";
+    let base = "/general/assemble/control/worktime";
 
     // 周六 2026-01-03：旧伪算法把 (26*365+0+3)%7=4 当周四 → isHoliday=false（错）。
     assert!(flag(
@@ -174,7 +174,7 @@ async fn db_configured_row_takes_precedence_and_fallback_is_removed_from_source(
     ).await.expect("seed worktime");
     drop(c);
     let app = general_assemble_control_router(pool.clone());
-    let base = "/api/general/assemble/control/worktime";
+    let base = "/general/assemble/control/worktime";
     let v = get_json(&app, &format!("{base}/indefined/holiday/2026-01-03")).await;
     assert!(!flag(&v, "isHoliday"), "DB 命中行必须优先于回退");
     assert!(!flag(&v, "indefined"), "DB 命中行 indefined=false");

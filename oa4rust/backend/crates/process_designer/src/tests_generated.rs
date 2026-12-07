@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/application/list/summary")
+                    .uri("/process/application/list/summary")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/designer/application/list")
+                    .uri("/process/designer/application/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/designer/application/test-id")
+                    .uri("/process/designer/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -103,7 +103,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/designer/route/test-id")
+                    .uri("/process/designer/route/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

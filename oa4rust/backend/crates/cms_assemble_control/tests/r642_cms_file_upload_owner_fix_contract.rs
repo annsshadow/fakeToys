@@ -95,7 +95,7 @@ async fn r642_file_upload_owner_gate() {
     let (st, _) = call(
         &app,
         Some("r642-alice"),
-        "/api/file/r642-bob-file/upload",
+        "/file/r642-bob-file/upload",
         upload_body("evil.txt", "RVZJTF9PUklH"),
     )
     .await;
@@ -128,7 +128,7 @@ async fn r642_file_upload_owner_gate() {
     let (st2, _) = call(
         &app,
         Some("r642-bob"),
-        "/api/file/r642-bob-file/upload",
+        "/file/r642-bob-file/upload",
         upload_body("bob2.txt", "Qk9CMi5UU1Q="),
     )
     .await;
@@ -160,7 +160,7 @@ async fn r642_file_upload_owner_gate() {
     let (st3, _) = call(
         &app,
         Some("r642-alice"),
-        "/api/file/r642-new-file/upload",
+        "/file/r642-new-file/upload",
         upload_body("new.txt", "TkVXX0ZJTEU="),
     )
     .await;
@@ -188,7 +188,7 @@ async fn r642_file_upload_owner_gate() {
     let (st4, _) = call(
         &app,
         None,
-        "/api/file/r642-anon-file/upload",
+        "/file/r642-anon-file/upload",
         upload_body("anon.txt", "QU5PTg=="),
     )
     .await;

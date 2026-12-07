@@ -21,7 +21,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/device/list")
+                    .uri("/jpush/core/entity/device/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/core/entity/template/list")
+                    .uri("/jpush/core/entity/template/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

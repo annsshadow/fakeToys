@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component_assemble_control/get/control/config")
+                    .uri("/component_assemble_control/get/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component_assemble_control/list/control/categories")
+                    .uri("/component_assemble_control/list/control/categories")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -73,7 +73,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component_assemble_control/list/components")
+                    .uri("/component_assemble_control/list/components")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -101,7 +101,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component_assemble_control/get/component/test-id")
+                    .uri("/component_assemble_control/get/component/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -133,7 +133,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/component/assemble/control/status/list")
+                    .uri("/component/assemble/control/status/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

@@ -26,7 +26,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/room/list")
+                    .uri("/meeting/room/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -45,7 +45,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/building/list")
+                    .uri("/meeting/building/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -64,7 +64,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/meeting/openmeeting/list/room")
+                    .uri("/meeting/openmeeting/list/room")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

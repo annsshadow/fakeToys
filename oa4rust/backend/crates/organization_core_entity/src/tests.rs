@@ -18,7 +18,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition/list")
+                    .uri("/organization/definition/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -38,7 +38,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group/list")
+                    .uri("/organization/group/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity/list")
+                    .uri("/organization/identity/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -78,7 +78,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/list")
+                    .uri("/organization/person/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -101,7 +101,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom/list/test-identity-id")
+                    .uri("/organization/custom/list/test-identity-id")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -121,7 +121,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind/list")
+                    .uri("/organization/bind/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -141,7 +141,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition")
+                    .uri("/organization/definition")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -170,7 +170,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/person-001")
+                    .uri("/organization/person/person-001")
                     .method(axum::http::Method::PUT)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -196,7 +196,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group/group-001")
+                    .uri("/organization/group/group-001")
                     .method(axum::http::Method::PUT)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -223,7 +223,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/definition")
+                    .uri("/organization/definition")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -252,7 +252,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person")
+                    .uri("/organization/person")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -279,7 +279,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/person/test-id")
+                    .uri("/organization/person/test-id")
                     .method(axum::http::Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),
@@ -299,7 +299,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/group")
+                    .uri("/organization/group")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -326,7 +326,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/identity")
+                    .uri("/organization/identity")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -355,7 +355,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/bind")
+                    .uri("/organization/bind")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -383,7 +383,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/custom")
+                    .uri("/organization/custom")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(

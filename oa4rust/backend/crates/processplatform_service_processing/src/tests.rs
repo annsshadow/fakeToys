@@ -80,7 +80,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/create")
+                    .uri("/processplatform/service/processing/create")
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(req))
@@ -101,7 +101,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/get/proc-1")
+                    .uri("/processplatform/service/processing/get/proc-1")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -121,7 +121,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/list/default")
+                    .uri("/processplatform/service/processing/list/default")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -140,7 +140,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/execute/proc-1")
+                    .uri("/processplatform/service/processing/execute/proc-1")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -160,7 +160,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/cancel/proc-1")
+                    .uri("/processplatform/service/processing/cancel/proc-1")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -180,7 +180,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/instance/proc-1")
+                    .uri("/processplatform/service/processing/instance/proc-1")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -197,7 +197,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/get/test-id")
+                    .uri("/processplatform/service/processing/get/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -214,7 +214,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/service/processing/cancel/test-id")
+                    .uri("/processplatform/service/processing/cancel/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -231,7 +231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/retract")
+                    .uri("/work/test-id/retract")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -248,7 +248,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/terminate")
+                    .uri("/work/test-id/terminate")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -265,7 +265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/work/test-id/processing")
+                    .uri("/work/test-id/processing")
                     .method(Method::PUT)
                     .body(Body::empty())
                     .unwrap(),
@@ -497,7 +497,7 @@ mod u2_contract {
         }
         let pool = test_pool();
         ensure_schema(&pool).await;
-        let base = "/api/processplatform/service/processing/applicationdict";
+        let base = "/processplatform/service/processing/applicationdict";
         let body = json!({"k1": {"k2": "v"}});
         // 四轮 §三.9：dict_set_N / dict_del_N 宏生成体收 admin（x_application_dict 属系统级数据）。
         // 本臂改用真实 admin 会话，钉「admin 放行 + 路径寻址写入」；
@@ -579,7 +579,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let base = "/api/processplatform/service/processing/data/work/dw-1";
+        let base = "/processplatform/service/processing/data/work/dw-1";
         // dw-1 的 creator 种子为 'system'，调用方同样用 'system' 身份即属主，门禁放行。
         // 第四十三批给 data/work/* 数据面收 `x_work.creator` 归属门后，裸 `send`（无会话）
         // 会回 401，这里改用注入属主会话的 `send_raw_as`。
@@ -647,7 +647,7 @@ mod u2_contract {
             }
             c.execute("INSERT INTO x_attachment (id, work_id, name) VALUES ('att-src-a','att-src-w','doc.pdf')", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/attachment/copy/work/att-dst-w";
+        let url = "/processplatform/service/processing/attachment/copy/work/att-dst-w";
         let body = json!({"attachmentList": ["att-src-a"]});
         // R4-2：往他人工作复制附件按目标 work 的发起人判定（本臂 seed 为 system）
         let (status, v1) = send_raw_as(Method::POST, url, Some(body.clone()), "system").await;
@@ -708,7 +708,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/attachment/att-x/work/w-other";
+        let url = "/processplatform/service/processing/attachment/att-x/work/w-other";
         // 附件×work 的 IDOR 门排在上传者门之前：跨 work 引用仍以业务错误拒绝（200 信封）
         let (status, v) = send_raw_as(Method::DELETE, url, None, "att-other-person").await;
         assert_eq!(
@@ -779,7 +779,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/review/create/work";
+        let url = "/processplatform/service/processing/review/create/work";
         let body = json!({"work": "rev-w", "personList": ["alice@P"]});
 
         // 四轮 N-01 活口：`x_review` 审批链写收 admin（reviewer 由请求体任意指定，
@@ -857,7 +857,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/read/read-mv/processing";
+        let url = "/processplatform/service/processing/read/read-mv/processing";
         // R4-2：标记已读按该待阅记录的阅读人判定，需本人会话（bob@P）
         let (status, v) = send_raw_as(Method::PUT, url, None, "bob@P").await;
         assert_eq!(status, StatusCode::OK, "阅读人标记自己的待阅应放行");
@@ -920,7 +920,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/record/job/rec-job";
+        let url = "/processplatform/service/processing/record/job/rec-job";
         let body = json!({"recordType": "Info", "content": 424242});
         let (st1, v1) = send_raw_as(Method::POST, url, Some(body.clone()), REC_OWNER).await;
         assert_eq!(st1, StatusCode::OK, "发起人提交记录必须 200: {v1}");
@@ -969,7 +969,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/documentversion/work/dv-w";
+        let url = "/processplatform/service/processing/documentversion/work/dv-w";
         // R4-2：文档版本写按父 work 发起人判定，且版本作者取会话权威（不再取请求体 / system）
         let (status, v1) = send_raw_as(
             Method::POST,
@@ -1058,7 +1058,7 @@ mod u2_contract {
         let app = crate::router(pool.clone()).layer(axum::Extension(session));
         let make_req = || {
             Request::builder()
-                .uri("/api/processplatform/service/processing/documentversion/work/dv-race")
+                .uri("/processplatform/service/processing/documentversion/work/dv-race")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(json!({}).to_string()))
@@ -1123,7 +1123,7 @@ mod u2_contract {
                 .unwrap();
             c.execute("INSERT INTO x_work (id,title,process,work_status,creator) VALUES ('sus-w','t','p','processing','system')", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/snap/work/sus-w/type/suspend";
+        let url = "/processplatform/service/processing/snap/work/sus-w/type/suspend";
         // 第十六批：本把 GET 上挂快照写，收紧为「发起人或 admin」；种子行 creator='system'，
         // 故以 system 会话调用。无会话 401 / 陌生会话 403 由 security_gate_tests 取证。
         let (status, v) = send_raw_as(Method::GET, url, None, "system").await;
@@ -1193,7 +1193,7 @@ mod u2_contract {
             c.execute("INSERT INTO x_readcompleted (id, work_id, person) VALUES ('tc-press','tc-w','p@P')", &[]).await.unwrap();
         }
         let wrong =
-            "/api/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-other";
+            "/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-other";
         let (status, v) = send_raw_as(Method::GET, wrong, None, "p@P").await;
         assert_eq!(
             status,
@@ -1202,7 +1202,7 @@ mod u2_contract {
         );
         assert_eq!(v["type"], "error", "IDOR：记录不属于该 work 时必须拒绝催办");
         let right =
-            "/api/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-w";
+            "/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-w";
         // 第十六批：流程之外的会话按 ID 催办他人已完成项，归属门 403 且零留痕。
         let (s403, _) = send_raw_as(Method::GET, right, None, "x@X").await;
         assert_eq!(s403, StatusCode::FORBIDDEN, "非发起人催办必须 403");
@@ -1260,7 +1260,7 @@ mod u2_contract {
             c.execute("INSERT INTO x_record (id, work_id, record_type, content, create_time) VALUES ('ev-old','w','event','x', NOW() - INTERVAL '48 hours')", &[]).await.unwrap();
             c.execute("INSERT INTO x_record (id, work_id, record_type, content) VALUES ('ev-new','w','event','x')", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/touch/cleanevent";
+        let url = "/processplatform/service/processing/touch/cleanevent";
         // 2026-11 授权缺陷修复：touch/* 统一改为 POST + admin 门禁
         let admin = seed_u2_admin().await;
         let (status, v) = send_raw_as(Method::POST, url, None, &admin).await;
@@ -1299,7 +1299,7 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_touch_routes_reject_get() {
         for path in TOUCH_PATHS {
-            let uri = format!("/api/processplatform/service/processing/touch/{path}");
+            let uri = format!("/processplatform/service/processing/touch/{path}");
             let req = Request::builder()
                 .uri(&uri)
                 .method(Method::GET)
@@ -1318,7 +1318,7 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_touch_routes_require_admin() {
         for path in TOUCH_PATHS {
-            let uri = format!("/api/processplatform/service/processing/touch/{path}");
+            let uri = format!("/processplatform/service/processing/touch/{path}");
             let req = Request::builder()
                 .uri(&uri)
                 .method(Method::POST)
@@ -1405,7 +1405,7 @@ mod u2_contract {
             .unwrap();
             c.execute("INSERT INTO x_task (id,title,work,person,task_status) VALUES ('ret-t1','t','ret-w','p@P','active')", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/work/v3/retract";
+        let url = "/processplatform/service/processing/work/v3/retract";
         // R4-2 后该写按 x_work.creator 判归属：以发起人会话发送（拒绝侧见
         // security_gate_tests 的 work_delete / task_delete 归属臂）
         let (status, v) = send_raw_as(
@@ -1500,7 +1500,7 @@ mod u2_contract {
                 .unwrap();
             }
         }
-        let url = "/api/processplatform/service/processing/workcompleted/mrg-keep/merge";
+        let url = "/processplatform/service/processing/workcompleted/mrg-keep/merge";
         let (status, v) = send_raw_as(Method::GET, url, None, "p@P").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(v["type"], "success");
@@ -1548,7 +1548,7 @@ mod u2_contract {
                 .unwrap();
             c.execute("INSERT INTO x_task (id,title,work,person,task_status) VALUES ('nti-t','t','nti-w','p@P','active')", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/taskcompleted/next/task/identity";
+        let url = "/processplatform/service/processing/taskcompleted/next/task/identity";
         // 第十二批起该面收「会话 + task 参与者（task.person / work.creator）」双门：
         // 上面 seed 的任务 person 是 `p@P`，故以 `p@P` 注入会话（原用例裸调 send，收 401）。
         let (st, v) = send_raw_as(
@@ -1605,7 +1605,7 @@ mod u2_contract {
                 .unwrap();
             c.execute("INSERT INTO x_process_definition (id,name) VALUES ('pd-boot','pd-boot-name') ON CONFLICT (id) DO NOTHING", &[]).await.unwrap();
         }
-        let url = "/api/processplatform/service/processing/work/process/pd-boot/name/boot/serial";
+        let url = "/processplatform/service/processing/work/process/pd-boot/name/boot/serial";
         // R4-2：发起人以会话为权威——请求体里的 creator / person 不再能决定 x_work.creator
         let (status, v) = send_raw_as(
             Method::POST,
@@ -1680,7 +1680,7 @@ mod u2_contract {
             .await
             .unwrap();
         }
-        let url = "/api/processplatform/service/processing/workcompleted/rollback/r32-wc";
+        let url = "/processplatform/service/processing/workcompleted/rollback/r32-wc";
         // 第十六批：回滚会删完成记录并把 work 拉回 pending，按发起人放行。
         let (status, v) = send_raw_as(Method::GET, url, None, "p@P").await;
         assert_eq!(status, StatusCode::OK);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! R644: jpush device_unbind 跨人解绑真修复回归契约。
-//! 目标端点 DELETE /api/jpush_assemble_control/device/unbind/{deviceName}/{deviceType}
+//! 目标端点 DELETE /jpush_assemble_control/device/unbind/{deviceName}/{deviceType}
 //! 原 handler 仅 require_session(session)? 丢弃身份，UPDATE ... WHERE title/content 无属主谓词，
 //! 任意登录者可凭设备名软删他人绑定。修复: 对齐三参数兄弟端点，先取 creator，require_owner 门，
 //! UPDATE 保留 deleted_at IS NULL 防 TOCTOU。
@@ -55,7 +55,7 @@ async fn seed(pool: &Pool) {
 }
 
 async fn unbind(app: &Router, who: Option<&str>, device: &str) -> (StatusCode, String) {
-    let uri = format!("/api/jpush_assemble_control/device/unbind/{}/ios", device);
+    let uri = format!("/jpush_assemble_control/device/unbind/{}/ios", device);
     let req = Request::builder()
         .method("DELETE")
         .uri(&uri)

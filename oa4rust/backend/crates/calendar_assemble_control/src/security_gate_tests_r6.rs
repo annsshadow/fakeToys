@@ -180,39 +180,39 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "calendar_create",
             json(
-                "/api/calendar_assemble_control/calendar",
+                "/calendar_assemble_control/calendar",
                 "POST",
                 r#"{"name":"c"}"#,
             ),
         ),
         (
             "calendar_delete",
-            empty("/api/calendar_assemble_control/calendar/c-1", "DELETE"),
+            empty("/calendar_assemble_control/calendar/c-1", "DELETE"),
         ),
         (
             "event_create",
             json(
-                "/api/calendar_assemble_control/event",
+                "/calendar_assemble_control/event",
                 "POST",
                 r#"{"title":"t"}"#,
             ),
         ),
         (
             "event_delete_after",
-            empty("/api/calendar_assemble_control/event/after/e-1", "DELETE"),
+            empty("/calendar_assemble_control/event/after/e-1", "DELETE"),
         ),
         (
             "event_delete_all",
-            empty("/api/calendar_assemble_control/event/all/e-1", "DELETE"),
+            empty("/calendar_assemble_control/event/all/e-1", "DELETE"),
         ),
         (
             "event_delete_single",
-            empty("/api/calendar_assemble_control/event/single/e-1", "DELETE"),
+            empty("/calendar_assemble_control/event/single/e-1", "DELETE"),
         ),
         (
             "event_manage",
             json(
-                "/api/calendar_assemble_control/event/manage",
+                "/calendar_assemble_control/event/manage",
                 "POST",
                 r#"{"id":"e-1"}"#,
             ),
@@ -220,7 +220,7 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "message_create",
             json(
-                "/api/calendar_assemble_control/message",
+                "/calendar_assemble_control/message",
                 "POST",
                 r#"{"title":"m"}"#,
             ),
@@ -228,7 +228,7 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "event_update_all/PUT /event/update/all",
             json(
-                "/api/calendar_assemble_control/event/update/all/e-1",
+                "/calendar_assemble_control/event/update/all/e-1",
                 "PUT",
                 r#"{"title":"t"}"#,
             ),
@@ -236,7 +236,7 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "event_update_after",
             json(
-                "/api/calendar_assemble_control/event/update/after/e-1",
+                "/calendar_assemble_control/event/update/after/e-1",
                 "PUT",
                 r#"{"title":"t"}"#,
             ),
@@ -244,13 +244,13 @@ async fn r6_routes_reject_anonymous_writes() {
         (
             "event_update_single",
             json(
-                "/api/calendar_assemble_control/event/update/single/e-1",
+                "/calendar_assemble_control/event/update/single/e-1",
                 "PUT",
                 r#"{"title":"t"}"#,
             ),
         ),
     ];
-    // 注：清单行 11 的 `PUT /api/calendar_assemble_control/event → event_update_all`
+    // 注：清单行 11 的 `PUT /calendar_assemble_control/event → event_update_all`
     // 曾是死注册（路由无 {id}，Path<String> 提取器恒定 500）；O6 已删除该 PUT 臂，
     // 更新入口统一为 /event/update/all/{id}。
     assert_eq!(cases.len(), 11, "本批 11 条可达写路由必须逐条点名");

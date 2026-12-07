@@ -43,7 +43,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/role/list/0/next/10")
+                    .uri("/organization/assemble/control/role/list/0/next/10")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -61,7 +61,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/unit/list/0/next/10")
+                    .uri("/organization/assemble/control/unit/list/0/next/10")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -79,7 +79,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/unit/list/test-unit/sub/nested")
+                    .uri("/organization/assemble/control/unit/list/test-unit/sub/nested")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/unit/list/test-unit/sup/nested")
+                    .uri("/organization/assemble/control/unit/list/test-unit/sup/nested")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -115,7 +115,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/unit/list/test-unit/sup/nested/type/company")
+                    .uri("/organization/assemble/control/unit/list/test-unit/sup/nested/type/company")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -133,7 +133,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/group/list/like")
+                    .uri("/organization/assemble/control/group/list/like")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -151,7 +151,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/identity/test-id")
+                    .uri("/identity/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -168,7 +168,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/export/export/all")
+                    .uri("/organization/assemble/control/export/export/all")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -185,7 +185,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/group/list/like")
+                    .uri("/organization/assemble/control/group/list/like")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -202,7 +202,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/identity/list/like")
+                    .uri("/organization/assemble/control/identity/list/like")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -219,7 +219,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/inputperson/result/flag/test-id")
+                    .uri("/organization/assemble/control/inputperson/result/flag/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -236,7 +236,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/loginrecord/test-id")
+                    .uri("/organization/assemble/control/loginrecord/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -253,7 +253,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/permissionsetting/list")
+                    .uri("/organization/assemble/control/permissionsetting/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -270,7 +270,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/personattribute/list/person/test-id")
+                    .uri("/organization/assemble/control/personattribute/list/person/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -287,7 +287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/role/list/group/test-id")
+                    .uri("/organization/assemble/control/role/list/group/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -304,7 +304,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/unit/list/test-id/next/test-id")
+                    .uri("/organization/assemble/control/unit/list/test-id/next/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -321,7 +321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/control/person/list/like")
+                    .uri("/organization/assemble/control/person/list/like")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),

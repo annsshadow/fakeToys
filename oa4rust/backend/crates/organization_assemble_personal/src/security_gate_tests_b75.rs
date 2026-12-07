@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! 安全审计回归（round4 第七十五批）：org_personal 自定义字段更新真写收会话门。
 //!
-//! `custom_mockputtopost`（POST `/api/organization/assemble/personal/custom/{id}/mockputtopost`，
+//! `custom_mockputtopost`（POST `/organization/assemble/personal/custom/{id}/mockputtopost`，
 //! `UPDATE x_org_custom SET field_value = $2 WHERE id = $1 AND deleted_at IS NULL`）
 //! 此前无会话门禁：任何匿名调用方即可改写自定义字段值。本批加"会话存在档"
 //! 门禁（`require_session`，无会话 401，门在首个 DB 访问 `pool.get()` 之前）。

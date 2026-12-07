@@ -18,7 +18,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/list")
+                    .uri("/general/dict/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -38,7 +38,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/dict/item/list/test-dict-id")
+                    .uri("/general/dict/item/list/test-dict-id")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -58,7 +58,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/general/invoice/list")
+                    .uri("/general/invoice/list")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

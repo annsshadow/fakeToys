@@ -21,7 +21,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/regist")
+                    .uri("/organization/assemble/personal/regist")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/regist/check/name/test-id")
+                    .uri("/organization/assemble/personal/regist/check/name/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -71,7 +71,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/regist/check/mobile/test-id")
+                    .uri("/organization/assemble/personal/regist/check/mobile/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/regist/check/email/test-id")
+                    .uri("/person/regist/check/email/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -121,7 +121,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/regist/code")
+                    .uri("/person/regist/code")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -149,7 +149,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/reset/check/credential/test-id")
+                    .uri("/organization/assemble/personal/reset/check/credential/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -177,7 +177,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/reset/check/password")
+                    .uri("/reset/check/password")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -205,7 +205,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/reset/code/credential/test-id")
+                    .uri("/organization/assemble/personal/reset/code/credential/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -230,7 +230,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/reset")
+                    .uri("/organization/assemble/personal/reset")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -258,7 +258,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/reset/password/anonymous")
+                    .uri("/organization/assemble/personal/reset/password/anonymous")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -286,7 +286,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/reset/mockputtopost")
+                    .uri("/organization/assemble/personal/reset/mockputtopost")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -319,7 +319,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/regist/mode")
+                    .uri("/organization/assemble/personal/regist/mode")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -344,7 +344,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/regist/code/mobile/test-id")
+                    .uri("/organization/assemble/personal/regist/code/mobile/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -372,7 +372,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/person/regist/check/password")
+                    .uri("/person/regist/check/password")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -421,7 +421,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/exmail")
+                    .uri("/organization/assemble/personal/exmail")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -449,7 +449,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/organization/assemble/personal/exmail")
+                    .uri("/organization/assemble/personal/exmail")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

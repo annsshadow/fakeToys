@@ -14,7 +14,7 @@
 //! 证据臂：
 //! 1. 死池 + 无会话 → `Unauthorized`（门在 DB 之前）。
 //! 2. 死池 + 非 admin 会话 → `Forbidden`（is_admin fail-closed，DB 不可用也拒）。
-//! 3. **路由活性回归**：整 router 打匿名 PUT `/api/file/assemble/control/update/control/config`
+//! 3. **路由活性回归**：整 router 打匿名 PUT `/file/assemble/control/update/control/config`
 //!    → **401**（既不是 404 也不是 500）——证明接线修复后路由复活且带门。
 
 #[cfg(test)]
@@ -78,7 +78,7 @@ mod security_gate_tests_b77 {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/file/assemble/control/update/control/config")
+                    .uri("/file/assemble/control/update/control/config")
                     .method("PUT")
                     .header("content-type", "application/json")
                     .body(Body::from("{}"))

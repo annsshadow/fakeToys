@@ -112,9 +112,9 @@ fn stat_counts(body: &str) -> Vec<i64> {
         .collect()
 }
 
-const LIST_URI: &str = "/api/attendance/assemble/control/v2/detail/list/1/size/100";
-const STAT_URI: &str = "/api/attendance/assemble/control/v2/detail/statistic/filter";
-const EXPORT_URI: &str = "/api/attendance/assemble/control/v2/detail/statistic/export/filter";
+const LIST_URI: &str = "/attendance/assemble/control/v2/detail/list/1/size/100";
+const STAT_URI: &str = "/attendance/assemble/control/v2/detail/statistic/filter";
+const EXPORT_URI: &str = "/attendance/assemble/control/v2/detail/statistic/export/filter";
 
 #[tokio::test]
 async fn r624a_non_admin_read_must_be_scoped_to_self() {
@@ -183,7 +183,7 @@ async fn r624a_non_admin_read_must_be_scoped_to_self() {
     };
     let guarded = Router::new()
         .route(
-            "/api/attendance/assemble/control/v2/detail/list/{page}/size/{size}",
+            "/attendance/assemble/control/v2/detail/list/{page}/size/{size}",
             axum::routing::post(|| async { "ok" }),
         )
         .layer(axum::middleware::from_fn_with_state(
