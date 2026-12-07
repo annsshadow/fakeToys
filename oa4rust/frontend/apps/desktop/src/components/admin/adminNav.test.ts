@@ -58,18 +58,18 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     for (const group of adminNavGroups) {
       expect(group.icon, `${group.label} 组必须有图标`).toBeTruthy()
       expect(
-        group.items.map((i) => i.path.replace('/app/admin/', '')).sort(),
+        group.items.map((i) => i.path.replace('/admin/', '')).sort(),
         `${group.label} 组成员必须符合定稿归类`,
       ).toEqual([...EXPECTED_GROUPS[group.label]].sort())
     }
   })
 
-  it('每个条目都有 /app/admin/ 前缀、中文标签与图标，且无重复', () => {
+  it('每个条目都有 /admin/ 前缀、中文标签与图标，且无重复', () => {
     const items = adminNavGroups.flatMap((g) => g.items)
     const paths = items.map((i) => i.path)
     expect(new Set(paths).size, '分组条目不得重复').toBe(paths.length)
     for (const item of items) {
-      expect(item.path.startsWith('/app/admin/'), item.path).toBe(true)
+      expect(item.path.startsWith('/admin/'), item.path).toBe(true)
       expect(item.label, `${item.path} 标签`).toBeTruthy()
       expect(item.icon, `${item.path} 图标`).toBeTruthy()
     }
@@ -85,7 +85,7 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     expect(routes.length, '嵌套管理区必须保留全部 58 条路由（R103 不删路由）').toBe(58)
     const navItems = new Map(adminNavGroups.flatMap((g) => g.items).map((i) => [i.path, i.label]))
     expect(navItems.size, '侧栏应为 52 项').toBe(52)
-    const routeMap = new Map(routes.map((r) => ['/app/admin/' + r.path, r.title]))
+    const routeMap = new Map(routes.map((r) => ['/admin/' + r.path, r.title]))
     for (const [path, label] of navItems) {
       expect(routeMap.get(path), `${path} 侧栏标签必须等于 meta.title`).toBe(label)
     }
@@ -95,21 +95,21 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
     const block = adminChildrenBlock()
     const navPaths = adminNavGroups.flatMap((g) => g.items).map((i) => i.path)
     for (const p of PRUNED) {
-      expect(navPaths.some((x) => x === '/app/admin/' + p), p + ' 不应出现在侧栏').toBe(false)
+      expect(navPaths.some((x) => x === '/admin/' + p), p + ' 不应出现在侧栏').toBe(false)
       expect(block.includes("path: '" + p + "'"), p + ' 路由必须保留以免旧URL死链').toBe(true)
-      expect(mainTs.includes("{ path: '" + p + "', redirect: '/app/admin/" + p + "' }"), p + ' R297别名必须保留').toBe(true)
+      expect(mainTs.includes("{ path: '" + p + "', redirect: '/admin/" + p + "' }"), p + ' R297别名必须保留').toBe(true)
     }
   })
 
   it('main.ts 嵌套结构与入口 redirect 正确', () => {
     expect(mainTs).toContain("import AdminLayout from './components/admin/AdminLayout.vue'")
     expect(mainTs).toContain('component: AdminLayout,')
-    expect(adminChildrenBlock()).toContain("{ path: '', redirect: '/app/admin/control-panel' }")
+    expect(adminChildrenBlock()).toContain("{ path: '', redirect: '/admin/control-panel' }")
     expect(mainTs, '不得残留平铺 admin/* 路由').not.toMatch(/path: 'admin\/[^']+'/)
   })
 
   it('58 条 R297 旧路径 redirect 别名逐条保留', () => {
-    const aliases = [...mainTs.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...mainTs.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     const block = adminChildrenBlock()
@@ -119,7 +119,7 @@ describe('R298 管理区分组侧栏与嵌套路由契约', () => {
   })
 
   it('admin 角色守卫与登录守卫逐字保留', () => {
-    expect(mainTs).toContain("if (to.path.startsWith('/app/admin')) {")
+    expect(mainTs).toContain("if (to.path.startsWith('/admin')) {")
     expect(mainTs).toContain('const roles = session.state.user?.roles ?? []')
     expect(mainTs).toContain("const isAdmin = roles.some((role) => role.toLowerCase() === 'admin')")
     expect(mainTs).toContain("if (!isAdmin) return { name: 'Dashboard' }")

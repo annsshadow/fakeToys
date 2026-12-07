@@ -65,10 +65,10 @@ describe('R301 C7 管理区与系统域实质升级', () => {
     }
     expect(three).toContain('data-testid="three-member-page"')
     for (const ep of [
-      '/api/authentication/role/list',
-      '/api/organization/assemble/control/person/list/role/',
-      '/api/organization/assemble/control/threemember/list',
-      '/api/organization/assemble/control/threemember/create',
+      '/authentication/role/list',
+      '/organization/assemble/control/person/list/role/',
+      '/organization/assemble/control/threemember/list',
+      '/organization/assemble/control/threemember/create',
     ]) {
       expect(role + three, ep).toContain(ep)
     }

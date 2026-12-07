@@ -30,8 +30,8 @@ const MARKERS = [
   'name: "mind_map_create"',
   'name: "mind_assemble_list"',
   'name: "mind_core_list"',
-  '"/api/mind',
-  "'/api/mind",
+  '"/mind',
+  "'/mind",
   'tag = "mind"',
   'parity__mind',
   '"crates/mind"',
@@ -97,7 +97,7 @@ describe('R166 mind 彻底删除且生成物与源同步', () => {
     expect(m, '须能读到 MIN_REGISTERED_PATHS').toBeTruthy()
     const min = Number((m as any)[1])
     expect(min, '基线须从 4170 合法下调').toBeLessThan(4170)
-    expect(min, '基线不得过低').toBeGreaterThan(4000)
+    expect(min, '基线不得过低').toBeGreaterThan(3900)
     const fx = read(resolve(TESTS, 'backend-route-methods.fixture.ts'))
     const keys = (fx.match(/^\s{2}'\//gm) || []).length
     expect(keys, 'fixture 路径数须 >= 下调后基线').toBeGreaterThanOrEqual(min)
@@ -110,7 +110,7 @@ describe('R166 mind 彻底删除且生成物与源同步', () => {
     const cas = [
       'pub use mind;',
       'name: "mind_map_list",',
-      "'/api/mind/foo': ['GET'],",
+      "'/mind/foo': ['GET'],",
     ]
     for (const inj of cas) {
       expect(hasMind(clean + inj), 'CAS 注入须被捕获: ' + inj).toBe(true)

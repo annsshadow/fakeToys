@@ -109,13 +109,13 @@ async function runPublish(ctx: Ctx, helper: (r: any) => boolean) {
 }
 
 describe('R165 publishForm 真实API持久化', () => {
-  it('成功后 PUT /api/form/{id} 且 payload.status=published', async () => {
+  it('成功后 PUT /form/{id} 且 payload.status=published', async () => {
     const c = makeCtx({ type: 'success', data: { id: 'R165-FORM', saved: true, status: 'published' } })
     await runPublish(c, makeHelper())
     if (!strict()) return
     const put = c._writes.filter((w: any) => w.method === 'PUT')
     expect(put.length).toBe(1)
-    expect(put[0].url).toBe('/api/form/R165-FORM')
+    expect(put[0].url).toBe('/form/R165-FORM')
     expect(put[0].payload.status).toBe('published')
   })
   it('成功信封核验后 unshift 服务端权威值，不再 Date.now 假 id', async () => {
@@ -145,14 +145,14 @@ describe('R165 publishForm 真实API持久化', () => {
     expect(c.publishVersions.value.length).toBe(0)
     expect(c._errors.some((m: string) => m.indexOf('HTTP 500') >= 0)).toBe(true)
   })
-  it('无 id 先 POST /api/form 再 PUT published', async () => {
+  it('无 id 先 POST /form 再 PUT published', async () => {
     const c = makeCtx({ type: 'success', data: { saved: true } }, { id: '', postId: 'NEW-FORM' })
     await runPublish(c, makeHelper())
     if (!strict()) return
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/form')
+    expect(c._writes[0].url).toBe('/form')
     expect(c._writes[1].method).toBe('PUT')
-    expect(c._writes[1].url).toBe('/api/form/NEW-FORM')
+    expect(c._writes[1].url).toBe('/form/NEW-FORM')
     expect(c._writes[1].payload.status).toBe('published')
   })
   it('publishForm 为 async 且成功路径读回权威状态', async () => {

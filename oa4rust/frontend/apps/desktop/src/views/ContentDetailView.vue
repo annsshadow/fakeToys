@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 /**
- * P4-05：/app/content/detail/:id 专属内容详情页。
+ * P4-05：/content/detail/:id 专属内容详情页。
  * id 域一致：route.params.id（article id）按名直传 getArticleDetail，
  * 不做任何伪造映射；数据只走内容中心门面，四态真实不造假成功。
  */
@@ -78,7 +78,7 @@ function reload(): void { void detailQuery.refetch() }
       <section class="glass-card actions-section" role="region" aria-label="操作">
         <h2>操作</h2>
         <button type="button" class="btn-sm" @click="reload">刷新</button>
-        <router-link class="btn-sm" :to="'/app/content/documents'">返回文档列表</router-link>
+        <router-link class="btn-sm" :to="'/content/documents'">返回文档列表</router-link>
       </section>
     </div>
   </div>

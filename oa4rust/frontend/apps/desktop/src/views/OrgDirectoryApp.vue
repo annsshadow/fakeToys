@@ -238,7 +238,7 @@ async function loadDeptTree(): Promise<void> {
   deptTreeLoading.value = true
   deptTreeError.value = ''
   try {
-    const resp = await withTimeout(api.get('/api/departments/tree'), DEPT_TREE_TIMEOUT_MS)
+    const resp = await withTimeout(api.get('/departments/tree'), DEPT_TREE_TIMEOUT_MS)
     const list = take(resp)
     deptTree.value = list
     lastAction.value = `部门树（${list.length} 行）`
@@ -265,7 +265,7 @@ async function createUnitFromForm(): Promise<void> {
   unitCreateError.value = ''
   try {
     const r: any = await withTimeout(
-      api.post('/api/organization/assemble/control/unit', { name, parentId: newDeptParent.value.trim() }),
+      api.post('/organization/assemble/control/unit', { name, parentId: newDeptParent.value.trim() }),
       DEPT_TREE_TIMEOUT_MS,
     )
     if (!writeSucceeded(r)) {
@@ -295,7 +295,7 @@ async function loadPersonFilter(): Promise<void> {
     else if (kw) body.name = kw
     const resp = await withTimeout(
       api.post(
-        `/api/organization/assemble/control/person/list/filter/${personPage.value}/size/${personPageSize}`,
+        `/organization/assemble/control/person/list/filter/${personPage.value}/size/${personPageSize}`,
         body,
       ),
       PERSON_LOAD_TIMEOUT_MS,
@@ -319,7 +319,7 @@ function onPersonSearch(): void {
   void loadPersonFilter()
 }
 const deptTreeAction = useAsyncAction(async () => {
-  return await withTimeout(api.get('/api/departments/tree'), DEPT_TREE_TIMEOUT_MS)
+  return await withTimeout(api.get('/departments/tree'), DEPT_TREE_TIMEOUT_MS)
 })
 function applyDepartmentFilter(dept: string): void {
   unitFilter.value = dept
@@ -346,8 +346,8 @@ async function personFilterPage(delta: number): Promise<void> {
 }
 function runPerson(): void {
   void runAll([
-    async () => collect('全量人员(all/object)', api.get('/api/person/list/all/object')),
-    async () => collect('人员清单(list/object)', api.post('/api/person/list/object', {})),
+    async () => collect('全量人员(all/object)', api.get('/person/list/all/object')),
+    async () => collect('人员清单(list/object)', api.post('/person/list/object', {})),
     async () => {
       const u = prompt('单位标识（多个用逗号分隔）:', '') || ''
       if (!u) return
@@ -355,12 +355,12 @@ function runPerson(): void {
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean)
-      await collect('按单位直查(sub/direct/object)', api.post('/api/person/list/unit/sub/direct/object', { unitList }))
-      await collect('按单位嵌套(sub/nested/object)', api.post('/api/person/list/unit/sub/nested/object', { unitList }))
-      await collect('按单位模糊(direct/like)', api.post('/api/person/list/unit/sub/direct/like/object', { unitList }))
+      await collect('按单位直查(sub/direct/object)', api.post('/person/list/unit/sub/direct/object', { unitList }))
+      await collect('按单位嵌套(sub/nested/object)', api.post('/person/list/unit/sub/nested/object', { unitList }))
+      await collect('按单位模糊(direct/like)', api.post('/person/list/unit/sub/direct/like/object', { unitList }))
       await collect(
         '按单位嵌套模糊(nested/like)',
-        api.post('/api/person/list/unit/sub/nested/like/object', { unitList }),
+        api.post('/person/list/unit/sub/nested/like/object', { unitList }),
       )
     },
     async () => {
@@ -370,10 +370,10 @@ function runPerson(): void {
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean)
-      await collect('下属(直连)', api.post('/api/person/list/person/sub/direct/object', { personList }))
-      await collect('下属(嵌套)', api.post('/api/person/list/person/sub/nested/object', { personList }))
-      await collect('上级(直连)', api.post('/api/person/list/person/sup/direct/object', { personList }))
-      await collect('上级(嵌套)', api.post('/api/person/list/person/sup/nested/object', { personList }))
+      await collect('下属(直连)', api.post('/person/list/person/sub/direct/object', { personList }))
+      await collect('下属(嵌套)', api.post('/person/list/person/sub/nested/object', { personList }))
+      await collect('上级(直连)', api.post('/person/list/person/sup/direct/object', { personList }))
+      await collect('上级(嵌套)', api.post('/person/list/person/sup/nested/object', { personList }))
     },
     async () => {
       const r = prompt('角色标识（逗号分隔）:', '') || ''
@@ -382,7 +382,7 @@ function runPerson(): void {
           .split(',')
           .map((x) => x.trim())
           .filter(Boolean)
-        await collect('按角色查人', api.post('/api/person/list/role/object', { roleList }))
+        await collect('按角色查人', api.post('/person/list/role/object', { roleList }))
       }
       const g = prompt('群组标识（逗号分隔）:', '') || ''
       if (g) {
@@ -390,15 +390,15 @@ function runPerson(): void {
           .split(',')
           .map((x) => x.trim())
           .filter(Boolean)
-        await collect('按群组查人', api.post('/api/person/list/group/object', { groupList }))
+        await collect('按群组查人', api.post('/person/list/group/object', { groupList }))
       }
-      await collect('按身份查人', api.post('/api/person/list/identity/object', {}))
-      await collect('人员属性清单', api.post('/api/person/list/personattribute/object', {}))
+      await collect('按身份查人', api.post('/person/list/identity/object', {}))
+      await collect('人员属性清单', api.post('/person/list/personattribute/object', {}))
     },
     async () => {
-      await collect('最近登录人员', api.post('/api/person/list/login/recent/object', {}))
+      await collect('最近登录人员', api.post('/person/list/login/recent/object', {}))
       const after = prompt('登录时间晚于（YYYY-MM-DD）:', '') || ''
-      await collect('指定时间后登录', api.post('/api/person/list/login/after/object', { date: after || '2026-01-01' }))
+      await collect('指定时间后登录', api.post('/person/list/login/after/object', { date: after || '2026-01-01' }))
     },
   ])
 }
@@ -406,7 +406,7 @@ function runPerson(): void {
 // ── 单位 ────────────────────────────────────────────────────────────
 function runUnit(): void {
   void runAll([
-    async () => collect('全量单位(list/object)', api.post('/api/unit/list/object', {})),
+    async () => collect('全量单位(list/object)', api.post('/unit/list/object', {})),
     async () => {
       const u = prompt('单位标识（逗号分隔）:', '') || ''
       const unitList = u
@@ -415,28 +415,28 @@ function runUnit(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('子单位(直连)', api.post('/api/unit/list/unit/sub/direct/object', { unitList }))
-      await collect('子单位(嵌套)', api.post('/api/unit/list/unit/sub/nested/object', { unitList }))
-      await collect('上级单位(直连)', api.post('/api/unit/list/unit/sup/direct/object', { unitList }))
-      await collect('上级单位(嵌套)', api.post('/api/unit/list/unit/sup/nested/object', { unitList }))
-      await collect('单位下人员(嵌套)', api.post('/api/person/list/unit/sub/nested/object', { unitList }))
-      await collect('单位下人员(直连)', api.post('/api/person/list/unit/sub/direct/object', { unitList }))
-      await collect('单位下身份(嵌套)', api.post('/api/identity/list/unit/sub/nested/object', { unitList }))
+      await collect('子单位(直连)', api.post('/unit/list/unit/sub/direct/object', { unitList }))
+      await collect('子单位(嵌套)', api.post('/unit/list/unit/sub/nested/object', { unitList }))
+      await collect('上级单位(直连)', api.post('/unit/list/unit/sup/direct/object', { unitList }))
+      await collect('上级单位(嵌套)', api.post('/unit/list/unit/sup/nested/object', { unitList }))
+      await collect('单位下人员(嵌套)', api.post('/person/list/unit/sub/nested/object', { unitList }))
+      await collect('单位下人员(直连)', api.post('/person/list/unit/sub/direct/object', { unitList }))
+      await collect('单位下身份(嵌套)', api.post('/identity/list/unit/sub/nested/object', { unitList }))
     },
     async () => {
-      await collect('单位层级', api.post('/api/unit/list/level/object', {}))
-      await collect('按类型查单位(0)', api.get('/api/unit/list/type/0/object'))
-      await collect('单位类型清单', api.post('/api/unit/list/types/object', {}))
-      await collect('身份层级', api.post('/api/unit/identity/level/object', {}))
-      await collect('身份类型', api.post('/api/unit/identity/type/object', {}))
-      await collect('单位属性', api.post('/api/unit/list/unitattribute/object', {}))
-      await collect('单位职务', api.post('/api/unit/list/unitduty/object', {}))
+      await collect('单位层级', api.post('/unit/list/level/object', {}))
+      await collect('按类型查单位(0)', api.get('/unit/list/type/0/object'))
+      await collect('单位类型清单', api.post('/unit/list/types/object', {}))
+      await collect('身份层级', api.post('/unit/identity/level/object', {}))
+      await collect('身份类型', api.post('/unit/identity/type/object', {}))
+      await collect('单位属性', api.post('/unit/list/unitattribute/object', {}))
+      await collect('单位职务', api.post('/unit/list/unitduty/object', {}))
       // 十类功能2：单位×身份/人员 交叉清单（object 形态，全空体真实读）
-      await collect('单位下身份清单', api.post('/api/unit/list/identity/object', {}))
-      await collect('单位上级嵌套身份', api.post('/api/unit/list/identity/sup/nested/object', {}))
-      await collect('单位下人员清单', api.post('/api/unit/list/person/object', {}))
-      await collect('单位上级嵌套人员', api.post('/api/unit/list/person/sup/nested/object', {}))
-      await collect('职务×身份×单位名', api.post('/api/unitduty/list/identity/unit/name/object', {}))
+      await collect('单位下身份清单', api.post('/unit/list/identity/object', {}))
+      await collect('单位上级嵌套身份', api.post('/unit/list/identity/sup/nested/object', {}))
+      await collect('单位下人员清单', api.post('/unit/list/person/object', {}))
+      await collect('单位上级嵌套人员', api.post('/unit/list/person/sup/nested/object', {}))
+      await collect('职务×身份×单位名', api.post('/unitduty/list/identity/unit/name/object', {}))
     },
   ])
 }
@@ -444,7 +444,7 @@ function runUnit(): void {
 // ── 身份 ────────────────────────────────────────────────────────────
 function runIdentity(): void {
   void runAll([
-    async () => collect('身份清单(list/object)', api.post('/api/identity/list/object', {})),
+    async () => collect('身份清单(list/object)', api.post('/identity/list/object', {})),
     async () => {
       const p = prompt('人员标识（逗号分隔）:', '') || ''
       const personList = p
@@ -453,9 +453,9 @@ function runIdentity(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('按人员查身份', api.post('/api/identity/list/person/object', { personList }))
-      await collect('主职身份', api.post('/api/identity/list/major/person/object', { personList }))
-      await collect('单位+人员身份', api.post('/api/identity/list/unit/person/object', { personList }))
+      await collect('按人员查身份', api.post('/identity/list/person/object', { personList }))
+      await collect('主职身份', api.post('/identity/list/major/person/object', { personList }))
+      await collect('单位+人员身份', api.post('/identity/list/unit/person/object', { personList }))
     },
     async () => {
       const u = prompt('单位标识（逗号分隔）:', '') || ''
@@ -465,8 +465,8 @@ function runIdentity(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('按单位(直连)查身份', api.post('/api/identity/list/unit/sub/direct/object', { unitList }))
-      await collect('按单位(嵌套)查身份', api.post('/api/identity/list/unit/sub/nested/object', { unitList }))
+      await collect('按单位(直连)查身份', api.post('/identity/list/unit/sub/direct/object', { unitList }))
+      await collect('按单位(嵌套)查身份', api.post('/identity/list/unit/sub/nested/object', { unitList }))
       const g = prompt('群组标识（逗号分隔）:', '') || ''
       const groupList = g
         ? g
@@ -474,7 +474,7 @@ function runIdentity(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('按群组查身份', api.post('/api/identity/list/group/object', { groupList }))
+      await collect('按群组查身份', api.post('/identity/list/group/object', { groupList }))
     },
   ])
 }
@@ -482,7 +482,7 @@ function runIdentity(): void {
 // ── 群组 ────────────────────────────────────────────────────────────
 function runGroup(): void {
   void runAll([
-    async () => collect('群组清单(list/object)', api.post('/api/group/list/object', {})),
+    async () => collect('群组清单(list/object)', api.post('/group/list/object', {})),
     async () => {
       const g = prompt('群组标识（逗号分隔）:', '') || ''
       const groupList = g
@@ -491,14 +491,14 @@ function runGroup(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('子群组(直连)', api.post('/api/group/list/group/sub/direct/object', { groupList }))
-      await collect('子群组(嵌套)', api.post('/api/group/list/group/sub/nested/object', { groupList }))
-      await collect('上级群组(直连)', api.post('/api/group/list/group/sup/direct/object', { groupList }))
-      await collect('上级群组(嵌套)', api.post('/api/group/list/group/sup/nested/object', { groupList }))
+      await collect('子群组(直连)', api.post('/group/list/group/sub/direct/object', { groupList }))
+      await collect('子群组(嵌套)', api.post('/group/list/group/sub/nested/object', { groupList }))
+      await collect('上级群组(直连)', api.post('/group/list/group/sup/direct/object', { groupList }))
+      await collect('上级群组(嵌套)', api.post('/group/list/group/sup/nested/object', { groupList }))
     },
     async () => {
-      await collect('按身份查群组', api.post('/api/group/list/identity/object', {}))
-      await collect('按人员查群组', api.post('/api/group/list/person/object', {}))
+      await collect('按身份查群组', api.post('/group/list/identity/object', {}))
+      await collect('按人员查群组', api.post('/group/list/person/object', {}))
     },
   ])
 }
@@ -506,7 +506,7 @@ function runGroup(): void {
 // ── 角色 / 目录 ─────────────────────────────────────────────────────
 function runRole(): void {
   void runAll([
-    async () => collect('角色清单', api.post('/api/role/list/object', {})),
+    async () => collect('角色清单', api.post('/role/list/object', {})),
     async () => {
       const p = prompt('人员标识（逗号分隔）:', '') || ''
       const personList = p
@@ -515,12 +515,12 @@ function runRole(): void {
             .map((x) => x.trim())
             .filter(Boolean)
         : []
-      await collect('按人员查角色', api.post('/api/role/list/person/object', { personList }))
+      await collect('按人员查角色', api.post('/role/list/person/object', { personList }))
     },
     async () => {
       await loadDeptTree()
     },
-    async () => collect('用户清单', api.get('/api/users/list')),
+    async () => collect('用户清单', api.get('/users/list')),
   ])
 }
 
@@ -545,7 +545,7 @@ async function manage(op: string): Promise<void> {
       const flag = prompt('群组标识 (flag):', '') || ''
       const persons = prompt('新增成员（人员标识，逗号分隔）:', '') || ''
       if (!flag || !persons) return
-      await api.put(`/api/organization/assemble/control/group/${encodeURIComponent(flag)}/add/member`, {
+      await api.put(`/organization/assemble/control/group/${encodeURIComponent(flag)}/add/member`, {
         personList: persons
           .split(',')
           .map((x) => x.trim())
@@ -556,7 +556,7 @@ async function manage(op: string): Promise<void> {
       const flag = prompt('群组标识 (flag):', '') || ''
       const persons = prompt('移除成员（人员标识，逗号分隔）:', '') || ''
       if (!flag || !persons) return
-      await api.put(`/api/organization/assemble/control/group/${encodeURIComponent(flag)}/delete/member`, {
+      await api.put(`/organization/assemble/control/group/${encodeURIComponent(flag)}/delete/member`, {
         personList: persons
           .split(',')
           .map((x) => x.trim())
@@ -567,7 +567,7 @@ async function manage(op: string): Promise<void> {
       const duty = prompt('职务名称 (unitDuty.name):', '') || ''
       const persons = prompt('成员（身份标识，逗号分隔）:', '') || ''
       if (!duty || !persons) return
-      await api.put('/api/organization/assemble/control/unitduty/update/member', {
+      await api.put('/organization/assemble/control/unitduty/update/member', {
         unitDuty: { name: duty },
         identityList: persons
           .split(',')
@@ -579,7 +579,7 @@ async function manage(op: string): Promise<void> {
       const duty = prompt('职务名称 (unitDuty.name):', '') || ''
       const persons = prompt('成员（身份标识，逗号分隔）:', '') || ''
       if (!duty || !persons) return
-      await api.post('/api/organization/assemble/control/unitduty/update/member', {
+      await api.post('/organization/assemble/control/unitduty/update/member', {
         unitDuty: { name: duty },
         identityList: persons
           .split(',')
@@ -591,7 +591,7 @@ async function manage(op: string): Promise<void> {
       const flag = prompt('人员属性标识 (flag):', '') || ''
       if (!flag) return
       const value = prompt('属性值 (attributeValue.value):', '') || ''
-      await api.put(`/api/organization/assemble/control/personattribute/${encodeURIComponent(flag)}`, {
+      await api.put(`/organization/assemble/control/personattribute/${encodeURIComponent(flag)}`, {
         attributeValue: { value },
       })
       toast.success('人员属性已保存')
@@ -599,7 +599,7 @@ async function manage(op: string): Promise<void> {
       const flag = prompt('单位属性标识 (flag):', '') || ''
       if (!flag) return
       const value = prompt('属性值 (attributeValue.value):', '') || ''
-      await api.put(`/api/organization/assemble/control/unitattribute/${encodeURIComponent(flag)}`, {
+      await api.put(`/organization/assemble/control/unitattribute/${encodeURIComponent(flag)}`, {
         attributeValue: { value },
       })
       toast.success('单位属性已保存')
@@ -620,28 +620,28 @@ async function orgAuth(op: string): Promise<void> {
       const credential = prompt('账号 (credential):', '') || ''
       const password = prompt('密码:', '') || ''
       if (!credential || !password) return
-      await api.post('/api/organization/assemble/authentication/authentication', { credential, password })
+      await api.post('/organization/assemble/authentication/authentication', { credential, password })
     } else if (op === 'orgLogout') {
       if (!(await confirmMsg('登出组织会话？'))) return
-      await api.delete('/api/organization/assemble/authentication/authentication')
+      await api.delete('/organization/assemble/authentication/authentication')
     } else if (op === 'orgWho') {
-      const r: any = await api.get('/api/organization/assemble/authentication/authentication')
+      const r: any = await api.get('/organization/assemble/authentication/authentication')
       const u = (r?.data ?? {}) as Record<string, unknown>
       toast.success(`当前用户: ${u.unique || u.credential || '匿名'}`)
       return
     } else if (op === 'orgSafeLogout') {
       if (!(await confirmMsg('使当前用户所有会话全部过期（批量注销）？'))) return
-      await api.get('/api/organization/assemble/authentication/authentication/safe/logout')
+      await api.get('/organization/assemble/authentication/authentication/safe/logout')
     } else if (op === 'orgSwitchUser') {
       const target = prompt('目标用户标识 (targetUnique):', '') || ''
       if (!target) return
       if (!(await confirmMsg(`切换到用户 ${target}？（仅管理员）`))) return
-      await api.put('/api/organization/assemble/authentication/authentication/switchuser', { targetUnique: target })
+      await api.put('/organization/assemble/authentication/authentication/switchuser', { targetUnique: target })
     } else if (op === 'orgTwoFactorLogin') {
       const credential = prompt('账号 (credential):', '') || ''
       const password = prompt('密码:', '') || ''
       if (!credential || !password) return
-      const r: any = await api.post('/api/organization/assemble/authentication/authentication/two/factory/login', {
+      const r: any = await api.post('/organization/assemble/authentication/authentication/two/factory/login', {
         credential,
         password,
       })
@@ -651,16 +651,16 @@ async function orgAuth(op: string): Promise<void> {
     } else if (op === 'personResetPwd') {
       const flag = encodeURIComponent(prompt('人员 flag:', '') || '')
       if (!(await confirmMsg(`重置人员 ${flag} 的口令？`))) return
-      await api.get(`/api/organization/assemble/control/person/${flag}/reset/password`)
+      await api.get(`/organization/assemble/control/person/${flag}/reset/password`)
     } else if (op === 'personPwdExpired') {
       const flag = encodeURIComponent(prompt('人员 flag:', '') || '')
       const date = prompt('口令过期时间 (yyyy-MM-dd):', '2026-12-31') || '2026-12-31'
       await api.get(
-        `/api/organization/assemble/control/person/${flag}/set/password/expired/time/${encodeURIComponent(date)}`,
+        `/organization/assemble/control/person/${flag}/set/password/expired/time/${encodeURIComponent(date)}`,
       )
     } else if (op === 'personCheckPwd') {
       const password = prompt('待校验口令:', '') || ''
-      const r: any = await api.post('/api/organization/assemble/control/person/check/password', { password })
+      const r: any = await api.post('/organization/assemble/control/person/check/password', { password })
       toast.success(`口令策略校验: ${r?.data?.value === true ? '合格' : '不合格'}`)
       return
     }

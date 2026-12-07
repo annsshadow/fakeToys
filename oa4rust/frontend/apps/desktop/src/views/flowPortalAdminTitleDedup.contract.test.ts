@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R300 t3：流程 / 门户 / 运维 / 组织页标题去重契约。
- * 页面不得再渲染与 AdminLayout 路由标题重复的本地 h1 或 /api/* 副标题；
+ * 页面不得再渲染与 AdminLayout 路由标题重复的本地 h1 或 /* 副标题；
  * 原操作按钮与关键 API 必须保持不变。含 AdminPageHeader 的页面通过共享
  * ADMIN_HIDE_PAGE_TITLE 开关隐藏页头标题/副标题，并在卸载时复位。
  */
@@ -23,96 +23,96 @@ type PageCase = {
 const pages: PageCase[] = [
   {
     file: 'CommonApp.vue',
-    endpoints: ['/api/general/assemble/control/list', '/api/general/assemble/control/create'],
+    endpoints: ['/general/assemble/control/list', '/general/assemble/control/create'],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'AppInfoApp.vue',
-    endpoints: ['/api/appinfo/list/all', '/api/output/list'],
+    endpoints: ['/appinfo/list/all', '/output/list'],
     actions: ['@click="createApp"'],
   },
   {
     file: 'ProcessXformApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/xform/list',
-      '/api/processplatform/assemble/designer/xform/create',
+      '/processplatform/assemble/designer/xform/list',
+      '/processplatform/assemble/designer/xform/create',
     ],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'ProcessDesigner.vue',
-    endpoints: ['/api/processplatform/assemble/designer/', '/api/processplatform/assemble/designer/list/all'],
+    endpoints: ['/processplatform/assemble/designer/', '/processplatform/assemble/designer/list/all'],
     actions: ['@click="saveProcess"', '@click="createVersion()"'],
   },
   {
     file: 'ProcessTaskCenterApp.vue',
     endpoints: [
-      '/api/processplatform/service/processing/task/list',
-      '/api/processplatform/assemble/surface/anonymous/read/',
+      '/processplatform/service/processing/task/list',
+      '/processplatform/assemble/surface/anonymous/read/',
     ],
     actions: ['@click="loadWorkList"', '@click="loadCounts"'],
   },
   {
     file: 'ProcessManagerApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/surface/process_manager/list',
-      '/api/processplatform/service/processing/list/running',
+      '/processplatform/assemble/surface/process_manager/list',
+      '/processplatform/service/processing/list/running',
     ],
     actions: ['@click="loadRunningProcesses"', '@click="loadData"'],
   },
   {
     file: 'ProcessFormDesignerApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/form/list',
-      '/api/processplatform/assemble/designer/form/create',
+      '/processplatform/assemble/designer/form/list',
+      '/processplatform/assemble/designer/form/create',
     ],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'ProcessDictDesignerApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/dict/list',
-      '/api/processplatform/assemble/designer/dict/create',
+      '/processplatform/assemble/designer/dict/list',
+      '/processplatform/assemble/designer/dict/create',
     ],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'ProcessApplicationApp.vue',
-    endpoints: ['/api/program_center/application/', '/api/processplatform/assemble/designer/application/list'],
+    endpoints: ['/program/application/', '/processplatform/assemble/designer/application/list'],
     actions: ['@click="openCreate"', '@click="readWithFlag"'],
   },
   {
     file: 'PortalDesigner.vue',
     endpoints: [
-      '/api/portal/assemble/designer/widget/list/portal/',
-      '/api/portal/assemble/designer/script/list/portal/',
+      '/portal/assemble/designer/widget/list/portal/',
+      '/portal/assemble/designer/script/list/portal/',
     ],
     actions: ['@click="saveDesign"', '@click="pdDesignerOps(\'fileUpload\')"'],
   },
   {
     file: 'PortalDictDesignerApp.vue',
-    endpoints: ['/api/portal/assemble/designer/dict/list', '/api/portal/assemble/designer/dict/create'],
+    endpoints: ['/portal/assemble/designer/dict/list', '/portal/assemble/designer/dict/create'],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'PortalPageDesignerApp.vue',
-    endpoints: ['/api/portal/assemble/surface/save/layout', '/api/portal/assemble/designer/page/list'],
+    endpoints: ['/portal/assemble/surface/save/layout', '/portal/assemble/designer/page/list'],
     actions: ['@click="layoutOp(\'savePost\')"', '@click="openCreate"'],
   },
   {
     file: 'PortalWidgetDesignerApp.vue',
-    endpoints: ['/api/portal/assemble/designer/widget/list', '/api/portal/assemble/designer/widget/create'],
+    endpoints: ['/portal/assemble/designer/widget/list', '/portal/assemble/designer/widget/create'],
     actions: ['@click="openCreate"'],
   },
   {
     file: 'JPushApp.vue',
-    endpoints: ['/api/jpush_assemble_control/device/list/jpush', '/api/jpush/template/list'],
+    endpoints: ['/jpush_assemble_control/device/list/jpush', '/jpush/template/list'],
     actions: ['@click="loadJpushEntities"', '@click="jpushWrite(\'messageSend\')"'],
     keep: ['class="subtitle">{{ entitiesText }}</span>'],
   },
   {
     file: 'DeploymentApp.vue',
-    endpoints: ['/api/server/deploy/list', '/api/server/deploy/create'],
+    endpoints: ['/server/deploy/list', '/server/deploy/create'],
     actions: ['@click="openCreate"'],
     // t38 a8cc1a56c：页面自持唯一 h1 + 注入 ADMIN_LAYOUT_HIDE_TITLE 隐藏 shell h1（合法第二模式）。
     selfHeldTitle: true,
@@ -120,8 +120,8 @@ const pages: PageCase[] = [
   {
     file: 'ThreeMemberApp.vue',
     endpoints: [
-      '/api/organization/assemble/control/threemember/list',
-      '/api/organization/assemble/control/threemember/create',
+      '/organization/assemble/control/threemember/list',
+      '/organization/assemble/control/threemember/create',
     ],
     actions: ['@click="openCreate"'],
   },

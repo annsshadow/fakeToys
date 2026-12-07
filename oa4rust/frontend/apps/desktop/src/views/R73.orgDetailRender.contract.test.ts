@@ -5,7 +5,7 @@
  * R73 组织通讯录详情视图 v-if 短路修复契约：
  * DOM 渲染级活断言——view=detail 且已选人员时，真实人员详情 dl 必须进 DOM，
  * 占位文案必须消失；selectedPersonId 为空时才显示选择提示。
- * mock 形状对齐 /api/person/detail/{id} 真实返回字段（R25 守卫认可字段集）。
+ * mock 形状对齐 /person/detail/{id} 真实返回字段（R25 守卫认可字段集）。
  * 纯静态 toContain 不足以自证：必须挂载组件跑 v-if 链真实分支（避 R41-F1/R43-F1）。
  */
 import { readFileSync } from 'node:fs'
@@ -54,7 +54,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: () => Promise.resolve({ data: [] }),
     post: (path: string) => {
-      if (path.startsWith('/api/person/detail/')) return Promise.resolve({ data: { data: H.person } })
+      if (path.startsWith('/person/detail/')) return Promise.resolve({ data: { data: H.person } })
       return Promise.resolve({ data: [] })
     },
     put: () => Promise.resolve({ data: [] }),
@@ -87,7 +87,7 @@ describe('R73 组织通讯录详情视图 v-if 短路修复：真实字段进 DO
     expect(s).not.toMatch(/api[.](get|post|put|delete)[(]/)
     const f = readFileSync(F, 'utf8')
     expect(f).toMatch(/getPersonDetail:/)
-    expect(f).toContain('/api/person/detail/')
+    expect(f).toContain('/person/detail/')
     expect(f).toContain('encodeURIComponent(personId)')
   })
 

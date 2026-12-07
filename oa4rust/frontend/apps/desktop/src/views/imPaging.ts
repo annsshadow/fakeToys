@@ -28,7 +28,7 @@ type PostLike = (path: string, body?: unknown) => Promise<unknown>
 export function buildMessageListPath(page: number, size = IM_MESSAGE_PAGE_SIZE): string {
   const safePage = Math.max(1, Math.floor(page))
   const safeSize = Math.max(1, Math.floor(size))
-  return `/api/message/assemble/communicate/im/msg/list/${safePage}/size/${safeSize}`
+  return `/message/assemble/communicate/im/msg/list/${safePage}/size/${safeSize}`
 }
 
 /** 合并分页结果：按 id 去重，保留已有顺序，把新页追加在末尾（更旧的消息）。 */

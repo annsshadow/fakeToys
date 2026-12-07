@@ -24,8 +24,8 @@ const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
 const TASK_ID = 'task-r53b-alpha'
 const WORK_ID = 'work-r53b-alpha'
-const DETAIL_PATH = '/api/processplatform/service/processing/task/' + TASK_ID
-const FLOW_PREFIX = '/api/processplatform/assemble/surface/worklog/list/workorworkcompleted/'
+const DETAIL_PATH = '/processplatform/service/processing/task/' + TASK_ID
+const FLOW_PREFIX = '/processplatform/assemble/surface/worklog/list/workorworkcompleted/'
 // 真实 PP_C_WORKLOG 12 列；三行分别以 title/activityName/person 为主，验证按名渲染。
 const REAL_FLOW = [
   { id: 'fl-1', job: 'job-r53b-01', work: WORK_ID, workCompleted: '', title: 'R53-提交申请', person: '', identity: '', activity: '', activityName: '', activityType: '', createTime: '2026-12-03 09:00', updateTime: '2026-12-03 09:00' },
@@ -90,8 +90,8 @@ describe('R53b PC 审批详情流转记录：work 域端点 + 真实 12 列按�
     expect(text, '详情数据必须走门面').toContain('approvalTaskService.getTaskDetail')
     expect(text, '流转必须走门面').toContain('approvalTaskService.listFlowLog')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
-    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/app\/approval\/detail\/:id',\s*redirect:/)
+    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
+    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/approval\/detail\/:id',\s*redirect:/)
     expect(FACADE_SRC, '门面未走 work 域端点').toContain('worklog/list/workorworkcompleted/')
     expect(FACADE_SRC, '原 job 端点未清零').not.toContain('worklog/list/job/')
   })

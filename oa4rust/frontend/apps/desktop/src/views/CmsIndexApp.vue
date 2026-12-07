@@ -35,8 +35,6 @@
           <button class="btn-refresh" @click="cmsQuery('docDraft')">文档草稿列表</button>
           <button class="btn-refresh" @click="cmsQuery('docListData')">文档数据列表</button>
           <button class="btn-refresh" @click="cmsQuery('docFilterCount')">文档筛选计数</button>
-          <button class="btn-refresh" @click="cmsQuery('logFilterList')">日志筛选列表</button>
-          <button class="btn-refresh" @click="cmsQuery('logFilterNext')">日志游标</button>
           <button class="btn-refresh" @click="cmsQuery('catFilter')">分类筛选</button>
           <button class="btn-refresh" @click="cmsQuery('appFilterNext')">应用游标</button>
           <button class="btn-refresh" @click="cmsQuery('commentNext')">评论游标</button>
@@ -191,12 +189,12 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/cms/core/entity/index/list'
+const listEp = '/cms/core/entity/index/list'
 const cmsConfigText = ref('')
 async function loadCmsConfig() {
   try {
-    // GET /api/cms_assemble_control/get/control/config —— CMS 控制配置
-    const r: any = await api.get('/api/cms_assemble_control/get/control/config')
+    // GET /cms_assemble_control/get/control/config —— CMS 控制配置
+    const r: any = await api.get('/cms_assemble_control/get/control/config')
     const d = r.data ?? {}
     cmsConfigText.value = `控制配置：${JSON.stringify(d).slice(0, 120)}`
   } catch (e: any) {
@@ -208,9 +206,9 @@ async function loadCmsOverview() {
   try {
     // GET cms/category/list + cms/article/list + cms/templateform/list —— CMS 内容概览
     const [cat, art, tf] = await Promise.all([
-      api.get('/api/cms/category/list'),
-      api.get('/api/cms/article/list'),
-      api.get('/api/cms/templateform/list'),
+      api.get('/cms/category/list'),
+      api.get('/cms/article/list'),
+      api.get('/cms/templateform/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     overviewText.value = `分类 ${n(cat)} / 文章 ${n(art)} / 模板表单 ${n(tf)}`
@@ -221,16 +219,16 @@ async function loadCmsOverview() {
 // 消费 cms express/core 真实 distinct 路由：内容列表→内容详情 + 全部视图（x_cms_content / cms views）
 async function loadCmsExpress() {
   try {
-    const listResp: any = await api.get('/api/cms/core/express/content/list')
+    const listResp: any = await api.get('/cms/core/express/content/list')
     const rows = (Array.isArray(listResp?.data) ? listResp.data : (listResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
     const cid = rows[0] ? String(rows[0].id ?? '') : ''
     const [detail, views] = await Promise.all([
       cid
-        ? api.get(`/api/cms/core/express/content/detail/${encodeURIComponent(cid)}`).catch(() => null)
+        ? api.get(`/cms/core/express/content/detail/${encodeURIComponent(cid)}`).catch(() => null)
         : Promise.resolve(null),
-      api.get('/api/cms/view/list/all').catch(() => null),
+      api.get('/cms/view/list/all').catch(() => null),
     ])
     const title = (detail as any)?.data?.title ?? (cid || '—')
     const vN = Array.isArray((views as any)?.data) ? (views as any).data.length : 0
@@ -247,15 +245,15 @@ async function loadCmsDetails() {
   }
   try {
     const [catList, artList] = await Promise.all([
-      api.get('/api/cms/category/list').catch(() => null),
-      api.get('/api/cms/article/list').catch(() => null),
+      api.get('/cms/category/list').catch(() => null),
+      api.get('/cms/article/list').catch(() => null),
     ])
     const catId = firstId(catList)
     const artId = firstId(artList)
     const [cat, art, sections] = await Promise.all([
-      catId ? api.get(`/api/cms/category/${encodeURIComponent(catId)}`).catch(() => null) : Promise.resolve(null),
-      artId ? api.get(`/api/cms/article/${encodeURIComponent(artId)}`).catch(() => null) : Promise.resolve(null),
-      api.get('/api/cms_control/list/control/sections').catch(() => null),
+      catId ? api.get(`/cms/category/${encodeURIComponent(catId)}`).catch(() => null) : Promise.resolve(null),
+      artId ? api.get(`/cms/article/${encodeURIComponent(artId)}`).catch(() => null) : Promise.resolve(null),
+      api.get('/cms_control/list/control/sections').catch(() => null),
     ])
     const cName = (cat as any)?.data?.name ?? (catId || '—')
     const aTitle = (art as any)?.data?.title ?? (art as any)?.data?.name ?? (artId || '—')
@@ -265,7 +263,7 @@ async function loadCmsDetails() {
     toast.error(`加载分类/文章明细失败: ${e?.message ?? ''}`)
   }
 }
-// 表单明细族 3 条真实 distinct 路由：表单运行时 form/v2/{id}（form_runtime_by_id）+ 应用下表单 form/list/app/{appId}（x_cms_form WHERE app_id）
+// 表单明细族 3 条真实 distinct 路由：表单运行时 form/v2/{id}（form_runtime_by_id）+ 应用下表单 form/list/{appId}（x_cms_form WHERE app_id）
 // + 文档表单 form/v2/lookup/document/{docId}（form_runtime_by_document）。formId/appId 从 form/list/all、docId 从 article/list 回源。
 async function loadFormDetails() {
   const firstId = (resp: any): string => {
@@ -274,8 +272,8 @@ async function loadFormDetails() {
   }
   try {
     const [formList, artList] = await Promise.all([
-      api.get('/api/form/list/all').catch(() => null),
-      api.get('/api/cms/article/list').catch(() => null),
+      api.get('/form/list/all').catch(() => null),
+      api.get('/cms/article/list').catch(() => null),
     ])
     const forms = (
       Array.isArray((formList as any)?.data) ? (formList as any).data : ((formList as any)?.data?.data ?? [])
@@ -284,10 +282,10 @@ async function loadFormDetails() {
     const appId = forms[0] ? String(forms[0].appId ?? forms[0].app_id ?? '') : ''
     const docId = firstId(artList)
     const [formDetail, appForms, docForm] = await Promise.all([
-      formId ? api.get(`/api/form/v2/${encodeURIComponent(formId)}`).catch(() => null) : Promise.resolve(null),
-      appId ? api.get(`/api/form/list/app/${encodeURIComponent(appId)}`).catch(() => null) : Promise.resolve(null),
+      formId ? api.get(`/form/v2/${encodeURIComponent(formId)}`).catch(() => null) : Promise.resolve(null),
+      appId ? api.get(`/form/list/${encodeURIComponent(appId)}`).catch(() => null) : Promise.resolve(null),
       docId
-        ? api.get(`/api/form/v2/lookup/document/${encodeURIComponent(docId)}`).catch(() => null)
+        ? api.get(`/form/v2/lookup/document/${encodeURIComponent(docId)}`).catch(() => null)
         : Promise.resolve(null),
     ])
     const fName = (formDetail as any)?.data?.name ?? (formId || '—')
@@ -305,11 +303,11 @@ async function loadCmsAliasForm() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [appAlias, appPublish, catAlias, formApp, docPerm] = await Promise.all([
-      s(api.get(`/api/appinfo/alias/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/appinfo/get/user/publish/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/categoryinfo/alias/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/form/${encodeURIComponent(id)}/appinfo/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/document/cipher/${encodeURIComponent(id)}/permission/read/person/${encodeURIComponent(id)}`)),
+      s(api.get(`/appinfo/alias/${encodeURIComponent(id)}`)),
+      s(api.get(`/appinfo/get/user/publish/${encodeURIComponent(id)}`)),
+      s(api.get(`/categoryinfo/alias/${encodeURIComponent(id)}`)),
+      s(api.get(`/form/${encodeURIComponent(id)}/appinfo/${encodeURIComponent(id)}`)),
+      s(api.get(`/document/cipher/${encodeURIComponent(id)}/permission/read/person/${encodeURIComponent(id)}`)),
     ])
     const h = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     overviewText.value = `应用别名 ${h(appAlias)} · 应用发布 ${h(appPublish)} · 分类别名 ${h(catAlias)} · 表单(按应用) ${h(formApp)} · 文档读权限 ${h(docPerm)}`
@@ -324,8 +322,8 @@ async function loadViewRecords() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [byDoc, byPerson] = await Promise.all([
-      s(api.get(`/api/viewrecord/document/${encodeURIComponent(id)}/has/view`)),
-      s(api.get(`/api/viewrecord/person/${encodeURIComponent(id)}`)),
+      s(api.get(`/viewrecord/document/${encodeURIComponent(id)}/has/view`)),
+      s(api.get(`/viewrecord/person/${encodeURIComponent(id)}`)),
     ])
     const h = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -341,19 +339,19 @@ async function loadCmsAppReads() {
   const id = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/categoryinfo/list/publish/app/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/categoryinfo/list/view/app/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/categoryinfo/list/view/app/${encodeURIComponent(appId)}/all`)),
-      s(api.get(`/api/categoryinfo/list/view/app/${encodeURIComponent(appId)}/data`)),
-      s(api.get(`/api/categoryinfo/${encodeURIComponent(id)}/control`)),
-      s(api.get(`/api/form/list/formfield/appInfo/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/form/list/${encodeURIComponent(id)}/formfield`)),
-      s(api.get(`/api/form/v2/${encodeURIComponent(id)}/mobile`)),
-      s(api.get(`/api/form/v2/lookup/document/${encodeURIComponent(id)}/mobile`)),
-      s(api.get(`/api/formversion/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/formversion/list/form/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/appinfo/${encodeURIComponent(id)}/control`)),
-      s(api.get(`/api/script/list/app/${encodeURIComponent(appId)}`)),
+      s(api.get(`/categoryinfo/list/publish/${encodeURIComponent(appId)}`)),
+      s(api.get(`/categoryinfo/list/view/${encodeURIComponent(appId)}`)),
+      s(api.get(`/categoryinfo/list/view/${encodeURIComponent(appId)}/all`)),
+      s(api.get(`/categoryinfo/list/view/${encodeURIComponent(appId)}/data`)),
+      s(api.get(`/categoryinfo/${encodeURIComponent(id)}/control`)),
+      s(api.get(`/form/list/formfield/appInfo/${encodeURIComponent(appId)}`)),
+      s(api.get(`/form/list/${encodeURIComponent(id)}/formfield`)),
+      s(api.get(`/form/v2/${encodeURIComponent(id)}/mobile`)),
+      s(api.get(`/form/v2/lookup/document/${encodeURIComponent(id)}/mobile`)),
+      s(api.get(`/formversion/${encodeURIComponent(id)}`)),
+      s(api.get(`/formversion/list/form/${encodeURIComponent(id)}`)),
+      s(api.get(`/appinfo/${encodeURIComponent(id)}/control`)),
+      s(api.get(`/script/list/${encodeURIComponent(appId)}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     overviewText.value = `CMS 按应用真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -370,11 +368,11 @@ async function loadCmsDeepReads() {
   try {
     // rev313：CMS 控制配置/分类详情/文档批次状态/脚本版本/应用脚本引出 5 条纯 SELECT
     const rs = await Promise.all([
-      s(api.get(`/api/cms_control/get/control/config`)),
-      s(api.get(`/api/categoryinfo/${id}`)),
-      s(api.get(`/api/document/batch/${id}/status`)),
-      s(api.get(`/api/scriptversion/${id}`)),
-      s(api.get(`/api/script/${uniqueName}/app/${flag}/imported`)),
+      s(api.get(`/cms_control/get/control/config`)),
+      s(api.get(`/categoryinfo/${id}`)),
+      s(api.get(`/document/batch/${id}/status`)),
+      s(api.get(`/scriptversion/${id}`)),
+      s(api.get(`/script/${uniqueName}/${flag}/imported`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     cmsConfigText.value = `CMS 深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -388,7 +386,7 @@ async function createCmsCategory() {
   if (!name) return
   try {
     // POST cms/category/create → INSERT {name, parentId?, sortOrder?, status?}
-    await api.post('/api/cms/category/create', { name, parentId: '', sortOrder: 0, status: 'enabled' })
+    await api.post('/cms/category/create', { name, parentId: '', sortOrder: 0, status: 'enabled' })
     toast.success('分类已创建')
     void loadCmsOverview()
   } catch (e: any) {
@@ -401,7 +399,7 @@ async function createCmsArticle() {
   const categoryId = prompt('所属分类 ID:', '') || ''
   try {
     // POST cms/article/create → INSERT {title, content, categoryId, authorId?, status?}
-    await api.post('/api/cms/article/create', { title, content: '', categoryId, status: 'draft' })
+    await api.post('/cms/article/create', { title, content: '', categoryId, status: 'draft' })
     toast.success('文章已创建')
     void loadCmsOverview()
   } catch (e: any) {
@@ -416,10 +414,10 @@ async function toggleViewPublish(publish: boolean) {
     // 两条 distinct 路由必须各自字面路径调用（三元/常量前缀会让静态对账无法归一命中）：
     // 用 if/else 拆成两个独立 api.post，首参均为字面模板。
     if (publish) {
-      await api.post(`/api/cms/view/publish/${encodeURIComponent(id)}`)
+      await api.post(`/cms/view/publish/${encodeURIComponent(id)}`)
       toast.success('视图已发布')
     } else {
-      await api.post(`/api/cms/view/unpublish/${encodeURIComponent(id)}`)
+      await api.post(`/cms/view/unpublish/${encodeURIComponent(id)}`)
       toast.success('视图已取消发布')
     }
   } catch (e: any) {
@@ -434,11 +432,11 @@ async function cmsDelete(kind: 'dict' | 'form' | 'view' | 'xform' | 'templatefor
   if (!(await confirmMsg(`确定删除该${kind}？`))) return
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'dict') await api.delete(`/api/cms/assemble/control/dict/delete/${e}`)
-    else if (kind === 'form') await api.delete(`/api/cms/assemble/control/form/delete/${e}`)
-    else if (kind === 'view') await api.delete(`/api/cms/assemble/control/view/delete/${e}`)
-    else if (kind === 'xform') await api.delete(`/api/cms/assemble/control/xform/delete/${e}`)
-    else await api.delete(`/api/templateform/delete/${e}`)
+    if (kind === 'dict') await api.delete(`/cms/assemble/control/dict/delete/${e}`)
+    else if (kind === 'form') await api.delete(`/cms/assemble/control/form/delete/${e}`)
+    else if (kind === 'view') await api.delete(`/cms/assemble/control/view/delete/${e}`)
+    else if (kind === 'xform') await api.delete(`/cms/assemble/control/xform/delete/${e}`)
+    else await api.delete(`/templateform/delete/${e}`)
     toast.success(`${kind} 已删除`)
   } catch (err: any) {
     toast.error(`删除${kind}失败: ${err?.message ?? ''}`)
@@ -447,7 +445,7 @@ async function cmsDelete(kind: 'dict' | 'form' | 'view' | 'xform' | 'templatefor
 async function cmsSaveConfig() {
   try {
     // PUT cms_assemble_control/update/control/config → 保存 CMS 控制配置
-    await api.put('/api/cms_assemble_control/update/control/config', {})
+    await api.put('/cms_assemble_control/update/control/config', {})
     toast.success('CMS 控制配置已保存')
   } catch (e: any) {
     toast.error(`保存配置失败: ${e?.message ?? ''}`)
@@ -458,7 +456,7 @@ async function cmsUpdateDocument() {
   if (!id) return
   try {
     // POST document/{id}/update → 更新文档
-    await api.post(`/api/document/${encodeURIComponent(id)}/update`, {})
+    await api.post(`/document/${encodeURIComponent(id)}/update`, {})
     toast.success('文档已更新')
   } catch (e: any) {
     toast.error(`更新文档失败: ${e?.message ?? ''}`)
@@ -469,92 +467,90 @@ async function cmsRoot(op: string) {
   const id = prompt('目标 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'formUpdate') await api.put(`/api/form/${e}`, {})
+    if (op === 'formUpdate') await api.put(`/form/${e}`, {})
     else if (op === 'formDelete') {
       if (!(await confirmMsg('确定删除该表单？'))) return
-      await api.delete(`/api/form/${e}`)
-    } else if (op === 'viewCreate') await api.post('/api/view', { name: '新视图' })
-    else if (op === 'viewUpdate') await api.put(`/api/view/${e}`, {})
+      await api.delete(`/form/${e}`)
+    } else if (op === 'viewCreate') await api.post('/view', { name: '新视图' })
+    else if (op === 'viewUpdate') await api.put(`/view/${e}`, {})
     else if (op === 'viewDelete') {
       if (!(await confirmMsg('确定删除该视图？'))) return
-      await api.delete(`/api/view/${e}`)
-    } else if (op === 'scriptUpdate') await api.put(`/api/script/${e}`, {})
+      await api.delete(`/view/${e}`)
+    } else if (op === 'scriptUpdate') await api.put(`/script/${e}`, {})
     else if (op === 'scriptDelete') {
       if (!(await confirmMsg('确定删除该脚本？'))) return
-      await api.delete(`/api/script/${e}`)
-    } else if (op === 'tplCreate') await api.post('/api/templateform', { name: '新模板表单' })
+      await api.delete(`/script/${e}`)
+    } else if (op === 'tplCreate') await api.post('/templateform', { name: '新模板表单' })
     else if (op === 'tplDelete') {
       if (!(await confirmMsg('确定删除该模板表单？'))) return
-      await api.delete(`/api/templateform/${e}`)
-    } else if (op === 'viewCatCreate') await api.post('/api/viewcategory', { name: '新分类' })
+      await api.delete(`/templateform/${e}`)
+    } else if (op === 'viewCatCreate') await api.post('/viewcategory', { name: '新分类' })
     else if (op === 'viewCatDelete') {
       if (!(await confirmMsg('确定删除该视图分类？'))) return
-      await api.delete(`/api/viewcategory/${e}`)
-    } else if (op === 'viewFieldCreate') await api.post('/api/viewfieldconfig', {})
-    else if (op === 'viewFieldUpdate') await api.put(`/api/viewfieldconfig/${e}`, {})
+      await api.delete(`/viewcategory/${e}`)
+    } else if (op === 'viewFieldCreate') await api.post('/viewfieldconfig', {})
+    else if (op === 'viewFieldUpdate') await api.put(`/viewfieldconfig/${e}`, {})
     else if (op === 'viewFieldDelete') {
       if (!(await confirmMsg('确定删除该视图字段？'))) return
-      await api.delete(`/api/viewfieldconfig/${e}`)
-    } else if (op === 'commentCreate') await api.post('/api/comment', { content: '' })
+      await api.delete(`/viewfieldconfig/${e}`)
+    } else if (op === 'commentCreate') await api.post('/comment', { content: '' })
     else if (op === 'commentDelete') {
       if (!(await confirmMsg('确定删除该评论？'))) return
-      await api.delete(`/api/comment/${e}`)
-    } else if (op === 'appdictCreate') await api.post('/api/design/appdict', { name: '新应用字典' })
-    else if (op === 'appdictUpdate') await api.put(`/api/design/appdict/${e}`, {})
+      await api.delete(`/comment/${e}`)
+    } else if (op === 'appdictCreate') await api.post('/design/appdict', { name: '新应用字典' })
+    else if (op === 'appdictUpdate') await api.put(`/design/appdict/${e}`, {})
     else if (op === 'appdictDelete') {
       if (!(await confirmMsg('确定删除该设计字典？'))) return
-      await api.delete(`/api/design/appdict/${e}`)
-    } else if (op === 'entColumnSave') await api.post(`/api/cms/core/entity/column/save/${e}`, {})
-    else if (op === 'entModuleSave') await api.post(`/api/cms/core/entity/module/save/${e}`, {})
-    else if (op === 'entIndexSave') await api.post(`/api/cms/core/entity/index/save/${e}`, {})
-    else await api.post(`/api/cms/core/entity/note/save/${e}`, {})
+      await api.delete(`/design/appdict/${e}`)
+    } else if (op === 'entColumnSave') await api.post(`/cms/core/entity/column/save/${e}`, {})
+    else if (op === 'entModuleSave') await api.post(`/cms/core/entity/module/save/${e}`, {})
+    else if (op === 'entIndexSave') await api.post(`/cms/core/entity/index/save/${e}`, {})
+    else await api.post(`/cms/core/entity/note/save/${e}`, {})
     toast.success('CMS 操作已提交')
   } catch (err: any) {
     toast.error(`CMS 操作失败: ${err?.message ?? ''}`)
   }
 }
-// rev349：CMS 分页/游标筛选查询（文档/日志/分类/应用/表单/评论）真实读端点（POST/PUT 数据查询，用户触发；全字面量路径）
+// rev349：CMS 分页/游标筛选查询（文档/分类/应用/表单/评论）真实读端点（POST/PUT 数据查询，用户触发；全字面量路径）
 async function cmsQuery(op: string) {
   try {
-    if (op === 'docFilterPaging') await api.put('/api/document/filter/list/1/size/20', {})
-    else if (op === 'docFilterManager') await api.post('/api/document/filter/list/1/size/20/manager', {})
-    else if (op === 'docDraft') await api.put('/api/document/draft/list/0/next/20', {})
-    else if (op === 'docListData') await api.post('/api/document/list/document/data', {})
-    else if (op === 'docFilterCount') await api.put('/api/document/filter/count', {})
-    else if (op === 'logFilterList') await api.post('/api/log/list/filter/1/size/20', {})
-    else if (op === 'logFilterNext') await api.post('/api/log/filter/list/0/next/20', {})
-    else if (op === 'catFilter') await api.put('/api/categoryinfo/filter/list/1/size/20', {})
-    else if (op === 'appFilterNext') await api.put('/api/appinfo/filter/list/0/next/20', {})
-    else if (op === 'commentNext') await api.put('/api/comment/list/0/next/20', {})
-    else await api.put('/api/comment/list/1/size/20', {})
+    if (op === 'docFilterPaging') await api.put('/document/filter/list/1/size/20', {})
+    else if (op === 'docFilterManager') await api.post('/document/filter/list/1/size/20/manager', {})
+    else if (op === 'docDraft') await api.put('/document/draft/list/0/next/20', {})
+    else if (op === 'docListData') await api.post('/document/list/document/data', {})
+    else if (op === 'docFilterCount') await api.put('/document/filter/count', {})
+    else if (op === 'catFilter') await api.put('/categoryinfo/filter/list/1/size/20', {})
+    else if (op === 'appFilterNext') await api.put('/appinfo/filter/list/0/next/20', {})
+    else if (op === 'commentNext') await api.put('/comment/list/0/next/20', {})
+    else await api.put('/comment/list/1/size/20', {})
     toast.success('查询已提交')
   } catch (e: any) {
     toast.error(`查询失败: ${e?.message ?? ''}`)
   }
 }
-// rev365：CMS 分类/表单/文档 游标过滤 + 视图分类/字段配置详情 + 归档 + 脚本/视图记录分页 真实只读（用户触发，参数正确；app 维度过滤走 {id}/next/{count}/app/{appId}）
+// rev365：CMS 分类/表单/文档 游标过滤 + 视图分类/字段配置详情 + 归档 + 脚本/视图记录分页 真实只读（用户触发，参数正确；app 维度过滤走 {id}/next/{count}/{appId}）
 async function cmsQuery3(op: string) {
   try {
-    if (op === 'catNextApp') await api.put('/api/categoryinfo/filter/list/0/next/20/app/default', {})
-    else if (op === 'catPrevApp') await api.put('/api/categoryinfo/filter/list/0/prev/20/app/default', {})
-    else if (op === 'formNextApp') await api.put('/api/form/filter/list/0/next/20/app/default', {})
-    else if (op === 'formPrevApp') await api.put('/api/form/filter/list/0/prev/20/app/default', {})
-    else if (op === 'docNext') await api.put('/api/document/filter/list/0/next/20', {})
-    else if (op === 'docPrev') await api.put('/api/document/filter/list/0/prev/20', {})
-    else if (op === 'appPrev') await api.put('/api/appinfo/filter/list/0/prev/20', {})
-    else if (op === 'scriptPaging') await api.post('/api/script/list/paging/1/size/20', {})
-    else if (op === 'viewRecordLog') await api.post('/api/viewrecord/list/install/log/paging/1/size/20', {})
+    if (op === 'catNextApp') await api.put('/categoryinfo/filter/list/0/next/20/default', {})
+    else if (op === 'catPrevApp') await api.put('/categoryinfo/filter/list/0/prev/20/default', {})
+    else if (op === 'formNextApp') await api.put('/form/filter/list/0/next/20/default', {})
+    else if (op === 'formPrevApp') await api.put('/form/filter/list/0/prev/20/default', {})
+    else if (op === 'docNext') await api.put('/document/filter/list/0/next/20', {})
+    else if (op === 'docPrev') await api.put('/document/filter/list/0/prev/20', {})
+    else if (op === 'appPrev') await api.put('/appinfo/filter/list/0/prev/20', {})
+    else if (op === 'scriptPaging') await api.post('/script/list/paging/1/size/20', {})
+    else if (op === 'viewRecordLog') await api.post('/viewrecord/list/install/log/paging/1/size/20', {})
     else if (op === 'viewCat') {
       const id = prompt('视图分类 ID:', '') || ''
-      await api.get(`/api/viewcategory/${encodeURIComponent(id)}`)
+      await api.get(`/viewcategory/${encodeURIComponent(id)}`)
     } else if (op === 'viewField') {
       const id = prompt('视图字段配置 ID:', '') || ''
-      await api.get(`/api/viewfieldconfig/${encodeURIComponent(id)}`)
+      await api.get(`/viewfieldconfig/${encodeURIComponent(id)}`)
     } else if (op === 'docArchive') {
       const id = prompt('文档 ID:', '') || ''
-      await api.get(`/api/document/achive/${encodeURIComponent(id)}`)
-    } else if (op === 'uuid') await api.get('/api/cms/uuid/random')
-    else await api.put('/api/viewrecord/unread', {})
+      await api.get(`/document/achive/${encodeURIComponent(id)}`)
+    } else if (op === 'uuid') await api.get('/cms/uuid/random')
+    else await api.put('/viewrecord/unread', {})
     toast.success('CMS 查询已提交')
   } catch (e: any) {
     toast.error(`查询失败: ${e?.message ?? ''}`)
@@ -563,45 +559,45 @@ async function cmsQuery3(op: string) {
 // rev365：CMS 分类变更/绑定视图/擦除 + 文档批量改删/发布HTML + 视图发布 + core entity 列/模块/索引/笔记删 真实写（Path 参数，用户触发确认）
 async function cmsWrite2(op: string) {
   try {
-    if (op === 'docCatChange') await api.put('/api/document/category/change', {})
+    if (op === 'docCatChange') await api.put('/document/category/change', {})
     else if (op === 'catBindView') {
       const id = prompt('分类 ID:', '') || ''
-      await api.put(`/api/categoryinfo/bind/${encodeURIComponent(id)}/view`, {})
+      await api.put(`/categoryinfo/bind/${encodeURIComponent(id)}/view`, {})
     } else if (op === 'appErase') {
       const id = prompt('要擦除的应用 ID:', '') || ''
       if (!(await confirmMsg('确定擦除该应用？'))) return
-      await api.delete(`/api/appinfo/erase/app/${encodeURIComponent(id)}`)
+      await api.delete(`/appinfo/erase/${encodeURIComponent(id)}`)
     } else if (op === 'catErase') {
       const id = prompt('要擦除的分类 ID:', '') || ''
       if (!(await confirmMsg('确定擦除该分类？'))) return
-      await api.delete(`/api/categoryinfo/erase/category/${encodeURIComponent(id)}`)
-    } else if (op === 'docBatchModify') await api.put('/api/document/batch/data/modify', {})
+      await api.delete(`/categoryinfo/erase/category/${encodeURIComponent(id)}`)
+    } else if (op === 'docBatchModify') await api.put('/document/batch/data/modify', {})
     else if (op === 'docBatchDelete') {
       const id = prompt('批次 ID:', '') || ''
       if (!(await confirmMsg('确定批量删除该文档？'))) return
-      await api.delete(`/api/document/batch/${encodeURIComponent(id)}`)
+      await api.delete(`/document/batch/${encodeURIComponent(id)}`)
     } else if (op === 'docPublishHtml') {
       const id = prompt('文档 ID:', '') || ''
-      await api.post(`/api/document/${encodeURIComponent(id)}/publish/html`, {})
+      await api.post(`/document/${encodeURIComponent(id)}/publish/html`, {})
     } else if (op === 'viewPublish') {
       const id = prompt('视图 ID:', '') || ''
-      await api.post(`/api/cms/view/publish/${encodeURIComponent(id)}`, {})
+      await api.post(`/cms/view/publish/${encodeURIComponent(id)}`, {})
     } else if (op === 'colDelete') {
       const id = prompt('栏目 ID:', '') || ''
       if (!(await confirmMsg('确定删除该栏目？'))) return
-      await api.delete(`/api/cms/core/entity/column/delete/${encodeURIComponent(id)}`)
+      await api.delete(`/cms/core/entity/column/delete/${encodeURIComponent(id)}`)
     } else if (op === 'moduleDelete') {
       const id = prompt('模块 ID:', '') || ''
       if (!(await confirmMsg('确定删除该模块？'))) return
-      await api.delete(`/api/cms/core/entity/module/delete/${encodeURIComponent(id)}`)
+      await api.delete(`/cms/core/entity/module/delete/${encodeURIComponent(id)}`)
     } else if (op === 'indexDelete') {
       const id = prompt('索引 ID:', '') || ''
       if (!(await confirmMsg('确定删除该索引？'))) return
-      await api.delete(`/api/cms/core/entity/index/delete/${encodeURIComponent(id)}`)
+      await api.delete(`/cms/core/entity/index/delete/${encodeURIComponent(id)}`)
     } else {
       const id = prompt('笔记 ID:', '') || ''
       if (!(await confirmMsg('确定删除该笔记？'))) return
-      await api.delete(`/api/cms/core/entity/note/delete/${encodeURIComponent(id)}`)
+      await api.delete(`/cms/core/entity/note/delete/${encodeURIComponent(id)}`)
     }
     toast.success('CMS 写操作已提交')
   } catch (e: any) {
@@ -613,17 +609,17 @@ async function cmsWrite3(op: string) {
   try {
     if (op === 'catPermission') {
       const id = encodeURIComponent(prompt('分类 ID:', '') || '')
-      await api.post(`/api/categoryinfo/${id}/permission`, {})
-    } else if (op === 'catExtContent') await api.post('/api/categoryinfo/extContent', {})
-    else if (op === 'catListObjects') await api.post('/api/categoryinfo/list/objects', {})
+      await api.post(`/categoryinfo/${id}/permission`, {})
+    } else if (op === 'catExtContent') await api.post('/categoryinfo/extContent', {})
+    else if (op === 'catListObjects') await api.post('/categoryinfo/list/objects', {})
     else if (op === 'catProjection') {
       const id = encodeURIComponent(prompt('分类 ID:', '') || '')
-      await api.post(`/api/categoryinfo/${id}/execute/projection`, {})
-    } else if (op === 'docPublishContent') await api.put('/api/document/publish/content', {})
+      await api.post(`/categoryinfo/${id}/execute/projection`, {})
+    } else if (op === 'docPublishContent') await api.put('/document/publish/content', {})
     else {
       const un = encodeURIComponent(prompt('脚本唯一名:', '') || '')
       const flag = encodeURIComponent(prompt('应用标识:', '') || '')
-      await api.post(`/api/script/${un}/app/${flag}`, {})
+      await api.post(`/script/${un}/${flag}`, {})
     }
     toast.success('CMS 操作已提交')
   } catch (e: any) {
@@ -639,28 +635,28 @@ async function loadCmsAppReads2() {
   const id = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/appinfo/list/has/document/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/list/manage/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/list/user/publish/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/list/user/view/all/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/list/user/view/article/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/list/user/view/data/type/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/appinfo/flag`)),
-      s(api.get(`/api/categoryinfo/flag`)),
-      s(api.get(`/api/categoryinfo/list/manage/app/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/file/flag`)),
-      s(api.get(`/api/file/list/appInfo/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/script/list/app/${encodeURIComponent(appId)}/name/${encodeURIComponent(appType)}`)),
-      s(api.get(`/api/script/list/${id}/next/20`)),
-      s(api.get(`/api/script/list/${id}/prev/20`)),
-      s(api.get(`/api/searchfilter/list/archive/filter/category/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/searchfilter/list/draft/filter/category/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/searchfilter/list/publish/filter/category/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/view/list/app/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/view/list/category/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/view/list/form/${encodeURIComponent(formId)}`)),
-      s(api.get(`/api/viewcategory/list/category/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/viewrecord/document/${encodeURIComponent(id)}/filter/list/${id}/next/20`)),
+      s(api.get(`/appinfo/list/has/document/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/list/manage/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/list/user/publish/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/list/user/view/all/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/list/user/view/article/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/list/user/view/data/type/${encodeURIComponent(appType)}`)),
+      s(api.get(`/appinfo/flag`)),
+      s(api.get(`/categoryinfo/flag`)),
+      s(api.get(`/categoryinfo/list/manage/${encodeURIComponent(appId)}`)),
+      s(api.get(`/file/flag`)),
+      s(api.get(`/file/list/appInfo/${encodeURIComponent(appId)}`)),
+      s(api.get(`/script/list/${encodeURIComponent(appId)}/name/${encodeURIComponent(appType)}`)),
+      s(api.get(`/script/list/${id}/next/20`)),
+      s(api.get(`/script/list/${id}/prev/20`)),
+      s(api.get(`/searchfilter/list/archive/filter/category/${encodeURIComponent(cat)}`)),
+      s(api.get(`/searchfilter/list/draft/filter/category/${encodeURIComponent(cat)}`)),
+      s(api.get(`/searchfilter/list/publish/filter/category/${encodeURIComponent(cat)}`)),
+      s(api.get(`/view/list/${encodeURIComponent(appId)}`)),
+      s(api.get(`/view/list/category/${encodeURIComponent(cat)}`)),
+      s(api.get(`/view/list/form/${encodeURIComponent(formId)}`)),
+      s(api.get(`/viewcategory/list/category/${encodeURIComponent(cat)}`)),
+      s(api.get(`/viewrecord/document/${encodeURIComponent(id)}/filter/list/${id}/next/20`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     overviewText.value = `CMS 视图/过滤/脚本 真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -668,7 +664,7 @@ async function loadCmsAppReads2() {
     toast.error(`加载视图/搜索过滤/脚本失败: ${e?.message ?? ''}`)
   }
 }
-const createEp = '/api/cms/core/entity/index/create'
+const createEp = '/cms/core/entity/index/create'
 const qk = ['cms_Index', 'list']
 
 const search = ref(''),
@@ -728,7 +724,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.put(`/api/cms/core/entity/index/save/${editingId.value}`, payload)
+    if (editingId.value) return api.put(`/cms/core/entity/index/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -745,7 +741,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/cms/core/entity/index/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/cms/core/entity/index/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },
@@ -767,12 +763,12 @@ async function loadCmsTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/cms_assemble_control/update/control/config')),
-      s(api.get('/api/comment/0')),
-      s(api.get('/api/design/appdict/0')),
-      s(api.put('/api/templateform/list/category', {})),
-      s(api.post('/api/cms/core/entity/column_manager/save/0', {})),
-      s(api.delete('/api/cms/core/entity/column_manager/delete/0')),
+      s(api.get('/cms_assemble_control/update/control/config')),
+      s(api.get('/comment/0')),
+      s(api.get('/design/appdict/0')),
+      s(api.put('/templateform/list/category', {})),
+      s(api.post('/cms/core/entity/column_manager/save/0', {})),
+      s(api.delete('/cms/core/entity/column_manager/delete/0')),
     ])
     toast.success(`内容孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -785,40 +781,40 @@ async function loadCmsTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/appconfig/0')),
-      s(api.post('/api/appconfig/0', {})),
-      s(api.post('/api/designer/search', {})),
-      s(api.post('/api/review/v2/search', {})),
-      s(api.get('/api/component/count')),
-      s(api.get('/api/component/list/all')),
-      s(api.get('/api/component/0')),
-      s(api.delete('/api/component/assemble/control/component/delete/all')),
-      s(api.delete('/api/component_assemble_control/component/0')),
-      s(api.get('/api/component/assemble/control/status/list')),
-      s(api.get('/api/component_assemble_control/create/component')),
-      s(api.get('/api/component_assemble_control/get/component/0')),
-      s(api.get('/api/component_assemble_control/list/components')),
-      s(api.get('/api/component_assemble_control/list/control/categories')),
-      s(api.post('/api/component/assemble/control/component/delete/all', {})),
-      s(api.post('/api/component_assemble_control/component', {})),
-      s(api.put('/api/component_assemble_control/component/0', {})),
-      s(api.get('/api/component/core/entity/count')),
-      s(api.get('/api/component/core/entity/list/all')),
-      s(api.get('/api/component/core/entity/0')),
-      s(api.post('/api/distinguishedname/list', {})),
-      s(api.post('/api/personattribute/append/person/name', {})),
-      s(api.post('/api/personattribute/set/person/name', {})),
-      s(api.delete('/api/organization/bind/0')),
-      s(api.get('/api/organization/custom/list/0')),
-      s(api.get('/api/organization/definition/list')),
-      s(api.post('/api/organization/bind', {})),
-      s(api.post('/api/organization/definition', {})),
-      s(api.put('/api/organization/bind/0', {})),
-      s(api.put('/api/organization/custom/0', {})),
-      s(api.put('/api/organization/definition/0', {})),
-      s(api.put('/api/organization/person/0', {})),
-      s(api.get('/api/cache/commonscript/flush')),
-      s(api.get('/api/cache/config/flush')),
+      s(api.get('/appconfig/0')),
+      s(api.post('/appconfig/0', {})),
+      s(api.post('/designer/search', {})),
+      s(api.post('/review/v2/search', {})),
+      s(api.get('/component/count')),
+      s(api.get('/component/list/all')),
+      s(api.get('/component/0')),
+      s(api.delete('/component/assemble/control/component/delete/all')),
+      s(api.delete('/component_assemble_control/component/0')),
+      s(api.get('/component/assemble/control/status/list')),
+      s(api.get('/component_assemble_control/create/component')),
+      s(api.get('/component_assemble_control/get/component/0')),
+      s(api.get('/component_assemble_control/list/components')),
+      s(api.get('/component_assemble_control/list/control/categories')),
+      s(api.post('/component/assemble/control/component/delete/all', {})),
+      s(api.post('/component_assemble_control/component', {})),
+      s(api.put('/component_assemble_control/component/0', {})),
+      s(api.get('/component/core/entity/count')),
+      s(api.get('/component/core/entity/list/all')),
+      s(api.get('/component/core/entity/0')),
+      s(api.post('/distinguishedname/list', {})),
+      s(api.post('/personattribute/append/person/name', {})),
+      s(api.post('/personattribute/set/person/name', {})),
+      s(api.delete('/organization/bind/0')),
+      s(api.get('/organization/custom/list/0')),
+      s(api.get('/organization/definition/list')),
+      s(api.post('/organization/bind', {})),
+      s(api.post('/organization/definition', {})),
+      s(api.put('/organization/bind/0', {})),
+      s(api.put('/organization/custom/0', {})),
+      s(api.put('/organization/definition/0', {})),
+      s(api.put('/organization/person/0', {})),
+      s(api.get('/cache/commonscript/flush')),
+      s(api.get('/cache/config/flush')),
     ])
     toast.success(`内容孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -832,53 +828,53 @@ async function loadCmsTwin3() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data', {})),
-      s(api.post('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data', {})),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
-      s(api.delete('/api/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
-      s(api.get('/api/design/appdict/list/appInfo/0')),
-      s(api.post('/api/design/appdict/list/paging/0/size/0', {})),
-      s(api.post('/api/image/encode/base64/size/0', {})),
-      s(api.post('/api/image/resize/id/0/width/0/height/0', {})),
-      s(api.get('/api/component/assemble/control/status/list')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
+      s(api.get('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
+      s(api.post('/surface/appdict/0/appInfo/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data', {})),
+      s(api.post('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data', {})),
+      s(api.put('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data', {})),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
+      s(api.delete('/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/data')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/0/0/0/0/0/0/0/0/data')),
+      s(api.get('/design/appdict/list/appInfo/0')),
+      s(api.post('/design/appdict/list/paging/0/size/0', {})),
+      s(api.post('/image/encode/base64/size/0', {})),
+      s(api.post('/image/resize/id/0/width/0/height/0', {})),
+      s(api.get('/component/assemble/control/status/list')),
     ])
     toast.success(`内容孪生端点C ${rs.length} 条已提交`)
   } catch (e: any) {

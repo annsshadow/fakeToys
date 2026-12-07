@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R8 P4-04 文件空间契约：/app/content/files 去 redirect 空壳。
+ * R8 P4-04 文件空间契约：/content/files 去 redirect 空壳。
  * 一页闭环：目录树 + 文件列表 + 上传入口；数据全走 contentCenterService。
  * R6/R7 教训：目录切换/筛选/上传必须真实消费响应式状态（非死控件）；
  * 断言行为级/结构级，删除交互或路由回退即变红。
@@ -98,9 +98,9 @@ describe('R8 P4-04 文件空间视图：目录树+文件列表+上传入口同�
     fd.append('folderId', '0')
     await o.uploadFile(fd)
     expect(calls).toEqual([
-      { verb: 'get', path: '/api/file/folder/list/top' },
-      { verb: 'get', path: '/api/file/assemble/control/file/list/0' },
-      { verb: 'post', path: '/api/file/assemble/control/file/upload' },
+      { verb: 'get', path: '/file/folder/list/top' },
+      { verb: 'get', path: '/file/assemble/control/file/list/0' },
+      { verb: 'post', path: '/file/assemble/control/file/upload' },
     ])
     expect(uploadBodies.length, 'upload 门面必须以 FormData 调用 api.upload').toBe(1)
     expect(uploadBodies[0], 'upload 入参必须是 FormData 实例').toBeInstanceOf(FormData)
@@ -118,21 +118,21 @@ describe('R8 P4-04 文件空间视图：目录树+文件列表+上传入口同�
 })
 
 describe('R8 路由切换与保护性零回归', () => {
-  it('/app/content/files 真改 component，不再 redirect 旧 FileManager', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/content\/files',\s*name: 'ContentFilesView',\s*component: \(\) => import\('\.\/views\/ContentFilesView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/files',\s*redirect:/)
+  it('/content/files 真改 component，不再 redirect 旧 FileManager', () => {
+    expect(MAIN_TS).toMatch(/path: '\/content\/files',\s*name: 'ContentFilesView',\s*component: \(\) => import\('\.\/views\/ContentFilesView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/content\/files',\s*redirect:/)
   })
 
-  it('旧 /app/file、58 别名、/login 兜底、5 条 process redirect 与其余 file redirect 零回归；FileManager.vue 未改', () => {
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+  it('旧 /file、58 别名、/login 兜底、5 条 process redirect 与其余 file redirect 零回归；FileManager.vue 未改', () => {
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     // R21 detail 路由改 component 后 file redirect 由 2 条降至 1 条（仅 channels）；断言不删不软化，仅同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    expect(MAIN_TS).toContain("{ path: 'file', redirect: '/app/content/files' }")
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect(MAIN_TS).toContain("{ path: 'file', redirect: '/content/files' }")
     expect(FM, 'FileManager.vue 测试入口仅开发环境可见（生产隐藏）').toContain('v-if="isDev"')
     expect(FM, 'FileManager.vue 仍保留双栏结构供旧视图兼容').toContain('file-columns modern-grid')
   })

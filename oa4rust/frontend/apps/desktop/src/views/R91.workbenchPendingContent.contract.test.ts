@@ -74,7 +74,7 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
     const facades = await import(FACADE)
     await (facades.contentCenterService as any).listForReview()
     expect(H.calls.length, '门面必须真发一次 post').toBe(1)
-    expect(H.calls[0].path, '必须走 R91 真端点').toBe('/api/document/filter/list/1/size/50/manager')
+    expect(H.calls[0].path, '必须走 R91 真端点').toBe('/document/filter/list/1/size/50/manager')
     if (STRICT) {
       const view = readFileSync(VIEW, 'utf8')
       expect(view, '未导入内容中心门面').toContain('contentCenterService')
@@ -89,7 +89,7 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
     H.rows = DOC_ROWS
     const { host, app } = await mountView()
     if (STRICT) {
-      expect(H.calls.some((c) => c.path === '/api/document/filter/list/1/size/50/manager'), '挂载后未调真端点').toBe(true)
+      expect(H.calls.some((c) => c.path === '/document/filter/list/1/size/50/manager'), '挂载后未调真端点').toBe(true)
       const card = host.querySelector('[data-testid="today-card-pendingContent"]')
       expect(card, '待审内容卡片缺失').not.toBeNull()
       const text = card?.textContent ?? ''

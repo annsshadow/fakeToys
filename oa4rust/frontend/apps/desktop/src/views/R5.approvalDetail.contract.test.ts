@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R5 P2-02 领域审批详情契约：消除 /app/approval/detail/:id → /app/process 旧混杂巨页。
+ * R5 P2-02 领域审批详情契约：消除 /approval/detail/:id → /process 旧混杂巨页。
  * 一页内组织「基本信息→表单/附件→流转记录→审批动作」，数据/动作全走 approvalTaskService，
  * 路由必须真改 component。断言可失败：路由回 redirect、门面篡改均会变红。
  */
@@ -61,17 +61,17 @@ describe('R5 P2-02 审批详情：一页内闭环', () => {
 })
 
 describe('R5 路由切换与保护性零回归', () => {
-  it('/app/approval/detail/:id 真改 component，不再 redirect 旧巨页', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail',\s*component: \(\) => import\('\.\/views\/ApprovalTaskDetail\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/approval\/detail\/:id',\s*redirect:/)
+  it('/approval/detail/:id 真改 component，不再 redirect 旧巨页', () => {
+    expect(MAIN_TS).toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail',\s*component: \(\) => import\('\.\/views\/ApprovalTaskDetail\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/approval\/detail\/:id',\s*redirect:/)
   })
 
-  it('旧 /app/process、58 别名、/login 兜底与其余 5 条 process redirect 零回归', () => {
+  it('旧 /process、58 别名、/login 兜底与其余 5 条 process redirect 零回归', () => {
     expect(MAIN_TS).toContain("path: 'process'")
-    const redirects = [...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)]
+    const redirects = [...MAIN_TS.matchAll(/redirect: '\/process'/g)]
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
     expect(redirects.length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")

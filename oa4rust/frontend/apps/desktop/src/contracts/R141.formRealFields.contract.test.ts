@@ -111,9 +111,9 @@ describe("R141-Top2 FormApp 表单列表真实返回键修复契约", () => {
     }
   })
 
-  it("读路径零回归：仍消费 /api/form/list/all，未删错误态", () => {
+  it("读路径零回归：仍消费 /form/list/all，未删错误态", () => {
     if (strict()) {
-      expect(script).toContain("/api/form/list/all")
+      expect(script).toContain("/form/list/all")
       expect(script).toContain("describeListError('表单列表加载失败'")
       expect(script).toContain("items.value = r.data ?? []")
     }

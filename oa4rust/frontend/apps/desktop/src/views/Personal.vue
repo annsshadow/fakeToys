@@ -123,7 +123,7 @@ const signature = ref('')
 const { data: sigData } = useQuery({
   queryKey: ['personal', 'signature'],
   queryFn: async () => {
-    const resp = await api.get('/api/person/signature/list')
+    const resp = await api.get('/person/signature/list')
     // R328 D2: list 返回 {data:{signatures:[{value}]}}，旧代码只解一层且取错字段
     const sigs = ((resp as any)?.data?.signatures ?? []) as Array<{ value: string }>
     return sigs[0]?.value ?? ''
@@ -140,7 +140,7 @@ watch(
 
 // 修改密码
 const pwdMutation = useMutation({
-  mutationFn: (data: { oldPassword: string; newPassword: string }) => api.put('/api/person/password', data),
+  mutationFn: (data: { oldPassword: string; newPassword: string }) => api.put('/person/password', data),
   onSuccess: (resp: any) => {
     // R328 D1: HTTP 200 仍可能携带业务错误信封（type:error），不得进入成功分支
     if (resp?.type === 'error') {
@@ -201,7 +201,7 @@ function handleAvatarUpload(e: Event): void {
 
 const avatarMutation = useMutation({
   onSettled: () => (avatarSaving.value = false),
-  mutationFn: (formData: FormData) => api.upload(`/api/person/icon/${user.value!.unique}`, formData),
+  mutationFn: (formData: FormData) => api.upload(`/person/icon/${user.value!.unique}`, formData),
   onSuccess: () => {
     toast.success('头像上传成功')
   },
@@ -210,7 +210,7 @@ const avatarMutation = useMutation({
   },
 })
 
-// 十类功能6：签名图片上传（POST /api/person/signature/upload，multipart→Base64 存 x_custom）
+// 十类功能6：签名图片上传（POST /person/signature/upload，multipart→Base64 存 x_custom）
 function uploadSignatureImage(): void {
   const input = document.createElement('input')
   input.type = 'file'
@@ -221,7 +221,7 @@ function uploadSignatureImage(): void {
     const form = new FormData()
     form.append('file', file, file.name)
     try {
-      await api.upload('/api/person/signature/upload', form)
+      await api.upload('/person/signature/upload', form)
       toast.success('签名图片已上传')
     } catch (e: any) {
       toast.error(`签名图片上传失败: ${e?.message ?? ''}`)
@@ -232,7 +232,7 @@ function uploadSignatureImage(): void {
 
 function saveSignature(): void {
   api
-    .post('/api/person/signature/save', { signature: signature.value, mimeType: 'image/png' })
+    .post('/person/signature/save', { signature: signature.value, mimeType: 'image/png' })
     .then(() => toast.success('签名已保存'))
     .catch(() => toast.error('保存失败'))
 }
@@ -247,9 +247,9 @@ async function loadAuthScopes() {
   try {
     // 消费 authentication 三条无参真实路由：我的单位 / 角色 / 群组
     const [units, roles, groups] = await Promise.all([
-      api.get('/api/authentication/unit/list'),
-      api.get('/api/authentication/role/list'),
-      api.get('/api/authentication/group/list'),
+      api.get('/authentication/unit/list'),
+      api.get('/authentication/role/list'),
+      api.get('/authentication/group/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     authMetaText.value = `单位 ${n(units)} · 角色 ${n(roles)} · 群组 ${n(groups)}`
@@ -261,9 +261,9 @@ async function loadMailMeta() {
   try {
     // 消费 personal 三条真实路由：内部邮件新邮件数 / 标题列表(被动) / 注册方式
     const [count, titles, regist] = await Promise.all([
-      api.get('/api/person/exmail/new/count'),
-      api.get('/api/person/exmail/list/title/passive'),
-      api.get('/api/person/regist/mode'),
+      api.get('/person/exmail/new/count'),
+      api.get('/person/exmail/list/title/passive'),
+      api.get('/person/regist/mode'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const cnt = (count as any)?.data
@@ -277,9 +277,9 @@ async function loadOauthConfig() {
   try {
     // GET org/auth oauth/qywx/config + oauth/dingding/config + captchaRSAPublicKey —— 企微/钉钉 OAuth 配置/验证码公钥
     const [qywx, dingding, rsa] = await Promise.all([
-      api.get('/api/organization/assemble/authentication/authentication/oauth/qywx/config'),
-      api.get('/api/organization/assemble/authentication/authentication/oauth/dingding/config'),
-      api.get('/api/organization/assemble/authentication/authentication/captchaRSAPublicKey'),
+      api.get('/organization/assemble/authentication/authentication/oauth/qywx/config'),
+      api.get('/organization/assemble/authentication/authentication/oauth/dingding/config'),
+      api.get('/organization/assemble/authentication/authentication/captchaRSAPublicKey'),
     ])
     const has = (r: any) => ((r as any)?.data ? '有' : '无')
     authMetaText.value = `企微配置 ${has(qywx)} · 钉钉配置 ${has(dingding)} · 验证码公钥 ${has(rsa)}`
@@ -300,25 +300,25 @@ async function loadAuthOAuthServer() {
   const meta = 'default'
   try {
     const rs = await Promise.all([
-      s(api.get('/api/organization/assemble/authentication/oauth/auth?client_id=oa')),
-      s(api.post('/api/organization/assemble/authentication/oauth/generate/code', { clientId: 'oa' })),
-      s(api.get('/api/organization/assemble/authentication/oauth/info?clientId=oa')),
-      s(api.post('/api/organization/assemble/authentication/oauth/info', { clientId: 'oa' })),
-      s(api.get('/api/organization/assemble/authentication/oauth/token?clientId=oa')),
-      s(api.post('/api/organization/assemble/authentication/oauth/token', { code: '' })),
-      s(api.get('/api/organization/assemble/authentication/oauth/info/jira?clientId=oa')),
-      s(api.post('/api/organization/assemble/authentication/oauth/info/jira', { clientId: 'oa' })),
-      s(api.post('/api/organization/assemble/authentication/oauth/token/jira', { code: '' })),
-      s(api.get(`/api/organization/assemble/authentication/authentication/oauth/name/${nm}`)),
-      s(api.get(`/api/organization/assemble/authentication/authentication/code/credential/${cred}`)),
-      s(api.post('/api/organization/assemble/authentication/authentication/captcha', {})),
-      s(api.post('/api/organization/assemble/authentication/authentication/code', {})),
-      s(api.post('/api/organization/assemble/authentication/authentication/check/token', { token: tok })),
-      s(api.get('/api/organization/assemble/authentication/authentication/bind')),
-      s(api.get(`/api/organization/assemble/authentication/authentication/bind/meta/${meta}`)),
-      s(api.get(`/api/organization/assemble/authentication/sso/client/oa/token/${tok}`)),
-      s(api.get(`/api/organization/assemble/authentication/sso/encrypt/client/oa/key/${key}/credential/${cred}`)),
-      s(api.post('/api/organization/assemble/authentication/sso/encrypt', { client: 'oa', key, credential: cred })),
+      s(api.get('/organization/assemble/authentication/oauth/auth?client_id=oa')),
+      s(api.post('/organization/assemble/authentication/oauth/generate/code', { clientId: 'oa' })),
+      s(api.get('/organization/assemble/authentication/oauth/info?clientId=oa')),
+      s(api.post('/organization/assemble/authentication/oauth/info', { clientId: 'oa' })),
+      s(api.get('/organization/assemble/authentication/oauth/token?clientId=oa')),
+      s(api.post('/organization/assemble/authentication/oauth/token', { code: '' })),
+      s(api.get('/organization/assemble/authentication/oauth/info/jira?clientId=oa')),
+      s(api.post('/organization/assemble/authentication/oauth/info/jira', { clientId: 'oa' })),
+      s(api.post('/organization/assemble/authentication/oauth/token/jira', { code: '' })),
+      s(api.get(`/organization/assemble/authentication/authentication/oauth/name/${nm}`)),
+      s(api.get(`/organization/assemble/authentication/authentication/code/credential/${cred}`)),
+      s(api.post('/organization/assemble/authentication/authentication/captcha', {})),
+      s(api.post('/organization/assemble/authentication/authentication/code', {})),
+      s(api.post('/organization/assemble/authentication/authentication/check/token', { token: tok })),
+      s(api.get('/organization/assemble/authentication/authentication/bind')),
+      s(api.get(`/organization/assemble/authentication/authentication/bind/meta/${meta}`)),
+      s(api.get(`/organization/assemble/authentication/sso/client/oa/token/${tok}`)),
+      s(api.get(`/organization/assemble/authentication/sso/encrypt/client/oa/key/${key}/credential/${cred}`)),
+      s(api.post('/organization/assemble/authentication/sso/encrypt', { client: 'oa', key, credential: cred })),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     authOAuthText.value = `OAuth/认证服务器端点 ${rs.length} 条，返回 ${hit}`
@@ -326,7 +326,7 @@ async function loadAuthOAuthServer() {
     toast.error(`加载 OAuth/认证诊断失败: ${e?.message ?? ''}`)
   }
 }
-// rev382：短前缀 /api/authentication（auth crate）非破坏性真实读补消费（用户触发；oauth 配置/清单、验证码、
+// rev382：短前缀 /authentication（auth crate）非破坏性真实读补消费（用户触发；oauth 配置/清单、验证码、
 // 凭据码、账户绑定、SSO 校验/加密 + check/token/code 均真实 handler）。排除会话破坏性（DELETE authentication、
 // safe/logout、two_factor、POST authentication 登录、POST sso 登录）与外部依赖（oauth/login、oidc、sms、oauth/bind 回跳）。
 async function loadAuthShortDiag() {
@@ -340,18 +340,18 @@ async function loadAuthShortDiag() {
   const tok = 'probe-token'
   try {
     const rs = await Promise.all([
-      s(api.get('/api/authentication/oauth/list')),
-      s(api.get('/api/authentication/oauth/qywx/config')),
-      s(api.get('/api/authentication/oauth/dingding/config')),
-      s(api.get(`/api/authentication/oauth/name/${nm}`)),
-      s(api.get(`/api/authentication/captcha/width/${w}/height/${h}`)),
-      s(api.get(`/api/authentication/code/credential/${cred}`)),
-      s(api.get('/api/authentication/bind')),
-      s(api.get(`/api/authentication/bind/meta/${meta}`)),
-      s(api.get(`/api/authentication/sso/client/${client}/token/${tok}`)),
-      s(api.post('/api/authentication/check/token', { token: tok })),
-      s(api.post('/api/authentication/code', {})),
-      s(api.post('/api/authentication/sso/encrypt', { client, credential: cred })),
+      s(api.get('/authentication/oauth/list')),
+      s(api.get('/authentication/oauth/qywx/config')),
+      s(api.get('/authentication/oauth/dingding/config')),
+      s(api.get(`/authentication/oauth/name/${nm}`)),
+      s(api.get(`/authentication/captcha/width/${w}/height/${h}`)),
+      s(api.get(`/authentication/code/credential/${cred}`)),
+      s(api.get('/authentication/bind')),
+      s(api.get(`/authentication/bind/meta/${meta}`)),
+      s(api.get(`/authentication/sso/client/${client}/token/${tok}`)),
+      s(api.post('/authentication/check/token', { token: tok })),
+      s(api.post('/authentication/code', {})),
+      s(api.post('/authentication/sso/encrypt', { client, credential: cred })),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     authOAuthText.value = `短前缀认证端点 ${rs.length} 条，返回 ${hit}`
@@ -363,9 +363,9 @@ async function loadAuthMeta() {
   try {
     // GET org/assemble/authentication mode + bind/list + oauth/list —— 登录方式/账户绑定/OAuth
     const [mode, binds, oauth] = await Promise.all([
-      api.get('/api/organization/assemble/authentication/authentication/mode'),
-      api.get('/api/organization/assemble/authentication/bind/list'),
-      api.get('/api/organization/assemble/authentication/authentication/oauth/list'),
+      api.get('/organization/assemble/authentication/authentication/mode'),
+      api.get('/organization/assemble/authentication/bind/list'),
+      api.get('/organization/assemble/authentication/authentication/oauth/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const m = (mode as any)?.data
@@ -383,12 +383,12 @@ async function loadAuthDetails() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [ident, icon, captcha, bindMeta, who] = await Promise.all([
-      s(api.get(`/api/organization/assemble/authentication/identity/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/organization/assemble/authentication/person/${encodeURIComponent(uid)}/icon`)),
-      s(api.get('/api/organization/assemble/authentication/authentication/captcha/width/120/height/40')),
-      s(api.get('/api/organization/assemble/authentication/bind/meta/default')),
-      // rev469：会话自检 1 条真实读（GET /api/authentication whoami——校验当前会话返回用户映射，纯读无参；非凭证流，是登录态自省）
-      s(api.get('/api/authentication')),
+      s(api.get(`/organization/assemble/authentication/identity/${encodeURIComponent(uid)}`)),
+      s(api.get(`/organization/assemble/authentication/person/${encodeURIComponent(uid)}/icon`)),
+      s(api.get('/organization/assemble/authentication/authentication/captcha/width/120/height/40')),
+      s(api.get('/organization/assemble/authentication/bind/meta/default')),
+      // rev469：会话自检 1 条真实读（GET /authentication whoami——校验当前会话返回用户映射，纯读无参；非凭证流，是登录态自省）
+      s(api.get('/authentication')),
     ])
     const has = (r: any) => ((r as any)?.data ? '有' : '无')
     authDetailText.value = `身份详情 ${has(ident)} · 头像 ${has(icon)} · 验证码 ${has(captcha)} · 绑定元 ${has(bindMeta)} · 会话自检 ${has(who)}`
@@ -401,16 +401,16 @@ async function loadPersonalTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/person', {})),
-      s(api.put('/api/person', {})),
-      s(api.get('/api/person/signature/delete/0')),
-      s(api.post('/api/person/icon', {})),
-      s(api.post('/api/person/custom/0', {})),
-      s(api.post('/api/person/definition/0', {})),
-      s(api.post('/api/person/exmail', {})),
-      s(api.put('/api/person/icon', {})),
-      s(api.put('/api/personal/face/save/0', {})),
-      s(api.delete('/api/personal/face/delete/0')),
+      s(api.post('/person', {})),
+      s(api.put('/person', {})),
+      s(api.get('/person/signature/delete/0')),
+      s(api.post('/person/icon', {})),
+      s(api.post('/person/custom/0', {})),
+      s(api.post('/person/definition/0', {})),
+      s(api.post('/person/exmail', {})),
+      s(api.put('/person/icon', {})),
+      s(api.put('/personal/face/save/0', {})),
+      s(api.delete('/personal/face/delete/0')),
     ])
     toast.success(`个人孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -427,15 +427,15 @@ async function loadPersonalExtras() {
   const empId = empMine.value[0] ? String(empMine.value[0].id ?? '0') : '0'
   try {
     const [icon, sigs, def, custom, empNext, empPrev, empByPerson, curIcon] = await Promise.all([
-      s(api.get(`/api/person/icon/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/person/signature/list/person/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/person/definition/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/person/custom/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/person/empower/list/${encodeURIComponent(empId)}/next/20`)),
-      s(api.get(`/api/person/empower/list/${encodeURIComponent(empId)}/prev/20`)),
-      s(api.get(`/api/person/empower/list/person/${encodeURIComponent(uid)}`)),
+      s(api.get(`/person/icon/${encodeURIComponent(uid)}`)),
+      s(api.get(`/person/signature/list/person/${encodeURIComponent(uid)}`)),
+      s(api.get(`/person/definition/${encodeURIComponent(uid)}`)),
+      s(api.get(`/person/custom/${encodeURIComponent(uid)}`)),
+      s(api.get(`/person/empower/list/${encodeURIComponent(empId)}/next/20`)),
+      s(api.get(`/person/empower/list/${encodeURIComponent(empId)}/prev/20`)),
+      s(api.get(`/person/empower/list/person/${encodeURIComponent(uid)}`)),
       // rev439：当前登录人头像（get_current_icon 仅凭会话 token 取本人 unique，无 Path、字面量路由匹配）
-      s(api.get('/api/person/icon')),
+      s(api.get('/person/icon')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     personalExtraText.value = `头像 ${(icon as any)?.data ? '有' : '无'} · 当前头像 ${(curIcon as any)?.data ? '有' : '无'} · 签名 ${n(sigs)} · 定义 ${(def as any)?.data ? '有' : '无'} · 自定义 ${(custom as any)?.data ? '有' : '无'} · 授权前翻 ${n(empNext)} · 后翻 ${n(empPrev)} · 按人 ${n(empByPerson)}`
@@ -452,13 +452,13 @@ async function loadPersonalMore() {
   const cfgName = String((user.value as any)?.customName ?? uid)
   try {
     const [person, custMgr, logNext, logPrev, info, detail, icon] = await Promise.all([
-      s(api.get('/api/person')),
-      s(api.get(`/api/person/custom/manager/person/${encodeURIComponent(uid)}/name/${encodeURIComponent(cfgName)}`)),
-      s(api.get('/api/person/empowerlog/list/0/next/20')),
-      s(api.get('/api/person/empowerlog/list/999999999/prev/20')),
-      s(api.get('/api/personal/info')),
-      s(api.get(`/api/personal/detail/${encodeURIComponent(uid)}`)),
-      s(api.get(`/api/icon/${encodeURIComponent(uid)}`)),
+      s(api.get('/person')),
+      s(api.get(`/person/custom/manager/person/${encodeURIComponent(uid)}/name/${encodeURIComponent(cfgName)}`)),
+      s(api.get('/person/empowerlog/list/0/next/20')),
+      s(api.get('/person/empowerlog/list/999999999/prev/20')),
+      s(api.get('/personal/info')),
+      s(api.get(`/personal/detail/${encodeURIComponent(uid)}`)),
+      s(api.get(`/icon/${encodeURIComponent(uid)}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     const has = (r: any) => ((r as any)?.data ? '有' : '无')
@@ -474,13 +474,13 @@ async function loadPersonalRegistEmpower() {
   const flag = '0'
   try {
     const [pNext, pPrev, ckName, ckMobile, ckEmail, empTo, empCur] = await Promise.all([
-      s(api.get(`/api/person/list/${flag}/next/20`)),
-      s(api.get(`/api/person/list/${flag}/prev/20`)),
-      s(api.get(`/api/person/regist/check/name/${encodeURIComponent('admin')}`)),
-      s(api.get(`/api/person/regist/check/mobile/${encodeURIComponent('13800000000')}`)),
-      s(api.get(`/api/person/regist/check/email/${encodeURIComponent('a@b.c')}`)),
-      s(api.get('/api/person/empower/list/to/enable')),
-      s(api.get('/api/person/empower/list/currentperson/enable')),
+      s(api.get(`/person/list/${flag}/next/20`)),
+      s(api.get(`/person/list/${flag}/prev/20`)),
+      s(api.get(`/person/regist/check/name/${encodeURIComponent('admin')}`)),
+      s(api.get(`/person/regist/check/mobile/${encodeURIComponent('13800000000')}`)),
+      s(api.get(`/person/regist/check/email/${encodeURIComponent('a@b.c')}`)),
+      s(api.get('/person/empower/list/to/enable')),
+      s(api.get('/person/empower/list/currentperson/enable')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : (r as any)?.data != null ? 1 : 0)
     personalExtraText.value = `人员后翻 ${n(pNext)} · 前翻 ${n(pPrev)} · 名校验 ${n(ckName)} · 手机校验 ${n(ckMobile)} · 邮箱校验 ${n(ckEmail)} · 授权给我(启用) ${n(empTo)} · 我发出(启用) ${n(empCur)}`
@@ -491,8 +491,8 @@ async function loadPersonalRegistEmpower() {
 const sigManagers = ref<SigMgr[]>([])
 async function loadSignatureManagers() {
   try {
-    // GET /api/person/signature/manager/list —— 管理员查看全员签名（admin 门禁）
-    const r: any = await api.get('/api/person/signature/manager/list')
+    // GET /person/signature/manager/list —— 管理员查看全员签名（admin 门禁）
+    const r: any = await api.get('/person/signature/manager/list')
     sigManagers.value = (r.data ?? []) as SigMgr[]
     if (sigManagers.value.length === 0) toast.success('暂无签名记录')
   } catch (e: any) {
@@ -520,8 +520,8 @@ async function loadEmpower(scope: 'mine' | 'to') {
     // GET person/empower/list/currentperson（我发出的）| list/to（授权给我）——字面量路径便于静态提取
     const r: any =
       scope === 'mine'
-        ? await api.get('/api/person/empower/list/currentperson')
-        : await api.get('/api/person/empower/list/to')
+        ? await api.get('/person/empower/list/currentperson')
+        : await api.get('/person/empower/list/to')
     const list = (r.data ?? []) as Emp[]
     const total = Number(r.count ?? list.length)
     if (scope === 'mine') {
@@ -539,8 +539,8 @@ async function loadEmpower(scope: 'mine' | 'to') {
 async function toggleEmpower(e: Emp, on: boolean) {
   try {
     // GET person/empower/{id}/enable | disable —— 字面量后缀便于静态提取
-    if (on) await api.get(`/api/person/empower/${encodeURIComponent(e.id)}/enable`)
-    else await api.get(`/api/person/empower/${encodeURIComponent(e.id)}/disable`)
+    if (on) await api.get(`/person/empower/${encodeURIComponent(e.id)}/enable`)
+    else await api.get(`/person/empower/${encodeURIComponent(e.id)}/disable`)
     toast.success(on ? '已启用' : '已禁用')
     loadEmpower('mine')
   } catch (err: any) {
@@ -554,33 +554,33 @@ async function empManage(op: string) {
       const toPerson = prompt('授权给（人员唯一标识）:', '') || ''
       if (!toPerson) return
       const roleId = prompt('角色 ID（可空）:', '') || ''
-      await api.post('/api/person/empower', { to_person: toPerson, role_id: roleId || undefined })
+      await api.post('/person/empower', { to_person: toPerson, role_id: roleId || undefined })
     } else if (op === 'detail') {
       const id = prompt('授权 ID:', '') || ''
-      await api.get(`/api/person/empower/${encodeURIComponent(id)}`)
+      await api.get(`/person/empower/${encodeURIComponent(id)}`)
     } else if (op === 'update') {
       const id = prompt('授权 ID:', '') || ''
-      await api.put(`/api/person/empower/${encodeURIComponent(id)}`, { enabled: true })
+      await api.put(`/person/empower/${encodeURIComponent(id)}`, { enabled: true })
     } else if (op === 'delete') {
       const id = prompt('要删除的授权 ID:', '') || ''
       if (!(await confirmMsg('确定删除该授权？'))) return
-      await api.delete(`/api/person/empower/${encodeURIComponent(id)}`)
+      await api.delete(`/person/empower/${encodeURIComponent(id)}`)
     } else if (op === 'managerCreate') {
       const toPerson = prompt('（管理员）授权给:', '') || ''
       if (!toPerson) return
-      await api.post('/api/person/empower/manager', { to_person: toPerson })
+      await api.post('/person/empower/manager', { to_person: toPerson })
     } else if (op === 'managerList') {
-      await api.post('/api/person/empower/manager/list/paging/1/size/20', {})
+      await api.post('/person/empower/manager/list/paging/1/size/20', {})
     } else if (op === 'logMine') {
-      await api.post('/api/person/empowerlog/list/currentperson/paging/1/size/20', {})
+      await api.post('/person/empowerlog/list/currentperson/paging/1/size/20', {})
     } else if (op === 'logTo') {
-      await api.post('/api/person/empowerlog/list/to/currentperson/paging/1/size/20', {})
+      await api.post('/person/empowerlog/list/to/currentperson/paging/1/size/20', {})
     } else if (op === 'logManager') {
-      await api.post('/api/person/empowerlog/manager/list/paging/1/size/20', {})
+      await api.post('/person/empowerlog/manager/list/paging/1/size/20', {})
     } else {
       const id = prompt('要删除的授权日志 ID:', '') || ''
       if (!(await confirmMsg('确定删除该授权日志？'))) return
-      await api.delete(`/api/person/empowerlog/${encodeURIComponent(id)}`)
+      await api.delete(`/person/empowerlog/${encodeURIComponent(id)}`)
     }
     toast.success('授权委托操作已提交')
   } catch (err: any) {
@@ -592,54 +592,54 @@ async function personMore(op: string) {
   try {
     if (op === 'personGet') {
       const f = encodeURIComponent(prompt('人员 flag:', '') || '')
-      await api.get(`/api/person/${f}`)
+      await api.get(`/person/${f}`)
     } else if (op === 'personPut') {
       const f = encodeURIComponent(prompt('人员 flag:', '') || '')
-      await api.put(`/api/person/${f}`, {})
+      await api.put(`/person/${f}`, {})
     } else if (op === 'personDelete') {
       const f = encodeURIComponent(prompt('要删除的人员 flag:', '') || '')
       if (!(await confirmMsg('确定删除该人员？'))) return
-      await api.delete(`/api/person/${f}`)
+      await api.delete(`/person/${f}`)
     } else if (op === 'mgrEmpPut') {
       const id = encodeURIComponent(prompt('管理授权 ID:', '') || '')
-      await api.put(`/api/person/empower/manager/${id}`, {})
+      await api.put(`/person/empower/manager/${id}`, {})
     } else if (op === 'mgrEmpDel') {
       const id = encodeURIComponent(prompt('管理授权 ID:', '') || '')
       if (!(await confirmMsg('确定删除该管理授权？'))) return
-      await api.delete(`/api/person/empower/manager/${id}`)
-    } else if (op === 'personList') await api.post('/api/person/list', {})
-    else if (op === 'personFilter') await api.post('/api/person/list/filter/1/size/20', {})
+      await api.delete(`/person/empower/manager/${id}`)
+    } else if (op === 'personList') await api.post('/person/list', {})
+    else if (op === 'personFilter') await api.post('/person/list/filter/1/size/20', {})
     else if (op === 'personDetail') {
       const f = encodeURIComponent(prompt('人员 flag:', '') || '')
-      await api.post(`/api/person/detail/${f}`, {})
-    } else if (op === 'personAttr') await api.post('/api/person/list/personattribute', {})
-    else if (op === 'personSupDirect') await api.post('/api/person/list/person/sup/direct', {})
-    else if (op === 'unitSubDirect') await api.post('/api/person/list/unit/sub/direct', {})
-    else if (op === 'unitSubNested') await api.post('/api/person/list/unit/sub/nested', {})
-    else if (op === 'unitSubDirectLike') await api.post('/api/person/list/unit/sub/direct/like', {})
-    else if (op === 'unitSubNestedLike') await api.post('/api/person/list/unit/sub/nested/like', {})
+      await api.post(`/person/detail/${f}`, {})
+    } else if (op === 'personAttr') await api.post('/person/list/personattribute', {})
+    else if (op === 'personSupDirect') await api.post('/person/list/person/sup/direct', {})
+    else if (op === 'unitSubDirect') await api.post('/person/list/unit/sub/direct', {})
+    else if (op === 'unitSubNested') await api.post('/person/list/unit/sub/nested', {})
+    else if (op === 'unitSubDirectLike') await api.post('/person/list/unit/sub/direct/like', {})
+    else if (op === 'unitSubNestedLike') await api.post('/person/list/unit/sub/nested/like', {})
     else if (op === 'personalSetting') {
       const id = encodeURIComponent(prompt('人员 ID:', '') || '')
-      await api.get(`/api/organization/assemble/personal/${id}/setting`)
+      await api.get(`/organization/assemble/personal/${id}/setting`)
     } else if (op === 'customPut') {
       const name = encodeURIComponent(prompt('自定义名:', '') || '')
-      await api.put(`/api/person/custom/${name}`, {})
+      await api.put(`/person/custom/${name}`, {})
     } else if (op === 'customDel') {
       const name = encodeURIComponent(prompt('要删除的自定义名:', '') || '')
       if (!(await confirmMsg('确定删除该自定义？'))) return
-      await api.delete(`/api/person/custom/${name}`)
+      await api.delete(`/person/custom/${name}`)
     } else if (op === 'customMgr') {
       const person = encodeURIComponent(prompt('人员:', '') || '')
       const name = encodeURIComponent(prompt('自定义名:', '') || '')
-      await api.put(`/api/person/custom/manager/person/${person}/name/${name}`, {})
+      await api.put(`/person/custom/manager/person/${person}/name/${name}`, {})
     } else if (op === 'defPut') {
       const name = encodeURIComponent(prompt('定义名:', '') || '')
-      await api.put(`/api/person/definition/${name}`, {})
+      await api.put(`/person/definition/${name}`, {})
     } else if (op === 'defDel') {
       const name = encodeURIComponent(prompt('要删除的定义名:', '') || '')
       if (!(await confirmMsg('确定删除该定义？'))) return
-      await api.delete(`/api/person/definition/${name}`)
-    } else await api.put('/api/personal/update', {})
+      await api.delete(`/person/definition/${name}`)
+    } else await api.put('/personal/update', {})
     toast.success('人员操作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -650,13 +650,13 @@ async function personExtra(op: string) {
   try {
     if (op === 'empEnable') {
       const id = encodeURIComponent(prompt('授权 ID:', '') || '')
-      await api.post(`/api/person/empower/${id}/enable`, {})
+      await api.post(`/person/empower/${id}/enable`, {})
     } else if (op === 'empDisable') {
       const id = encodeURIComponent(prompt('授权 ID:', '') || '')
-      await api.post(`/api/person/empower/${id}/disable`, {})
-    } else if (op === 'exmail') await api.get('/api/person/exmail')
-    else if (op === 'exmailSso') await api.get('/api/person/exmail/sso')
-    else await api.get('/api/person/exmail/new/count/passive')
+      await api.post(`/person/empower/${id}/disable`, {})
+    } else if (op === 'exmail') await api.get('/person/exmail')
+    else if (op === 'exmailSso') await api.get('/person/exmail/sso')
+    else await api.get('/person/exmail/new/count/passive')
     toast.success('个人操作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -675,27 +675,27 @@ async function acctSec(op: string) {
     if (op === 'twoFactor') {
       const credential = prompt('账号 (credential):', '') || ''
       const password = prompt('密码:', '') || ''
-      await api.post('/api/authentication/two_factor', { credential, password })
+      await api.post('/authentication/two_factor', { credential, password })
     } else if (op === 'safeLogout') {
       if (!(await confirmMsg('将使当前用户所有登录会话全部过期（批量注销）？'))) return
-      await api.post('/api/authentication/safe/logout', {})
+      await api.post('/authentication/safe/logout', {})
     } else if (op === 'smsSend') {
       const phone = prompt('手机号:', '') || ''
-      await api.post('/api/authentication/sms/send', { phone })
+      await api.post('/authentication/sms/send', { phone })
     } else if (op === 'smsVerify') {
       const phone = prompt('手机号:', '') || ''
       const code = prompt('验证码:', '') || ''
-      await api.post('/api/authentication/sms/verify', { phone, code })
+      await api.post('/authentication/sms/verify', { phone, code })
     } else if (op === 'captchaVerify') {
       const cid = prompt('验证码 id (captcha_id):', '') || ''
       const answer = prompt('答案:', '') || ''
-      await api.post('/api/secret/captcha/verify', { captcha_id: cid, answer })
+      await api.post('/secret/captcha/verify', { captcha_id: cid, answer })
     } else if (op === 'secretSet') {
       const secret = prompt('系统密钥:', '') || ''
-      await api.post('/api/secret/set', { secret })
+      await api.post('/secret/set', { secret })
     } else if (op === 'secretCancel') {
       if (!(await confirmMsg('取消系统密钥设定？'))) return
-      await api.get('/api/secret/set/cancel')
+      await api.get('/secret/set/cancel')
     } else if (op === 'regist') {
       const credential = prompt('账号 (credential):', '') || ''
       const password = prompt('密码:', '') || ''
@@ -703,37 +703,37 @@ async function acctSec(op: string) {
       const mobile = prompt('手机号(可空):', '') || ''
       const email = prompt('邮箱(可空):', '') || ''
       const code = prompt('注册码:', '') || ''
-      await api.post('/api/person/regist', { credential, password, name, mobile, email, code })
+      await api.post('/person/regist', { credential, password, name, mobile, email, code })
     } else if (op === 'registCheckPwd') {
       const password = prompt('待校验口令:', '') || ''
-      await api.post('/api/person/regist/check/password', { password })
+      await api.post('/person/regist/check/password', { password })
     } else if (op === 'registCaptcha') {
-      await api.get('/api/person/regist/captcha/width/200/height/50')
+      await api.get('/person/regist/captcha/width/200/height/50')
     } else if (op === 'registCode') {
       const credential = prompt('账号 (credential):', '') || ''
-      await api.post('/api/person/regist/code', { credential })
+      await api.post('/person/regist/code', { credential })
     } else if (op === 'registCodeMobile') {
       const mobile = encodeURIComponent(prompt('手机号:', '') || '')
-      await api.get(`/api/person/regist/code/mobile/${mobile}`)
+      await api.get(`/person/regist/code/mobile/${mobile}`)
     } else if (op === 'reset') {
       const credential = prompt('账号 (credential):', '') || ''
       const code = prompt('找回码:', '') || ''
       const password = prompt('新密码:', '') || ''
-      await api.put('/api/reset', { credential, code, password })
+      await api.put('/reset', { credential, code, password })
     } else if (op === 'resetCheckPwd') {
       const password = prompt('待校验口令:', '') || ''
-      await api.post('/api/reset/check/password', { password })
+      await api.post('/reset/check/password', { password })
     } else if (op === 'resetCode') {
       const credential = encodeURIComponent(prompt('账号 (credential):', '') || '')
-      await api.get(`/api/reset/code/credential/${credential}`)
+      await api.get(`/reset/code/credential/${credential}`)
     } else if (op === 'resetCheckCred') {
       const credential = encodeURIComponent(prompt('账号 (credential):', '') || '')
-      await api.get(`/api/reset/check/credential/${credential}`)
+      await api.get(`/reset/check/credential/${credential}`)
     } else if (op === 'resetAnon') {
       const credential = prompt('账号 (credential):', '') || ''
       const code = prompt('找回码:', '') || ''
       const password = prompt('新密码:', '') || ''
-      await api.post('/api/reset/password/anonymous', { credential, code, password })
+      await api.post('/reset/password/anonymous', { credential, code, password })
     }
     toast.success(`账号安全操作已提交 (${op})`)
   } catch (err: any) {

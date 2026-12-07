@@ -35,9 +35,9 @@ const meetingLabels = [
 ]
 const workLabels = ['发起流程', '刷新待办', '刷新我发起的', '刷新已办', '办理', '查看', '关闭', '重试']
 const workEndpoints = [
-  '/api/processplatform/assemble/surface/task/list/my/paging/1/size/20',
-  '/api/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20',
-  '/api/processplatform/assemble/surface/work/list/my/paging/1/size/20',
+  '/processplatform/assemble/surface/task/list/my/paging/1/size/20',
+  '/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20',
+  '/processplatform/assemble/surface/work/list/my/paging/1/size/20',
 ]
 
 describe('R298 t3-B 会议管理 / 工作流待办现代潮流样式', () => {
@@ -66,9 +66,9 @@ describe('R298 t3-B 会议管理 / 工作流待办现代潮流样式', () => {
     expect(meeting).toContain('v-if="detail.open"')
     expect(meeting).toContain('@submit.prevent="createMeeting"')
     expect(meeting).toContain('@click="viewMeeting(m)"')
-    expect(meeting).toContain('/api/meeting/')
+    expect(meeting).toContain('/meeting/')
     expect(countOf(meeting, '<h1'), '页面主标题只能有一处').toBe(1)
-    expect(h1Of(meeting), '标题不得暴露 /api/').not.toContain('/api/')
+    expect(h1Of(meeting), '标题不得暴露 /').not.toContain('/')
   })
 
   const work = read('ProcessWork.vue')
@@ -103,6 +103,6 @@ describe('R298 t3-B 会议管理 / 工作流待办现代潮流样式', () => {
       expect(work, `端点 ${endpoint} 必须保留`).toContain(endpoint)
     }
     expect(countOf(work, '<h1'), '页面主标题只能有一处').toBe(1)
-    expect(h1Of(work), '标题不得暴露 /api/').not.toContain('/api/')
+    expect(h1Of(work), '标题不得暴露 /').not.toContain('/')
   })
 })

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R345 P1 真 bug 回归契约（t151）：
- * 后端 POST /api/queryview/search 返回分组信封 {data:{designList,key,viewList}}，
+ * 后端 POST /queryview/search 返回分组信封 {data:{designList,key,viewList}}，
  * 旧实现 `views.value = r.data ?? []` 把信封对象直接塞进 views，模板 views.length=undefined、
  * v-for 遍历对象键 → 恒 3 行垃圾、真实结果不显示、无结果关键词也无法走空态。
  * 本契约从源码提取 doSearch 函数体，剥离 TS 类型断言后注入 api/searchRun/ref 桩真执行，
@@ -113,10 +113,10 @@ describe('QueryViewApp 搜索分组信封解包契约（R345 P1）', () => {
     expect(h.views.value[0]).toMatchObject({ id: 'x', flag: 'x', name: '' })
   })
 
-  it('端点与 payload 未变：POST /api/queryview/search { key }', async () => {
+  it('端点与 payload 未变：POST /queryview/search { key }', async () => {
     const h = makeHarness()
     await h.run({ data: { designList: [], viewList: [] } }, 'mykey')
-    expect(h.urls[0]?.url).toBe('/api/queryview/search')
+    expect(h.urls[0]?.url).toBe('/queryview/search')
     expect(h.urls[0]?.payload).toEqual({ key: 'mykey' })
   })
 

@@ -16,16 +16,16 @@ describe('ConfigDesignerApp 错误处理不再吞错', () => {
 
   it('importConfigs 真实 await 每项并成败计数，不再 fire-and-forget/假成功', () => {
     expect(source).toContain('async function importConfigs()')
-    expect(source).toContain("await api.post('/api/config/create', item)")
+    expect(source).toContain("await api.post('/config/create', item)")
     expect(source).toContain('导入完成：成功 ${ok} / 失败 ${fail}')
     // 不再有空 catch 吞掉导入失败
     expect(source).not.toContain('        } catch {}')
   })
 
-  it('列表从 /api/config/system 真实装载，不再引用未定义的 data', () => {
+  it('列表从 /config/system 真实装载，不再引用未定义的 data', () => {
     // 修复前：items = ref(data.value ?? []) 中 data 从未定义，setup 阶段直接 ReferenceError。
     expect(source).not.toContain('data.value')
-    expect(source).toContain("api.get('/api/config/system')")
+    expect(source).toContain("api.get('/config/system')")
     expect(source).toContain('items.length > 0 && loadError')
     expect(source.indexOf('filteredItems.length===0 && loadError')).toBeLessThan(
       source.indexOf('class="empty">暂无配置'),

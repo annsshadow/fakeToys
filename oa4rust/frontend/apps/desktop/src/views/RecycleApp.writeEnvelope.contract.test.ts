@@ -7,7 +7,7 @@
  * 必须错误提示、不得删行/清空/误报成功。
  * type 判定为主：type:success（或 type 缺省且 success 非 false）为成功前提；
  * 传 flagKey 时额外要求 data[flagKey] 或顶层 [flagKey] 严格 === true。
- * 源码级函数体真执行（Function/AsyncFunction 注入 ref/api/toast/confirmMsg），非文本断言。
+ * 源码级函数体真执行（Function/AsyncFunction 注入 ref/toast/confirmMsg），非文本断言。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

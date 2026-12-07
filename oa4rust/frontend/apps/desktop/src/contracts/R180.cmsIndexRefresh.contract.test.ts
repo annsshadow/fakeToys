@@ -45,10 +45,10 @@ describe('R180 CmsIndex 新建后刷新内容概览', () => {
     }
   })
   it('分类 api.post URL/payload 逐字保留', () => {
-    if (strict()) expect(catBody).toContain('api.post(\'/api/cms/category/create\', { name, parentId: \'\', sortOrder: 0, status: \'enabled\' })')
+    if (strict()) expect(catBody).toContain('api.post(\'/cms/category/create\', { name, parentId: \'\', sortOrder: 0, status: \'enabled\' })')
   })
   it('文章 api.post URL/payload 逐字保留', () => {
-    if (strict()) expect(artBody).toContain('api.post(\'/api/cms/article/create\', { title, content: \'\', categoryId, status: \'draft\' })')
+    if (strict()) expect(artBody).toContain('api.post(\'/cms/article/create\', { title, content: \'\', categoryId, status: \'draft\' })')
   })
   it('两处 toast.error 文案零改', () => {
     if (strict()) {

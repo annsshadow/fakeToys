@@ -12,7 +12,7 @@ const shell = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
 const mainTs = readFileSync(resolve(import.meta.dirname, '../../../../apps/desktop/src/main.ts'), 'utf8')
 const domainSource = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
 
-const navPaths = [...new Set([...shell.matchAll(/path: '(\/app\/[^']+)'/g)].map((m) => m[1]))]
+const navPaths = [...new Set([...shell.matchAll(/path: '(\/[^']+)'/g)].map((m) => m[1]))]
 const pcDomainsBlock = domainSource.slice(
   domainSource.indexOf('export const PC_DOMAINS'),
   domainSource.indexOf('export const STUDIO_SUBPAGES'),
@@ -28,14 +28,14 @@ const adminBlockStart = mainTs.indexOf("path: 'admin',")
 const adminBlockEnd = mainTs.indexOf('\n      ],', adminBlockStart)
 const adminBlock = adminBlockStart > -1 ? mainTs.slice(adminBlockStart, adminBlockEnd) : ''
 const adminComponentPaths = new Set(
-  [...adminBlock.matchAll(/\{\s*path: '([^']+)',\s*name: '[^']+'/g)].map((m) => `/app/admin/${m[1]}`),
+  [...adminBlock.matchAll(/\{\s*path: '([^']+)',\s*name: '[^']+'/g)].map((m) => `/admin/${m[1]}`),
 )
 
 const registeredPaths = new Set<string>()
 for (const m of mainTs.matchAll(/path: '([^']+)'/g)) {
   const p = m[1]
-  if (p.startsWith('/app/') || p === '/app') registeredPaths.add(p)
-  else if (!p.startsWith('/') && p !== '' && !p.includes(':')) registeredPaths.add(`/app/${p}`)
+  if (p.startsWith('/') || p === '/app') registeredPaths.add(p)
+  else if (!p.startsWith('/') && p !== '' && !p.includes(':')) registeredPaths.add(`/${p}`)
 }
 for (const p of adminComponentPaths) registeredPaths.add(p)
 
@@ -64,7 +64,7 @@ describe('AppShell 六域 IA 与路由完整性（R2 / R3）', () => {
     expect(shell).not.toMatch(/disabled: true/)
   })
 
-  it('全部导航项都在 main.ts 注册（含 /app/admin/*，无死链）', () => {
+  it('全部导航项都在 main.ts 注册（含 /admin/*，无死链）', () => {
     const missing = navPaths.filter((p) => !registeredPaths.has(p))
     expect(missing, `无对应注册路由的导航项: ${missing.join(', ')}`).toEqual([])
   })
@@ -76,9 +76,9 @@ describe('AppShell 六域 IA 与路由完整性（R2 / R3）', () => {
     const legacyBlock = shell.slice(shell.indexOf('const LEGACY_ADMIN_PATHS'), shell.indexOf('const studioVisible'))
     const legacyPaths = [...new Set([...legacyBlock.matchAll(/^  '([a-z][a-z-]*)',$/gm)].map((m) => m[1]))]
     expect(legacyPaths.length, '旧管理路由锚点必须保留 58 条').toBe(58)
-    const missingComponents = legacyPaths.filter((p) => !adminComponentPaths.has(`/app/admin/${p}`))
+    const missingComponents = legacyPaths.filter((p) => !adminComponentPaths.has(`/admin/${p}`))
     expect(missingComponents, `未注册的管理路由锚点: ${missingComponents.join(', ')}`).toEqual([])
-    const missingCommands = [...adminComponentPaths].filter((p) => !legacyPaths.includes(p.slice('/app/admin/'.length)))
+    const missingCommands = [...adminComponentPaths].filter((p) => !legacyPaths.includes(p.slice('/admin/'.length)))
     expect(missingCommands, `命令面板未覆盖旧管理路由: ${missingCommands.join(', ')}`).toEqual([])
     expect(adminComponentPaths.size, '嵌套管理路由必须保留全部 58 条').toBe(58)
     expect(mainTs).toContain('component: AdminLayout,')
@@ -97,8 +97,8 @@ describe('AppShell 六域 IA 与路由完整性（R2 / R3）', () => {
     const end = shell.indexOf('function isActive', start)
     expect(start, '未找到移动端导航定义').toBeGreaterThan(-1)
     const mobile = shell.slice(start, end)
-    const mobilePaths = [...mobile.matchAll(/path: '(\/app\/[^']+)'/g)].map((m) => m[1])
-    expect(mobilePaths).toEqual(['/app/dashboard', '/app/process', '/app/im', '/app/personal'])
+    const mobilePaths = [...mobile.matchAll(/path: '(\/[^']+)'/g)].map((m) => m[1])
+    expect(mobilePaths).toEqual(['/dashboard', '/process', '/im', '/personal'])
     for (const p of mobilePaths) expect(registeredPaths.has(p), `${p} 未注册`).toBe(true)
   })
 })

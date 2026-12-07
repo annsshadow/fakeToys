@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 /**
- * R45 我的团队：/app/org/team 从部门树错配修正为团队成员+出勤摘要真视图。
- * 蓝图 P3-03；成员走真实 GET /api/users/list（listUsers 门面），出勤摘要无专门数据源按 R16c 诚实降级。
+ * R45 我的团队：/org/team 从部门树错配修正为团队成员+出勤摘要真视图。
+ * 蓝图 P3-03；成员走真实 GET /users/list（listUsers 门面），出勤摘要无专门数据源按 R16c 诚实降级。
  * 第⑦项运行时真渲染活断言可抓功能空洞（成员恒返回空但仍调门面必红）。
  */
 import { readFileSync } from 'node:fs'
@@ -48,7 +48,7 @@ let membersResponse: unknown[] = REAL_MEMBERS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/api/users/list') return { data: membersResponse }; return { data: [] } }),
+    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/users/list') return { data: membersResponse }; return { data: [] } }),
     post: vi.fn(async (path: string) => { calls.push({ verb: 'post', path }); return { data: null } }),
     put: vi.fn(async () => ({ data: [] })),
     delete: vi.fn(async () => ({ data: [] })),
@@ -71,8 +71,8 @@ async function flush() { for (let i = 0; i < 40; i++) { await Promise.resolve();
 describe('R45 我的团队：语义修正 + 真成员数据 + 诚实出勤降级', () => {
   beforeEach(() => { calls.length = 0; membersResponse = REAL_MEMBERS })
 
-  it('①main.ts /app/org/team 改 MyTeamView 真 component 非 redirect，其余路由零改', () => {
-    const i = main.indexOf("path: '/app/org/team'")
+  it('①main.ts /org/team 改 MyTeamView 真 component 非 redirect，其余路由零改', () => {
+    const i = main.indexOf("path: '/org/team'")
     expect(i).toBeGreaterThanOrEqual(0)
     const block = main.slice(i, main.indexOf('        },', i))
     expect(block).toContain("name: 'MyTeamView'")
@@ -80,13 +80,13 @@ describe('R45 我的团队：语义修正 + 真成员数据 + 诚实出勤降级
     expect(block).toContain("title: '我的团队'")
     expect(block).not.toContain('redirect:')
     expect(block).not.toContain('OrgChartView')
-    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
     expect(main).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     expect(main).toContain("name: 'SystemOperationsView'")
     expect(main).toContain("name: 'StudioHub'")
-    expect(main).toContain("path: '/app/org/directory'")
-    expect(main).toContain("path: '/app/org/person/:id'")
+    expect(main).toContain("path: '/org/directory'")
+    expect(main).toContain("path: '/org/person/:id'")
     expect(main).toContain("path: 'attendance'")
     expect(main).toContain("name: 'AttendanceApp'")
   })
@@ -129,14 +129,14 @@ describe('R45 我的团队：语义修正 + 真成员数据 + 诚实出勤降级
     const aStart = facade.indexOf('export const orgPersonService')
     const aEnd = facade.indexOf('\n}', aStart)
     const aBlock = facade.slice(aStart, aEnd)
-    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>\s*api\.get\('\/api\/users\/list'\)/)
+    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>\s*api\.get\('\/users\/list'\)/)
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
   })
 
   it('⑤真消费无死控件：人→人员详情真路由；出勤摘要诚实降级；守卫锚点', () => {
     const members = between(B_OPEN, C_OPEN)
     const attendance = between(C_OPEN, '</section>')
-    expect(members, '人未链人员详情').toContain("'/app/org/person/'")
+    expect(members, '人未链人员详情').toContain("'/org/person/'")
     expect(members, '不是 router-link').toContain('<router-link')
     expect(attendance, '出勤摘要应说明数据源限制').toContain('数据源')
     expect(attendance, '出勤摘要诚实降级').toMatch(/暂不可用|暂无/)
@@ -157,11 +157,11 @@ describe('R45 我的团队：语义修正 + 真成员数据 + 诚实出勤降级
     expect(r33, 'R33 58别名基线被软化').toContain('58')
   })
 
-  it('⑦运行时真渲染：GET /api/users/list 真调用且真实字段进 DOM，空数据才空态（R41-F1/R43-F1 防线）', async () => {
+  it('⑦运行时真渲染：GET /users/list 真调用且真实字段进 DOM，空数据才空态（R41-F1/R43-F1 防线）', async () => {
     membersResponse = REAL_MEMBERS
     const { host, app } = await mountTeam()
     await flush()
-    expect(calls.some((c) => c.verb === 'get' && c.path === '/api/users/list'), '未调 GET /api/users/list').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === '/users/list'), '未调 GET /users/list').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), '禁 POST 空 body').toBe(false)
     const text = host.textContent ?? ''
     for (const value of REAL_MEMBERS.flatMap((u) => [u.name, u.mobile, u.email, u.unitId])) {

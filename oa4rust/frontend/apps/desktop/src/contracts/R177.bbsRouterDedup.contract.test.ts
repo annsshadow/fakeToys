@@ -34,15 +34,15 @@ const RT = resolve(TESTS, 'route-methods.test.ts')
 
 // 九路由须由 lib.rs 的 bbs_router 继续提供（删除 routes.rs 不得误伤）
 const BBS_ROUTES = [
-  '/api/bbs/forum/view/all',
-  '/api/bbs/forum/view/{id}',
-  '/api/bbs/section/viewforum/{forumId}',
-  '/api/bbs/section/view/all',
-  '/api/bbs/subject/top/{sectionId}',
-  '/api/bbs/subject/list/{sectionId}',
-  '/api/bbs/subject/view/{id}',
-  '/api/bbs/subject/create',
-  '/api/bbs/subject/search',
+  '/bbs/forum/view/all',
+  '/bbs/forum/view/{id}',
+  '/bbs/section/viewforum/{forumId}',
+  '/bbs/section/view/all',
+  '/bbs/subject/top/{sectionId}',
+  '/bbs/subject/list/{sectionId}',
+  '/bbs/subject/view/{id}',
+  '/bbs/subject/create',
+  '/bbs/subject/search',
 ]
 
 // 重复 router 残留标记：删除后 lib.rs / tests.rs / tests_generated.rs 均不得出现
@@ -85,12 +85,12 @@ describe('R177 bbs 重复 routes.rs 删除且生产路由零误伤', () => {
     const needle = compact('.merge(bbs::router(pool.clone()))')
     expect(compact(read(BACKEND_LIB)).includes(needle), 'backend 生产装配须保留').toBe(true)
     expect(compact(read(TOOL_BRIDGE)).includes(needle), 'tool_bridge 生产装配须保留').toBe(true)
-    expect(read(GEN_ROUTES).includes('/api/bbs/forum/view/all'), '生成物 bbs 路由须保留').toBe(true)
-    expect(read(OPENAPI).includes('/api/bbs/forum/view/all'), 'openapi bbs 路由须保留').toBe(true)
+    expect(read(GEN_ROUTES).includes('/bbs/forum/view/all'), '生成物 bbs 路由须保留').toBe(true)
+    expect(read(OPENAPI).includes('/bbs/forum/view/all'), 'openapi bbs 路由须保留').toBe(true)
     const rt = read(RT)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'UNREGISTERED_BASELINE 不动').toBe(859)
     expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 不动').toBe(129)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 不动').toBe(4054)
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(4052)
   })
 
   it('⑤ 双向反证 3 组 CAS：注入重复 router 标记必被 detector 捕获', () => {

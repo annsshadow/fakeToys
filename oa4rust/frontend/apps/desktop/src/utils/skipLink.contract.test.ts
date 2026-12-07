@@ -22,7 +22,7 @@ function loadThemeCss() {
 async function setup() {
   document.body.innerHTML = `
     <div id="o2-app-root">
-      <aside class="sidebar"><a href="/app/dashboard">工作台</a></aside>
+      <aside class="sidebar"><a href="/dashboard">工作台</a></aside>
       <main id="main-content" class="content"><button>主要内容按钮</button></main>
     </div>
   `

@@ -205,6 +205,6 @@ describe('deleteQuery 写链守卫', () => {
     const c = makeCtx({ type: 'success', data: {} })
     await runDelete(c, makeHelper())
     expect(c._writes[0].method).toBe('DELETE')
-    expect(c._writes[0].url).toBe(`/api/query/assemble/designer/delete/${FAKE}`)
+    expect(c._writes[0].url).toBe(`/query/assemble/designer/delete/${FAKE}`)
   })
 })

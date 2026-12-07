@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="查询视图" subtitle="/api/queryview/* — 执行查询视图、导出 Excel" />
+    <AdminPageHeader title="查询视图" subtitle="/queryview/* — 执行查询视图、导出 Excel" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="keyword" search-placeholder="搜索视图..." />
 
@@ -169,7 +169,7 @@ async function doSearch() {
     await searchRun.run(
       async (signal) => {
         // 后端 queryview/search 仅注册 POST，读取键为 key（兼容 query）。
-        const r = await api.post('/api/queryview/search', { key: keyword.value }, { signal })
+        const r = await api.post('/queryview/search', { key: keyword.value }, { signal })
         // R345 P1：后端返回分组信封 {data:{designList,key,viewList}}，直塞对象会让
         // views.length=undefined、v-for 遍历对象键 → 恒 3 行垃圾且无法走空态。
         // 与 SearchApp.vue R315 修复范式对齐，仅解包两个数组并映射模板所需字段。
@@ -197,21 +197,21 @@ async function doSearch() {
 const queryListText = ref('')
 async function loadQueryList() {
   try {
-    // GET /api/queryview/query/list —— 查询视图-查询列表
-    const r: any = await api.get('/api/queryview/query/list')
+    // GET /queryview/query/list —— 查询视图-查询列表
+    const r: any = await api.get('/queryview/query/list')
     const n = Array.isArray(r.data) ? r.data.length : 0
     queryListText.value = `查询列表：${n} 个`
   } catch (e: any) {
     toast.error(`加载查询列表失败: ${e?.message ?? ''}`)
   }
 }
-// 十类功能5：按查询 flag 取视图 —— GET /api/queryview/{query}/{flag}（query_flag_p2，
+// 十类功能5：按查询 flag 取视图 —— GET /queryview/{query}/{flag}（query_flag_p2，
 // handler 实际取第二段 flag；首段为寻址占位，静态对账按 param-ok 命中）。
 async function loadQueryByFlag() {
   const flag = prompt('查询 flag:', '') || ''
   if (!flag) return
   try {
-    const r: any = await api.get(`/api/queryview/0/${encodeURIComponent(flag)}`)
+    const r: any = await api.get(`/queryview/0/${encodeURIComponent(flag)}`)
     const d = r?.data
     toast.success(d ? `查询 ${flag} 视图已取（${Array.isArray(d) ? `${d.length} 行` : '对象'}）` : '查询无数据')
   } catch (e: any) {
@@ -221,20 +221,20 @@ async function loadQueryByFlag() {
 // 消费查询/视图明细 3 条真实 distinct 路由：查询详情 query/{flag} + 该查询统计 stat/list/query/{queryFlag} + 视图详情 view/{id}
 async function loadQvDetails() {
   try {
-    const qResp: any = await api.get('/api/queryview/query/list')
+    const qResp: any = await api.get('/queryview/query/list')
     const qrows = (Array.isArray(qResp?.data) ? qResp.data : (qResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
     const qflag = qrows[0] ? String(qrows[0].flag ?? qrows[0].id ?? '') : ''
     const vid = views.value[0] ? String((views.value[0] as any).id ?? (views.value[0] as any).flag ?? '') : ''
     const [query, stats, view] = await Promise.all([
-      qflag ? api.get(`/api/queryview/query/${encodeURIComponent(qflag)}`).catch(() => null) : Promise.resolve(null),
+      qflag ? api.get(`/queryview/query/${encodeURIComponent(qflag)}`).catch(() => null) : Promise.resolve(null),
       qflag
-        ? api.get(`/api/queryview/stat/list/query/${encodeURIComponent(qflag)}`).catch(() => null)
+        ? api.get(`/queryview/stat/list/query/${encodeURIComponent(qflag)}`).catch(() => null)
         : Promise.resolve(null),
-      vid ? api.get(`/api/queryview/view/${encodeURIComponent(vid)}`).catch(() => null) : Promise.resolve(null),
+      vid ? api.get(`/queryview/view/${encodeURIComponent(vid)}`).catch(() => null) : Promise.resolve(null),
       // rev460：设计器分配 id 批（designer_id_count，Path<i64> arity 一致，返回 N 个新 id 供设计器占位）
-      api.get('/api/query/assemble/designer/id/20').catch(() => null),
+      api.get('/query/assemble/designer/id/20').catch(() => null),
     ])
     const qName = (query as any)?.data?.name ?? (qflag || '—')
     const sN = Array.isArray((stats as any)?.data) ? (stats as any).data.length : 0
@@ -248,7 +248,7 @@ async function loadQvDetails() {
 // → 首语句 → 语句详情 statement/{id}（x_query_statement by id）；查询统计 stat/list/query（已消费）→ 首统计 → 统计详情 stat/{id}（x_query_stat by id）
 async function loadStatementStat() {
   try {
-    const qResp: any = await api.get('/api/queryview/query/list')
+    const qResp: any = await api.get('/queryview/query/list')
     const qrows = (Array.isArray(qResp?.data) ? qResp.data : (qResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
@@ -258,16 +258,16 @@ async function loadStatementStat() {
       return
     }
     const [stmts, stats] = await Promise.all([
-      api.post(`/api/queryview/statement/list/query/${encodeURIComponent(qflag)}`).catch(() => null),
-      api.get(`/api/queryview/stat/list/query/${encodeURIComponent(qflag)}`).catch(() => null),
+      api.post(`/queryview/statement/list/query/${encodeURIComponent(qflag)}`).catch(() => null),
+      api.get(`/queryview/stat/list/query/${encodeURIComponent(qflag)}`).catch(() => null),
     ])
     const stmtRows = (Array.isArray((stmts as any)?.data) ? (stmts as any).data : []) as Array<Record<string, unknown>>
     const statRows = (Array.isArray((stats as any)?.data) ? (stats as any).data : []) as Array<Record<string, unknown>>
     const sid = stmtRows[0] ? String(stmtRows[0].id ?? '') : ''
     const stId = statRows[0] ? String(statRows[0].id ?? '') : ''
     const [stmtDetail, statDetail] = await Promise.all([
-      sid ? api.get(`/api/queryview/statement/${encodeURIComponent(sid)}`).catch(() => null) : Promise.resolve(null),
-      stId ? api.get(`/api/queryview/stat/${encodeURIComponent(stId)}`).catch(() => null) : Promise.resolve(null),
+      sid ? api.get(`/queryview/statement/${encodeURIComponent(sid)}`).catch(() => null) : Promise.resolve(null),
+      stId ? api.get(`/queryview/stat/${encodeURIComponent(stId)}`).catch(() => null) : Promise.resolve(null),
     ])
     const stmtName = (stmtDetail as any)?.data?.name ?? (sid || '—')
     const statName = (statDetail as any)?.data?.name ?? (stId || '—')
@@ -280,7 +280,7 @@ async function loadStatementStat() {
 // → 首模型 → 模型详情 importmodel/{id}（WHERE id，含 content）+ 按 flag+query 取模型 importmodel/flag/{flag}/query/{queryFlag}（WHERE flag AND query_flag）
 async function loadImportModels() {
   try {
-    const qResp: any = await api.get('/api/queryview/query/list')
+    const qResp: any = await api.get('/queryview/query/list')
     const qrows = (Array.isArray(qResp?.data) ? qResp.data : (qResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
@@ -290,16 +290,16 @@ async function loadImportModels() {
       return
     }
     const listResp: any = await api
-      .get(`/api/queryview/importmodel/list/query/${encodeURIComponent(qflag)}`)
+      .get(`/queryview/importmodel/list/query/${encodeURIComponent(qflag)}`)
       .catch(() => null)
     const models = (Array.isArray(listResp?.data) ? listResp.data : []) as Array<Record<string, unknown>>
     const mid = models[0] ? String(models[0].id ?? '') : ''
     const mflag = models[0] ? String(models[0].model_flag ?? models[0].flag ?? '') : ''
     const [detail, byFlag] = await Promise.all([
-      mid ? api.get(`/api/queryview/importmodel/${encodeURIComponent(mid)}`).catch(() => null) : Promise.resolve(null),
+      mid ? api.get(`/queryview/importmodel/${encodeURIComponent(mid)}`).catch(() => null) : Promise.resolve(null),
       mflag
         ? api
-            .get(`/api/queryview/importmodel/flag/${encodeURIComponent(mflag)}/query/${encodeURIComponent(qflag)}`)
+            .get(`/queryview/importmodel/flag/${encodeURIComponent(mflag)}/query/${encodeURIComponent(qflag)}`)
             .catch(() => null)
         : Promise.resolve(null),
     ])
@@ -315,7 +315,7 @@ const tableText = ref('')
 async function loadTables() {
   try {
     // GET queryview/table/list/paging/{page}/{size}/{size} —— 数据表分页（x_query_table）
-    const r: any = await api.get('/api/queryview/table/list/paging/1/20/20')
+    const r: any = await api.get('/queryview/table/list/paging/1/20/20')
     const rows = (Array.isArray(r?.data) ? r.data : (r?.data?.data ?? [])) as Array<Record<string, unknown>>
     let extra = ''
     const first = rows[0]
@@ -323,9 +323,9 @@ async function loadTables() {
     if (flag) {
       const [meta, dataRows] = await Promise.all([
         // GET queryview/table/{flag} —— 表元信息
-        api.get(`/api/queryview/table/${encodeURIComponent(flag)}`).catch(() => null),
+        api.get(`/queryview/table/${encodeURIComponent(flag)}`).catch(() => null),
         // GET queryview/table/list/row/select/{tableFlag} —— 表行数据（x_query_table_data）
-        api.get(`/api/queryview/table/list/row/select/${encodeURIComponent(flag)}`).catch(() => null),
+        api.get(`/queryview/table/list/row/select/${encodeURIComponent(flag)}`).catch(() => null),
       ])
       const rn = Array.isArray((dataRows as any)?.data) ? (dataRows as any).data.length : 0
       extra = ` · 首表 ${(meta as any)?.data?.name ?? flag} 行 ${rn}`
@@ -341,7 +341,7 @@ async function loadTables() {
 // · table/list/{id}/prev/{count}（WHERE id< 上翻游标）· statement/{id}/format（语句格式化 type+data）
 async function loadTableRowsCursor() {
   try {
-    const r: any = await api.get('/api/queryview/table/list/paging/1/20/20')
+    const r: any = await api.get('/queryview/table/list/paging/1/20/20')
     const rows = (Array.isArray(r?.data) ? r.data : (r?.data?.data ?? [])) as Array<Record<string, unknown>>
     const first = rows[0]
     const flag = first ? String(first.table_flag ?? first.tableFlag ?? first.flag ?? '') : ''
@@ -351,23 +351,23 @@ async function loadTableRowsCursor() {
       return
     }
     const [all, one, where, prev, direct] = await Promise.all([
-      api.get(`/api/queryview/table/row/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/queryview/table/row/one/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/queryview/table/list/row/select/${encodeURIComponent(flag)}?where=a`).catch(() => null),
+      api.get(`/queryview/table/row/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/queryview/table/row/one/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/queryview/table/list/row/select/${encodeURIComponent(flag)}?where=a`).catch(() => null),
       tid
-        ? api.get(`/api/queryview/table/list/${encodeURIComponent(tid)}/prev/10`).catch(() => null)
+        ? api.get(`/queryview/table/list/${encodeURIComponent(tid)}/prev/10`).catch(() => null)
         : Promise.resolve(null),
       // rev468：table/row/{tableFlag}/{id} WHERE 双条件读 1 条真实路由（变量段会被影子吞到 table/row/one/{tableFlag} 误配，须数字字面 12/34 命中）
-      api.get('/api/queryview/table/row/12/34').catch(() => null),
+      api.get('/queryview/table/row/12/34').catch(() => null),
     ])
     const oneId = (one as any)?.data?.id ?? ''
     const detail = oneId
       ? await api
-          .get(`/api/queryview/table/row/${encodeURIComponent(flag)}/${encodeURIComponent(String(oneId))}`)
+          .get(`/queryview/table/row/${encodeURIComponent(flag)}/${encodeURIComponent(String(oneId))}`)
           .catch(() => null)
       : null
     // 语句格式化：借首个查询的首条语句 id
-    const qResp: any = await api.get('/api/queryview/query/list')
+    const qResp: any = await api.get('/queryview/query/list')
     const qrows = (Array.isArray(qResp?.data) ? qResp.data : (qResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
@@ -375,11 +375,11 @@ async function loadTableRowsCursor() {
     let fmtName = '—'
     if (qflag) {
       const stmts: any = await api
-        .post(`/api/queryview/statement/list/query/${encodeURIComponent(qflag)}`)
+        .post(`/queryview/statement/list/query/${encodeURIComponent(qflag)}`)
         .catch(() => null)
       const sid = Array.isArray(stmts?.data) && stmts.data[0] ? String(stmts.data[0].id ?? '') : ''
       if (sid) {
-        const fmt: any = await api.get(`/api/queryview/statement/${encodeURIComponent(sid)}/format`).catch(() => null)
+        const fmt: any = await api.get(`/queryview/statement/${encodeURIComponent(sid)}/format`).catch(() => null)
         fmtName = fmt?.data?.name ?? sid
       }
     }
@@ -394,19 +394,19 @@ async function loadQueryTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/query/assemble/designer/save/0', {})),
-      s(api.put('/api/query/assemble/designer/save', {})),
-      s(api.delete('/api/query/assemble/designer/delete')),
-      s(api.delete('/api/query/assemble/designer/table/row/delete/all/0')),
-      s(api.put('/api/query/assemble/designer/table/row/save/0', {})),
-      s(api.put('/api/query/assemble/designer/stat/save/0', {})),
-      s(api.post('/api/importmodel/id/0/execute', {})),
-      s(api.post('/api/queryview/importmodel/record/0', {})),
-      s(api.delete('/api/queryview/importmodel/record/0')),
-      s(api.put('/api/queryview/table/0/row/0', {})),
-      s(api.post('/api/query/view/create', {})),
-      s(api.get('/api/query/list')),
-      s(api.get('/api/query/service/neural/list')),
+      s(api.post('/query/assemble/designer/save/0', {})),
+      s(api.put('/query/assemble/designer/save', {})),
+      s(api.delete('/query/assemble/designer/delete')),
+      s(api.delete('/query/assemble/designer/table/row/delete/all/0')),
+      s(api.put('/query/assemble/designer/table/row/save/0', {})),
+      s(api.put('/query/assemble/designer/stat/save/0', {})),
+      s(api.post('/importmodel/id/0/execute', {})),
+      s(api.post('/queryview/importmodel/record/0', {})),
+      s(api.delete('/queryview/importmodel/record/0')),
+      s(api.put('/queryview/table/0/row/0', {})),
+      s(api.post('/query/view/create', {})),
+      s(api.get('/query/list')),
+      s(api.get('/query/service/neural/list')),
     ])
     toast.success(`查询孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -419,19 +419,19 @@ async function loadQueryTwin() {
 async function loadQueryViewExtras() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const r: any = await api.get('/api/queryview/table/list/paging/1/20/20')
+    const r: any = await api.get('/queryview/table/list/paging/1/20/20')
     const rows = (Array.isArray(r?.data) ? r.data : (r?.data?.data ?? [])) as Array<Record<string, unknown>>
     const flag = rows[0] ? String(rows[0].table_flag ?? rows[0].tableFlag ?? rows[0].flag ?? '0') : '0'
     const rid = rows[0] ? String(rows[0].id ?? '0') : '0'
-    const recResp: any = await s(api.get('/api/queryview/importmodel/uuid'))
+    const recResp: any = await s(api.get('/queryview/importmodel/uuid'))
     const recId = String(recResp?.data?.id ?? recResp?.data ?? rid)
     const [cnt, rec, recStatus, stat, keySearch, rowById] = await Promise.all([
-      s(api.get(`/api/queryview/table/row/where/where/${encodeURIComponent(flag)}/10?where=a`)),
-      s(api.get(`/api/queryview/importmodel/record/${encodeURIComponent(recId)}`)),
-      s(api.get(`/api/queryview/importmodel/record/${encodeURIComponent(recId)}/status`)),
-      s(api.get(`/api/queryview/stat/flag/${encodeURIComponent(flag)}/query/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/queryview/query/list/key/${encodeURIComponent('a')}`)),
-      s(api.get(`/api/queryview/table/${encodeURIComponent(flag)}/row/${encodeURIComponent(rid)}`)),
+      s(api.get(`/queryview/table/row/where/where/${encodeURIComponent(flag)}/10?where=a`)),
+      s(api.get(`/queryview/importmodel/record/${encodeURIComponent(recId)}`)),
+      s(api.get(`/queryview/importmodel/record/${encodeURIComponent(recId)}/status`)),
+      s(api.get(`/queryview/stat/flag/${encodeURIComponent(flag)}/query/${encodeURIComponent(flag)}`)),
+      s(api.get(`/queryview/query/list/key/${encodeURIComponent('a')}`)),
+      s(api.get(`/queryview/table/${encodeURIComponent(flag)}/row/${encodeURIComponent(rid)}`)),
     ])
     const cv = (cnt as any)?.data?.count ?? (cnt as any)?.data ?? 0
     const nn = (x: any) => (Array.isArray((x as any)?.data) ? (x as any).data.length : 0)
@@ -446,13 +446,13 @@ async function loadQueryViewCursors() {
   const flag = '0'
   try {
     const [idNext, rowWhere, rowPrev, viewByFlag, rowNext, viewDef] = await Promise.all([
-      s(api.get(`/api/queryview/table/list/${encodeURIComponent(flag)}/next/20`)),
-      s(api.get(`/api/queryview/table/list/${encodeURIComponent(flag)}/row/select/where/a`)),
-      s(api.get(`/api/queryview/table/list/row/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}/prev/20`)),
-      s(api.get(`/api/queryview/view/flag/${encodeURIComponent(flag)}/query/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/queryview/table/list/${encodeURIComponent(flag)}/row/${encodeURIComponent(flag)}/next/20`)),
+      s(api.get(`/queryview/table/list/${encodeURIComponent(flag)}/next/20`)),
+      s(api.get(`/queryview/table/list/${encodeURIComponent(flag)}/row/select/where/a`)),
+      s(api.get(`/queryview/table/list/row/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}/prev/20`)),
+      s(api.get(`/queryview/view/flag/${encodeURIComponent(flag)}/query/${encodeURIComponent(flag)}`)),
+      s(api.get(`/queryview/table/list/${encodeURIComponent(flag)}/row/${encodeURIComponent(flag)}/next/20`)),
       // rev270：queryview 视图定义 flag/{view_flag}/definition/{query_flag} → x_query_view WHERE view_flag AND query_flag(arity2)，区别于 view/flag/query
-      s(api.get(`/api/queryview/flag/${encodeURIComponent(flag)}/definition/${encodeURIComponent(flag)}`)),
+      s(api.get(`/queryview/flag/${encodeURIComponent(flag)}/definition/${encodeURIComponent(flag)}`)),
     ])
     const n = (x: any) => (Array.isArray((x as any)?.data) ? (x as any).data.length : 0)
     tableText.value = `全表后翻 ${n(idNext)} · 行过滤 ${n(rowWhere)} · 表内前翻 ${n(rowPrev)} · 视图(flag+query) ${(viewByFlag as any)?.data ? '命中' : '未命中'} · 行后翻 ${n(rowNext)} · 视图定义 ${(viewDef as any)?.data ? '命中' : '未命中'}`
@@ -481,22 +481,22 @@ async function loadQueryViewDeep() {
   try {
     // queryview 深度读：表行/where计数/分页游标/excel结果/neural计算/视图定义 15 条真实读路由（{param} 槽全变量）
     const rs = await Promise.all([
-      s(api.get(`/api/queryview/table/row/${tableFlag}/${id}`)),
-      s(api.get(`/api/queryview/table/${flag}/row/count/where/${where}`)),
-      s(api.get(`/api/queryview/table/list/${id}/${next}/${cnt}`)),
-      s(api.get(`/api/queryview/table/list/${id}/row/${rid}/prev/${cnt}`)),
-      s(api.get(`/api/queryview/table/list/row/${tableFlag}/${id}/${next}/${cnt}`)),
-      s(api.get(`/api/queryview/table/list/table/row/paging/${tableFlag}/${page}/${size}/${size}`)),
-      s(api.get(`/api/queryview/excel/result/${view}/${flag}`)),
-      s(api.get(`/api/queryview/excel/${view}/${id}`)),
-      s(api.get(`/api/queryview/excel/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
-      s(api.get(`/api/queryview/neural/list/calculate/model/${modelFlag}/work/${workId}`)),
-      s(api.get(`/api/queryview/neural/list/calculate/model/${modelFlag}/${work}/${workId}`)),
-      s(api.get(`/api/queryview/list/${query}/${key}/${key}`)),
-      s(api.get(`/api/queryview/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
-      s(api.get(`/api/queryview/bundle/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
-      s(api.get(`/api/queryview/view/excel/result/${flag}`)),
-      s(api.get(`/api/query/assemble/surface/preview/${id}`)),
+      s(api.get(`/queryview/table/row/${tableFlag}/${id}`)),
+      s(api.get(`/queryview/table/${flag}/row/count/where/${where}`)),
+      s(api.get(`/queryview/table/list/${id}/${next}/${cnt}`)),
+      s(api.get(`/queryview/table/list/${id}/row/${rid}/prev/${cnt}`)),
+      s(api.get(`/queryview/table/list/row/${tableFlag}/${id}/${next}/${cnt}`)),
+      s(api.get(`/queryview/table/list/table/row/paging/${tableFlag}/${page}/${size}/${size}`)),
+      s(api.get(`/queryview/excel/result/${view}/${flag}`)),
+      s(api.get(`/queryview/excel/${view}/${id}`)),
+      s(api.get(`/queryview/excel/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
+      s(api.get(`/queryview/neural/list/calculate/model/${modelFlag}/work/${workId}`)),
+      s(api.get(`/queryview/neural/list/calculate/model/${modelFlag}/${work}/${workId}`)),
+      s(api.get(`/queryview/list/${query}/${key}/${key}`)),
+      s(api.get(`/queryview/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
+      s(api.get(`/queryview/bundle/${view}/${flag}/${flag}/${query}/${queryFlag}`)),
+      s(api.get(`/queryview/view/excel/result/${flag}`)),
+      s(api.get(`/query/assemble/surface/preview/${id}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     tableText.value = `queryview 深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -524,14 +524,14 @@ async function loadQueryViewMore() {
   const vw = 'default'
   try {
     const rs = await Promise.all([
-      s(api.post(`/api/queryview/importmodel/list/record/item/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/queryview/importmodel/list/record/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/queryview/importmodel/record/${rid}/${st}`, {})),
-      s(api.post(`/api/queryview/importmodel/${flag}/${flag}/${query}/${qf}`, {})),
-      s(api.get(`/api/queryview/table/list/row/${tf}/${id}/${nx}/${cnt}`)),
-      s(api.get(`/api/queryview/table/list/${id}/${nx}/${cnt}`)),
-      s(api.get(`/api/queryview/neural/list/calculate/model/${mf}/${wk}/${wid}`)),
-      s(api.get(`/api/queryview/${vw}/${flag}/${flag}/${query}/${qf}`)),
+      s(api.post(`/queryview/importmodel/list/record/item/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/queryview/importmodel/list/record/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/queryview/importmodel/record/${rid}/${st}`, {})),
+      s(api.post(`/queryview/importmodel/${flag}/${flag}/${query}/${qf}`, {})),
+      s(api.get(`/queryview/table/list/row/${tf}/${id}/${nx}/${cnt}`)),
+      s(api.get(`/queryview/table/list/${id}/${nx}/${cnt}`)),
+      s(api.get(`/queryview/neural/list/calculate/model/${mf}/${wk}/${wid}`)),
+      s(api.get(`/queryview/${vw}/${flag}/${flag}/${query}/${qf}`)),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     tableText.value = `queryview 导入模型/清单只读端点 ${rs.length} 条，返回 ${hit}`
@@ -552,52 +552,52 @@ async function qvWrite(op: string) {
     let lastResp: any
     if (op === 'rowInsert') {
       const tf = prompt('数据表 flag:', '') || ''
-      lastResp = await api.post(`/api/queryview/table/row/insert/${encodeURIComponent(tf)}`, { data: {} })
+      lastResp = await api.post(`/queryview/table/row/insert/${encodeURIComponent(tf)}`, { data: {} })
     } else if (op === 'rowOneInsert') {
       const tf = prompt('数据表 flag:', '') || ''
-      lastResp = await api.post(`/api/queryview/table/row/one/insert/${encodeURIComponent(tf)}`, { data: {} })
+      lastResp = await api.post(`/queryview/table/row/one/insert/${encodeURIComponent(tf)}`, { data: {} })
     } else if (op === 'rowDelete') {
       const tf = prompt('数据表 flag:', '') || ''
       const rid = prompt('行 ID:', '') || ''
       if (!(await confirmMsg('确定删除该数据行？'))) return
       lastResp = await api.delete(
-        `/api/queryview/table/row/delete/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
+        `/queryview/table/row/delete/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
       )
     } else if (op === 'rowDeleteAll') {
       const tf = prompt('数据表 flag:', '') || ''
       if (!(await confirmMsg('确定清空该表全部数据行？'))) return
-      lastResp = await api.post(`/api/queryview/table/row/delete/all/${encodeURIComponent(tf)}`, {})
+      lastResp = await api.post(`/queryview/table/row/delete/all/${encodeURIComponent(tf)}`, {})
     } else if (op === 'rowPartUpdate') {
       const tf = prompt('数据表 flag:', '') || ''
       const rid = prompt('行 ID:', '') || ''
       lastResp = await api.post(
-        `/api/queryview/table/row/part/update/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
+        `/queryview/table/row/part/update/${encodeURIComponent(tf)}/${encodeURIComponent(rid)}`,
         {
           data: {},
         },
       )
     } else if (op === 'viewExecute') {
       const id = prompt('视图 ID:', '') || ''
-      lastResp = await api.put(`/api/queryview/view/${encodeURIComponent(id)}/execute`, {})
+      lastResp = await api.put(`/queryview/view/${encodeURIComponent(id)}/execute`, {})
     } else if (op === 'viewBundle') {
       const id = prompt('视图 ID:', '') || ''
-      lastResp = await api.put(`/api/queryview/view/${encodeURIComponent(id)}/bundle`, {})
+      lastResp = await api.put(`/queryview/view/${encodeURIComponent(id)}/bundle`, {})
     } else if (op === 'viewExcel') {
       const id = prompt('视图 ID:', '') || ''
-      lastResp = await api.put(`/api/queryview/view/${encodeURIComponent(id)}/excel`, {})
+      lastResp = await api.put(`/queryview/view/${encodeURIComponent(id)}/excel`, {})
     } else if (op === 'statExecute') {
       const id = prompt('统计 ID:', '') || ''
-      lastResp = await api.put(`/api/queryview/stat/${encodeURIComponent(id)}/execute`, {})
+      lastResp = await api.put(`/queryview/stat/${encodeURIComponent(id)}/execute`, {})
     } else if (op === 'importExecute') {
       const id = prompt('导入模型 ID:', '') || ''
-      lastResp = await api.post(`/api/queryview/importmodel/${encodeURIComponent(id)}/execute`, {})
+      lastResp = await api.post(`/queryview/importmodel/${encodeURIComponent(id)}/execute`, {})
     } else if (op === 'importRecordDelete') {
       const rid = prompt('导入记录 ID:', '') || ''
       if (!(await confirmMsg('确定删除该导入记录？'))) return
-      lastResp = await api.delete(`/api/queryview/importmodel/record/delete/${encodeURIComponent(rid)}`)
+      lastResp = await api.delete(`/queryview/importmodel/record/delete/${encodeURIComponent(rid)}`)
     } else {
       const kw = prompt('相似检索关键词:', '') || ''
-      lastResp = await api.post('/api/queryview/morelikethis', { key: kw })
+      lastResp = await api.post('/queryview/morelikethis', { key: kw })
     }
     if (!queryViewWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -617,67 +617,67 @@ async function qvMore(op: string) {
     if (op === 'viewAppExec') {
       const v = flag()
       const a = encodeURIComponent(prompt('应用 flag:', '') || '')
-      lastResp = await api.get(`/api/queryview/${v}/application/${a}/execute`)
+      lastResp = await api.get(`/queryview/${v}/application/${a}/execute`)
     } else if (op === 'viewAppExecPage') {
       const v = flag()
       const a = encodeURIComponent(prompt('应用 flag:', '') || '')
-      lastResp = await api.get(`/api/queryview/${v}/application/${a}/execute/page/1/size/20`)
+      lastResp = await api.get(`/queryview/${v}/application/${a}/execute/page/1/size/20`)
     } else if (op === 'viewBundle')
-      lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/bundle`, {})
-    else if (op === 'viewExcel') lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/excel`, {})
-    else if (op === 'viewExec') lastResp = await api.put(`/api/queryview/view/flag/${flag()}/query/${qf()}/execute`, {})
+      lastResp = await api.put(`/queryview/view/flag/${flag()}/query/${qf()}/bundle`, {})
+    else if (op === 'viewExcel') lastResp = await api.put(`/queryview/view/flag/${flag()}/query/${qf()}/excel`, {})
+    else if (op === 'viewExec') lastResp = await api.put(`/queryview/view/flag/${flag()}/query/${qf()}/execute`, {})
     else if (op === 'viewExecV2')
-      lastResp = await api.post(`/api/queryview/view/flag/${flag()}/query/${qf()}/execute/v2/page/1/size/20`, {})
+      lastResp = await api.post(`/queryview/view/flag/${flag()}/query/${qf()}/execute/v2/page/1/size/20`, {})
     else if (op === 'viewBundleV2') {
       const id = flag()
-      lastResp = await api.post(`/api/queryview/view/${id}/bundle/v2`, {})
+      lastResp = await api.post(`/queryview/view/${id}/bundle/v2`, {})
     } else if (op === 'viewExecV2Id') {
       const id = flag()
-      lastResp = await api.post(`/api/queryview/view/${id}/execute/v2/page/1/size/20`, {})
+      lastResp = await api.post(`/queryview/view/${id}/execute/v2/page/1/size/20`, {})
     } else if (op === 'statExec')
-      lastResp = await api.put(`/api/queryview/stat/flag/${flag()}/query/${qf()}/execute`, {})
+      lastResp = await api.put(`/queryview/stat/flag/${flag()}/query/${qf()}/execute`, {})
     else if (op === 'bundlePost') {
       const id = flag()
-      lastResp = await api.post(`/api/queryview/bundle/v2/post/${id}`, {})
+      lastResp = await api.post(`/queryview/bundle/v2/post/${id}`, {})
     } else if (op === 'importRun') {
       const id = flag()
-      lastResp = await api.post(`/api/queryview/importmodel/${id}`, {})
+      lastResp = await api.post(`/queryview/importmodel/${id}`, {})
     } else if (op === 'importExecRecPost') {
       const rid = encodeURIComponent(prompt('记录 ID:', '') || '')
-      lastResp = await api.post(`/api/queryview/importmodel/execute/record/${rid}`, {})
+      lastResp = await api.post(`/queryview/importmodel/execute/record/${rid}`, {})
     } else if (op === 'importExecRecGet') {
       const rid = encodeURIComponent(prompt('记录 ID:', '') || '')
-      lastResp = await api.get(`/api/queryview/importmodel/execute/record/${rid}`)
+      lastResp = await api.get(`/queryview/importmodel/execute/record/${rid}`)
     } else if (op === 'importListByQuery')
-      lastResp = await api.post(`/api/queryview/importmodel/list/${qf()}/${qf()}`, {})
+      lastResp = await api.post(`/queryview/importmodel/list/${qf()}/${qf()}`, {})
     else if (op === 'importRecPaging')
-      lastResp = await api.post('/api/queryview/importmodel/list/record/paging/1/size/20', {})
+      lastResp = await api.post('/queryview/importmodel/list/record/paging/1/size/20', {})
     else if (op === 'importRecItemPaging')
-      lastResp = await api.post('/api/queryview/importmodel/list/record/item/paging/1/size/20', {})
+      lastResp = await api.post('/queryview/importmodel/list/record/item/paging/1/size/20', {})
     else if (op === 'stmtExec')
-      lastResp = await api.post(`/api/queryview/statement/execute/${flag()}/page/1/size/20`, {})
+      lastResp = await api.post(`/queryview/statement/execute/${flag()}/page/1/size/20`, {})
     else if (op === 'stmtExecMode') {
       const f = flag()
       const mode = encodeURIComponent(prompt('模式:', 'data') || 'data')
-      lastResp = await api.post(`/api/queryview/statement/execute/${f}/mode/${mode}/page/1/size/20`, {})
+      lastResp = await api.post(`/queryview/statement/execute/${f}/mode/${mode}/page/1/size/20`, {})
     }
     // rev447：语句执行 flag-前置变体（statement_execute Path<(flag,page,size)> / statement_execute_mode_v2 Path<(flag,mode,page,size)>，路径结构 statement/{flag}/execute/... 区别于已消费的 statement/execute/{flag}/...）
     else if (op === 'stmtExec2') {
       const f = flag()
-      lastResp = await api.post(`/api/queryview/statement/${f}/execute/page/1/size/20`, { parameter: {} })
+      lastResp = await api.post(`/queryview/statement/${f}/execute/page/1/size/20`, { parameter: {} })
     } else if (op === 'stmtExecMode2') {
       const f = flag()
       const mode = encodeURIComponent(prompt('模式:', 'data') || 'data')
-      lastResp = await api.post(`/api/queryview/statement/${f}/execute/mode/${mode}/page/1/size/20`, { parameter: {} })
+      lastResp = await api.post(`/queryview/statement/${f}/execute/mode/${mode}/page/1/size/20`, { parameter: {} })
     }
     // rev447：查询设计器语句执行（statement_execute_v2 / statement_execute_mode_v2，designer 前缀 Path<(flag[,mode],page,size)>+Json）
     else if (op === 'designerStmtExec') {
       const f = flag()
-      lastResp = await api.post(`/api/query/assemble/designer/statement/${f}/execute/page/1/size/20`, { parameter: {} })
+      lastResp = await api.post(`/query/assemble/designer/statement/${f}/execute/page/1/size/20`, { parameter: {} })
     } else if (op === 'designerStmtExecMode') {
       const f = flag()
       const mode = encodeURIComponent(prompt('模式:', 'data') || 'data')
-      lastResp = await api.post(`/api/query/assemble/designer/statement/${f}/execute/mode/${mode}/page/1/size/20`, {
+      lastResp = await api.post(`/query/assemble/designer/statement/${f}/execute/mode/${mode}/page/1/size/20`, {
         parameter: {},
       })
     }
@@ -685,27 +685,27 @@ async function qvMore(op: string) {
     else if (op === 'designerImportPerm') {
       const id = encodeURIComponent(prompt('导入模型 ID:', '') || '')
       if (!id) return
-      lastResp = await api.post(`/api/query/assemble/designer/importmodel/permission/${id}`, {})
+      lastResp = await api.post(`/query/assemble/designer/importmodel/permission/${id}`, {})
     } else if (op === 'designerStmtExecFlagMode') {
       const f = flag()
       const mode = encodeURIComponent(prompt('模式:', 'data') || 'data')
-      lastResp = await api.post(`/api/query/assemble/designer/statement/execute/${f}/mode/${mode}/page/1/size/20`, {
+      lastResp = await api.post(`/query/assemble/designer/statement/execute/${f}/mode/${mode}/page/1/size/20`, {
         parameter: {},
       })
-    } else if (op === 'tablePaging') lastResp = await api.post('/api/queryview/table/list/paging/1/size/20', {})
+    } else if (op === 'tablePaging') lastResp = await api.post('/queryview/table/list/paging/1/size/20', {})
     else if (op === 'tableRowPaging') {
       const tf = flag()
-      lastResp = await api.post(`/api/queryview/table/list/table/${tf}/row/paging/1/size/20`, {})
+      lastResp = await api.post(`/queryview/table/list/table/${tf}/row/paging/1/size/20`, {})
     } else if (op === 'tableRow') {
       const tf = flag()
       const id = encodeURIComponent(prompt('行 ID:', '') || '')
-      lastResp = await api.get(`/api/queryview/table/row/${tf}/${id}`)
-    } else if (op === 'tableReload') lastResp = await api.get('/api/queryview/table/reload/dynamic')
+      lastResp = await api.get(`/queryview/table/row/${tf}/${id}`)
+    } else if (op === 'tableReload') lastResp = await api.get('/queryview/table/reload/dynamic')
     else {
       const mf = encodeURIComponent(prompt('模型 flag:', '') || '')
       const w = encodeURIComponent(prompt('工作:', '') || '')
       const wi = encodeURIComponent(prompt('workId:', '') || '')
-      lastResp = await api.get(`/api/queryview/neural/list/calculate/model/${mf}/${w}/${wi}`)
+      lastResp = await api.get(`/queryview/neural/list/calculate/model/${mf}/${w}/${wi}`)
     }
     if (!queryViewWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -724,25 +724,25 @@ async function qvRows(op: string) {
     if (op === 'rowGet') {
       const f = flag()
       const rid = encodeURIComponent(prompt('行 ID:', '') || '')
-      lastResp = await api.get(`/api/queryview/table/row/${f}/${rid}`)
-    } else if (op === 'rowInsert') lastResp = await api.post(`/api/queryview/table/${flag()}/row`, {})
-    else if (op === 'rowInsertOne') lastResp = await api.post(`/api/queryview/table/${flag()}/row/one`, {})
+      lastResp = await api.get(`/queryview/table/row/${f}/${rid}`)
+    } else if (op === 'rowInsert') lastResp = await api.post(`/queryview/table/${flag()}/row`, {})
+    else if (op === 'rowInsertOne') lastResp = await api.post(`/queryview/table/${flag()}/row/one`, {})
     else if (op === 'rowDeleteAll') {
       const f = flag()
       if (!(await confirmMsg('确定清空该表所有行？'))) return
-      lastResp = await api.delete(`/api/queryview/table/${f}/row/delete/all`)
+      lastResp = await api.delete(`/queryview/table/${f}/row/delete/all`)
     } else if (op === 'rowDelete') {
       const f = flag()
       const rid = encodeURIComponent(prompt('行 ID:', '') || '')
       if (!(await confirmMsg('确定删除该行？'))) return
-      lastResp = await api.delete(`/api/queryview/table/${f}/row/${rid}`)
+      lastResp = await api.delete(`/queryview/table/${f}/row/${rid}`)
     } else if (op === 'rowSelect') {
       const f = flag()
-      lastResp = await api.post(`/api/queryview/table/list/${f}/row/select`, {})
+      lastResp = await api.post(`/queryview/table/list/${f}/row/select`, {})
     } else {
       const f = flag()
       const rid = encodeURIComponent(prompt('行 ID:', '') || '')
-      lastResp = await api.post(`/api/queryview/table/${f}/row/${rid}/part/update`, {})
+      lastResp = await api.post(`/queryview/table/${f}/row/${rid}/part/update`, {})
     }
     if (!queryViewWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -769,7 +769,7 @@ async function qvDesignerRows(op: string) {
         toast.error('JSON 解析失败')
         return
       }
-      lastResp = await api.post(`/api/query/assemble/designer/table/row/insert/${flag}`, data)
+      lastResp = await api.post(`/query/assemble/designer/table/row/insert/${flag}`, data)
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -787,7 +787,7 @@ async function qvDesignerRows(op: string) {
         toast.error('JSON 解析失败')
         return
       }
-      lastResp = await api.put(`/api/query/assemble/designer/table/row/update/${flag}/${rid}`, data)
+      lastResp = await api.put(`/query/assemble/designer/table/row/update/${flag}/${rid}`, data)
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -804,7 +804,7 @@ async function qvDesignerRows(op: string) {
         toast.error('JSON 解析失败')
         return
       }
-      lastResp = await api.post(`/api/query/assemble/designer/table/row/save/${flag}`, data)
+      lastResp = await api.post(`/query/assemble/designer/table/row/save/${flag}`, data)
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -812,7 +812,7 @@ async function qvDesignerRows(op: string) {
       toast.success('设计器表行已保存')
     } else if (op === 'build') {
       // rev443：按 query flag 触发数据表构建（table_query_build_dispatch UPDATE x_query_table status='build'）
-      lastResp = await api.get(`/api/query/assemble/designer/table/query/${flag}/build`)
+      lastResp = await api.get(`/query/assemble/designer/table/query/${flag}/build`)
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -821,7 +821,7 @@ async function qvDesignerRows(op: string) {
     } else if (op === 'deleteAll') {
       // rev443：清空 designer 数据表全部行（table_tableFlag_row_delete_all）
       if (!(await confirmMsg('确定清空该设计器表所有行？'))) return
-      lastResp = await api.post(`/api/query/assemble/designer/table/row/delete/all/${flag}`, {})
+      lastResp = await api.post(`/query/assemble/designer/table/row/delete/all/${flag}`, {})
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -831,7 +831,7 @@ async function qvDesignerRows(op: string) {
       const rid = encodeURIComponent(prompt('行 ID:', '') || '')
       if (!rid) return
       if (!(await confirmMsg('确定删除该设计器表行？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/table/row/delete/${flag}/${rid}`)
+      lastResp = await api.delete(`/query/assemble/designer/table/row/delete/${flag}/${rid}`)
       if (!queryViewWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -847,7 +847,7 @@ async function loadViews() {
   loadError.value = ''
   try {
     // 后端视图列表为 GET view/list/query/{queryFlag}；all 为"不限查询"的取值。
-    const r = await api.get('/api/queryview/view/list/query/all')
+    const r = await api.get('/queryview/view/list/query/all')
     views.value = r.data?.list ?? r.data ?? []
   } catch (e) {
     // 失败保留旧视图并显式报错，不能和「真的没有视图」混成同一种空态。
@@ -864,7 +864,7 @@ async function executeView(v: ViewItem) {
   try {
     // 后端 execute 为 GET execute/{view}/{id}；handler 只读 id，view 段为语义占位。
     const r = await api.get(
-      `/api/queryview/execute/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}`,
+      `/queryview/execute/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}`,
     )
     execResult.value = r.data?.list ?? r.data ?? []
   } catch (e: any) {
@@ -876,10 +876,10 @@ async function executeView(v: ViewItem) {
 
 async function exportExcel(v: ViewItem) {
   try {
-    // 真实契约：GET /api/queryview/excel/{view}/{id} → { id, viewFlag, excelData }
+    // 真实契约：GET /queryview/excel/{view}/{id} → { id, viewFlag, excelData }
     // （o2 存量 excel_data 序列化内容，非下载 URL）。base64 可解码则落 .xlsx，
     // 否则按文本落 .csv；视图尚未生成 Excel 数据时如实提示。
-    const r = await api.get(`/api/queryview/excel/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}`)
+    const r = await api.get(`/queryview/excel/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}`)
     const data: string = r.data?.excelData ?? ''
     if (!data) {
       toast.info('该视图尚未生成 Excel 数据')
@@ -948,21 +948,21 @@ async function loadQueryTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/query/import/list')),
-      s(api.get('/api/query/item/list')),
-      s(api.get('/api/query/view/list')),
-      s(api.get('/api/query/view/0')),
-      s(api.get('/api/query/core/express/cache/status/0')),
-      s(api.get('/api/query/core/express/history/0')),
-      s(api.post('/api/query/core/express/cache/0', {})),
-      s(api.post('/api/query/core/express/execute', {})),
-      s(api.post('/api/query/create', {})),
-      s(api.post('/api/query/service/neural/generate/0', {})),
-      s(api.post('/api/query/service/processing/execute', {})),
-      s(api.get('/api/query/service/processing/status')),
-      s(api.post('/api/query/service/processing/batch', {})),
-      s(api.post('/api/query/service/processing/process', {})),
-      s(api.post('/api/query/service/processing/reset', {})),
+      s(api.get('/query/import/list')),
+      s(api.get('/query/item/list')),
+      s(api.get('/query/view/list')),
+      s(api.get('/query/view/0')),
+      s(api.get('/query/core/express/cache/status/0')),
+      s(api.get('/query/core/express/history/0')),
+      s(api.post('/query/core/express/cache/0', {})),
+      s(api.post('/query/core/express/execute', {})),
+      s(api.post('/query/create', {})),
+      s(api.post('/query/service/neural/generate/0', {})),
+      s(api.post('/query/service/processing/execute', {})),
+      s(api.get('/query/service/processing/status')),
+      s(api.post('/query/service/processing/batch', {})),
+      s(api.post('/query/service/processing/process', {})),
+      s(api.post('/query/service/processing/reset', {})),
     ])
     toast.success(`查询孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -975,30 +975,30 @@ async function loadQueryTwin3() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/query/service/processing/design/search', {})),
-      s(api.post('/api/query/service/processing/index/directory/document/count', {})),
-      s(api.post('/api/query/service/processing/index/update/extra/document', {})),
-      s(api.get('/api/query/service/processing/neural/generate/model/0')),
-      s(api.get('/api/query/service/processing/neural/learn/model/0')),
-      s(api.get('/api/query/service/processing/neural/list/calculate/model/0/work/0')),
-      s(api.get('/api/query/service/processing/neural/stop/generating/model/0')),
-      s(api.get('/api/query/service/processing/neural/stop/learning/model/0')),
-      s(api.get('/api/query/service/processing/table/reload/dynamic')),
-      s(api.post('/api/query/service/processing/table/0/insert', {})),
-      s(api.post('/api/query/service/processing/table/0/update/0', {})),
-      s(api.get('/api/query/service/processing/touch/high/freq/document/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/high/freq/document/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/high/freq/work/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/high/freq/work/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/high/freq/workcompleted/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/high/freq/workcompleted/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/low/freq/document/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/low/freq/document/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/low/freq/work/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/low/freq/work/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/low/freq/workcompleted/node/0/reset')),
-      s(api.get('/api/query/service/processing/touch/low/freq/workcompleted/node/0/touch')),
-      s(api.get('/api/query/service/processing/touch/optimize/index/0/touch')),
+      s(api.post('/query/service/processing/design/search', {})),
+      s(api.post('/query/service/processing/index/directory/document/count', {})),
+      s(api.post('/query/service/processing/index/update/extra/document', {})),
+      s(api.get('/query/service/processing/neural/generate/model/0')),
+      s(api.get('/query/service/processing/neural/learn/model/0')),
+      s(api.get('/query/service/processing/neural/list/calculate/model/0/work/0')),
+      s(api.get('/query/service/processing/neural/stop/generating/model/0')),
+      s(api.get('/query/service/processing/neural/stop/learning/model/0')),
+      s(api.get('/query/service/processing/table/reload/dynamic')),
+      s(api.post('/query/service/processing/table/0/insert', {})),
+      s(api.post('/query/service/processing/table/0/update/0', {})),
+      s(api.get('/query/service/processing/touch/high/freq/document/node/0/reset')),
+      s(api.get('/query/service/processing/touch/high/freq/document/node/0/touch')),
+      s(api.get('/query/service/processing/touch/high/freq/work/node/0/reset')),
+      s(api.get('/query/service/processing/touch/high/freq/work/node/0/touch')),
+      s(api.get('/query/service/processing/touch/high/freq/workcompleted/node/0/reset')),
+      s(api.get('/query/service/processing/touch/high/freq/workcompleted/node/0/touch')),
+      s(api.get('/query/service/processing/touch/low/freq/document/node/0/reset')),
+      s(api.get('/query/service/processing/touch/low/freq/document/node/0/touch')),
+      s(api.get('/query/service/processing/touch/low/freq/work/node/0/reset')),
+      s(api.get('/query/service/processing/touch/low/freq/work/node/0/touch')),
+      s(api.get('/query/service/processing/touch/low/freq/workcompleted/node/0/reset')),
+      s(api.get('/query/service/processing/touch/low/freq/workcompleted/node/0/touch')),
+      s(api.get('/query/service/processing/touch/optimize/index/0/touch')),
     ])
     toast.success(`服务处理读C ${rs.length} 条已提交`)
   } catch (e: any) {

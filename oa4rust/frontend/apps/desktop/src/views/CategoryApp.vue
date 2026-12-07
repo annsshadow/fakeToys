@@ -72,7 +72,7 @@ async function load() {
   loadError.value = ''
   try {
     // 后端真实列表端点为 categoryinfo/list/all（裸 /list 会被 {id} 宽路由吞掉）。
-    const r = await api.get('/api/categoryinfo/list/all')
+    const r = await api.get('/categoryinfo/list/all')
     const all = (r.data ?? []) as any[]
     const kw = keyword.value.trim().toLowerCase()
     items.value = kw
@@ -105,7 +105,7 @@ async function createCategory() {
   const name = prompt('分类名称:', '') ?? ''
   try {
     // 后端 categoryinfo_u2_create：appId 必填（owner 门禁）+ name/parentCategoryId 可选
-    const lastResp: any = await api.post('/api/categoryinfo', { appId, name })
+    const lastResp: any = await api.post('/categoryinfo', { appId, name })
     if (!categoryWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -118,7 +118,7 @@ async function createCategory() {
 async function deleteCategory(item: any) {
   if (!(await confirmMsg(`确定删除分类「${item.name || item.id}」？`))) return
   try {
-    const lastResp: any = await api.delete(`/api/categoryinfo/${item.id}`)
+    const lastResp: any = await api.delete(`/categoryinfo/${item.id}`)
     if (!categoryWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return

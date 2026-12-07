@@ -61,8 +61,8 @@ describe('R156 设计中心四孤儿 ref 死代码清理：行为级活断言', 
     expect(cards.map((c) => c.id)).toContain('script')
     const sc = cards.find((c) => c.id === 'script')!
     const xf = cards.find((c) => c.id === 'xform')!
-    expect(xf.href).toBe('/app/admin/cms-xform')
-    expect(sc.href).toBe('/app/admin/cms-script-designer')
+    expect(xf.href).toBe('/admin/cms-xform')
+    expect(sc.href).toBe('/admin/cms-script-designer')
   })
 
   it('④删除未波及模板绑定：搜索框/全部清单按钮与 v-model 仍在', () => {
@@ -81,8 +81,8 @@ describe('R156 设计中心四孤儿 ref 死代码清理：行为级活断言', 
     strict(() => {
       const { createHash } = require('node:crypto') as typeof import('node:crypto')
       const locks: Array<[string, string]> = [
-        ['R74.designCenterLinks.contract.test.ts', '9a744112d12fef76b125da1a3919c259c7f9b05f4cee353c1e8951ce405a2382'],
-        ['R81.designStatsHonesty.contract.test.ts', '8cfd98d9c418e7334343eb2c100bcc2f9bb43f2e0614eb6d1b1650e751f8eb2d'],
+        ['R74.designCenterLinks.contract.test.ts', '639022e6e99bc8db981b777e26bb794cd34f466e304fde964961f350edc71f61'],
+        ['R81.designStatsHonesty.contract.test.ts', 'bb1365034b4d0c08667b021659c95222cac6f7516bf621e67efd3f3e1ca9075c'],
       ]
       for (const [f, sha] of locks) {
         const bytes = readFileSync(resolve(DIR, f))

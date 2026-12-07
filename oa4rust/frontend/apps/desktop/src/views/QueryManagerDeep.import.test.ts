@@ -17,7 +17,7 @@ describe('QueryManagerDeep CSV 导入', () => {
   })
 
   it('每行真实 POST 到表行插入端点（handler 整包存 body 为行 data）', () => {
-    expect(source).toContain('/api/query/assemble/designer/table/${encodeURIComponent(flag)}/row')
+    expect(source).toContain('/query/assemble/designer/table/${encodeURIComponent(flag)}/row')
   })
 
   it('四道闸齐备：文件在位/Excel 拒收/空解析拦截/行数上限', () => {

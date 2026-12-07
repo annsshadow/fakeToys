@@ -33,9 +33,9 @@ describe('R311 PC 建日历入口契约', () => {
     expect(scope, '入口未绑定建日历动作').toContain('calWriteCE')
     expect(scope, '入口传参不是 calCreate').toContain("'calCreate'")
     const branch = calCreateBranch()
-    expect(branch, '建日历端点未保留').toContain('/api/calendar/calendar/create')
+    expect(branch, '建日历端点未保留').toContain('/calendar/calendar/create')
     expect(branch, 'create 与 list 双轨混用会导致新建日历在「我的日历」不可见').not.toContain(
-      '/api/calendar/core/entity/calendar/create',
+      '/calendar/core/entity/calendar/create',
     )
   })
 
@@ -58,7 +58,7 @@ describe('R311 PC 建日历入口契约', () => {
 
   it('既有读路径与 ai-page 令牌不回退', () => {
     expect(template, '根 ai-page 丢失').toContain('class="calendar-view ai-page"')
-    expect(script, '我的日历读路径丢失').toContain('/api/calendar/calendar/list/my')
-    expect(script, '事件创建读路径丢失').toContain('/api/calendar/event/create')
+    expect(script, '我的日历读路径丢失').toContain('/calendar/calendar/list/my')
+    expect(script, '事件创建读路径丢失').toContain('/calendar/event/create')
   })
 })

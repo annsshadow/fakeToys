@@ -52,7 +52,7 @@ export const useSessionStore = defineStore('session', () => {
 
   async function restoreCurrentUser(ticket: number): Promise<void> {
     try {
-      const resp = await api.get<O2User & { roleList?: unknown }>('/api/authentication/who', {
+      const resp = await api.get<O2User & { roleList?: unknown }>('/authentication/who', {
         requireAuth: false,
       })
       // 旧请求（被 force 取代）即使后返回，也不得覆盖新身份。
@@ -94,7 +94,7 @@ export const useSessionStore = defineStore('session', () => {
     captchaAnswer?: string,
   ): Promise<O2User> {
     await api.post<never>(
-      '/api/authentication/login',
+      '/authentication/login',
       { credential, password, captchaId, captchaAnswer },
       { requireAuth: false, discardResponse: true },
     )
@@ -105,7 +105,7 @@ export const useSessionStore = defineStore('session', () => {
 
   async function logout(): Promise<void> {
     try {
-      await api.post('/api/authentication/logout', null, {
+      await api.post('/authentication/logout', null, {
         requireAuth: false,
         discardResponse: true,
       })
@@ -124,7 +124,7 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   async function switchUser(targetUnique: string): Promise<O2User> {
-    await api.post('/api/authentication/switchuser', { targetUnique }, { discardResponse: true })
+    await api.post('/authentication/switchuser', { targetUnique }, { discardResponse: true })
     await init(true)
     if (!state.value.user) throw new AuthenticationError('User switch did not create a session')
     return state.value.user

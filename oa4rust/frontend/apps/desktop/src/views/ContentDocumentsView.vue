@@ -119,7 +119,7 @@ function selectDocument(doc: Record<string, unknown>): void {
 
       <section v-if="selectedDocId" class="glass-card detail-panel" data-testid="content-document-detail">
         <h2>文档详情</h2>
-        <router-link class="detail-link" :to="'/app/content/detail/' + selectedDocId">打开完整详情</router-link>
+        <router-link class="detail-link" :to="'/content/detail/' + selectedDocId">打开完整详情</router-link>
         <p v-if="detailQuery.isLoading.value" class="state">加载中...</p>
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
         <dl v-else-if="documentDetail" class="kv">

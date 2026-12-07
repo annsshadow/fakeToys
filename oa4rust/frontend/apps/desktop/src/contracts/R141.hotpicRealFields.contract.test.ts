@@ -112,9 +112,9 @@ describe('R141-Top1 热图页真实返回键 application/infoId 修复契约', (
     expect(evalStats([], true).length).toBe(4)
   })
 
-  it('读路径零回归：仍消费 /api/hotpic/core/entity/list，未删解包与筛选', () => {
+  it('读路径零回归：仍消费 /hotpic/core/entity/list，未删解包与筛选', () => {
     if (strict()) {
-      expect(script).toContain('/api/hotpic/core/entity/list')
+      expect(script).toContain('/hotpic/core/entity/list')
       expect(script).toContain('Array.isArray(payload?.data)')
       expect(script).toContain('filtered')
     }

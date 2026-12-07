@@ -332,7 +332,7 @@ const pageSize = 20
 const { data: sectionsData, isLoading: sectionsLoading } = useQuery({
   queryKey: ['bbs', 'sections'],
   queryFn: async () => {
-    const resp = await api.get('/api/bbs/assemble/control/section/list')
+    const resp = await api.get('/bbs/assemble/control/section/list')
     return ((resp as any)?.data ?? []) as Section[]
   },
   staleTime: 60 * 1000,
@@ -388,7 +388,7 @@ async function saveSection(): Promise<void> {
   try {
     if (sectionModalMode.value === 'edit' && sectionModalTarget.value?.id) {
       // POST 别名（后端 put+post 双注册）
-      const editResp: any = await api.post(`/api/bbs/assemble/control/section/save/${sectionModalTarget.value.id}`, {
+      const editResp: any = await api.post(`/bbs/assemble/control/section/save/${sectionModalTarget.value.id}`, {
         name,
       })
       if (!bbsWriteSucceeded(editResp, 'saved')) {
@@ -397,7 +397,7 @@ async function saveSection(): Promise<void> {
       }
       toast.success('版块已重命名')
     } else {
-      const createResp: any = await api.post('/api/bbs/assemble/control/section/create', { name })
+      const createResp: any = await api.post('/bbs/assemble/control/section/create', { name })
       if (!bbsWriteSucceeded(createResp)) {
         toast.error(createResp?.message || '操作未生效，请刷新后重试')
         return
@@ -418,7 +418,7 @@ async function deleteSection(sec: Section): Promise<void> {
   if (!ok) return
   sectionBusy.value = true
   try {
-    const resp: any = await api.post(`/api/bbs/assemble/control/section/delete/${sec.id}`)
+    const resp: any = await api.post(`/bbs/assemble/control/section/delete/${sec.id}`)
     if (!bbsWriteSucceeded(resp, 'deleted')) {
       toast.error(resp?.message || '操作未生效，请刷新后重试')
       return
@@ -459,9 +459,9 @@ async function openSectionInfo(sec: Section): Promise<void> {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [main, subs, perm] = await Promise.all([
-    settle(api.get(`/api/bbs/assemble/control/section/${sec.id}`)),
-    settle(api.get(`/api/bbs/assemble/control/section/viewsub/${sec.id}`)),
-    settle(api.get(`/api/bbs/assemble/control/permission/section/${sec.id}`)),
+    settle(api.get(`/bbs/assemble/control/section/${sec.id}`)),
+    settle(api.get(`/bbs/assemble/control/section/viewsub/${sec.id}`)),
+    settle(api.get(`/bbs/assemble/control/permission/section/${sec.id}`)),
   ])
   if (seq !== detailSeq) return
   const m = (main as { data?: Record<string, unknown> } | null)?.data
@@ -492,7 +492,7 @@ async function openSectionInfo(sec: Section): Promise<void> {
 //  · 全部/推荐/精华 → PUT subject/{index,recommended,creamed}/list/page/{p}/count/{n}
 //  · 我的 → POST subject/filter/listsubjectinfo/page/{p}/count/{n} body.creator=本人
 //  · 关键词 → PUT subject/search/list/page/{p}/count/{n} body.keyword（p 跟随当前页）
-//  · 版块筛选 → GET /api/bbs/subject/list/{sectionId}（bbs crate 已注册）
+//  · 版块筛选 → GET /bbs/subject/list/{sectionId}（bbs crate 已注册）
 const {
   data: topicsData,
   isLoading: topicsLoading,
@@ -504,25 +504,25 @@ const {
   queryFn: async () => {
     let resp: { data?: unknown }
     if (searchQuery.value) {
-      resp = (await api.put(`/api/bbs/assemble/control/subject/search/list/page/${page.value}/count/${pageSize}`, {
+      resp = (await api.put(`/bbs/assemble/control/subject/search/list/page/${page.value}/count/${pageSize}`, {
         keyword: searchQuery.value,
       })) as { data?: unknown }
     } else if (selectedSection.value) {
-      resp = (await api.get(`/api/bbs/subject/list/${selectedSection.value.id}`)) as { data?: unknown }
+      resp = (await api.get(`/bbs/subject/list/${selectedSection.value.id}`)) as { data?: unknown }
     } else if (activeTab.value === 'recommended') {
       resp = (await api.put(
-        `/api/bbs/assemble/control/subject/recommended/list/page/${page.value}/count/${pageSize}`,
+        `/bbs/assemble/control/subject/recommended/list/page/${page.value}/count/${pageSize}`,
         {},
       )) as { data?: unknown }
     } else if (activeTab.value === 'cream') {
       resp = (await api.put(
-        `/api/bbs/assemble/control/subject/creamed/list/page/${page.value}/count/${pageSize}`,
+        `/bbs/assemble/control/subject/creamed/list/page/${page.value}/count/${pageSize}`,
         {},
       )) as { data?: unknown }
     } else if (activeTab.value === 'my' && mySub.value === 'replies') {
       // 我的回复（论坛个人主页）：PUT 参数化路由（x_bbs_reply，creator/author_id = 登录人）
       resp = (await api.put(
-        `/api/bbs/assemble/control/user/reply/my/list/page/${page.value}/count/${pageSize}`,
+        `/bbs/assemble/control/user/reply/my/list/page/${page.value}/count/${pageSize}`,
         {},
       )) as { data?: unknown }
       const replyRows = listRows(resp) as Array<Record<string, unknown>>
@@ -539,12 +539,12 @@ const {
       return { rows: replyTopics, more: replyTopics.length >= pageSize }
     } else if (activeTab.value === 'my') {
       resp = (await api.post(
-        `/api/bbs/assemble/control/subject/filter/listsubjectinfo/page/${page.value}/count/${pageSize}`,
+        `/bbs/assemble/control/subject/filter/listsubjectinfo/page/${page.value}/count/${pageSize}`,
         { creator: session.user?.unique ?? '' },
       )) as { data?: unknown }
     } else {
       resp = (await api.put(
-        `/api/bbs/assemble/control/subject/index/list/page/${page.value}/count/${pageSize}`,
+        `/bbs/assemble/control/subject/index/list/page/${page.value}/count/${pageSize}`,
         {},
       )) as { data?: unknown }
     }
@@ -591,7 +591,7 @@ const {
     if (!viewingTopic.value) return []
     // 我的回复卡片打开时按源主题（topicRef）拉回复
     const subjectId = viewingTopic.value.topicRef || viewingTopic.value.id
-    const resp = await api.put('/api/bbs/assemble/control/reply/filter/list/page/1/count/50', {
+    const resp = await api.put('/bbs/assemble/control/reply/filter/list/page/1/count/50', {
       subjectId,
     })
     return ((resp as any)?.data?.data ?? (resp as any)?.data ?? []) as Reply[]
@@ -617,13 +617,13 @@ const { loadError: repliesLoadError, reload: reloadReplies } = useListError({
   label: '回复加载失败',
 })
 
-// 创建帖子（后端已注册路由为 /api/bbs/subject/create，非 assemble/control 旧面）
+// 创建帖子（后端已注册路由为 /bbs/subject/create，非 assemble/control 旧面）
 // authorId 取登录人 unique：后端 subject/create 不回落会话，缺省则「我的主题」过滤不到本人帖。
 const topicSaving = ref(false)
 const createMutation = useMutation({
   onSettled: () => (topicSaving.value = false),
   mutationFn: (data: { sectionId: string; title: string; content: string }) =>
-    api.post('/api/bbs/subject/create', { ...data, authorId: session.user?.unique ?? '' }),
+    api.post('/bbs/subject/create', { ...data, authorId: session.user?.unique ?? '' }),
   onSuccess: (data: any) => {
     if (!bbsWriteSucceeded(data)) return
     showNewTopic.value = false
@@ -672,7 +672,7 @@ const replySaving = ref(false)
 const replyMutation = useMutation({
   onSettled: () => (replySaving.value = false),
   mutationFn: (content: string) =>
-    api.post('/api/bbs/assemble/control/reply/create', {
+    api.post('/bbs/assemble/control/reply/create', {
       subjectId: viewingTopic.value?.topicRef || viewingTopic.value?.id,
       content,
     }),
@@ -719,7 +719,7 @@ function closeTopic(): void {
   viewingTopic.value = null
 }
 
-/** 打开详情：列表行只有摘要字段，补拉 /api/bbs/subject/view/{id} 全量（含正文）；
+/** 打开详情：列表行只有摘要字段，补拉 /bbs/subject/view/{id} 全量（含正文）；
  *  我的回复卡片按 topicRef 点开源主题。 */
 async function openTopic(topic: Topic): Promise<void> {
   const seq = ++detailSeq
@@ -727,7 +727,7 @@ async function openTopic(topic: Topic): Promise<void> {
   replies.value = []
   const targetId = topic.topicRef || topic.id
   try {
-    const resp = (await api.get(`/api/bbs/subject/view/${targetId}`)) as { data?: unknown }
+    const resp = (await api.get(`/bbs/subject/view/${targetId}`)) as { data?: unknown }
     if (seq !== detailSeq) return
     const full = resp.data as Topic | null
     if (full?.id) {
@@ -786,17 +786,17 @@ async function loadTopicExtras(subjectId: string, seq: number): Promise<void> {
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [pics, gate, view, atts, perm, replyList] = await Promise.all([
     // GET picture/list/{subjectId} —— 从正文抽取的图片 URL 列表
-    settle(api.get(`/api/bbs/assemble/control/picture/list/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/picture/list/${subjectId}`)),
     // GET permission/replyPublishable/{subjectId} —— 是否可回复
-    settle(api.get(`/api/bbs/assemble/control/permission/replyPublishable/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/permission/replyPublishable/${subjectId}`)),
     // GET subject/view/{id} —— 主题完整视图（含点击数累加）
-    settle(api.get(`/api/bbs/assemble/control/subject/view/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/subject/view/${subjectId}`)),
     // GET attachment/list/subject/{subjectId} —— 主题附件列表
-    settle(api.get(`/api/bbs/assemble/control/attachment/list/subject/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/attachment/list/subject/${subjectId}`)),
     // GET permission/subject/{subjectId} —— 主题操作权限
-    settle(api.get(`/api/bbs/assemble/control/permission/subject/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/permission/subject/${subjectId}`)),
     // GET reply/list/sub/{id} —— 主题回复列表（reply_list_sub_id x_bbs_reply by topic_id）
-    settle(api.get(`/api/bbs/assemble/control/reply/list/sub/${subjectId}`)),
+    settle(api.get(`/bbs/assemble/control/reply/list/sub/${subjectId}`)),
   ])
   // GET reply/{id} —— 回复详情（u2_reply_get x_bbs_reply by id），从回复列表首项回源
   const subReplies = (
@@ -804,7 +804,7 @@ async function loadTopicExtras(subjectId: string, seq: number): Promise<void> {
   ) as Array<Record<string, unknown>>
   const rid = subReplies[0] ? String(subReplies[0].id ?? '') : ''
   if (rid) {
-    await settle(api.get(`/api/bbs/assemble/control/reply/${encodeURIComponent(rid)}`))
+    await settle(api.get(`/bbs/assemble/control/reply/${encodeURIComponent(rid)}`))
   }
   // 只认最后一次打开/尚未关闭的详情：过期请求不写 pics/gate/meta。
   if (seq !== detailSeq) return
@@ -840,17 +840,17 @@ async function toggleMod(kind: 'cream' | 'lock' | 'complete' | 'topSection', on:
   modBusy.value = true
   try {
     if (kind === 'cream') {
-      if (on) await api.get(`/api/bbs/assemble/control/user/subject/setCream/${id}`)
-      else await api.get(`/api/bbs/assemble/control/user/subject/nonCream/${id}`)
+      if (on) await api.get(`/bbs/assemble/control/user/subject/setCream/${id}`)
+      else await api.get(`/bbs/assemble/control/user/subject/nonCream/${id}`)
     } else if (kind === 'lock') {
-      if (on) await api.get(`/api/bbs/assemble/control/user/subject/lock/${id}`)
-      else await api.get(`/api/bbs/assemble/control/user/subject/unlock/${id}`)
+      if (on) await api.get(`/bbs/assemble/control/user/subject/lock/${id}`)
+      else await api.get(`/bbs/assemble/control/user/subject/unlock/${id}`)
     } else if (kind === 'complete') {
-      if (on) await api.get(`/api/bbs/assemble/control/user/subject/complete/${id}`)
-      else await api.get(`/api/bbs/assemble/control/user/subject/uncomplete/${id}`)
+      if (on) await api.get(`/bbs/assemble/control/user/subject/complete/${id}`)
+      else await api.get(`/bbs/assemble/control/user/subject/uncomplete/${id}`)
     } else {
-      if (on) await api.get(`/api/bbs/assemble/control/user/subject/topToSection/${id}`)
-      else await api.get(`/api/bbs/assemble/control/user/subject/nonTopToSection/${id}`)
+      if (on) await api.get(`/bbs/assemble/control/user/subject/topToSection/${id}`)
+      else await api.get(`/bbs/assemble/control/user/subject/nonTopToSection/${id}`)
     }
     // 本地即时反映（服务端已落库），供按钮态切换
     if (viewingTopic.value) {
@@ -897,13 +897,13 @@ const forumsText = ref('')
 async function loadForums() {
   try {
     // GET bbs/assemble/control/forum/list —— 版块列表（no-param handler，非裸路由 500 型）
-    const r: any = await api.get('/api/bbs/assemble/control/forum/list')
+    const r: any = await api.get('/bbs/assemble/control/forum/list')
     const forums = (Array.isArray(r?.data) ? r.data : []) as Array<Record<string, unknown>>
     // GET forum/{id} —— 版块详情（get_forum x_bbs_forum by id），从列表首项回源
     const fid = forums[0] ? String(forums[0].id ?? '') : ''
     let detailName = ''
     if (fid) {
-      const d: any = await api.get(`/api/bbs/assemble/control/forum/${encodeURIComponent(fid)}`).catch(() => null)
+      const d: any = await api.get(`/bbs/assemble/control/forum/${encodeURIComponent(fid)}`).catch(() => null)
       detailName = (d as any)?.data?.name ?? ''
     }
     forumsText.value = `版块：${forums.length} 个${detailName ? `（首「${detailName}」）` : ''}`
@@ -918,16 +918,16 @@ async function loadBbsViews() {
   try {
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [forumsRes, sectionsRes] = await Promise.all([
-      settle(api.get('/api/bbs/forum/view/all')),
-      settle(api.get('/api/bbs/section/view/all')),
+      settle(api.get('/bbs/forum/view/all')),
+      settle(api.get('/bbs/section/view/all')),
     ])
     const forums = Array.isArray((forumsRes as any)?.data) ? (forumsRes as any).data : []
     const sections = Array.isArray((sectionsRes as any)?.data) ? (sectionsRes as any).data : []
     const fid = forums[0] ? String(forums[0].id ?? '0') : '0'
     const sid = sections[0] ? String(sections[0].id ?? '0') : '0'
     const [forumOne, topSubjects] = await Promise.all([
-      settle(api.get(`/api/bbs/forum/view/${encodeURIComponent(fid)}`)),
-      settle(api.get(`/api/bbs/subject/top/${encodeURIComponent(sid)}`)),
+      settle(api.get(`/bbs/forum/view/${encodeURIComponent(fid)}`)),
+      settle(api.get(`/bbs/subject/top/${encodeURIComponent(sid)}`)),
     ])
     const fName = (forumOne as any)?.data?.name ?? (forums.length ? fid : '—')
     const topN = Array.isArray((topSubjects as any)?.data) ? (topSubjects as any).data.length : 0
@@ -943,16 +943,16 @@ const bbsEntityText = ref('')
 async function loadBbsEntities() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const forumsRes = await s(api.get('/api/bbs/core/entity/forum/list'))
+    const forumsRes = await s(api.get('/bbs/core/entity/forum/list'))
     const forums = Array.isArray((forumsRes as any)?.data) ? (forumsRes as any).data : []
     const fid = forums[0] ? String(forums[0].id ?? '0') : '0'
-    const sectionsRes = await s(api.get(`/api/bbs/core/entity/section/list/${encodeURIComponent(fid)}`))
+    const sectionsRes = await s(api.get(`/bbs/core/entity/section/list/${encodeURIComponent(fid)}`))
     const sections = Array.isArray((sectionsRes as any)?.data) ? (sectionsRes as any).data : []
     const sid = sections[0] ? String(sections[0].id ?? '0') : '0'
     const [topSubs, subs, searched] = await Promise.all([
-      s(api.get(`/api/bbs/core/entity/subject/top/${encodeURIComponent(sid)}`)),
-      s(api.get(`/api/bbs/core/entity/subject/list/${encodeURIComponent(sid)}`)),
-      s(api.get('/api/bbs/core/entity/subject/search?key=a')),
+      s(api.get(`/bbs/core/entity/subject/top/${encodeURIComponent(sid)}`)),
+      s(api.get(`/bbs/core/entity/subject/list/${encodeURIComponent(sid)}`)),
+      s(api.get('/bbs/core/entity/subject/search?key=a')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     bbsEntityText.value = `实体论坛 ${forums.length} · 分区 ${sections.length} · 置顶帖 ${n(topSubs)} · 主题 ${n(subs)} · 搜索 ${n(searched)}`
@@ -967,20 +967,20 @@ const bbsControlText = ref('')
 async function loadBbsControl() {
   try {
     const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const forumsRes = await s(api.get('/api/bbs/forum/view/all'))
+    const forumsRes = await s(api.get('/bbs/forum/view/all'))
     const forums = Array.isArray((forumsRes as any)?.data) ? (forumsRes as any).data : []
     const fid = forums[0] ? String(forums[0].id ?? '0') : '0'
     const [byForum, config, userInfo, uuid] = await Promise.all([
-      s(api.get(`/api/bbs/section/viewforum/${encodeURIComponent(fid)}`)),
-      s(api.get('/api/bbs/assemble/control/config')),
-      s(api.get('/api/bbs/assemble/control/user/info')),
+      s(api.get(`/bbs/section/viewforum/${encodeURIComponent(fid)}`)),
+      s(api.get('/bbs/assemble/control/config')),
+      s(api.get('/bbs/assemble/control/user/info')),
       // rev440：BBS 随机 UUID（uuid_generate 无参无 pool 纯生成，字面量路由匹配）
-      s(api.get('/api/bbs/assemble/control/uuid/random')),
+      s(api.get('/bbs/assemble/control/uuid/random')),
       // rev450：主题评级统计（u2_statgrade Path<(sectionName,subjectType)> 读 x_bbs 评分聚合）
-      s(api.get('/api/bbs/assemble/control/subject/statgrade/sectionName/default/subjectType/all')),
+      s(api.get('/bbs/assemble/control/subject/statgrade/sectionName/default/subjectType/all')),
       // rev409：主题精华/推荐/置顶全站计数（subject_statgrade 无参，COUNT x_bbs_topic 真读）——
       // 0 参数字面量路由，与上面 2 参数 statgrade 段数不同、归一唯一独立计入
-      s(api.get('/api/bbs/assemble/control/subject/statgrade')),
+      s(api.get('/bbs/assemble/control/subject/statgrade')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     const hasCfg = (config as any)?.data ? '有' : '无'
@@ -1003,30 +1003,30 @@ async function loadBbsDeepReads() {
   const size = '200'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/bbs/subject/search`)),
-      s(api.get(`/api/bbs/assemble/control/topic/list/forum/${forumId}`)),
-      s(api.get(`/api/bbs/assemble/control/list/reply/filter`)),
-      s(api.get(`/api/bbs/assemble/control/attachment/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/forum/view/all`)),
-      s(api.get(`/api/bbs/assemble/control/mobile/view/all`)),
-      s(api.get(`/api/bbs/assemble/control/permission`)),
-      s(api.get(`/api/bbs/assemble/control/permission/subjectPublishable/${sectionId}`)),
-      s(api.get(`/api/bbs/assemble/control/setting/bbsName`)),
-      s(api.get(`/api/bbs/assemble/control/shutup/get/shutup`)),
-      s(api.get(`/api/bbs/assemble/control/subject/recommended/index/${count}`)),
-      s(api.get(`/api/bbs/assemble/control/subject/top/${sectionId}`)),
-      s(api.get(`/api/bbs/assemble/control/subjectattach/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/subjectattach/${id}/binary/base64/${size}`)),
-      s(api.get(`/api/bbs/assemble/control/subjectattach/list/subject/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/attachment/download/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/attachment/download/${id}/stream/${count}`)),
-      s(api.get(`/api/bbs/assemble/control/user/forum/all`)),
-      s(api.get(`/api/bbs/assemble/control/user/role/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/user/role/all`)),
-      s(api.get(`/api/bbs/assemble/control/user/section/forum/${forumId}`)),
-      s(api.get(`/api/bbs/assemble/control/user/setting/${id}`)),
-      s(api.get(`/api/bbs/assemble/control/user/setting/all`)),
-      s(api.get(`/api/bbs/assemble/control/user/subject/${id}`)),
+      s(api.get(`/bbs/subject/search`)),
+      s(api.get(`/bbs/assemble/control/topic/list/forum/${forumId}`)),
+      s(api.get(`/bbs/assemble/control/list/reply/filter`)),
+      s(api.get(`/bbs/assemble/control/attachment/${id}`)),
+      s(api.get(`/bbs/assemble/control/forum/view/all`)),
+      s(api.get(`/bbs/assemble/control/mobile/view/all`)),
+      s(api.get(`/bbs/assemble/control/permission`)),
+      s(api.get(`/bbs/assemble/control/permission/subjectPublishable/${sectionId}`)),
+      s(api.get(`/bbs/assemble/control/setting/bbsName`)),
+      s(api.get(`/bbs/assemble/control/shutup/get/shutup`)),
+      s(api.get(`/bbs/assemble/control/subject/recommended/index/${count}`)),
+      s(api.get(`/bbs/assemble/control/subject/top/${sectionId}`)),
+      s(api.get(`/bbs/assemble/control/subjectattach/${id}`)),
+      s(api.get(`/bbs/assemble/control/subjectattach/${id}/binary/base64/${size}`)),
+      s(api.get(`/bbs/assemble/control/subjectattach/list/subject/${id}`)),
+      s(api.get(`/bbs/assemble/control/attachment/download/${id}`)),
+      s(api.get(`/bbs/assemble/control/attachment/download/${id}/stream/${count}`)),
+      s(api.get(`/bbs/assemble/control/user/forum/all`)),
+      s(api.get(`/bbs/assemble/control/user/role/${id}`)),
+      s(api.get(`/bbs/assemble/control/user/role/all`)),
+      s(api.get(`/bbs/assemble/control/user/section/forum/${forumId}`)),
+      s(api.get(`/bbs/assemble/control/user/setting/${id}`)),
+      s(api.get(`/bbs/assemble/control/user/setting/all`)),
+      s(api.get(`/bbs/assemble/control/user/subject/${id}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     bbsDeepText.value = `BBS 深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -1038,18 +1038,18 @@ async function loadBbsDeepReads() {
 async function bbsPost(kind: string) {
   const v = prompt(`${kind} 目标名称/ID:`, '') || ''
   try {
-    if (kind === 'shutupSave') await api.post('/api/bbs/assemble/control/shutup/save', { person: v })
-    else if (kind === 'shutupDel') await api.post('/api/bbs/assemble/control/shutup/delete', { person: v })
-    else if (kind === 'delForum') await api.post('/api/bbs/assemble/control/delete/forum', { id: v })
-    else if (kind === 'delReply') await api.post('/api/bbs/assemble/control/delete/reply', { id: v })
-    else if (kind === 'delSubject') await api.post('/api/bbs/assemble/control/delete/subject', { id: v })
-    else if (kind === 'userForum') await api.post('/api/bbs/assemble/control/user/forum', { name: v })
-    else if (kind === 'userReply') await api.post('/api/bbs/assemble/control/user/reply', { content: v })
-    else if (kind === 'userRole') await api.post('/api/bbs/assemble/control/user/role', { name: v })
-    else if (kind === 'userSection') await api.post('/api/bbs/assemble/control/user/section', { name: v })
-    else if (kind === 'userSubject') await api.post('/api/bbs/assemble/control/user/subject', { title: v })
-    else if (kind === 'config') await api.post('/api/bbs/assemble/control/update/control/config', {})
-    else await api.post('/api/bbs/core/entity/reply', { content: v })
+    if (kind === 'shutupSave') await api.post('/bbs/assemble/control/shutup/save', { person: v })
+    else if (kind === 'shutupDel') await api.post('/bbs/assemble/control/shutup/delete', { person: v })
+    else if (kind === 'delForum') await api.post('/bbs/assemble/control/delete/forum', { id: v })
+    else if (kind === 'delReply') await api.post('/bbs/assemble/control/delete/reply', { id: v })
+    else if (kind === 'delSubject') await api.post('/bbs/assemble/control/delete/subject', { id: v })
+    else if (kind === 'userForum') await api.post('/bbs/assemble/control/user/forum', { name: v })
+    else if (kind === 'userReply') await api.post('/bbs/assemble/control/user/reply', { content: v })
+    else if (kind === 'userRole') await api.post('/bbs/assemble/control/user/role', { name: v })
+    else if (kind === 'userSection') await api.post('/bbs/assemble/control/user/section', { name: v })
+    else if (kind === 'userSubject') await api.post('/bbs/assemble/control/user/subject', { title: v })
+    else if (kind === 'config') await api.post('/bbs/assemble/control/update/control/config', {})
+    else await api.post('/bbs/core/entity/reply', { content: v })
     toast.success(`${kind} 已提交`)
   } catch (e: any) {
     toast.error(`${kind} 失败: ${e?.message ?? ''}`)
@@ -1063,7 +1063,7 @@ async function bbsLogin() {
   if (!credential) return
   const password = prompt('密码:', '') || ''
   try {
-    const r = await api.post('/api/bbs/assemble/control/login', { credential, password })
+    const r = await api.post('/bbs/assemble/control/login', { credential, password })
     const token = String((r.data as any)?.token ?? '')
     // 安全审计（2026-10）：不在 UI 提示中泄露 token 前缀（即便截断 8 字符仍降低
     // 离线爆破与日志采集面）；仅确认会话建立成功。
@@ -1076,7 +1076,7 @@ async function bbsLogout() {
   const token = prompt('要注销的论坛 token:', '') || ''
   if (!token) return
   try {
-    const r = await api.post('/api/bbs/assemble/control/logout', { token })
+    const r = await api.post('/bbs/assemble/control/logout', { token })
     const ok = Boolean((r.data as any)?.success)
     toast.success(ok ? '论坛会话已注销' : 'token 不存在或已失效')
   } catch (e: any) {
@@ -1095,7 +1095,7 @@ function bbsPictureEncode() {
     const buf = await file.arrayBuffer()
     const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
     try {
-      const r = await api.post('/api/bbs/assemble/control/picture/encode/base64/size/128', { base64: b64 })
+      const r = await api.post('/bbs/assemble/control/picture/encode/base64/size/128', { base64: b64 })
       const len = Number((r.data as any)?.length ?? 0)
       toast.success(`图片已编码缩放为 PNG base64（${len} 字节）`)
     } catch (e: any) {
@@ -1118,7 +1118,7 @@ function bbsSectionIcon() {
     const buf = await file.arrayBuffer()
     const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
     try {
-      await api.post(`/api/bbs/assemble/control/picture/section/${encodeURIComponent(sectionId)}/icon`, {
+      await api.post(`/bbs/assemble/control/picture/section/${encodeURIComponent(sectionId)}/icon`, {
         base64: b64,
       })
       toast.success('板块图标已更新')
@@ -1132,7 +1132,7 @@ function bbsSectionIcon() {
 // 应用市场↔板块 差异预览（GET section/syn：市场应用与板块名称差集，只读报告）
 async function bbsSectionSyn() {
   try {
-    const r = await api.get('/api/bbs/assemble/control/section/syn')
+    const r = await api.get('/bbs/assemble/control/section/syn')
     const d = (r.data ?? {}) as any
     const wo = Array.isArray(d.appsWithoutSection) ? d.appsWithoutSection.length : 0
     bbsControlText.value = `应用同步预览：市场应用 ${d.marketApps ?? 0} · 板块 ${d.sections ?? 0} · 待建板块应用 ${wo}`
@@ -1156,9 +1156,9 @@ async function bbsUpload(withCallback: boolean) {
     const sid = encodeURIComponent(subjectId)
     try {
       if (withCallback) {
-        await api.upload(`/api/bbs/assemble/control/attachment/upload/subject/${sid}/callback/done`, form)
+        await api.upload(`/bbs/assemble/control/attachment/upload/subject/${sid}/callback/done`, form)
       } else {
-        await api.upload(`/api/bbs/assemble/control/attachment/upload/subject/${sid}`, form)
+        await api.upload(`/bbs/assemble/control/attachment/upload/subject/${sid}`, form)
       }
       toast.success('附件已上传')
     } catch (e: any) {
@@ -1171,21 +1171,21 @@ async function bbsPut(kind: string) {
   const id = prompt(`${kind} 目标 ID/flag（可空）:`, '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'sectionSave') await api.put(`/api/bbs/assemble/control/section/save/${e}`, { name: '更新版块' })
-    else if (kind === 'config') await api.put('/api/bbs/assemble/control/update/control/config', {})
-    else if (kind === 'replyAccept') await api.put('/api/bbs/assemble/control/user/reply/accept', { id })
-    else if (kind === 'bindObject') await api.put('/api/bbs/assemble/control/user/role/bind/object', {})
-    else if (kind === 'bindRole') await api.put('/api/bbs/assemble/control/user/role/bind/role', {})
-    else if (kind === 'roleForum') await api.put(`/api/bbs/assemble/control/user/role/forum/${e}`, {})
-    else if (kind === 'rolecodeSel') await api.put('/api/bbs/assemble/control/user/role/rolecode/selected', {})
-    else if (kind === 'roleSection') await api.put(`/api/bbs/assemble/control/user/role/section/${e}`, {})
-    else if (kind === 'unitSel') await api.put('/api/bbs/assemble/control/user/role/unit/selected', {})
-    else if (kind === 'userSel') await api.put('/api/bbs/assemble/control/user/role/user/selected', {})
-    else if (kind === 'settingCode') await api.put('/api/bbs/assemble/control/user/setting/code', {})
-    else if (kind === 'setting') await api.put('/api/bbs/assemble/control/user/setting', {})
-    else if (kind === 'changeSection') await api.put('/api/bbs/assemble/control/user/subject/change/section', {})
-    else if (kind === 'voteSubmit') await api.put('/api/bbs/assemble/control/user/subject/vote/submit', {})
-    else await api.put('/api/bbs/assemble/control/userinfo', {})
+    if (kind === 'sectionSave') await api.put(`/bbs/assemble/control/section/save/${e}`, { name: '更新版块' })
+    else if (kind === 'config') await api.put('/bbs/assemble/control/update/control/config', {})
+    else if (kind === 'replyAccept') await api.put('/bbs/assemble/control/user/reply/accept', { id })
+    else if (kind === 'bindObject') await api.put('/bbs/assemble/control/user/role/bind/object', {})
+    else if (kind === 'bindRole') await api.put('/bbs/assemble/control/user/role/bind/role', {})
+    else if (kind === 'roleForum') await api.put(`/bbs/assemble/control/user/role/forum/${e}`, {})
+    else if (kind === 'rolecodeSel') await api.put('/bbs/assemble/control/user/role/rolecode/selected', {})
+    else if (kind === 'roleSection') await api.put(`/bbs/assemble/control/user/role/section/${e}`, {})
+    else if (kind === 'unitSel') await api.put('/bbs/assemble/control/user/role/unit/selected', {})
+    else if (kind === 'userSel') await api.put('/bbs/assemble/control/user/role/user/selected', {})
+    else if (kind === 'settingCode') await api.put('/bbs/assemble/control/user/setting/code', {})
+    else if (kind === 'setting') await api.put('/bbs/assemble/control/user/setting', {})
+    else if (kind === 'changeSection') await api.put('/bbs/assemble/control/user/subject/change/section', {})
+    else if (kind === 'voteSubmit') await api.put('/bbs/assemble/control/user/subject/vote/submit', {})
+    else await api.put('/bbs/assemble/control/userinfo', {})
     toast.success(`${kind} 已提交`)
   } catch (err: any) {
     toast.error(`${kind} 失败: ${err?.message ?? ''}`)
@@ -1196,18 +1196,18 @@ async function bbsDel(kind: string) {
   if (!(await confirmMsg(`确定删除该${kind}？`))) return
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'section') await api.delete(`/api/bbs/assemble/control/section/delete/${e}`)
-    else if (kind === 'attachment') await api.delete(`/api/bbs/assemble/control/attachment/${e}`)
-    else if (kind === 'shutup') await api.delete(`/api/bbs/assemble/control/shutup/${e}`)
-    else if (kind === 'subjectattach') await api.delete(`/api/bbs/assemble/control/subjectattach/${e}`)
-    else if (kind === 'userForum') await api.delete(`/api/bbs/assemble/control/user/forum/${e}`)
-    else if (kind === 'userReply') await api.delete(`/api/bbs/assemble/control/user/reply/${e}`)
-    else if (kind === 'userRole') await api.delete(`/api/bbs/assemble/control/user/role/${e}`)
-    else if (kind === 'sectionForce') await api.delete(`/api/bbs/assemble/control/user/section/force/${e}`)
-    else if (kind === 'userSection') await api.delete(`/api/bbs/assemble/control/user/section/${e}`)
-    else if (kind === 'userSubject') await api.delete(`/api/bbs/assemble/control/user/subject/${e}`)
-    else if (kind === 'entityForum') await api.delete(`/api/bbs/core/entity/forum/${e}`)
-    else await api.delete(`/api/bbs/core/entity/subject/${e}`)
+    if (kind === 'section') await api.delete(`/bbs/assemble/control/section/delete/${e}`)
+    else if (kind === 'attachment') await api.delete(`/bbs/assemble/control/attachment/${e}`)
+    else if (kind === 'shutup') await api.delete(`/bbs/assemble/control/shutup/${e}`)
+    else if (kind === 'subjectattach') await api.delete(`/bbs/assemble/control/subjectattach/${e}`)
+    else if (kind === 'userForum') await api.delete(`/bbs/assemble/control/user/forum/${e}`)
+    else if (kind === 'userReply') await api.delete(`/bbs/assemble/control/user/reply/${e}`)
+    else if (kind === 'userRole') await api.delete(`/bbs/assemble/control/user/role/${e}`)
+    else if (kind === 'sectionForce') await api.delete(`/bbs/assemble/control/user/section/force/${e}`)
+    else if (kind === 'userSection') await api.delete(`/bbs/assemble/control/user/section/${e}`)
+    else if (kind === 'userSubject') await api.delete(`/bbs/assemble/control/user/subject/${e}`)
+    else if (kind === 'entityForum') await api.delete(`/bbs/core/entity/forum/${e}`)
+    else await api.delete(`/bbs/core/entity/subject/${e}`)
     toast.success(`${kind} 已删除`)
   } catch (err: any) {
     toast.error(`删除${kind}失败: ${err?.message ?? ''}`)
@@ -1218,31 +1218,31 @@ async function bbsEntity(op: string) {
   const id = prompt('目标 ID（可空）:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'forumCreate') await api.post('/api/bbs/core/entity/forum', { name: '新论坛' })
-    else if (op === 'forumUpdate') await api.post(`/api/bbs/core/entity/forum/${e}`, {})
+    if (op === 'forumCreate') await api.post('/bbs/core/entity/forum', { name: '新论坛' })
+    else if (op === 'forumUpdate') await api.post(`/bbs/core/entity/forum/${e}`, {})
     else if (op === 'forumDelete') {
       if (!(await confirmMsg('确定删除该论坛？'))) return
-      await api.delete(`/api/bbs/core/entity/forum/${e}`)
-    } else if (op === 'sectionCreate') await api.post('/api/bbs/core/entity/section', { name: '新版块' })
-    else if (op === 'sectionUpdate') await api.post(`/api/bbs/core/entity/section/${e}`, {})
+      await api.delete(`/bbs/core/entity/forum/${e}`)
+    } else if (op === 'sectionCreate') await api.post('/bbs/core/entity/section', { name: '新版块' })
+    else if (op === 'sectionUpdate') await api.post(`/bbs/core/entity/section/${e}`, {})
     else if (op === 'sectionDelete') {
       if (!(await confirmMsg('确定删除该版块？'))) return
-      await api.delete(`/api/bbs/core/entity/section/${e}`)
-    } else if (op === 'subjectCreate') await api.post('/api/bbs/core/entity/subject', { title: '新主题' })
-    else if (op === 'subjectUpdate') await api.post(`/api/bbs/core/entity/subject/${e}`, {})
+      await api.delete(`/bbs/core/entity/section/${e}`)
+    } else if (op === 'subjectCreate') await api.post('/bbs/core/entity/subject', { title: '新主题' })
+    else if (op === 'subjectUpdate') await api.post(`/bbs/core/entity/subject/${e}`, {})
     else if (op === 'subjectDelete') {
       if (!(await confirmMsg('确定删除该主题？'))) return
-      await api.delete(`/api/bbs/core/entity/subject/${e}`)
-    } else if (op === 'creamed') await api.put('/api/bbs/assemble/control/subject/creamed/list/page/1/count/20', {})
-    else if (op === 'index') await api.put('/api/bbs/assemble/control/subject/index/list/page/1/count/20', {})
+      await api.delete(`/bbs/core/entity/subject/${e}`)
+    } else if (op === 'creamed') await api.put('/bbs/assemble/control/subject/creamed/list/page/1/count/20', {})
+    else if (op === 'index') await api.put('/bbs/assemble/control/subject/index/list/page/1/count/20', {})
     else if (op === 'recommended')
-      await api.put('/api/bbs/assemble/control/subject/recommended/list/page/1/count/20', {})
-    else if (op === 'search') await api.put('/api/bbs/assemble/control/subject/search/list/page/1/count/20', {})
-    else if (op === 'filter') await api.put('/api/bbs/assemble/control/subject/filter/list/page/1/count/20', {})
-    else if (op === 'replyFilter') await api.put('/api/bbs/assemble/control/reply/filter/list/page/1/count/20', {})
-    else if (op === 'myReply') await api.put('/api/bbs/assemble/control/user/reply/my/list/page/1/count/20', {})
-    else if (op === 'mySubject') await api.put('/api/bbs/assemble/control/user/subject/my/list/page/1/count/20', {})
-    else await api.put('/api/bbs/assemble/control/user/subject/voterecord/list/page/1/count/20', {})
+      await api.put('/bbs/assemble/control/subject/recommended/list/page/1/count/20', {})
+    else if (op === 'search') await api.put('/bbs/assemble/control/subject/search/list/page/1/count/20', {})
+    else if (op === 'filter') await api.put('/bbs/assemble/control/subject/filter/list/page/1/count/20', {})
+    else if (op === 'replyFilter') await api.put('/bbs/assemble/control/reply/filter/list/page/1/count/20', {})
+    else if (op === 'myReply') await api.put('/bbs/assemble/control/user/reply/my/list/page/1/count/20', {})
+    else if (op === 'mySubject') await api.put('/bbs/assemble/control/user/subject/my/list/page/1/count/20', {})
+    else await api.put('/bbs/assemble/control/user/subject/voterecord/list/page/1/count/20', {})
     toast.success('BBS 实体操作已提交')
   } catch (err: any) {
     toast.error(`BBS 实体操作失败: ${err?.message ?? ''}`)
@@ -1253,20 +1253,20 @@ async function bbsSubjectMod(op: string) {
   const id = prompt('主题 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'setOriginal') await api.get(`/api/bbs/assemble/control/user/subject/setOriginal/${e}`)
-    else if (op === 'nonOriginal') await api.get(`/api/bbs/assemble/control/user/subject/nonOriginal/${e}`)
-    else if (op === 'setRecommend') await api.get(`/api/bbs/assemble/control/user/subject/setRecommendToBBSIndex/${e}`)
-    else if (op === 'nonRecommend') await api.get(`/api/bbs/assemble/control/user/subject/nonRecommendToBBSIndex/${e}`)
-    else if (op === 'topToBBS') await api.get(`/api/bbs/assemble/control/user/subject/topToBBS/${e}`)
-    else if (op === 'nonTopToBBS') await api.get(`/api/bbs/assemble/control/user/subject/nonTopToBBS/${e}`)
-    else if (op === 'topToForum') await api.get(`/api/bbs/assemble/control/user/subject/topToForum/${e}`)
-    else if (op === 'nonTopToForum') await api.get(`/api/bbs/assemble/control/user/subject/nonTopToForum/${e}`)
-    else if (op === 'topToMain') await api.get(`/api/bbs/assemble/control/user/subject/topToMainSection/${e}`)
-    else if (op === 'nonTopToMain') await api.get(`/api/bbs/assemble/control/user/subject/nonTopToMainSection/${e}`)
+    if (op === 'setOriginal') await api.get(`/bbs/assemble/control/user/subject/setOriginal/${e}`)
+    else if (op === 'nonOriginal') await api.get(`/bbs/assemble/control/user/subject/nonOriginal/${e}`)
+    else if (op === 'setRecommend') await api.get(`/bbs/assemble/control/user/subject/setRecommendToBBSIndex/${e}`)
+    else if (op === 'nonRecommend') await api.get(`/bbs/assemble/control/user/subject/nonRecommendToBBSIndex/${e}`)
+    else if (op === 'topToBBS') await api.get(`/bbs/assemble/control/user/subject/topToBBS/${e}`)
+    else if (op === 'nonTopToBBS') await api.get(`/bbs/assemble/control/user/subject/nonTopToBBS/${e}`)
+    else if (op === 'topToForum') await api.get(`/bbs/assemble/control/user/subject/topToForum/${e}`)
+    else if (op === 'nonTopToForum') await api.get(`/bbs/assemble/control/user/subject/nonTopToForum/${e}`)
+    else if (op === 'topToMain') await api.get(`/bbs/assemble/control/user/subject/topToMainSection/${e}`)
+    else if (op === 'nonTopToMain') await api.get(`/bbs/assemble/control/user/subject/nonTopToMainSection/${e}`)
     else if (op === 'acceptReply') {
       const rid = prompt('回复 ID:', '') || ''
-      await api.get(`/api/bbs/assemble/control/user/subject/acceptreply/${e}/${encodeURIComponent(rid)}`)
-    } else await api.get(`/api/bbs/assemble/control/user/subject/unacceptreply/${e}`)
+      await api.get(`/bbs/assemble/control/user/subject/acceptreply/${e}/${encodeURIComponent(rid)}`)
+    } else await api.get(`/bbs/assemble/control/user/subject/unacceptreply/${e}`)
     toast.success('主题版主动作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -1279,12 +1279,12 @@ async function bbsUserReads() {
   const e = encodeURIComponent(sid)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/bbs/assemble/control/user/section/all')),
-      s(api.get(`/api/bbs/assemble/control/user/section/sub/${e}`)),
-      s(api.get(`/api/bbs/assemble/control/section/viewforum/${e}`)),
-      s(api.get(`/api/bbs/assemble/control/user/permission/forum/${e}`)),
-      s(api.get(`/api/bbs/assemble/control/user/permission/section/${e}`)),
-      s(api.get('/api/bbs/assemble/control/user/permission/role/USER')),
+      s(api.get('/bbs/assemble/control/user/section/all')),
+      s(api.get(`/bbs/assemble/control/user/section/sub/${e}`)),
+      s(api.get(`/bbs/assemble/control/section/viewforum/${e}`)),
+      s(api.get(`/bbs/assemble/control/user/permission/forum/${e}`)),
+      s(api.get(`/bbs/assemble/control/user/permission/section/${e}`)),
+      s(api.get('/bbs/assemble/control/user/permission/role/USER')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`BBS 版块/权限读 ${rs.length} 条命中 ${hit}`)
@@ -1297,9 +1297,9 @@ async function bbsMore2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/bbs/assemble/control/shutup/list/paging/1/size/20', {})),
-      s(api.post('/api/bbs/assemble/control/topic/filter/listsubjectinfo', {})),
-      s(api.get('/api/bbs/assemble/control/uuid')),
+      s(api.post('/bbs/assemble/control/shutup/list/paging/1/size/20', {})),
+      s(api.post('/bbs/assemble/control/topic/filter/listsubjectinfo', {})),
+      s(api.get('/bbs/assemble/control/uuid')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`BBS 禁言/主题信息/UUID 读 ${rs.length} 条命中 ${hit}`)
@@ -1311,7 +1311,7 @@ async function bbsUpdateNick() {
   const person = encodeURIComponent(prompt('人员标识:', '') || '')
   const nick = encodeURIComponent(prompt('新昵称:', '') || '')
   try {
-    await api.get(`/api/bbs/assemble/control/userinfo/update/nick/name/${person}?nickname=${nick}`)
+    await api.get(`/bbs/assemble/control/userinfo/update/nick/name/${person}?nickname=${nick}`)
     toast.success('昵称已更新')
   } catch (err: any) {
     toast.error(`昵称更新失败: ${err?.message ?? ''}`)

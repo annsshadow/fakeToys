@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R37 PC 设计器中心聚合首页契约：消除 AppShell 侧栏「设计器中心」死链。
- * 根 /app/studio 注册真 component（非 redirect）；六卡来自 studioNav.children 单一数据源；
+ * 根 /studio 注册真 component（非 redirect）；六卡来自 studioNav.children 单一数据源；
  * 三分区 role=region 严格相邻（禁 spacer 插空放水）；字段按名取值（禁 split/parts 位置拆分）；
  * 入口/空态/授权降级 role=status|alert 诚实占位，不造假数字、不硬编码角色表。
  */
@@ -41,15 +41,15 @@ vi.mock('@oa4rust/sdk', () => ({
 }))
 
 describe('R37 PC 设计器中心聚合首页：根路由去死链 + 单一数据源六卡 + 三分区严格相邻', () => {
-  it('1 /app/studio 根路由真注册 component 非 redirect，六子页/58别名/login兜底零改', () => {
+  it('1 /studio 根路由真注册 component 非 redirect，六子页/58别名/login兜底零改', () => {
     expect(has(), 'StudioHubView.vue 必须存在').toBe(true)
-    expect(MAIN_TS, '根路由须 name=StudioHub + component + meta.title').toMatch(/path: '\/app\/studio',\s*name: 'StudioHub',\s*component: \(\) => import\('\.\/views\/StudioHubView\.vue'\),\s*meta: \{ title: '设计器中心' \}/)
-    expect(MAIN_TS, '根路由不得是 redirect 空壳').not.toMatch(/path: '\/app\/studio',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect(MAIN_TS, '根路由须 name=StudioHub + component + meta.title').toMatch(/path: '\/studio',\s*name: 'StudioHub',\s*component: \(\) => import\('\.\/views\/StudioHubView\.vue'\),\s*meta: \{ title: '设计器中心' \}/)
+    expect(MAIN_TS, '根路由不得是 redirect 空壳').not.toMatch(/path: '\/studio',\s*redirect:/)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    for (const sub of STUDIO_SUBPAGES) expect(MAIN_TS, '六子页 redirect 保留 ' + sub).toContain("path: '/app/studio/" + sub + "'")
+    for (const sub of STUDIO_SUBPAGES) expect(MAIN_TS, '六子页 redirect 保留 ' + sub).toContain("path: '/studio/" + sub + "'")
   })
 
   it('2 三分区顶层开标签在 openings 序列严格相邻，禁 spacer 插空放水', () => {
@@ -66,7 +66,7 @@ describe('R37 PC 设计器中心聚合首页：根路由去死链 + 单一数据
     expect(c, '返回工作台段未紧随入口段（疑似 spacer 插空）').toBe(b + 1)
     expect(between(A_OPEN, B_OPEN), '概览切片归属').toContain('设计器概览')
     expect(between(B_OPEN, C_OPEN), '入口切片归属').toContain('设计器入口')
-    expect(between(C_OPEN, '</section>'), '返回切片归属').toContain('/app/workbench/today')
+    expect(between(C_OPEN, '</section>'), '返回切片归属').toContain('/workbench/today')
   })
 
   it('3 六卡真消费 studioNav.children 单一数据源，字段按名无位置拆分', () => {
@@ -80,7 +80,7 @@ describe('R37 PC 设计器中心聚合首页：根路由去死链 + 单一数据
     expect(entry, '字段位置拆分 split 禁止').not.toMatch(/\.split\(/)
     expect(entry, '字段位置拆分 parts 禁止').not.toMatch(/parts\[\d+\]/)
     expect(entry, '字段下标取值禁止').not.toMatch(/\[0\]|\[1\]/)
-    expect(studioNav.children.map((x) => x.path), '单一数据源须有六个真实子页路径').toEqual(STUDIO_SUBPAGES.map((k) => '/app/studio/' + k))
+    expect(studioNav.children.map((x) => x.path), '单一数据源须有六个真实子页路径').toEqual(STUDIO_SUBPAGES.map((k) => '/studio/' + k))
     expect(studioNav.children.map((x) => x.label)).toEqual(['流程设计', '表单设计', '查询设计', '门户设计', '内容设计', '配置设计'])
   })
 
@@ -88,7 +88,7 @@ describe('R37 PC 设计器中心聚合首页：根路由去死链 + 单一数据
     const text = src()
     const back = between(C_OPEN, '</section>')
     const entry = between(B_OPEN, C_OPEN)
-    expect(back, '返回工作台须真指 /app/workbench/today').toContain('to="/app/workbench/today"')
+    expect(back, '返回工作台须真指 /workbench/today').toContain('to="/workbench/today"')
     expect(back, '不得死链 href="#"').not.toContain('href="#"')
     expect(entry, '空态须 role=status 诚实占位').toMatch(/role="status"/)
     expect(text, '授权降级须 role=alert 真实提示').toMatch(/role="alert"/)

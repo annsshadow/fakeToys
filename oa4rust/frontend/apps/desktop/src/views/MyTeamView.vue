@@ -5,8 +5,8 @@
     <section class="glass-card mt-overview" role="region" aria-label="团队概览">
       <h1>组织人员名册</h1>
       <h2>名册概览</h2>
-      <p>本页当前仅能读取全量组织人员名册（只读端点 GET /api/users/list），尚无可用的“我的团队”归属数据源；因此以下为全量名册视图，而非按主管归属过滤的团队列表。待后端提供团队/归属关系端点后，将按团队维度收敛展示，绝不将全量名册冒充为“我的团队”。</p>
-      <p class="mt-source">数据源：组织人员名册只读端点 GET /api/users/list；成员字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位，不造假。</p>
+      <p>本页当前仅能读取全量组织人员名册（只读端点 GET /users/list），尚无可用的“我的团队”归属数据源；因此以下为全量名册视图，而非按主管归属过滤的团队列表。待后端提供团队/归属关系端点后，将按团队维度收敛展示，绝不将全量名册冒充为“我的团队”。</p>
+      <p class="mt-source">数据源：组织人员名册只读端点 GET /users/list；成员字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位，不造假。</p>
     </section>
 
     <section class="glass-card mt-members" role="region" aria-label="成员列表">
@@ -25,7 +25,7 @@
       <p v-else-if="members.length === 0" role="status" class="state">暂无团队成员（数据源：组织人员名册只读端点）——</p>
       <ul v-else-if="filtered.length > 0" class="mt-list">
         <li v-for="row in paged" :key="memberKey(row)">
-          <router-link :to="'/app/org/person/' + String(row.id ?? '')">
+          <router-link :to="'/org/person/' + String(row.id ?? '')">
             <span class="mt-name">{{ String(row.name ?? '—') }}</span>
             <span class="mt-meta">手机 {{ String(row.mobile ?? '—') }}</span>
             <span class="mt-meta">邮箱 {{ String(row.email ?? '—') }}</span>

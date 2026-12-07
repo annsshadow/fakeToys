@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R6 P3-01 通讯录契约：/app/org/directory 去 redirect 空壳。
+ * R6 P3-01 通讯录契约：/org/directory 去 redirect 空壳。
  * 一页主从：部门树 + 人员搜索/列表 + 人员详情；数据全走 orgPersonService；
  * 路由真改 component；断言可失败：路由回退、门面篡改均会变红。
  */
@@ -75,9 +75,9 @@ describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
     await o.searchPeople({ name: 'x' })
     await o.getPersonDetail('p-1')
     expect(calls).toEqual([
-      { verb: 'get', path: '/api/departments/tree' },
-      { verb: 'post', path: '/api/express/person/list' },
-      { verb: 'post', path: '/api/person/detail/p-1' },
+      { verb: 'get', path: '/departments/tree' },
+      { verb: 'post', path: '/express/person/list' },
+      { verb: 'post', path: '/person/detail/p-1' },
     ])
     const source = readFileSync(FACADE, 'utf8')
     expect(source).toMatch(/Object\.assign\(apis, \{[^}]*org: orgPersonService/s)
@@ -87,19 +87,19 @@ describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
 })
 
 describe('R6 路由切换与保护性零回归', () => {
-  it('/app/org/directory 真改 component，不再 redirect 旧混杂页', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/org\/directory',\s*redirect:/)
+  it('/org/directory 真改 component，不再 redirect 旧混杂页', () => {
+    expect(MAIN_TS).toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/org\/directory',\s*redirect:/)
   })
 
-  it('旧 /app/directory、58 别名、/login 兜底与 5 条 process redirect 零回归', () => {
-    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/app/org/directory' }")
+  it('旧 /directory、58 别名、/login 兜底与 5 条 process redirect 零回归', () => {
+    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/org/directory' }")
     expect(MAIN_TS).toContain("name: 'OrgDirectoryView'")
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
   })
 })

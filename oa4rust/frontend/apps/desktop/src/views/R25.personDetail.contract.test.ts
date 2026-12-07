@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R25 P3-02 人员详情深链契约：/app/org/person/:id 去 redirect 空壳。
+ * R25 P3-02 人员详情深链契约：/org/person/:id 去 redirect 空壳。
  * 三分区叙事：基本信息 → 身份与角色 → 返回通讯录；id 域一致按名走门面取数。
  * R6-F1 禁死控件、R11-F1 禁位置拆分、R15/R16c 禁错域伪造与造假成功。
  * 行为级/结构级断言：删分区/旁路交互/伪造 id/路由回退均须转红。
@@ -87,7 +87,7 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
     const text = src()
     const tpl = text.slice(text.indexOf('<template>'), text.lastIndexOf('</template>'))
     const c = back()
-    expect(c, '返回通讯录未指向通讯录页').toContain('/app/org/directory')
+    expect(c, '返回通讯录未指向通讯录页').toContain('/org/directory')
     expect(c, '刷新按钮未绑定 reload').toMatch(/@click="reload"/)
     expect(text, 'reload 未真调用 refetch').toMatch(/function reload\(\)[^}]*\.refetch\(\)/s)
     const errStart = tpl.indexOf('role="alert"')
@@ -111,17 +111,17 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
     const facades = await import(FACADE)
     const o = facades.orgPersonService as any
     await o.getPersonDetail('p-1')
-    expect(calls).toEqual([{ verb: 'post', path: '/api/person/detail/p-1' }])
+    expect(calls).toEqual([{ verb: 'post', path: '/person/detail/p-1' }])
   })
 
   it('main.ts person 路由真改 component，通讯录/别名/兜底零回归', () => {
-    expect(MAIN_TS, 'person 深链未改 component').toMatch(/path: '\/app\/org\/person\/:id',\s*name: 'PersonDetailView',\s*component: \(\) => import\('\.\/views\/PersonDetailView\.vue'\),\s*meta: \{ title: '人员详情' \}/)
-    expect(MAIN_TS, 'person 深链仍为 redirect').not.toMatch(/path: '\/app\/org\/person\/:id',\s*redirect:/)
-    expect(MAIN_TS, 'org/directory 路由被破坏').toMatch(/path: '\/app\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect(MAIN_TS, 'person 深链未改 component').toMatch(/path: '\/org\/person\/:id',\s*name: 'PersonDetailView',\s*component: \(\) => import\('\.\/views\/PersonDetailView\.vue'\),\s*meta: \{ title: '人员详情' \}/)
+    expect(MAIN_TS, 'person 深链仍为 redirect').not.toMatch(/path: '\/org\/person\/:id',\s*redirect:/)
+    expect(MAIN_TS, 'org/directory 路由被破坏').toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")

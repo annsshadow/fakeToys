@@ -78,7 +78,7 @@ describe('R107 角色成员弹窗恒空修复（SQL JOIN 错表 / 单位副标�
 
   it('不回归：成员请求路径 + owner_scope 的 auth_role admin 判定全保留', () => {
     const view = roleSrc()
-    expect(view, '成员请求路径必须保留').toContain('/api/organization/assemble/control/person/list/role/')
+    expect(view, '成员请求路径必须保留').toContain('/organization/assemble/control/person/list/role/')
     const u2 = u2Src()
     expect(u2, 'owner_scope 仍用 auth_role 做 admin 判定').toContain('JOIN auth_role ar ON ar.id = apr.role_id')
     expect(view, '旧别名 unitName 兜底不得删除').toContain('unitName')

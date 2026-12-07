@@ -112,6 +112,6 @@ describe('R111 模板详情应用ID/创建者字段错配修复', () => {
 
   it('模板与 style 零改，路由 GET 注册零回归', () => {
     if (strict()) expect(nonScriptSha(vue()), '模板/style 不得改动').toBe(BASE_NON_SCRIPT_SHA)
-    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/api/templateform/{id}", get(templateform_id))')
+    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/templateform/{id}", get(templateform_id))')
   })
 })

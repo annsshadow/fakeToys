@@ -204,7 +204,7 @@ describe('save 异常与端点', () => {
   it('PUT端点与payload保持', async () => {
     const c = await runFn('save', makeCtx({}))
     expect(c.calls[0].m).toBe('PUT')
-    expect(c.calls[0].url.indexOf('/api/query/assemble/designer/save/R428-FAKE-FLAG')).toBeGreaterThanOrEqual(0)
+    expect(c.calls[0].url.indexOf('/query/assemble/designer/save/R428-FAKE-FLAG')).toBeGreaterThanOrEqual(0)
     expect(c.calls[0].payload.query).toBe('{"a":1}')
     expect(c.refetches.length).toBe(1)
   })

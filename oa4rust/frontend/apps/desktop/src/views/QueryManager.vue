@@ -81,9 +81,9 @@ async function loadQueryAll() {
   try {
     // 消费 query designer 三条无参真实路由：全部查询 / 查询概要 / query 分类
     const [all, summary, cats] = await Promise.all([
-      api.get('/api/query/assemble/designer/query/list/all'),
-      api.get('/api/query/assemble/designer/query/list/summary'),
-      api.get('/api/query/assemble/designer/query/querycategory/list'),
+      api.get('/query/assemble/designer/query/list/all'),
+      api.get('/query/assemble/designer/query/list/summary'),
+      api.get('/query/assemble/designer/query/querycategory/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     queryMetaText.value = `全部查询 ${n(all)} / 概要 ${n(summary)} / 分类 ${n(cats)}`
@@ -95,9 +95,9 @@ async function loadQueryExtra() {
   try {
     // GET neural/list/model + output/list + list/summary —— 神经模型/导出/查询概要
     const [models, outputs, summary] = await Promise.all([
-      api.get('/api/query/assemble/designer/neural/list/model'),
-      api.get('/api/query/assemble/designer/output/list'),
-      api.get('/api/query/assemble/designer/list/summary'),
+      api.get('/query/assemble/designer/neural/list/model'),
+      api.get('/query/assemble/designer/output/list'),
+      api.get('/query/assemble/designer/list/summary'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     queryMetaText.value = `神经模型 ${n(models)} / 导出 ${n(outputs)} / 概要 ${n(summary)}`
@@ -109,8 +109,8 @@ async function loadQueryMeta() {
   try {
     // GET querycategory/list + statement/list/manage —— 查询分类与语句管理列表
     const [cats, stmts] = await Promise.all([
-      api.get('/api/query/assemble/designer/querycategory/list'),
-      api.get('/api/query/assemble/designer/statement/list/manage'),
+      api.get('/query/assemble/designer/querycategory/list'),
+      api.get('/query/assemble/designer/statement/list/manage'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     queryMetaText.value = `查询分类 ${n(cats)} / 语句 ${n(stmts)}`
@@ -130,7 +130,7 @@ const sq = ref(''),
   qc = useQueryClient()
 const { data, isError, error } = useQuery({
   queryKey: ['query', 'defs'],
-  queryFn: () => api.get('/api/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as Q[]),
+  queryFn: () => api.get('/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as Q[]),
 })
 watch(
   data,
@@ -157,7 +157,7 @@ async function runQ() {
   if (!selected.value) return
   rloading.value = true
   try {
-    const r = await api.post('/api/query/assemble/designer/execute', {
+    const r = await api.post('/query/assemble/designer/execute', {
       id: selected.value!.id,
       filter: filterText.value,
     })
@@ -174,7 +174,7 @@ async function runQ() {
 }
 const dm = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/query/assemble/designer/delete/${id}`),
+  mutationFn: (id: string) => api.delete(`/query/assemble/designer/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['query', 'defs'] })
     if (selected.value?.id) selected.value = null
@@ -189,7 +189,7 @@ const createSaving = ref(false)
 const cm = useMutation({
   onSettled: () => (createSaving.value = false),
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: () => api.post('/api/query/assemble/designer/create', nform.value),
+  mutationFn: () => api.post('/query/assemble/designer/create', nform.value),
   onSuccess: () => {
     showCreate.value = false
     qc.invalidateQueries({ queryKey: ['query', 'defs'] })

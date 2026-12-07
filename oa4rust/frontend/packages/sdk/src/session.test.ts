@@ -28,7 +28,7 @@ describe('session store (cookie-only)', () => {
     const { store, getSpy } = await freshStore()
     getSpy.mockResolvedValue({ data: { unique: 'u1', name: 'Alice' } } as never)
     await store.init()
-    expect(getSpy).toHaveBeenCalledWith('/api/authentication/who', { requireAuth: false })
+    expect(getSpy).toHaveBeenCalledWith('/authentication/who', { requireAuth: false })
     expect(store.isAuthenticated).toBe(true)
     expect(store.state.user?.unique).toBe('u1')
   })
@@ -108,7 +108,7 @@ describe('session store (cookie-only)', () => {
     getSpy.mockResolvedValue({ data: { unique: 'bob' } } as never)
     const user = await store.switchUser('bob')
     expect(postSpy).toHaveBeenCalledWith(
-      '/api/authentication/switchuser',
+      '/authentication/switchuser',
       { targetUnique: 'bob' },
       {
         discardResponse: true,

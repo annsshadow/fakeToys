@@ -15,8 +15,8 @@ describe('Settings 系统参数真实读写', () => {
   })
 
   it('装载走真读端点，保存走真 UPSERT 端点', () => {
-    expect(source).toContain("api.get('/api/config/system')")
-    expect(source).toContain("api.post('/api/config', { configs: buildConfigs() })")
+    expect(source).toContain("api.get('/config/system')")
+    expect(source).toContain("api.post('/config', { configs: buildConfigs() })")
     expect(source).toContain('onMounted(loadCfg)')
   })
 

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R14 P1-02 我的待办契约：/app/workbench/todo 去 redirect 空壳。
+ * R14 P1-02 我的待办契约：/workbench/todo 去 redirect 空壳。
  * 一页聚合所有需要我处理的事（审批/待阅/抄送），列表(标题/来源/截止时间/状态)+筛选+排序+点开详情。
  * 借鉴 R6-F1（死控件）/R11-F1（位置拆分）/R2-F1（未注册端点）教训：
  * 交互必须真消费响应式状态、字段按名取值、门面端点必须命中 fixture 已注册路由。
@@ -83,10 +83,10 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(tpl, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
   })
 
-  it('点开真消费：router-link 指向 /app/approval/detail/:id，行 id 按名读取', () => {
+  it('点开真消费：router-link 指向 /approval/detail/:id，行 id 按名读取', () => {
     const text = src()
     const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="[^"]*\/app\/approval\/detail\/' \+ row\.id/)
+    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="[^"]*\/approval\/detail\/' \+ row\.id/)
     expect(text, '行 id 未按名读取').toContain('row.id')
   })
 
@@ -104,7 +104,7 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     const o = facades.workbenchService as any
     expect(o.getMyTodos, 'getMyTodos 必须存在').toBeTruthy()
     await o.getMyTodos(1, 20)
-    expect(calls).toEqual([{ verb: 'get', path: '/api/processplatform/assemble/surface/task/list/my/paging/1/size/20' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/processplatform/assemble/surface/task/list/my/paging/1/size/20' }])
     const source = readFileSync(FACADE, 'utf8')
     expect(source, '路径必须参数化').toContain('task/list/my/paging/' + '$' + '{page}/size/' + '$' + '{size}')
     expect(source, 'Object.assign workbench 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?workbench: workbenchService/)
@@ -113,15 +113,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(source, 'content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
   })
 
-  it('/app/workbench/todo 真改 component；旧 /app/process、58 别名、/login 兜底零改；ProcessWork/ApprovalTodo 未改', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/workbench\/todo',\s*name: 'WorkbenchTodo',\s*component: \(\) => import\('\.\/views\/WorkbenchTodo\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/workbench\/todo',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+  it('/workbench/todo 真改 component；旧 /process、58 别名、/login 兜底零改；ProcessWork/ApprovalTodo 未改', () => {
+    expect(MAIN_TS).toMatch(/path: '\/workbench\/todo',\s*name: 'WorkbenchTodo',\s*component: \(\) => import\('\.\/views\/WorkbenchTodo\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/workbench\/todo',\s*redirect:/)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
     expect(readFileSync(resolve(VDIR, 'ProcessWork.vue'), 'utf8')).toContain('pressTask')
     expect(readFileSync(resolve(VDIR, 'ApprovalTodo.vue'), 'utf8')).toContain('approval-todo-view')

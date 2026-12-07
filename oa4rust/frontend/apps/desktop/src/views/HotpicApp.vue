@@ -3,7 +3,7 @@
 
 <template>
   <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="热帖管理" subtitle="热帖 / 组件 / 控制配置（/api/hotpic/*）" />
+    <AdminPageHeader title="热帖管理" subtitle="热帖 / 组件 / 控制配置（/hotpic/*）" />
     <div class="content-panel glass-card">
       <div class="stats-row">
         <div v-for="s in stats" :key="s.label" class="stat-card glass-card">
@@ -112,9 +112,9 @@ async function loadHotpicMeta2() {
   try {
     // 消费 hotpic 别名族三条真实路由：热图清单 / 控制面板 / 控制应用（与 assemble_control 前缀不同的注册路径）
     const [hp, panels, apps] = await Promise.all([
-      api.get('/api/hotpic/list/hotpics'),
-      api.get('/api/hotpic/assemble/control/list/control/panels'),
-      api.get('/api/hotpic/assemble/control/list/control/applications'),
+      api.get('/hotpic/list/hotpics'),
+      api.get('/hotpic/assemble/control/list/control/panels'),
+      api.get('/hotpic/assemble/control/list/control/applications'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     hotpicMetaText.value = `热图 ${n(hp)} / 面板 ${n(panels)} / 应用 ${n(apps)}`
@@ -132,19 +132,19 @@ async function loadHotpicDeep() {
   try {
     // rev312：hotpic 深度读 9 条 + 十类功能6 孪生 3 条（配置/用户存在检查/密文bbs·cms/详情/筛选清单/用户热图）；handler 体经核实纯 SELECT
     const rs = await Promise.all([
-      s(api.get(`/api/hotpic/assemble/control/config`)),
-      s(api.get(`/api/hotpic/assemble/control/user/hotpic/exists/check`)),
-      s(api.get(`/api/hotpic_assemble_control/get/control/config`)),
-      s(api.get(`/api/hotpic_assemble_control/user/hotpic/exists/check`)),
-      s(api.get(`/api/hotpic/assemble/control/cipher/hotpic/bbs/${id}`)),
-      s(api.get(`/api/hotpic/assemble/control/cipher/hotpic/cms/${id}`)),
-      s(api.get(`/api/hotpic_assemble_control/get/hotpic/${id}`)),
-      s(api.get(`/api/hotpic/assemble/control/user/hotpic/filter/list/page/${page}/count/${count}`)),
-      s(api.get(`/api/hotpic/user/hotpic/${application}/${infoId}`)),
+      s(api.get(`/hotpic/assemble/control/config`)),
+      s(api.get(`/hotpic/assemble/control/user/hotpic/exists/check`)),
+      s(api.get(`/hotpic_assemble_control/get/control/config`)),
+      s(api.get(`/hotpic_assemble_control/user/hotpic/exists/check`)),
+      s(api.get(`/hotpic/assemble/control/cipher/hotpic/bbs/${id}`)),
+      s(api.get(`/hotpic/assemble/control/cipher/hotpic/cms/${id}`)),
+      s(api.get(`/hotpic_assemble_control/get/hotpic/${id}`)),
+      s(api.get(`/hotpic/assemble/control/user/hotpic/filter/list/page/${page}/count/${count}`)),
+      s(api.get(`/hotpic/user/hotpic/${application}/${infoId}`)),
       // 十类功能6：canonical 前缀孪生读（cipher{id}·user{application}/{infoId}·user{id}，纯 SELECT）
-      s(api.get(`/api/hotpic_assemble_control/cipher/hotpic/${id}`)),
-      s(api.get(`/api/hotpic_assemble_control/user/hotpic/${application}/${infoId}`)),
-      s(api.get(`/api/hotpic_assemble_control/user/hotpic/${id}`)),
+      s(api.get(`/hotpic_assemble_control/cipher/hotpic/${id}`)),
+      s(api.get(`/hotpic_assemble_control/user/hotpic/${application}/${infoId}`)),
+      s(api.get(`/hotpic_assemble_control/user/hotpic/${id}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     hotpicMetaText.value = `热图深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -165,34 +165,34 @@ async function hotpicWrite(op: string) {
     let wr: any
     if (op === 'create') {
       const title = prompt('热图标题:', '') || ''
-      wr = await api.post('/api/hotpic/create/hotpic', { title })
+      wr = await api.post('/hotpic/create/hotpic', { title })
     } else if (op === 'changeTitle') {
       const title = prompt('新标题:', '') || ''
-      wr = await api.post('/api/hotpic/assemble/control/user/hotpic/changeTitle', { title })
+      wr = await api.post('/hotpic/assemble/control/user/hotpic/changeTitle', { title })
     } else if (op === 'config') {
-      wr = await api.post('/api/hotpic/assemble/control/update/control/config', {})
+      wr = await api.post('/hotpic/assemble/control/update/control/config', {})
     } else if (op === 'userCreate') {
       const title = prompt('用户热图标题:', '') || ''
-      wr = await api.post('/api/hotpic/assemble/control/user/hotpic', { title })
+      wr = await api.post('/hotpic/assemble/control/user/hotpic', { title })
     } else if (op === 'userDelete') {
       const id = prompt('用户热图 ID:', '') || ''
       if (!(await confirmMsg('确定删除该用户热图？'))) return
-      wr = await api.delete(`/api/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}`)
+      wr = await api.delete(`/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}`)
     } else if (op === 'cipherBbs') {
       const id = prompt('BBS 密文热图 ID:', '') || ''
       if (!(await confirmMsg('确定清除该 BBS 密文热图？'))) return
-      wr = await api.delete(`/api/hotpic/assemble/control/cipher/hotpic/bbs/${encodeURIComponent(id)}`)
+      wr = await api.delete(`/hotpic/assemble/control/cipher/hotpic/bbs/${encodeURIComponent(id)}`)
     } else if (op === 'cipherCms') {
       const id = prompt('CMS 密文热图 ID:', '') || ''
       if (!(await confirmMsg('确定清除该 CMS 密文热图？'))) return
-      wr = await api.delete(`/api/hotpic/assemble/control/cipher/hotpic/cms/${encodeURIComponent(id)}`)
+      wr = await api.delete(`/hotpic/assemble/control/cipher/hotpic/cms/${encodeURIComponent(id)}`)
     } else if (op === 'coreCreate') {
       const title = prompt('实体热图标题:', '') || ''
-      wr = await api.post('/api/hotpic/core/entity/create', { title })
+      wr = await api.post('/hotpic/core/entity/create', { title })
     } else {
       const id = prompt('要删除的实体热图 ID:', '') || ''
       if (!(await confirmMsg('确定删除该实体热图？'))) return
-      wr = await api.delete(`/api/hotpic/core/entity/delete/${encodeURIComponent(id)}`)
+      wr = await api.delete(`/hotpic/core/entity/delete/${encodeURIComponent(id)}`)
     }
     const flagged = op === 'userDelete' ? 'deleted' : undefined
     if (!hotpicWriteSucceeded(wr, flagged)) {
@@ -209,23 +209,23 @@ async function hotpicMore(op: string) {
   try {
     let mr: any
     if (op === 'existsCheck') {
-      mr = await api.get('/api/hotpic/assemble/control/user/hotpic/exists/check')
+      mr = await api.get('/hotpic/assemble/control/user/hotpic/exists/check')
     } else if (op === 'byApp') {
       const infoId = prompt('应用 infoId:', '') || ''
-      mr = await api.get(`/api/hotpic/assemble/control/user/hotpic/application/${encodeURIComponent(infoId)}`)
+      mr = await api.get(`/hotpic/assemble/control/user/hotpic/application/${encodeURIComponent(infoId)}`)
     } else if (op === 'byId') {
       const id = prompt('热图 ID:', '') || ''
-      mr = await api.get(`/api/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}`)
+      mr = await api.get(`/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}`)
     } else if (op === 'cipherList') {
-      mr = await api.put('/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/20', {})
+      mr = await api.put('/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/20', {})
     } else if (op === 'userList') {
-      mr = await api.put('/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/20', {})
+      mr = await api.put('/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/20', {})
     } else {
       const id = prompt('热图 ID:', '') || ''
       const id2 = prompt('子 ID:', '') || ''
       if (!(await confirmMsg('确定删除该用户热图？'))) return
       mr = await api.delete(
-        `/api/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}/${encodeURIComponent(id2)}`,
+        `/hotpic/assemble/control/user/hotpic/${encodeURIComponent(id)}/${encodeURIComponent(id2)}`,
       )
     }
     const flagged = op === 'userDelete2' ? 'deleted' : undefined
@@ -242,9 +242,9 @@ async function loadHotpicMeta() {
   try {
     // GET hotpic_assemble_control/list/hotpics + list/control/panels + list/control/applications
     const [hp, panels, apps] = await Promise.all([
-      api.get('/api/hotpic_assemble_control/list/hotpics'),
-      api.get('/api/hotpic_assemble_control/list/control/panels'),
-      api.get('/api/hotpic_assemble_control/list/control/applications'),
+      api.get('/hotpic_assemble_control/list/hotpics'),
+      api.get('/hotpic_assemble_control/list/control/panels'),
+      api.get('/hotpic_assemble_control/list/control/applications'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     hotpicMetaText.value = `热图 ${n(hp)} / 面板 ${n(panels)} / 应用 ${n(apps)}`
@@ -257,7 +257,7 @@ async function doSearch() {
   loading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/hotpic/core/entity/list')
+    const r = await api.get('/hotpic/core/entity/list')
     // 响应可能是 { data: { count, data: [...] } } 包装，需解包成数组，否则 stats.filter 抛错。
     const payload: any = (r as any)?.data
     const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
@@ -276,7 +276,7 @@ async function doSearch() {
 async function onDelete(item: any) {
   if (!(await confirmMsg(`确定删除热帖「${item.title || item.id}」？`))) return
   try {
-    const dr: any = await api.delete(`/api/hotpic/core/entity/delete/${item.id}`)
+    const dr: any = await api.delete(`/hotpic/core/entity/delete/${item.id}`)
     if (!hotpicWriteSucceeded(dr)) {
       toast.error(dr?.message || '操作未生效，请刷新后重试')
       return
@@ -337,9 +337,9 @@ async function loadHotpicTwin() {
   // R139：不再用 `p.catch(() => null)` 吞错 + `rs.length` 假计数；
   // 全失败/部分失败分别可见，失败原因走 mutationErrorMessage（403/404 可读）。
   const outcome = await runTwinBatch([
-    api.get('/api/hotpic_assemble_control/create/hotpic'),
-    api.get('/api/hotpic_assemble_control/update/control/config'),
-    api.get('/api/hotpic_assemble_control/user/hotpic/changeTitle'),
+    api.get('/hotpic_assemble_control/create/hotpic'),
+    api.get('/hotpic_assemble_control/update/control/config'),
+    api.get('/hotpic_assemble_control/user/hotpic/changeTitle'),
   ])
   const summary = describeBatchOutcome('热图孪生端点', outcome)
   toast[summary.tone](summary.message)

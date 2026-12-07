@@ -28,15 +28,15 @@ function routeBlock(path: string): string {
 }
 
 const LABEL_CHANGES: ReadonlyArray<[string, string, string]> = [
-  ['/app/approval/done', '我已办理', '已办'],
-  ['/app/content/documents', '我的文档', '文档'],
-  ['/app/admin/operations', '运行概览', '运行总览'],
-  ['/app/admin/logs', '日志与审计', '日志'],
-  ['/app/admin/notifications', '通知与推送', '通知配置'],
-  ['/app/admin/programs', '程序与部署', '项目配置'],
-  ['/app/org/directory', '通讯录', '人员目录'],
-  ['/app/workbench/messages', '消息与通知', '我的消息'],
-  ['/app/content/channels', '栏目', '频道'],
+  ['/approval/done', '我已办理', '已办'],
+  ['/content/documents', '我的文档', '文档'],
+  ['/admin/operations', '运行概览', '运行总览'],
+  ['/admin/logs', '日志与审计', '日志'],
+  ['/admin/notifications', '通知与推送', '通知配置'],
+  ['/admin/programs', '程序与部署', '项目配置'],
+  ['/org/directory', '通讯录', '人员目录'],
+  ['/workbench/messages', '消息与通知', '我的消息'],
+  ['/content/channels', '栏目', '频道'],
 ]
 
 describe('R49 PC 侧栏语义批：导航 label 按项定位逐字生效', () => {
@@ -49,33 +49,33 @@ describe('R49 PC 侧栏语义批：导航 label 按项定位逐字生效', () =>
   })
 
   it('T-09 账号管理保持稳定，不参与本批文案改动', () => {
-    expect(itemBlock('/app/org/accounts')).toContain("label: '账号管理'")
+    expect(itemBlock('/org/accounts')).toContain("label: '账号管理'")
   })
 
   it('零路由变更：目标路由全集与五领域路径锚点原样', () => {
     for (const p of [
-      '/app/approval/done', '/app/content/documents', '/app/admin/operations',
-      '/app/admin/logs', '/app/admin/notifications', '/app/admin/programs',
-      '/app/org/directory', '/app/workbench/messages', '/app/content/channels',
+      '/approval/done', '/content/documents', '/admin/operations',
+      '/admin/logs', '/admin/notifications', '/admin/programs',
+      '/org/directory', '/workbench/messages', '/content/channels',
     ]) {
       expect(navSrc, '导航路径被改: ' + p).toContain("path: '" + p + "'")
     }
-    expect(navSrc).toContain("path: '/app/org/accounts'")
+    expect(navSrc).toContain("path: '/org/accounts'")
   })
 })
 
 describe('R49 页头 meta.title 与侧栏语义同步（按路由块定位）', () => {
   it('文档与运行概览页头同步新文案；栏目页头已是目标文案无需改', () => {
     const titles: Array<[string, string]> = [
-      ['/app/content/documents', '内容中心 · 我的文档'],
-      ['/app/admin/operations', '运行概览'],
-      ['/app/content/channels', '内容中心 · 栏目'],
+      ['/content/documents', '内容中心 · 我的文档'],
+      ['/admin/operations', '运行概览'],
+      ['/content/channels', '内容中心 · 栏目'],
     ]
     for (const [path, title] of titles) {
       const block = routeBlock(path)
       expect(block, path + ' meta.title 未同步为 ' + title).toContain("title: '" + title + "'")
     }
-    expect(routeBlock('/app/content/documents'), '旧文档页头残留').not.toContain("title: '内容中心 · 文档'")
-    expect(routeBlock('/app/admin/operations'), '旧运行总览页头残留').not.toContain("title: '系统运行概览'")
+    expect(routeBlock('/content/documents'), '旧文档页头残留').not.toContain("title: '内容中心 · 文档'")
+    expect(routeBlock('/admin/operations'), '旧运行总览页头残留').not.toContain("title: '系统运行概览'")
   })
 })

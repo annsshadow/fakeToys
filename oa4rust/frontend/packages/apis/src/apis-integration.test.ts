@@ -34,7 +34,7 @@ describe('API modules execution coverage', () => {
 
       expect(mockPost).toHaveBeenCalledTimes(1)
       expect(mockPost).toHaveBeenCalledWith(
-        '/api/authentication/login',
+        '/authentication/login',
         { credential: 'testuser', password: 'testpass' },
         { requireAuth: false, discardResponse: true },
       )
@@ -45,7 +45,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.logout()
 
       expect(mockPost).toHaveBeenCalledTimes(1)
-      expect(mockPost).toHaveBeenCalledWith('/api/authentication/logout', null, {
+      expect(mockPost).toHaveBeenCalledWith('/authentication/logout', null, {
         requireAuth: false,
         discardResponse: true,
       })
@@ -56,7 +56,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.who()
 
       expect(mockGet).toHaveBeenCalledTimes(1)
-      expect(mockGet).toHaveBeenCalledWith('/api/authentication/who', { requireAuth: false })
+      expect(mockGet).toHaveBeenCalledWith('/authentication/who', { requireAuth: false })
     })
 
     it('auth.refresh should call api.post', async () => {
@@ -64,7 +64,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.refresh()
 
       expect(mockPost).toHaveBeenCalledTimes(1)
-      expect(mockPost).toHaveBeenCalledWith('/api/authentication/refresh', null, {
+      expect(mockPost).toHaveBeenCalledWith('/authentication/refresh', null, {
         requireAuth: false,
         discardResponse: true,
       })
@@ -75,7 +75,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.captcha()
 
       expect(mockGet).toHaveBeenCalledTimes(1)
-      expect(mockGet).toHaveBeenCalledWith('/api/authentication/captcha', { requireAuth: false })
+      expect(mockGet).toHaveBeenCalledWith('/authentication/captcha', { requireAuth: false })
     })
 
     it('auth.captchaSize should call api.get with dimensions', async () => {
@@ -83,7 +83,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.captchaSize(200, 80)
 
       expect(mockGet).toHaveBeenCalledTimes(1)
-      expect(mockGet).toHaveBeenCalledWith('/api/authentication/captcha/width/200/height/80', { requireAuth: false })
+      expect(mockGet).toHaveBeenCalledWith('/authentication/captcha/width/200/height/80', { requireAuth: false })
     })
 
     it('auth.checkToken should call api.post', async () => {
@@ -91,7 +91,7 @@ describe('API modules execution coverage', () => {
       await apis.auth.checkToken({ token: 'abc123' })
 
       expect(mockPost).toHaveBeenCalledTimes(1)
-      expect(mockPost).toHaveBeenCalledWith('/api/authentication/check/token', { token: 'abc123' })
+      expect(mockPost).toHaveBeenCalledWith('/authentication/check/token', { token: 'abc123' })
     })
   })
 
@@ -101,42 +101,42 @@ describe('API modules execution coverage', () => {
       await apis.org.groupList()
 
       expect(mockGet).toHaveBeenCalled()
-      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/api/organization/assemble/control/group/list'))
+      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/organization/assemble/control/group/list'))
     })
 
     it('org.personDetail should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.personDetail('user123')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/organization/assemble/control/person/user123')
+      expect(mockGet).toHaveBeenCalledWith('/organization/assemble/control/person/user123')
     })
 
     it('org.personCreate should call api.post', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.personCreate({ name: 'test' })
 
-      expect(mockPost).toHaveBeenCalledWith('/api/organization/assemble/control/person', { name: 'test' })
+      expect(mockPost).toHaveBeenCalledWith('/organization/assemble/control/person', { name: 'test' })
     })
 
     it('org.personUpdate should call api.put', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.personUpdate('user123', { name: 'updated' })
 
-      expect(mockPut).toHaveBeenCalledWith('/api/organization/assemble/control/person/user123', { name: 'updated' })
+      expect(mockPut).toHaveBeenCalledWith('/organization/assemble/control/person/user123', { name: 'updated' })
     })
 
     it('org.personDelete should call api.delete', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.personDelete('user123')
 
-      expect(mockDelete).toHaveBeenCalledWith('/api/organization/assemble/control/person/user123')
+      expect(mockDelete).toHaveBeenCalledWith('/organization/assemble/control/person/user123')
     })
 
     it('org.identityList should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.identityList()
 
-      expect(mockGet).toHaveBeenCalledWith('/api/organization/assemble/control/identity/list/')
+      expect(mockGet).toHaveBeenCalledWith('/organization/assemble/control/identity/list/')
     })
   })
 
@@ -145,21 +145,21 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.file.fileList('folder123')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/file/assemble/control/file/list/folder123')
+      expect(mockGet).toHaveBeenCalledWith('/file/assemble/control/file/list/folder123')
     })
 
     it('file.folderList should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.file.folderList('parent123')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/file/core/entity/folder/list/parent123')
+      expect(mockGet).toHaveBeenCalledWith('/file/core/entity/folder/list/parent123')
     })
 
     it('file.fileDelete should call api.delete', async () => {
       const { apis } = await import('./index.ts')
       await apis.file.fileDelete('file123')
 
-      expect(mockDelete).toHaveBeenCalledWith('/api/file/assemble/control/file/file123')
+      expect(mockDelete).toHaveBeenCalledWith('/file/assemble/control/file/file123')
     })
   })
 
@@ -168,28 +168,28 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.general.dictList()
 
-      expect(mockGet).toHaveBeenCalledWith('/api/general/dict/list')
+      expect(mockGet).toHaveBeenCalledWith('/general/dict/list')
     })
 
     it('general.dictCreate should call api.post', async () => {
       const { apis } = await import('./index.ts')
       await apis.general.dictCreate({ name: 'testdict' })
 
-      expect(mockPost).toHaveBeenCalledWith('/api/general/dict/create', { name: 'testdict' })
+      expect(mockPost).toHaveBeenCalledWith('/general/dict/create', { name: 'testdict' })
     })
 
     it('general.dictUpdate should call api.post', async () => {
       const { apis } = await import('./index.ts')
       await apis.general.dictUpdate('dict123', { name: 'updated' })
 
-      expect(mockPost).toHaveBeenCalledWith('/api/general/dict/update/dict123', { name: 'updated' })
+      expect(mockPost).toHaveBeenCalledWith('/general/dict/update/dict123', { name: 'updated' })
     })
 
     it('general.dictDelete should call api.post', async () => {
       const { apis } = await import('./index.ts')
       await apis.general.dictDelete('dict123')
 
-      expect(mockPost).toHaveBeenCalledWith('/api/general/dict/delete/dict123')
+      expect(mockPost).toHaveBeenCalledWith('/general/dict/delete/dict123')
     })
   })
 
@@ -205,7 +205,7 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.process.processList()
 
-      expect(mockGet).toHaveBeenCalledWith('/api/processplatform/assemble/designer/list/all')
+      expect(mockGet).toHaveBeenCalledWith('/processplatform/assemble/designer/list/all')
     })
 
     it('process.workStart should call api.post', async () => {
@@ -220,7 +220,7 @@ describe('API modules execution coverage', () => {
       await apis.process.taskHandle('task123', 'approve', { data: { key: 'value' } })
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/api/task/task123/complete',
+        '/task/task123/complete',
         expect.objectContaining({ action: 'approve' }),
       )
     })
@@ -229,7 +229,7 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.process.taskHandle('task123', 'reject', { data: {} })
 
-      expect(mockPost).toHaveBeenCalledWith('/api/task/task123/reject', expect.objectContaining({ action: 'reject' }))
+      expect(mockPost).toHaveBeenCalledWith('/task/task123/reject', expect.objectContaining({ action: 'reject' }))
     })
   })
 
@@ -238,21 +238,21 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.portal.pageList('app123')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/portal/assemble/surface/page/list/portal/app123')
+      expect(mockGet).toHaveBeenCalledWith('/portal/assemble/surface/page/list/portal/app123')
     })
 
     it('portal.pageDetail should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.portal.pageDetail('page123')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/portal/assemble/surface/page/v2/page123')
+      expect(mockGet).toHaveBeenCalledWith('/portal/assemble/surface/page/v2/page123')
     })
 
     it('portal.pageCreate should call api.post', async () => {
       const { apis } = await import('./index.ts')
       await apis.portal.pageCreate({ name: 'test' })
 
-      expect(mockPost).toHaveBeenCalledWith('/api/portal/assemble/designer/page/create', { name: 'test' })
+      expect(mockPost).toHaveBeenCalledWith('/portal/assemble/designer/page/create', { name: 'test' })
     })
   })
 
@@ -261,7 +261,7 @@ describe('API modules execution coverage', () => {
       const { apis } = await import('./index.ts')
       await apis.message.conversationList()
 
-      expect(mockGet).toHaveBeenCalledWith('/api/message/assemble/communicate/im/conversation/list/my')
+      expect(mockGet).toHaveBeenCalledWith('/message/assemble/communicate/im/conversation/list/my')
     })
 
     it('message.msgSend should call api.post', async () => {
@@ -270,7 +270,7 @@ describe('API modules execution coverage', () => {
 
       // 后端已修复「键名带引号」缺陷（docs/plans/2026-09-20-001 §6.7），
       // 请求体只下发普通键 conversationId，不再双键兼容。
-      expect(mockPost).toHaveBeenCalledWith('/api/message/assemble/communicate/im/msg', {
+      expect(mockPost).toHaveBeenCalledWith('/message/assemble/communicate/im/msg', {
         conversationId: 'conv1',
         content: 'hello',
         type: 'text',
@@ -363,13 +363,13 @@ describe('API modules execution coverage', () => {
     it('file.fileList should call api.get with folder', async () => {
       const { fileApi } = await import('./index.ts')
       await fileApi.fileList('folder123')
-      expect(mockGet).toHaveBeenCalledWith('/api/file/assemble/control/file/list/folder123')
+      expect(mockGet).toHaveBeenCalledWith('/file/assemble/control/file/list/folder123')
     })
 
     it('file.folderList should call api.get with parent', async () => {
       const { fileApi } = await import('./index.ts')
       await fileApi.folderList('parent123')
-      expect(mockGet).toHaveBeenCalledWith('/api/file/core/entity/folder/list/parent123')
+      expect(mockGet).toHaveBeenCalledWith('/file/core/entity/folder/list/parent123')
     })
   })
 
@@ -377,14 +377,14 @@ describe('API modules execution coverage', () => {
     it('exportApi.result should call api.get with flag', async () => {
       const { exportApi } = await import('./index.ts')
       await exportApi.result('export-flag-123')
-      expect(mockGet).toHaveBeenCalledWith('/api/export/result/flag/export-flag-123')
+      expect(mockGet).toHaveBeenCalledWith('/export/result/flag/export-flag-123')
     })
   })
 
   describe('createRequest function', () => {
     it('createRequest creates a bound request function', async () => {
       const { createRequest } = await import('./index.ts')
-      const request = createRequest('/api/test')
+      const request = createRequest('/test')
       expect(typeof request).toBe('function')
     })
   })

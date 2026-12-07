@@ -119,7 +119,7 @@ interface Item {
   endTime?: string
 }
 
-const listEp = '/api/processplatform/service/processing/task/list'
+const listEp = '/processplatform/service/processing/task/list'
 const workItems = ref<Array<{ id?: string; title?: string }>>([])
 const countsText = ref('')
 const jobDataText = ref('')
@@ -150,40 +150,40 @@ async function loadSurfaceMoreReads() {
   const site = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/anonymous/read/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/anonymous/task/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/${cnt}/${cred}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/${cnt}/${cred}`)),
-      s(api.get('/api/processplatform/assemble/surface/read/filter/attribute')),
-      s(api.get('/api/processplatform/assemble/surface/readcompleted/filter/attribute')),
-      s(api.get('/api/processplatform/assemble/surface/review/filter/attribute')),
-      s(api.get('/api/processplatform/assemble/surface/task/filter/attribute')),
-      s(api.get('/api/processplatform/assemble/surface/taskcompleted/filter/attribute')),
-      s(api.get('/api/processplatform/assemble/surface/review/filter/entry')),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/my/paging/${pg}/${sz}/${sz}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/my/paging/${pg}/${sz}/${sz}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/my/paging/${pg}/${sz}/${sz}`)),
-      s(api.get(`/api/processplatform/assemble/surface/documentversion/list/workorworkcompleted/${woc}/${cat}/${cat}`)),
-      s(api.post(`/api/processplatform/assemble/surface/read/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/processplatform/assemble/surface/readcompleted/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/processplatform/assemble/surface/review/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/processplatform/assemble/surface/task/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.post(`/api/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/stream`)),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/stream/${fn}`)),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/${fn}`)),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/stream`)),
+      s(api.get(`/processplatform/assemble/surface/anonymous/read/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/anonymous/task/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/read/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/task/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/work/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/${cnt}/${cred}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/${cnt}/${cred}`)),
+      s(api.get('/processplatform/assemble/surface/read/filter/attribute')),
+      s(api.get('/processplatform/assemble/surface/readcompleted/filter/attribute')),
+      s(api.get('/processplatform/assemble/surface/review/filter/attribute')),
+      s(api.get('/processplatform/assemble/surface/task/filter/attribute')),
+      s(api.get('/processplatform/assemble/surface/taskcompleted/filter/attribute')),
+      s(api.get('/processplatform/assemble/surface/review/filter/entry')),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/my/paging/${pg}/${sz}/${sz}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/my/paging/${pg}/${sz}/${sz}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/my/paging/${pg}/${sz}/${sz}`)),
+      s(api.get(`/processplatform/assemble/surface/documentversion/list/workorworkcompleted/${woc}/${cat}/${cat}`)),
+      s(api.post(`/processplatform/assemble/surface/read/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/processplatform/assemble/surface/readcompleted/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/processplatform/assemble/surface/review/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/processplatform/assemble/surface/task/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.post(`/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/${pg}/${sz}/${sz}`, {})),
+      s(api.get(`/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/stream`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/stream/${fn}`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/download/${attid}/work/${wk}/${fn}`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/stream`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/stream/${fn}`,
+          `/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/stream/${fn}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/${fn}`)),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/batch/download/job/${job}/site/${site}`)),
-      s(api.get(`/api/processplatform/assemble/surface/attachment/batch/download/work/${wk}/site/${site}/stream`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/download/${attid}/workcompleted/${wcid}/${fn}`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/batch/download/job/${job}/site/${site}`)),
+      s(api.get(`/processplatform/assemble/surface/attachment/batch/download/work/${wk}/site/${site}/stream`)),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     surfaceMoreText.value = `流程-表面只读端点 ${rs.length} 条，返回 ${hit}`
@@ -201,11 +201,11 @@ async function loadProcessingEngineReads() {
   const job = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/service/processing/attachment/${id}/${wk}/${wid}`)),
-      s(api.get(`/api/processplatform/service/processing/data/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/record/${job}/${job}`)),
-      s(api.post('/api/processplatform/service/processing/record/task/processing', {})),
+      s(api.get(`/processplatform/service/processing/attachment/${id}/${wk}/${wid}`)),
+      s(api.get(`/processplatform/service/processing/data/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/record/${job}/${job}`)),
+      s(api.post('/processplatform/service/processing/record/task/processing', {})),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     surfaceMoreText.value = `流程-引擎只读端点 ${rs.length} 条，返回 ${hit}`
@@ -224,47 +224,47 @@ async function loadWorkCompletedFullCursors() {
   const wid = String(first.id ?? '0')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/next/application/${id}/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/prev/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/next/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/prev/application/${id}/${cnt}/${app}`)),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/next/application/filter/${id}/${cnt}/${app}`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/next/application/filter/${id}/${cnt}/${app}`),
       ),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/prev/application/filter/${id}/${cnt}/${app}`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/prev/application/filter/${id}/${cnt}/${app}`),
       ),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/next/application/manage/${id}/${cnt}/${app}`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/next/application/manage/${id}/${cnt}/${app}`),
       ),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/prev/application/manage/${id}/${cnt}/${app}`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/prev/application/manage/${id}/${cnt}/${app}`),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/workcompleted/list/next/application/filter/manage/${id}/${cnt}/${app}`,
+          `/processplatform/assemble/surface/workcompleted/list/next/application/filter/manage/${id}/${cnt}/${app}`,
         ),
       ),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/filter/list/prev/application/${id}/${cnt}/${app}`),
+        api.get(`/processplatform/assemble/surface/workcompleted/filter/list/prev/application/${id}/${cnt}/${app}`),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/${id}/prev/${cnt}/application/${app}`)),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/${id}/next/${cnt}/application/${app}/manage`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/${id}/next/${cnt}/application/${app}/manage`),
       ),
       s(
-        api.get(`/api/processplatform/assemble/surface/workcompleted/list/${id}/prev/${cnt}/application/${app}/manage`),
+        api.get(`/processplatform/assemble/surface/workcompleted/list/${id}/prev/${cnt}/application/${app}/manage`),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/application/process/manage/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/filter/attribute/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/${encodeURIComponent(wid)}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/assignment/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/${encodeURIComponent(wid)}/assignment/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/data/workcompleted/from/data/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/data/workcompleted/from/item/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(wid)}/from/data`)),
-      s(api.get(`/api/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(wid)}/from/item`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/application/process/manage/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/filter/attribute/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/${encodeURIComponent(wid)}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/assignment/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/${encodeURIComponent(wid)}/assignment/manage`)),
+      s(api.get(`/processplatform/assemble/surface/data/workcompleted/from/data/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/data/workcompleted/from/item/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(wid)}/from/data`)),
+      s(api.get(`/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(wid)}/from/item`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     wcCursorText.value = `完成件真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -284,20 +284,20 @@ async function loadReadCompletedFullCursors() {
   const work = String(first.work ?? first.id ?? '0')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/next/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/prev/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/prev/application/${id}/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/prev/process/${id}/${cnt}/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/v2/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/work/${encodeURIComponent(work)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/${encodeURIComponent(rid)}/reference`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/next/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/${id}/prev/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/next/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/prev/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/prev/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/prev/process/${id}/${cnt}/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/v2/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/work/${encodeURIComponent(work)}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/${encodeURIComponent(rid)}/reference`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     readCompCursorText.value = `已阅真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -317,21 +317,21 @@ async function loadReadFullCursors() {
   const rid = String(first.id ?? '0')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/next/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/prev/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/prev/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/next/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/${id}/prev/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/next/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/prev/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/prev/application/${id}/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/prev/process/${id}/${cnt}/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/v2/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/person/${person}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/workcompleted/${encodeURIComponent(rid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/${encodeURIComponent(rid)}/reference`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/next/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/prev/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/next/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/${id}/prev/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/next/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/prev/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/prev/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/prev/process/${id}/${cnt}/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/v2/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/person/${person}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/read/workcompleted/${encodeURIComponent(rid)}`)),
+      s(api.get(`/processplatform/assemble/surface/read/${encodeURIComponent(rid)}/reference`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     readCursorText.value = `待阅真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -352,20 +352,20 @@ async function loadTaskCompletedFullCursors() {
   const tid = String(first.id ?? '0')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/next/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/prev/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/prev/application/${id}/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/prev/process/${id}/${cnt}/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/v2/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/date/${dt}/hour/${hr}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/${encodeURIComponent(tid)}/reference`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/next/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/${id}/prev/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/next/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/prev/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/prev/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/prev/process/${id}/${cnt}/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/v2/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/date/${dt}/hour/${hr}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/${encodeURIComponent(tid)}/reference`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     taskCompCursorText.value = `已办真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -387,32 +387,32 @@ async function loadTaskFullCursors() {
   const snapType = 'latest'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/next/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/prev/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/next/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/next/${cnt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/next/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/filter/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/next/filter/manage/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/filter/manage/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/next/manage/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/manage/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/application/${id}/${cnt}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/process/${id}/${cnt}/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/v2/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/manage/${encodeURIComponent(tid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/task/${encodeURIComponent(tid)}/reference`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/next/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/prev/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/next/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/next/${cnt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/${id}/prev/${cnt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/next/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/filter/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/next/filter/manage/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/filter/manage/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/next/manage/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/manage/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/application/${id}/${cnt}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/process/${id}/${cnt}/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/v2/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/task/manage/${encodeURIComponent(tid)}`)),
+      s(api.get(`/processplatform/assemble/surface/task/${encodeURIComponent(tid)}/reference`)),
       // rev294：待办按人排除草稿管理 + 已办手动前翻 + 完成件快照 3 条补齐（PP_C_TASK/PP_C_TASKCOMPLETED/X_WORKCOMPLETED 真读）
-      s(api.get(`/api/processplatform/assemble/surface/task/list/person/current/exclude/draft/1/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/prev/manual/${manualFlag}`)),
+      s(api.get(`/processplatform/assemble/surface/task/list/person/current/exclude/draft/1/manage`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/list/prev/manual/${manualFlag}`)),
       s(
         api.get(
-          `/api/processplatform/service/processing/snap/workcompleted/snapworkcompleted/${encodeURIComponent(tid)}/${snapType}`,
+          `/processplatform/service/processing/snap/workcompleted/snapworkcompleted/${encodeURIComponent(tid)}/${snapType}`,
         ),
       ),
     ])
@@ -431,8 +431,8 @@ async function loadWorkJobProjection() {
   const job = String(first.job ?? first.id ?? '0')
   try {
     const [complex, projection] = await Promise.all([
-      s(api.get(`/api/processplatform/service/processing/process/${encodeURIComponent(wid)}/complex`)),
-      s(api.get(`/api/processplatform/service/processing/job/v2/${encodeURIComponent(job)}/projection`)),
+      s(api.get(`/processplatform/service/processing/process/${encodeURIComponent(wid)}/complex`)),
+      s(api.get(`/processplatform/service/processing/job/v2/${encodeURIComponent(job)}/projection`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     workJobText.value = `工作复合 ${has(complex)} · 作业投影 ${has(projection)}`
@@ -450,22 +450,22 @@ async function loadJobDataReads() {
   const wid = String(first.work ?? first.id ?? '0')
   try {
     const [byJob, corr, findWork, datarecord, signJob, invoice] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/data/job/${encodeURIComponent(job)}`)),
+      s(api.get(`/processplatform/assemble/surface/data/job/${encodeURIComponent(job)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/correlation/list/job/${encodeURIComponent(job)}/site/${encodeURIComponent(job)}`,
+          `/processplatform/assemble/surface/correlation/list/job/${encodeURIComponent(job)}/site/${encodeURIComponent(job)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/job/${encodeURIComponent(job)}/find/work/workcompleted`)),
+      s(api.get(`/processplatform/assemble/surface/job/${encodeURIComponent(job)}/find/work/workcompleted`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/datarecord/get/job/${encodeURIComponent(job)}/path/${encodeURIComponent(job)}`,
+          `/processplatform/assemble/surface/datarecord/get/job/${encodeURIComponent(job)}/path/${encodeURIComponent(job)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/sign/list/job/${encodeURIComponent(job)}`)),
+      s(api.get(`/processplatform/assemble/surface/sign/list/job/${encodeURIComponent(job)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/attachment/invoice/${encodeURIComponent(wid)}/joborworkorworkcompleted/${encodeURIComponent(wid)}`,
+          `/processplatform/assemble/surface/attachment/invoice/${encodeURIComponent(wid)}/joborworkorworkcompleted/${encodeURIComponent(wid)}`,
         ),
       ),
     ])
@@ -488,9 +488,9 @@ async function loadWorkDetail() {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [detail, projection, docVer] = await Promise.all([
-    settle(api.get(`/api/processplatform/service/processing/get/${work}`)),
-    settle(api.get(`/api/processplatform/service/processing/work/${work}/projection`)),
-    settle(api.get(`/api/processplatform/service/processing/documentversion/${work}/${work}`)),
+    settle(api.get(`/processplatform/service/processing/get/${work}`)),
+    settle(api.get(`/processplatform/service/processing/work/${work}/projection`)),
+    settle(api.get(`/processplatform/service/processing/documentversion/${work}/${work}`)),
   ])
   const wTitle = (detail as any)?.data?.title ?? work
   const projN = Array.isArray((projection as any)?.data) ? (projection as any).data.length : 0
@@ -503,14 +503,14 @@ async function loadEngineEntities() {
   const id = items.value[0] ? String(items.value[0].work ?? items.value[0].id ?? '0') : '0'
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [inst, appdict, dataWc, formAct, readc, review, taskc, proj] = await Promise.all([
-    s(api.get(`/api/processplatform/service/processing/instance/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/applicationdict/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/data/workcompleted/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/form/suitable/activity/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/readcompleted/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/review/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/taskcompleted/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/projection/${id}/${id}`)),
+    s(api.get(`/processplatform/service/processing/instance/${id}`)),
+    s(api.get(`/processplatform/service/processing/applicationdict/${id}`)),
+    s(api.get(`/processplatform/service/processing/data/workcompleted/${id}`)),
+    s(api.get(`/processplatform/service/processing/form/suitable/activity/${id}`)),
+    s(api.get(`/processplatform/service/processing/readcompleted/${id}`)),
+    s(api.get(`/processplatform/service/processing/review/${id}`)),
+    s(api.get(`/processplatform/service/processing/taskcompleted/${id}`)),
+    s(api.get(`/processplatform/service/processing/projection/${id}/${id}`)),
   ])
   const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
   workDetailText.value = `实例 ${has(inst)} · 应用字典 ${has(appdict)} · 完成数据 ${has(dataWc)} · 表单适配 ${has(formAct)} · 已读完成 ${has(readc)} · 意见 ${has(review)} · 已办 ${has(taskc)} · 投影 ${has(proj)}`
@@ -521,13 +521,13 @@ async function loadEngineMore() {
   const id = items.value[0] ? String(items.value[0].work ?? items.value[0].id ?? '0') : '0'
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [draft, wcProc, dataPath, dataWcPath, jobView, attnWc, tcIdentity] = await Promise.all([
-    s(api.get(`/api/processplatform/service/processing/draft/${id}/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/workcompleted/process/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/data/path/${id}/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/data/workcompleted/path/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/job/v2/${id}/person/${id}/view`)),
-    s(api.get(`/api/processplatform/service/processing/attachment/workcompleted/${id}/${id}`)),
-    s(api.get(`/api/processplatform/service/processing/taskcompleted/task/identity/${id}`)),
+    s(api.get(`/processplatform/service/processing/draft/${id}/${id}`)),
+    s(api.get(`/processplatform/service/processing/workcompleted/process/${id}`)),
+    s(api.get(`/processplatform/service/processing/data/path/${id}/${id}`)),
+    s(api.get(`/processplatform/service/processing/data/workcompleted/path/${id}`)),
+    s(api.get(`/processplatform/service/processing/job/v2/${id}/person/${id}/view`)),
+    s(api.get(`/processplatform/service/processing/attachment/workcompleted/${id}/${id}`)),
+    s(api.get(`/processplatform/service/processing/taskcompleted/task/identity/${id}`)),
   ])
   const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
   workDetailText.value = `草稿 ${has(draft)} · 完成件按流程 ${has(wcProc)} · 数据路径 ${has(dataPath)} · 完成数据路径 ${has(dataWcPath)} · job视图 ${has(jobView)} · 完成件附件 ${has(attnWc)} · 已办任务身份 ${has(tcIdentity)}`
@@ -537,12 +537,12 @@ async function loadTaskCursorFilters() {
   const id = items.value[0] ? String(items.value[0].work ?? items.value[0].id ?? '0') : '0'
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [tBase, tApp, tProc, tcBase, tcApp, tcProc] = await Promise.all([
-    s(api.get(`/api/processplatform/assemble/surface/task/list/next/${id}/20`)),
-    s(api.get(`/api/processplatform/assemble/surface/task/list/next/application/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/task/list/next/process/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/next/${id}/20`)),
-    s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/next/application/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/taskcompleted/list/next/process/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/task/list/next/${id}/20`)),
+    s(api.get(`/processplatform/assemble/surface/task/list/next/application/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/task/list/next/process/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/taskcompleted/list/next/${id}/20`)),
+    s(api.get(`/processplatform/assemble/surface/taskcompleted/list/next/application/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/taskcompleted/list/next/process/${id}/20/${id}`)),
   ])
   const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
   workDetailText.value = `待办 基${n(tBase)}/应用${n(tApp)}/流程${n(tProc)} · 已办 基${n(tcBase)}/应用${n(tcApp)}/流程${n(tcProc)}`
@@ -552,12 +552,12 @@ async function loadReadCursorFilters() {
   const id = items.value[0] ? String(items.value[0].work ?? items.value[0].id ?? '0') : '0'
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [rBase, rApp, rProc, rcBase, rcApp, rcProc] = await Promise.all([
-    s(api.get(`/api/processplatform/assemble/surface/read/list/next/${id}/20`)),
-    s(api.get(`/api/processplatform/assemble/surface/read/list/next/application/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/read/list/next/process/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/next/${id}/20`)),
-    s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/next/application/${id}/20/${id}`)),
-    s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/next/process/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/read/list/next/${id}/20`)),
+    s(api.get(`/processplatform/assemble/surface/read/list/next/application/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/read/list/next/process/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/readcompleted/list/next/${id}/20`)),
+    s(api.get(`/processplatform/assemble/surface/readcompleted/list/next/application/${id}/20/${id}`)),
+    s(api.get(`/processplatform/assemble/surface/readcompleted/list/next/process/${id}/20/${id}`)),
   ])
   const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
   workDetailText.value = `待阅 基${n(rBase)}/应用${n(rApp)}/流程${n(rProc)} · 已阅 基${n(rcBase)}/应用${n(rcApp)}/流程${n(rcProc)}`
@@ -575,9 +575,9 @@ async function loadSnaps() {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [snap, abandoned, suspend] = await Promise.all([
-    settle(api.get(`/api/processplatform/service/processing/snap/work/${work}/type/snap`)),
-    settle(api.get(`/api/processplatform/service/processing/snap/work/${work}/type/abandoned`)),
-    settle(api.get(`/api/processplatform/service/processing/snap/work/${work}/type/suspend`)),
+    settle(api.get(`/processplatform/service/processing/snap/work/${work}/type/snap`)),
+    settle(api.get(`/processplatform/service/processing/snap/work/${work}/type/abandoned`)),
+    settle(api.get(`/processplatform/service/processing/snap/work/${work}/type/suspend`)),
   ])
   const cnt = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
   snapText.value = `工作「${work}」快照 ${cnt(snap)} · 废弃 ${cnt(abandoned)} · 挂起 ${cnt(suspend)}`
@@ -594,16 +594,16 @@ async function loadSnapCursors() {
     return
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const listResp = await settle(api.get(`/api/processplatform/assemble/surface/snap/work/${work}/type/snap`))
+  const listResp = await settle(api.get(`/processplatform/assemble/surface/snap/work/${work}/type/snap`))
   const rows = Array.isArray((listResp as any)?.data) ? (listResp as any).data : []
   const sid = rows[0] ? String(rows[0].id ?? work) : work
   const [one, next, prev, snapWc, abandonWc, myPaging] = await Promise.all([
-    settle(api.get(`/api/processplatform/assemble/surface/snap/${sid}`)),
-    settle(api.get(`/api/processplatform/assemble/surface/snap/list/${sid}/next/10`)),
-    settle(api.get(`/api/processplatform/assemble/surface/snap/list/${sid}/prev/10`)),
-    settle(api.get(`/api/processplatform/assemble/surface/snap/workcompleted/${work}/type/snapworkcompleted`)),
-    settle(api.get(`/api/processplatform/assemble/surface/snap/workcompleted/${work}/type/abandonedworkcompleted`)),
-    settle(api.get('/api/processplatform/assemble/surface/snap/list/my/paging/1/size/20')),
+    settle(api.get(`/processplatform/assemble/surface/snap/${sid}`)),
+    settle(api.get(`/processplatform/assemble/surface/snap/list/${sid}/next/10`)),
+    settle(api.get(`/processplatform/assemble/surface/snap/list/${sid}/prev/10`)),
+    settle(api.get(`/processplatform/assemble/surface/snap/workcompleted/${work}/type/snapworkcompleted`)),
+    settle(api.get(`/processplatform/assemble/surface/snap/workcompleted/${work}/type/abandonedworkcompleted`)),
+    settle(api.get('/processplatform/assemble/surface/snap/list/my/paging/1/size/20')),
   ])
   const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : (r as any)?.data ? 1 : 0)
   snapText.value = `单条 ${(one as any)?.data?.id ? '命中' : '未命中'} · 前翻 ${n(next)} · 后翻 ${n(prev)} · 完成快照 ${n(snapWc)} · 完成废弃 ${n(abandonWc)} · 我的分页 ${n(myPaging)}`
@@ -612,9 +612,9 @@ async function loadTouch() {
   try {
     // GET surface touch/expire + passexpired + touchdetained —— 超期/超期通过/催办触发
     const [exp, passExp, detained] = await Promise.all([
-      api.get('/api/processplatform/assemble/surface/touch/expire'),
-      api.get('/api/processplatform/assemble/surface/touch/passexpired'),
-      api.get('/api/processplatform/assemble/surface/touch/touchdetained'),
+      api.get('/processplatform/assemble/surface/touch/expire'),
+      api.get('/processplatform/assemble/surface/touch/passexpired'),
+      api.get('/processplatform/assemble/surface/touch/touchdetained'),
     ])
     const cnt = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     countsText.value = `超期 ${cnt(exp)} / 超期通过 ${cnt(passExp)} / 催办 ${cnt(detained)}`
@@ -626,11 +626,11 @@ async function loadCounts() {
   try {
     // GET surface task/read/workcompleted list/count/application —— 待办/待阅/已办按应用计数
     const [task, read, done, taskDone, readDone] = await Promise.all([
-      api.get('/api/processplatform/assemble/surface/task/list/count/application'),
-      api.get('/api/processplatform/assemble/surface/read/list/count/application'),
-      api.get('/api/processplatform/assemble/surface/workcompleted/list/count/application'),
-      api.get('/api/processplatform/assemble/surface/taskcompleted/list/count/application'),
-      api.get('/api/processplatform/assemble/surface/readcompleted/list/count/application'),
+      api.get('/processplatform/assemble/surface/task/list/count/application'),
+      api.get('/processplatform/assemble/surface/read/list/count/application'),
+      api.get('/processplatform/assemble/surface/workcompleted/list/count/application'),
+      api.get('/processplatform/assemble/surface/taskcompleted/list/count/application'),
+      api.get('/processplatform/assemble/surface/readcompleted/list/count/application'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     countsText.value = `待办 ${n(task)} / 待阅 ${n(read)} / 已办工作 ${n(done)} / 已办任务 ${n(taskDone)} / 已阅 ${n(readDone)}`
@@ -642,9 +642,9 @@ async function loadAppOverview() {
   try {
     // 消费 surface 三条无参真实路由：全部应用 / 复杂应用清单 / 工作按应用计数汇总
     const [apps, complex, workCount] = await Promise.all([
-      api.get('/api/processplatform/assemble/surface/application/list'),
-      api.get('/api/processplatform/assemble/surface/application/list/complex'),
-      api.get('/api/processplatform/assemble/surface/work/list/count/application'),
+      api.get('/processplatform/assemble/surface/application/list'),
+      api.get('/processplatform/assemble/surface/application/list/complex'),
+      api.get('/processplatform/assemble/surface/work/list/count/application'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     countsText.value = `全部应用 ${n(apps)} / 复杂应用 ${n(complex)} / 工作计数 ${n(workCount)}`
@@ -655,7 +655,7 @@ async function loadAppOverview() {
 async function loadWorkList() {
   try {
     // GET processplatform/service/processing/work/list —— 工作实例列表（Query 可选）
-    const r: any = await api.get('/api/processplatform/service/processing/work/list')
+    const r: any = await api.get('/processplatform/service/processing/work/list')
     workItems.value = (r.data ?? []) as Array<{ id?: string; title?: string }>
     if (workItems.value.length === 0) toast.success('暂无工作实例')
   } catch (e: any) {
@@ -751,7 +751,7 @@ function workTitle(row: { id?: string; title?: string }): string {
 
 const startM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/processplatform/service/processing/task/processing/${id}`),
+  mutationFn: async (id: string) => api.post(`/processplatform/service/processing/task/processing/${id}`),
   onMutate: (id) => (processingId.value = id),
   onSuccess: () => qc.invalidateQueries({ queryKey: qk }),
   onSettled: () => (processingId.value = null),
@@ -761,7 +761,7 @@ function startProcessing(item: Item) {
 }
 const urgeM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.get(`/api/processplatform/service/processing/task/urge/${id}`),
+  mutationFn: async (id: string) => api.get(`/processplatform/service/processing/task/urge/${id}`),
   onSuccess: () => qc.invalidateQueries({ queryKey: qk }),
 })
 function urge(item: Item) {
@@ -769,7 +769,7 @@ function urge(item: Item) {
 }
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.delete(`/api/processplatform/service/processing/task/${id}`),
+  mutationFn: async (id: string) => api.delete(`/processplatform/service/processing/task/${id}`),
   onSuccess: () => qc.invalidateQueries({ queryKey: qk }),
 })
 async function deleteTask(item: Item) {

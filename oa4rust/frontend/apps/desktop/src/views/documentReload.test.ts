@@ -73,7 +73,7 @@ function click(host: HTMLElement, selector: string) {
 }
 
 function listRequested() {
-  return post.mock.calls.some((c: unknown[]) => String(c[0]).includes('/api/document/filter/list/1/size/50/manager'))
+  return post.mock.calls.some((c: unknown[]) => String(c[0]).includes('/document/filter/list/1/size/50/manager'))
 }
 
 describe('R612b DocumentApp 刷新/重试按钮真绑定 doSearch（jsdom 真挂载）', () => {

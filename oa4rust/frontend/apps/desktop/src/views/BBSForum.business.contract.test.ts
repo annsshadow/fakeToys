@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/** R296 P2：论坛默认视图必须是任务导向业务界面（版块导航 / 主题列表 / 发帖区），而非 /api/* 端点调试面板。 */
+/** R296 P2：论坛默认视图必须是任务导向业务界面（版块导航 / 主题列表 / 发帖区），而非 /* 端点调试面板。 */
 describe('BBSForum 业务视图契约（R296 P2）', () => {
   const source = readFileSync(resolve(import.meta.dirname, 'BBSForum.vue'), 'utf8')
   const template = source.slice(source.indexOf('<template>'), source.indexOf('</template>'))
@@ -42,7 +42,7 @@ describe('BBSForum 业务视图契约（R296 P2）', () => {
     expect(template).not.toContain('/api/')
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮', () => {
+  it('默认视图不渲染 /* 端点调试按钮', () => {
     expect(template).not.toMatch(
       /@click="[^"]*(?:loadForums|loadBbsViews|loadBbsControl|loadBbsEntities|loadBbsDeepReads|bbsPost|bbsPut|bbsDel|bbsEntity|bbsSubjectMod)/,
     )

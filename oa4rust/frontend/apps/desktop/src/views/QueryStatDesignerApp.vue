@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询统计设计" subtitle="/api/query/assemble/designer/stat/* — 统计定义 CRUD" />
+    <AdminPageHeader title="查询统计设计" subtitle="/query/assemble/designer/stat/* — 统计定义 CRUD" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索名称 / 查询标识 / 统计类型..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -97,8 +97,8 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/query/assemble/designer/stat/list'
-const createEp = '/api/query/assemble/designer/stat/create'
+const listEp = '/query/assemble/designer/stat/list'
+const createEp = '/query/assemble/designer/stat/create'
 const qk = ['QueryStatDesigner', 'list']
 
 const search = ref(''),
@@ -157,10 +157,10 @@ async function viewStat(item: Item) {
     // 附带消费统计权限/模拟运行/相邻游标 3 条真实 distinct 路由
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [main, perm, sim, prev] = await Promise.all([
-      settle(api.get(`/api/query/assemble/designer/stat/${encodeURIComponent(item.id)}`)),
-      settle(api.get(`/api/query/assemble/designer/stat/permission/${encodeURIComponent(item.id)}`)),
-      settle(api.get(`/api/query/assemble/designer/stat/simulate/${encodeURIComponent(item.id)}`)),
-      settle(api.get(`/api/query/assemble/designer/stat/list/${encodeURIComponent(item.id)}/prev/5`)),
+      settle(api.get(`/query/assemble/designer/stat/${encodeURIComponent(item.id)}`)),
+      settle(api.get(`/query/assemble/designer/stat/permission/${encodeURIComponent(item.id)}`)),
+      settle(api.get(`/query/assemble/designer/stat/simulate/${encodeURIComponent(item.id)}`)),
+      settle(api.get(`/query/assemble/designer/stat/list/${encodeURIComponent(item.id)}/prev/5`)),
     ])
     const d = (main as any)?.data ?? {}
     const hasPerm = (perm as any)?.data?.permission ? '有权限配置' : '无权限配置'
@@ -181,7 +181,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/query/assemble/designer/stat/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/query/assemble/designer/stat/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -199,7 +199,7 @@ const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   // stat delete/{id} 仅注册 POST（DELETE 方法被 U2 同名 handler 承担）
-  mutationFn: async (id: string) => api.post(`/api/query/assemble/designer/stat/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/query/assemble/designer/stat/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

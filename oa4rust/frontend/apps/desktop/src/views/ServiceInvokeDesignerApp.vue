@@ -74,8 +74,8 @@ interface InvokeForm {
   category?: string
 }
 
-const listEp = '/api/program_center/invoke/list'
-const createEp = '/api/program_center/invoke/create'
+const listEp = '/program/invoke/list'
+const createEp = '/program/invoke/create'
 const qk = ['InvokeDesigner', 'list']
 
 const search = ref(''),
@@ -141,7 +141,7 @@ const saveM = useMutation({
       alias: form.value.alias ?? '',
       category: form.value.category ?? '',
     }
-    if (editingId.value) return api.post(`/api/program_center/invoke/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/program/invoke/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -158,7 +158,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/program_center/invoke/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/program/invoke/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },
@@ -183,7 +183,7 @@ function serviceInvokeWriteSucceeded(resp: any): boolean {
 const runM = useMutation({
   mutationFn: async (item: Item) => {
     const flag = item.alias || item.name || item.id
-    return api.post(`/api/program_center/invoke/${encodeURIComponent(flag)}/execute`, {})
+    return api.post(`/program/invoke/${encodeURIComponent(flag)}/execute`, {})
   },
   onSuccess: (lastData: any) => {
     if (!serviceInvokeWriteSucceeded(lastData)) {

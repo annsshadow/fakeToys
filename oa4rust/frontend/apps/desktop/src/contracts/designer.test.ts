@@ -63,23 +63,23 @@ describe('designer contracts', () => {
   })
 
   it('encodes identifiers in every dynamic backend path', () => {
-    expect(designerPaths.tableExecute('a/b')).toBe('/api/query/assemble/designer/table/a%2Fb/execute')
-    expect(designerPaths.viewList('sales north')).toBe('/api/query/assemble/designer/view/list/query/sales%20north')
+    expect(designerPaths.tableExecute('a/b')).toBe('/query/assemble/designer/table/a%2Fb/execute')
+    expect(designerPaths.viewList('sales north')).toBe('/query/assemble/designer/view/list/query/sales%20north')
   })
 
   it('encodes identifiers in the remaining portal/table/view path builders', () => {
     // 路径注入防护：任何 id 段都必须 encodeURIComponent，逐构造器钉死。
     const bad = 'a/b c'
     const enc = 'a%2Fb%20c'
-    expect(designerPaths.portalGet(bad)).toBe(`/api/portal/assemble/designer/get/${enc}`)
-    expect(designerPaths.portalSave(bad)).toBe(`/api/portal/assemble/designer/save/${enc}`)
-    expect(designerPaths.tableGet(bad)).toBe(`/api/query/assemble/designer/table/${enc}`)
-    expect(designerPaths.tableSave(bad)).toBe(`/api/query/assemble/designer/table/${enc}`)
-    expect(designerPaths.viewGet(bad)).toBe(`/api/query/assemble/designer/view/${enc}`)
-    expect(designerPaths.viewSave(bad)).toBe(`/api/query/assemble/designer/view/${enc}`)
-    expect(designerPaths.viewDelete(bad)).toBe(`/api/query/assemble/designer/view/${enc}`)
-    expect(designerPaths.viewSimulate(bad)).toBe(`/api/query/assemble/designer/view/${enc}/simulate`)
-    expect(designerPaths.viewBundle(bad)).toBe(`/api/query/assemble/designer/view/${enc}/bundle`)
+    expect(designerPaths.portalGet(bad)).toBe(`/portal/assemble/designer/get/${enc}`)
+    expect(designerPaths.portalSave(bad)).toBe(`/portal/assemble/designer/save/${enc}`)
+    expect(designerPaths.tableGet(bad)).toBe(`/query/assemble/designer/table/${enc}`)
+    expect(designerPaths.tableSave(bad)).toBe(`/query/assemble/designer/table/${enc}`)
+    expect(designerPaths.viewGet(bad)).toBe(`/query/assemble/designer/view/${enc}`)
+    expect(designerPaths.viewSave(bad)).toBe(`/query/assemble/designer/view/${enc}`)
+    expect(designerPaths.viewDelete(bad)).toBe(`/query/assemble/designer/view/${enc}`)
+    expect(designerPaths.viewSimulate(bad)).toBe(`/query/assemble/designer/view/${enc}/simulate`)
+    expect(designerPaths.viewBundle(bad)).toBe(`/query/assemble/designer/view/${enc}/bundle`)
   })
 
   it('extractList unwraps both bare arrays and {data} envelopes, degrading to []', () => {

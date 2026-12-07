@@ -166,7 +166,7 @@ describe('R324 考勤建删后刷新契约（R1）', () => {
 describe('R324 写读链未回退', () => {
   it('关键端点与删除链仍在', () => {
     expect(src).toContain('attendancedetail/filter/list?month=')
-    expect(src).toContain('/api/attendance/assemble/control/attendancedetail')
+    expect(src).toContain('/attendance/assemble/control/attendancedetail')
     expect(src).toContain('/attendancedetail/${r.id}')
     expect(src).toContain('attendancesetting/enable/type')
   })

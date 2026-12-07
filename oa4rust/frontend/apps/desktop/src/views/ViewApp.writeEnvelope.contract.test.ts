@@ -187,10 +187,10 @@ describe('removeView 写链守卫', () => {
     expect(c.toasts.length).toBe(0)
     expect(c.state.loadViews).toBe(0)
   })
-  it('端点保持 /api/view/{id}', async () => {
+  it('端点保持 /view/{id}', async () => {
     const c = await runFn('removeView', 'v', { id: 'R418-FAKE-VIEW' }, {})
     expect(c.calls[0].m).toBe('delete')
-    expect(c.calls[0].args[0]).toContain('/api/view/R418-FAKE-VIEW')
+    expect(c.calls[0].args[0]).toContain('/view/R418-FAKE-VIEW')
   })
   it('非2xx 500 走 catch toast.error', async () => {
     const c = await runFn('removeView', 'v', { id: 'R418-FAKE-VIEW' }, { __throw: 'HTTP 500: Internal Server Error' })

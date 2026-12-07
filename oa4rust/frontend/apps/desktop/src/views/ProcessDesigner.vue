@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="流程设计器" subtitle="/api/processplatform/assemble/designer/* — 可视化流程编排（原操作入口完整保留）" />
+    <AdminPageHeader title="流程设计器" subtitle="/processplatform/assemble/designer/* — 可视化流程编排（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="pd">
@@ -1384,7 +1384,6 @@
             <select v-model="scriptLang" class="se-lang-select"><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="python">Python</option></select>
             <button class="btn-sm" @click="runScriptTest()">✓ 校验脚本</button>
             <button class="btn-sm" @click="validateScriptCode()">✓ 验证</button>
-            <button class="btn-sm" @click="clearScriptLogs()">清除日志</button>
           </div>
           <div class="se-editor-wrap">
             <textarea v-model="scriptCode" class="se-code-editor" spellcheck="false" placeholder="输入脚本代码..."></textarea>
@@ -1430,10 +1429,6 @@
             <div v-for="e in scriptValidation.errors" :key="e" class="se-error">❌ {{ e }}</div>
             <div v-for="w in scriptValidation.warnings" :key="w" class="se-warning">⚠️ {{ w }}</div>
             <div v-for="s in scriptValidation.suggestions" :key="s" class="se-suggestion">💡 {{ s }}</div>
-          </div>
-          <div v-if="showScriptLogPanel" class="se-log-panel">
-            <div class="se-log-header">📋 执行日志</div>
-            <div class="se-log-body"><div v-for="(log,li) in scriptLogs" :key="li" class="se-log-entry">{{ log }}</div></div>
           </div>
         </div>
         <div class="modal-footer">
@@ -1711,21 +1706,6 @@
         </div>
         <div v-if="notificationsList.length===0" class="np-empty">暂无通知</div>
         <button class="btn-sm" @click="clearNotificationNotifs()">清除全部</button>
-      </div>
-    </div>
-    <!-- Audit Trail Panel -->
-    <div v-if="showAuditTrailPanel" class="audit-panel">
-      <div class="at-header"><span>📜 审计日志</span><button class="btn-sm" @click="showAuditTrailPanel=false">✕</button></div>
-      <div class="at-body">
-        <div v-for="e in auditTrailEntries" :key="e.id" class="at-entry">
-          <span class="at-time">{{ formatTimestamp(e.timestamp) }}</span>
-          <span class="at-user">{{ e.user }}</span>
-          <span class="at-action">{{ e.action }}</span>
-          <span class="at-target">{{ e.target }}</span>
-          <span class="at-details">{{ e.details }}</span>
-        </div>
-        <div v-if="auditTrailEntries.length===0" class="at-empty">暂无记录</div>
-        <button class="btn-sm" @click="clearAuditTrailLocal()">清除</button>
       </div>
     </div>
     <!-- Health Dashboard Panel -->
@@ -2182,28 +2162,6 @@
         </div>
       </div>
     </div>
-    <!-- Event Log Panel -->
-    <div v-if="showEventLogPanel" class="event-log-panel">
-      <div class="el-header"><span>📋 事件日志</span>
-        <select v-model="eventLogType" class="el-filter"><option value="all">全部</option><option value="node_start">节点开始</option><option value="node_end">节点结束</option><option value="error">错误</option></select>
-        <button class="btn-sm" @click="clearEventLog()">清除</button>
-        <button class="btn-sm" @click="showEventLogPanel=false">✕</button>
-      </div>
-      <div class="el-body">
-        <div class="el-stats">
-          <span v-for="(count,type) in getEventCountByType()" :key="type" class="el-stat">{{ type.replace("_", " ") }}: {{ count }}</span>
-        </div>
-        <div class="el-list">
-          <div v-for="e in getFilteredEvents()" :key="e.id" :class="['el-entry','el-'+e.type]">
-            <span class="el-time">{{ new Date(e.timestamp).toLocaleTimeString() }}</span>
-            <span class="el-type">{{ e.type }}</span>
-            <span class="el-label">{{ e.label }}</span>
-            <span class="el-data">{{ Object.keys(e.data).length > 0 ? JSON.stringify(e.data).substring(0,50) : '' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- SLA Monitor Panel -->
     <div v-if="showSLAPanel" class="modal-overlay" @click.self="showSLAPanel=false">
       <div class="modal glass-card">
@@ -2298,25 +2256,6 @@
               <span class="nf-cond">{{r.condition}}</span>
               <label class="nf-toggle"><input type="checkbox" v-model="r.enabled"/><span class="nf-slider"></span></label>
               <button class="btn-sm btn-danger" @click="removeNotificationRule(r.id)">×</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Audit Log Panel -->
-    <div v-if="showAuditPanel" class="modal-overlay" @click.self="showAuditPanel=false">
-      <div class="modal glass-card">
-        <div class="modal-header"><span>审计日志</span><button class="btn-close" @click="showAuditPanel=false">×</button></div>
-        <div class="modal-body">
-          <div class="ad-list">
-            <div v-for="e in auditEntries" :key="e.id" class="ad-item">
-              <span class="ad-ts">{{new Date(e.timestamp).toLocaleString('zh-CN')}}</span>
-              <span class="ad-user">{{e.user}}</span>
-              <span class="ad-action">{{e.action}}</span>
-              <span class="ad-target">{{e.target}}</span>
-              <span class="ad-old">←{{e.oldVal}}</span>
-              <span class="ad-new">→{{e.newVal}}</span>
             </div>
           </div>
         </div>
@@ -2488,19 +2427,10 @@
       <div class="modal-box debug-panel">
         <div class="modal-header"><span>🐛 调试控制台</span><button class="btn-close" @click="showDebugPanel=false">✕</button></div>
         <div class="debug-tabs">
-          <button class="dbg-tab" :class="{active:dbgTab==='log'}" @click="dbgTab='log'">日志</button>
           <button class="dbg-tab" :class="{active:dbgTab==='vars'}" @click="dbgTab='vars'">变量</button>
           <button class="dbg-tab" :class="{active:dbgTab==='trace'}" @click="dbgTab='trace'">执行轨迹</button>
         </div>
         <div class="debug-body">
-          <div v-if="dbgTab==='log'" class="dbg-log">
-            <div v-for="(e,ei) in debugLog" :key="ei" :class="dbgEntryClass(e.level)">
-              <span class="dbg-time">{{formatTimestamp(e.ts)}}</span>
-              <span class="dbg-level">{{e.level}}</span>
-              <span class="dbg-msg">{{e.msg}}</span>
-            </div>
-            <div v-if="debugLog.length===0" class="dbg-empty">暂无日志</div>
-          </div>
           <div v-if="dbgTab==='vars'" class="dbg-vars">
             <div v-for="(v,ki) in debugVars" :key="ki" class="dbg-var-row">
               <span class="dbg-var-name">{{ki}}</span>
@@ -2519,8 +2449,6 @@
           </div>
         </div>
         <div class="debug-footer">
-          <button class="btn-sm" @click="clearDebugLog()">🗑 清除</button>
-          <button class="btn-sm" @click="exportDebugLog()">📥 导出日志</button>
           <button class="btn-sm btn-danger" @click="debugBreakpoint=!debugBreakpoint">⏸ {{debugBreakpoint?"取消断点":"设置断点"}}</button>
         </div>
       </div>
@@ -5717,7 +5645,7 @@ function subPushHistory() {
 // ── Process CRUD ──────────────────────────────────────────────────────
 async function loadProcess(p: ProcDef) {
   try {
-    const r: any = await api.get(`/api/processplatform/assemble/designer/get/${p.id}`)
+    const r: any = await api.get(`/processplatform/assemble/designer/get/${p.id}`)
     const data = r?.data ?? p
     const parsed = parseProcessDefinition(data)
     currentProcess.value = {
@@ -5781,13 +5709,13 @@ async function createProcess() {
   try {
     const definition = currentO2Definition(newForm.value)
     const created: any = await api.post(
-      '/api/processplatform/assemble/designer/create',
+      '/processplatform/assemble/designer/create',
       processCreatePayload(definition),
     )
     const id = created?.data?.id
     if (!id) throw new Error('后端未返回流程 ID')
     const savedDefinition = currentO2Definition(newForm.value, id)
-    await api.post(`/api/processplatform/assemble/designer/save/${id}`, { processDefinition: savedDefinition })
+    await api.post(`/processplatform/assemble/designer/save/${id}`, { processDefinition: savedDefinition })
     showNewModal.value = false
     await loadProcesses()
     toast.success('流程已创建')
@@ -5806,7 +5734,7 @@ async function saveProcess() {
   if (!currentProcess.value?.id) return
   try {
     const definition = currentO2Definition(currentProcess.value)
-    const lastResp: any = await api.post(`/api/processplatform/assemble/designer/save/${currentProcess.value.id}`, {
+    const lastResp: any = await api.post(`/processplatform/assemble/designer/save/${currentProcess.value.id}`, {
       processDefinition: definition,
     })
     if (!processDesignerWriteSucceeded(lastResp)) {
@@ -5823,7 +5751,7 @@ async function loadProcesses() {
   plLoading.value = true
   plError.value = ''
   try {
-    const r: any = await api.get('/api/processplatform/assemble/designer/list/all?page=1&size=100')
+    const r: any = await api.get('/processplatform/assemble/designer/list/all?page=1&size=100')
     procList.value = r?.data?.data ?? r?.data?.list ?? r?.data ?? []
   } catch (e) {
     // 失败保留旧流程并显式报错，不能和「真的没有流程」混成同一种空态。
@@ -5845,20 +5773,20 @@ async function loadDesignerFileApp() {
   const page = '1'
   const size = '20'
   try {
-    const r: any = await api.get('/api/processplatform/assemble/designer/file/0/application/0')
+    const r: any = await api.get('/processplatform/assemble/designer/file/0/application/0')
     await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/item/access/path/${path}`)),
-      s(api.get(`/api/processplatform/assemble/designer/${entity}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/designer/item/access/path/${path}`)),
+      s(api.get(`/processplatform/assemble/designer/${entity}/${cnt}`)),
       s(
         api.post(
-          `/api/processplatform/assemble/designer/mergeitemplan/list/application/paging/${appId}/${page}/${size}/${size}`,
+          `/processplatform/assemble/designer/mergeitemplan/list/application/paging/${appId}/${page}/${size}/${size}`,
           {},
         ),
       ),
-      s(api.post(`/api/processplatform/assemble/designer/mergeitemplan/list/paging/${page}/${size}/${size}`, {})),
+      s(api.post(`/processplatform/assemble/designer/mergeitemplan/list/paging/${page}/${size}/${size}`, {})),
       // rev408：模板表单按 id 读（PP_E_TEMPLATEFORM 真 SELECT）——字面段 templateform 保证归一唯一，
       // 与 designer/{id}/{count} 双参数孪生区分，纠正 hit 归属后独立计入消费
-      s(api.get(`/api/processplatform/assemble/designer/templateform/${appId}`)),
+      s(api.get(`/processplatform/assemble/designer/templateform/${appId}`)),
     ])
     const d = r?.data
     toast.success(d?.name || d?.xid ? `文件定义「${d.name ?? d.xid}」@应用 0` : '未找到应用 0 下的文件定义 0')
@@ -7920,9 +7848,7 @@ const scriptErrorConfig = ref<{ onFail: string; retryCount: number; retryDelay: 
   retryDelay: 1000,
 })
 const scriptOutputBindings = ref<Array<{ sourceField: string; targetField: string; transform: string }>>([])
-const scriptLogs = ref<string[]>([])
 const scriptValidation = ref<any | null>(null)
-const showScriptLogPanel = ref(false)
 // ── Parallel Branch State ───────────────────────────────────────────
 const showParallelConfig = ref(false)
 const forkJoinConfig = ref<{ strategy: string; joinStrategy: string; timeout: number }>({
@@ -8434,25 +8360,12 @@ function runScriptTest() {
   const result = validateScriptCode()
   scriptValidation.value = result
   if (!result.valid) {
-    scriptLogs.value = result.errors.map((e) => `[ERROR] ${e}`)
-    showScriptLogPanel.value = true
     return
   }
   // Execute in a sandboxed iframe (no DOM / localStorage / fetch access).
   // Static validation already confirmed the code is non-empty and safe.
-  scriptLogs.value = ['[INFO] 开始执行（沙盒模式）...']
-  showScriptLogPanel.value = true
   runInSandbox(scriptCode.value, 5000).then((r) => {
-    if (r.ok) {
-      scriptLogs.value.push(`[INFO] 执行成功`, `[INFO] 输出: ${r.output}`, `[INFO] 耗时: ${r.executionTimeMs}ms`)
-    } else {
-      scriptLogs.value.push(`[ERROR] 执行失败: ${r.error}`, `[INFO] 耗时: ${r.executionTimeMs}ms`)
-    }
-    showScriptLogPanel.value = true
   })
-}
-function clearScriptLogs() {
-  scriptLogs.value = []
 }
 function saveScriptToNode() {
   if (scriptEditorNodeIdx.value === null || !processDef.value) return
@@ -8467,12 +8380,6 @@ function saveScriptToNode() {
   }
   ;(processDef.value.nodes[scriptEditorNodeIdx.value] as any).scriptConfig = cfg
   pushHistory()
-  scriptLogs.value = [
-    '[INFO] 脚本已保存到节点',
-    `[INFO] 语言: ${cfg.language}`,
-    `[INFO] 变量数: ${cfg.variables.length}`,
-  ]
-  showScriptLogPanel.value = true
   closeScriptEditor()
 }
 // ── Parallel Branch Functions ───────────────────────────────────────
@@ -9389,11 +9296,6 @@ const notificationsList = ref<
   }>
 >([])
 const unreadNotificationCount = computed(() => notificationsList.value.filter((n) => !n.read).length)
-// ── Audit Trail State ────────────────────────────────────────────────
-const showAuditTrailPanel = ref(false)
-const auditTrailEntries = ref<
-  Array<{ id: string; timestamp: number; user: string; action: string; target: string; details: string }>
->([])
 // ── Health Dashboard State ───────────────────────────────────────────
 const showHealthDashboardPanel = ref(false)
 const healthIndicatorsList = ref<
@@ -9746,17 +9648,6 @@ function clearNotificationNotifs(): void {
 function getUnreadCountNotif(): number {
   return notificationsList.value.filter((n) => !n.read).length
 }
-// ── Audit Trail Functions ────────────────────────────────────────────
-function logAuditLocal(action: string, target: string, details: string): void {
-  auditTrailEntries.value.unshift({ id: genId(), timestamp: Date.now(), user: 'current_user', action, target, details })
-  if (auditTrailEntries.value.length > 200) auditTrailEntries.value = auditTrailEntries.value.slice(0, 200)
-}
-function getAuditByActionLocal(action: string): any[] {
-  return auditTrailEntries.value.filter((e) => e.action === action)
-}
-function clearAuditTrailLocal(): void {
-  auditTrailEntries.value = []
-}
 // ── Health Dashboard Functions ───────────────────────────────────────
 function updateHealthDashboardLocal(): void {
   if (!processDef.value) return
@@ -9944,14 +9835,6 @@ interface ProcessCheckpoint {
   action: string
   enabled: boolean
   triggered: boolean
-}
-interface ProcessEvent {
-  id: string
-  timestamp: number
-  type: 'node_start' | 'node_end' | 'edge_cross' | 'condition_met' | 'error'
-  nodeId: string
-  label: string
-  data: Record<string, any>
 }
 interface ProcessKPI {
   name: string
@@ -10142,11 +10025,6 @@ const processCheckpoints = ref<ProcessCheckpoint[]>([])
 const newCheckpointNodeId = ref('')
 const newCheckpointLabel = ref('')
 const newCheckpointCondition = ref('')
-// ── Event Log ───────────────────────────────────────────────────────
-const showEventLogPanel = ref(false)
-const processEvents = ref<ProcessEvent[]>([])
-const eventLogFilter = ref('')
-const eventLogType = ref<'all' | 'node_start' | 'node_end' | 'edge_cross' | 'condition_met' | 'error'>('all')
 // ── KPI Dashboard ───────────────────────────────────────────────────
 const showKPIDashboard = ref(false)
 const processKPIs = ref<ProcessKPI[]>([])
@@ -10377,28 +10255,6 @@ function triggerCheckpoint(id: string) {
 }
 function getTriggeredCheckpoints(): number {
   return processCheckpoints.value.filter((c) => c.triggered).length
-}
-// ── Event Log Functions ──────────────────────────────────────────────
-function openEventLogPanel() {
-  showEventLogPanel.value = true
-}
-function logEvent(type: string, nodeId: string, label: string, data: Record<string, any> = {}) {
-  processEvents.value.unshift({ id: genId(), timestamp: Date.now(), type, nodeId, label, data })
-  if (processEvents.value.length > 500) processEvents.value = processEvents.value.slice(0, 500)
-}
-function clearEventLog() {
-  processEvents.value = []
-}
-function getFilteredEvents(): ProcessEvent[] {
-  if (eventLogType.value === 'all') return processEvents.value
-  return processEvents.value.filter((e) => e.type === eventLogType.value)
-}
-function getEventCountByType(): Record<string, number> {
-  const counts: Record<string, number> = {}
-  processEvents.value.forEach((e) => {
-    counts[e.type] = (counts[e.type] || 0) + 1
-  })
-  return counts
 }
 // ── KPI Functions ────────────────────────────────────────────────────
 function calculateKPIs(): void {
@@ -11014,15 +10870,6 @@ interface NotificationRule {
   condition: string
   enabled: boolean
 }
-interface AuditEntry {
-  id: string
-  timestamp: number
-  user: string
-  action: string
-  target: string
-  oldVal?: string
-  newVal?: string
-}
 interface HealthScore {
   overall: number
   efficiency: number
@@ -11078,8 +10925,6 @@ const showCostPanel = ref(false)
 const costEstimates = ref<CostEstimate[]>([])
 const showNotificationPanel = ref(false)
 const notificationRules = ref<NotificationRule[]>([])
-const showAuditPanel = ref(false)
-const auditEntries = ref<AuditEntry[]>([])
 const showHealthPanel = ref(false)
 const healthScore = ref<HealthScore>({
   overall: 0,
@@ -11207,23 +11052,6 @@ function addNotificationRule(): void {
 }
 function removeNotificationRule(id: string): void {
   notificationRules.value = notificationRules.value.filter((r) => r.id !== id)
-}
-function openAuditPanel(): void {
-  showAuditPanel.value = true
-  loadAuditLog()
-}
-function loadAuditLog(): void {
-  const actions = ['创建', '修改', '删除', '发布', '撤回', '审批', '执行', '回滚']
-  const users = ['张三', '李四', '王五', '赵六']
-  auditEntries.value = Array.from({ length: 15 }, (_, i) => ({
-    id: `a${i}`,
-    timestamp: Date.now() - i * 3600000 * Math.random() * 48,
-    user: users[Math.floor(Math.random() * users.length)],
-    action: actions[Math.floor(Math.random() * actions.length)],
-    target: `流程节点_${Math.floor(Math.random() * 20)}`,
-    oldVal: '旧值',
-    newVal: `新值${i}`,
-  }))
 }
 function openHealthPanel(): void {
   showHealthPanel.value = true
@@ -11438,7 +11266,7 @@ const showWorkflowBuilder = ref(false)
 const showDependencyGraph = ref(false)
 const showProcessMap = ref(false)
 // --- Debug Console State ---
-const dbgTab = ref('log')
+const dbgTab = ref('vars')
 const debugLog = ref<Array<{ ts: number; level: string; msg: string }>>([])
 const debugVars = ref<Record<string, any>>({})
 const debugTrace = ref<Array<{ node: string; duration: number; status: string }>>([])
@@ -11566,16 +11394,6 @@ function publishProcess(): void {
 function openDebugPanel(): void {
   showDebugPanel.value = true
   debugLog.value.push({ ts: Date.now(), level: 'info', msg: '调试控制台已打开' })
-}
-function clearDebugLog(): void {
-  debugLog.value = []
-}
-function exportDebugLog(): void {
-  const blob = new Blob(
-    [debugLog.value.map((e) => `[${new Date(e.ts).toISOString()}] ${e.level}: ${e.msg}`).join('\n')],
-    { type: 'text/plain' },
-  )
-  downloadBlob(blob, 'debug_log.txt')
 }
 function addDebugVar(k: string, v: any): void {
   debugVars.value[k] = v
@@ -11789,12 +11607,6 @@ function getProcStatusLabel(s: string): string {
   return s === 'active' ? '运行中' : s === 'draft' ? '草稿' : s === 'archived' ? '已归档' : '测试中'
 }
 
-// -- Debug Panel Helpers --
-function dbgEntryClass(level: string): Record<string, boolean> {
-  const r: Record<string, boolean> = { dbg_entry: true }
-  r[`dbg_${level}`] = true
-  return r
-}
 function dbgStepClass(status: string): Record<string, boolean> {
   const r: Record<string, boolean> = { dbg_step_status: true }
   r[status] = true
@@ -11804,7 +11616,7 @@ function dbgStepClass(status: string): Record<string, boolean> {
 async function exportProcess() {
   if (!selectedProcess.value?.id) return
   try {
-    const r = await api.get(`/api/processplatform/assemble/designer/get/${selectedProcess.value.id}`)
+    const r = await api.get(`/processplatform/assemble/designer/get/${selectedProcess.value.id}`)
     const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' })
     downloadBlob(blob, `${selectedProcess.value.name || 'process'}.json`)
   } catch (e) {

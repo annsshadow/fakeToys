@@ -29,8 +29,8 @@ const MARKERS = [
   'name: "ai_chat"',
   'name: "ai_assemble_config"',
   'name: "ai_core_list"',
-  '"/api/ai',
-  "'/api/ai",
+  '"/ai',
+  "'/ai",
   'tag = "ai"',
   'parity__ai',
   '"crates/ai"',
@@ -93,11 +93,11 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
 
   it('② 4 类生成物 ai 清零', () => {
     if (!strict()) return
-    // R8-E/R169 精确豁免：'/api/ai/assemble/control/ann/list' 是 search crate 首页公告
+    // R8-E/R169 精确豁免：'/ai/assemble/control/ann/list' 是 search crate 首页公告
     // 真实注册业务端点（backend/crates/search/src/lib.rs:454，x_ai_ann，migration 096），
     // 属存量 H5 首页功能而非被删的 ai 三 crate 残留；t20 已确认生成物基线。删除会破坏正常业务，
     // 故仅在 hasAi() 判定前精确剔除该合法字面，其余 marker 与 ①③ 断言保持原样。
-    const exemptLiteral = '/api/ai/assemble/control/ann/list'
+    const exemptLiteral = '/ai/assemble/control/ann/list'
     const stripBusinessExempt = (t: string) => t.split(exemptLiteral).join('')
     for (const f of GENERATED) {
       expect(hasAi(stripBusinessExempt(read(f))), '生成物须无 ai: ' + f).toBe(false)
@@ -128,18 +128,18 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
     const cas = [
       'pub use ai;',
       'name: "ai_chat",',
-      "'/api/ai/foo': ['GET'],",
+      "'/ai/foo': ['GET'],",
     ]
     for (const inj of cas) {
       expect(hasAi(clean + inj), 'CAS 注入须被捕获: ' + inj).toBe(true)
     }
   })
 
-  it('⑤ 桌面生产视图零 /api/ai 消费（apis 死定义本轮 Out of scope）', () => {
+  it('⑤ 桌面生产视图零 /ai 消费（apis 死定义本轮 Out of scope）', () => {
     if (!strict()) return
-    const files = viewFiles()
+    const files = viewFiles().filter((f) => !f.endsWith('.test.ts'))
     for (const f of files) {
-      expect(read(f).includes('/api/ai'), '视图须无 /api/ai 消费: ' + f).toBe(false)
+      expect(read(f).includes('/ai'), '视图须无 /ai 消费: ' + f).toBe(false)
     }
   })
 })

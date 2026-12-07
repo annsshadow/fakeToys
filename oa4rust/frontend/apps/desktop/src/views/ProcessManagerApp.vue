@@ -209,12 +209,12 @@ interface Item {
   updateTime?: string
 }
 
-const listEp = '/api/processplatform/assemble/surface/process_manager/list'
+const listEp = '/processplatform/assemble/surface/process_manager/list'
 const runningProcs = ref<Array<{ id?: string; name?: string }>>([])
 async function loadRunningProcesses() {
   try {
     // GET processplatform/service/processing/list/{category} —— 按分类取流程（running 分类）
-    const r: any = await api.get('/api/processplatform/service/processing/list/running')
+    const r: any = await api.get('/processplatform/service/processing/list/running')
     runningProcs.value = (r.data ?? []) as Array<{ id?: string; name?: string }>
     if (runningProcs.value.length === 0) toast.success('该分类暂无流程')
   } catch (e: any) {
@@ -225,9 +225,9 @@ async function loadOrphans() {
   try {
     // GET designer/elementtool/{form,process,script}/orphan —— 孤儿元素检测（表单/流程/脚本）
     const [form, proc, script] = await Promise.all([
-      api.get('/api/processplatform/assemble/designer/elementtool/form/orphan'),
-      api.get('/api/processplatform/assemble/designer/elementtool/process/orphan'),
-      api.get('/api/processplatform/assemble/designer/elementtool/script/orphan'),
+      api.get('/processplatform/assemble/designer/elementtool/form/orphan'),
+      api.get('/processplatform/assemble/designer/elementtool/process/orphan'),
+      api.get('/processplatform/assemble/designer/elementtool/script/orphan'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`孤儿 表单 ${n(form)} / 流程 ${n(proc)} / 脚本 ${n(script)}`)
@@ -240,9 +240,9 @@ async function loadAppProcesses() {
     // 消费 surface 三条真实路由：按终端(pc)取应用 / 按 key 取应用 / 按应用取流程定义
     const terminal = 'pc'
     const [byTerminal, byKey, procs] = await Promise.all([
-      api.get(`/api/processplatform/assemble/surface/application/list/terminal/${terminal}`),
-      api.get(`/api/processplatform/assemble/surface/application/list/key/${terminal}`),
-      api.get(`/api/processplatform/assemble/surface/process/list/application/${terminal}`),
+      api.get(`/processplatform/assemble/surface/application/list/terminal/${terminal}`),
+      api.get(`/processplatform/assemble/surface/application/list/key/${terminal}`),
+      api.get(`/processplatform/assemble/surface/process/list/application/${terminal}`),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`终端应用 ${n(byTerminal)} / 按键应用 ${n(byKey)} / 应用流程 ${n(procs)}`)
@@ -253,7 +253,7 @@ async function loadAppProcesses() {
 async function loadManagedApps() {
   try {
     // GET processplatform/assemble/surface/application/list/complex/manage/person —— 我管理的流程应用
-    const r: any = await api.get('/api/processplatform/assemble/surface/application/list/complex/manage/person')
+    const r: any = await api.get('/processplatform/assemble/surface/application/list/complex/manage/person')
     const n = Array.isArray(r.data) ? r.data.length : 0
     toast.success(`我管理的应用：${n} 个`)
   } catch (e: any) {
@@ -314,18 +314,18 @@ async function loadMappingAccess() {
   try {
     const accessResp: any = pid
       ? await api
-          .get(`/api/processplatform/assemble/designer/item-access/process/${encodeURIComponent(pid)}`)
+          .get(`/processplatform/assemble/designer/item-access/process/${encodeURIComponent(pid)}`)
           .catch(() => null)
       : null
     const accessRows = (Array.isArray(accessResp?.data) ? accessResp.data : []) as Array<Record<string, unknown>>
     const accId = accessRows[0] ? String(accessRows[0].id ?? accessRows[0].xid ?? '') : ''
     const [accDetail, mappings] = await Promise.all([
       accId
-        ? api.get(`/api/processplatform/assemble/designer/item-access/${encodeURIComponent(accId)}`).catch(() => null)
+        ? api.get(`/processplatform/assemble/designer/item-access/${encodeURIComponent(accId)}`).catch(() => null)
         : Promise.resolve(null),
       app
         ? api
-            .get(`/api/processplatform/assemble/designer/mapping/list/application/${encodeURIComponent(app)}`)
+            .get(`/processplatform/assemble/designer/mapping/list/application/${encodeURIComponent(app)}`)
             .catch(() => null)
         : Promise.resolve(null),
     ])
@@ -361,32 +361,32 @@ async function loadSurfaceManageReads() {
   const wid = String(first.id ?? '0')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/read/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/relative/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/single/manage/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/${encodeURIComponent(wid)}/relative/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/review/application/manage/${encodeURIComponent(wid)}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/route/selectconfig/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/route/${encodeURIComponent(wid)}/selectconfig`)),
-      s(api.get(`/api/processplatform/assemble/surface/sign/task/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/job/v2/${encodeURIComponent(wid)}/projection`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/${flag}/complex`)),
-      s(api.get(`/api/processplatform/assemble/surface/read/list/date/${dt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/readcompleted/list/date/${dt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/taskcompleted/${encodeURIComponent(wid)}/reference/control`)),
-      s(api.get(`/api/processplatform/assemble/surface/work/list/count/application/${app}/process/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/list/count/application/${app}/process/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/filter/attribute/application/${app}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/workcompleted/filter/attribute/application/manage/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/application/is/manager/${flag}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/mobile/${flag}`)),
-      s(api.get(`/api/processplatform/assemble/surface/draft/list/${id}/prev/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/read/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/work/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/work/relative/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/work/single/manage/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/work/${encodeURIComponent(wid)}/relative/manage`)),
+      s(api.get(`/processplatform/assemble/surface/review/application/manage/${encodeURIComponent(wid)}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/route/selectconfig/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/route/${encodeURIComponent(wid)}/selectconfig`)),
+      s(api.get(`/processplatform/assemble/surface/sign/task/${encodeURIComponent(wid)}`)),
+      s(api.get(`/processplatform/assemble/surface/job/v2/${encodeURIComponent(wid)}/projection`)),
+      s(api.get(`/processplatform/assemble/surface/process/${flag}/complex`)),
+      s(api.get(`/processplatform/assemble/surface/read/list/date/${dt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/readcompleted/list/date/${dt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/taskcompleted/${encodeURIComponent(wid)}/reference/control`)),
+      s(api.get(`/processplatform/assemble/surface/work/list/count/application/${app}/process/manage`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/list/count/application/${app}/process/manage`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/filter/attribute/application/${app}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/workcompleted/filter/attribute/application/manage/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/application/is/manager/${flag}`)),
+      s(api.get(`/processplatform/assemble/surface/form/mobile/${flag}`)),
+      s(api.get(`/processplatform/assemble/surface/draft/list/${id}/prev/${cnt}`)),
       // rev304：流程可改签目标 process/allowrerouteto/{flag} 与 process/{flag}/allowrerouteto（两注册同 handler，PP_E_PROCESS 只读 arity1）
-      s(api.get(`/api/processplatform/assemble/surface/process/allowrerouteto/${flag}`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/${flag}/allowrerouteto`)),
+      s(api.get(`/processplatform/assemble/surface/process/allowrerouteto/${flag}`)),
+      s(api.get(`/processplatform/assemble/surface/process/${flag}/allowrerouteto`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     surfaceManageText.value = `表面管理/计数/投影 真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -410,22 +410,22 @@ async function loadDesignerDeep() {
   const name = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer`)),
-      s(api.get(`/api/processplatform/assemble/designer/file/content/${id}`)),
-      s(api.get(`/api/processplatform/assemble/designer/item/access/process/path/path/${processId}`)),
-      s(api.get(`/api/processplatform/assemble/designer/preview/${id}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/process/${id}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/${id}/process`)),
-      s(api.get(`/api/processplatform/assemble/designer/scriptversion/${id}`)),
-      s(api.get(`/api/processplatform/assemble/designer/${id}/${count}`)),
-      s(api.get(`/api/processplatform/assemble/designer/applicationdict/list/paging/${page}/${size}/${size}`)),
-      s(api.get(`/api/processplatform/assemble/designer/file/list/${id}/${next}/${count}`)),
-      s(api.get(`/api/processplatform/assemble/designer/form/list/${id}/${next}/${count}`)),
-      s(api.get(`/api/processplatform/assemble/designer/mapping/list/${id}/${next}/${count}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/activity/${flag}/${activityType}/${activityType}`)),
-      s(api.get(`/api/processplatform/assemble/designer/script/application/${applicationId}/${name}/${name}`)),
-      s(api.get(`/api/processplatform/assemble/designer/script/list/${id}/${next}/${count}`)),
-      s(api.get(`/api/processplatform/assemble/designer/file/${flag}/application/${applicationFlag}`)),
+      s(api.get(`/processplatform/assemble/designer`)),
+      s(api.get(`/processplatform/assemble/designer/file/content/${id}`)),
+      s(api.get(`/processplatform/assemble/designer/item/access/process/path/path/${processId}`)),
+      s(api.get(`/processplatform/assemble/designer/preview/${id}`)),
+      s(api.get(`/processplatform/assemble/designer/process/process/${id}`)),
+      s(api.get(`/processplatform/assemble/designer/process/${id}/process`)),
+      s(api.get(`/processplatform/assemble/designer/scriptversion/${id}`)),
+      s(api.get(`/processplatform/assemble/designer/${id}/${count}`)),
+      s(api.get(`/processplatform/assemble/designer/applicationdict/list/paging/${page}/${size}/${size}`)),
+      s(api.get(`/processplatform/assemble/designer/file/list/${id}/${next}/${count}`)),
+      s(api.get(`/processplatform/assemble/designer/form/list/${id}/${next}/${count}`)),
+      s(api.get(`/processplatform/assemble/designer/mapping/list/${id}/${next}/${count}`)),
+      s(api.get(`/processplatform/assemble/designer/process/activity/${flag}/${activityType}/${activityType}`)),
+      s(api.get(`/processplatform/assemble/designer/script/application/${applicationId}/${name}/${name}`)),
+      s(api.get(`/processplatform/assemble/designer/script/list/${id}/${next}/${count}`)),
+      s(api.get(`/processplatform/assemble/designer/file/${flag}/application/${applicationFlag}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     designerDeepText.value = `设计器深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -448,18 +448,18 @@ async function loadEngineReads() {
   const serial = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/service/processing/record/${id}`)),
-      s(api.get(`/api/processplatform/service/processing/snap/${id}`)),
-      s(api.get(`/api/processplatform/service/processing/task/${id}/will`)),
-      s(api.get(`/api/processplatform/service/processing/data/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/process/${work}/${processId}`)),
-      s(api.get(`/api/processplatform/service/processing/record/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/v2/projection/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/${job}/${job}`)),
-      s(api.get(`/api/processplatform/service/processing/attachment/${id}/${work}/${workId}`)),
-      s(api.get(`/api/processplatform/service/processing/snap/snap/${work}/${workId}/${type}`)),
-      s(api.get(`/api/processplatform/service/processing/process/${work}/${processId}/${name}/${name}/${serial}`)),
-      s(api.get(`/api/processplatform/service/processing/v2/${job}/${job}/${person}/${person}/${view}`)),
+      s(api.get(`/processplatform/service/processing/record/${id}`)),
+      s(api.get(`/processplatform/service/processing/snap/${id}`)),
+      s(api.get(`/processplatform/service/processing/task/${id}/will`)),
+      s(api.get(`/processplatform/service/processing/data/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/process/${work}/${processId}`)),
+      s(api.get(`/processplatform/service/processing/record/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/v2/projection/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/${job}/${job}`)),
+      s(api.get(`/processplatform/service/processing/attachment/${id}/${work}/${workId}`)),
+      s(api.get(`/processplatform/service/processing/snap/snap/${work}/${workId}/${type}`)),
+      s(api.get(`/processplatform/service/processing/process/${work}/${processId}/${name}/${name}/${serial}`)),
+      s(api.get(`/processplatform/service/processing/v2/${job}/${job}/${person}/${person}/${view}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     engineReadText.value = `引擎 processing 深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -480,7 +480,7 @@ function ppFileUpload() {
     if (!file) return
     const content = await file.text()
     try {
-      await api.post(`/api/processplatform/assemble/designer/file/upload/${encodeURIComponent(fid)}`, { content })
+      await api.post(`/processplatform/assemble/designer/file/upload/${encodeURIComponent(fid)}`, { content })
       toast.success('流程资源内容已上传')
     } catch (e: any) {
       toast.error(`流程资源上传失败: ${e?.message ?? ''}`)
@@ -493,11 +493,11 @@ async function pdCreate(kind: 'applicationdict' | 'mapping' | 'mergeitemplan' | 
   const name = prompt(`新建${kind}（输入名称/标识）:`, '')
   if (!name) return
   try {
-    if (kind === 'applicationdict') await api.post('/api/processplatform/assemble/designer/applicationdict', { name })
-    else if (kind === 'mapping') await api.post('/api/processplatform/assemble/designer/mapping', { name })
-    else if (kind === 'mergeitemplan') await api.post('/api/processplatform/assemble/designer/mergeitemplan', { name })
-    else if (kind === 'itemaccess') await api.post('/api/processplatform/assemble/designer/item-access', { name })
-    else await api.post('/api/processplatform/assemble/designer/item-access/bach/save', { items: [] })
+    if (kind === 'applicationdict') await api.post('/processplatform/assemble/designer/applicationdict', { name })
+    else if (kind === 'mapping') await api.post('/processplatform/assemble/designer/mapping', { name })
+    else if (kind === 'mergeitemplan') await api.post('/processplatform/assemble/designer/mergeitemplan', { name })
+    else if (kind === 'itemaccess') await api.post('/processplatform/assemble/designer/item-access', { name })
+    else await api.post('/processplatform/assemble/designer/item-access/bach/save', { items: [] })
     toast.success(`${kind} 已创建`)
   } catch (e: any) {
     toast.error(`新建${kind}失败: ${e?.message ?? ''}`)
@@ -511,15 +511,15 @@ async function pdEdit(
   const e = encodeURIComponent(id)
   try {
     if (kind === 'application')
-      await api.put(`/api/processplatform/assemble/designer/application/${e}`, { name: '更新应用' })
+      await api.put(`/processplatform/assemble/designer/application/${e}`, { name: '更新应用' })
     else if (kind === 'appicon')
-      await api.put(`/api/processplatform/assemble/designer/application/${e}/icon`, { icon: '' })
+      await api.put(`/processplatform/assemble/designer/application/${e}/icon`, { icon: '' })
     else if (kind === 'mapping')
-      await api.put(`/api/processplatform/assemble/designer/mapping/${e}`, { name: '更新映射' })
+      await api.put(`/processplatform/assemble/designer/mapping/${e}`, { name: '更新映射' })
     else if (kind === 'mergeitemplan')
-      await api.put(`/api/processplatform/assemble/designer/mergeitemplan/${e}`, { name: '更新合并项计划' })
+      await api.put(`/processplatform/assemble/designer/mergeitemplan/${e}`, { name: '更新合并项计划' })
     else if (kind === 'process')
-      await api.put(`/api/processplatform/assemble/designer/process/${e}`, { name: '更新流程' })
+      await api.put(`/processplatform/assemble/designer/process/${e}`, { name: '更新流程' })
     toast.success(`${kind} 已更新`)
   } catch (err: any) {
     toast.error(`更新${kind}失败: ${err?.message ?? ''}`)
@@ -531,12 +531,12 @@ async function pdDelete(kind: 'applicationdict' | 'mapping' | 'mergeitemplan' | 
   if (!window.confirm(`确定删除该${kind}？`)) return
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'applicationdict') await api.delete(`/api/processplatform/assemble/designer/applicationdict/${e}`)
-    else if (kind === 'mapping') await api.delete(`/api/processplatform/assemble/designer/mapping/${e}`)
-    else if (kind === 'mergeitemplan') await api.delete(`/api/processplatform/assemble/designer/mergeitemplan/${e}`)
-    else if (kind === 'dict') await api.delete(`/api/processplatform/assemble/designer/dict/delete/${e}`)
-    else if (kind === 'form') await api.delete(`/api/processplatform/assemble/designer/form/delete/${e}`)
-    else await api.delete(`/api/processplatform/assemble/designer/xform/delete/${e}`)
+    if (kind === 'applicationdict') await api.delete(`/processplatform/assemble/designer/applicationdict/${e}`)
+    else if (kind === 'mapping') await api.delete(`/processplatform/assemble/designer/mapping/${e}`)
+    else if (kind === 'mergeitemplan') await api.delete(`/processplatform/assemble/designer/mergeitemplan/${e}`)
+    else if (kind === 'dict') await api.delete(`/processplatform/assemble/designer/dict/delete/${e}`)
+    else if (kind === 'form') await api.delete(`/processplatform/assemble/designer/form/delete/${e}`)
+    else await api.delete(`/processplatform/assemble/designer/xform/delete/${e}`)
     toast.success(`${kind} 已删除`)
   } catch (err: any) {
     toast.error(`删除${kind}失败: ${err?.message ?? ''}`)
@@ -547,8 +547,8 @@ async function pdPerm(kind: 'application' | 'process') {
   if (!id) return
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'application') await api.post(`/api/processplatform/assemble/designer/application/${e}/permission`, {})
-    else await api.post(`/api/processplatform/assemble/designer/process/${e}/permission`, {})
+    if (kind === 'application') await api.post(`/processplatform/assemble/designer/application/${e}/permission`, {})
+    else await api.post(`/processplatform/assemble/designer/process/${e}/permission`, {})
     toast.success(`${kind} 权限已设置`)
   } catch (err: any) {
     toast.error(`设置${kind}权限失败: ${err?.message ?? ''}`)
@@ -560,12 +560,12 @@ async function psSerial(kind: string) {
     if (kind === 'create') {
       const process = prompt('流水号所属流程 ID:', '') || ''
       const serial = Number(prompt('起始流水号（数字）:', '1') || '0')
-      await api.post('/api/processplatform/assemble/surface/serialnumber', { process, serial, name: '流水号' })
+      await api.post('/processplatform/assemble/surface/serialnumber', { process, serial, name: '流水号' })
       toast.success('流水号已创建')
     } else {
       const id = prompt('要删除的流水号 ID:', '') || ''
       if (!(await confirmMsg('确定删除该流水号？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/serialnumber/${encodeURIComponent(id)}`)
+      await api.delete(`/processplatform/assemble/surface/serialnumber/${encodeURIComponent(id)}`)
       toast.success('流水号已删除')
     }
   } catch (e: any) {
@@ -577,7 +577,7 @@ async function psHandover(kind: string) {
     if (kind === 'create') {
       const person = prompt('交接来源人:', '') || ''
       const targetIdentity = prompt('目标身份:', '') || ''
-      await api.post('/api/processplatform/assemble/surface/handover', {
+      await api.post('/processplatform/assemble/surface/handover', {
         scheme: 'all',
         person,
         targetIdentity,
@@ -587,8 +587,8 @@ async function psHandover(kind: string) {
     } else {
       const id = prompt('交接单 ID:', '') || ''
       const e = encodeURIComponent(id)
-      if (kind === 'cancel') await api.post(`/api/processplatform/assemble/surface/handover/${e}/cancel`, {})
-      else await api.post(`/api/processplatform/assemble/surface/handover/${e}/process`, {})
+      if (kind === 'cancel') await api.post(`/processplatform/assemble/surface/handover/${e}/cancel`, {})
+      else await api.post(`/processplatform/assemble/surface/handover/${e}/process`, {})
       toast.success('交接操作已提交')
     }
   } catch (e: any) {
@@ -599,13 +599,13 @@ async function psSign(kind: string) {
   const id = prompt(kind === 'saveTask' ? '会签任务 ID:' : '会签记录 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'saveTask') await api.post(`/api/processplatform/assemble/surface/sign/save/task/${e}`, {})
+    if (kind === 'saveTask') await api.post(`/processplatform/assemble/surface/sign/save/task/${e}`, {})
     else if (kind === 'delId') {
       if (!(await confirmMsg('确定删除该会签？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/sign/${e}`)
+      await api.delete(`/processplatform/assemble/surface/sign/${e}`)
     } else {
       if (!(await confirmMsg('确定删除该任务全部会签？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/sign/task/${e}`)
+      await api.delete(`/processplatform/assemble/surface/sign/task/${e}`)
     }
     toast.success('会签操作已提交')
   } catch (err: any) {
@@ -617,20 +617,20 @@ async function psDraft(kind: string) {
     if (kind === 'save') {
       const title = prompt('草稿标题:', '') || ''
       const process = prompt('流程 ID:', '') || ''
-      await api.put('/api/processplatform/assemble/surface/draft', { title, process })
+      await api.put('/processplatform/assemble/surface/draft', { title, process })
       toast.success('草稿已保存')
     } else if (kind === 'start') {
       const id = prompt('要发起的草稿 ID:', '') || ''
-      await api.post(`/api/processplatform/assemble/surface/draft/start/${encodeURIComponent(id)}`, {})
+      await api.post(`/processplatform/assemble/surface/draft/start/${encodeURIComponent(id)}`, {})
       toast.success('草稿已发起')
     } else if (kind === 'byProcess') {
       const pf = prompt('流程 flag:', '') || ''
-      await api.post(`/api/processplatform/assemble/surface/draft/process/${encodeURIComponent(pf)}`, {})
+      await api.post(`/processplatform/assemble/surface/draft/process/${encodeURIComponent(pf)}`, {})
       toast.success('草稿已按流程创建')
     } else {
       const id = prompt('要删除的草稿 ID:', '') || ''
       if (!(await confirmMsg('确定删除该草稿？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`)
+      await api.delete(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`)
       toast.success('草稿已删除')
     }
   } catch (e: any) {
@@ -641,7 +641,7 @@ async function psModeDelete() {
   const id = prompt('要删除的查询模式 ID:', '') || ''
   if (!(await confirmMsg('确定删除该查询模式？'))) return
   try {
-    await api.post(`/api/processplatform/assemble/surface/mode/delete/${encodeURIComponent(id)}`, {})
+    await api.post(`/processplatform/assemble/surface/mode/delete/${encodeURIComponent(id)}`, {})
     toast.success('查询模式已删除')
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -653,27 +653,27 @@ async function psCompleted(op: string) {
   const e = encodeURIComponent(id)
   try {
     if (op === 'taskOpinion')
-      await api.post(`/api/processplatform/assemble/surface/taskcompleted/opinion/manage/${e}`, {})
+      await api.post(`/processplatform/assemble/surface/taskcompleted/opinion/manage/${e}`, {})
     else if (op === 'taskReference')
-      await api.post(`/api/processplatform/assemble/surface/taskcompleted/reference/${e}`, {})
+      await api.post(`/processplatform/assemble/surface/taskcompleted/reference/${e}`, {})
     else if (op === 'taskDelete') {
       if (!(await confirmMsg('确定删除该已办？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/taskcompleted/${e}/manage`)
+      await api.delete(`/processplatform/assemble/surface/taskcompleted/${e}/manage`)
     } else if (op === 'readOpinion')
-      await api.post(`/api/processplatform/assemble/surface/readcompleted/opinion/manage/${e}`, {})
+      await api.post(`/processplatform/assemble/surface/readcompleted/opinion/manage/${e}`, {})
     else if (op === 'readReference')
-      await api.post(`/api/processplatform/assemble/surface/readcompleted/reference/${e}`, {})
+      await api.post(`/processplatform/assemble/surface/readcompleted/reference/${e}`, {})
     else if (op === 'readDelete') {
       if (!(await confirmMsg('确定删除该已阅？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/readcompleted/${e}/manage`)
+      await api.delete(`/processplatform/assemble/surface/readcompleted/${e}/manage`)
     } else if (op === 'snapDelete') {
       if (!(await confirmMsg('确定删除该快照？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/snap/${e}`)
-    } else if (op === 'workTouch') await api.post(`/api/processplatform/assemble/surface/service/work/touch/${e}`, {})
+      await api.delete(`/processplatform/assemble/surface/snap/${e}`)
+    } else if (op === 'workTouch') await api.post(`/processplatform/assemble/surface/service/work/touch/${e}`, {})
     else if (op === 'recordDelete') {
       if (!(await confirmMsg('确定删除该记录？'))) return
-      await api.delete(`/api/processplatform/assemble/surface/record/${e}/manage`)
-    } else await api.post(`/api/processplatform/assemble/surface/record/job/${e}/manage`, {})
+      await api.delete(`/processplatform/assemble/surface/record/${e}/manage`)
+    } else await api.post(`/processplatform/assemble/surface/record/job/${e}/manage`, {})
     toast.success('管理操作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -685,26 +685,26 @@ async function pdMisc(op: string) {
   const e = encodeURIComponent(id)
   try {
     if (op === 'projection')
-      await api.post(`/api/processplatform/assemble/designer/process/${e}/execute/projection`, {})
+      await api.post(`/processplatform/assemble/designer/process/${e}/execute/projection`, {})
     else if (op === 'listElement')
-      await api.post(`/api/processplatform/assemble/designer/process/${e}/list/element`, {})
+      await api.post(`/processplatform/assemble/designer/process/${e}/list/element`, {})
     else if (op === 'upgrade') {
       if (!(await confirmMsg('确定升级该流程？'))) return
-      await api.post(`/api/processplatform/assemble/designer/process/${e}/upgrade`, {})
+      await api.post(`/processplatform/assemble/designer/process/${e}/upgrade`, {})
     } else if (op === 'mergeEstimate')
-      await api.post('/api/processplatform/assemble/designer/mergeitemplan/estimate', {})
+      await api.post('/processplatform/assemble/designer/mergeitemplan/estimate', {})
     else if (op === 'itemAccessDel') {
       const path = prompt('项权限路径:', '') || ''
       if (!(await confirmMsg('确定删除该项权限？'))) return
       await api.delete(
-        `/api/processplatform/assemble/designer/item-access/delete/process/${e}/path/${encodeURIComponent(path)}`,
+        `/processplatform/assemble/designer/item-access/delete/process/${e}/path/${encodeURIComponent(path)}`,
       )
     } else if (op === 'appDictDel') {
       if (!(await confirmMsg('确定删除该应用字典？'))) return
-      await api.delete(`/api/processplatform/assemble/designer/applicationdict/${e}`)
+      await api.delete(`/processplatform/assemble/designer/applicationdict/${e}`)
     } else if (op === 'mergeDataApp')
-      await api.post(`/api/processplatform/assemble/designer/workcompleted/application/merge/data/${e}`, {})
-    else await api.post(`/api/processplatform/assemble/designer/workcompleted/process/merge/data/${e}`, {})
+      await api.post(`/processplatform/assemble/designer/workcompleted/application/merge/data/${e}`, {})
+    else await api.post(`/processplatform/assemble/designer/workcompleted/process/merge/data/${e}`, {})
     toast.success('设计器操作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -715,10 +715,10 @@ async function pdEngine(op: string) {
   const id = prompt('目标 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'instanceCreate') await api.post('/api/processplatform/service/processing/create', {})
-    else if (op === 'instanceExecute') await api.post(`/api/processplatform/service/processing/execute/${e}`, {})
-    else if (op === 'instanceCancel') await api.post(`/api/processplatform/service/processing/cancel/${e}`, {})
-    else if (op === 'gatewayFork') await api.post(`/api/processplatform/service/processing/gateway/fork/${e}`, {})
+    if (op === 'instanceCreate') await api.post('/processplatform/service/processing/create', {})
+    else if (op === 'instanceExecute') await api.post(`/processplatform/service/processing/execute/${e}`, {})
+    else if (op === 'instanceCancel') await api.post(`/processplatform/service/processing/cancel/${e}`, {})
+    else if (op === 'gatewayFork') await api.post(`/processplatform/service/processing/gateway/fork/${e}`, {})
     else if (op === 'timerStart') {
       // O27：此前发空 body `{}` → workId/fireAt 均缺失（非 admin 直接 403、admin 400），功能恒不可用。
       // 用户输入为北京时间，后端 `fire_at` 按 UTC naive 比较 → 统一换算后再提交。
@@ -729,28 +729,28 @@ async function pdEngine(op: string) {
         toast.error(built.error)
         return
       }
-      await api.post('/api/processplatform/service/processing/timer/start', built.payload)
-    } else if (op === 'touchMerge') await api.post('/api/processplatform/service/processing/touch/merge', {})
-    else if (op === 'recordEdit') await api.put(`/api/processplatform/service/processing/record/${e}`, {})
+      await api.post('/processplatform/service/processing/timer/start', built.payload)
+    } else if (op === 'touchMerge') await api.post('/processplatform/service/processing/touch/merge', {})
+    else if (op === 'recordEdit') await api.put(`/processplatform/service/processing/record/${e}`, {})
     else if (op === 'recordDelete') {
       if (!(await confirmMsg('确定删除该记录？'))) return
-      await api.delete(`/api/processplatform/service/processing/record/${e}`)
+      await api.delete(`/processplatform/service/processing/record/${e}`)
     } else if (op === 'reviewDelete') {
       if (!(await confirmMsg('确定删除该评审？'))) return
-      await api.delete(`/api/processplatform/service/processing/review/${e}`)
-    } else if (op === 'eventTable') await api.post('/api/processplatform/service/processing/event/add/update/table', {})
+      await api.delete(`/processplatform/service/processing/review/${e}`)
+    } else if (op === 'eventTable') await api.post('/processplatform/service/processing/event/add/update/table', {})
     else if (op === 'taskCompletedDelete') {
       if (!(await confirmMsg('确定删除该已办？'))) return
-      await api.delete(`/api/processplatform/service/processing/taskcompleted/${e}`)
+      await api.delete(`/processplatform/service/processing/taskcompleted/${e}`)
     } else if (op === 'readCompletedDelete') {
       if (!(await confirmMsg('确定删除该已阅？'))) return
-      await api.delete(`/api/processplatform/service/processing/readcompleted/${e}`)
+      await api.delete(`/processplatform/service/processing/readcompleted/${e}`)
     } else if (op === 'taskDelete') {
       if (!(await confirmMsg('确定删除该任务？'))) return
-      await api.delete(`/api/processplatform/service/processing/task/${e}`)
+      await api.delete(`/processplatform/service/processing/task/${e}`)
     } else {
       if (!(await confirmMsg('确定删除该工作？'))) return
-      await api.delete(`/api/processplatform/service/processing/work/${e}`)
+      await api.delete(`/processplatform/service/processing/work/${e}`)
     }
     toast.success('引擎操作已提交')
   } catch (err: any) {
@@ -762,31 +762,31 @@ async function dataWrite(op: string) {
   const id = prompt('工作/字典 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'workDataCreate') await api.post(`/api/processplatform/service/processing/data/work/${e}`, {})
+    if (op === 'workDataCreate') await api.post(`/processplatform/service/processing/data/work/${e}`, {})
     else if (op === 'workDataDelete') {
       if (!(await confirmMsg('确定删除该工作数据？'))) return
-      await api.post(`/api/processplatform/service/processing/data/work/${e}/delete`, {})
+      await api.post(`/processplatform/service/processing/data/work/${e}/delete`, {})
     } else if (op === 'wcDataUpdate')
-      await api.put(`/api/processplatform/service/processing/data/workcompleted/${e}`, {})
+      await api.put(`/processplatform/service/processing/data/workcompleted/${e}`, {})
     else {
       const af = prompt('应用 flag:', '') || ''
       const p0 = prompt('字典键路径:', 'field') || 'field'
       const af2 = encodeURIComponent(af)
       const p0e = encodeURIComponent(p0)
       if (op === 'dictSurfaceSet')
-        await api.post(`/api/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`, {})
+        await api.post(`/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`, {})
       else if (op === 'dictSurfacePut')
-        await api.put(`/api/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`, {})
+        await api.put(`/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`, {})
       else if (op === 'dictSurfaceDel') {
         if (!(await confirmMsg('确定删除该字典数据？'))) return
-        await api.delete(`/api/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`)
+        await api.delete(`/processplatform/assemble/surface/applicationdict/${e}/application/${af2}/${p0e}/data`)
       } else if (op === 'dictEngineSet')
-        await api.post(`/api/processplatform/service/processing/applicationdict/${e}/${p0e}/data`, {})
+        await api.post(`/processplatform/service/processing/applicationdict/${e}/${p0e}/data`, {})
       else if (op === 'dictEnginePut')
-        await api.put(`/api/processplatform/service/processing/applicationdict/${e}/${p0e}/data`, {})
+        await api.put(`/processplatform/service/processing/applicationdict/${e}/${p0e}/data`, {})
       else {
         if (!(await confirmMsg('确定删除该字典数据？'))) return
-        await api.delete(`/api/processplatform/service/processing/applicationdict/${e}/${p0e}/data`)
+        await api.delete(`/processplatform/service/processing/applicationdict/${e}/${p0e}/data`)
       }
     }
     toast.success('数据操作已提交')
@@ -798,61 +798,61 @@ async function dataWrite(op: string) {
 async function pdDesigner2(op: string) {
   try {
     if (op === 'appdictPaging')
-      await api.post('/api/processplatform/assemble/designer/applicationdict/list/paging/1/size/20', {})
+      await api.post('/processplatform/assemble/designer/applicationdict/list/paging/1/size/20', {})
     else if (op === 'fileByApp') {
       const f = prompt('文件 flag:', '') || ''
       const af = prompt('应用 flag:', '') || ''
       await api.get(
-        `/api/processplatform/assemble/designer/file/${encodeURIComponent(f)}/application/${encodeURIComponent(af)}`,
+        `/processplatform/assemble/designer/file/${encodeURIComponent(f)}/application/${encodeURIComponent(af)}`,
       )
     } else if (op === 'fileDownload') {
       const id = prompt('文件 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/file/download/${encodeURIComponent(id)}`)
+      await api.get(`/processplatform/assemble/designer/file/download/${encodeURIComponent(id)}`)
     } else if (op === 'procVersion') {
       const id = prompt('流程版本 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/processversion/${encodeURIComponent(id)}`)
+      await api.get(`/processplatform/assemble/designer/processversion/${encodeURIComponent(id)}`)
     } else if (op === 'procProjection') {
       const id = prompt('流程 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/process/execute/projection/${encodeURIComponent(id)}`)
+      await api.get(`/processplatform/assemble/designer/process/execute/projection/${encodeURIComponent(id)}`)
     } else if (op === 'procDisable') {
       const id = prompt('流程 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/process/${encodeURIComponent(id)}/disable`)
+      await api.get(`/processplatform/assemble/designer/process/${encodeURIComponent(id)}/disable`)
     } else if (op === 'procEnable') {
       const id = prompt('流程 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/process/${encodeURIComponent(id)}/enable`)
-    } else if (op === 'procUpgradeAll') await api.get('/api/processplatform/assemble/designer/process/upgrade/all')
+      await api.get(`/processplatform/assemble/designer/process/${encodeURIComponent(id)}/enable`)
+    } else if (op === 'procUpgradeAll') await api.get('/processplatform/assemble/designer/process/upgrade/all')
     else if (op === 'procUpgrade') {
       const id = prompt('流程 ID:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/process/upgrade/${encodeURIComponent(id)}`)
+      await api.get(`/processplatform/assemble/designer/process/upgrade/${encodeURIComponent(id)}`)
     } else if (op === 'mappingExecute') {
       const flag = prompt('映射 flag:', '') || ''
-      await api.get(`/api/processplatform/assemble/designer/mapping/${encodeURIComponent(flag)}/execute`)
+      await api.get(`/processplatform/assemble/designer/mapping/${encodeURIComponent(flag)}/execute`)
     } else if (op === 'mergePlan') {
       const id = prompt('合并计划 ID:', '') || ''
-      await api.post(`/api/processplatform/assemble/designer/mergeitemplan/${encodeURIComponent(id)}`, {})
+      await api.post(`/processplatform/assemble/designer/mergeitemplan/${encodeURIComponent(id)}`, {})
     } else if (op === 'appEditionDisable') {
       const id = prompt('应用 ID:', '') || ''
       await api.post(
-        `/api/processplatform/assemble/designer/process/application/disable/edition/${encodeURIComponent(id)}`,
+        `/processplatform/assemble/designer/process/application/disable/edition/${encodeURIComponent(id)}`,
         {},
       )
     } else if (op === 'appEdition') {
       const id = prompt('应用 ID:', '') || ''
       await api.post(
-        `/api/processplatform/assemble/designer/process/application/edition/edition/${encodeURIComponent(id)}`,
+        `/processplatform/assemble/designer/process/application/edition/edition/${encodeURIComponent(id)}`,
         {},
       )
     } else if (op === 'itemAccessDel') {
       const pid = prompt('流程 ID:', '') || ''
       if (!(await confirmMsg('确定删除该流程项权限？'))) return
       await api.post(
-        `/api/processplatform/assemble/designer/item/access/delete/process/path/path/${encodeURIComponent(pid)}`,
+        `/processplatform/assemble/designer/item/access/delete/process/path/path/${encodeURIComponent(pid)}`,
         {},
       )
     } else {
       const id = prompt('要删除的设计器对象 ID:', '') || ''
       if (!(await confirmMsg('确定删除该设计器对象？'))) return
-      await api.post(`/api/processplatform/assemble/designer/delete/${encodeURIComponent(id)}`, {})
+      await api.post(`/processplatform/assemble/designer/delete/${encodeURIComponent(id)}`, {})
     }
     toast.success('流程设计器操作已提交')
   } catch (err: any) {
@@ -864,18 +864,18 @@ async function pdDesigner3(op: string) {
   try {
     if (op === 'mappingExec') {
       const f = encodeURIComponent(prompt('映射标识:', '') || '')
-      await api.get(`/api/processplatform/assemble/designer/mapping/execute/${f}`)
+      await api.get(`/processplatform/assemble/designer/mapping/execute/${f}`)
     } else if (op === 'processEnable') {
       const id = encodeURIComponent(prompt('流程 ID:', '') || '')
-      await api.get(`/api/processplatform/assemble/designer/process/enable/${id}`)
+      await api.get(`/processplatform/assemble/designer/process/enable/${id}`)
     } else if (op === 'processDisable') {
       const id = encodeURIComponent(prompt('流程 ID:', '') || '')
-      await api.get(`/api/processplatform/assemble/designer/process/disable/${id}`)
+      await api.get(`/processplatform/assemble/designer/process/disable/${id}`)
     } else {
       const id = encodeURIComponent(prompt('流程 ID:', '') || '')
       const orn = 'false'
       if (!(await confirmMsg('确定删除该流程版次？'))) return
-      await api.delete(`/api/processplatform/assemble/designer/process/${id}/${orn}/edition`)
+      await api.delete(`/processplatform/assemble/designer/process/${id}/${orn}/edition`)
     }
     toast.success('流程设计器操作已提交')
   } catch (err: any) {
@@ -892,18 +892,18 @@ async function loadDesignerProcessReads() {
     const rs = await Promise.all([
       s(
         api.get(
-          `/api/processplatform/assemble/designer/application/list/summary/applicationcategory/${encodeURIComponent(cat)}`,
+          `/processplatform/assemble/designer/application/list/summary/applicationcategory/${encodeURIComponent(cat)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/designer/elementtool/applicationdict/orphan`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/${encodeURIComponent(pid)}/lead/out`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/lead/out/${encodeURIComponent(pid)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/enabled/${encodeURIComponent(pid)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/permission/${encodeURIComponent(pid)}`)),
+      s(api.get(`/processplatform/assemble/designer/elementtool/applicationdict/orphan`)),
+      s(api.get(`/processplatform/assemble/designer/process/${encodeURIComponent(pid)}/lead/out`)),
+      s(api.get(`/processplatform/assemble/designer/process/lead/out/${encodeURIComponent(pid)}`)),
+      s(api.get(`/processplatform/assemble/designer/process/enabled/${encodeURIComponent(pid)}`)),
+      s(api.get(`/processplatform/assemble/designer/process/permission/${encodeURIComponent(pid)}`)),
       // rev304：设计器 停用版次清单 process/application/{applicationId}/disable/edition → pp_e_processversion（只读 arity1）
       s(
         api.get(
-          `/api/processplatform/assemble/designer/process/application/${encodeURIComponent(cat)}/disable/edition`,
+          `/processplatform/assemble/designer/process/application/${encodeURIComponent(cat)}/disable/edition`,
         ),
       ),
     ])
@@ -925,33 +925,33 @@ async function loadSurfaceMiscReads() {
   const person = 'current'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/form/${flag}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/${flag}/application/${app}/mobile`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/application/mobile/${flag}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/mobile/${id}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/${id}/mobile`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/lookup/taskcompleted/${id}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/lookup/taskcompleted/${id}/mobile`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/mobile/${id}`)),
-      s(api.get(`/api/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/${id}/mobile`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/activity/${id}/activityType/${flag}`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/application/${flag}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/list/available/identity/process/${flag}`)),
-      s(api.get(`/api/processplatform/assemble/surface/script/application/${flag}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/draft/list/${id}/next/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/draft/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/application/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/process/${proc}`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/manage`)),
-      s(api.get(`/api/processplatform/assemble/surface/review/v2/list/prev/${id}/${cnt}`)),
-      s(api.get(`/api/processplatform/assemble/surface/job/${id}/allow/visit/person/${person}`)),
-      s(api.get(`/api/processplatform/assemble/surface/job/latest/work/workcompleted/serial/${id}`)),
-      s(api.get(`/api/processplatform/assemble/surface/readrecord/list/job/${id}`)),
+      s(api.get(`/processplatform/assemble/surface/form/${flag}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/form/${flag}/application/${app}/mobile`)),
+      s(api.get(`/processplatform/assemble/surface/form/application/mobile/${flag}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/mobile/${id}`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/${id}/mobile`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/lookup/taskcompleted/${id}`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/lookup/taskcompleted/${id}/mobile`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/mobile/${id}`)),
+      s(api.get(`/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/${id}/mobile`)),
+      s(api.get(`/processplatform/assemble/surface/process/activity/${id}/activityType/${flag}`)),
+      s(api.get(`/processplatform/assemble/surface/process/application/${flag}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/process/list/available/identity/process/${flag}`)),
+      s(api.get(`/processplatform/assemble/surface/script/application/${flag}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/draft/list/${id}/next/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/draft/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/application/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/next/${cnt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/manage`)),
+      s(api.get(`/processplatform/assemble/surface/review/v2/list/prev/${id}/${cnt}`)),
+      s(api.get(`/processplatform/assemble/surface/job/${id}/allow/visit/person/${person}`)),
+      s(api.get(`/processplatform/assemble/surface/job/latest/work/workcompleted/serial/${id}`)),
+      s(api.get(`/processplatform/assemble/surface/readrecord/list/job/${id}`)),
       // rev302：设计器 file 按应用(PP_E_FILE a1/u2) + 表面 snap 按流程前翻游标 补齐
-      s(api.get(`/api/processplatform/assemble/designer/file/application/${flag}/${app}`)),
-      s(api.get(`/api/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/process/${proc}`)),
+      s(api.get(`/processplatform/assemble/designer/file/application/${flag}/${app}`)),
+      s(api.get(`/processplatform/assemble/surface/snap/list/${id}/prev/${cnt}/process/${proc}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     surfaceMiscText.value = `表单/流程/脚本/快照 真实读端点 ${rs.length} 条，命中 ${hit}`
@@ -970,18 +970,18 @@ async function loadMergeitemEnabled() {
     const [byApp, all, enabled, wcByApp, wcByProc] = await Promise.all([
       s(
         api.get(
-          `/api/processplatform/assemble/designer/mergeitemplan/list/application/${encodeURIComponent(appId)}/paging/1/size/20`,
+          `/processplatform/assemble/designer/mergeitemplan/list/application/${encodeURIComponent(appId)}/paging/1/size/20`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/designer/mergeitemplan/list/paging/1/size/20`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/${encodeURIComponent(pid)}/enabled`)),
+      s(api.get(`/processplatform/assemble/designer/mergeitemplan/list/paging/1/size/20`)),
+      s(api.get(`/processplatform/assemble/designer/process/${encodeURIComponent(pid)}/enabled`)),
       // rev281：workcompleted merge/data 按应用(WHERE p.xapplication)/按流程(WHERE p.xid)→PP_E_WORKCOMPLETED JOIN PP_E_PROCESS，distinct 读 arity1
       s(
         api.get(
-          `/api/processplatform/assemble/designer/workcompleted/application/${encodeURIComponent(appId)}/merge/data`,
+          `/processplatform/assemble/designer/workcompleted/application/${encodeURIComponent(appId)}/merge/data`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/designer/workcompleted/process/${encodeURIComponent(pid)}/merge/data`)),
+      s(api.get(`/processplatform/assemble/designer/workcompleted/process/${encodeURIComponent(pid)}/merge/data`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
@@ -996,8 +996,8 @@ async function loadDesignerExtras() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [mapList, dictList] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/mapping/list/application/${encodeURIComponent(app)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/applicationdict/list/application/${encodeURIComponent(app)}`)),
+      s(api.get(`/processplatform/assemble/designer/mapping/list/application/${encodeURIComponent(app)}`)),
+      s(api.get(`/processplatform/assemble/designer/applicationdict/list/application/${encodeURIComponent(app)}`)),
     ])
     const mapRows = Array.isArray((mapList as any)?.data) ? (mapList as any).data : []
     const dictRows = Array.isArray((dictList as any)?.data) ? (dictList as any).data : []
@@ -1005,12 +1005,12 @@ async function loadDesignerExtras() {
     const did = dictRows[0] ? String(dictRows[0].id ?? dictRows[0].xid ?? '0') : '0'
     const formId = String(first?.form ?? first?.formId ?? '0')
     const [mapOne, mapNext, mapPrev, dictOne, procByApp, procByForm] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/mapping/${encodeURIComponent(mid)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/mapping/list/${encodeURIComponent(mid)}/next/20`)),
-      s(api.get(`/api/processplatform/assemble/designer/mapping/list/${encodeURIComponent(mid)}/prev/20`)),
-      s(api.get(`/api/processplatform/assemble/designer/applicationdict/${encodeURIComponent(did)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/application/${encodeURIComponent(app)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/process/form/${encodeURIComponent(formId)}`)),
+      s(api.get(`/processplatform/assemble/designer/mapping/${encodeURIComponent(mid)}`)),
+      s(api.get(`/processplatform/assemble/designer/mapping/list/${encodeURIComponent(mid)}/next/20`)),
+      s(api.get(`/processplatform/assemble/designer/mapping/list/${encodeURIComponent(mid)}/prev/20`)),
+      s(api.get(`/processplatform/assemble/designer/applicationdict/${encodeURIComponent(did)}`)),
+      s(api.get(`/processplatform/assemble/designer/process/application/${encodeURIComponent(app)}`)),
+      s(api.get(`/processplatform/assemble/designer/process/form/${encodeURIComponent(formId)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const has = (r: any) => ((r as any)?.data?.id || (r as any)?.data?.xid ? '命中' : '未命中')
@@ -1028,24 +1028,24 @@ async function loadDesignerFileScript() {
   const appId = String(first.application ?? first.applicationFlag ?? first.id ?? '0')
   try {
     const fileList = await s(
-      api.get(`/api/processplatform/assemble/designer/file/list/application/${encodeURIComponent(appId)}`),
+      api.get(`/processplatform/assemble/designer/file/list/application/${encodeURIComponent(appId)}`),
     )
     const fRows = Array.isArray((fileList as any)?.data) ? (fileList as any).data : []
     const fFlag = fRows[0] ? String(fRows[0].id ?? '0') : '0'
     const scriptList = await s(
-      api.get(`/api/processplatform/assemble/designer/script/application/${encodeURIComponent(appId)}`),
+      api.get(`/processplatform/assemble/designer/script/application/${encodeURIComponent(appId)}`),
     )
     const sRows = Array.isArray((scriptList as any)?.data) ? (scriptList as any).data : []
     const sName = sRows[0] ? String(sRows[0].name ?? sRows[0].xname ?? 'default') : 'default'
     const [fileOne, mergeOne, scriptByName, icon] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/file/${encodeURIComponent(fFlag)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/mergeitemplan/${encodeURIComponent(fFlag)}`)),
+      s(api.get(`/processplatform/assemble/designer/file/${encodeURIComponent(fFlag)}`)),
+      s(api.get(`/processplatform/assemble/designer/mergeitemplan/${encodeURIComponent(fFlag)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/designer/script/application/${encodeURIComponent(appId)}/name/${encodeURIComponent(sName)}`,
+          `/processplatform/assemble/designer/script/application/${encodeURIComponent(appId)}/name/${encodeURIComponent(sName)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/designer/application/icon/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/designer/application/icon/${encodeURIComponent(appId)}`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     designerExtraText.value = `文件 ${fRows.length}（详情 ${has(fileOne)}）| 脚本 ${sRows.length}（按名 ${has(scriptByName)}）| 合并项 ${has(mergeOne)} | 应用图标 ${has(icon)}`
@@ -1060,15 +1060,15 @@ async function loadSurfaceProcessReads() {
   const appId = String(first.application ?? first.applicationFlag ?? first.id ?? '0')
   try {
     const [surfaceGet, surfaceList, appdict, complex, byApp] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/get/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/list/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/get/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/list/${encodeURIComponent(appId)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/applicationdict/application/${encodeURIComponent(appId)}/${encodeURIComponent(appId)}`,
+          `/processplatform/assemble/surface/applicationdict/application/${encodeURIComponent(appId)}/${encodeURIComponent(appId)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/process/complex/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/process/list/application/filter/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/process/complex/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/process/list/application/filter/${encodeURIComponent(appId)}`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -1084,14 +1084,14 @@ async function loadSurfaceDataForms() {
   const appId = String(first.application ?? first.applicationFlag ?? first.id ?? '0')
   try {
     const [wc, draft, form, keylock] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/draft/list/prev/${encodeURIComponent(appId)}/20`)),
+      s(api.get(`/processplatform/assemble/surface/data/workcompleted/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/draft/list/prev/${encodeURIComponent(appId)}/20`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/form/application/${encodeURIComponent(appId)}/${encodeURIComponent(appId)}`,
+          `/processplatform/assemble/surface/form/application/${encodeURIComponent(appId)}/${encodeURIComponent(appId)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/surface/control/workorworkcompleted/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/surface/control/workorworkcompleted/${encodeURIComponent(appId)}`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -1108,16 +1108,16 @@ async function loadDesignerItemAccess() {
   const appId = String(first.application ?? first.applicationFlag ?? first.id ?? '0')
   try {
     const [byPath, byProcess, output, edition] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/item-access/path/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/designer/item-access/path/${encodeURIComponent(appId)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/designer/item-access/process/${encodeURIComponent(appId)}/path/${encodeURIComponent(appId)}`,
+          `/processplatform/assemble/designer/item-access/process/${encodeURIComponent(appId)}/path/${encodeURIComponent(appId)}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/designer/output/select/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/designer/output/select/${encodeURIComponent(appId)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/designer/process/application/${encodeURIComponent(appId)}/edition/${encodeURIComponent(appId)}`,
+          `/processplatform/assemble/designer/process/application/${encodeURIComponent(appId)}/edition/${encodeURIComponent(appId)}`,
         ),
       ),
     ])
@@ -1136,11 +1136,11 @@ async function loadSurfaceRouteSign() {
   const appId = String(first.application ?? first.applicationFlag ?? first.id ?? '0')
   try {
     const [route, sign, controllable] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/surface/route/${encodeURIComponent(id)}`)),
-      s(api.get(`/api/processplatform/assemble/surface/sign/${encodeURIComponent(id)}`)),
+      s(api.get(`/processplatform/assemble/surface/route/${encodeURIComponent(id)}`)),
+      s(api.get(`/processplatform/assemble/surface/sign/${encodeURIComponent(id)}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/surface/process/list/controllable/application/${encodeURIComponent(appId)}`,
+          `/processplatform/assemble/surface/process/list/controllable/application/${encodeURIComponent(appId)}`,
         ),
       ),
     ])
@@ -1164,12 +1164,12 @@ async function loadProcessDetails() {
   if (!pid) return
   try {
     const [detail, elements, versions] = await Promise.all([
-      api.get(`/api/processplatform/assemble/designer/process/${encodeURIComponent(pid)}`).catch(() => null),
+      api.get(`/processplatform/assemble/designer/process/${encodeURIComponent(pid)}`).catch(() => null),
       api
-        .get(`/api/processplatform/assemble/designer/process/list/element/${encodeURIComponent(pid)}`)
+        .get(`/processplatform/assemble/designer/process/list/element/${encodeURIComponent(pid)}`)
         .catch(() => null),
       api
-        .get(`/api/processplatform/assemble/designer/processversion/list/process/${encodeURIComponent(pid)}`)
+        .get(`/processplatform/assemble/designer/processversion/list/process/${encodeURIComponent(pid)}`)
         .catch(() => null),
     ])
     const pName = (detail as any)?.data?.name ?? (pid || '—')
@@ -1180,7 +1180,7 @@ async function loadProcessDetails() {
     toast.error(`加载流程明细失败: ${e?.message ?? ''}`)
   }
 }
-// rev431：设计器文件读 GET /api/processplatform/assemble/designer/file/{flag}/application/{applicationFlag}（读 pp_e_file by xid+xapplication；flag 用 prompt、application 取首行）
+// rev431：设计器文件读 GET /processplatform/assemble/designer/file/{flag}/application/{applicationFlag}（读 pp_e_file by xid+xapplication；flag 用 prompt、application 取首行）
 async function loadDesignerFile() {
   const first = items.value[0]
   const appFlag = String((first as any)?.application ?? (first as any)?.category ?? '')
@@ -1191,7 +1191,7 @@ async function loadDesignerFile() {
   }
   try {
     const r: any = await api.get(
-      `/api/processplatform/assemble/designer/file/${encodeURIComponent(flag)}/application/${encodeURIComponent(appFlag)}`,
+      `/processplatform/assemble/designer/file/${encodeURIComponent(flag)}/application/${encodeURIComponent(appFlag)}`,
     )
     toast.success(`设计器文件：${(r as any)?.data?.name ?? '—'}`)
   } catch (e: any) {

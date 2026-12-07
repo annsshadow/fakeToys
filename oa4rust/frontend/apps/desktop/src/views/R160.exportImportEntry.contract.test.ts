@@ -83,7 +83,7 @@ describe('R160 QueryStatementDesigner 导入/导出入口接通：行为级活�
     expect(s).toContain('v-if="showExportImport"')
     expect(s).toContain('function doExport()')
     expect(s).toContain('async function doImport()')
-    expect(s).toContain("'/api/query/assemble/designer/create'")
+    expect(s).toContain("'/query/assemble/designer/create'")
     expect(s).toContain("'application/json'")
     expect(s).toContain("'text/csv'")
   })

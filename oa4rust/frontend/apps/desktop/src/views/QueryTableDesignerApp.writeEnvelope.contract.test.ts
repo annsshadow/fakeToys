@@ -127,10 +127,10 @@ function stubs(resp: any) {
     loading: { value: false },
     tablePayload: (_n: string, _q: string, _c: any[]) => ({}),
     designerPaths: {
-      tableSave: (f: string) => `/api/query/assemble/designer/table/${f}`,
-      tableCreate: '/api/query/assemble/designer/table',
-      tableExecute: (f: string) => `/api/query/assemble/designer/table/${f}/execute`,
-      tableList: '/api/query/assemble/designer/table/list',
+      tableSave: (f: string) => `/query/assemble/designer/table/${f}`,
+      tableCreate: '/query/assemble/designer/table',
+      tableExecute: (f: string) => `/query/assemble/designer/table/${f}/execute`,
+      tableList: '/query/assemble/designer/table/list',
     },
     extractList: (_r: any) => [],
     loadTables: async () => {

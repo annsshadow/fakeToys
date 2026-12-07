@@ -20,7 +20,7 @@ const STRICT = true
 
 const harness = vi.hoisted(() => ({
   roles: ['admin'] as string[],
-  routePath: '/app/studio' as string,
+  routePath: '/studio' as string,
 }))
 
 vi.mock('@oa4rust/sdk', () => ({
@@ -82,20 +82,20 @@ afterEach(() => {
 
 describe('R-DIAG AppShell 设计器中心 aria-current 越界变量崩溃', () => {
   it('admin 角色真挂载不抛错，设计器中心 aria-current 由 studioNav.path 决定', () => {
-    const { host, errors } = mountShell(['admin'], '/app/studio')
+    const { host, errors } = mountShell(['admin'], '/studio')
     if (STRICT) {
       expect(errors, 'render 不得抛 TypeError（旧实现读 _ctx.item.path）').toEqual([])
     }
     const item = studioItem(host)
     if (STRICT) {
       expect(item, '设计器中心 nav-item 必须真实渲染').not.toBeNull()
-      expect(studioNav.path).toBe('/app/studio')
+      expect(studioNav.path).toBe('/studio')
       expect(item?.getAttribute('aria-current')).toBe('page')
     }
   })
 
   it('designer 角色在子路由下同样不崩，且 aria-current 命中父级设计器中心', () => {
-    const { host, errors } = mountShell(['designer'], '/app/studio/config')
+    const { host, errors } = mountShell(['designer'], '/studio/config')
     if (STRICT) {
       expect(errors, 'designer 角色同样不应触发越界变量').toEqual([])
       const item = studioItem(host)
@@ -105,13 +105,13 @@ describe('R-DIAG AppShell 设计器中心 aria-current 越界变量崩溃', () =
   })
 
   it('普通角色不渲染设计器中心块（对照组：旧实现本就通过）', () => {
-    const { host, errors } = mountShell(['viewer'], '/app/dashboard')
+    const { host, errors } = mountShell(['viewer'], '/dashboard')
     expect(errors).toEqual([])
     expect(studioItem(host)).toBeNull()
   })
 
   it('离开设计器路由后 aria-current 消失，证明不是恒定常量', () => {
-    const { host, errors } = mountShell(['admin'], '/app/workbench/today')
+    const { host, errors } = mountShell(['admin'], '/workbench/today')
     if (STRICT) {
       expect(errors, '普通路由下同样不应抛错').toEqual([])
       const item = studioItem(host)

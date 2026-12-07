@@ -67,7 +67,7 @@ describe('PC 考勤统计由真实明细派生契约', () => {
   })
 
   it('业务明细接口与 testid 保持不变', () => {
-    expect(script).toContain('/api/attendance/assemble/control/attendancedetail/filter/list')
+    expect(script).toContain('/attendance/assemble/control/attendancedetail/filter/list')
     expect(source).toContain('data-testid="attendance-stats"')
   })
 })

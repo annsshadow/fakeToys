@@ -72,8 +72,8 @@ describe('R153 DesignCenter 五卡状态诚实化：行为级活断言', () => {
       const cards = realCards()
       const xf = cards.find((c) => c.id === 'xform')!
       const sc = cards.find((c) => c.id === 'script')!
-      expect(xf.href).toBe('/app/admin/cms-xform')
-      expect(sc.href).toBe('/app/admin/cms-script-designer')
+      expect(xf.href).toBe('/admin/cms-xform')
+      expect(sc.href).toBe('/admin/cms-script-designer')
       expect(xf.path).toBe(xf.href)
       expect(sc.path).toBe(sc.href)
     })

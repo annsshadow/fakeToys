@@ -110,12 +110,12 @@ const toggles = ref([
 ])
 
 // 系统参数读/写为真实现（file_assemble_control / x_system_config 表）：
-// GET /api/config/system（configApi.systemConfig 同形状）未删行全量；
-// POST /api/config {"configs":[…]} 按 name UPSERT。值统一字符串落库，
+// GET /config/system（configApi.systemConfig 同形状）未删行全量；
+// POST /config {"configs":[…]} 按 name UPSERT。值统一字符串落库，
 // 装载时按本页表单类型（数字/布尔）还原。
 async function loadCfg() {
   try {
-    const r: any = await api.get('/api/config/system')
+    const r: any = await api.get('/config/system')
     const items: Array<{ name: string; value?: string }> = r?.data ?? []
     const map = Object.fromEntries(items.map((it) => [it.name, it.value ?? '']))
     const store = cfg.value as Record<string, unknown>
@@ -146,7 +146,7 @@ async function persistConfigs() {
   if (saving.value) return
   saving.value = true
   try {
-    await api.post('/api/config', { configs: buildConfigs() })
+    await api.post('/config', { configs: buildConfigs() })
     toast.success('系统参数已保存')
   } catch (e: any) {
     toast.error(`系统参数保存失败: ${e?.message ?? '未知错误'}`)

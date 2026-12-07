@@ -9,8 +9,8 @@ const source = readFileSync(resolve(import.meta.dirname, 'QueryViewApp.vue'), 'u
 
 describe('QueryViewApp Excel 导出真契约', () => {
   it('调用真实双段路由（与 execute 同形状），不再打 404 单段地址', () => {
-    expect(source).toContain("/api/queryview/excel/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}")
-    expect(source).not.toContain('`/api/queryview/excel/${v.flag || v.id}`')
+    expect(source).toContain("/queryview/excel/${encodeURIComponent(v.flag || 'view')}/${encodeURIComponent(v.id)}")
+    expect(source).not.toContain('`/queryview/excel/${v.flag || v.id}`')
   })
 
   it('消费 excelData 真契约：base64 落 xlsx，文本落 csv，空值如实提示', () => {

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R21 P4-05 内容详情契约：/app/content/detail/:id 去 redirect 空壳。
+ * R21 P4-05 内容详情契约：/content/detail/:id 去 redirect 空壳。
  * 三分区叙事：文档概要 → 正文/数据 → 操作；id 域一致按名走门面取数。
  * R6-F1 禁死控件（交互真消费）、R11-F1 禁位置拆分、R16c 禁造假成功。
  * 行为级/结构级断言：删分区/旁路交互/伪造 id/路由回退均须转红。
@@ -97,7 +97,7 @@ describe('R21 P4-05 内容详情视图：三分区 + id 域一致 + 四态诚实
     const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
     const c = actions()
     expect(c, '刷新按钮未绑定 reload').toMatch(/@click="reload"/)
-    expect(c, '返回列表未指向文档列表页').toContain('/app/content/documents')
+    expect(c, '返回列表未指向文档列表页').toContain('/content/documents')
     expect(text, 'reload 未真调用 refetch').toMatch(/function reload\(\)[^}]*\.refetch\(\)/s)
     expect(tpl, '错误态缺 role=alert').toMatch(/role="alert"/)
     expect(tpl, '错误态缺重试入口').toMatch(/role="alert"[\s\S]*?@click="reload"/)
@@ -118,16 +118,16 @@ describe('R21 P4-05 内容详情视图：三分区 + id 域一致 + 四态诚实
     const facades = await import(FACADE)
     const o = facades.contentCenterService as any
     await o.getArticleDetail('a-1')
-    expect(calls).toEqual([{ verb: 'get', path: '/api/cms/article/a-1' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/cms/article/a-1' }])
   })
 
   it('main.ts detail 路由真改 component，file redirect 降为 1，其余守卫零回归', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/content\/detail\/:id',\s*name: 'ContentDetailView',\s*component: \(\) => import\('\.\/views\/ContentDetailView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/detail\/:id',\s*redirect:/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect(MAIN_TS).toMatch(/path: '\/content\/detail\/:id',\s*name: 'ContentDetailView',\s*component: \(\) => import\('\.\/views\/ContentDetailView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/content\/detail\/:id',\s*redirect:/)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")

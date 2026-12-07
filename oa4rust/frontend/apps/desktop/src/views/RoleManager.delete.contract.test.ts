@@ -45,7 +45,7 @@ const backendRows: RoleLike[] = [
 describe('R647a RoleManager 删除后即时全表清空真修复', () => {
   it('T1 源码锚点：:174 为 filter，:173/:25/:148/:114 兜底健在，后端无 flag 键', () => {
     expect(src).toMatch(/roles\.value\s*=\s*roles\.value\.filter\(/)
-    expect(src).toContain('api.delete(`/api/role/${r.flag || r.id}`)')
+    expect(src).toContain('api.delete(`/role/${r.flag || r.id}`)')
     expect(src).toContain('{{ r.flag || r.id || "-" }}')
     expect(src).toContain("form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.description || r.desc || '' }")
     expect(src).toContain('const flag = r.flag || r.id')
@@ -79,7 +79,7 @@ describe('R647a RoleManager 删除后即时全表清空真修复', () => {
   })
 
   it('T5 删除 URI 以 r.flag || r.id 兜底（源码守卫）', () => {
-    expect(src).toContain('await api.delete(`/api/role/${r.flag || r.id}`)')
+    expect(src).toContain('await api.delete(`/role/${r.flag || r.id}`)')
     expect(src).toContain('roles.value = roles.value.filter(')
   })
 

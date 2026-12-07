@@ -30,7 +30,7 @@ describe('FileManager 业务契约', () => {
     expect(template).toContain('item-body')
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮', () => {
+  it('默认视图不渲染 /* 端点调试按钮', () => {
     expect(template).not.toContain('/api/')
     for (const handler of [
       'assembleFolderList',

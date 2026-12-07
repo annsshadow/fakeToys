@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 /**
- * R29 P2-04 抄送我的待阅视图契约：/app/approval/cc 去 redirect 空壳。
+ * R29 P2-04 抄送我的待阅视图契约：/approval/cc 去 redirect 空壳。
  * 三分区：待阅概览 → 待阅列表 → 返回审批；R48 后端 read paging core 已扩 17 真列，
  * 标题/应用/流程按真字段按名渲染，缺失时破折号诚实占位；禁后端列名/伪造/位置拆分。
  * 运行时 jsdom 活断言：空洞注入必红，软化后可恢复。
@@ -54,7 +54,7 @@ const overview = () => between(A_OPEN, B_OPEN)
 const listing = () => between(B_OPEN, C_OPEN)
 const back = () => between(C_OPEN, '</section>')
 
-const READ_PATH = '/api/processplatform/assemble/surface/read/list/my/paging/1/size/20'
+const READ_PATH = '/processplatform/assemble/surface/read/list/my/paging/1/size/20'
 // 真实端点字段形状（PP_C_READ 17 列映射）：含 title/applicationName/processName/createTime，禁塞端点外字段。
 const REAL_READ = [
   { id: 'cc-r48-alpha', title: 'R48-真实标题-待阅单', applicationName: '费用报销应用', processName: '报销审批流程', createTime: '2026-12-03 09:00', updateTime: '2026-12-03 10:00' },
@@ -91,14 +91,14 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
   })
 
   it('2 main.ts cc 路由真改 component，process 重定向全局清零，别名与兜底零回归', () => {
-    expect(MAIN_TS, 'cc 路由未改 component').toMatch(/path: '\/app\/approval\/cc',\s*name: 'ApprovalCcView',\s*component: \(\) => import\('\.\/views\/ApprovalCcView\.vue'\),\s*meta: \{ title: '抄送我的' \}/)
-    expect(MAIN_TS, 'cc 路由仍为 redirect').not.toMatch(/path: '\/app\/approval\/cc',\s*redirect:/)
-    expect(MAIN_TS, '审批详情路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
-    expect(MAIN_TS, '已办路由被破坏').toMatch(/path: '\/app\/approval\/done',\s*name: 'ApprovalDoneView'/)
+    expect(MAIN_TS, 'cc 路由未改 component').toMatch(/path: '\/approval\/cc',\s*name: 'ApprovalCcView',\s*component: \(\) => import\('\.\/views\/ApprovalCcView\.vue'\),\s*meta: \{ title: '抄送我的' \}/)
+    expect(MAIN_TS, 'cc 路由仍为 redirect').not.toMatch(/path: '\/approval\/cc',\s*redirect:/)
+    expect(MAIN_TS, '审批详情路由被破坏').toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
+    expect(MAIN_TS, '已办路由被破坏').toMatch(/path: '\/approval\/done',\s*name: 'ApprovalDoneView'/)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
@@ -121,7 +121,7 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     const facade = await import(FACADE)
     const svc = facade.approvalTaskService as any
     await svc.listMyReads(3, 15)
-    expect(calls).toEqual([{ verb: 'get', path: '/api/processplatform/assemble/surface/read/list/my/paging/3/size/15' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/processplatform/assemble/surface/read/list/my/paging/3/size/15' }])
   })
 
   it('4 字段按名诚实渲染：标题/应用/流程真字段按名取，缺失破折号占位，禁后端列名/伪造/位置拆分', () => {
@@ -177,11 +177,11 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
   it('6 返回审批真指向待我审批，历史视图与门面守卫锚点原样', () => {
     expect(has()).toBe(true)
     const c = back()
-    expect(c, '未指向待我审批').toContain('/app/approval/todo')
+    expect(c, '未指向待我审批').toContain('/approval/todo')
     expect(c, '不是 router-link').toContain('<router-link')
     expect(DONE_VIEW, 'ApprovalDoneView 历史视图被改').toContain('data-testid="approval-done-view"')
     expect(DONE_VIEW, 'R16c 诚实说明被改').toContain('数据源暂不提供办理结果')
-    expect(MAIN_TS, '审批待办路由被破坏').toMatch(/path: '\/app\/approval\/todo',\s*name: 'ApprovalTodo'/)
+    expect(MAIN_TS, '审批待办路由被破坏').toMatch(/path: '\/approval\/todo',\s*name: 'ApprovalTodo'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const approvalTaskService')
   })
 

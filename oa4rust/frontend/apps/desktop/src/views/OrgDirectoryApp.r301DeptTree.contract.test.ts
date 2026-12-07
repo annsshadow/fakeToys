@@ -37,7 +37,7 @@ describe('R301 U-1 组织树/部门树加载兜底', () => {
   })
 
   it('部门树请求经超时包裹，catch 落持久错误态，finally 复位 busy', () => {
-    expect(dirScript).toMatch(/await withTimeout\(\s*api\.get\(\s*'\/api\/departments\/tree'/)
+    expect(dirScript).toMatch(/await withTimeout\(\s*api\.get\(\s*'\/departments\/tree'/)
     expect(dirScript).toMatch(/deptTreeError\.value\s*=/)
     expect(dirScript).toMatch(/finally\s*\{[\s\S]{0,160}?busy\.value\s*=\s*false/)
     expect(dirTemplate()).toContain('data-testid="dept-tree-retry"')
@@ -53,10 +53,10 @@ describe('R301 U-1 组织树/部门树加载兜底', () => {
 
   it('OrgViewer 组树首屏加载改用 api.put（后端 group/list/like 为 PUT）', () => {
     expect(viewerScript).toMatch(
-      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+      /await withTimeout\(\s*api\.put\(\s*'\/organization\/assemble\/control\/group\/list\/like'/,
     )
     expect(viewerScript).not.toMatch(
-      /await withTimeout\(\s*api\.get\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+      /await withTimeout\(\s*api\.get\(\s*'\/organization\/assemble\/control\/group\/list\/like'/,
     )
   })
 })

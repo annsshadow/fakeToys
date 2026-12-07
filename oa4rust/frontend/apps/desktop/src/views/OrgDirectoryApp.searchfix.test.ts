@@ -4,9 +4,10 @@
 // @vitest-environment jsdom
 // R622c OrgDirectory 搜索漏筛真修复契约(临时验证文件,交付中保留为契约)
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const APP = 'frontend/apps/desktop/src/views/OrgDirectoryApp.vue'
+const APP = resolve(import.meta.dirname, 'OrgDirectoryApp.vue')
 const src = readFileSync(APP, 'utf8')
 
 describe('R622c OrgDirectory 搜索漏筛真修复', () => {

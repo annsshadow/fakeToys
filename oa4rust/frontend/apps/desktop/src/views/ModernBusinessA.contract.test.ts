@@ -118,18 +118,18 @@ describe('ModernBusinessA three-page template structure contract', () => {
     })
   })
 
-  describe('modern empty/error states and no /api/ exposure', () => {
+  describe('modern empty/error states and no / exposure', () => {
     it('directory empty state uses modern-empty', () => {
       expect(template(org)).toMatch(/class="[^"]*\bmodern-empty\b/)
     })
 
-    it('no page template exposes /api/ paths', () => {
+    it('no page template exposes / paths', () => {
       for (const [label, src] of [
         ['directory', org],
         ['files', file],
         ['personal', personal],
       ] as const) {
-        expect(template(src), `${label} template exposes /api/ path`).not.toMatch(/\/api\//)
+        expect(template(src), `${label} template exposes / path`).not.toMatch(/\/api\//)
       }
     })
   })

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R27 消息中心视图契约：/app/workbench/messages 去 redirect 空壳。
+ * R27 消息中心视图契约：/workbench/messages 去 redirect 空壳。
  * 三分区叙事：待阅概览 → 消息列表 → 去即时通讯；门面真消费、字段按名、四态诚实。
  * R6-F1 禁死控件、R11-F1 禁位置拆分、R15/R16c 禁错域伪造、R24-F1 四态链严格相邻。
  */
@@ -78,15 +78,15 @@ describe('R27 PC 消息中心视图：三分区 + 门面真消费 + 字段按名
     expect(text, '禁 parts[n] 位置拆分').not.toMatch(/parts\[\d+\]/)
   })
 
-  it('3 main.ts 路由真改 component，旧 /app/im 与别名/兜底零回归', () => {
-    expect(MAIN_TS, 'messages 路由未改 component').toMatch(/path: '\/app\/workbench\/messages',\s*name: 'MessageCenterView',\s*component: \(\) => import\('\.\/views\/MessageCenterView\.vue'\),\s*meta: \{ title: '消息中心' \}/)
-    expect(MAIN_TS, 'messages 路由仍为 redirect').not.toMatch(/path: '\/app\/workbench\/messages',\s*redirect:/)
-    expect(MAIN_TS, '/app/im 路由被破坏').toContain("{ path: 'im', name: 'IMChat', component: () => import('./views/IMChat.vue'), meta: { title: '即时通讯' } }")
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/im'/g)].length, 'messages→im 重定向残留').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+  it('3 main.ts 路由真改 component，旧 /im 与别名/兜底零回归', () => {
+    expect(MAIN_TS, 'messages 路由未改 component').toMatch(/path: '\/workbench\/messages',\s*name: 'MessageCenterView',\s*component: \(\) => import\('\.\/views\/MessageCenterView\.vue'\),\s*meta: \{ title: '消息中心' \}/)
+    expect(MAIN_TS, 'messages 路由仍为 redirect').not.toMatch(/path: '\/workbench\/messages',\s*redirect:/)
+    expect(MAIN_TS, '/im 路由被破坏').toContain("{ path: 'im', name: 'IMChat', component: () => import('./views/IMChat.vue'), meta: { title: '即时通讯' } }")
+    expect([...MAIN_TS.matchAll(/redirect: '\/im'/g)].length, 'messages→im 重定向残留').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
@@ -107,9 +107,9 @@ describe('R27 PC 消息中心视图：三分区 + 门面真消费 + 字段按名
     const facade = await import(FACADE)
     const svc = facade.workbenchService as any
     await svc.unreadCount()
-    expect(calls[0]).toEqual({ verb: 'get', path: '/api/message/unread/count/im' })
+    expect(calls[0]).toEqual({ verb: 'get', path: '/message/unread/count/im' })
     await svc.listRecentMessages(20)
-    expect(calls[1]).toEqual({ verb: 'get', path: '/api/message/assemble/communicate/instant/list/currentperson/count/20/desc' })
+    expect(calls[1]).toEqual({ verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' })
   })
 
   it('5 消息列表四态严格相邻链 + 错误态重试 + 正常态 v-for（R24-F1）', () => {
@@ -141,15 +141,15 @@ describe('R27 PC 消息中心视图：三分区 + 门面真消费 + 字段按名
     expect(text, '不得造假成功').not.toMatch(/操作成功|保存成功/)
   })
 
-  it('6 去即时通讯分区真指向 /app/im，刷新交互真消费且守卫锚点原样', () => {
+  it('6 去即时通讯分区真指向 /im，刷新交互真消费且守卫锚点原样', () => {
     expect(has()).toBe(true)
     const c = imLink()
-    expect(c, '未指向 /app/im').toContain('/app/im')
+    expect(c, '未指向 /im').toContain('/im')
     expect(c, '不是 router-link').toContain('<router-link')
     expect(c, '缺即时通讯文案').toContain('即时通讯')
     const text = src()
     expect(text, '刷新未绑定 reload').toMatch(/@click="reload"/)
-    expect(MAIN_TS, '今日概览卡片路由被破坏').toMatch(/path: '\/app\/workbench\/today',\s*name: 'WorkbenchToday'/)
+    expect(MAIN_TS, '今日概览卡片路由被破坏').toMatch(/path: '\/workbench\/today',\s*name: 'WorkbenchToday'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const workbenchService')
   })
 })

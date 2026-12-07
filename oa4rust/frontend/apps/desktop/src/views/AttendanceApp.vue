@@ -374,7 +374,7 @@ useQuery({
     // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
     api
       .get(
-        `/api/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
+        `/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
       )
       .then((r: any) => {
         // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
@@ -393,7 +393,7 @@ useQuery({
 })
 useQuery({
   queryKey: ['att', 'apps'],
-  queryFn: () => api.get('/api/attendance/appeal/list').then((r: any) => (appeals.value = (r.data ?? []) as A[])),
+  queryFn: () => api.get('/attendance/appeal/list').then((r: any) => (appeals.value = (r.data ?? []) as A[])),
   staleTime: 120000,
 })
 function loadData() {
@@ -441,7 +441,7 @@ const am = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   // 后端 audit_appeal 读取 auditStatus（非 status）
   mutationFn: ({ id, status }: { id: string; status: string }) =>
-    api.post('/api/attendance/appeal/audit', { id, auditStatus: status }),
+    api.post('/attendance/appeal/audit', { id, auditStatus: status }),
   onSuccess: () => qc.invalidateQueries({ queryKey: ['att', 'apps'] }),
 })
 function audit(a: A, action: string) {
@@ -452,7 +452,7 @@ async function auditAppealV2(a: A, auditStatus: string) {
   try {
     // POST attendanceappealInfo/audit → UPDATE 审核状态 {id, auditStatus}
     await guardedWrite(
-      api.post('/api/attendance/assemble/control/attendanceappealInfo/audit', { id: a.id, auditStatus }),
+      api.post('/attendance/assemble/control/attendanceappealInfo/audit', { id: a.id, auditStatus }),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免继续显示旧状态（待审批徽标/按钮）误导重复操作。
     await loadAppeals()
@@ -465,7 +465,7 @@ async function checkAppeal(a: A) {
   try {
     // POST attendanceappealInfo/check → UPDATE {id, checked}
     await guardedWrite(
-      api.post('/api/attendance/assemble/control/attendanceappealInfo/check', { id: a.id, checked: true }),
+      api.post('/attendance/assemble/control/attendanceappealInfo/check', { id: a.id, checked: true }),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
@@ -478,7 +478,7 @@ async function updateAppealStatus(a: A, status: string) {
   try {
     // POST attendanceappealInfo/appeal/{id} → UPDATE {status}
     await guardedWrite(
-      api.post(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(a.id)}`, {
+      api.post(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(a.id)}`, {
         status,
       }),
     )
@@ -494,7 +494,7 @@ async function archiveAppeal(a: A) {
   try {
     // POST attendanceappealInfo/archive/{id} → UPDATE 归档 {id}
     await guardedWrite(
-      api.post(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(a.id)}`, {}),
+      api.post(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(a.id)}`, {}),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
@@ -509,7 +509,7 @@ async function toggleAttType() {
   const enabled = await confirmMsg(`「${code}」确定=启用，取消=禁用`)
   try {
     // POST attendancesetting/enable/type → UPDATE {code, enabled}
-    const r: any = await api.post('/api/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })
+    const r: any = await api.post('/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })
     // R324 D2：HTTP 200 也可能带业务错误信封 type:error，必须显式判分支，不能一律弹成功。
     if (r?.type === 'error') {
       toast.error(r?.message ?? '更新失败')
@@ -529,7 +529,7 @@ async function exportData() {
     // 前端落成 CSV（带 BOM 保证 Excel 中文不乱码）本地下载。
     const ym = month.value || businessTodayYM()
     const endDate = monthEndYMD(ym)
-    const r: any = await api.post('/api/attendance/assemble/control/v2/detail/statistic/export/filter', {
+    const r: any = await api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', {
       startDate: `${ym}-01`,
       endDate,
       person: '',
@@ -552,9 +552,9 @@ async function loadV2Meta() {
   try {
     // 消费 attendance v2 三条真实路由：全局配置 / 我的控件 / 请假模板
     const [config, controls, leave] = await Promise.all([
-      api.get('/api/attendance/assemble/control/v2/config'),
-      api.get('/api/attendance/assemble/control/v2/my/controls'),
-      api.get('/api/attendance/assemble/control/v2/leave/template'),
+      api.get('/attendance/assemble/control/v2/config'),
+      api.get('/attendance/assemble/control/v2/my/controls'),
+      api.get('/attendance/assemble/control/v2/leave/template'),
     ])
     const cnt = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     attOverviewText.value = `v2配置 ${cnt(config)} / 我的控件 ${cnt(controls)} / 请假模板 ${cnt(leave)}`
@@ -567,7 +567,7 @@ async function loadV2Meta() {
 async function loadV2Schedule() {
   try {
     const groupResp: any = await api
-      .post('/api/attendance/assemble/control/v2/group/list/1/size/50', {})
+      .post('/attendance/assemble/control/v2/group/list/1/size/50', {})
       .catch(() => null)
     const groups = (Array.isArray(groupResp?.data) ? groupResp.data : (groupResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
@@ -579,20 +579,20 @@ async function loadV2Schedule() {
     const [cfg, list, byPerson] = await Promise.all([
       gid
         ? api
-            .get(`/api/attendance/assemble/control/v2/groupschedule/config/group/${encodeURIComponent(gid)}`)
+            .get(`/attendance/assemble/control/v2/groupschedule/config/group/${encodeURIComponent(gid)}`)
             .catch(() => null)
         : Promise.resolve(null),
       gid
         ? api
             .get(
-              `/api/attendance/assemble/control/v2/groupschedule/list/group/${encodeURIComponent(gid)}/month/${encodeURIComponent(monthStr)}`,
+              `/attendance/assemble/control/v2/groupschedule/list/group/${encodeURIComponent(gid)}/month/${encodeURIComponent(monthStr)}`,
             )
             .catch(() => null)
         : Promise.resolve(null),
       person
         ? api
             .get(
-              `/api/attendance/assemble/control/v2/group/person/${encodeURIComponent(person)}/date/${encodeURIComponent(today)}`,
+              `/attendance/assemble/control/v2/group/person/${encodeURIComponent(person)}/date/${encodeURIComponent(today)}`,
             )
             .catch(() => null)
         : Promise.resolve(null),
@@ -612,8 +612,8 @@ async function loadV2AppealRecord() {
   const size = '20'
   try {
     const [recList, appealList]: any[] = await Promise.all([
-      api.post(`/api/attendance/assemble/control/v2/record/list/${page}/size/${size}`).catch(() => null),
-      api.post(`/api/attendance/assemble/control/v2/appeal/list/${page}/size/${size}`).catch(() => null),
+      api.post(`/attendance/assemble/control/v2/record/list/${page}/size/${size}`).catch(() => null),
+      api.post(`/attendance/assemble/control/v2/appeal/list/${page}/size/${size}`).catch(() => null),
     ])
     const recs = (Array.isArray(recList?.data) ? recList.data : (recList?.data?.data ?? [])) as Array<
       Record<string, unknown>
@@ -625,10 +625,10 @@ async function loadV2AppealRecord() {
     const aid = appeals2[0] ? String(appeals2[0].id ?? '') : ''
     const [recDetail, appealDetail] = await Promise.all([
       rid
-        ? api.get(`/api/attendance/assemble/control/v2/record/${encodeURIComponent(rid)}`).catch(() => null)
+        ? api.get(`/attendance/assemble/control/v2/record/${encodeURIComponent(rid)}`).catch(() => null)
         : Promise.resolve(null),
       aid
-        ? api.get(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(aid)}`).catch(() => null)
+        ? api.get(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(aid)}`).catch(() => null)
         : Promise.resolve(null),
     ])
     const rStatus = (recDetail as any)?.data?.status ?? (rid || '—')
@@ -642,11 +642,11 @@ async function loadAttOrg() {
   try {
     // GET attendancedetail/filter/list/topUnit + filter/list/unit + dingding/sync/list + qywx/sync/list
     const [topUnit, unit, dingding, qywx] = await Promise.all([
-      api.get('/api/attendance/assemble/control/attendancedetail/filter/list/topUnit'),
-      api.get('/api/attendance/assemble/control/attendancedetail/filter/list/unit'),
-      api.get('/api/attendance/assemble/control/dingding/sync/list'),
+      api.get('/attendance/assemble/control/attendancedetail/filter/list/topUnit'),
+      api.get('/attendance/assemble/control/attendancedetail/filter/list/unit'),
+      api.get('/attendance/assemble/control/dingding/sync/list'),
       // rev439：企业微信同步记录（qywx_sync_list 仅取 pool 查 x_attendance_sync_record type='qywx'，本地读非外部）
-      api.get('/api/attendance/assemble/control/qywx/sync/list'),
+      api.get('/attendance/assemble/control/qywx/sync/list'),
     ])
     const cnt = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     attOverviewText.value = `顶级单位 ${cnt(topUnit)} / 单位 ${cnt(unit)} / 钉钉同步 ${cnt(dingding)} / 企微同步 ${cnt(qywx)}`
@@ -658,9 +658,9 @@ async function loadAttOverview() {
   try {
     // GET attendancedetail/filter/list/user + list/persons/nonesign + attendancesetting/enable/type
     const [byUser, nonesign, enableType] = await Promise.all([
-      api.get('/api/attendance/assemble/control/attendancedetail/filter/list/user'),
-      api.get('/api/attendance/assemble/control/attendancedetail/list/persons/nonesign'),
-      api.get('/api/attendance/assemble/control/attendancesetting/enable/type'),
+      api.get('/attendance/assemble/control/attendancedetail/filter/list/user'),
+      api.get('/attendance/assemble/control/attendancedetail/list/persons/nonesign'),
+      api.get('/attendance/assemble/control/attendancesetting/enable/type'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     attOverviewText.value = `按人 ${n(byUser)} / 未签到 ${n(nonesign)} / 启用类型 ${n(enableType)}`
@@ -672,9 +672,9 @@ async function loadAttOverview() {
 async function loadAttBase() {
   try {
     const [records, cycles, employees] = await Promise.all([
-      api.get('/api/attendance/record/list'),
-      api.get('/api/attendance/statistical/cycle/list/all'),
-      api.get('/api/attendance/employee/config/list/all'),
+      api.get('/attendance/record/list'),
+      api.get('/attendance/statistical/cycle/list/all'),
+      api.get('/attendance/employee/config/list/all'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     attOverviewText.value = `打卡记录 ${n(records)} / 统计周期 ${n(cycles)} / 员工配置 ${n(employees)}`
@@ -688,44 +688,44 @@ async function attV2Write(op: string) {
     if (op === 'workplaceCreate') {
       const name = prompt('打卡点名称:', '') || ''
       const address = prompt('地址:', '') || ''
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/workplace', { name, address }))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/workplace', { name, address }))
     } else if (op === 'workplaceDelete') {
       const id = prompt('要删除的打卡点 ID:', '') || ''
       if (!(await confirmMsg('确定删除该打卡点？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/v2/workplace/${encodeURIComponent(id)}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/v2/workplace/${encodeURIComponent(id)}`))
     } else if (op === 'workplaceListIds') {
       const ids = (prompt('打卡点 ID（逗号分隔）:', '') || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/workplace/list/ids', { ids }))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/workplace/list/ids', { ids }))
     } else if (op === 'scheduleListFilter') {
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/groupschedule/list/filter', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/groupschedule/list/filter', {}))
     } else if (op === 'shiftUpdate') {
       const id = prompt('班次 ID:', '') || ''
       const shiftName = prompt('班次名称:', '') || ''
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/shift/update', { id, shiftName }))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/shift/update', { id, shiftName }))
     } else if (op === 'appealStart') {
       const id = prompt('申诉 ID:', '') || ''
       await guardedWrite(
-        api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {}),
+        api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {}),
       )
     } else if (op === 'appealEnd') {
       const id = prompt('申诉 ID:', '') || ''
       await guardedWrite(
-        api.post(`/api/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {}),
+        api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {}),
       )
     } else if (op === 'detailStat') {
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/detail/statistic/filter', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/detail/statistic/filter', {}))
     } else if (op === 'selfHolidayDelete') {
       const id = prompt('要删除的自定义假期 ID:', '') || ''
       if (!(await confirmMsg('确定删除该自定义假期？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(id)}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(id)}`))
     } else {
       const docId = prompt('要删除的简易假期 docId:', '') || ''
       if (!(await confirmMsg('确定删除该简易假期？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`),
+        api.delete(`/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`),
       )
     }
     toast.success('考勤 v2 操作已提交')
@@ -742,89 +742,89 @@ async function attStatFilters(): Promise<void> {
     const r = await Promise.all([
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list/topUnit', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list/unit', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list/user', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/list/persons/nonesign', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/topUnit', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/unit', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/user', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/list/persons/nonesign', {})),
       s(
         api.put(
-          `/api/attendance/assemble/control/attendanceappealInfo/filter/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
-          {},
-        ),
-      ),
-      s(
-        api.put(
-          `/api/attendance/assemble/control/attendanceappealInfo/manager/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/attendanceappealInfo/filter/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/attendanceappealInfo/manager/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
       s(
         api.put(
-          `/api/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
+          `/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/next/${encodeURIComponent(cnt)}`,
+          {},
+        ),
+      ),
+      s(
+        api.put(
+          `/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/prev/${encodeURIComponent(cnt)}`,
           {},
         ),
       ),
@@ -843,27 +843,27 @@ async function attCoreEntity(op: string) {
       const userId = prompt('人员 ID:', '') || ''
       const checkInTime = prompt('打卡时间:', '') || ''
       await guardedWrite(
-        api.post('/api/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
+        api.post('/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
       )
     } else if (op === 'recordUpdate') {
       const id = prompt('记录 ID:', '') || ''
-      await guardedWrite(api.post(`/api/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
+      await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
     } else if (op === 'recordDelete') {
       const id = prompt('要删除的记录 ID:', '') || ''
       if (!(await confirmMsg('确定删除该考勤记录？'))) return
-      await guardedWrite(api.post(`/api/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, {}))
+      await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, {}))
     } else if (op === 'ruleCreate') {
       const name = prompt('规则名称:', '') || ''
       const startTime = prompt('开始时间:', '') || ''
       const endTime = prompt('结束时间:', '') || ''
-      await guardedWrite(api.post('/api/attendance/core/entity/rule/create', { name, startTime, endTime }))
+      await guardedWrite(api.post('/attendance/core/entity/rule/create', { name, startTime, endTime }))
     } else if (op === 'ruleUpdate') {
       const id = prompt('规则 ID:', '') || ''
-      await guardedWrite(api.post(`/api/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, {}))
+      await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, {}))
     } else {
       const id = prompt('要删除的规则 ID:', '') || ''
       if (!(await confirmMsg('确定删除该考勤规则？'))) return
-      await guardedWrite(api.post(`/api/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, {}))
+      await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, {}))
     }
     toast.success('考勤核心实体操作已提交')
   } catch (e: any) {
@@ -873,97 +873,97 @@ async function attCoreEntity(op: string) {
 // rev368：考勤 管理员/员工/排班/工作日/统计要求日志/统计周期/导入文件 建删 + 申诉审核/校验/归档 + 明细分析/归档 + 规则开关/统计执行/v2配置 真实写读（避 POST/PUT 方法孪生择一；避 dingding/qywx 外部同步）
 async function attWrite3(op: string) {
   try {
-    if (op === 'adminCreate') await guardedWrite(api.post('/api/attendance/assemble/control/attendanceadmin', {}))
+    if (op === 'adminCreate') await guardedWrite(api.post('/attendance/assemble/control/attendanceadmin', {}))
     else if (op === 'adminDelete') {
       const id = prompt('管理员 ID:', '') || ''
       if (!(await confirmMsg('确定删除该考勤管理员？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`))
     } else if (op === 'empCreate')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceemployeeconfig', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendanceemployeeconfig', {}))
     else if (op === 'empDelete') {
       const id = prompt('员工配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该员工配置？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`),
       )
     } else if (op === 'schedCreate')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceschedulesetting', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendanceschedulesetting', {}))
     else if (op === 'schedDelete') {
       const id = prompt('排班设置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该排班设置？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`),
       )
     } else if (op === 'workdayCreate')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceworkdayconfig', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendanceworkdayconfig', {}))
     else if (op === 'workdayDelete') {
       const id = prompt('工作日配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该工作日配置？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`),
       )
     } else if (op === 'workdayFilter')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceworkdayconfig/filter', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendanceworkdayconfig/filter', {}))
     else if (op === 'reqlogCreate')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendancestatisticrequirelog', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendancestatisticrequirelog', {}))
     else if (op === 'reqlogDelete') {
       const id = prompt('统计要求日志 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计要求日志？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`),
       )
     } else if (op === 'cycleDelete') {
       const id = prompt('统计周期 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计周期？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`),
       )
     } else if (op === 'importDelete') {
       const id = prompt('导入文件 ID:', '') || ''
       if (!(await confirmMsg('确定删除该导入文件？'))) return
       await guardedWrite(
-        api.delete(`/api/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`),
+        api.delete(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`),
       )
     } else if (op === 'appealAudit')
-      await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/audit', {}))
+      await guardedWrite(api.put('/attendance/assemble/control/attendanceappealInfo/audit', {}))
     else if (op === 'appealCheck')
-      await guardedWrite(api.put('/api/attendance/assemble/control/attendanceappealInfo/check', {}))
+      await guardedWrite(api.put('/attendance/assemble/control/attendanceappealInfo/check', {}))
     else if (op === 'appealDo') {
       const id = prompt('申诉 ID:', '') || ''
       await guardedWrite(
-        api.put(`/api/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, {}),
+        api.put(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, {}),
       )
     } else if (op === 'appealArchive') {
       const id = prompt('申诉 ID:', '') || ''
       await guardedWrite(
-        api.get(`/api/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`),
+        api.get(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`),
       )
     } else if (op === 'appealDelete') {
       const id = prompt('申诉 ID:', '') || ''
       if (!(await confirmMsg('确定删除该申诉？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`))
     } else if (op === 'detailAnalyse')
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/analyse', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/analyse', {}))
     else if (op === 'detailAnalyseId') {
       const id = prompt('明细 ID:', '') || ''
       await guardedWrite(
-        api.get(`/api/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`),
+        api.get(`/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`),
       )
     } else if (op === 'detailArchive') {
       const id = prompt('明细 ID:', '') || ''
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`))
     } else if (op === 'ruleToggle') {
       const id = prompt('规则 ID:', '') || ''
-      await guardedWrite(api.post(`/api/attendance/assemble/control/rule/${encodeURIComponent(id)}/toggle`, {}))
-    } else if (op === 'statDo') await guardedWrite(api.post('/api/attendance/assemble/control/statistic/do', {}))
-    else if (op === 'v2Config') await guardedWrite(api.post('/api/attendance/assemble/control/v2/config', {}))
+      await guardedWrite(api.post(`/attendance/assemble/control/rule/${encodeURIComponent(id)}/toggle`, {}))
+    } else if (op === 'statDo') await guardedWrite(api.post('/attendance/assemble/control/statistic/do', {}))
+    else if (op === 'v2Config') await guardedWrite(api.post('/attendance/assemble/control/v2/config', {}))
     else if (op === 'v2ConfigPerson')
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/config/person', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/config/person', {}))
     else if (op === 'v2DetailList')
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/detail/list/1/size/20', {}))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/detail/list/1/size/20', {}))
     else if (op === 'v2AppealMgr')
-      await guardedWrite(api.post('/api/attendance/assemble/control/v2/appeal/list/manager/1/size/20', {}))
-    else await guardedWrite(api.get('/api/attendance/assemble/control/uuid/random'))
+      await guardedWrite(api.post('/attendance/assemble/control/v2/appeal/list/manager/1/size/20', {}))
+    else await guardedWrite(api.get('/attendance/assemble/control/uuid/random'))
     toast.success('考勤操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -974,43 +974,43 @@ async function attV2Ops(op: string) {
   try {
     const id = () => encodeURIComponent(prompt('目标 ID:', '') || '')
     if (op === 'appealMgrStatus')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/appeal/${id()}/manager/status`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${id()}/manager/status`))
     else if (op === 'appealResetStatus')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/appeal/${id()}/reset/status`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${id()}/reset/status`))
     else if (op === 'detailRebuild') {
       const p = encodeURIComponent(prompt('人员:', '') || '')
       const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/detail/rebuild/person/${p}/date/${d}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/detail/rebuild/person/${p}/date/${d}`))
     } else if (op === 'groupRebuild') {
       const g = encodeURIComponent(prompt('群组 ID:', '') || '')
       const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/group/rebuild/detail/group/${g}/date/${d}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/group/rebuild/detail/group/${g}/date/${d}`))
     } else if (op === 'groupRefresh')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/group/${id()}/refresh/participate`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${id()}/refresh/participate`))
     else if (op === 'recordDelete') {
       const p = encodeURIComponent(prompt('人员:', '') || '')
       const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
       if (!(await confirmMsg('确定删除该人当日记录？'))) return
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/record/delete/people/${p}/date/${d}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/record/delete/people/${p}/date/${d}`))
     } else if (op === 'analyse') {
       const sd = encodeURIComponent(prompt('开始日期(YYYY-MM-DD):', '') || '')
       const ed = encodeURIComponent(prompt('结束日期(YYYY-MM-DD):', '') || '')
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/analyse/${sd}/${ed}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/analyse/${sd}/${ed}`))
     } else if (op === 'checkCycle') {
       const y = encodeURIComponent(prompt('周期年:', '') || '')
       const mo = encodeURIComponent(prompt('周期月:', '') || '')
       await guardedWrite(
-        api.get(`/api/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${y}/${mo}`),
+        api.get(`/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${y}/${mo}`),
       )
     } else if (op === 'filterNext') {
       const cnt = 20
-      await guardedWrite(api.get(`/api/attendance/assemble/control/attendancedetail/filter/list/${id()}/next/${cnt}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/filter/list/${id()}/next/${cnt}`))
     } else if (op === 'appealArchive') {
       if (!(await confirmMsg('确定归档该申诉？'))) return
-      await guardedWrite(api.post(`/api/attendance/appeal/archive/${id()}`, {}))
+      await guardedWrite(api.post(`/attendance/appeal/archive/${id()}`, {}))
     } else {
       if (!(await confirmMsg('确定删除该移动明细？'))) return
-      await guardedWrite(api.delete(`/api/attendance/assemble/control/attendancedetail/mobile/${id()}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/attendancedetail/mobile/${id()}`))
     }
     toast.success('考勤操作已提交')
   } catch (e: any) {
@@ -1021,10 +1021,10 @@ async function attV2Ops(op: string) {
 async function loadCoreLists() {
   try {
     const [admins, rules, coreRecords, coreRules] = await Promise.all([
-      api.get('/api/attendance/admin/list/all'),
-      api.get('/api/attendance/rule/list'),
-      api.get('/api/attendance/core/entity/record/list'),
-      api.get('/api/attendance/core/entity/rule/list'),
+      api.get('/attendance/admin/list/all'),
+      api.get('/attendance/rule/list'),
+      api.get('/attendance/core/entity/record/list'),
+      api.get('/attendance/core/entity/rule/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     attOverviewText.value = `管理员 ${n(admins)} / 排班规则 ${n(rules)} / 核心记录 ${n(coreRecords)} / 核心规则 ${n(coreRules)}`
@@ -1037,7 +1037,7 @@ async function loadCoreLists() {
 async function loadScheduleDetail() {
   try {
     const listRes: any = await api
-      .get('/api/attendance/assemble/control/attendanceschedulesetting/list/all')
+      .get('/attendance/assemble/control/attendanceschedulesetting/list/all')
       .catch(() => null)
     const rows = Array.isArray(listRes?.data) ? listRes.data : []
     const first = rows[0] ?? null
@@ -1045,10 +1045,10 @@ async function loadScheduleDetail() {
     const nm = String(first?.unit ?? first?.name ?? '0')
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [detail, byUnit, byTop] = await Promise.all([
-      settle(api.get(`/api/attendance/assemble/control/attendanceschedulesetting/${sid}`)),
-      settle(api.get(`/api/attendance/assemble/control/attendanceschedulesetting/list/unit/${encodeURIComponent(nm)}`)),
+      settle(api.get(`/attendance/assemble/control/attendanceschedulesetting/${sid}`)),
+      settle(api.get(`/attendance/assemble/control/attendanceschedulesetting/list/unit/${encodeURIComponent(nm)}`)),
       settle(
-        api.get(`/api/attendance/assemble/control/attendanceschedulesetting/list/topUnit/${encodeURIComponent(nm)}`),
+        api.get(`/attendance/assemble/control/attendanceschedulesetting/list/topUnit/${encodeURIComponent(nm)}`),
       ),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
@@ -1066,9 +1066,9 @@ async function loadV2ConfigTpl() {
     const detailId = records.value[0] ? String(records.value[0].id ?? '0') : '0'
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [cfg, tpl, stat] = await Promise.all([
-      settle(api.get('/api/attendance/assemble/control/v2/config/person')),
-      settle(api.get('/api/attendance/assemble/control/v2/record/template')),
-      settle(api.get(`/api/attendance/assemble/control/v2/detail/statistic/${detailId}/list/record`)),
+      settle(api.get('/attendance/assemble/control/v2/config/person')),
+      settle(api.get('/attendance/assemble/control/v2/record/template')),
+      settle(api.get(`/attendance/assemble/control/v2/detail/statistic/${detailId}/list/record`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     attOverviewText.value = `个人配置 ${n(cfg)} · 记录模板 ${(tpl as any)?.data ? '有' : '无'} · 明细统计记录 ${n(stat)}`
@@ -1080,15 +1080,15 @@ async function loadV2ConfigTpl() {
 // personMonth/unitMonth/topUnitMonth/unitDay/topUnitDay 各 next(id>)+prev(id<) 共 10，+ unit/day/{name}/{date}
 // + unit/day/topUnit/{name}/{date}。注意：家族名（personMonth 等）是路由字面量段，必须写全 /api 字面量路径，
 // 不能用 ${f} 变量拼（会被提取器归一成 {} 与所有家族路由歧义合并，只计 1 条）。
-// rev423：我的休息日校验 POST /api/attendance/assemble/control/v2/my/rest/date/check（body {date}，读 x_attendance_workday_config，缺 date 优雅 400；本人自助真实日期触发）
-// rev431：批量导入请假 POST /api/attendance/assemble/control/v2/leave/import（Json body 非 multipart，INSERT x_attendance_v2_leave；管理员用真实 leaveType/person 触发）
+// rev423：我的休息日校验 POST /attendance/assemble/control/v2/my/rest/date/check（body {date}，读 x_attendance_workday_config，缺 date 优雅 400；本人自助真实日期触发）
+// rev431：批量导入请假 POST /attendance/assemble/control/v2/leave/import（Json body 非 multipart，INSERT x_attendance_v2_leave；管理员用真实 leaveType/person 触发）
 // rev432：移动端接收考勤明细 POST attendancedetail/mobile/recive（body {personId,date}，UPDATE x_attendance_detail received=true；用户输入真实人员/日期触发）
 // rev434：考勤明细 按id接收(POST recive UPDATE received by id)·新建明细(POST attendancedetail INSERT x_attendance_detail) 真实写（reciveSingle 与 recive 同 SQL 属孪生已跳过）
 async function reciveDetailById() {
   const id = prompt('考勤明细 ID:', '') || ''
   if (!id.trim()) return
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/recive', { id }))
+    await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/recive', { id }))
     toast.success('明细接收已提交')
   } catch (e: any) {
     toast.error(`接收失败: ${e?.message ?? ''}`)
@@ -1101,7 +1101,7 @@ async function createAttDetail() {
   const date = prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
   const status = prompt('状态(如 normal/late):', 'normal') || 'normal'
   try {
-    const resp = await api.post('/api/attendance/assemble/control/attendancedetail', { personId, date, status })
+    const resp = await api.post('/attendance/assemble/control/attendancedetail', { personId, date, status })
     const ok =
       resp &&
       typeof resp === 'object' &&
@@ -1120,7 +1120,7 @@ async function reciveMobileDetail() {
   if (!personId.trim()) return
   const date = prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/attendancedetail/mobile/recive', { personId, date }))
+    await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/mobile/recive', { personId, date }))
     toast.success('移动端接收已提交')
   } catch (e: any) {
     toast.error(`接收失败: ${e?.message ?? ''}`)
@@ -1132,7 +1132,7 @@ async function myMobileDetail() {
   if (!personId.trim()) return
   try {
     const r: any = await guardedWrite(
-      api.post('/api/attendance/assemble/control/attendancedetail/mobile/my', { personId }),
+      api.post('/attendance/assemble/control/attendancedetail/mobile/my', { personId }),
     )
     const n = Array.isArray(r?.data) ? r.data.length : Array.isArray(r?.data?.data) ? r.data.data.length : 0
     toast.success(`我的考勤明细：${n} 条`)
@@ -1145,7 +1145,7 @@ async function importLeave() {
   if (!leaveType.trim()) return
   const person = prompt('人员标识:', '') || ''
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/leave/import', { rows: [{ leaveType, person }] }))
+    await guardedWrite(api.post('/attendance/assemble/control/v2/leave/import', { rows: [{ leaveType, person }] }))
     toast.success('请假导入已提交')
   } catch (e: any) {
     toast.error(`导入失败: ${e?.message ?? ''}`)
@@ -1161,7 +1161,7 @@ async function importAttV2Records(mode: string) {
       if (!userId.trim()) return
       const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
       const r: any = await guardedWrite(
-        api.post('/api/attendance/assemble/control/v2/record/import/daily', {
+        api.post('/attendance/assemble/control/v2/record/import/daily', {
           date,
           records: [{ userId, checkInType }],
         }),
@@ -1173,7 +1173,7 @@ async function importAttV2Records(mode: string) {
       const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
       const recordDateString = prompt('打卡日期(YYYY-MM-DD):', businessTodayYMD()) || ''
       const r: any = await guardedWrite(
-        api.post('/api/attendance/assemble/control/v2/record/import', {
+        api.post('/attendance/assemble/control/v2/record/import', {
           rows: [{ userId, checkInType, recordDateString }],
         }),
       )
@@ -1189,20 +1189,20 @@ async function attAppealWrite(op: string) {
     if (op === 'analyseRedo') {
       const personId = prompt('人员标识(留空为全体):', '') || ''
       const r: any = await guardedWrite(
-        api.post('/api/attendance/assemble/control/attendancedetail/analyse/redo', { personId }),
+        api.post('/attendance/assemble/control/attendancedetail/analyse/redo', { personId }),
       )
       toast.success(`重新分析已提交：${((r as any)?.data?.count ?? (r as any)?.data) ? '完成' : ''}`)
     } else if (op === 'appealById') {
       const id = prompt('申诉记录 ID:', '') || ''
       if (!id.trim()) return
       await guardedWrite(
-        api.post(`/api/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`, {}),
+        api.post(`/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`, {}),
       )
       toast.success('申诉流程已发起')
     } else {
       const appealId = prompt('申诉记录 ID:', '') || ''
       if (!appealId.trim()) return
-      await guardedWrite(api.post('/api/attendance/assemble/control/attendanceappealInfo/workflow/sync', { appealId }))
+      await guardedWrite(api.post('/attendance/assemble/control/attendanceappealInfo/workflow/sync', { appealId }))
       toast.success('申诉流程状态已同步')
     }
   } catch (e: any) {
@@ -1212,7 +1212,7 @@ async function attAppealWrite(op: string) {
 async function checkMyRestDate() {
   const date = prompt('校验日期(YYYY-MM-DD):', businessTodayYMD()) || ''
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/my/rest/date/check', { date }))
+    await guardedWrite(api.post('/attendance/assemble/control/v2/my/rest/date/check', { date }))
     toast.success('休息日校验已提交')
   } catch (e: any) {
     toast.error(`校验失败: ${e?.message ?? ''}`)
@@ -1229,52 +1229,52 @@ async function loadStatisticShow() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const results = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/personMonth/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/personMonth/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/unitMonth/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/unitMonth/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/unitDay/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/unitDay/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${pv}/prev/${c}`)),
       s(
         api.get(
-          `/api/attendance/assemble/control/statisticshow/unit/day/${encodeURIComponent(nm)}/${encodeURIComponent(dt)}`,
+          `/attendance/assemble/control/statisticshow/unit/day/${encodeURIComponent(nm)}/${encodeURIComponent(dt)}`,
         ),
       ),
       s(
         api.get(
-          `/api/attendance/assemble/control/statisticshow/unit/day/topUnit/${encodeURIComponent(nm)}/${encodeURIComponent(dt)}`,
+          `/attendance/assemble/control/statisticshow/unit/day/topUnit/${encodeURIComponent(nm)}/${encodeURIComponent(dt)}`,
         ),
       ),
       // rev278：statisticshow/unit/topUnit/{name}/{year}/{month} → x_attendance_statisticshow WHERE unit_id+year+month（按年月，区别于游标/按日；同 WHERE 的 persons/subnested 排序孪生取此一条）
-      s(api.get(`/api/attendance/assemble/control/statisticshow/unit/topUnit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/unit/topUnit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
       // rev293：statisticshow persons/unit/subnested、unit/subnested（同表不同分组）+ 钉钉/企微 单位·个人月度统计（X_ATTENDANCE_STATISTIC_* 各表）
       s(
         api.get(
-          `/api/attendance/assemble/control/statisticshow/persons/unit/subnested/${encodeURIComponent(nm)}/${yr}/${mo}`,
+          `/attendance/assemble/control/statisticshow/persons/unit/subnested/${encodeURIComponent(nm)}/${yr}/${mo}`,
         ),
       ),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/unit/subnested/${encodeURIComponent(nm)}/${yr}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/unit/subnested/${encodeURIComponent(nm)}/${yr}/${mo}`)),
       s(
         api.get(
-          `/api/attendance/assemble/control/dingding/statistic/unit/year/${yr}/month/${mo}/day/${encodeURIComponent(nm)}`,
+          `/attendance/assemble/control/dingding/statistic/unit/year/${yr}/month/${mo}/day/${encodeURIComponent(nm)}`,
         ),
       ),
-      s(api.get(`/api/attendance/assemble/control/qywx/statistic/person/year/${yr}/month/${mo}`)),
+      s(api.get(`/attendance/assemble/control/qywx/statistic/person/year/${yr}/month/${mo}`)),
       s(
         api.get(
-          `/api/attendance/assemble/control/qywx/statistic/unit/year/${yr}/month/${mo}/day/${encodeURIComponent(nm)}`,
+          `/attendance/assemble/control/qywx/statistic/unit/year/${yr}/month/${mo}/day/${encodeURIComponent(nm)}`,
         ),
       ),
       // rev313：v2申诉起始检查/请假导入结果/工位/统计展示(topUnit·unit 按年月，区别于 unit/topUnit 组合) 5 条纯 SELECT
-      s(api.get(`/api/attendance/assemble/control/v2/appeal/${nm}/start/check`)),
-      s(api.get(`/api/attendance/assemble/control/v2/leave/import/result/flag/${nm}`)),
-      s(api.get(`/api/attendance/assemble/control/workplace/${nm}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/topUnit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/unit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/v2/appeal/${nm}/start/check`)),
+      s(api.get(`/attendance/assemble/control/v2/leave/import/result/flag/${nm}`)),
+      s(api.get(`/attendance/assemble/control/workplace/${nm}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/topUnit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/unit/${encodeURIComponent(nm)}/${yr}/${mo}`)),
     ])
     const total = results.reduce((acc: number, r: any) => acc + (Array.isArray(r?.data) ? r.data.length : 0), 0)
     attOverviewText.value = `统计展示筛选：5 维度×2 方向 + 2 按日 = 12 路由，返回合计 ${total} 行`
@@ -1291,16 +1291,16 @@ async function loadAppealDetailFilters() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const nextRes = await s(
-      api.get(`/api/attendance/assemble/control/attendanceappealInfo/filter/list/${nx}/next/${c}`),
+      api.get(`/attendance/assemble/control/attendanceappealInfo/filter/list/${nx}/next/${c}`),
     )
     const rows = Array.isArray((nextRes as any)?.data) ? (nextRes as any).data : []
     const aid = rows[0] ? String(rows[0].id ?? '0') : '0'
     const [prev, mgr, detail, dNext, dPrev] = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/attendanceappealInfo/filter/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/attendanceappealInfo/manager/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(aid)}`)),
-      s(api.get(`/api/attendance/assemble/control/attendancedetail/filter/list/${nx}/next/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/attendancedetail/filter/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/attendanceappealInfo/filter/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/attendanceappealInfo/manager/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(aid)}`)),
+      s(api.get(`/attendance/assemble/control/attendancedetail/filter/list/${nx}/next/${c}`)),
+      s(api.get(`/attendance/assemble/control/attendancedetail/filter/list/${pv}/prev/${c}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const hasDetail = (detail as any)?.data?.id ? '命中' : '未命中'
@@ -1318,19 +1318,19 @@ async function loadHolidaySettingDetails() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const shNext = await s(
-      api.get(`/api/attendance/assemble/control/attendanceselfholiday/filter/list/${nx}/next/${c}`),
+      api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${nx}/next/${c}`),
     )
     const shRows = Array.isArray((shNext as any)?.data) ? (shNext as any).data : []
     const shId = shRows[0] ? String(shRows[0].id ?? '0') : '0'
     const setId = settings.value[0] ? String(settings.value[0].id ?? '0') : '0'
     const setCode = settings.value[0] ? String((settings.value[0] as any).code ?? 'default') : 'default'
     const [shPrev, shOne, setById, setByCode, impInfo, reqLog] = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/attendanceselfholiday/filter/list/${pv}/prev/${c}`)),
-      s(api.get(`/api/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(shId)}`)),
-      s(api.get(`/api/attendance/assemble/control/attendancesetting/${encodeURIComponent(setId)}`)),
-      s(api.get(`/api/attendance/assemble/control/attendancesetting/code/${encodeURIComponent(setCode)}`)),
-      s(api.get(`/api/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(setId)}`)),
-      s(api.get(`/api/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(setId)}`)),
+      s(api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${pv}/prev/${c}`)),
+      s(api.get(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(shId)}`)),
+      s(api.get(`/attendance/assemble/control/attendancesetting/${encodeURIComponent(setId)}`)),
+      s(api.get(`/attendance/assemble/control/attendancesetting/code/${encodeURIComponent(setCode)}`)),
+      s(api.get(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(setId)}`)),
+      s(api.get(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(setId)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const has = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
@@ -1348,11 +1348,11 @@ async function loadAttendanceDetails() {
   const detailId = '0'
   try {
     const [byFile, my, byId, paging, preview] = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/attendancedetail/list/${encodeURIComponent(fileId)}`)),
-      s(api.get('/api/attendance/assemble/control/attendancedetail/mobile/my')),
-      s(api.get(`/api/attendance/assemble/control/attendancedetail/mobile/${encodeURIComponent(detailId)}`)),
-      s(api.get('/api/attendance/assemble/control/attendancedetail/mobile/filter/list/page/1/count/20')),
-      s(api.get('/api/attendance/assemble/control/attendancedetail/mobile/mobilepreview')),
+      s(api.get(`/attendance/assemble/control/attendancedetail/list/${encodeURIComponent(fileId)}`)),
+      s(api.get('/attendance/assemble/control/attendancedetail/mobile/my')),
+      s(api.get(`/attendance/assemble/control/attendancedetail/mobile/${encodeURIComponent(detailId)}`)),
+      s(api.get('/attendance/assemble/control/attendancedetail/mobile/filter/list/page/1/count/20')),
+      s(api.get('/attendance/assemble/control/attendancedetail/mobile/mobilepreview')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     attOverviewText.value = `按文件 ${n(byFile)} · 我的 ${n(my)} · 单条 ${(byId as any)?.data?.id ? '命中' : '未命中'} · 分页 ${n(paging)} · 预览 ${(preview as any)?.data ? '有' : '无'}`
@@ -1370,13 +1370,13 @@ async function loadStatisticAggregates() {
   const mo = String(new Date().getMonth() + 1)
   try {
     const [person, personsUnit, topDay, unitDay, unitSum, ddUnit, qywxUnit] = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/statisticshow/person/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/persons/unit/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/topUnit/day/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/unit/day/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/statisticshow/unit/sum/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/dingdingstatistic/unit/${name}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/qywxstatistic/unit/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/person/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/persons/unit/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/topUnit/day/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/unit/day/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/statisticshow/unit/sum/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/dingdingstatistic/unit/${name}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/qywxstatistic/unit/${name}/${y}/${mo}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : (r as any)?.data ? 1 : 0)
     attOverviewText.value = `个人 ${n(person)} · 单位人员 ${n(personsUnit)} · 顶层日 ${n(topDay)} · 单位日 ${n(unitDay)} · 单位汇总 ${n(unitSum)} · 钉钉单位 ${n(ddUnit)} · 企微单位 ${n(qywxUnit)}`
@@ -1393,11 +1393,11 @@ async function loadPersonMonthStats() {
   const mo = String(new Date().getMonth() + 1)
   try {
     const [ddPerson, ddPersonUnit, qyPerson, qyPersonUnit, selfHoliday] = await Promise.all([
-      s(api.get(`/api/attendance/assemble/control/dingdingstatistic/person/${id}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/dingdingstatistic/person/unit/${id}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/qywxstatistic/person/${id}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/qywxstatistic/person/unit/${id}/${y}/${mo}`)),
-      s(api.get(`/api/attendance/assemble/control/selfholidaysimple/docId/${id}`)),
+      s(api.get(`/attendance/assemble/control/dingdingstatistic/person/${id}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/dingdingstatistic/person/unit/${id}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/qywxstatistic/person/${id}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/qywxstatistic/person/unit/${id}/${y}/${mo}`)),
+      s(api.get(`/attendance/assemble/control/selfholidaysimple/docId/${id}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : (r as any)?.data ? 1 : 0)
     attOverviewText.value = `钉钉个人 ${n(ddPerson)} · 钉钉部门 ${n(ddPersonUnit)} · 企微个人 ${n(qyPerson)} · 企微部门 ${n(qyPersonUnit)} · 自助假 ${n(selfHoliday)}`
@@ -1411,7 +1411,7 @@ onMounted(loadData)
 const ruleList = ref<Array<{ id: string; name?: string; type?: string; config?: string }>>([])
 async function loadRules() {
   try {
-    const r = await api.get('/api/attendance/assemble/control/rule/list')
+    const r = await api.get('/attendance/assemble/control/rule/list')
     ruleList.value = (r.data ?? []) as any[]
   } catch {
     ruleList.value = []
@@ -1422,7 +1422,7 @@ async function createRule() {
   if (!name) return
   try {
     // 后端 create_control_rule 读取 ruleName/ruleType/enabled/description
-    await api.post('/api/attendance/assemble/control/rule/create', {
+    await api.post('/attendance/assemble/control/rule/create', {
       ruleName: name,
       ruleType: 'normal',
       enabled: true,
@@ -1436,7 +1436,7 @@ async function createRule() {
 async function deleteRule(rule: any) {
   if (!(await confirmMsg(`确定删除规则「${rule.name || rule.id}」？`))) return
   try {
-    await api.delete(`/api/attendance/assemble/control/rule/${rule.id}`)
+    await api.delete(`/attendance/assemble/control/rule/${rule.id}`)
     loadRules()
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1451,7 +1451,7 @@ async function submitAppeal() {
   try {
     // 后端 appeal/submit 契约：appealDate + reason；申诉人/创建者以会话登录人为事实源（防冒充），
     // 不再随请求体下发 personId/creator（单日期，无结束日字段）
-    await api.post('/api/attendance/appeal/submit', {
+    await api.post('/attendance/appeal/submit', {
       appealDate: start,
       reason: type,
     })
@@ -1463,7 +1463,7 @@ async function submitAppeal() {
 async function loadAppeals() {
   appealsError.value = ''
   try {
-    const r = await api.get('/api/attendance/appeal/list')
+    const r = await api.get('/attendance/appeal/list')
     appeals.value = (r.data ?? []) as A[]
   } catch (e) {
     // 失败保留旧请假申请并显式报错，不能和「真的没有请假申请」混成同一种空态。
@@ -1491,7 +1491,7 @@ const settingError = ref('')
 async function loadWorkplaces() {
   workplaceError.value = ''
   try {
-    const r: any = await api.get('/api/attendance/assemble/control/workplace/list/all')
+    const r: any = await api.get('/attendance/assemble/control/workplace/list/all')
     workplaces.value = (r.data ?? []) as WP[]
   } catch (e) {
     // 失败保留旧打卡地点并显式报错，不能和「真的没有打卡地点」混成同一种空态。
@@ -1504,7 +1504,7 @@ async function addWorkplace() {
   const address = prompt('地址（可选）:', '') ?? ''
   try {
     // 后端 workplace_create 读取 name(必填)/address(可选)，creator 取自会话
-    await api.post('/api/attendance/assemble/control/workplace', { name, address })
+    await api.post('/attendance/assemble/control/workplace', { name, address })
     loadWorkplaces()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1513,7 +1513,7 @@ async function addWorkplace() {
 async function removeWorkplace(w: WP) {
   if (!(await confirmMsg(`确定删除打卡地点「${w.name || w.id}」？`))) return
   try {
-    await api.delete(`/api/attendance/assemble/control/workplace/${w.id}`)
+    await api.delete(`/attendance/assemble/control/workplace/${w.id}`)
     loadWorkplaces()
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1522,7 +1522,7 @@ async function removeWorkplace(w: WP) {
 async function loadSettings() {
   settingError.value = ''
   try {
-    const r: any = await api.get('/api/attendance/assemble/control/attendancesetting/list/all')
+    const r: any = await api.get('/attendance/assemble/control/attendancesetting/list/all')
     settings.value = (r.data ?? []) as ST[]
   } catch (e) {
     // 失败保留旧设置项并显式报错，不能和「真的没有设置项」混成同一种空态。
@@ -1536,7 +1536,7 @@ async function addSetting() {
   const value = prompt('值（可选）:', '') ?? ''
   try {
     // 后端 attendancesetting_create 读取 code(必填)/name/value
-    await api.post('/api/attendance/assemble/control/attendancesetting', { code, name, value })
+    await api.post('/attendance/assemble/control/attendancesetting', { code, name, value })
     loadSettings()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1545,7 +1545,7 @@ async function addSetting() {
 async function removeSetting(s: ST) {
   if (!(await confirmMsg(`确定删除设置项「${s.name || s.code}」？`))) return
   try {
-    await api.delete(`/api/attendance/assemble/control/attendancesetting/${s.id}`)
+    await api.delete(`/attendance/assemble/control/attendancesetting/${s.id}`)
     loadSettings()
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1569,14 +1569,14 @@ const moreTab = ref<MoreTabKey>('schedule')
 const moreItems = ref<MoreItem[]>([])
 const moreError = ref('')
 const moreEndpoints: Record<string, string> = {
-  schedule: '/api/attendance/assemble/control/attendanceschedulesetting/list/all',
-  employee: '/api/attendance/assemble/control/attendanceemployeeconfig/list/all',
-  holiday: '/api/attendance/assemble/control/attendanceselfholiday/list/all',
-  workday: '/api/attendance/assemble/control/attendanceworkdayconfig/list/all',
-  admin: '/api/attendance/assemble/control/attendanceadmin/list/all',
-  importlog: '/api/attendance/assemble/control/attendanceimportfileinfo/list/all',
-  statlog: '/api/attendance/assemble/control/attendancestatisticrequirelog/list/all',
-  v2wp: '/api/attendance/assemble/control/v2/workplace/list/all',
+  schedule: '/attendance/assemble/control/attendanceschedulesetting/list/all',
+  employee: '/attendance/assemble/control/attendanceemployeeconfig/list/all',
+  holiday: '/attendance/assemble/control/attendanceselfholiday/list/all',
+  workday: '/attendance/assemble/control/attendanceworkdayconfig/list/all',
+  admin: '/attendance/assemble/control/attendanceadmin/list/all',
+  importlog: '/attendance/assemble/control/attendanceimportfileinfo/list/all',
+  statlog: '/attendance/assemble/control/attendancestatisticrequirelog/list/all',
+  v2wp: '/attendance/assemble/control/v2/workplace/list/all',
 }
 async function switchMore(t: MoreTabKey) {
   moreTab.value = t
@@ -1592,8 +1592,8 @@ async function switchMore(t: MoreTabKey) {
     try {
       const r: any =
         t === 'v2group'
-          ? await api.post('/api/attendance/assemble/control/v2/group/list/1/size/50', { name: '' })
-          : await api.post('/api/attendance/assemble/control/v2/shift/list/1/size/50', { name: '' })
+          ? await api.post('/attendance/assemble/control/v2/group/list/1/size/50', { name: '' })
+          : await api.post('/attendance/assemble/control/v2/shift/list/1/size/50', { name: '' })
       const rows = (r.data?.data ?? r.data ?? []) as Array<Record<string, unknown>>
       moreItems.value = rows.map((row) => ({
         id: String(row.id ?? ''),
@@ -1608,7 +1608,7 @@ async function switchMore(t: MoreTabKey) {
   // v2 请假：列表端点 POST paging（admin 见全量，否则本人）；字面量路径。
   if (t === 'v2leave') {
     try {
-      const r: any = await api.post('/api/attendance/assemble/control/v2/leave/list/1/size/50', {})
+      const r: any = await api.post('/attendance/assemble/control/v2/leave/list/1/size/50', {})
       const rows = (r.data?.data ?? r.data ?? []) as Array<Record<string, unknown>>
       moreItems.value = rows.map((row) => ({
         id: String(row.id ?? ''),
@@ -1635,7 +1635,7 @@ async function addGroup() {
   if (!groupName) return
   try {
     await guardedWrite(
-      api.post('/api/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
+      api.post('/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
     )
     toast.success('已新建考勤组')
     switchMore('v2group')
@@ -1651,7 +1651,7 @@ async function addShift() {
   const offDutyTime = prompt('下班时间 (offDutyTime, 如 18:00):', '18:00') || ''
   try {
     await guardedWrite(
-      api.post('/api/attendance/assemble/control/v2/shift/create', {
+      api.post('/attendance/assemble/control/v2/shift/create', {
         shiftName,
         onDutyTime,
         offDutyTime,
@@ -1672,7 +1672,7 @@ async function addLeave() {
   const endTime = prompt('结束时间 (endTime, 如 2026-09-22 18:00):', '') || ''
   try {
     // POST v2/leave —— 新建请假
-    await guardedWrite(api.post('/api/attendance/assemble/control/v2/leave', { leaveType, startTime, endTime }))
+    await guardedWrite(api.post('/attendance/assemble/control/v2/leave', { leaveType, startTime, endTime }))
     toast.success('已新建请假')
     switchMore('v2leave')
   } catch (e: any) {
@@ -1687,7 +1687,7 @@ async function addSelfHoliday() {
   if (!holidayDate) return
   const reason = prompt('事由 (reason):', '') || ''
   try {
-    await guardedWrite(api.post('/api/attendance/assemble/control/attendanceselfholiday', { holidayDate, reason }))
+    await guardedWrite(api.post('/attendance/assemble/control/attendanceselfholiday', { holidayDate, reason }))
     toast.success('假期申请已提交')
     switchMore('holiday')
   } catch (e: any) {
@@ -1703,7 +1703,7 @@ async function syncDingding() {
   try {
     await guardedWrite(
       api.get(
-        `/api/attendance/assemble/control/dingding/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
+        `/attendance/assemble/control/dingding/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
       ),
     )
     toast.success('钉钉同步已启动')
@@ -1720,7 +1720,7 @@ async function syncQywx() {
   try {
     await guardedWrite(
       api.get(
-        `/api/attendance/assemble/control/qywx/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
+        `/attendance/assemble/control/qywx/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`,
       ),
     )
     toast.success('企微同步已启动')
@@ -1737,7 +1737,7 @@ async function statDingdingPerson() {
   try {
     await guardedWrite(
       api.get(
-        `/api/attendance/assemble/control/dingding/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
+        `/attendance/assemble/control/dingding/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
       ),
     )
     toast.success('个人月统计已触发')
@@ -1757,7 +1757,7 @@ async function syncGroupSchedule() {
   }
   try {
     await guardedWrite(
-      api.post('/api/attendance/assemble/control/v2/groupschedule', { groupId, userId, scheduleMonthString: month }),
+      api.post('/attendance/assemble/control/v2/groupschedule', { groupId, userId, scheduleMonthString: month }),
     )
     toast.success('群排班同步已受理')
   } catch (e: any) {
@@ -1771,15 +1771,15 @@ async function viewMore(it: MoreItem) {
     // 员工配置 attendanceemployeeconfig/{id}（x_attendance_employee_config）、工作日 attendanceworkdayconfig/{id}（x_attendance_workday_config）。
     let r: any
     if (moreTab.value === 'admin') {
-      r = await api.get(`/api/attendance/assemble/control/attendanceadmin/${it.id}`)
+      r = await api.get(`/attendance/assemble/control/attendanceadmin/${it.id}`)
     } else if (moreTab.value === 'employee') {
-      r = await api.get(`/api/attendance/assemble/control/attendanceemployeeconfig/${it.id}`)
+      r = await api.get(`/attendance/assemble/control/attendanceemployeeconfig/${it.id}`)
     } else if (moreTab.value === 'workday') {
-      r = await api.get(`/api/attendance/assemble/control/attendanceworkdayconfig/${it.id}`)
+      r = await api.get(`/attendance/assemble/control/attendanceworkdayconfig/${it.id}`)
     } else if (moreTab.value === 'v2group') {
-      r = await api.get(`/api/attendance/assemble/control/v2/group/${it.id}`)
+      r = await api.get(`/attendance/assemble/control/v2/group/${it.id}`)
     } else {
-      r = await api.get(`/api/attendance/assemble/control/v2/shift/${it.id}`)
+      r = await api.get(`/attendance/assemble/control/v2/shift/${it.id}`)
     }
     const d = r.data ?? {}
     toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
@@ -1792,12 +1792,12 @@ async function deleteMore(it: MoreItem) {
   if (!(await confirmMsg('确认删除该项？'))) return
   try {
     if (moreTab.value === 'v2group') {
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/group/${it.id}/delete`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${it.id}/delete`))
     } else if (moreTab.value === 'v2leave') {
       // GET v2/leave/delete/{id} —— 删除请假（owner/admin 门禁）
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/leave/delete/${it.id}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/leave/delete/${it.id}`))
     } else {
-      await guardedWrite(api.get(`/api/attendance/assemble/control/v2/shift/delete/${it.id}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/shift/delete/${it.id}`))
     }
     toast.success('已删除')
     switchMore(moreTab.value)
@@ -1813,7 +1813,7 @@ async function addCycle() {
   try {
     // 后端 attendancestatisticalcycle_create 读 cycleYear/cycleMonth(必填)/topUnitName/unitName/description
     const r: any = await guardedWrite(
-      api.post('/api/attendance/assemble/control/attendancestatisticalcycle', {
+      api.post('/attendance/assemble/control/attendancestatisticalcycle', {
         cycleYear,
         cycleMonth,
       }),
@@ -1821,7 +1821,7 @@ async function addCycle() {
     const id = r.data?.id
     if (id) {
       // 回读一次确认（GET {id}）
-      const g: any = await guardedWrite(api.get(`/api/attendance/assemble/control/attendancestatisticalcycle/${id}`))
+      const g: any = await guardedWrite(api.get(`/attendance/assemble/control/attendancestatisticalcycle/${id}`))
       moreItems.value = [(g.data ?? { id, name: `${cycleYear}-${cycleMonth}` }) as MoreItem]
     }
     toast.success('已新建统计周期')
@@ -1836,7 +1836,7 @@ switchMore('schedule')
 
 async function loadStatistics() {
   try {
-    const r = await api.get(`/api/attendance/assemble/control/statistics/list?month=${month.value}`)
+    const r = await api.get(`/attendance/assemble/control/statistics/list?month=${month.value}`)
     attStats.value = r.data ?? []
   } catch {
     attStats.value = []
@@ -1848,7 +1848,7 @@ async function loadStatistics() {
 //   归档 POST archive/{id}（archived=true）、删除 DELETE {id}
 async function detailInfo(r: R) {
   try {
-    const resp: any = await api.get(`/api/attendance/assemble/control/attendancedetail/${r.id}`)
+    const resp: any = await api.get(`/attendance/assemble/control/attendancedetail/${r.id}`)
     const d = resp?.data ?? {}
     toast.success(`明细：${d.status ?? statusTxt(r.status)} / ${d.date ?? fmtDate(r.date)}`)
   } catch (e: any) {
@@ -1857,7 +1857,7 @@ async function detailInfo(r: R) {
 }
 async function analyseOne(r: R) {
   try {
-    await guardedWrite(api.post(`/api/attendance/assemble/control/attendancedetail/analyse/id/${r.id}`, {}))
+    await guardedWrite(api.post(`/attendance/assemble/control/attendancedetail/analyse/id/${r.id}`, {}))
     toast.success('已标记分析')
   } catch (e: any) {
     toast.error(`分析失败: ${e?.message ?? ''}`)
@@ -1865,7 +1865,7 @@ async function analyseOne(r: R) {
 }
 async function archiveOne(r: R) {
   try {
-    await guardedWrite(api.post(`/api/attendance/assemble/control/attendancedetail/archive/${r.id}`, {}))
+    await guardedWrite(api.post(`/attendance/assemble/control/attendancedetail/archive/${r.id}`, {}))
     toast.success('已归档')
   } catch (e: any) {
     toast.error(`归档失败: ${e?.message ?? ''}`)
@@ -1875,7 +1875,7 @@ async function deleteDetail(r: R) {
   // R371: 自包含信封守卫——兼容 R324 老契约的精简桩环境（不注入外部 guardedWrite）
   if (!(await confirmMsg('确认删除该考勤明细？'))) return
   try {
-    const resp = await api.delete(`/api/attendance/assemble/control/attendancedetail/${r.id}`)
+    const resp = await api.delete(`/attendance/assemble/control/attendancedetail/${r.id}`)
     const ok =
       resp &&
       typeof resp === 'object' &&
@@ -1895,20 +1895,20 @@ async function loadAttTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.put('/api/attendance/assemble/control/rule/0/toggle', {})),
-      s(api.put('/api/attendance/assemble/control/attendanceappealInfo/filter/list/0/prev/0', {})),
-      s(api.put('/api/attendance/assemble/control/attendanceappealInfo/workflow/appeal/0', {})),
-      s(api.put('/api/attendance/assemble/control/attendanceappealInfo/workflow/sync', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/analyse/redo', {})),
-      s(api.post('/api/attendance/assemble/control/attendancedetail/analyse/0/0', {})),
-      s(api.post('/api/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/0/0', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list/0/next/0', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/filter/list/0/prev/0', {})),
-      s(api.put('/api/attendance/assemble/control/attendancedetail/mobile/filter/list/page/0/count/0', {})),
-      s(api.post('/api/attendance/assemble/control/attendancedetail/mobile/mobilepreview', {})),
-      s(api.put('/api/attendance/assemble/control/attendanceworkdayconfig/filter', {})),
-      s(api.get('/api/attendance/assemble/control/statistic/do')),
+      s(api.put('/attendance/assemble/control/rule/0/toggle', {})),
+      s(api.put('/attendance/assemble/control/attendanceappealInfo/filter/list/0/prev/0', {})),
+      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/appeal/0', {})),
+      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/sync', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/analyse/redo', {})),
+      s(api.post('/attendance/assemble/control/attendancedetail/analyse/0/0', {})),
+      s(api.post('/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/0/0', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/next/0', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/prev/0', {})),
+      s(api.put('/attendance/assemble/control/attendancedetail/mobile/filter/list/page/0/count/0', {})),
+      s(api.post('/attendance/assemble/control/attendancedetail/mobile/mobilepreview', {})),
+      s(api.put('/attendance/assemble/control/attendanceworkdayconfig/filter', {})),
+      s(api.get('/attendance/assemble/control/statistic/do')),
     ])
     toast.success(`考勤孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -1921,14 +1921,14 @@ async function loadAttTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/attendance/assemble/control/attendancedetail/reciveSingle', { id: '0' })),
+      s(api.post('/attendance/assemble/control/attendancedetail/reciveSingle', { id: '0' })),
       // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 考勤游标双轨 PUT（handler 2 参 arity 匹配）
-      s(api.put('/api/attendance/assemble/control/dingding/attendance/list/0/next/0', {})),
-      s(api.put('/api/attendance/assemble/control/qywx/attendance/list/0/next/0', {})),
+      s(api.put('/attendance/assemble/control/dingding/attendance/list/0/next/0', {})),
+      s(api.put('/attendance/assemble/control/qywx/attendance/list/0/next/0', {})),
       // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 明细清空（arity 0 真 DML；
       //  v2/mobile/check 空格路径 2 条为注册残迹，reconcile 404，记档不接）
-      s(api.delete('/api/attendance/assemble/control/dingding/all')),
-      s(api.delete('/api/attendance/assemble/control/qywx/all')),
+      s(api.delete('/attendance/assemble/control/dingding/all')),
+      s(api.delete('/attendance/assemble/control/qywx/all')),
     ])
     toast.success(`考勤孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {

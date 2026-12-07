@@ -37,7 +37,7 @@ describe('R339 PortalApp.vue 移除死 CTA 契约', () => {
     const h = headerBlock(tpl)
     expect(h).toContain('<AdminPageHeader')
     expect(h).toContain('title="门户管理"')
-    expect(h).toContain('接入 /api/portal/*')
+    expect(h).toContain('接入 /portal/*')
   })
 
   it('下方端点操作四组 details 与建页入口保持原样（方案 A 不删端点组）', () => {
@@ -58,7 +58,7 @@ describe('R339 PortalApp.vue 移除死 CTA 契约', () => {
     ]) {
       expect(src, `缺方法: ${fn}`).toContain(fn)
     }
-    expect(src).toContain('/api/portal/assemble/designer/page')
-    expect(src, 'surface/create 端点应保持').toContain('/api/portal/assemble/surface/create')
+    expect(src).toContain('/portal/assemble/designer/page')
+    expect(src, 'surface/create 端点应保持').toContain('/portal/assemble/surface/create')
   })
 })

@@ -91,8 +91,8 @@ interface Item {
   status?: string
 }
 
-const listEp = '/api/cms/assemble/control/xform/list'
-const createEp = '/api/cms/assemble/control/xform/create'
+const listEp = '/cms/assemble/control/xform/list'
+const createEp = '/cms/assemble/control/xform/create'
 const qk = ['CmsXform', 'list']
 
 const search = ref(''),
@@ -152,7 +152,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/cms/assemble/control/xform/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/cms/assemble/control/xform/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -169,7 +169,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/cms/assemble/control/xform/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/cms/assemble/control/xform/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

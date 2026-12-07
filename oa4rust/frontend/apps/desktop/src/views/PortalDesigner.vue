@@ -152,9 +152,9 @@ async function loadDesignerAssets() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [wlist, slist, dlist] = await Promise.all([
-      s(api.get<any>(`/api/portal/assemble/designer/widget/list/portal/${encodeURIComponent(id)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/script/list/portal/${encodeURIComponent(id)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/dict/list/portal/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/widget/list/portal/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/script/list/portal/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/dict/list/portal/${encodeURIComponent(id)}`)),
     ])
     const pick = (r: any) => (Array.isArray(r?.data) && r.data[0] ? String(r.data[0].id ?? '0') : '0')
     const wid = pick(wlist)
@@ -162,16 +162,16 @@ async function loadDesignerAssets() {
     const did = pick(dlist)
     const tid = '0'
     const svList = await s(
-      api.get<any>(`/api/portal/assemble/designer/scriptversion/list/script/${encodeURIComponent(sid)}`),
+      api.get<any>(`/portal/assemble/designer/scriptversion/list/script/${encodeURIComponent(sid)}`),
     )
     const svId =
       Array.isArray((svList as any)?.data) && (svList as any).data[0] ? String((svList as any).data[0].id ?? '0') : '0'
     const [widget, script, svDetail, templatepage, dict] = await Promise.all([
-      s(api.get<any>(`/api/portal/assemble/designer/widget/${encodeURIComponent(wid)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/script/${encodeURIComponent(sid)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/scriptversion/${encodeURIComponent(svId)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/templatepage/${encodeURIComponent(tid)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/dict/${encodeURIComponent(did)}`)),
+      s(api.get<any>(`/portal/assemble/designer/widget/${encodeURIComponent(wid)}`)),
+      s(api.get<any>(`/portal/assemble/designer/script/${encodeURIComponent(sid)}`)),
+      s(api.get<any>(`/portal/assemble/designer/scriptversion/${encodeURIComponent(svId)}`)),
+      s(api.get<any>(`/portal/assemble/designer/templatepage/${encodeURIComponent(tid)}`)),
+      s(api.get<any>(`/portal/assemble/designer/dict/${encodeURIComponent(did)}`)),
     ])
     const has = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
     assetText.value = `组件 ${has(widget)} · 脚本 ${has(script)}（版本 ${has(svDetail)}）· 模板页 ${has(templatepage)} · 字典 ${has(dict)}`
@@ -190,25 +190,25 @@ async function loadDesignerCategories() {
   }
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const portalResp = await s(api.get<any>(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`))
+    const portalResp = await s(api.get<any>(`/portal/assemble/designer/portal/${encodeURIComponent(id)}`))
     const cat = String((portalResp as any)?.data?.category ?? 'default')
     const appFlag = String((portalResp as any)?.data?.applicationFlag ?? (portalResp as any)?.data?.application ?? id)
     const pageNo = String((portalResp as any)?.data?.pageIndex ?? '1')
     const [byCat, byPortal, icon, files, versions, catFull] = await Promise.all([
-      s(api.get<any>(`/api/portal/assemble/designer/page/list/${encodeURIComponent(cat)}`)),
+      s(api.get<any>(`/portal/assemble/designer/page/list/${encodeURIComponent(cat)}`)),
       s(
         api.get<any>(
-          `/api/portal/assemble/designer/list/portal/${encodeURIComponent(pageNo)}/${encodeURIComponent(id)}`,
+          `/portal/assemble/designer/list/portal/${encodeURIComponent(pageNo)}/${encodeURIComponent(id)}`,
         ),
       ),
-      s(api.get<any>(`/api/portal/assemble/designer/portal/icon/${encodeURIComponent(id)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/file/list/application/${encodeURIComponent(appFlag)}`)),
+      s(api.get<any>(`/portal/assemble/designer/portal/icon/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/file/list/application/${encodeURIComponent(appFlag)}`)),
       s(
         api.get<any>(
-          `/api/portal/assemble/designer/pageversion/list/${encodeURIComponent(pageNo)}/${encodeURIComponent(id)}`,
+          `/portal/assemble/designer/pageversion/list/${encodeURIComponent(pageNo)}/${encodeURIComponent(id)}`,
         ),
       ),
-      s(api.get<any>(`/api/portal/assemble/designer/portal/list/portalcategory/${encodeURIComponent(cat)}`)),
+      s(api.get<any>(`/portal/assemble/designer/portal/list/portalcategory/${encodeURIComponent(cat)}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     assetText.value = `分类页 ${n(byCat)} · 门户页 ${n(byPortal)} · 图标 ${(icon as any)?.data ? '有' : '无'} · 应用文件 ${n(files)} · 页版本 ${n(versions)} · 同类门户 ${n(catFull)}`
@@ -227,19 +227,19 @@ async function loadDesignerPaging() {
   }
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const portalResp = await s(api.get<any>(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`))
+    const portalResp = await s(api.get<any>(`/portal/assemble/designer/portal/${encodeURIComponent(id)}`))
     const cat = String((portalResp as any)?.data?.category ?? 'default')
     const pageNum = '1'
     const [dicts, file, versions, summary, scripts] = await Promise.all([
-      s(api.get<any>('/api/portal/assemble/designer/dict/list/paging/1/20/20')),
-      s(api.get<any>(`/api/portal/assemble/designer/file/${encodeURIComponent(id)}`)),
+      s(api.get<any>('/portal/assemble/designer/dict/list/paging/1/20/20')),
+      s(api.get<any>(`/portal/assemble/designer/file/${encodeURIComponent(id)}`)),
       s(
         api.get<any>(
-          `/api/portal/assemble/designer/pageversion/list/${encodeURIComponent(pageNum)}/${encodeURIComponent(id)}`,
+          `/portal/assemble/designer/pageversion/list/${encodeURIComponent(pageNum)}/${encodeURIComponent(id)}`,
         ),
       ),
-      s(api.get<any>(`/api/portal/assemble/designer/portal/list/summary/portalcategory/${encodeURIComponent(cat)}`)),
-      s(api.get<any>('/api/portal/assemble/designer/script/list/paging/1/20/20')),
+      s(api.get<any>(`/portal/assemble/designer/portal/list/summary/portalcategory/${encodeURIComponent(cat)}`)),
+      s(api.get<any>('/portal/assemble/designer/script/list/paging/1/20/20')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     assetText.value = `字典分页 ${n(dicts)} · 文件 ${(file as any)?.data?.id ? '命中' : '未命中'} · 页版本 ${n(versions)} · 同类摘要 ${n(summary)} · 脚本分页 ${n(scripts)}`
@@ -254,9 +254,9 @@ async function loadDesignerOutputs() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [outFile, outPortal, filePrev] = await Promise.all([
-      s(api.get<any>(`/api/portal/assemble/designer/output/select/file/${encodeURIComponent(id)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/output/select/${encodeURIComponent(id)}`)),
-      s(api.get<any>(`/api/portal/assemble/designer/file/list/${encodeURIComponent(id)}/prev/20`)),
+      s(api.get<any>(`/portal/assemble/designer/output/select/file/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/output/select/${encodeURIComponent(id)}`)),
+      s(api.get<any>(`/portal/assemble/designer/file/list/${encodeURIComponent(id)}/prev/20`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     assetText.value = `输出(按文件) ${(outFile as any)?.data ? '命中' : '未命中'} · 输出(按门户) ${n(outPortal)} · 文件前翻 ${n(filePrev)}`
@@ -296,18 +296,18 @@ async function openDesign(id: string) {
     // 附带消费门户设计详情/权限/组件列表 3 条真实 distinct 路由（x_portal / x_portal_widget）
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [portal, perm, wlist] = await Promise.all([
-      settle(api.get<any>(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`)),
-      settle(api.get<any>(`/api/portal/assemble/designer/portal/permission/${encodeURIComponent(id)}`)),
-      settle(api.get<any>(`/api/portal/assemble/designer/widget/list/portal/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/portal/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/portal/permission/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/widget/list/portal/${encodeURIComponent(id)}`)),
     ])
     const cat = (portal as any)?.data?.category ?? '—'
     const hasPerm = (perm as any)?.data?.permission ? '有权限配置' : '无权限配置'
     const widN = Array.isArray((wlist as any)?.data) ? (wlist as any).data.length : 0
     // 该门户下的页面/脚本/字典列表 3 条真实 distinct 路由（x_portal_page / x_portal_script / x_portal_dict）
     const [pages, scripts, dicts] = await Promise.all([
-      settle(api.get<any>(`/api/portal/assemble/designer/page/list/portal/${encodeURIComponent(id)}`)),
-      settle(api.get<any>(`/api/portal/assemble/designer/script/list/portal/${encodeURIComponent(id)}`)),
-      settle(api.get<any>(`/api/portal/assemble/designer/dict/list/portal/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/page/list/portal/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/script/list/portal/${encodeURIComponent(id)}`)),
+      settle(api.get<any>(`/portal/assemble/designer/dict/list/portal/${encodeURIComponent(id)}`)),
     ])
     const len = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalMeta.value = `分类 ${cat} · ${hasPerm} · 组件 ${widN} · 页面 ${len(pages)} · 脚本 ${len(scripts)} · 字典 ${len(dicts)}`
@@ -382,23 +382,23 @@ async function pdDesignerOps(op: string) {
   try {
     if (op === 'saveById') {
       const id = encodeURIComponent(prompt('设计 ID:', activeId.value || '') || '')
-      const lastResp: any = await api.post(`/api/portal/assemble/designer/save/${id}`, {})
+      const lastResp: any = await api.post(`/portal/assemble/designer/save/${id}`, {})
       if (!portalDesignerWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
       }
     } else if (op === 'pageVersions') {
       const pid = encodeURIComponent(prompt('页面 ID:', '') || '')
-      await api.get(`/api/portal/assemble/designer/pageversion/list/1/${pid}`)
+      await api.get(`/portal/assemble/designer/pageversion/list/1/${pid}`)
     } else if (op === 'pageDelete') {
       const id = encodeURIComponent(prompt('要删除的页面 ID:', '') || '')
       if (!(await confirmMsg('确定删除该页面？'))) return
-      await api.delete(`/api/portal/assemble/designer/page/delete/${id}`)
-    } else if (op === 'tplCategory') await api.put('/api/portal/assemble/designer/templatepage/list/category', {})
+      await api.delete(`/portal/assemble/designer/page/delete/${id}`)
+    } else if (op === 'tplCategory') await api.put('/portal/assemble/designer/templatepage/list/category', {})
     else if (op === 'widgetDelete') {
       const id = encodeURIComponent(prompt('要删除的组件 ID:', '') || '')
       if (!(await confirmMsg('确定删除该组件？'))) return
-      await api.delete(`/api/portal/assemble/designer/widget/delete/${id}`)
+      await api.delete(`/portal/assemble/designer/widget/delete/${id}`)
     } else if (op === 'fileUpload') {
       // 十类功能5：设计器资源内容上传（POST file/upload/{id}，UPDATE x_portal_file.content）
       const fid = prompt('资源文件 ID (x_portal_file xid):', '') || ''
@@ -409,7 +409,7 @@ async function pdDesignerOps(op: string) {
         const file = input.files?.[0]
         if (!file) return
         const content = await file.text()
-        const lastResp: any = await api.post(`/api/portal/assemble/designer/file/upload/${encodeURIComponent(fid)}`, {
+        const lastResp: any = await api.post(`/portal/assemble/designer/file/upload/${encodeURIComponent(fid)}`, {
           content,
         })
         if (!portalDesignerWriteSucceeded(lastResp)) {
@@ -423,7 +423,7 @@ async function pdDesignerOps(op: string) {
     } else {
       const id = encodeURIComponent(prompt('设计器对象 ID:', '') || '')
       const cnt = encodeURIComponent(prompt('数量:', '10') || '10')
-      await api.get(`/api/portal/assemble/designer/${id}/${cnt}`)
+      await api.get(`/portal/assemble/designer/${id}/${cnt}`)
     }
     toast.success('门户设计器操作已提交')
   } catch (error: any) {

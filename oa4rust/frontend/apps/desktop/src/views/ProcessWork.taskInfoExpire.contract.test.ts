@@ -34,7 +34,7 @@ describe('BUG-E：详情加载误调写端点把 active 任务置 expired', () =
   const fn = extractLoadTaskInfo(source)
 
   it('loadTaskInfo 不再请求 task/expire 写端点（该 GET 会 UPDATE task_status=expired）', () => {
-    // 旧代码：settle(api.get('/api/processplatform/service/processing/task/expire/' + id))
+    // 旧代码：settle(api.get('/processplatform/service/processing/task/expire/' + id))
     // 后端 task_id_expire 执行 UPDATE x_task SET task_status='expired'，导致随后 complete 400。
     // 去掉注释行后检查：不得有任何 api.get 命中 expire 路径（注释里说明为何不调用是允许的）。
     const code = fn

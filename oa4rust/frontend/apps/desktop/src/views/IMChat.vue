@@ -322,7 +322,7 @@ function toggleCall(): void {
 const { data: convData, isLoading: convLoading } = useQuery({
   queryKey: ['im', 'conversations'],
   queryFn: async () => {
-    const resp = await api.get('/api/message/assemble/communicate/im/conversation/list/my')
+    const resp = await api.get('/message/assemble/communicate/im/conversation/list/my')
     return ((resp as any)?.data ?? []) as Conversation[]
   },
   staleTime: 30 * 1000,
@@ -452,7 +452,7 @@ function sendFileMessage(): void {
     form.append('file', file, file.name)
     const type = file.type.startsWith('image/') ? 'image' : 'file'
     try {
-      const r: any = await api.upload(`/api/message/assemble/communicate/im/msg/upload/${convId}/type/${type}`, form)
+      const r: any = await api.upload(`/message/assemble/communicate/im/msg/upload/${convId}/type/${type}`, form)
       if (!imUploadSucceeded(r)) {
         toast.error(r?.message || '文件发送失败，请重试')
         return
@@ -472,7 +472,7 @@ async function clearConversation(): Promise<void> {
   if (!selectedChat.value) return
   if (!(await confirmMsg(`清空会话「${selectedChat.value.name || selectedChat.value.id}」的全部消息？`))) return
   try {
-    await api.post('/api/message/assemble/communicate/im/msg/clear', { conversationId: selectedChat.value.id })
+    await api.post('/message/assemble/communicate/im/msg/clear', { conversationId: selectedChat.value.id })
     toast.success('会话消息已清空')
     allMessages.value = []
     msgPage.value = 1
@@ -487,7 +487,7 @@ async function clearConversation(): Promise<void> {
 const sendMutation = useMutation({
   mutationFn: (content: string) => {
     if (!selectedChat.value) throw new Error('No conversation selected')
-    return api.post('/api/message/assemble/communicate/im/msg', {
+    return api.post('/message/assemble/communicate/im/msg', {
       conversationId: selectedChat.value!.id,
       content,
       sender: session.user?.unique ?? '',
@@ -549,7 +549,7 @@ function sendMessage(): void {
 
 // ── 标记已读 ───────────────────────────────────────────────────
 async function markConversationRead(convId: string): Promise<void> {
-  await api.post(`/api/message/assemble/communicate/mark_read/${convId}`, null)
+  await api.post(`/message/assemble/communicate/mark_read/${convId}`, null)
   // 乐观更新
   conversations.value = conversations.value.map((c) => (c.id === convId ? { ...c, unread: 0 } : c))
 }
@@ -698,20 +698,20 @@ async function loadConversationDetail(id: string): Promise<void> {
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [detail, single] = await Promise.all([
     // GET im/conversation/{id} —— 会话主体（x_message_conversation）
-    settle(api.get(`/api/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}`)),
+    settle(api.get(`/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}`)),
     // GET im/conversation/{id}/single —— 单聊信息（type=single）
-    settle(api.get(`/api/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/single`)),
+    settle(api.get(`/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/single`)),
     // GET im/conversation/{id}/group —— 群成员（x_message_conversation_member）
-    settle(api.get(`/api/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/group`)),
+    settle(api.get(`/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/group`)),
     // GET im/conversation/{id}/icon —— 会话图标（x_message_conversation_icon）
-    settle(api.get(`/api/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/icon`)),
+    settle(api.get(`/message/assemble/communicate/im/conversation/${encodeURIComponent(id)}/icon`)),
   ])
   const d = (detail as { data?: Record<string, unknown> } | null)?.data
   const biz = d && typeof d === 'object' ? String(d.businessId ?? d.business_id ?? '') : ''
   if (biz) {
     // GET im/conversation/business/{businessId} —— 业务会话反查
     void api
-      .get(`/api/message/assemble/communicate/im/conversation/business/${encodeURIComponent(biz)}`)
+      .get(`/message/assemble/communicate/im/conversation/business/${encodeURIComponent(biz)}`)
       .catch(() => {})
   }
   void single
@@ -726,22 +726,22 @@ async function imConvAction(kind: string): Promise<void> {
   }
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'read') await api.post(`/api/message/assemble/communicate/im/conversation/${e}/read`, {})
-    else if (kind === 'topSet') await api.post(`/api/message/assemble/communicate/im/conversation/${e}/top/set`, {})
+    if (kind === 'read') await api.post(`/message/assemble/communicate/im/conversation/${e}/read`, {})
+    else if (kind === 'topSet') await api.post(`/message/assemble/communicate/im/conversation/${e}/top/set`, {})
     else if (kind === 'topCancel')
-      await api.post(`/api/message/assemble/communicate/im/conversation/${e}/top/cancel`, {})
+      await api.post(`/message/assemble/communicate/im/conversation/${e}/top/cancel`, {})
     else if (kind === 'quitGroup') {
       if (!(await confirmMsg('确定退出该群聊？'))) return
-      await api.post(`/api/message/assemble/communicate/im/conversation/${e}/group/quit/self`, {})
+      await api.post(`/message/assemble/communicate/im/conversation/${e}/group/quit/self`, {})
     } else if (kind === 'dismissGroup') {
       if (!(await confirmMsg('确定解散该群会话？'))) return
-      await api.delete(`/api/message/assemble/communicate/im/conversation/${e}/group`)
+      await api.delete(`/message/assemble/communicate/im/conversation/${e}/group`)
     } else if (kind === 'delSingle') {
       if (!(await confirmMsg('确定删除该单聊会话？'))) return
-      await api.delete(`/api/message/assemble/communicate/im/conversation/${e}/single`)
+      await api.delete(`/message/assemble/communicate/im/conversation/${e}/single`)
     } else if (kind === 'rename') {
       const name = prompt('会话新名称:', selectedChat.value?.name ?? '') || ''
-      await api.put(`/api/message/assemble/communicate/im/conversation/${e}`, { name })
+      await api.put(`/message/assemble/communicate/im/conversation/${e}`, { name })
     }
     toast.success('操作已提交')
   } catch (err: any) {
@@ -752,26 +752,26 @@ async function imMsgAction(kind: string): Promise<void> {
   try {
     if (kind === 'collect') {
       const mid = prompt('要收藏的消息 ID:', '') || ''
-      await api.post('/api/message/assemble/communicate/im/msg/collection', { messageId: mid })
+      await api.post('/message/assemble/communicate/im/msg/collection', { messageId: mid })
       toast.success('已收藏')
     } else if (kind === 'uncollect') {
       const mid = prompt('要取消收藏的消息 ID:', '') || ''
-      await api.post('/api/message/assemble/communicate/im/msg/collection/remove', { messageId: mid })
+      await api.post('/message/assemble/communicate/im/msg/collection/remove', { messageId: mid })
       toast.success('已取消收藏')
     } else if (kind === 'revoke') {
       const mid = prompt('要撤回的消息 ID:', '') || ''
       if (!(await confirmMsg('确定撤回该消息？'))) return
-      await api.post(`/api/message/assemble/communicate/im/msg/revoke/${encodeURIComponent(mid)}`, {})
+      await api.post(`/message/assemble/communicate/im/msg/revoke/${encodeURIComponent(mid)}`, {})
       toast.success('已撤回')
     } else if (kind === 'custom') {
       const title = prompt('自定义消息标题:', '') || ''
       const body = prompt('内容:', '') || ''
-      await api.post('/api/message/custom/create', { title, body })
+      await api.post('/message/custom/create', { title, body })
       toast.success('自定义消息已创建')
     } else if (kind === 'mass') {
       const body = prompt('群发内容:', '') || ''
       const person = prompt('接收人（逗号分隔）:', '') || ''
-      await api.post('/api/message/assemble/communicate/mass', {
+      await api.post('/message/assemble/communicate/mass', {
         personList: person
           .split(',')
           .map((s) => s.trim())
@@ -812,37 +812,37 @@ function closeMsgPaging(): void {
 // rev367：IM 会话更新/按人列会话/管理配置 + 消息收藏分页/下载/缩略/列表 + 标记已读/消费/消费类型/自定义消息/分页/群发类型/删群发 真实路由（避已消费方法孪生，仅接 distinct 新端点）
 async function imMore(op: string) {
   try {
-    if (op === 'convUpdate') await api.put('/api/message/assemble/communicate/im/conversation', {})
+    if (op === 'convUpdate') await api.put('/message/assemble/communicate/im/conversation', {})
     else if (op === 'convByPerson')
-      await api.post('/api/message/assemble/communicate/im/conversation/list/with/person', {})
-    else if (op === 'managerConfig') await api.post('/api/message/assemble/communicate/im/manager/config', {})
+      await api.post('/message/assemble/communicate/im/conversation/list/with/person', {})
+    else if (op === 'managerConfig') await api.post('/message/assemble/communicate/im/manager/config', {})
     else if (op === 'collectionList')
-      await api.post('/api/message/assemble/communicate/im/msg/collection/list/1/size/20', {})
+      await api.post('/message/assemble/communicate/im/msg/collection/list/1/size/20', {})
     else if (op === 'msgDownload') {
       const id = prompt('消息 ID:', '') || ''
-      await api.get(`/api/message/assemble/communicate/im/msg/download/${encodeURIComponent(id)}`)
+      await api.get(`/message/assemble/communicate/im/msg/download/${encodeURIComponent(id)}`)
     } else if (op === 'msgThumb') {
       const id = prompt('消息 ID:', '') || ''
       await api.get(
-        `/api/message/assemble/communicate/im/msg/download/${encodeURIComponent(id)}/image/width/120/height/120`,
+        `/message/assemble/communicate/im/msg/download/${encodeURIComponent(id)}/image/width/120/height/120`,
       )
-    } else if (op === 'msgListObj') await api.post('/api/message/assemble/communicate/im/msg/list/object', {})
+    } else if (op === 'msgListObj') await api.post('/message/assemble/communicate/im/msg/list/object', {})
     else if (op === 'markRead') {
       const id = prompt('消息 ID:', '') || ''
-      await api.post(`/api/message/mark_read/${encodeURIComponent(id)}`, {})
+      await api.post(`/message/mark_read/${encodeURIComponent(id)}`, {})
     } else if (op === 'consume') {
       const id = prompt('消息 ID:', '') || ''
       const t = prompt('消息类型:', 'all') || 'all'
-      await api.post(`/api/message/consume/${encodeURIComponent(id)}/type/${encodeURIComponent(t)}`, {})
+      await api.post(`/message/consume/${encodeURIComponent(id)}/type/${encodeURIComponent(t)}`, {})
     } else if (op === 'consumeType') {
       const t = prompt('消息类型:', 'all') || 'all'
-      await api.put(`/api/message/assemble/communicate/consume/type/${encodeURIComponent(t)}`, {})
-    } else if (op === 'customCreate') await api.post('/api/message/assemble/communicate/message/custom/create', {})
-    else if (op === 'massEnable') await api.post('/api/message/assemble/communicate/mass/enable/type', {})
+      await api.put(`/message/assemble/communicate/consume/type/${encodeURIComponent(t)}`, {})
+    } else if (op === 'customCreate') await api.post('/message/assemble/communicate/message/custom/create', {})
+    else if (op === 'massEnable') await api.post('/message/assemble/communicate/mass/enable/type', {})
     else {
       const id = prompt('要删除的群发 ID:', '') || ''
       if (!(await confirmMsg('确定删除该群发？'))) return
-      await api.delete(`/api/message/assemble/communicate/mass/${encodeURIComponent(id)}`)
+      await api.delete(`/message/assemble/communicate/mass/${encodeURIComponent(id)}`)
     }
     toast.success('IM 操作已提交')
   } catch (err: any) {
@@ -854,25 +854,25 @@ async function imMore2(op: string) {
   try {
     if (op === 'topSet') {
       const id = encodeURIComponent(prompt('会话 ID:', '') || '')
-      await api.put(`/api/message/assemble/communicate/im/conversation/${id}/top/set`, {})
+      await api.put(`/message/assemble/communicate/im/conversation/${id}/top/set`, {})
     } else if (op === 'topCancel') {
       const id = encodeURIComponent(prompt('会话 ID:', '') || '')
-      await api.put(`/api/message/assemble/communicate/im/conversation/${id}/top/cancel`, {})
+      await api.put(`/message/assemble/communicate/im/conversation/${id}/top/cancel`, {})
     } else if (op === 'convRead') {
       const id = encodeURIComponent(prompt('会话 ID:', '') || '')
-      await api.put(`/api/message/assemble/communicate/im/conversation/${id}/read`, {})
+      await api.put(`/message/assemble/communicate/im/conversation/${id}/read`, {})
     } else if (op === 'groupQuit') {
       const id = encodeURIComponent(prompt('群会话 ID:', '') || '')
       if (!(await confirmMsg('确定退出该群会话？'))) return
-      await api.post(`/api/message/assemble/communicate/im/conversation/${id}/group/quit/self`, {})
+      await api.post(`/message/assemble/communicate/im/conversation/${id}/group/quit/self`, {})
     } else if (op === 'msgRevoke') {
       const id = encodeURIComponent(prompt('消息 ID:', '') || '')
-      await api.get(`/api/message/assemble/communicate/im/msg/revoke/${id}`)
+      await api.get(`/message/assemble/communicate/im/msg/revoke/${id}`)
     } else if (op === 'consumeType') {
       const id = encodeURIComponent(prompt('消息 ID:', '') || '')
       const t = encodeURIComponent(prompt('消息类型:', '') || '')
-      await api.get(`/api/message/assemble/communicate/consume/${id}/type/${t}`)
-    } else await api.get('/api/message/assemble/communicate/instant/currentperson/consumed')
+      await api.get(`/message/assemble/communicate/consume/${id}/type/${t}`)
+    } else await api.get('/message/assemble/communicate/instant/currentperson/consumed')
     toast.success('IM 操作已提交')
   } catch (err: any) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
@@ -882,11 +882,11 @@ async function imMore2(op: string) {
 async function imMore3(op: string) {
   try {
     if (op === 'instantConsumedPut') {
-      await api.put('/api/message/assemble/communicate/instant/currentperson/consumed', {})
+      await api.put('/message/assemble/communicate/instant/currentperson/consumed', {})
     } else {
       const messageId = prompt('要移除收藏的消息 ID:', '') || ''
       if (!(await confirmMsg('确定移除该消息的收藏？'))) return
-      await api.delete('/api/message/assemble/communicate/im/msg/collection/remove', { body: { messageId } })
+      await api.delete('/message/assemble/communicate/im/msg/collection/remove', { body: { messageId } })
     }
     toast.success('IM 操作已提交')
   } catch (err: any) {
@@ -899,7 +899,7 @@ async function imMore4(op: string) {
     if (op === 'sendMsg') {
       const content = prompt('消息内容:', '') || ''
       if (!content.trim()) return
-      await api.post('/api/message/assemble/communicate/send', {
+      await api.post('/message/assemble/communicate/send', {
         conversationId: selectedChat.value?.id ?? '',
         content,
         type: 'text',
@@ -907,7 +907,7 @@ async function imMore4(op: string) {
     } else if (op === 'connectorCreate') {
       const title = prompt('即时消息标题:', '') || ''
       if (!title.trim()) return
-      await api.post('/api/message/assemble/communicate/connector', {
+      await api.post('/message/assemble/communicate/connector', {
         type: 'text',
         person: session.user?.unique ?? '',
         title,
@@ -916,7 +916,7 @@ async function imMore4(op: string) {
     } else {
       const content = prompt('ws 消费内容:', '') || ''
       if (!content.trim()) return
-      await api.post('/api/message/assemble/communicate/ws', {
+      await api.post('/message/assemble/communicate/ws', {
         person: session.user?.unique ?? '',
         sender: session.user?.unique ?? '',
         body: content,
@@ -951,10 +951,10 @@ async function loadImStats() {
     // GET message/unread/count + ws/count/person + im/manager/config —— 未读消息数/在线人数/IM 管理配置
     // rev272：+ws/list/person/current/node → x_message_ws_session(disconnected_at IS NULL 在线人员清单，区别于 ws/count 计数)
     const [unread, online, cfg, wsList] = await Promise.all([
-      api.get('/api/message/unread/count'),
-      api.get('/api/message/assemble/communicate/ws/count/person'),
-      api.get('/api/message/assemble/communicate/im/manager/config'),
-      api.get('/api/message/assemble/communicate/ws/list/person/current/node').catch(() => null),
+      api.get('/message/unread/count'),
+      api.get('/message/assemble/communicate/ws/count/person'),
+      api.get('/message/assemble/communicate/im/manager/config'),
+      api.get('/message/assemble/communicate/ws/list/person/current/node').catch(() => null),
     ])
     const num = (r: any) => {
       const d = (r as any)?.data
@@ -971,8 +971,8 @@ async function loadImMeta() {
   try {
     // GET im/conversation/list/with/person + ws/list/person —— 会话概览 + 在线人员
     const [convs, online] = await Promise.all([
-      api.get('/api/message/assemble/communicate/im/conversation/list/with/person'),
-      api.get('/api/message/assemble/communicate/ws/list/person'),
+      api.get('/message/assemble/communicate/im/conversation/list/with/person'),
+      api.get('/message/assemble/communicate/ws/list/person'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`会话 ${n(convs)} / 在线 ${n(online)}`)
@@ -984,9 +984,9 @@ async function loadImMeta() {
 async function loadImInstant() {
   try {
     const [consumed, listDesc, massType] = await Promise.all([
-      api.get('/api/message/assemble/communicate/instant/currentperson/consumed').catch(() => null),
-      api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc').catch(() => null),
-      api.get('/api/message/assemble/communicate/mass/enable/type').catch(() => null),
+      api.get('/message/assemble/communicate/instant/currentperson/consumed').catch(() => null),
+      api.get('/message/assemble/communicate/instant/list/currentperson/count/20/desc').catch(() => null),
+      api.get('/message/assemble/communicate/mass/enable/type').catch(() => null),
     ])
     const n = (r: any) => {
       const d = (r as any)?.data
@@ -1003,11 +1003,11 @@ async function loadImInstant() {
 async function loadImArchive() {
   try {
     const [collection, consumedAll, msgPaging, coreList] = await Promise.all([
-      api.get('/api/message/assemble/communicate/im/msg/collection/list/1/size/20').catch(() => null),
-      api.get('/api/message/assemble/communicate/instant/currentperson/consumed/all').catch(() => null),
-      api.get('/api/message/assemble/communicate/message/list/paging/1/size/20').catch(() => null),
+      api.get('/message/assemble/communicate/im/msg/collection/list/1/size/20').catch(() => null),
+      api.get('/message/assemble/communicate/instant/currentperson/consumed/all').catch(() => null),
+      api.get('/message/assemble/communicate/message/list/paging/1/size/20').catch(() => null),
       // GET message/core/entity/list —— 核心消息实体列表
-      api.get('/api/message/core/entity/list').catch(() => null),
+      api.get('/message/core/entity/list').catch(() => null),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     toast.success(`收藏 ${n(collection)} / 全部已消费 ${n(consumedAll)} / 消息 ${n(msgPaging)} / 核心 ${n(coreList)}`)
@@ -1021,16 +1021,16 @@ async function loadMsgByType() {
   const msgType = 'information'
   try {
     const [byType, notConsumed, noim, objList] = await Promise.all([
-      api.get(`/api/message/assemble/communicate/consume/type/${msgType}`).catch(() => null),
+      api.get(`/message/assemble/communicate/consume/type/${msgType}`).catch(() => null),
       api
-        .get('/api/message/assemble/communicate/instant/list/currentperson/not/consumed/count/20/desc')
+        .get('/message/assemble/communicate/instant/list/currentperson/not/consumed/count/20/desc')
         .catch(() => null),
-      api.get('/api/message/assemble/communicate/instant/list/currentperson/noim/count/20/desc').catch(() => null),
+      api.get('/message/assemble/communicate/instant/list/currentperson/noim/count/20/desc').catch(() => null),
       // rev277：im/msg/list/object → x_message WHERE type != 'text'（非文本消息清单，arity0）
-      api.get('/api/message/assemble/communicate/im/msg/list/object').catch(() => null),
+      api.get('/message/assemble/communicate/im/msg/list/object').catch(() => null),
       // rev313：IM 消息分页 + 消费清单游标（x_message 纯 SELECT）
-      api.get('/api/message/assemble/communicate/im/msg/list/1/size/20').catch(() => null),
-      api.get('/api/message/consume/list/0/count/20').catch(() => null),
+      api.get('/message/assemble/communicate/im/msg/list/1/size/20').catch(() => null),
+      api.get('/message/consume/list/0/count/20').catch(() => null),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     toast.success(`information类 ${n(byType)} / 未消费 ${n(notConsumed)} / 非IM ${n(noim)} / 非文本 ${n(objList)}`)
@@ -1045,9 +1045,9 @@ async function loadMassMessages() {
   const cnt = '20'
   try {
     const [detail, next, prev] = await Promise.all([
-      api.get(`/api/message/assemble/communicate/mass/${headId}`).catch(() => null),
-      api.get(`/api/message/assemble/communicate/mass/list/${headId}/next/${cnt}`).catch(() => null),
-      api.get(`/api/message/assemble/communicate/mass/list/${headId}/prev/${cnt}`).catch(() => null),
+      api.get(`/message/assemble/communicate/mass/${headId}`).catch(() => null),
+      api.get(`/message/assemble/communicate/mass/list/${headId}/next/${cnt}`).catch(() => null),
+      api.get(`/message/assemble/communicate/mass/list/${headId}/prev/${cnt}`).catch(() => null),
     ])
     const title = (detail as any)?.data?.title ?? '—'
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -1064,12 +1064,12 @@ async function loadInstantFacets() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [consAsc, consDesc, allAsc, notCons, next, prev] = await Promise.all([
-      s(api.get('/api/message/assemble/communicate/instant/list/currentperson/consumed/count/20/asc')),
-      s(api.get('/api/message/assemble/communicate/instant/list/currentperson/consumed/count/20/desc')),
-      s(api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/asc')),
-      s(api.get('/api/message/assemble/communicate/instant/list/currentperson/not/consumed/count/20/asc')),
-      s(api.get('/api/message/assemble/communicate/instant/list/0/next/20')),
-      s(api.get('/api/message/assemble/communicate/instant/list/999999999/prev/20')),
+      s(api.get('/message/assemble/communicate/instant/list/currentperson/consumed/count/20/asc')),
+      s(api.get('/message/assemble/communicate/instant/list/currentperson/consumed/count/20/desc')),
+      s(api.get('/message/assemble/communicate/instant/list/currentperson/count/20/asc')),
+      s(api.get('/message/assemble/communicate/instant/list/currentperson/not/consumed/count/20/asc')),
+      s(api.get('/message/assemble/communicate/instant/list/0/next/20')),
+      s(api.get('/message/assemble/communicate/instant/list/999999999/prev/20')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     toast.success(
@@ -1090,18 +1090,18 @@ async function loadConsumeFacets() {
   const person = '0'
   try {
     const [receive, listCount, curPerson, byPerson, coreList, unread] = await Promise.all([
-      s(api.get(`/api/message/assemble/communicate/receive/${encodeURIComponent(consume)}`)),
-      s(api.get(`/api/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/count/20`)),
+      s(api.get(`/message/assemble/communicate/receive/${encodeURIComponent(consume)}`)),
+      s(api.get(`/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/count/20`)),
       s(
-        api.get(`/api/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/currentperson/count/20`),
+        api.get(`/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/currentperson/count/20`),
       ),
       s(
         api.get(
-          `/api/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/person/${encodeURIComponent(person)}/count/20`,
+          `/message/assemble/communicate/consume/list/${encodeURIComponent(consume)}/person/${encodeURIComponent(person)}/count/20`,
         ),
       ),
-      s(api.get(`/api/message/core/entity/list/by/${encodeURIComponent(consume)}`)),
-      s(api.get(`/api/message/core/entity/unread/count/${encodeURIComponent(consume)}`)),
+      s(api.get(`/message/core/entity/list/by/${encodeURIComponent(consume)}`)),
+      s(api.get(`/message/core/entity/unread/count/${encodeURIComponent(consume)}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     const cnt = (r: any) => (r as any)?.data?.count ?? (r as any)?.data ?? 0
@@ -1127,8 +1127,8 @@ async function loadImTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/message/assemble/communicate/consume/0/type/0', {})),
-      s(api.get('/api/message/assemble/communicate/im/conversation/0/group/quit/self')),
+      s(api.post('/message/assemble/communicate/consume/0/type/0', {})),
+      s(api.get('/message/assemble/communicate/im/conversation/0/group/quit/self')),
     ])
     toast.success(`IM孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {

@@ -50,8 +50,8 @@ const loading = ref(false),
   items = ref<Item[]>([]),
   selected = ref<Item | null>(null),
   config = ref('')
-// 后端无 find 族；查询设计器真实列表端点为 /api/query/assemble/designer/query/list/all。
-const ep = '/api/query/assemble/designer/query/list/all'
+// 后端无 find 族；查询设计器真实列表端点为 /query/assemble/designer/query/list/all。
+const ep = '/query/assemble/designer/query/list/all'
 const { data, isError, error, refetch } = useQuery({
   queryKey: ['FindDesigner', 'list'],
   queryFn: async () => {
@@ -106,7 +106,7 @@ function save() {
   }
   api
     // 后端 save_designer 读取 query（查询定义）；find 的 config 即其定义。
-    .put(`/api/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
+    .put(`/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
       ...item,
       query: config.value,
     })

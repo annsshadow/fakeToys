@@ -60,7 +60,7 @@ describe('R153 toast 双冒号文案防回归', () => {
     strict(() => {
       expect(FILES.length).toBe(13)
       const r150 = readFileSync(resolve(DIR, 'R150.designCenterPath.contract.test.ts'), 'utf8')
-      expect(r150).toContain('/app/admin/cms-xform')
+      expect(r150).toContain('/admin/cms-xform')
     })
   })
 

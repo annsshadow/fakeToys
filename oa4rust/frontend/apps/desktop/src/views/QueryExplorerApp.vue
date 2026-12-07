@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询浏览器" subtitle="/api/query/assemble/surface/explorer/list — 查询资源浏览" />
+    <AdminPageHeader title="查询浏览器" subtitle="/query/assemble/surface/explorer/list — 查询资源浏览" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索视图 / 类型..." />
 
@@ -54,7 +54,7 @@ interface Item {
 
 provide(ADMIN_HIDE_PAGE_TITLE, ref(true))
 
-const listEp = '/api/query/assemble/surface/explorer/list'
+const listEp = '/query/assemble/surface/explorer/list'
 const qk = ['QueryExplorer', 'list']
 
 const search = ref('')

@@ -35,14 +35,14 @@ onMounted(async () => {
   try {
     const query = new URLSearchParams({ state })
     const response = await fetch(
-      `/api/authentication/oauth/login/${encodeURIComponent(platform.value)}/code/${encodeURIComponent(code)}?${query}`,
+      `/authentication/oauth/login/${encodeURIComponent(platform.value)}/code/${encodeURIComponent(code)}?${query}`,
       { credentials: 'include' },
     )
     if (!response.ok) throw new Error(`OAuth 登录失败 (${response.status})`)
 
     await session.init(true)
     if (!session.isAuthenticated) throw new Error('OAuth 登录未建立会话')
-    router.replace('/app/dashboard')
+    router.replace('/dashboard')
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'OAuth 登录失败'
   }

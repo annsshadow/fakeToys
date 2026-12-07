@@ -79,7 +79,7 @@ function fileIcon(f: FileInfo) {
 
 async function downloadFile(f: FileInfo) {
   try {
-    const r = await api.get(`/api/fileinfo/download/document/${f.id}`)
+    const r = await api.get(`/fileinfo/download/document/${f.id}`)
     // 安全审计（2026-10）：noopener,noreferrer 防止新窗口经 window.opener 反向
     // 操作本页（tab-nabbing / 焦点劫持），即便 URL 由后端签发。
     if (r.data?.url) window.open(r.data.url, '_blank', 'noopener,noreferrer')
@@ -93,7 +93,7 @@ async function loadFiles() {
   loading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/fileinfo/list/all')
+    const r = await api.get('/fileinfo/list/all')
     files.value = r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有文件」混成同一种空态。
@@ -107,7 +107,7 @@ async function docMeta(f: FileInfo) {
   const docId = f.doc_id || f.documentId || f.docId || prompt('文档 ID:', '') || ''
   if (!docId.trim()) return
   try {
-    const r: any = await api.get(`/api/fileinfo/${encodeURIComponent(f.id)}/document/${encodeURIComponent(docId)}`)
+    const r: any = await api.get(`/fileinfo/${encodeURIComponent(f.id)}/document/${encodeURIComponent(docId)}`)
     toast.success(`元数据：${(r as any)?.data?.originalName ?? (r as any)?.data?.id ?? '无'}`)
   } catch (e: any) {
     toast.error(`读取元数据失败: ${e?.message ?? ''}`)
@@ -117,7 +117,7 @@ async function docMeta(f: FileInfo) {
 async function cleanUnusedFiles() {
   if (!(await confirmMsg('确定清理 cmsdocument_manage 引用类型的无用文件？'))) return
   try {
-    const r: any = await api.get('/api/file/clean/unused/referencetype/cmsdocument/manage')
+    const r: any = await api.get('/file/clean/unused/referencetype/cmsdocument/manage')
     toast.success(`已清理无引用文件：${(r as any)?.data?.deleted ?? (r as any)?.data?.count ?? 0}`)
   } catch (e: any) {
     toast.error(`清理失败: ${e?.message ?? ''}`)

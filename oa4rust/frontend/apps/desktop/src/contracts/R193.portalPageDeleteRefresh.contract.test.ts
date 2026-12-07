@@ -65,7 +65,7 @@ describe('R193 PortalApp 删页面写后刷新缓存', () => {
   })
   it('端点/toast/信封/守卫零回归', () => {
     if (strict()) {
-      expect(delBody).toContain('/api/portal/assemble/designer/page/')
+      expect(delBody).toContain('/portal/assemble/designer/page/')
       expect(delBody).toContain('已删除')
       expect(delBody).toContain('portalAppWriteSucceeded(lastResp)')
       expect(delBody).toContain('confirmMsg')

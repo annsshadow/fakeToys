@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 /**
- * P3-02：/app/org/person/:id 专属人员详情深链。
+ * P3-02：/org/person/:id 专属人员详情深链。
  * id 域一致：route.params.id（人员 id）按名直传 getPersonDetail，
  * 不做任何伪造映射；数据只走人员门面，四态真实不造假成功。
  */
@@ -79,7 +79,7 @@ function listText(value: unknown): string {
       <section class="glass-card back-section" role="region" aria-label="返回通讯录">
         <h2>返回通讯录</h2>
         <button type="button" class="btn-sm" @click="reload">刷新</button>
-        <router-link class="btn-sm" to="/app/org/directory">返回通讯录</router-link>
+        <router-link class="btn-sm" to="/org/directory">返回通讯录</router-link>
       </section>
     </div>
   </div>

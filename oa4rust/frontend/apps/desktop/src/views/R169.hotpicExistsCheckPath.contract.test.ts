@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 const SRC = readFileSync(new URL('./HotpicApp.vue', import.meta.url), 'utf8')
 const strict = () => process.env.R169_STRICT !== 'false' && (globalThis as any).__R169_STRICT__ !== false
-const OLD = '/api/hotpic/user/hotpic/exists/check'
-const RIGHT = '/api/hotpic/assemble/control/user/hotpic/exists/check'
+const OLD = '/hotpic/user/hotpic/exists/check'
+const RIGHT = '/hotpic/assemble/control/user/hotpic/exists/check'
 
 function branchBody(op: string): string {
   const i = SRC.indexOf('if (op === \'' + op + '\')')
@@ -35,7 +35,7 @@ describe('R169 HotpicApp 存在校验补 assemble/control 前缀修复 404', () 
   it('同函数 byApp 分支正确前缀作对照且 api.get 调用保留', () => {
     if (!strict()) return
     const body = branchBody('byApp')
-    expect(body).toContain('/api/hotpic/assemble/control/user/hotpic/application/')
+    expect(body).toContain('/hotpic/assemble/control/user/hotpic/application/')
     expect(body).toContain('api.get(')
   })
   it('全视图其它分支未被波及：hotpicMore/hotpicWrite 方法仍在', () => {

@@ -7,7 +7,7 @@
  * 又包 {data:[rows],count,size,...}。旧 :77 Array.isArray(r?.data) 恒 false（r.data
  * 是 ActionResult 对象非数组）→ 返回 [] → 日志页恒空，六列破折号是"数据没到"非真缺字段。
  * 修法：r?.data?.data ?? r?.data ?? [] + Array.isArray 兜底（对齐 R48 ApprovalCcView:59）。
- * 三点实证：门面直连 a.get('/api/log/list') → cms_assemble_control/routes.rs:462
+ * 三点实证：门面直连 a.get('/log/list') → cms_assemble_control/routes.rs:462
  * → lib.rs:6116 log_list → lib.rs:401/441/459 SELECT * FROM x_cms_log + row_to_json 全列。
  * mock 严格双信封 + x_cms_log 十真列，禁塞端点外字段自证；运行时 jsdom 活断言六列真进 DOM、
  * 空数组空态、零 POST；旧错解包注入必红、软化决定性断言后恢复全绿。
@@ -39,7 +39,7 @@ const REAL_ROW = {
   ip_address: '127.0.0.1',
   create_time: '2026-12-03 09:00:00',
 }
-const LIST_EP = '/api/log/list'
+const LIST_EP = '/log/list'
 let listRows: any[] = [REAL_ROW]
 const calls: Array<{ verb: string; path: string }> = []
 
@@ -101,9 +101,9 @@ async function mountViewer() {
 describe('R55 日志审计页双信封解包修复 + jsdom 活断言', () => {
   it('1 三点实证：门面直连 → 唯一注册 → 全列序列化，双信封有据', () => {
     expect(src(), '门面直连端点，无 domainFacades 中间层').toContain("api.get(listEp)")
-    expect(src(), '端点字面量').toContain("const listEp = '/api/log/list'")
+    expect(src(), '端点字面量').toContain("const listEp = '/log/list'")
     expect(API_TS, 'sdk get 返回 ApiResponse').toContain('get<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>>')
-    expect(ROUTES_RS, '唯一注册').toContain('.route("/api/log/list", get(log_list))')
+    expect(ROUTES_RS, '唯一注册').toContain('.route("/log/list", get(log_list))')
     expect(CMS_LIB, 'handler').toContain('pub async fn log_list(pool: Extension<Pool>)')
     expect(CMS_LIB, '查真表').toContain('list_from_table_filtered_legacy(&pool, "x_cms_log"')
     expect(CMS_LIB, 'SELECT * 全列').toContain('"SELECT * FROM {}{}{}"')

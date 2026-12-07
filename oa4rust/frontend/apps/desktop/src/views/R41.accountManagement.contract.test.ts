@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 /**
- * R41b 修复 R41-F1：账号管理必须走真实 GET /api/users/list，运行时 mock 验证真渲染。
+ * R41b 修复 R41-F1：账号管理必须走真实 GET /users/list，运行时 mock 验证真渲染。
  * t143 旧实现 searchPeople({}) 空 body 恒空，此契约第⑦项可抓功能空洞（换回空body必红）。
  */
 import { readFileSync } from 'node:fs'
@@ -37,7 +37,7 @@ function between(start: string, end: string): string {
   return src.slice(a, b + end.length)
 }
 
-// R41b 运行时 mock：GET /api/users/list 返回后端 u2_org.rs 真实字段形状。
+// R41b 运行时 mock：GET /users/list 返回后端 u2_org.rs 真实字段形状。
 // usersResponse 为可变开关，用于同一测试内切换真实数据/空数据两态。
 const REAL_USERS = [
   { id: 'u-1', name: '张三', mobile: '13800000001', email: 'zhang@example.test', unitId: 'd-1' },
@@ -47,7 +47,7 @@ let usersResponse: unknown[] = REAL_USERS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/api/users/list') return { data: usersResponse }; return { data: [] } }),
+    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/users/list') return { data: usersResponse }; return { data: [] } }),
     post: vi.fn(async (path: string) => { calls.push({ verb: 'post', path }); return { data: null } }),
     put: vi.fn(async () => ({ data: [] })),
     delete: vi.fn(async () => ({ data: [] })),
@@ -70,21 +70,21 @@ async function flush() { for (let i = 0; i < 40; i++) { await Promise.resolve();
 describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
   beforeEach(() => { calls.length = 0; usersResponse = REAL_USERS })
 
-  it('①main.ts /app/org/accounts 真 component 非 redirect，其余路由零改', () => {
-    const i = main.indexOf("path: '/app/org/accounts'")
+  it('①main.ts /org/accounts 真 component 非 redirect，其余路由零改', () => {
+    const i = main.indexOf("path: '/org/accounts'")
     expect(i).toBeGreaterThanOrEqual(0)
     const block = main.slice(i, main.indexOf('        },', i))
     expect(block).toContain("name: 'AccountManagementView'")
     expect(block).toContain("component: () => import('./views/AccountManagementView.vue')")
     expect(block).toContain("title: '账号管理'")
     expect(block).not.toContain('redirect:')
-    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
     expect(main).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(main).toContain("{ path: '', redirect: '/app/admin/control-panel' }")
+    expect(main).toContain("{ path: '', redirect: '/admin/control-panel' }")
     expect(main).toContain("name: 'SystemOperationsView'")
     expect(main).toContain("name: 'StudioHub'")
-    expect(main).toContain("path: '/app/org/directory'")
+    expect(main).toContain("path: '/org/directory'")
   })
 
   it('②三分区 role=region 顶层 openings 严格相邻 b=a+1/c=b+1', () => {
@@ -122,7 +122,7 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     const aStart = facade.indexOf('export const orgPersonService')
     const aEnd = facade.indexOf('\n}', aStart)
     const aBlock = facade.slice(aStart, aEnd)
-    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>\s*api\.get\('\/api\/users\/list'\)/)
+    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>\s*api\.get\('\/users\/list'\)/)
     for (const m of ['getDepartmentTree', 'searchPeople', 'getPersonDetail']) expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
   })
@@ -140,16 +140,16 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     expect(src).toContain('role="alert"')
     expect(src).toContain('role="status"')
     expect(src).toContain('@click="reloadAccounts"')
-    expect(src).toContain('to="/app/org/directory"')
+    expect(src).toContain('to="/org/directory"')
     expect(src).toContain('data-testid="account-management-view"')
     expect(src).not.toContain('href="#"')
   })
 
-  it('⑦运行时真渲染：GET /api/users/list 真被调用且真实字段进 DOM，空数据才空态（R41-F1）', async () => {
+  it('⑦运行时真渲染：GET /users/list 真被调用且真实字段进 DOM，空数据才空态（R41-F1）', async () => {
     usersResponse = REAL_USERS
     const { host, app } = await mountAccounts()
     await flush()
-    expect(calls.some((c) => c.verb === 'get' && c.path === '/api/users/list'), '未调 GET /api/users/list').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === '/users/list'), '未调 GET /users/list').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), 'R41-F1 空 body POST 未清零').toBe(false)
     const text = host.textContent ?? ''
     for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.unitId])) {

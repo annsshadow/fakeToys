@@ -97,8 +97,8 @@ interface CollectForm {
   url?: string
 }
 
-const listEp = '/api/program_center/collect/list'
-const createEp = '/api/program_center/collect/create'
+const listEp = '/program/collect/list'
+const createEp = '/program/collect/create'
 const qk = ['Collect', 'list']
 
 const search = ref(''),
@@ -164,7 +164,7 @@ const saveM = useMutation({
       title: form.value.title ?? '',
       url: form.value.url ?? '',
     }
-    if (editingId.value) return api.post(`/api/program_center/collect/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/program/collect/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -181,7 +181,7 @@ function saveItem() {
 }
 const deletingId = ref('')
 const delM = useMutation({
-  mutationFn: async (id: string) => api.post(`/api/program_center/collect/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/program/collect/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

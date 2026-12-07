@@ -45,10 +45,10 @@ async function loadPdf() {
   loading.value = true
   pdfUrl.value = ''
   try {
-    await api.get(`/api/attachment/download/${fid}/stream`)
-    pdfUrl.value = `/api/file/download/${fid}`
+    await api.get(`/attachment/download/${fid}/stream`)
+    pdfUrl.value = `/file/download/${fid}`
   } catch {
-    pdfUrl.value = `/api/file/download/${fid}`
+    pdfUrl.value = `/file/download/${fid}`
   } finally {
     loading.value = false
   }

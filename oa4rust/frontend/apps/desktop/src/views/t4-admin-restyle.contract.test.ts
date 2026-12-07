@@ -51,21 +51,21 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
     expect(calls, 'ProgramCenterApp endpoint coverage must stay >= 250').toBeGreaterThanOrEqual(250)
   })
 
-  it('ControlPanelApp overview page uses standard header and /app/admin links', () => {
+  it('ControlPanelApp overview page uses standard header and /admin links', () => {
     const s = src('ControlPanelApp.vue')
     expect(s).toContain('AdminPageHeader')
     expect(s).toContain('stat-card')
-    const oldPaths = s.match(/path: '\/app\/(?!admin\/)[^']+'/g) ?? []
-    expect(oldPaths, `legacy /app/* paths remain: ${oldPaths.join(', ')}`).toEqual([])
-    expect(s).not.toContain("to='/app/program'")
+    const oldPaths = s.match(/path: '\/(?!admin\/)[^']+'/g) ?? []
+    expect(oldPaths, `legacy /* paths remain: ${oldPaths.join(', ')}`).toEqual([])
+    expect(s).not.toContain("to='/program'")
   })
 
-  it('DesignCenterApp overview page uses standard header and /app/admin links', () => {
+  it('DesignCenterApp overview page uses standard header and /admin links', () => {
     const s = src('DesignCenterApp.vue')
     expect(s).toContain('AdminPageHeader')
-    const oldHrefs = s.match(/href: '\/app\/(?!admin\/)[^']+'/g) ?? []
+    const oldHrefs = s.match(/href: '\/(?!admin\/)[^']+'/g) ?? []
     expect(oldHrefs, `legacy hrefs remain: ${oldHrefs.join(', ')}`).toEqual([])
-    const oldPaths = s.match(/path: '\/app\/(?!admin\/)[^']+'/g) ?? []
+    const oldPaths = s.match(/path: '\/(?!admin\/)[^']+'/g) ?? []
     expect(oldPaths, `legacy paths remain: ${oldPaths.join(', ')}`).toEqual([])
     expect(s).toContain('aria-label="搜索设计器"')
   })

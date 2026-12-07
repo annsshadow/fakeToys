@@ -18,59 +18,59 @@ const crudPages: CrudCase[] = [
   {
     file: 'ProcessApplicationApp.vue',
     endpoints: [
-      '/api/program_center/application/list',
-      '/api/program_center/application/create',
-      '/api/program_center/application/delete/',
-      '/api/processplatform/assemble/designer/application/permission/',
+      '/program/application/list',
+      '/program/application/create',
+      '/program/application/delete/',
+      '/processplatform/assemble/designer/application/permission/',
     ],
   },
   {
     file: 'ProcessDictDesignerApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/dict/list',
-      '/api/processplatform/assemble/designer/dict/save',
-      '/api/processplatform/assemble/designer/dict/delete',
+      '/processplatform/assemble/designer/dict/list',
+      '/processplatform/assemble/designer/dict/save',
+      '/processplatform/assemble/designer/dict/delete',
     ],
   },
   {
     file: 'ProcessFormDesignerApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/form/list',
-      '/api/processplatform/assemble/designer/form/save',
-      '/api/processplatform/assemble/designer/form/delete',
+      '/processplatform/assemble/designer/form/list',
+      '/processplatform/assemble/designer/form/save',
+      '/processplatform/assemble/designer/form/delete',
     ],
   },
   {
     file: 'ProcessXformApp.vue',
     endpoints: [
-      '/api/processplatform/assemble/designer/xform/list',
-      '/api/processplatform/assemble/designer/xform/save',
-      '/api/processplatform/assemble/designer/xform/delete',
+      '/processplatform/assemble/designer/xform/list',
+      '/processplatform/assemble/designer/xform/save',
+      '/processplatform/assemble/designer/xform/delete',
     ],
   },
   {
     file: 'QueryImporterDesignerApp.vue',
     endpoints: [
-      '/api/query/assemble/designer/importer/list',
-      '/api/query/assemble/designer/importer/save',
-      '/api/query/assemble/designer/importer/delete',
+      '/query/assemble/designer/importer/list',
+      '/query/assemble/designer/importer/save',
+      '/query/assemble/designer/importer/delete',
     ],
   },
   {
     file: 'QueryQueryApp.vue',
     endpoints: [
-      '/api/query/assemble/designer/list',
-      '/api/query/assemble/designer/save',
-      '/api/query/assemble/designer/delete',
-      '/api/query/assemble/surface/list',
+      '/query/assemble/designer/list',
+      '/query/assemble/designer/save',
+      '/query/assemble/designer/delete',
+      '/query/assemble/surface/list',
     ],
   },
   {
     file: 'QueryStatDesignerApp.vue',
     endpoints: [
-      '/api/query/assemble/designer/stat/list',
-      '/api/query/assemble/designer/stat/save',
-      '/api/query/assemble/designer/stat/delete',
+      '/query/assemble/designer/stat/list',
+      '/query/assemble/designer/stat/save',
+      '/query/assemble/designer/stat/delete',
     ],
   },
 ]
@@ -100,7 +100,7 @@ const listPages: ListCase[] = [
       'dataWrite(',
       'pdDesigner2(',
     ],
-    endpoints: ['/api/processplatform/assemble/surface/process_manager/list'],
+    endpoints: ['/processplatform/assemble/surface/process_manager/list'],
   },
   {
     file: 'ProcessTaskCenterApp.vue',
@@ -111,12 +111,12 @@ const listPages: ListCase[] = [
       'loadWorkDetail',
       'loadProcessingEngineReads',
     ],
-    endpoints: ['/api/processplatform/service/processing/task/list'],
+    endpoints: ['/processplatform/service/processing/task/list'],
   },
   {
     file: 'QueryExplorerApp.vue',
     hooks: ['liveQueryItems<Item>', 'useListError(', 'loadData'],
-    endpoints: ['/api/query/assemble/surface/explorer/list'],
+    endpoints: ['/query/assemble/surface/explorer/list'],
   },
   {
     file: 'QueryViewApp.vue',
@@ -133,7 +133,7 @@ const listPages: ListCase[] = [
       'loadTables',
       'loadQueryViewDeep',
     ],
-    endpoints: ['/api/queryview/list'],
+    endpoints: ['/queryview/list'],
   },
 ]
 
@@ -144,7 +144,7 @@ const designerPages: DesignerCase[] = [
     file: 'ProcessDesigner.vue',
     component: '',
     markers: [
-      '/api/processplatform/assemble/designer/*',
+      '/processplatform/assemble/designer/*',
       'class="exec-bar"',
       'class="tr-progress"',
       'async function copySvg()',
@@ -158,7 +158,7 @@ const designerPages: DesignerCase[] = [
   {
     file: 'ProcessScriptDesignerApp.vue',
     component: '<ScriptWorkbench',
-    markers: ['title="流程脚本"', 'with-category', '/api/processplatform/assemble/designer/script/list/paging/1/50/50'],
+    markers: ['title="流程脚本"', 'with-category', '/processplatform/assemble/designer/script/list/paging/1/50/50'],
   },
   {
     file: 'QueryManagerDeep.vue',

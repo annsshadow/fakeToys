@@ -44,7 +44,7 @@ describe('R301 DR-03 组织架构加载兜底与中文化', () => {
 
   it('loadOrgTree 用 withTimeout 包裹 api.put（group/list/like 为 PUT），catch 落错误态且 finally 复位 treeLoading', () => {
     expect(script).toMatch(
-      /await withTimeout\(\s*api\.put\(\s*'\/api\/organization\/assemble\/control\/group\/list\/like'/,
+      /await withTimeout\(\s*api\.put\(\s*'\/organization\/assemble\/control\/group\/list\/like'/,
     )
     expect(script).toMatch(/treeError\.value\s*=/)
     expect(script).toMatch(/finally\s*\{[\s\S]{0,160}?treeLoading\.value\s*=\s*false/)

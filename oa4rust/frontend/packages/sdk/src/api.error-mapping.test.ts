@@ -81,7 +81,7 @@ describe('ApiClient error mapping', () => {
       })
 
       expect(fetchMock).toHaveBeenCalledTimes(3)
-      expect(fetchMock.mock.calls[1][0]).toContain('/api/authentication/refresh')
+      expect(fetchMock.mock.calls[1][0]).toContain('/authentication/refresh')
       // 重放必须带同一份字节，而不是被吞掉的空 body
       expect(fetchMock.mock.calls[2][1].body).toBe(bytes)
     })
@@ -217,7 +217,7 @@ describe('ApiClient error mapping', () => {
       // 两个请求同时 401：只能发一次 refresh，否则会互相吊销新会话
       let refreshCalls = 0
       const fetchMock = vi.fn(async (url: string) => {
-        if (url.includes('/api/authentication/refresh')) {
+        if (url.includes('/authentication/refresh')) {
           refreshCalls += 1
           await new Promise((r) => setTimeout(r, 5))
           return jsonResponse({ success: true, data: null })
@@ -248,7 +248,7 @@ describe('ApiClient error mapping', () => {
       vi.stubGlobal('fetch', fetchMock)
 
       await expect(
-        new ApiClient().post('/api/authentication/refresh', null, { requireAuth: false }),
+        new ApiClient().post('/authentication/refresh', null, { requireAuth: false }),
       ).rejects.toBeInstanceOf(AuthenticationError)
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })

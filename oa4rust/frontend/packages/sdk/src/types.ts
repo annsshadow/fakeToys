@@ -6,7 +6,7 @@
  * 对应 oa4rust Session + 用户信息 + 布局系统
  */
 
-/** 当前登录用户信息（来自 /api/authentication/who） */
+/** 当前登录用户信息（来自 /authentication/who） */
 export interface O2User {
   /** person_unique，等价于 o2web 的 distinguishedName */
   unique: string

@@ -23,7 +23,7 @@ describe('R301 工作台信息层级与数据可视化实质升级', () => {
     expect(template, '仍存在硬编码假日程').not.toContain('部门例会')
     expect(template, '仍存在硬编码假日程').not.toContain('项目评审')
     expect(template, '缺少日程空态引导').toContain('暂无日程安排')
-    expect(script, '日程未调用真实接口').toMatch(/api\.get\(['"`]\/api\/calendar\/event\/list\//)
+    expect(script, '日程未调用真实接口').toMatch(/api\.get\(['"`]\/calendar\/event\/list\//)
     expect(script, '缺少日程加载函数').toContain('loadTodaySchedule')
   })
 
@@ -35,7 +35,7 @@ describe('R301 工作台信息层级与数据可视化实质升级', () => {
     // 保留「公告非空壳、命中真实消息接口」意图，并新增「路径参数而非写死 20」强度断言。
     expect(script, '公告未走工作台门面').toContain('workbenchService.listRecentMessages()')
     const facadeSource = readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
-    expect(facadeSource, '公告门面未走已注册参数化消息接口').toMatch(/api\.get\([^)]*\/api\/message\/assemble\/communicate\/instant\/list\/currentperson\/count\/\$\{count\}\/desc/)
+    expect(facadeSource, '公告门面未走已注册参数化消息接口').toMatch(/api\.get\([^)]*\/message\/assemble\/communicate\/instant\/list\/currentperson\/count\/\$\{count\}\/desc/)
     expect(facadeSource, '公告门面不得再写死字面未注册路径 20/desc').not.toMatch(/count\/20\/desc/)
     expect(template, '缺少公告空态').toContain('暂无通知公告')
   })

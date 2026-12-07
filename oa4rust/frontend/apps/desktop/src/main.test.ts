@@ -55,7 +55,7 @@ describe('main.ts executable verification', () => {
 
     test('Source contains route definitions', () => {
       // Verify all major route groups
-      const appRoutes = ["'/login'", "'/app'", "'/oauth/callback/:platform'"]
+      const appRoutes = ["'/login'", "'/", "'/oauth/callback/:platform'"]
 
       for (const route of appRoutes) {
         expect(mainSource).toContain(`path: ${route}`)

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询定义" subtitle="/api/query/assemble/designer/* — 查询定义与表面查询" />
+    <AdminPageHeader title="查询定义" subtitle="/query/assemble/designer/* — 查询定义与表面查询" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索名称 / 分类..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -135,9 +135,9 @@ interface Item {
   category?: string
 }
 
-const listEp = '/api/query/assemble/designer/list'
-const saveEp = '/api/query/assemble/designer/save'
-const deleteEp = '/api/query/assemble/designer/delete'
+const listEp = '/query/assemble/designer/list'
+const saveEp = '/query/assemble/designer/save'
+const deleteEp = '/query/assemble/designer/delete'
 const qk = ['QueryQuery', 'list']
 
 const search = ref(''),
@@ -245,7 +245,7 @@ async function loadByCategory() {
     return
   }
   try {
-    const r: any = await api.get(`/api/query/assemble/designer/list/${encodeURIComponent(cat)}`)
+    const r: any = await api.get(`/query/assemble/designer/list/${encodeURIComponent(cat)}`)
     categoryItems.value = (Array.isArray(r?.data) ? r.data : (r?.data?.data ?? [])) as Item[]
   } catch (e: any) {
     toast.error(`按分类加载失败: ${e?.message ?? ''}`)
@@ -273,7 +273,7 @@ async function loadSurfaces(): Promise<void> {
   surfacesError.value = ''
   try {
     // GET surface/list/{category} —— 按分类列出表面查询
-    const r: any = await api.get(`/api/query/assemble/surface/list/${encodeURIComponent(cat)}`)
+    const r: any = await api.get(`/query/assemble/surface/list/${encodeURIComponent(cat)}`)
     surfaces.value = (Array.isArray(r?.data) ? r.data : []) as Surface[]
   } catch (e) {
     // 失败保留旧表面并显式报错，不能和「该分类真的没有表面查询」混成同一种空态。
@@ -283,7 +283,7 @@ async function loadSurfaces(): Promise<void> {
 async function viewSurface(s: Surface): Promise<void> {
   try {
     // GET surface/get/{id} —— 表面详情
-    const r: any = await api.get(`/api/query/assemble/surface/get/${s.id}`)
+    const r: any = await api.get(`/query/assemble/surface/get/${s.id}`)
     const d = r?.data
     sfDetailText.value = d ? JSON.stringify(d).slice(0, 200) : '（空）'
   } catch (e: any) {
@@ -319,10 +319,10 @@ async function saveSurface(): Promise<void> {
     let lastResp: any
     if (sfEditingId.value) {
       // POST surface/save/{id} —— 更新
-      lastResp = await api.post(`/api/query/assemble/surface/save/${sfEditingId.value}`, payload)
+      lastResp = await api.post(`/query/assemble/surface/save/${sfEditingId.value}`, payload)
     } else {
       // POST surface/create —— 新建
-      lastResp = await api.post('/api/query/assemble/surface/create', payload)
+      lastResp = await api.post('/query/assemble/surface/create', payload)
     }
     if (!querySurfaceWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -341,7 +341,7 @@ async function deleteSurface(s: Surface): Promise<void> {
   if (!(await confirmMsg('确定删除该表面查询？'))) return
   try {
     // POST surface/delete/{id} —— 删除
-    const lastResp: any = await api.post(`/api/query/assemble/surface/delete/${s.id}`)
+    const lastResp: any = await api.post(`/query/assemble/surface/delete/${s.id}`)
     if (!querySurfaceWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return

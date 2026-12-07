@@ -24,7 +24,7 @@ const F = resolve(import.meta.dirname, '../../../../packages/apis/src/domainFaca
 const src = readFileSync(V, 'utf8')
 const facade = readFileSync(F, 'utf8')
 
-const DONE_PATH = '/api/processplatform/assemble/surface/taskcompleted/list/my/paging/1/size/20'
+const DONE_PATH = '/processplatform/assemble/surface/taskcompleted/list/my/paging/1/size/20'
 const REAL_DONE = [
   {
     id: 'done-1',

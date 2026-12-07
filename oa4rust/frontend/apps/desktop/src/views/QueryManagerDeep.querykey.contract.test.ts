@@ -60,9 +60,9 @@ describe('R343 QueryManagerDeep queryKey 失效一致性契约', () => {
   })
 
   it('create/delete/refresh 端点与调用保持原样', () => {
-    expect(src).toContain("api.post('/api/query/assemble/designer/create'")
+    expect(src).toContain("api.post('/query/assemble/designer/create'")
     expect(src).toContain('api.delete(')
-    expect(src).toContain('/api/query/assemble/designer/delete/')
+    expect(src).toContain('/query/assemble/designer/delete/')
     expect(src).toContain('function refresh()')
   })
 })

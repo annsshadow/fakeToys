@@ -39,7 +39,7 @@ describe('R314 D2 文件上传 415 修复契约', () => {
 
   it('前端上传链路保持 multipart + uploadWithProgress + 上传后刷新列表', () => {
     expect(frontend).toContain("formData.append('file', file)")
-    expect(frontend).toContain(".uploadWithProgress('/api/file/assemble/control/file/upload', formData")
+    expect(frontend).toContain(".uploadWithProgress('/file/assemble/control/file/upload', formData")
     expect(frontend).toContain('loadFiles(currentFolder.value)')
   })
 })

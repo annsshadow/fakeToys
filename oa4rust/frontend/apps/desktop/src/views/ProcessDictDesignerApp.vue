@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="流程字典设计" subtitle="/api/processplatform/assemble/designer/dict/* — 数据字典 CRUD" />
+    <AdminPageHeader title="流程字典设计" subtitle="/processplatform/assemble/designer/dict/* — 数据字典 CRUD" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索字典 / 应用..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -96,8 +96,8 @@ interface Item {
   updateTime?: string
 }
 
-const listEp = '/api/processplatform/assemble/designer/dict/list'
-const createEp = '/api/processplatform/assemble/designer/dict/create'
+const listEp = '/processplatform/assemble/designer/dict/list'
+const createEp = '/processplatform/assemble/designer/dict/create'
 const qk = ['ProcessDictDesigner', 'list']
 
 const search = ref(''),
@@ -158,7 +158,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/processplatform/assemble/designer/dict/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/processplatform/assemble/designer/dict/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -175,7 +175,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/processplatform/assemble/designer/dict/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/processplatform/assemble/designer/dict/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

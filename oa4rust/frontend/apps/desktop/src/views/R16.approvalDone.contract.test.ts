@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R16 P2-02 我已办理契约：/app/approval/done 去 redirect 空壳。
+ * R16 P2-02 我已办理契约：/approval/done 去 redirect 空壳。
  * 只做已办历史查询（标题/结果/办理时间+结果/时间筛选+点开只读流转），数据走 approvalTaskService.listDone。
  * 教训落实：字段按名（R11-F1）、交互真消费（R6-F1）、锚点切片禁跨函数（R14-F1）、process redirect 活语义同步（R9/R14）。
  */
@@ -68,31 +68,31 @@ describe('R16 P2-02 我已办理视图：历史列表+双筛选+只读流转', (
     expect(html, '标题字段按名取值').toMatch(/row\.title\s*\?\?|row\.title\s*\|\|/)
     expect(html, '结果字段按名取值').toMatch(/row\.taskStatus\s*\?\?|row\.taskStatus\s*\|\|/)
     expect(html, '时间字段按后端真实名 createTime 取值').toMatch(/row\.createTime\s*\?\?|row\.createTime\s*\|\|/)
-    expect(html, '不得再引用未注册流转详情路由').not.toContain('/app/approval/flow/')
+    expect(html, '不得再引用未注册流转详情路由').not.toContain('/approval/flow/')
     expect(html, '点开为本页 openFlow 按钮').toMatch(/<button[^>]*@click="openFlow\(row\)"/)
     expect(html, '流转区块消费 selectedFlow').toMatch(/selectedFlow/)
     expect(html, '流转详情为只读').toMatch(/只读/)
   })
 
-  it('main.ts 路由真实改 component；旧 /app/process、58 别名、/login 兜底零回归；process redirect 基线 3→2', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/approval\/done',\s*name: 'ApprovalDoneView',\s*component: \(\) => import\('\.\/views\/ApprovalDoneView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/approval\/done',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+  it('main.ts 路由真实改 component；旧 /process、58 别名、/login 兜底零回归；process redirect 基线 3→2', () => {
+    expect(MAIN_TS).toMatch(/path: '\/approval\/done',\s*name: 'ApprovalDoneView',\s*component: \(\) => import\('\.\/views\/ApprovalDoneView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/approval\/done',\s*redirect:/)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
   })
 })
 
 // R16b（修复 R16-F1）：流转按钮必须是本页点击展开、selectedFlow 真消费，不再跳未注册路由。
 describe('R16b P2-02 已办流转按钮本页展开（R16-F1 回归守卫）', () => {
-  it('列表行查看流转是本页 button+openFlow，不再引用未注册 /app/approval/flow/:id', () => {
+  it('列表行查看流转是本页 button+openFlow，不再引用未注册 /approval/flow/:id', () => {
     const text = src()
     const html = tpl(text)
-    expect(html, '不得再跳未注册路由').not.toContain('/app/approval/flow/')
+    expect(html, '不得再跳未注册路由').not.toContain('/approval/flow/')
     expect(html, '查看流转必须是本页按钮').toMatch(/<button[^>]*@click="openFlow\(row\)"[^>]*>查看流转<\/button>/)
     expect(text, 'openFlow 必须同源赋值列表行').toMatch(/function openFlow\(row: DoneRow\)\s*:\s*void\s*\{[^}]*selectedFlow\.value\s*=\s*row/s)
     expect(text, '不得再保留 route.params.id 驱动').not.toMatch(/watch\(\(\) => route\.params\.id/)

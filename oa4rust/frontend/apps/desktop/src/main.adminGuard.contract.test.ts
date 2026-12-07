@@ -24,8 +24,8 @@ describe('main.ts 管理区路由守卫契约', () => {
     expect(mainSource).toContain("return { name: 'Login', query: { redirect: to.fullPath } }")
   })
 
-  test('守卫识别 /app/admin 管理区路径', () => {
-    expect(mainSource).toContain("to.path.startsWith('/app/admin')")
+  test('守卫识别 /admin 管理区路径', () => {
+    expect(mainSource).toContain("to.path.startsWith('/admin')")
   })
 
   test('已登录但无 admin 角色时重定向 Dashboard，且角色判断大小写不敏感', () => {
@@ -45,6 +45,6 @@ describe('main.ts 管理区路由守卫契约', () => {
   })
 
   test('管理区旧路径重定向仍保留', () => {
-    expect(mainSource).toMatch(/\/app\/admin\//)
+    expect(mainSource).toMatch(/\/admin\//)
   })
 })

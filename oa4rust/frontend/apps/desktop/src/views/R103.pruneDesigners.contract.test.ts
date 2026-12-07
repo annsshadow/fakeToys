@@ -33,7 +33,7 @@ describe('R103 侧栏瘦身：六页从导航移除，路由与旧URL仍可达',
   it('侧栏数据中不再出现6个被砍页面', () => {
     const paths = adminNavGroups.flatMap((g) => g.items).map((i) => i.path)
     for (const p of PRUNED) {
-      if (STRICT) expect(paths.some((x) => x === '/app/admin/' + p), p + ' 应从侧栏移除').toBe(false)
+      if (STRICT) expect(paths.some((x) => x === '/admin/' + p), p + ' 应从侧栏移除').toBe(false)
     }
   })
 
@@ -46,7 +46,7 @@ describe('R103 侧栏瘦身：六页从导航移除，路由与旧URL仍可达',
 
   it('main.ts R297别名区仍保留6条redirect', () => {
     for (const p of PRUNED) {
-      if (STRICT) expect(mainTs.includes("{ path: '" + p + "', redirect: '/app/admin/" + p + "' }"), p + ' 别名必须保留').toBe(true)
+      if (STRICT) expect(mainTs.includes("{ path: '" + p + "', redirect: '/admin/" + p + "' }"), p + ' 别名必须保留').toBe(true)
     }
   })
 
@@ -64,14 +64,14 @@ describe('R103 侧栏瘦身：六页从导航移除，路由与旧URL仍可达',
       expect(navPaths.length, '侧栏应保留52项').toBe(52)
       expect(new Set(navPaths).size).toBe(navPaths.length)
       for (const p of navPaths) {
-        expect(paths.includes(p.replace('/app/admin/', '')), p + ' 必须是注册路由').toBe(true)
+        expect(paths.includes(p.replace('/admin/', '')), p + ' 必须是注册路由').toBe(true)
       }
     }
   })
 
   it('现有 adminNav 契约守卫仍成立', () => {
     expect(mainTs).toContain("import AdminLayout from './components/admin/AdminLayout.vue'")
-    expect(mainTs).toContain("if (to.path.startsWith('/app/admin')) {")
-    expect(adminChildrenBlock()).toContain("{ path: '', redirect: '/app/admin/control-panel' }")
+    expect(mainTs).toContain("if (to.path.startsWith('/admin')) {")
+    expect(adminChildrenBlock()).toContain("{ path: '', redirect: '/admin/control-panel' }")
   })
 })

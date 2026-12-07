@@ -189,7 +189,7 @@ const captchaId = ref('')
 
 async function refreshCaptcha(): Promise<void> {
   try {
-    const resp = await fetch('/api/authentication/captcha', { credentials: 'include' })
+    const resp = await fetch('/authentication/captcha', { credentials: 'include' })
     const data = (await resp.json()) as { data: { image: string; id: string } }
     captchaUrl.value = `data:image/png;base64,${data.data.image}`
     captchaId.value = data.data.id
@@ -220,7 +220,7 @@ async function handleLogin(): Promise<void> {
 }
 
 function handleOauth(provider: { id: string; name: string; icon: string; redirect: string }): void {
-  window.location.href = `/api/authentication/oauth/login/${provider.id}/code/redirect`
+  window.location.href = `/authentication/oauth/login/${provider.id}/code/redirect`
 }
 
 // 电靛单色系网格背景动画（骨架与性能/生命周期契约一致，配色已去霓虹青）

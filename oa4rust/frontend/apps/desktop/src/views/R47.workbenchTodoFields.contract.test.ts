@@ -25,7 +25,7 @@ const F = resolve(import.meta.dirname, '../../../../packages/apis/src/domainFaca
 const src = readFileSync(V, 'utf8')
 const facade = readFileSync(F, 'utf8')
 
-const TODO_PATH = '/api/processplatform/assemble/surface/task/list/my/paging/1/size/20'
+const TODO_PATH = '/processplatform/assemble/surface/task/list/my/paging/1/size/20'
 // R47b：mock 必须对齐真实分页端点 6 字段形状（id/work/title/processName/taskStatus/createTime）。
 // 禁止塞入端点不返回的 applicationName/expireTime/activityName（R41/R43 mock 自证根因）。
 const REAL_TODOS = [

@@ -43,7 +43,7 @@
     <section class="glass-card im-section" role="region" aria-label="去即时通讯">
       <h2>去即时通讯</h2>
       <p>需要回复或查看完整会话时，前往即时通讯。</p>
-      <router-link to="/app/im">打开即时通讯 →</router-link>
+      <router-link to="/im">打开即时通讯 →</router-link>
     </section>
   </div>
 </template>

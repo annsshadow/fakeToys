@@ -12,10 +12,10 @@ const s = readFileSync(resolve(import.meta.dirname, 'DocumentApp.vue'), 'utf8')
 
 describe('R302 文档管理列表端点', () => {
   it('doSearch 不再调用需要 ids 的 /document/list/document', () => {
-    expect(s).not.toMatch(/api\.post\(['"]\/api\/document\/list\/document['"]/)
+    expect(s).not.toMatch(/api\.post\(['"]\/document\/list\/document['"]/)
   })
   it('主列表加载走 filter/list/.../manager 端点', () => {
-    expect(s).toMatch(/api\.post\(['"]\/api\/document\/filter\/list\/1\/size\/50\/manager['"]/)
+    expect(s).toMatch(/api\.post\(['"]\/document\/filter\/list\/1\/size\/50\/manager['"]/)
   })
   it('保留 loadError 错误态', () => {
     expect(s).toContain('loadError.value = describeListError')

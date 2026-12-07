@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R303 热帖管理列表响应结构契约：/api/hotpic/core/entity/list 返回
+ * R303 热帖管理列表响应结构契约：/hotpic/core/entity/list 返回
  * { data: { count, data: [...] } }，doSearch 必须解包成数组，否则 stats.filter 抛 TypeError。
  */
 import { readFileSync } from 'node:fs'

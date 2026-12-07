@@ -79,11 +79,11 @@ interface Item {
   operation_type?: string
   operation_detail?: string
   ip_address?: string
-  // R55 十真列之一：create_time 由 /api/log/list 原样返回，只读消费用于时间范围筛选与 CSV 导出。
+  // R55 十真列之一：create_time 由 /log/list 原样返回，只读消费用于时间范围筛选与 CSV 导出。
   create_time?: string
 }
 
-const listEp = '/api/log/list'
+const listEp = '/log/list'
 const qk = ['LogViewer', 'list']
 
 const search = ref('')

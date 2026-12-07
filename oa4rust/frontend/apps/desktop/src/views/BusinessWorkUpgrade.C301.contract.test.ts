@@ -58,10 +58,10 @@ describe('C301 回收站筛选与批量操作实质升级契约', () => {
     expect(rs).toContain('async function batchResume(')
     expect(rs).toContain('async function batchDelete(')
     expect(rs).toContain('Promise.allSettled')
-    expect(rs).toContain('/api/recycle/resume/${id}')
-    expect(rs).toContain('/api/recycle/${id}/delete')
-    expect(rs).toContain("api.get('/api/recycle/list')")
-    expect(rs).toContain("api.delete('/api/recycle/empty')")
+    expect(rs).toContain('/recycle/resume/${id}')
+    expect(rs).toContain('/recycle/${id}/delete')
+    expect(rs).toContain("api.get('/recycle/list')")
+    expect(rs).toContain("api.delete('/recycle/empty')")
   })
 
   it('空态有说明文案与主行动按钮，区分筛选空与真回收站空', () => {

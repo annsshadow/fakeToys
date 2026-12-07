@@ -25,7 +25,7 @@ vi.mock('@oa4rust/sdk', () => ({
 
 beforeEach(() => { calls.length = 0 })
 
-const SURFACE = '/api/processplatform/assemble/surface'
+const SURFACE = '/processplatform/assemble/surface'
 
 describe('R2 领域门面 Object.assign 追加契约', () => {
   it('门面以 Object.assign 追加 apis 新键，既有键恒等不变', async () => {
@@ -51,9 +51,9 @@ describe('R2 工作台/审批门面端点契约', () => {
     expect(calls).toEqual([
       { verb: 'get', path: `${SURFACE}/work/count/currentperson` },
       { verb: 'get', path: `${SURFACE}/work/count/completedperson` },
-      { verb: 'get', path: '/api/message/unread/count/im' },
+      { verb: 'get', path: '/message/unread/count/im' },
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
-      { verb: 'get', path: '/api/message/assemble/communicate/instant/list/currentperson/count/20/desc' },
+      { verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' },
     ])
   })
 
@@ -77,16 +77,16 @@ describe('R2 高频领域页视图改调门面', () => {
   it('Dashboard 统计与待办走 workbenchService，不再直连字面端点', () => {
     expect(dash).toContain('domainFacades')
     expect(dash).toContain('workbenchService')
-    expect(dash).not.toContain(`api.get('/api/message/unread/count/im')`)
-    expect(dash).not.toContain(`api.get('/api/processplatform/assemble/surface/work/count/currentperson')`)
-    expect(dash).not.toContain(`api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+    expect(dash).not.toContain(`api.get('/message/unread/count/im')`)
+    expect(dash).not.toContain(`api.get('/processplatform/assemble/surface/work/count/currentperson')`)
+    expect(dash).not.toContain(`api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
   })
 
   it('ProcessWork 主列表走 approvalTaskService，不再直连字面端点', () => {
     expect(proc).toContain('domainFacades')
     expect(proc).toContain('approvalTaskService')
-    expect(proc).not.toContain(`await api.post('/api/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
-    expect(proc).not.toContain(`await api.get('/api/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
-    expect(proc).not.toContain(`await api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+    expect(proc).not.toContain(`await api.post('/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
+    expect(proc).not.toContain(`await api.get('/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
+    expect(proc).not.toContain(`await api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
   })
 })

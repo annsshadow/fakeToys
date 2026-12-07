@@ -22,7 +22,7 @@ describe('R600 DocumentApp.vue 筛选联动契约', () => {
   it('doSearch 仍发 type/keyword 且统计取 items.length', () => {
     expect(src).toContain('params.keyword = keyword.value')
     expect(src).toContain("params.type = 'draft'")
-    expect(src).toContain("api.post('/api/document/filter/list/1/size/50/manager', params")
+    expect(src).toContain("api.post('/document/filter/list/1/size/50/manager', params")
     expect(src).toContain('value: items.value.length')
   })
 })

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * A 类页面业务化契约：工作日历默认视图必须是任务导向的日程管理界面，
- * 而不是把 /api/* 端点平铺成调试按钮。断言只取 <template> 段，
+ * 而不是把 /* 端点平铺成调试按钮。断言只取 <template> 段，
  * <script setup> 的 API 调用与 handler 定义完整保留。
  */
 describe('CalendarApp 业务视图契约', () => {
@@ -49,7 +49,7 @@ describe('CalendarApp 业务视图契约', () => {
     expect(template).toMatch(/role="tablist"/)
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮，但保留 R311 建日历业务入口', () => {
+  it('默认视图不渲染 /* 端点调试按钮，但保留 R311 建日历业务入口', () => {
     expect(template).not.toContain('/api/')
     // calWriteCE 已不是端点调试 handler，而是 R311 新建日历业务入口（calendar-create-entry），故移出黑名单。
     // 用 \b 词边界匹配独立标识符，避免 calWrite 作为 calWriteCE 子串造成假阳性（真正的 calWrite 仍会被抓）。

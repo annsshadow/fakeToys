@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R31 PC 内容栏目视图契约：/app/content/channels 去 redirect 空壳。
+ * R31 PC 内容栏目视图契约：/content/channels 去 redirect 空壳。
  * 后端 cms_entity_column_list → list_cms_entity_table('x_cms_column') 显式返回
  * id/name/parentId/sortOrder/description/status/createTime/updateTime；按名取值 + '—' 占位。
  */
@@ -63,16 +63,16 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
   })
 
   it('2 main.ts channels 路由真改 component，file redirect 1→0，旧 redirect 清零、58别名/login兜底零回归', () => {
-    expect(MAIN_TS, 'channels 路由未改 component').toMatch(/path: '\/app\/content\/channels',\s*name: 'ContentChannelsView',\s*component: \(\) => import\('\.\/views\/ContentChannelsView\.vue'\),\s*meta: \{ title: '内容中心 · 栏目' \}/)
-    expect(MAIN_TS, 'channels 仍 redirect').not.toMatch(/path: '\/app\/content\/channels',\s*redirect:/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 应降为 0').toBe(0)
+    expect(MAIN_TS, 'channels 路由未改 component').toMatch(/path: '\/content\/channels',\s*name: 'ContentChannelsView',\s*component: \(\) => import\('\.\/views\/ContentChannelsView\.vue'\),\s*meta: \{ title: '内容中心 · 栏目' \}/)
+    expect(MAIN_TS, 'channels 仍 redirect').not.toMatch(/path: '\/content\/channels',\s*redirect:/)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 应降为 0').toBe(0)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(MAIN_TS, '旧 /app/file 入口一层 redirect 到 /app/content/files').toContain("{ path: 'file', redirect: '/app/content/files' }")
+    expect(MAIN_TS, '旧 /file 入口一层 redirect 到 /content/files').toContain("{ path: 'file', redirect: '/content/files' }")
   })
 
   it('3 门面新增 listColumns() GET endpoint，Object.assign 只追加不改既有键', async () => {
@@ -80,7 +80,7 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
     expect(aStart, 'contentCenterService 缺失').toBeGreaterThanOrEqual(0)
     const aEnd = FACADE_SRC.indexOf('\n}', aStart)
     const aBlock = FACADE_SRC.slice(aStart, aEnd)
-    expect(aBlock, 'listColumns 未新增').toMatch(/listColumns:\s*\(\)\s*=>\s*api\.get\('\/api\/cms\/core\/entity\/column\/list'\)/)
+    expect(aBlock, 'listColumns 未新增').toMatch(/listColumns:\s*\(\)\s*=>\s*api\.get\('\/cms\/core\/entity\/column\/list'\)/)
     for (const m of ['listDocuments', 'getArticleDetail', 'listFolders', 'listFiles', 'uploadFile', 'listForReview', 'review'])
       expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     for (const k of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService'])
@@ -89,7 +89,7 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
     const facade = await import(FACADE)
     const svc = facade.contentCenterService as any
     await svc.listColumns()
-    expect(calls).toEqual([{ verb: 'get', path: '/api/cms/core/entity/column/list' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/cms/core/entity/column/list' }])
   })
 
   it('4 字段按名显式取值 + 破折号占位，禁 split/parts 位置拆分与伪造 id（后端真实字段口径）', () => {
@@ -138,13 +138,13 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
     expect(text, '禁死筛选按钮文案').not.toMatch(/按状态筛选|按栏目筛选|按时间筛选/)
   })
 
-  it('7 返回内容中心 router-link 真指向 /app/content/documents；守卫视图与门面锚点原样', () => {
+  it('7 返回内容中心 router-link 真指向 /content/documents；守卫视图与门面锚点原样', () => {
     expect(has()).toBe(true)
     const c = back()
-    expect(c, '未指向内容中心').toContain('/app/content/documents')
+    expect(c, '未指向内容中心').toContain('/content/documents')
     expect(c, '不是 router-link').toContain('<router-link')
-    expect(MAIN_TS, 'documents 路由被破坏').toMatch(/path: '\/app\/content\/documents',\s*name: 'ContentDocumentsView'/)
-    expect(MAIN_TS, 'files 路由被破坏').toMatch(/path: '\/app\/content\/files',\s*name: 'ContentFilesView'/)
+    expect(MAIN_TS, 'documents 路由被破坏').toMatch(/path: '\/content\/documents',\s*name: 'ContentDocumentsView'/)
+    expect(MAIN_TS, 'files 路由被破坏').toMatch(/path: '\/content\/files',\s*name: 'ContentFilesView'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const contentCenterService')
   })
 })

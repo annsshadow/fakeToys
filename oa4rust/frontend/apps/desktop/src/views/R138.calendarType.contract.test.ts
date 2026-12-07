@@ -50,7 +50,7 @@ describe('R138 CalendarApp 日程类型显示真列修复契约', () => {
   })
 
   it('读路径与负责人字段不回退', () => {
-    expect(script).toContain('/api/calendar/calendar/')
+    expect(script).toContain('/calendar/calendar/')
     expect(template).toContain('activeCalDetail.createor')
   })
 })

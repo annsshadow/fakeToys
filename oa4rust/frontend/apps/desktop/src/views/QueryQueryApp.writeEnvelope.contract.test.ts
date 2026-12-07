@@ -174,7 +174,7 @@ describe('R402 QueryQueryApp 表面写链失败信封契约', () => {
   it('saveSurface: 新建分支 create 端点成功也弹成功', async () => {
     const { calls } = await runSave({ type: 'success', data: { id: 'N1' } }, false)
     expect(calls.success).toContain('表面已保存')
-    expect(calls.posts[0][0]).toBe('/api/query/assemble/surface/create')
+    expect(calls.posts[0][0]).toBe('/query/assemble/surface/create')
   })
   it('saveSurface: 空名短路零写', async () => {
     const ctx = context({})

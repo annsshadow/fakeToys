@@ -80,8 +80,8 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/server/deploy/list'
-const createEp = '/api/server/deploy/create'
+const listEp = '/server/deploy/list'
+const createEp = '/server/deploy/create'
 const qk = ['Deployment', 'list']
 
 const search = ref(''),
@@ -141,7 +141,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/server/deploy/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/server/deploy/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -158,7 +158,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/server/deploy/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/server/deploy/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

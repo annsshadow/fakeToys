@@ -10,7 +10,7 @@
     <section class="glass-card am-overview" role="region" aria-label="账号概览">
       <h2>账号概览</h2>
       <p>本页为组织通讯录账号视角的只读聚合：账号条目来自人员名册端点，字段按名显式取值。</p>
-      <p class="am-source">数据源：组织人员名册只读端点 GET /api/users/list；字段按 id/name/mobile/email/unitId 列名取值，无专用账号写端点，故本页不提供增删改，相关字段以 — 占位，不造假。</p>
+      <p class="am-source">数据源：组织人员名册只读端点 GET /users/list；字段按 id/name/mobile/email/unitId 列名取值，无专用账号写端点，故本页不提供增删改，相关字段以 — 占位，不造假。</p>
     </section>
 
     <section class="glass-card am-accounts" role="region" aria-label="账号列表">
@@ -34,7 +34,7 @@
     <section class="glass-card am-back" role="region" aria-label="返回通讯录">
       <h2>返回通讯录</h2>
       <p>完整组织与人员信息请在通讯录查看。</p>
-      <router-link to="/app/org/directory">返回通讯录 →</router-link>
+      <router-link to="/org/directory">返回通讯录 →</router-link>
     </section>
   </div>
 </template>

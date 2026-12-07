@@ -27,7 +27,7 @@ let whoState: WhoState = 'guest'
 function fakeFetch(url: string, init?: RequestInit): Promise<unknown> {
   void init
   const path = new URL(url, 'http://localhost:3000').pathname
-  if (path === '/api/authentication/who') {
+  if (path === '/authentication/who') {
     if (whoState === 'guest') {
       return Promise.resolve({
         ok: false,

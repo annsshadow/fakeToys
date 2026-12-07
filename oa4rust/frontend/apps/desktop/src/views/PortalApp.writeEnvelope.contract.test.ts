@@ -157,7 +157,7 @@ describe('designerUpdate 写链守卫', () => {
   })
   it('端点保持 + 空id零写', async () => {
     const c = await runFn('designerUpdate', 'kind', 'portal', { __resp: { type: 'success' } })
-    expect(c.calls[0].args[0]).toContain('/api/portal/assemble/designer/portal/')
+    expect(c.calls[0].args[0]).toContain('/portal/assemble/designer/portal/')
     const z = await runFn('designerUpdate', 'kind', 'portal', { __id: '' })
     expect(z.calls.length).toBe(0)
   })
@@ -193,7 +193,7 @@ describe('designerDelete 写链守卫', () => {
   })
   it('端点保持', async () => {
     const c = await runFn('designerDelete', 'kind', 'portal', { __resp: { type: 'success' } })
-    expect(c.calls[0].args[0]).toContain('/api/portal/assemble/designer/portal/')
+    expect(c.calls[0].args[0]).toContain('/portal/assemble/designer/portal/')
   })
 })
 
@@ -217,7 +217,7 @@ describe('designerMisc 写链守卫', () => {
   })
   it('inputCompare 端点保持', async () => {
     const c = await runFn('designerMisc', 'op', 'inputCompare', { __resp: { type: 'success' } })
-    expect(c.calls[0].args[0]).toContain('/api/portal/assemble/designer/input/compare')
+    expect(c.calls[0].args[0]).toContain('/portal/assemble/designer/input/compare')
   })
   it('非2xx 500 走 catch toast.error', async () => {
     const c = await runFn('designerMisc', 'op', 'inputCompare', { __throw: 'HTTP 500: Internal Server Error' })

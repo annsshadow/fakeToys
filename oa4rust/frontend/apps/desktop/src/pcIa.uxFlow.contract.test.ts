@@ -28,7 +28,7 @@ describe('PC IA 六域导航与路由契约（R3 / f3 / f5）', () => {
     expect(studioNav.label).toBe('设计器中心')
     expect(studioNav.children.map((s) => s.key)).toEqual([...STUDIO_SUBPAGES])
     expect(pcPrimaryNavGroups.some((g) => g.label === '设计器中心')).toBe(false)
-    for (const sub of STUDIO_SUBPAGES) expect(mainTs, sub).toContain('/app/studio/' + sub)
+    for (const sub of STUDIO_SUBPAGES) expect(mainTs, sub).toContain('/studio/' + sub)
   })
 
   it('TF-NAV-4 菜单层级不超过两级，详情 drill-down 页不进菜单', () => {
@@ -37,17 +37,20 @@ describe('PC IA 六域导航与路由契约（R3 / f3 / f5）', () => {
       for (const item of g.items) expect(item.path).not.toContain(':id')
     }
     const menuPaths = pcPrimaryNavGroups.flatMap((g) => g.items.map((i) => i.path))
-    for (const p of ['/app/approval/detail/:id', '/app/org/person/:id', '/app/content/detail/:id']) {
+    for (const p of ['/approval/detail/:id', '/org/person/:id', '/content/detail/:id']) {
       expect(menuPaths, p).not.toContain(p)
     }
   })
 
-  it('TF-ROUTE-1 目标 IA 路由全集已注册', () => {
-    for (const p of TARGET_IA_ROUTES) expect(mainTs, p).toContain(p)
+  it('TF-ROUTE-1 目标 IA 路由全集已注册（去 /app 前缀）', () => {
+    for (const p of TARGET_IA_ROUTES) {
+      const target = p.startsWith('/app/') ? p.slice(4) : p
+      expect(mainTs, p).toContain("'" + (target.startsWith('/') ? target : '/' + target) + "'")
+    }
   })
 
   it('URL-ALIAS-1 旧 58 条 redirect 别名保留（保护性锁）', () => {
-    const aliases = [...mainTs.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...mainTs.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
   })
