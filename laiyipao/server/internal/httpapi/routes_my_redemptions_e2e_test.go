@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EMyRedemptionsRequiresAuth(t *testing.T) {
@@ -24,7 +24,7 @@ func TestE2EMyRedemptionsRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("GET", "/api/v1/me/redemptions", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -54,7 +54,7 @@ func TestE2EMyRedemptionsSucceeds(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/me/redemptions", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -88,7 +88,7 @@ func TestE2EMyRedemptionsEmpty(t *testing.T) {
 	_, tok := e.newPlayer(t, "redemptions_empty")
 	req, _ := testReq("GET", "/api/v1/me/redemptions", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

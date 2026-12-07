@@ -81,7 +81,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 const (
@@ -449,7 +449,7 @@ func (g *gateCtx) req(method, path, token string, body any, headers map[string]s
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := g.e.app.Test(req, int(gateCaseTimeout/time.Millisecond))
+	resp, err := g.e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(int(gateCaseTimeout/time.Millisecond)) * time.Millisecond})
 	if err != nil {
 		return gateHTTP{err: err}
 	}

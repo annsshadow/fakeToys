@@ -38,7 +38,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // doAuthed 发一个带 Bearer 的请求并返回状态码与响应体。
@@ -56,7 +56,7 @@ func doAuthed(t *testing.T, e *e2e, method, path, token string, body string) (in
 		t.Fatalf("构造请求失败：%v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求 %s %s 失败：%v", method, path, err)
 	}

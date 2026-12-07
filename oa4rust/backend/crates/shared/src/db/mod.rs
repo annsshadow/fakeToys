@@ -192,6 +192,10 @@ fn with_statement_timeout(url: &str, ms: u128) -> String {
 ///
 /// 显式指定 ring provider（不依赖进程级默认 provider 的解析），
 /// 协议版本取安全默认集；ring provider 必然支持该组合。
+// rustls 0.23.48 将 ring::default_provider 标为 deprecated（仅提示改用
+// aws-lc-rs 以获得后量子算法），但本项目刻意用 ring 避免 aws-lc-sys/cmake 构建链；
+// -D warnings 下需局部豁免，不改变 TLS 行为。
+#[allow(deprecated)]
 fn rustls_connector() -> tokio_postgres_rustls::MakeRustlsConnect {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package httperr
 
-import "github.com/gofiber/fiber/v2"
+import "github.com/gofiber/fiber/v3"
 
 // 对外错误码的**唯一清单**（R68 建立，R69 随出口一起搬进本包）。
 //

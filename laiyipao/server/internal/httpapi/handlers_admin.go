@@ -4,12 +4,11 @@ package httpapi
 
 import (
 	"bytes"
-	"context"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/domain"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
@@ -18,8 +17,8 @@ import (
 
 // --- 防线（I-5） ---
 
-func (s *Server) listDefenses(c *fiber.Ctx) error {
-	mine, candidates, err := s.Svc.ListDefenses(c.Context(), userIDFrom(c))
+func (s *Server) listDefenses(c fiber.Ctx) error {
+	mine, candidates, err := s.Svc.ListDefenses(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -31,12 +30,12 @@ func (s *Server) listDefenses(c *fiber.Ctx) error {
 	})
 }
 
-func (s *Server) saveDefense(c *fiber.Ctx) error {
+func (s *Server) saveDefense(c fiber.Ctx) error {
 	var in service.SaveDefenseInput
-	if err := c.BodyParser(&in); err != nil {
+	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	view, err := s.Svc.SaveDefense(c.Context(), userIDFrom(c), in)
+	view, err := s.Svc.SaveDefense(c.RequestCtx(), userIDFrom(c), in)
 	if err != nil {
 		return err
 	}
@@ -44,23 +43,23 @@ func (s *Server) saveDefense(c *fiber.Ctx) error {
 }
 
 // deleteMyDefense 删除当前玩家的防线（2026-10-31 实质优化第 32 轮）。
-func (s *Server) deleteMyDefense(c *fiber.Ctx) error {
-	if err := s.Svc.DeleteMyDefense(c.Context(), userIDFrom(c)); err != nil {
+func (s *Server) deleteMyDefense(c fiber.Ctx) error {
+	if err := s.Svc.DeleteMyDefense(c.RequestCtx(), userIDFrom(c)); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
-func (s *Server) challengeDefense(c *fiber.Ctx) error {
+func (s *Server) challengeDefense(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "defense id 非法")
 	}
 	var in service.ChallengeInput
-	if err := c.BodyParser(&in); err != nil {
+	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	res, err := s.Svc.ChallengeDefense(c.Context(), userIDFrom(c), id, in)
+	res, err := s.Svc.ChallengeDefense(c.RequestCtx(), userIDFrom(c), id, in)
 	if err != nil {
 		return err
 	}
@@ -69,15 +68,15 @@ func (s *Server) challengeDefense(c *fiber.Ctx) error {
 
 // --- 管理端 ---
 
-func (s *Server) adminLogin(c *fiber.Ctx) error {
+func (s *Server) adminLogin(c fiber.Ctx) error {
 	var body struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	tp, err := s.Svc.AdminLogin(c.Context(), body.Username, body.Password)
+	tp, err := s.Svc.AdminLogin(c.RequestCtx(), body.Username, body.Password)
 	if err != nil {
 		return err
 	}
@@ -94,18 +93,18 @@ func (s *Server) adminLogin(c *fiber.Ctx) error {
 // readonly 账号同样（也许更应该）能立刻切断自己手上的凭证。
 // readonly_guard_test.go 的 AST 守卫把它列为**带注释的豁免**，
 // 豁免理由与这条注释是同一份 —— 两侧任何一方改了，另一方的测试会红。
-func (s *Server) adminLogout(c *fiber.Ctx) error {
-	n, err := s.Svc.AdminLogout(c.Context(), adminIDFrom(c))
+func (s *Server) adminLogout(c fiber.Ctx) error {
+	n, err := s.Svc.AdminLogout(c.RequestCtx(), adminIDFrom(c))
 	if err != nil {
 		return err
 	}
-	s.Svc.Audit(c.Context(), adminIDFrom(c), "logout", "", c.IP(),
+	s.Svc.Audit(c.RequestCtx(), adminIDFrom(c), "logout", "", c.IP(),
 		fiber.Map{"revoked_sessions": n})
 	return c.JSON(fiber.Map{"revoked_sessions": n})
 }
 
-func (s *Server) adminMe(c *fiber.Ctx) error {
-	a, err := s.Svc.AdminMe(c.Context(), adminIDFrom(c))
+func (s *Server) adminMe(c fiber.Ctx) error {
+	a, err := s.Svc.AdminMe(c.RequestCtx(), adminIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -113,16 +112,16 @@ func (s *Server) adminMe(c *fiber.Ctx) error {
 }
 
 // R18 反应伤害贡献聚合（辅助分析；次数权威仍看 dashboard）。
-func (s *Server) adminReactionDamageImpact(c *fiber.Ctx) error {
-	res, err := s.Svc.AdminReactionDamageImpact(c.Context())
+func (s *Server) adminReactionDamageImpact(c fiber.Ctx) error {
+	res, err := s.Svc.AdminReactionDamageImpact(c.RequestCtx())
 	if err != nil {
 		return err
 	}
 	return c.JSON(res)
 }
 
-func (s *Server) adminDashboard(c *fiber.Ctx) error {
-	d, err := s.Svc.AdminDashboard(c.Context())
+func (s *Server) adminDashboard(c fiber.Ctx) error {
+	d, err := s.Svc.AdminDashboard(c.RequestCtx())
 	if err != nil {
 		return err
 	}
@@ -132,7 +131,7 @@ func (s *Server) adminDashboard(c *fiber.Ctx) error {
 	return c.JSON(service.NormalizeNilSlices(d))
 }
 
-func (s *Server) adminLevels(c *fiber.Ctx) error {
+func (s *Server) adminLevels(c fiber.Ctx) error {
 	// 第 111 轮：筛选参数必须传到 service（修前这里一个都不收，UI 的
 	// 章节下拉与关键字搜索发了也白发，永远回全量）。
 	chapter, err := queryInt(c, "chapter", 0)
@@ -150,35 +149,35 @@ func (s *Server) adminLevels(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListLevels(c.Context(), chapter, keyword, limit, offset)
+	items, total, err := s.Svc.AdminListLevels(c.RequestCtx(), chapter, keyword, limit, offset)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(service.AdminLevelsResp{Items: items, Total: total}))
 }
 
-func (s *Server) adminLevelWaves(c *fiber.Ctx) error {
+func (s *Server) adminLevelWaves(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
 	}
-	waves, err := s.Svc.AdminLevelWaves(c.Context(), id)
+	waves, err := s.Svc.AdminLevelWaves(c.RequestCtx(), id)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.AdminWavesResp{Waves: waves})
 }
 
-func (s *Server) adminUpdateLevel(c *fiber.Ctx) error {
+func (s *Server) adminUpdateLevel(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil || id < 1 || id > 100 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
 	}
 	var patch map[string]any
-	if err := c.BodyParser(&patch); err != nil {
+	if err := c.Bind().Body(&patch); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	lvl, err := s.Svc.AdminUpdateLevel(c.Context(), id, patch,
+	lvl, err := s.Svc.AdminUpdateLevel(c.RequestCtx(), id, patch,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -199,7 +198,7 @@ func (s *Server) adminUpdateLevel(c *fiber.Ctx) error {
 //
 // 所以：请求体里必须带 `confirm: "regenerate"`，否则 400。
 // 一次手滑（或者一个脚本误调）不该重置整张表。
-func (s *Server) adminRegenerateLevels(c *fiber.Ctx) error {
+func (s *Server) adminRegenerateLevels(c fiber.Ctx) error {
 	var body struct {
 		// Confirm 必须是 "regenerate" —— 显式确认。
 		Confirm string `json:"confirm"`
@@ -207,7 +206,7 @@ func (s *Server) adminRegenerateLevels(c *fiber.Ctx) error {
 	// 空 body 也允许（老客户端没带这个字段）—— 但那样就必须拒绝。
 	// 这里刻意**要求**带：破坏性操作的确认口令不该有「兼容旧客户端」的例外。
 	if len(bytes.TrimSpace(c.Body())) > 0 {
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 		}
 	}
@@ -215,7 +214,7 @@ func (s *Server) adminRegenerateLevels(c *fiber.Ctx) error {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
 			"重建全部 100 关需要显式确认：请求体里带 confirm: \"regenerate\"")
 	}
-	n, err := s.Svc.AdminRegenerateLevels(c.Context(),
+	n, err := s.Svc.AdminRegenerateLevels(c.RequestCtx(),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -223,24 +222,24 @@ func (s *Server) adminRegenerateLevels(c *fiber.Ctx) error {
 	return c.JSON(service.AdminRegenerateResp{Generated: n})
 }
 
-func (s *Server) adminSkills(c *fiber.Ctx) error {
-	data, err := s.Svc.AdminSkills(c.Context())
+func (s *Server) adminSkills(c fiber.Ctx) error {
+	data, err := s.Svc.AdminSkills(c.RequestCtx())
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(data))
 }
 
-func (s *Server) adminUpdateSkill(c *fiber.Ctx) error {
+func (s *Server) adminUpdateSkill(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "skill id 非法")
 	}
 	var patch map[string]any
-	if err := c.BodyParser(&patch); err != nil {
+	if err := c.Bind().Body(&patch); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	skill, err := s.Svc.AdminUpdateSkill(c.Context(), id, patch,
+	skill, err := s.Svc.AdminUpdateSkill(c.RequestCtx(), id, patch,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -251,8 +250,8 @@ func (s *Server) adminUpdateSkill(c *fiber.Ctx) error {
 	return c.JSON(service.AdminSkillResp{Skill: skill})
 }
 
-func (s *Server) adminEquipment(c *fiber.Ctx) error {
-	data, err := s.Svc.AdminEquipment(c.Context())
+func (s *Server) adminEquipment(c fiber.Ctx) error {
+	data, err := s.Svc.AdminEquipment(c.RequestCtx())
 	if err != nil {
 		return err
 	}
@@ -284,11 +283,11 @@ func (s *Server) adminEquipment(c *fiber.Ctx) error {
 //     以后要加分页或元数据也不必改响应形状；
 //  2. 裸数组在多数 HTTP 客户端的解码助手（`map[string]any`）里会直接失败 ——
 //     这是实测踩到的，不是理论顾虑。
-func (s *Server) adminReactions(c *fiber.Ctx) error {
+func (s *Server) adminReactions(c fiber.Ctx) error {
 	return c.JSON(service.AdminReactionsResp{Reactions: domain.AllReactionSpecs()})
 }
 
-func (s *Server) adminUsers(c *fiber.Ctx) error {
+func (s *Server) adminUsers(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -335,7 +334,7 @@ func (s *Server) adminUsers(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	page, err := s.Svc.AdminListUsersPage(c.Context(), c.Query("keyword", ""), limit, offset, dateFrom, dateTo, isGuest, lastLoginFrom, lastLoginTo, suspicious, int64(cursor))
+	page, err := s.Svc.AdminListUsersPage(c.RequestCtx(), c.Query("keyword", ""), limit, offset, dateFrom, dateTo, isGuest, lastLoginFrom, lastLoginTo, suspicious, int64(cursor))
 	if err != nil {
 		return err
 	}
@@ -354,7 +353,7 @@ func (s *Server) adminUsers(c *fiber.Ctx) error {
 //
 // 读操作，readonly 角色可访问（导出不改变任何数据）。
 // 过滤条件与 `GET /admin/users` 一致（keyword 模糊搜昵称 + 注册日期范围）。
-func (s *Server) adminExportUsers(c *fiber.Ctx) error {
+func (s *Server) adminExportUsers(c fiber.Ctx) error {
 	dateFrom, dateTo, err := queryTimeRange(c, "date_from", "date_to")
 	if err != nil {
 		return err
@@ -385,7 +384,7 @@ func (s *Server) adminExportUsers(c *fiber.Ctx) error {
 		v := false
 		suspicious = &v
 	}
-	data, err := s.Svc.AdminExportUsers(c.Context(), c.Query("keyword", ""), dateFrom, dateTo, isGuest, lastLoginFrom, lastLoginTo, suspicious)
+	data, err := s.Svc.AdminExportUsers(c.RequestCtx(), c.Query("keyword", ""), dateFrom, dateTo, isGuest, lastLoginFrom, lastLoginTo, suspicious)
 	if err != nil {
 		return err
 	}
@@ -401,12 +400,12 @@ func (s *Server) adminExportUsers(c *fiber.Ctx) error {
 //
 // 一个**不能看的玩家详情**比没有这个功能更糟：它让运营以为「没有信息」
 // 意味着「没有问题」。
-func (s *Server) adminUserDetail(c *fiber.Ctx) error {
+func (s *Server) adminUserDetail(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
-	detail, err := s.Svc.AdminUserDetail(c.Context(), id)
+	detail, err := s.Svc.AdminUserDetail(c.RequestCtx(), id)
 	if err != nil {
 		return err
 	}
@@ -415,12 +414,12 @@ func (s *Server) adminUserDetail(c *fiber.Ctx) error {
 
 // adminExportUserFlows 导出单个用户的钱包流水 CSV（2026-11-01 新一轮第 82 轮）。
 // readonly 可访问（读操作）。
-func (s *Server) adminExportUserFlows(c *fiber.Ctx) error {
+func (s *Server) adminExportUserFlows(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
-	data, err := s.Svc.AdminExportUserFlows(c.Context(), id)
+	data, err := s.Svc.AdminExportUserFlows(c.RequestCtx(), id)
 	if err != nil {
 		return err
 	}
@@ -429,7 +428,7 @@ func (s *Server) adminExportUserFlows(c *fiber.Ctx) error {
 	return c.Send(data)
 }
 
-func (s *Server) adminBanUser(c *fiber.Ctx) error {
+func (s *Server) adminBanUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
@@ -438,7 +437,7 @@ func (s *Server) adminBanUser(c *fiber.Ctx) error {
 		Reason string `json:"reason"`
 	}
 	//
-	// ⚠️ 第 105 轮：原来这里是 `_ = c.BodyParser(&body)` —— 解析错误被丢弃。
+	// ⚠️ 第 105 轮：原来这里是 `_ = c.Bind().Body(&body)` —— 解析错误被丢弃。
 	//
 	// 实测：`POST /admin/users/5/ban` 带一个**截断的** JSON（`{bad`）
 	// → 返回 **200**，用户**真的被封禁**，
@@ -461,7 +460,7 @@ func (s *Server) adminBanUser(c *fiber.Ctx) error {
 	// 所以「没 body」与「body 坏了」必须分开 ——
 	// 这与第 104 轮 `queryInt` 的「键不存在」vs「值为空」同源。
 	if len(bytes.TrimSpace(c.Body())) > 0 {
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 		}
 	}
@@ -469,7 +468,7 @@ func (s *Server) adminBanUser(c *fiber.Ctx) error {
 		body.Reason = "违反用户协议"
 	}
 	// R36：审计随封禁事务提交 —— 无审计即不封禁。
-	u, err := s.Svc.AdminSetUserStatus(c.Context(), id, true, body.Reason,
+	u, err := s.Svc.AdminSetUserStatus(c.RequestCtx(), id, true, body.Reason,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -477,12 +476,12 @@ func (s *Server) adminBanUser(c *fiber.Ctx) error {
 	return c.JSON(service.AdminUserResp{User: u})
 }
 
-func (s *Server) adminUnbanUser(c *fiber.Ctx) error {
+func (s *Server) adminUnbanUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
-	u, err := s.Svc.AdminSetUserStatus(c.Context(), id, false, "",
+	u, err := s.Svc.AdminSetUserStatus(c.RequestCtx(), id, false, "",
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -490,7 +489,7 @@ func (s *Server) adminUnbanUser(c *fiber.Ctx) error {
 	return c.JSON(service.AdminUserResp{User: u})
 }
 
-func (s *Server) adminGrantUser(c *fiber.Ctx) error {
+func (s *Server) adminGrantUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
@@ -500,7 +499,7 @@ func (s *Server) adminGrantUser(c *fiber.Ctx) error {
 		Currency string `json:"currency"`
 		Amount   int64  `json:"amount"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	key, err := idemKey(c)
@@ -510,7 +509,7 @@ func (s *Server) adminGrantUser(c *fiber.Ctx) error {
 	// R37：钱包变动与审计同一事务（符号仍由服务层按 R109 口径落进事件名）。
 	if key == "" {
 		// 无幂等键：现状行为（R86 要求 6，老客户端零影响）。
-		wallet, err := s.Svc.AdminGrantCurrency(c.Context(), id, body.Currency, body.Amount,
+		wallet, err := s.Svc.AdminGrantCurrency(c.RequestCtx(), id, body.Currency, body.Amount,
 			service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 		if err != nil {
 			return err
@@ -521,7 +520,7 @@ func (s *Server) adminGrantUser(c *fiber.Ctx) error {
 	// 只 hash body 会让「同 key 打不同用户」被当成同一请求而重放旧响应
 	// ——目标既没收到币、又返回别人的钱包，审计也不写。
 	fingerprint := append([]byte(strconv.FormatInt(id, 10)+"|"), rawBody...)
-	bodyBytes, replayed, err := s.Svc.AdminGrantCurrencyIdem(c.Context(), id, body.Currency, body.Amount,
+	bodyBytes, replayed, err := s.Svc.AdminGrantCurrencyIdem(c.RequestCtx(), id, body.Currency, body.Amount,
 		key, service.HashRequestBody(fingerprint),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
@@ -533,7 +532,7 @@ func (s *Server) adminGrantUser(c *fiber.Ctx) error {
 // idemKey 读 Idempotency-Key 头并按白名单校验（R86）。
 // 无头返回 ""（走现状路径）；有头但非法**拒绝**（400，绝不截断——
 // 截断会让两个不同的长 key 静默撞成一个，那比报错糟得多）。
-func idemKey(c *fiber.Ctx) (string, error) {
+func idemKey(c fiber.Ctx) (string, error) {
 	key := strings.TrimSpace(c.Get("Idempotency-Key"))
 	if key == "" {
 		return "", nil
@@ -546,7 +545,7 @@ func idemKey(c *fiber.Ctx) (string, error) {
 }
 
 // sendIdempotent 写幂等响应（重放带 X-Idempotent-Replay 便于客户端分辨）。
-func sendIdempotent(c *fiber.Ctx, body []byte, replayed bool) error {
+func sendIdempotent(c fiber.Ctx, body []byte, replayed bool) error {
 	if replayed {
 		c.Set("X-Idempotent-Replay", "true")
 	}
@@ -558,7 +557,7 @@ func sendIdempotent(c *fiber.Ctx, body []byte, replayed bool) error {
 //
 // 高危写操作：会更新哈希并吊销该账号全部 refresh token（其它设备被登出），
 // 审计事件 `reset_password` 必须带上目标 id。
-func (s *Server) adminResetPlayerPassword(c *fiber.Ctx) error {
+func (s *Server) adminResetPlayerPassword(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
@@ -566,17 +565,17 @@ func (s *Server) adminResetPlayerPassword(c *fiber.Ctx) error {
 	var body struct {
 		NewPassword string `json:"new_password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	if err := s.Svc.AdminResetPlayerPassword(c.Context(), id, body.NewPassword,
+	if err := s.Svc.AdminResetPlayerPassword(c.RequestCtx(), id, body.NewPassword,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()}); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
-func (s *Server) adminBattles(c *fiber.Ctx) error {
+func (s *Server) adminBattles(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -619,7 +618,7 @@ func (s *Server) adminBattles(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListBattles(c.Context(), int64(userID), levelID, limit, onlyMismatched, offset, dateFrom, dateTo, result, int64(cursor))
+	items, total, err := s.Svc.AdminListBattles(c.RequestCtx(), int64(userID), levelID, limit, onlyMismatched, offset, dateFrom, dateTo, result, int64(cursor))
 	if err != nil {
 		return err
 	}
@@ -634,7 +633,7 @@ func (s *Server) adminBattles(c *fiber.Ctx) error {
 //
 // 读操作，readonly 角色可访问。过滤条件与 `GET /admin/battles` 一致
 // （user_id / level_id / only_mismatched / date_from / date_to）。
-func (s *Server) adminExportBattles(c *fiber.Ctx) error {
+func (s *Server) adminExportBattles(c fiber.Ctx) error {
 	userID, err := queryInt(c, "user_id", 0)
 	if err != nil {
 		return err
@@ -648,7 +647,7 @@ func (s *Server) adminExportBattles(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportBattles(c.Context(), int64(userID), levelID, onlyMismatched, dateFrom, dateTo, c.Query("result", ""))
+	data, err := s.Svc.AdminExportBattles(c.RequestCtx(), int64(userID), levelID, onlyMismatched, dateFrom, dateTo, c.Query("result", ""))
 	if err != nil {
 		return err
 	}
@@ -664,7 +663,7 @@ func (s *Server) adminExportBattles(c *fiber.Ctx) error {
 // 集中在少数关卡 → 引擎某段算错（回滚）；均匀在一个号上 → 作弊（封号）。
 // 所以本端点与下面那个 /stats 必须成对存在 —— 只有列表的话，
 // 运营只能逐行人肉扫，既看不出分布也看不出闸门有没有在拦。
-func (s *Server) adminRecomputes(c *fiber.Ctx) error {
+func (s *Server) adminRecomputes(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -682,7 +681,7 @@ func (s *Server) adminRecomputes(c *fiber.Ctx) error {
 		return err
 	}
 	onlyMismatch := c.Query("only_mismatch") == "1" || c.Query("only_mismatch") == "true"
-	items, total, err := s.Svc.AdminListRecomputes(c.Context(), service.RecomputeFilter{
+	items, total, err := s.Svc.AdminListRecomputes(c.RequestCtx(), service.RecomputeFilter{
 		OnlyMismatch: onlyMismatch,
 		LevelID:      levelID,
 		UserID:       int64(userID),
@@ -699,7 +698,7 @@ func (s *Server) adminRecomputes(c *fiber.Ctx) error {
 //
 // 与 adminRecomputes 同筛选（only_mismatch / level_id / user_id）；
 // readonly 可访问（读操作，与其它 CSV 导出一致）。
-func (s *Server) adminExportRecomputes(c *fiber.Ctx) error {
+func (s *Server) adminExportRecomputes(c fiber.Ctx) error {
 	userID, err := queryInt(c, "user_id", 0)
 	if err != nil {
 		return err
@@ -709,7 +708,7 @@ func (s *Server) adminExportRecomputes(c *fiber.Ctx) error {
 		return err
 	}
 	onlyMismatch := c.Query("only_mismatch") == "1" || c.Query("only_mismatch") == "true"
-	data, err := s.Svc.AdminExportRecomputes(c.Context(), service.RecomputeFilter{
+	data, err := s.Svc.AdminExportRecomputes(c.RequestCtx(), service.RecomputeFilter{
 		OnlyMismatch: onlyMismatch,
 		LevelID:      levelID,
 		UserID:       int64(userID),
@@ -729,7 +728,7 @@ func (s *Server) adminExportRecomputes(c *fiber.Ctx) error {
 //	而「最近一天有没有一批新出现的集中不符」要看得更远。
 //	缺省 24 小时，上限 30 天 —— 再远就要落聚合表了，
 //	那不是这张原始台账该承担的事。
-func (s *Server) adminRecomputeStats(c *fiber.Ctx) error {
+func (s *Server) adminRecomputeStats(c fiber.Ctx) error {
 	hours, err := queryInt(c, "hours", 24)
 	if err != nil {
 		return err
@@ -740,7 +739,7 @@ func (s *Server) adminRecomputeStats(c *fiber.Ctx) error {
 	if hours > 24*30 {
 		hours = 24 * 30
 	}
-	sum, err := s.Svc.AdminRecomputeSummary(c.Context(), time.Now().Add(-time.Duration(hours)*time.Hour), 20)
+	sum, err := s.Svc.AdminRecomputeSummary(c.RequestCtx(), time.Now().Add(-time.Duration(hours)*time.Hour), 20)
 	if err != nil {
 		return err
 	}
@@ -755,7 +754,7 @@ func (s *Server) adminRecomputeStats(c *fiber.Ctx) error {
 //
 // `mode` 与 `configured_mode` 的区别很重要：两者不一致 = 被熔断降级了
 // （此时 enforce 该拒发的奖励正在**放行**）。
-func (s *Server) adminRecomputeMode(c *fiber.Ctx) error {
+func (s *Server) adminRecomputeMode(c fiber.Ctx) error {
 	return c.JSON(s.Svc.RecomputeModeState())
 }
 
@@ -763,13 +762,13 @@ func (s *Server) adminRecomputeMode(c *fiber.Ctx) error {
 //
 // 这是**破坏性操作**：把 enforce 改成 off，等于关掉了反作弊校验。
 // 所以：① 必须带确认口令；② 写进审计日志；③ 非法档位**不静默降级**。
-func (s *Server) adminSetRecomputeMode(c *fiber.Ctx) error {
+func (s *Server) adminSetRecomputeMode(c fiber.Ctx) error {
 	var body struct {
 		Mode string `json:"mode"`
 		// Confirm 必须是 "confirm" —— 防止误触（一个手滑就把校验关了）。
 		Confirm string `json:"confirm"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.Confirm != "confirm" {
@@ -780,7 +779,7 @@ func (s *Server) adminSetRecomputeMode(c *fiber.Ctx) error {
 	if err := s.Svc.SetRecomputeMode(body.Mode); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
-	s.Svc.Audit(c.Context(), adminIDFrom(c), "set_recompute_mode", body.Mode, c.IP(),
+	s.Svc.Audit(c.RequestCtx(), adminIDFrom(c), "set_recompute_mode", body.Mode, c.IP(),
 		fiber.Map{"from": prev, "to": body.Mode})
 	return c.JSON(s.Svc.RecomputeModeState())
 }
@@ -800,14 +799,14 @@ func (s *Server) adminSetRecomputeMode(c *fiber.Ctx) error {
 //
 // 现在这个端点返回战报详情本身；重放信息仍由玩家侧
 // `GET /api/v1/battle/:id/replay` 与运营的验真流程提供。
-func (s *Server) adminBattleDetail(c *fiber.Ctx) error {
+func (s *Server) adminBattleDetail(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "battle id 非法")
 	}
 	// 运营侧**不加**归属过滤 —— 查任意玩家的战报本来就是它的职责
 	// （见 service.AdminGetReplay 的注释）。
-	detail, err := s.Svc.AdminBattleDetail(c.Context(), id)
+	detail, err := s.Svc.AdminBattleDetail(c.RequestCtx(), id)
 	if err != nil {
 		return err
 	}
@@ -829,7 +828,7 @@ func (s *Server) adminBattleDetail(c *fiber.Ctx) error {
 // 一个**原始作弊客户端**可以报一个相同的 hash 让结果「一致」——
 // 这个机制防的是「改数据不改凭证」，不是「从一开始就伪造」。
 // 详见 `internal/service/verification.go` 的文件头。
-func (s *Server) adminVerifyBattle(c *fiber.Ctx) error {
+func (s *Server) adminVerifyBattle(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "battle id 非法")
@@ -838,7 +837,7 @@ func (s *Server) adminVerifyBattle(c *fiber.Ctx) error {
 		ReplayHash string `json:"replay_hash"`
 	}
 	//
-	// ⚠️ 第 105 轮：原来也是 `_ = c.BodyParser(&body)`。
+	// ⚠️ 第 105 轮：原来也是 `_ = c.Bind().Body(&body)`。
 	//
 	// 与 `adminBanUser` 不同，**这里当时是安全的** ——
 	// 因为紧接着的 `if body.ReplayHash == ""` 把后果挡住了
@@ -851,7 +850,7 @@ func (s *Server) adminVerifyBattle(c *fiber.Ctx) error {
 	// 18 个处理器检查 BodyParser 的错误，这两处不检查 ——
 	// 现在两处都检查，理由写在各自注释里。
 	if len(bytes.TrimSpace(c.Body())) > 0 {
-		if err := c.BodyParser(&body); err != nil {
+		if err := c.Bind().Body(&body); err != nil {
 			return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 		}
 	}
@@ -868,7 +867,7 @@ func (s *Server) adminVerifyBattle(c *fiber.Ctx) error {
 	if adminID == 0 {
 		return httperr.New(fiber.StatusUnauthorized, httperr.CodeUnauthorized, "缺少管理员身份")
 	}
-	res, err := s.Svc.AdminVerifyReplay(c.Context(), adminID, id, body.ReplayHash,
+	res, err := s.Svc.AdminVerifyReplay(c.RequestCtx(), adminID, id, body.ReplayHash,
 		service.AdminAuditCtx{AdminID: adminID, IP: c.IP()})
 	if err != nil {
 		return err
@@ -876,7 +875,7 @@ func (s *Server) adminVerifyBattle(c *fiber.Ctx) error {
 	return c.JSON(res)
 }
 
-func (s *Server) adminDefenses(c *fiber.Ctx) error {
+func (s *Server) adminDefenses(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -900,7 +899,7 @@ func (s *Server) adminDefenses(c *fiber.Ctx) error {
 		v := false
 		shielded = &v
 	}
-	items, total, err := s.Svc.AdminListDefenses(c.Context(), limit, offset, c.Query("keyword", ""), int64(ownerID), shielded)
+	items, total, err := s.Svc.AdminListDefenses(c.RequestCtx(), limit, offset, c.Query("keyword", ""), int64(ownerID), shielded)
 	if err != nil {
 		return err
 	}
@@ -908,7 +907,7 @@ func (s *Server) adminDefenses(c *fiber.Ctx) error {
 }
 
 // adminDefenseChallenges 返回防线挑战记录列表（2026-10-31 新一轮第 30 轮）。
-func (s *Server) adminDefenseChallenges(c *fiber.Ctx) error {
+func (s *Server) adminDefenseChallenges(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -930,7 +929,7 @@ func (s *Server) adminDefenseChallenges(c *fiber.Ctx) error {
 		return err
 	}
 	items, total, err := s.Svc.AdminListDefenseChallenges(
-		c.Context(), limit, offset, int64(defenseID), int64(challengerID), dateFrom, dateTo)
+		c.RequestCtx(), limit, offset, int64(defenseID), int64(challengerID), dateFrom, dateTo)
 	if err != nil {
 		return err
 	}
@@ -938,7 +937,7 @@ func (s *Server) adminDefenseChallenges(c *fiber.Ctx) error {
 }
 
 // adminExportDefenseChallenges 导出防线挑战记录 CSV（2026-10-31 新一轮第 32 轮）。
-func (s *Server) adminExportDefenseChallenges(c *fiber.Ctx) error {
+func (s *Server) adminExportDefenseChallenges(c fiber.Ctx) error {
 	defenseID, err := queryInt(c, "defense_id", 0)
 	if err != nil {
 		return err
@@ -952,7 +951,7 @@ func (s *Server) adminExportDefenseChallenges(c *fiber.Ctx) error {
 		return err
 	}
 	data, err := s.Svc.AdminExportDefenseChallenges(
-		c.Context(), int64(defenseID), int64(challengerID), dateFrom, dateTo)
+		c.RequestCtx(), int64(defenseID), int64(challengerID), dateFrom, dateTo)
 	if err != nil {
 		return err
 	}
@@ -962,20 +961,20 @@ func (s *Server) adminExportDefenseChallenges(c *fiber.Ctx) error {
 }
 
 // adminDeleteDefense 删除玩家防线（2026-10-31 实质优化第 26 轮）。
-func (s *Server) adminDeleteDefense(c *fiber.Ctx) error {
+func (s *Server) adminDeleteDefense(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "防线 ID 非法")
 	}
-	if err := s.Svc.AdminDeleteDefense(c.Context(), id,
+	if err := s.Svc.AdminDeleteDefense(c.RequestCtx(), id,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()}); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
-func (s *Server) adminEconomy(c *fiber.Ctx) error {
-	data, err := s.Svc.AdminEconomy(c.Context())
+func (s *Server) adminEconomy(c fiber.Ctx) error {
+	data, err := s.Svc.AdminEconomy(c.RequestCtx())
 	if err != nil {
 		return err
 	}
@@ -983,7 +982,7 @@ func (s *Server) adminEconomy(c *fiber.Ctx) error {
 }
 
 // adminOrders 返回支付订单列表（2026-10-31 实质优化第 33 轮）。
-func (s *Server) adminOrders(c *fiber.Ctx) error {
+func (s *Server) adminOrders(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -1000,7 +999,7 @@ func (s *Server) adminOrders(c *fiber.Ctx) error {
 	}
 	// 渠道筛选（2026-11-01 新一轮第 67 轮）。
 	provider := c.Query("provider", "")
-	items, total, err := s.Svc.AdminListOrders(c.Context(), limit, offset, status, dateFrom, dateTo, provider)
+	items, total, err := s.Svc.AdminListOrders(c.RequestCtx(), limit, offset, status, dateFrom, dateTo, provider)
 	if err != nil {
 		return err
 	}
@@ -1011,13 +1010,13 @@ func (s *Server) adminOrders(c *fiber.Ctx) error {
 //
 // 与 adminOrders 同口径筛选（状态 + 创建日期范围），readonly 可访问
 // （导出是只读操作，与其它 CSV 导出一致）。
-func (s *Server) adminExportOrders(c *fiber.Ctx) error {
+func (s *Server) adminExportOrders(c fiber.Ctx) error {
 	status := c.Query("status", "")
 	dateFrom, dateTo, err := queryTimeRange(c, "date_from", "date_to")
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportOrders(c.Context(), status, dateFrom, dateTo, c.Query("provider", ""))
+	data, err := s.Svc.AdminExportOrders(c.RequestCtx(), status, dateFrom, dateTo, c.Query("provider", ""))
 	if err != nil {
 		return err
 	}
@@ -1026,16 +1025,16 @@ func (s *Server) adminExportOrders(c *fiber.Ctx) error {
 	return c.Send(data)
 }
 
-func (s *Server) adminUpdateShop(c *fiber.Ctx) error {
+func (s *Server) adminUpdateShop(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "item id 非法")
 	}
 	var patch map[string]any
-	if err := c.BodyParser(&patch); err != nil {
+	if err := c.Bind().Body(&patch); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminUpdateShopItem(c.Context(), id, patch,
+	item, err := s.Svc.AdminUpdateShopItem(c.RequestCtx(), id, patch,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1043,7 +1042,7 @@ func (s *Server) adminUpdateShop(c *fiber.Ctx) error {
 	return c.JSON(service.AdminShopItemResp{Item: item})
 }
 
-func (s *Server) adminAnnouncements(c *fiber.Ctx) error {
+func (s *Server) adminAnnouncements(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -1066,7 +1065,7 @@ func (s *Server) adminAnnouncements(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListAnnouncements(c.Context(), limit, offset, published, dateFrom, dateTo)
+	items, total, err := s.Svc.AdminListAnnouncements(c.RequestCtx(), limit, offset, published, dateFrom, dateTo)
 	if err != nil {
 		return err
 	}
@@ -1075,7 +1074,7 @@ func (s *Server) adminAnnouncements(c *fiber.Ctx) error {
 
 // adminExportAnnouncements 导出公告 CSV（2026-10-31 实质优化第 38 轮；
 // 2026-11-03 R30 起与列表同口径：published + 创建日期）。
-func (s *Server) adminExportAnnouncements(c *fiber.Ctx) error {
+func (s *Server) adminExportAnnouncements(c fiber.Ctx) error {
 	var published *bool
 	switch c.Query("published", "") {
 	case "1", "true":
@@ -1089,7 +1088,7 @@ func (s *Server) adminExportAnnouncements(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportAnnouncements(c.Context(), published, dateFrom, dateTo)
+	data, err := s.Svc.AdminExportAnnouncements(c.RequestCtx(), published, dateFrom, dateTo)
 	if err != nil {
 		return err
 	}
@@ -1098,14 +1097,14 @@ func (s *Server) adminExportAnnouncements(c *fiber.Ctx) error {
 	return c.Send(data)
 }
 
-func (s *Server) adminCreateAnnouncement(c *fiber.Ctx) error {
+func (s *Server) adminCreateAnnouncement(c fiber.Ctx) error {
 	rawBody := c.Body()
 	var body struct {
 		Title     string `json:"title"`
 		Body      string `json:"body"`
 		Published bool   `json:"published"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.Title == "" || body.Body == "" {
@@ -1116,14 +1115,14 @@ func (s *Server) adminCreateAnnouncement(c *fiber.Ctx) error {
 		return err
 	}
 	if key == "" {
-		item, err := s.Svc.AdminCreateAnnouncement(c.Context(), body.Title, body.Body, body.Published,
+		item, err := s.Svc.AdminCreateAnnouncement(c.RequestCtx(), body.Title, body.Body, body.Published,
 			service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 		if err != nil {
 			return err
 		}
 		return c.JSON(service.AdminAnnouncementResp{Item: item})
 	}
-	bodyBytes, replayed, err := s.Svc.AdminCreateAnnouncementIdem(c.Context(),
+	bodyBytes, replayed, err := s.Svc.AdminCreateAnnouncementIdem(c.RequestCtx(),
 		body.Title, body.Body, body.Published, key, service.HashRequestBody(rawBody),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
@@ -1133,7 +1132,7 @@ func (s *Server) adminCreateAnnouncement(c *fiber.Ctx) error {
 }
 
 // adminUpdateAnnouncement 更新公告（2026-10-31 实质优化第 23 轮）。
-func (s *Server) adminUpdateAnnouncement(c *fiber.Ctx) error {
+func (s *Server) adminUpdateAnnouncement(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "公告 ID 非法")
@@ -1143,10 +1142,10 @@ func (s *Server) adminUpdateAnnouncement(c *fiber.Ctx) error {
 		Body      string `json:"body"`
 		Published bool   `json:"published"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminUpdateAnnouncement(c.Context(), int(id), body.Title, body.Body, body.Published,
+	item, err := s.Svc.AdminUpdateAnnouncement(c.RequestCtx(), int(id), body.Title, body.Body, body.Published,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1155,19 +1154,19 @@ func (s *Server) adminUpdateAnnouncement(c *fiber.Ctx) error {
 }
 
 // adminDeleteAnnouncement 删除公告（2026-10-31 实质优化第 23 轮）。
-func (s *Server) adminDeleteAnnouncement(c *fiber.Ctx) error {
+func (s *Server) adminDeleteAnnouncement(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "公告 ID 非法")
 	}
-	if err := s.Svc.AdminDeleteAnnouncement(c.Context(), int(id),
+	if err := s.Svc.AdminDeleteAnnouncement(c.RequestCtx(), int(id),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()}); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
-func (s *Server) adminRedeemCodes(c *fiber.Ctx) error {
+func (s *Server) adminRedeemCodes(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -1195,7 +1194,7 @@ func (s *Server) adminRedeemCodes(c *fiber.Ctx) error {
 		v := false
 		expired = &v
 	}
-	items, total, err := s.Svc.AdminListRedeemCodes(c.Context(), limit, offset, c.Query("keyword", ""), enabled, expired)
+	items, total, err := s.Svc.AdminListRedeemCodes(c.RequestCtx(), limit, offset, c.Query("keyword", ""), enabled, expired)
 	if err != nil {
 		return err
 	}
@@ -1203,7 +1202,7 @@ func (s *Server) adminRedeemCodes(c *fiber.Ctx) error {
 }
 
 // adminRedeemUsages 返回兑换码使用记录列表（2026-10-31 新一轮第 17 轮）。
-func (s *Server) adminRedeemUsages(c *fiber.Ctx) error {
+func (s *Server) adminRedeemUsages(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
@@ -1217,7 +1216,7 @@ func (s *Server) adminRedeemUsages(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListRedeemUsages(c.Context(), limit, offset, c.Query("code_keyword", ""), int64(userID))
+	items, total, err := s.Svc.AdminListRedeemUsages(c.RequestCtx(), limit, offset, c.Query("code_keyword", ""), int64(userID))
 	if err != nil {
 		return err
 	}
@@ -1225,12 +1224,12 @@ func (s *Server) adminRedeemUsages(c *fiber.Ctx) error {
 }
 
 // adminExportRedeemUsages 导出兑换码使用记录 CSV（2026-10-31 新一轮第 34 轮）。
-func (s *Server) adminExportRedeemUsages(c *fiber.Ctx) error {
+func (s *Server) adminExportRedeemUsages(c fiber.Ctx) error {
 	userID, err := queryInt(c, "user_id", 0)
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportRedeemUsages(c.Context(), c.Query("code_keyword", ""), int64(userID))
+	data, err := s.Svc.AdminExportRedeemUsages(c.RequestCtx(), c.Query("code_keyword", ""), int64(userID))
 	if err != nil {
 		return err
 	}
@@ -1241,7 +1240,7 @@ func (s *Server) adminExportRedeemUsages(c *fiber.Ctx) error {
 
 // adminExportRedeemCodes 导出兑换码 CSV（2026-10-31 实质优化第 37 轮；
 // 2026-11-03 R30 起与列表同口径：keyword / enabled / expired）。
-func (s *Server) adminExportRedeemCodes(c *fiber.Ctx) error {
+func (s *Server) adminExportRedeemCodes(c fiber.Ctx) error {
 	var enabled *bool
 	switch c.Query("enabled", "") {
 	case "1", "true":
@@ -1260,7 +1259,7 @@ func (s *Server) adminExportRedeemCodes(c *fiber.Ctx) error {
 		v := false
 		expired = &v
 	}
-	data, err := s.Svc.AdminExportRedeemCodes(c.Context(), c.Query("keyword", ""), enabled, expired)
+	data, err := s.Svc.AdminExportRedeemCodes(c.RequestCtx(), c.Query("keyword", ""), enabled, expired)
 	if err != nil {
 		return err
 	}
@@ -1269,14 +1268,14 @@ func (s *Server) adminExportRedeemCodes(c *fiber.Ctx) error {
 	return c.Send(data)
 }
 
-func (s *Server) adminCreateRedeemCode(c *fiber.Ctx) error {
+func (s *Server) adminCreateRedeemCode(c fiber.Ctx) error {
 	var body struct {
 		Code      string         `json:"code"`
 		Reward    map[string]int `json:"reward"`
 		MaxUses   int            `json:"max_uses"`
 		ExpiresAt string         `json:"expires_at"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.Code == "" || len(body.Reward) == 0 {
@@ -1301,7 +1300,7 @@ func (s *Server) adminCreateRedeemCode(c *fiber.Ctx) error {
 		expiresAt = &parsed
 	}
 	// R34：审计随业务事务提交（不再在提交后补一条 autocommit）。
-	item, err := s.Svc.AdminCreateRedeemCode(c.Context(), body.Code, body.Reward, body.MaxUses, expiresAt,
+	item, err := s.Svc.AdminCreateRedeemCode(c.RequestCtx(), body.Code, body.Reward, body.MaxUses, expiresAt,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1312,7 +1311,7 @@ func (s *Server) adminCreateRedeemCode(c *fiber.Ctx) error {
 // adminCreateRedeemCodesBatch 批量生成兑换码（2026-11-01 新一轮第 57 轮）。
 //
 // 一次生成 count 个随机码（服务端 crypto/rand 生成，避免可预测）。
-func (s *Server) adminCreateRedeemCodesBatch(c *fiber.Ctx) error {
+func (s *Server) adminCreateRedeemCodesBatch(c fiber.Ctx) error {
 	rawBody := c.Body()
 	var body struct {
 		Count     int            `json:"count"`
@@ -1320,7 +1319,7 @@ func (s *Server) adminCreateRedeemCodesBatch(c *fiber.Ctx) error {
 		MaxUses   int            `json:"max_uses"`
 		ExpiresAt string         `json:"expires_at"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.Count <= 0 || body.Count > 100 {
@@ -1347,14 +1346,14 @@ func (s *Server) adminCreateRedeemCodesBatch(c *fiber.Ctx) error {
 	}
 	if key == "" {
 		// R34：整批码与审计同一事务 —— 审计失败则一个码都不落库。
-		items, err := s.Svc.AdminCreateRedeemCodes(c.Context(), body.Count, body.Reward, body.MaxUses, expiresAt,
+		items, err := s.Svc.AdminCreateRedeemCodes(c.RequestCtx(), body.Count, body.Reward, body.MaxUses, expiresAt,
 			service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 		if err != nil {
 			return err
 		}
 		return c.JSON(fiber.Map{"items": items})
 	}
-	bodyBytes, replayed, err := s.Svc.AdminCreateRedeemCodesIdem(c.Context(),
+	bodyBytes, replayed, err := s.Svc.AdminCreateRedeemCodesIdem(c.RequestCtx(),
 		body.Count, body.Reward, body.MaxUses, expiresAt,
 		key, service.HashRequestBody(rawBody),
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
@@ -1365,7 +1364,7 @@ func (s *Server) adminCreateRedeemCodesBatch(c *fiber.Ctx) error {
 }
 
 // adminSetRedeemCodeEnabled 启用/禁用兑换码（2026-10-31 实质优化第 24 轮）。
-func (s *Server) adminSetRedeemCodeEnabled(c *fiber.Ctx) error {
+func (s *Server) adminSetRedeemCodeEnabled(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "兑换码 ID 非法")
@@ -1373,10 +1372,10 @@ func (s *Server) adminSetRedeemCodeEnabled(c *fiber.Ctx) error {
 	var body struct {
 		Enabled bool `json:"enabled"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminSetRedeemCodeEnabled(c.Context(), int(id), body.Enabled,
+	item, err := s.Svc.AdminSetRedeemCodeEnabled(c.RequestCtx(), int(id), body.Enabled,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1385,7 +1384,7 @@ func (s *Server) adminSetRedeemCodeEnabled(c *fiber.Ctx) error {
 }
 
 // adminUpdateRedeemCode 更新兑换码（2026-10-31 实质优化第 25 轮）。
-func (s *Server) adminUpdateRedeemCode(c *fiber.Ctx) error {
+func (s *Server) adminUpdateRedeemCode(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "兑换码 ID 非法")
@@ -1395,7 +1394,7 @@ func (s *Server) adminUpdateRedeemCode(c *fiber.Ctx) error {
 		MaxUses   int            `json:"max_uses"`
 		ExpiresAt string         `json:"expires_at"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	var expiresAt *time.Time
@@ -1408,7 +1407,7 @@ func (s *Server) adminUpdateRedeemCode(c *fiber.Ctx) error {
 		}
 		expiresAt = &parsed
 	}
-	item, err := s.Svc.AdminUpdateRedeemCode(c.Context(), int(id), body.Reward, body.MaxUses, expiresAt,
+	item, err := s.Svc.AdminUpdateRedeemCode(c.RequestCtx(), int(id), body.Reward, body.MaxUses, expiresAt,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1416,7 +1415,7 @@ func (s *Server) adminUpdateRedeemCode(c *fiber.Ctx) error {
 	return c.JSON(service.AdminRedeemCodeResp{Item: item})
 }
 
-func (s *Server) adminAuditLogs(c *fiber.Ctx) error {
+func (s *Server) adminAuditLogs(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 100)
 	if err != nil {
 		return err
@@ -1436,7 +1435,7 @@ func (s *Server) adminAuditLogs(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListAuditLogs(c.Context(), limit, offset, action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
+	items, total, err := s.Svc.AdminListAuditLogs(c.RequestCtx(), limit, offset, action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
 	if err != nil {
 		return err
 	}
@@ -1447,7 +1446,7 @@ func (s *Server) adminAuditLogs(c *fiber.Ctx) error {
 //
 // 读操作，readonly 角色可访问。合规归档需要全量快照。
 // 过滤条件与列表一致（action / admin_id / date_from / date_to；R74 补 target）。
-func (s *Server) adminExportAuditLogs(c *fiber.Ctx) error {
+func (s *Server) adminExportAuditLogs(c fiber.Ctx) error {
 	action := c.Query("action", "")
 	adminID, err := queryInt(c, "admin_id", 0)
 	if err != nil {
@@ -1457,7 +1456,7 @@ func (s *Server) adminExportAuditLogs(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportAuditLogs(c.Context(), action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
+	data, err := s.Svc.AdminExportAuditLogs(c.RequestCtx(), action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
 	if err != nil {
 		return err
 	}
@@ -1469,13 +1468,10 @@ func (s *Server) adminExportAuditLogs(c *fiber.Ctx) error {
 // adminReconcile 一致性对账（R78，只读；readonly 可读）。
 //
 // 不写审计：它是纯读（与看板/列表同族），审计守卫只覆盖写路由。
-func (s *Server) adminReconcile(c *fiber.Ctx) error {
-	rep, err := s.Svc.AdminReconcile(c.Context())
+func (s *Server) adminReconcile(c fiber.Ctx) error {
+	rep, err := s.Svc.AdminReconcile(c.RequestCtx())
 	if err != nil {
 		return err
 	}
 	return c.JSON(rep)
 }
-
-// ctxUnused 保留下划线避免未使用告警（中间件已封装 Context 传递）。
-var _ = context.Background
