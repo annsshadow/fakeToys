@@ -3,13 +3,13 @@
 
 <script setup lang="ts">
 /**
- * 我的团队：按当前用户所属部门/群组展示同部门成员，支持搜索并发起单聊。
+ * 我的团队：按当前用户所属部门/群组展示同部门成员，支持搜索。
  * 数据源复用 orgApi.personByUnitDirect / personByUnitNested（与通讯录同口径），
  * 不伪造部门归属字段（O2User 无 unitId），无群组时展示空态并给出去通讯录入口。
  */
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { messageApi, orgApi } from '@/services'
+import { orgApi } from '@/services'
 import type { O2User } from '@oa4rust/sdk'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
@@ -82,19 +82,6 @@ function flagOf(row: Row): string {
   return String(row.flag ?? row.unique ?? row.id ?? '')
 }
 
-async function startChat(row: Row) {
-  const name = String(row.name ?? row.unique ?? '成员')
-  try {
-    const conversation = await messageApi.startConversation(name)
-    const id = String((conversation as any)?.id ?? '')
-    uni.navigateTo({
-      url: '/pages/chat/chat?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name),
-    })
-  } catch (e) {
-    uni.showToast({ title: e instanceof Error ? e.message : '发起会话失败', icon: 'none' })
-  }
-}
-
 function goContacts() {
   uni.navigateTo({ url: '/pages/contacts/contacts' })
 }
@@ -123,7 +110,6 @@ function goContacts() {
           <text class="member-name">{{ u.name ?? u.unique }}</text>
           <text class="member-meta">{{ u.unique ?? '' }} {{ (u as any).mobile ?? '' }}</text>
         </view>
-        <button class="chat-btn" :disabled="!flagOf(u)" @tap="startChat(u)">单聊</button>
       </view>
     </view>
   </view>
@@ -142,5 +128,4 @@ function goContacts() {
 .member-main { display: flex; flex-direction: column; gap: 8rpx; flex: 1; }
 .member-name { font-size: 30rpx; color: var(--color-text-primary); }
 .member-meta { font-size: 24rpx; color: var(--color-text-secondary); }
-.chat-btn { min-height: 88rpx; min-width: 132rpx; line-height: 88rpx; font-size: 26rpx; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 16rpx; margin: 0; }
 </style>

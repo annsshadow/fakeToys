@@ -18,10 +18,8 @@ const read = (rel: string): string => readFileSync(resolve(src, rel), 'utf8')
 const login = read('pages/login/login.vue')
 const search = read('pages/search/search.vue')
 const contacts = read('pages/contacts/contacts.vue')
-const chat = read('pages/chat/chat.vue')
 const mine = read('pages/mine/mine.vue')
 const attendance = read('pages/attendance/attendance.vue')
-const topic = read('pages/bbs/topic.vue')
 const processStart = read('pages/process/start.vue')
 const main = read('main.ts')
 
@@ -42,10 +40,9 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
     expect(pwd).toContain('placeholder="密码"')
   })
 
-  it('search/contacts/chat 三页搜索与消息控件补 aria-label', () => {
+  it('search/contacts 两页搜索控件补 aria-label', () => {
     expect(search).toContain('aria-label="搜索关键词"')
     expect(contacts).toContain('aria-label="通讯录搜索关键词"')
-    expect(chat).toContain('aria-label="消息内容"')
   })
 
   it('mine 改密三框补 aria-label（旧/新/确认）', () => {
@@ -54,10 +51,9 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
     expect(mine).toContain('aria-label="确认密码"')
   })
 
-  it('attendance/topic/processStart 三页四控件补 aria-label', () => {
+  it('attendance/processStart 两页三控件补 aria-label', () => {
     expect(attendance).toContain('aria-label="假期日期"')
     expect(attendance).toContain('aria-label="申请事由"')
-    expect(topic).toContain('aria-label="回帖内容"')
     expect(processStart).toContain('aria-label="流程标题"')
   })
 
@@ -80,9 +76,6 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
     expect(search).toContain('@tap="doSearch"')
     expect(contacts).toContain('v-model="keyword"')
     expect(contacts).toContain('@confirm="doSearch"')
-    expect(chat).toContain('v-model="text"')
-    expect(chat).toContain('@confirm="send"')
-    expect(chat).toContain('@tap="send"')
   })
 
   it('守卫：mine/attendance/topic/processStart 业务事件与占位符逐字保留', () => {
@@ -95,22 +88,15 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
     expect(attendance).toContain('v-model="leaveReason"')
     expect(attendance).toContain('@tap="applyLeave"')
     expect(attendance).toContain('placeholder="假期日期（如 2026-10-09）"')
-    expect(topic).toContain('v-model="text"')
-    expect(topic).toContain('@confirm="send"')
-    expect(topic).toContain('placeholder="写下你的回帖…"')
     expect(processStart).toContain('v-model="title"')
     expect(processStart).toContain('placeholder="工作标题（必填）"')
   })
 
-  it('守卫：R535 calendar/bbs-new 宿主层正面对照与其他页面零改', () => {
+  it('守卫：R535 calendar 宿主层正面对照与其他页面零改', () => {
     const cal = read('pages/calendar/calendar.vue')
-    const bbs = read('pages/bbs/new.vue')
     expect(cal).toContain('role="button"')
     expect(cal).toContain('aria-label="新建日历"')
     expect(cal).toContain('@tap="toggleCalendarForm"')
-    expect(bbs).toContain('aria-label="版块"')
-    expect(bbs).toContain('aria-label="标题"')
-    expect(bbs).toContain('aria-label="内容"')
   })
 
   it('核心：aria-label 精确唯一（防重复污染导致 AX 名歧义，真父无 label → RED）', () => {
@@ -124,7 +110,6 @@ describe('R538 H5 其余表单控件可访问名契约', () => {
 
   it('守卫：aria-label 不覆盖 placeholder（二者共存，业务占位符未被替换）', () => {
     expect(lineWith(login, 'v-model="credential"')).toContain('placeholder="工号 / 用户名"')
-    expect(lineWith(chat, 'v-model="text"')).toContain('placeholder="发消息…"')
     expect(lineWith(processStart, 'v-model="title"')).toContain('placeholder="工作标题（必填）"')
   })
 })

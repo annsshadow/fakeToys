@@ -26,7 +26,6 @@ const TPL_END = 365
 const NEW_TAG = '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">'
 const GUARDS = [
   'R540.h5PressableKeyboard.contract.test.ts',
-  'R542.messageKeyboardA11y.contract.test.ts',
   'R544.processKeyboardA11y.contract.test.ts',
   'R546.contactsKeyboardA11y.contract.test.ts',
   'R548.browseKeyboardA11y.contract.test.ts',
