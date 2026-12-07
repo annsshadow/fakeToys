@@ -1,18 +1,12 @@
 {
   "pages": [
     { "path": "pages/index/index", "style": { "navigationBarTitleText": "工作台" } },
-    { "path": "pages/message/message", "style": { "navigationBarTitleText": "消息" } },
-    { "path": "pages/chat/chat", "style": { "navigationBarTitleText": "即时通讯" } },
     { "path": "pages/process/process", "style": { "navigationBarTitleText": "审批" } },
     { "path": "pages/process/start", "style": { "navigationBarTitleText": "发起流程" } },
     { "path": "pages/attendance/attendance", "style": { "navigationBarTitleText": "考勤打卡" } },
     { "path": "pages/doc/doc", "style": { "navigationBarTitleText": "文档" } },
     { "path": "pages/contacts/contacts", "style": { "navigationBarTitleText": "通讯录" } },
-    { "path": "pages/meeting/meeting", "style": { "navigationBarTitleText": "会议" } },
     { "path": "pages/calendar/calendar", "style": { "navigationBarTitleText": "日历" } },
-    { "path": "pages/bbs/bbs", "style": { "navigationBarTitleText": "论坛", "enablePullDownRefresh": true } },
-    { "path": "pages/bbs/topic", "style": { "navigationBarTitleText": "主题详情" } },
-    { "path": "pages/bbs/new", "style": { "navigationBarTitleText": "发布主题" } },
     { "path": "pages/collect/collect", "style": { "navigationBarTitleText": "我的收藏" } },
     { "path": "pages/browse/browse", "style": { "navigationBarTitleText": "浏览" } },
     { "path": "pages/search/search", "style": { "navigationBarTitleText": "搜索" } },
