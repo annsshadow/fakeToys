@@ -56,13 +56,13 @@ async fn case_five_writes_are_global(
     auth: &str,
     pool: &Arc<TestPool>,
 ) {
-    // 1) POST /api/hotpic/create/hotpic
+    // 1) POST /hotpic/create/hotpic
     let body = assert_success_json(
         send(
             client,
             auth,
             reqwest::Method::POST,
-            &format!("{base}/api/hotpic/create/hotpic"),
+            &format!("{base}/hotpic/create/hotpic"),
             Some(json!({ "title": "it-global-post", "imageUrl": "it-img-post" })),
         )
         .await,
@@ -71,13 +71,13 @@ async fn case_five_writes_are_global(
     let id = body["data"]["id"].as_str().expect("data.id").to_string();
     assert_global_row(pool, &id, "it-global-post", "it-img-post").await;
 
-    // 2) POST /api/hotpic/assemble/control/user/hotpic（variant 路径，同一 handler）
+    // 2) POST /hotpic/assemble/control/user/hotpic（variant 路径，同一 handler）
     let body = assert_success_json(
         send(
             client,
             auth,
             reqwest::Method::POST,
-            &format!("{base}/api/hotpic/assemble/control/user/hotpic"),
+            &format!("{base}/hotpic/assemble/control/user/hotpic"),
             Some(json!({ "title": "it-global-user", "imageUrl": "it-img-user" })),
         )
         .await,
@@ -86,13 +86,13 @@ async fn case_five_writes_are_global(
     let id = body["data"]["id"].as_str().expect("data.id").to_string();
     assert_global_row(pool, &id, "it-global-user", "it-img-user").await;
 
-    // 3) POST /api/hotpic/assemble/control/update/control/config
+    // 3) POST /hotpic/assemble/control/update/control/config
     let body = assert_success_json(
         send(
             client,
             auth,
             reqwest::Method::POST,
-            &format!("{base}/api/hotpic/assemble/control/update/control/config"),
+            &format!("{base}/hotpic/assemble/control/update/control/config"),
             Some(json!({ "name": "it-global-config-post" })),
         )
         .await,
@@ -101,13 +101,13 @@ async fn case_five_writes_are_global(
     assert_eq!(body["data"]["updated"], true, "body={body}");
     assert_global_row_by_title(pool, "it-global-config-post").await;
 
-    // 4) GET /api/hotpic_assemble_control/create/hotpic（GET 变体 + body）
+    // 4) GET /hotpic_assemble_control/create/hotpic（GET 变体 + body）
     let body = assert_success_json(
         send(
             client,
             auth,
             reqwest::Method::GET,
-            &format!("{base}/api/hotpic_assemble_control/create/hotpic"),
+            &format!("{base}/hotpic_assemble_control/create/hotpic"),
             Some(json!({ "title": "it-global-get-create", "imageUrl": "it-img-get" })),
         )
         .await,
@@ -116,13 +116,13 @@ async fn case_five_writes_are_global(
     let id = body["data"]["id"].as_str().expect("data.id").to_string();
     assert_global_row(pool, &id, "it-global-get-create", "it-img-get").await;
 
-    // 5) GET /api/hotpic_assemble_control/update/control/config（GET 变体 + body）
+    // 5) GET /hotpic_assemble_control/update/control/config（GET 变体 + body）
     let body = assert_success_json(
         send(
             client,
             auth,
             reqwest::Method::GET,
-            &format!("{base}/api/hotpic_assemble_control/update/control/config"),
+            &format!("{base}/hotpic_assemble_control/update/control/config"),
             Some(json!({ "name": "it-global-config-get" })),
         )
         .await,
@@ -139,7 +139,7 @@ async fn case_five_writes_are_global(
         let body = get_json(
             client,
             auth,
-            &format!("{base}/api/hotpic/user/hotpic/{app}/{info}"),
+            &format!("{base}/hotpic/user/hotpic/{app}/{info}"),
             app,
         )
         .await;
@@ -160,7 +160,7 @@ async fn case_five_writes_are_global(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/list/by/{}/{}",
+            "{base}/hotpic/core/entity/list/by/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "core entity list",
@@ -175,7 +175,7 @@ async fn case_five_writes_are_global(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/exists/check/{}/{}",
+            "{base}/hotpic/core/entity/exists/check/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "core entity exists",
@@ -187,7 +187,7 @@ async fn case_five_writes_are_global(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic_assemble_control/user/hotpic/{}/{}",
+            "{base}/hotpic_assemble_control/user/hotpic/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "assemble single",
@@ -203,17 +203,17 @@ async fn case_half_scope_is_bad_request(client: &Client, base: &str, auth: &str)
         (
             "POST create/hotpic",
             reqwest::Method::POST,
-            "/api/hotpic/create/hotpic",
+            "/hotpic/create/hotpic",
         ),
         (
             "POST update/control/config",
             reqwest::Method::POST,
-            "/api/hotpic/assemble/control/update/control/config",
+            "/hotpic/assemble/control/update/control/config",
         ),
         (
             "GET create/hotpic",
             reqwest::Method::GET,
-            "/api/hotpic_assemble_control/create/hotpic",
+            "/hotpic_assemble_control/create/hotpic",
         ),
     ];
     for (label, method, path) in cases {
@@ -255,7 +255,7 @@ async fn case_specific_scope_is_isolated(
             client,
             auth,
             reqwest::Method::POST,
-            &format!("{base}/api/hotpic/create/hotpic"),
+            &format!("{base}/hotpic/create/hotpic"),
             Some(json!({
                 "title": "it-global-specific",
                 "application": VIEW_A.0,
@@ -281,7 +281,7 @@ async fn case_specific_scope_is_isolated(
     let body = get_json(
         client,
         auth,
-        &format!("{base}/api/hotpic/user/hotpic/{}/{}", VIEW_A.0, VIEW_A.1),
+        &format!("{base}/hotpic/user/hotpic/{}/{}", VIEW_A.0, VIEW_A.1),
         "own view",
     )
     .await;
@@ -294,7 +294,7 @@ async fn case_specific_scope_is_isolated(
     let body = get_json(
         client,
         auth,
-        &format!("{base}/api/hotpic/user/hotpic/{}/{}", VIEW_B.0, VIEW_B.1),
+        &format!("{base}/hotpic/user/hotpic/{}/{}", VIEW_B.0, VIEW_B.1),
         "other view",
     )
     .await;
@@ -308,7 +308,7 @@ async fn case_specific_scope_is_isolated(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/exists/check/{}/{}",
+            "{base}/hotpic/core/entity/exists/check/{}/{}",
             VIEW_B.0, VIEW_B.1
         ),
         "other view exists",
@@ -322,7 +322,7 @@ async fn case_specific_scope_is_isolated(
         auth,
         reqwest::Method::GET,
         &format!(
-            "{base}/api/hotpic_assemble_control/user/hotpic/{}/{}",
+            "{base}/hotpic_assemble_control/user/hotpic/{}/{}",
             VIEW_B.0, VIEW_B.1
         ),
         None,
@@ -357,7 +357,7 @@ async fn case_wrong_key_stays_invisible(
     let body = get_json(
         client,
         auth,
-        &format!("{base}/api/hotpic/user/hotpic/{}/{}", VIEW_B.0, VIEW_B.1),
+        &format!("{base}/hotpic/user/hotpic/{}/{}", VIEW_B.0, VIEW_B.1),
         "wrong key view",
     )
     .await;
@@ -371,7 +371,7 @@ async fn case_wrong_key_stays_invisible(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/exists/check/{}/{}",
+            "{base}/hotpic/core/entity/exists/check/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "wrong key exists",
@@ -386,7 +386,7 @@ async fn case_wrong_key_stays_invisible(
     let body = get_json(
         client,
         auth,
-        &format!("{base}/api/hotpic/user/hotpic/{}/{}", VIEW_A.0, VIEW_A.1),
+        &format!("{base}/hotpic/user/hotpic/{}/{}", VIEW_A.0, VIEW_A.1),
         "wrong key own view",
     )
     .await;
@@ -421,7 +421,7 @@ async fn case_fifty_one_global_rows_visible(
         let body = get_json(
             client,
             auth,
-            &format!("{base}/api/hotpic/user/hotpic/{app}/{info}"),
+            &format!("{base}/hotpic/user/hotpic/{app}/{info}"),
             app,
         )
         .await;
@@ -444,7 +444,7 @@ async fn case_fifty_one_global_rows_visible(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/exists/check/{}/{}",
+            "{base}/hotpic/core/entity/exists/check/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "51 exists",
@@ -456,7 +456,7 @@ async fn case_fifty_one_global_rows_visible(
         client,
         auth,
         &format!(
-            "{base}/api/hotpic/core/entity/list/by/{}/{}",
+            "{base}/hotpic/core/entity/list/by/{}/{}",
             VIEW_A.0, VIEW_A.1
         ),
         "51 list",

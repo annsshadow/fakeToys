@@ -91,8 +91,8 @@ async fn r656_anon_icon_owner_gate() {
         .expect("admin session");
     let app = app(&p, sm).await;
 
-    // ARM1 匿名旧径 /api/person/icon/{bob} → 401，不回显 canary
-    let (s, b) = send(&app, &format!("/api/person/icon/{}", BOB), None).await;
+    // ARM1 匿名旧径 /person/icon/{bob} → 401，不回显 canary
+    let (s, b) = send(&app, &format!("/person/icon/{}", BOB), None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED, "ARM1 匿名旧径须401 body={}", b);
     assert!(
         !b.to_string().contains(BOB_ICON),
@@ -102,7 +102,7 @@ async fn r656_anon_icon_owner_gate() {
     // ARM2 匿名别名路径 → 401，不回显 canary
     let (s, b) = send(
         &app,
-        &format!("/api/organization/assemble/personal/icon/{}", BOB),
+        &format!("/organization/assemble/personal/icon/{}", BOB),
         None,
     )
     .await;
@@ -114,7 +114,7 @@ async fn r656_anon_icon_owner_gate() {
 
     // ARM3 跨人 alice 读 bob（三键枚举）→ 403 且无 canary
     for key in [BOB, BOB_NAME, BOB_ID] {
-        let (s, b) = send(&app, &format!("/api/person/icon/{}", key), Some(TOK_ALICE)).await;
+        let (s, b) = send(&app, &format!("/person/icon/{}", key), Some(TOK_ALICE)).await;
         assert_eq!(
             s,
             StatusCode::FORBIDDEN,
@@ -131,7 +131,7 @@ async fn r656_anon_icon_owner_gate() {
     // ARM4 本人读自己 unique → 200 回显本人头像
     let (s, b) = send(
         &app,
-        &format!("/api/person/icon/{}", ALICE),
+        &format!("/person/icon/{}", ALICE),
         Some(TOK_ALICE),
     )
     .await;
@@ -142,14 +142,14 @@ async fn r656_anon_icon_owner_gate() {
     );
 
     // ARM5 admin 读 bob → 200 回显 canary
-    let (s, b) = send(&app, &format!("/api/person/icon/{}", BOB), Some(TOK_ADMIN)).await;
+    let (s, b) = send(&app, &format!("/person/icon/{}", BOB), Some(TOK_ADMIN)).await;
     assert_eq!(s, StatusCode::OK, "ARM5 admin读bob须200 body={}", b);
     assert!(b.to_string().contains(BOB_ICON), "ARM5 admin须回显bob头像");
 
     // ARM6 别名路径跨人 → 403
     let (s, b) = send(
         &app,
-        &format!("/api/organization/assemble/personal/icon/{}", BOB),
+        &format!("/organization/assemble/personal/icon/{}", BOB),
         Some(TOK_ALICE),
     )
     .await;
@@ -178,15 +178,15 @@ async fn r656_anon_icon_owner_gate() {
     ))
     .expect("read constants.rs");
     assert!(
-        !constants.contains("\"/api/organization/assemble/personal/icon/{person}\""),
+        !constants.contains("\"/organization/assemble/personal/icon/{person}\""),
         "别名通配豁免须移除"
     );
     assert!(
-        !constants.contains("\"/api/person/icon\""),
-        "/api/person/icon 前缀豁免须移除"
+        !constants.contains("\"/person/icon\""),
+        "/person/icon 前缀豁免须移除"
     );
     assert!(
-        constants.contains("\"/api/organization/assemble/personal/person/icon\""),
+        constants.contains("\"/organization/assemble/personal/person/icon\""),
         "写路由别名豁免须保持（surgical）"
     );
 
@@ -196,12 +196,12 @@ async fn r656_anon_icon_owner_gate() {
     ))
     .expect("read rbac.rs");
     assert!(
-        !rbac.contains("register_prefix(\"/api/person/icon\", PermissionLevel::Public)"),
+        !rbac.contains("register_prefix(\"/person/icon\", PermissionLevel::Public)"),
         "icon Public 须收敛"
     );
     let rbac_lines: Vec<&str> = rbac.lines().collect();
     for (i, line) in rbac_lines.iter().enumerate() {
-        if line.contains("\"/api/organization/assemble/personal/icon\"") {
+        if line.contains("\"/organization/assemble/personal/icon\"") {
             let window = rbac_lines[i..(i + 3).min(rbac_lines.len())].join(" ");
             assert!(
                 !window.contains("PermissionLevel::Public"),
@@ -210,9 +210,9 @@ async fn r656_anon_icon_owner_gate() {
         }
     }
     assert!(
-        rbac.contains("register_prefix(\"/api/organization/assemble/personal/icon\", PermissionLevel::Authenticated)")
-            || rbac_lines.iter().any(|l| l.contains("\"/api/organization/assemble/personal/icon\""))
-                && rbac_lines.windows(3).any(|w| w[0].contains("\"/api/organization/assemble/personal/icon\"")
+        rbac.contains("register_prefix(\"/organization/assemble/personal/icon\", PermissionLevel::Authenticated)")
+            || rbac_lines.iter().any(|l| l.contains("\"/organization/assemble/personal/icon\""))
+                && rbac_lines.windows(3).any(|w| w[0].contains("\"/organization/assemble/personal/icon\"")
                     && w.iter().any(|x| x.contains("PermissionLevel::Authenticated"))),
         "别名 icon 须 Authenticated"
     );

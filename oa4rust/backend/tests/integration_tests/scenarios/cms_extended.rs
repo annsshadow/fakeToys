@@ -12,7 +12,7 @@ use crate::integration_tests::db::TEST_DB;
 // ──────────────────────────────────────────────────────────────────────────────
 // CMS extended entities CRUD lifecycle (U2.2)
 //
-// O20 词表修正（B）：原先全部打 `/api/cms_assemble_control/{entity}/...`，
+// O20 词表修正（B）：原先全部打 `/cms_assemble_control/{entity}/...`，
 // 这批前缀在 backend 已不存在；前端 frontend/packages/apis/src/index.ts 用的
 // 是下面的 canonical 路由。证据见台账 O20 节。
 //
@@ -58,7 +58,7 @@ pub async fn cms_extended_crud_flow() {
     // ── appinfo: create → list → get → delete → get(gone) ────────────────────
     let app_id = uid("app-ext");
     let create_app = client
-        .post(format!("{}/api/appinfo", base))
+        .post(format!("{}/appinfo", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "id": app_id,
@@ -83,7 +83,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let list_app = client
-        .get(format!("{}/api/appinfo/list/all", base))
+        .get(format!("{}/appinfo/list/all", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -98,7 +98,7 @@ pub async fn cms_extended_crud_flow() {
         .any(|a| a["id"].as_str() == Some(app_id.as_str())));
 
     let get_app = client
-        .get(format!("{}/api/appinfo/{}", base, app_id))
+        .get(format!("{}/appinfo/{}", base, app_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -115,7 +115,7 @@ pub async fn cms_extended_crud_flow() {
     // ── categoryinfo: create → get → delete → get(gone) ──────────────────────
     // 注意：canonical create 不收 sortOrder/extContent（C 类，见文件头）。
     let create_cat = client
-        .post(format!("{}/api/categoryinfo", base))
+        .post(format!("{}/categoryinfo", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "name": "Extended Category",
@@ -138,7 +138,7 @@ pub async fn cms_extended_crud_flow() {
         .to_string();
 
     let get_cat = client
-        .get(format!("{}/api/categoryinfo/{}", base, cat_id))
+        .get(format!("{}/categoryinfo/{}", base, cat_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -155,7 +155,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let del_cat = client
-        .delete(format!("{}/api/categoryinfo/{}", base, cat_id))
+        .delete(format!("{}/categoryinfo/{}", base, cat_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -165,7 +165,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_cat_body["data"]["deleted"].as_bool(), Some(true));
 
     let get_cat_gone = client
-        .get(format!("{}/api/categoryinfo/{}", base, cat_id))
+        .get(format!("{}/categoryinfo/{}", base, cat_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -193,7 +193,7 @@ pub async fn cms_extended_crud_flow() {
         .expect("seed document failed");
     }
     let create_cmt = client
-        .post(format!("{}/api/comment", base))
+        .post(format!("{}/comment", base))
         .header("Authorization", &auth_header)
         .json(&json!({ "docId": doc_id, "content": "Nice article" }))
         .send()
@@ -216,7 +216,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let get_cmt = client
-        .get(format!("{}/api/comment/{}", base, comment_id))
+        .get(format!("{}/comment/{}", base, comment_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -234,7 +234,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let del_cmt = client
-        .delete(format!("{}/api/comment/{}", base, comment_id))
+        .delete(format!("{}/comment/{}", base, comment_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -244,7 +244,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_cmt_body["data"]["deleted"].as_bool(), Some(true));
 
     let get_cmt_gone = client
-        .get(format!("{}/api/comment/{}", base, comment_id))
+        .get(format!("{}/comment/{}", base, comment_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -256,7 +256,7 @@ pub async fn cms_extended_crud_flow() {
 
     // ── file: create → get → update → get → delete → get(gone) ───────────────
     let create_file = client
-        .post(format!("{}/api/file", base))
+        .post(format!("{}/file", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "appId": app_id,
@@ -281,7 +281,7 @@ pub async fn cms_extended_crud_flow() {
         .to_string();
 
     let get_file = client
-        .get(format!("{}/api/file/{}", base, file_id))
+        .get(format!("{}/file/{}", base, file_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -300,10 +300,10 @@ pub async fn cms_extended_crud_flow() {
         Some("application/pdf")
     );
 
-    // canonical 更新面是 POST /api/file/{id}/mockputtopost；它只更新
+    // canonical 更新面是 POST /file/{id}/mockputtopost；它只更新
     // name/contentType/contentBase64（size 不在更新面，C 类）。
     let upd_file = client
-        .post(format!("{}/api/file/{}/mockputtopost", base, file_id))
+        .post(format!("{}/file/{}/mockputtopost", base, file_id))
         .header("Authorization", &auth_header)
         .json(&json!({ "name": "report-v2.pdf", "contentType": "text/plain" }))
         .send()
@@ -314,7 +314,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(upd_file_body["data"]["updated"].as_bool(), Some(true));
 
     let get_file2 = client
-        .get(format!("{}/api/file/{}", base, file_id))
+        .get(format!("{}/file/{}", base, file_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -330,7 +330,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let del_file = client
-        .delete(format!("{}/api/file/{}", base, file_id))
+        .delete(format!("{}/file/{}", base, file_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -340,7 +340,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_file_body["data"]["deleted"].as_bool(), Some(true));
 
     let get_file_gone = client
-        .get(format!("{}/api/file/{}", base, file_id))
+        .get(format!("{}/file/{}", base, file_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -352,7 +352,7 @@ pub async fn cms_extended_crud_flow() {
 
     // ── form: create → get → update → get → delete → get(gone) ───────────────
     let create_form = client
-        .post(format!("{}/api/form", base))
+        .post(format!("{}/form", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "appId": app_id,
@@ -376,7 +376,7 @@ pub async fn cms_extended_crud_flow() {
         .to_string();
 
     let get_form = client
-        .get(format!("{}/api/form/{}", base, form_id))
+        .get(format!("{}/form/{}", base, form_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -399,7 +399,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(get_form_body["data"]["status"].as_str(), Some("published"));
 
     let upd_form = client
-        .put(format!("{}/api/form/{}", base, form_id))
+        .put(format!("{}/form/{}", base, form_id))
         .header("Authorization", &auth_header)
         .json(&json!({ "name": "Feedback Form v2", "status": "draft" }))
         .send()
@@ -408,7 +408,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(upd_form.status(), reqwest::StatusCode::OK);
 
     let get_form2 = client
-        .get(format!("{}/api/form/{}", base, form_id))
+        .get(format!("{}/form/{}", base, form_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -421,7 +421,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(get_form2_body["data"]["status"].as_str(), Some("draft"));
 
     let del_form = client
-        .delete(format!("{}/api/form/{}", base, form_id))
+        .delete(format!("{}/form/{}", base, form_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -431,7 +431,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_form_body["data"]["deleted"].as_bool(), Some(true));
 
     let get_form_gone = client
-        .get(format!("{}/api/form/{}", base, form_id))
+        .get(format!("{}/form/{}", base, form_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -442,10 +442,10 @@ pub async fn cms_extended_crud_flow() {
     info!(id = %form_id, "form created, updated and soft-deleted");
 
     // ── view: create → list(get) → update → list → delete → list(gone) ───────
-    // canonical GET /api/view/{id} 实际返回整表列表（view_id 无 id 参数），
-    // 故用 /api/view/list/all 断言存在性。
+    // canonical GET /view/{id} 实际返回整表列表（view_id 无 id 参数），
+    // 故用 /view/list/all 断言存在性。
     let create_view = client
-        .post(format!("{}/api/view", base))
+        .post(format!("{}/view", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "appId": app_id,
@@ -469,7 +469,7 @@ pub async fn cms_extended_crud_flow() {
         .to_string();
 
     let list_view = client
-        .get(format!("{}/api/view/list/all", base))
+        .get(format!("{}/view/list/all", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -490,7 +490,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let upd_view = client
-        .put(format!("{}/api/view/{}", base, view_id))
+        .put(format!("{}/view/{}", base, view_id))
         .header("Authorization", &auth_header)
         .json(&json!({ "name": "Main View v2", "viewConfig": "{\"layout\":\"list\"}" }))
         .send()
@@ -501,7 +501,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(upd_view_body["data"]["updated"].as_bool(), Some(true));
 
     let list_view2 = client
-        .get(format!("{}/api/view/list/all", base))
+        .get(format!("{}/view/list/all", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -521,7 +521,7 @@ pub async fn cms_extended_crud_flow() {
     );
 
     let del_view = client
-        .delete(format!("{}/api/view/{}", base, view_id))
+        .delete(format!("{}/view/{}", base, view_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -531,7 +531,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_view_body["data"]["deleted"].as_bool(), Some(true));
 
     let list_view3 = client
-        .get(format!("{}/api/view/list/all", base))
+        .get(format!("{}/view/list/all", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -547,7 +547,7 @@ pub async fn cms_extended_crud_flow() {
 
     // ── appinfo 收尾：category/file/form/view 都以它为 appId 门，放在最后删 ──
     let del_app = client
-        .delete(format!("{}/api/appinfo/{}", base, app_id))
+        .delete(format!("{}/appinfo/{}", base, app_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -557,7 +557,7 @@ pub async fn cms_extended_crud_flow() {
     assert_eq!(del_app_body["data"]["deleted"].as_bool(), Some(true));
 
     let get_app_gone = client
-        .get(format!("{}/api/appinfo/{}", base, app_id))
+        .get(format!("{}/appinfo/{}", base, app_id))
         .header("Authorization", &auth_header)
         .send()
         .await

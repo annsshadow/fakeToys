@@ -42,7 +42,7 @@ pub async fn document_filter_paths_flow(pool: Arc<TestPool>) {
         &client,
         &auth,
         reqwest::Method::POST,
-        &format!("{base}/api/document/filter/list/1/size/50/manager"),
+        &format!("{base}/document/filter/list/1/size/50/manager"),
     )
     .await;
     assert_contains_doc(&raw, "document filter manager");
@@ -52,7 +52,7 @@ pub async fn document_filter_paths_flow(pool: Arc<TestPool>) {
         &client,
         &auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/document/filter/list/1/size/50"),
+        &format!("{base}/document/filter/list/1/size/50"),
     )
     .await;
     assert_contains_doc(&raw, "document filter paging");

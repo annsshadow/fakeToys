@@ -16,7 +16,7 @@ use crate::integration_tests::db::TEST_DB;
 //   (a) With no LDAP configured in the test environment, login via the auth
 //       endpoint with seeded admin creds (it-admin / password123) falls back to
 //       the database password check and returns 200 + a session token.
-//   (b) GET /api/ldap/config reports LDAP as disabled (enabled == false) when
+//   (b) GET /ldap/config reports LDAP as disabled (enabled == false) when
 //       no LDAP configuration is present.
 //
 // Mirrors tests/integration_tests/scenarios/cms_document.rs in structure.
@@ -45,7 +45,7 @@ pub async fn ldap_fallback_flow() {
 
     // (a) Login with admin creds — DB-fallback path (no LDAP configured).
     let login_resp = client
-        .post(format!("{}/api/authentication", base))
+        .post(format!("{}/authentication", base))
         .json(&json!({
             "credential": "it-admin",
             "password": "password123"
@@ -87,7 +87,7 @@ pub async fn ldap_fallback_flow() {
     // JSON（parity_runner.rs:157）。本 PR 不修，另开轮；此处保留红灯并给出
     // 可读失败信息，而不是 JSON 解析 panic。
     let config_resp = client
-        .get(format!("{}/api/ldap/config", base))
+        .get(format!("{}/ldap/config", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -96,12 +96,12 @@ pub async fn ldap_fallback_flow() {
     assert_eq!(
         config_resp.status(),
         reqwest::StatusCode::OK,
-        "A-class gap: GET /api/ldap/config must return 200 (O2OA parity)"
+        "A-class gap: GET /ldap/config must return 200 (O2OA parity)"
     );
     let config_text = config_resp.text().await.expect("ldap config body");
     let config_body: serde_json::Value = serde_json::from_str(&config_text).unwrap_or_else(|err| {
         panic!(
-            "A-class gap: GET /api/ldap/config has no route (O2OA parity requires JSON 200); \
+            "A-class gap: GET /ldap/config has no route (O2OA parity requires JSON 200); \
              raw body = {:?}, parse error = {}",
             config_text, err
         )

@@ -18,11 +18,11 @@ fn repo_src(rel: &str) -> String {
 fn facade_registers_five_canonical_read_only_routes() {
     let src = repo_src("src/facade.rs");
     let canonical = [
-        "/api/workbench/todos/{page}/{size}",
-        "/api/org/directory",
-        "/api/content/reviews",
-        "/api/audit/logs",
-        "/api/admin/operations",
+        "/workbench/todos/{page}/{size}",
+        "/org/directory",
+        "/content/reviews",
+        "/audit/logs",
+        "/admin/operations",
     ];
     for path in canonical {
         assert!(
@@ -45,7 +45,7 @@ fn facade_has_no_write_endpoints() {
     ] {
         assert!(!src.contains(verb), "门面禁止出现写动词注册: {}", verb);
     }
-    // /api/audit/logs 只读门面不得引入 x_cms_log 写路径。
+    // /audit/logs 只读门面不得引入 x_cms_log 写路径。
     for write in [
         "insert into x_cms_log",
         "INSERT INTO x_cms_log",
@@ -64,14 +64,14 @@ fn facade_has_no_write_endpoints() {
 #[test]
 fn legacy_log_and_console_endpoints_are_not_deleted() {
     let cms = repo_src("crates/cms_assemble_control/src/routes.rs");
-    // /api/log/list 六变体 + /api/log/{id} 字面必须保留（第三方审计只读家族）。
+    // /log/list 六变体 + /log/{id} 字面必须保留（第三方审计只读家族）。
     for path in [
-        "/api/log/list",
-        "/api/log/list/app/{appId}",
-        "/api/log/list/category/{categoryId}",
-        "/api/log/list/document/{documentId}",
-        "/api/log/list/level/{operationLevel}",
-        "/api/log/{id}",
+        "/log/list",
+        "/log/list/app/{appId}",
+        "/log/list/category/{categoryId}",
+        "/log/list/document/{documentId}",
+        "/log/list/level/{operationLevel}",
+        "/log/{id}",
     ] {
         assert!(
             cms.contains(&format!("\"{}\"", path)),
@@ -81,7 +81,7 @@ fn legacy_log_and_console_endpoints_are_not_deleted() {
     }
     let console = repo_src("crates/console/src/routes.rs");
     assert!(
-        console.contains("\"/api/console/logs/{type}\""),
-        "旧控制台日志端点被删除: /api/console/logs/{{type}}"
+        console.contains("\"/console/logs/{type}\""),
+        "旧控制台日志端点被删除: /console/logs/{{type}}"
     );
 }

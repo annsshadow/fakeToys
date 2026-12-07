@@ -142,8 +142,8 @@ describe('R79 流转记录 xtitle 真列映射（行为级活断言）', () => {
   it('前端零改消费链 + 门面/路由/守卫零回归', () => {
     expect(vueSrc).toContain("textOf(r, ['title', 'id'], '记录')")
     expect(vueSrc).toContain("textOf(r, ['createTime'])")
-    expect(svcSrc).toContain('/api/processplatform/assemble/surface/record/list/workorworkcompleted/${workId}')
-    expect(routesSrc).toContain('.route("/api/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}", get(record_list_workorworkcompleted_workOrWorkCompleted))')
+    expect(svcSrc).toContain('/processplatform/assemble/surface/record/list/workorworkcompleted/${workId}')
+    expect(routesSrc).toContain('.route("/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}", get(record_list_workorworkcompleted_workOrWorkCompleted))')
     expect(libSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(')
     expect(libSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4(')
     expect(libSrc).toContain('record_id_manage')

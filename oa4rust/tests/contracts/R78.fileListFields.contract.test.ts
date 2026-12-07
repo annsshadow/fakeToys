@@ -28,10 +28,10 @@ const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
 const TASK_ID = 'task-r78-alpha'
 const WORK_ID = 'work-r78-alpha'
-const DETAIL_PATH = '/api/processplatform/service/processing/task/' + TASK_ID
-const ATTACH_PREFIX = '/api/processplatform/assemble/surface/attachment/list/work/'
-const OLD_PREFIX = '/api/processplatform/assemble/surface/file/list/application/'
-const FLOW_PREFIX = '/api/processplatform/assemble/surface/worklog/list/workorworkcompleted/'
+const DETAIL_PATH = '/processplatform/service/processing/task/' + TASK_ID
+const ATTACH_PREFIX = '/processplatform/assemble/surface/attachment/list/work/'
+const OLD_PREFIX = '/processplatform/assemble/surface/file/list/application/'
+const FLOW_PREFIX = '/processplatform/assemble/surface/worklog/list/workorworkcompleted/'
 
 // 真实 PP_C_ATTACHMENT 16 列（对齐 U2_ATT_COLS + u2_att_json 输出键）；两行真名分别验证。
 const REAL_ATT = [
@@ -109,8 +109,8 @@ describe('R78 PC 审批详情附件名：work 域端点 + 真列 name 进 DOM', 
     expect(text, '附件仍走门面').toContain('approvalTaskService.listAttachments')
     expect(text, '流转仍走门面').toContain('approvalTaskService.listFlowLog')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
-    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/app\/approval\/detail\/:id',\s*redirect:/)
+    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
+    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/approval\/detail\/:id',\s*redirect:/)
     // 消费页 fileName 已读 file.name（R78 本轮）；下载死链由 t12/F14 后续修复为返回空串，
     // 不再返回 '#' 死链：有 id 走同源下载端点，无有效链接返回 ''，跨源一律拒绝。
     const fn = between(text, 'function fileName(', '\n}')
@@ -119,7 +119,7 @@ describe('R78 PC 审批详情附件名：work 域端点 + 真列 name 进 DOM', 
     expect(url, '下载死链已修复：无有效链接返回空串而非 #').toContain("return ''")
     expect(url, '不得残留 # 死链兜底').not.toContain("return '#'")
     expect(url, '同源判定保持').toContain('window.location.origin')
-    expect(url, '有 id 时走真实下载端点').toContain('/api/processplatform/assemble/surface/attachment/download/')
+    expect(url, '有 id 时走真实下载端点').toContain('/processplatform/assemble/surface/attachment/download/')
     if (STRICT) {
       const block = between(FACADE_SRC, 'listAttachments:', 'listFlowLog:')
       expect(block, '门面须走 work 域端点').toContain('attachment/list/work/')

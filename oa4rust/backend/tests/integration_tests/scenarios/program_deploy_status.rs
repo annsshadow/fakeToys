@@ -38,7 +38,7 @@ pub async fn program_deploy_status_flow(pool: Arc<TestPool>) {
     let body = get_json(
         &client,
         &auth,
-        &format!("{base}/api/program_center/market/it-market/installed/version"),
+        &format!("{base}/program/market/it-market/installed/version"),
     )
     .await;
     assert_eq!(body["data"]["id"], DEPLOY_ID, "body={body}");
@@ -51,7 +51,7 @@ pub async fn program_deploy_status_flow(pool: Arc<TestPool>) {
     let body = get_json(
         &client,
         &auth,
-        &format!("{base}/api/program_center/deploy/{DEPLOY_ID}"),
+        &format!("{base}/program/deploy/{DEPLOY_ID}"),
     )
     .await;
     assert_eq!(body["data"]["id"], DEPLOY_ID, "body={body}");

@@ -21,10 +21,10 @@ use serde_json::Value;
 use crate::integration_tests::db::TEST_DB;
 
 const PERSONCARD: &str =
-    "/api/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}";
-const DRAFT: &str = "/api/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}";
-const BAR: &str = "/api/program_center/bar/create/mass/{from}/{count}";
-const PERSON_FILTER: &str = "/api/person/list/filter/{page}/size/{size}";
+    "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}";
+const DRAFT: &str = "/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}";
+const BAR: &str = "/program/bar/create/mass/{from}/{count}";
+const PERSON_FILTER: &str = "/person/list/filter/{page}/size/{size}";
 
 async fn call(
     client: &Client,

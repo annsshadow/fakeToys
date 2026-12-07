@@ -58,7 +58,7 @@ async fn case_console_send_message(client: &Client, base: &str, auth: &str, pool
     let raw = post(
         client,
         auth,
-        &format!("{base}/api/console/send/message"),
+        &format!("{base}/console/send/message"),
         &json!({"token": CONSOLE_TOKEN, "message": "it-console-message"}),
     )
     .await;
@@ -95,7 +95,7 @@ async fn case_message_custom_create(client: &Client, base: &str, auth: &str, poo
     let raw = post(
         client,
         auth,
-        &format!("{base}/api/message/custom/create"),
+        &format!("{base}/message/custom/create"),
         &payload,
     )
     .await;
@@ -135,7 +135,7 @@ async fn case_document_view_record(client: &Client, base: &str, auth: &str, pool
     let raw = post(
         client,
         auth,
-        &format!("{base}/api/document/cipher/{DOC_ID}/persist/view/record"),
+        &format!("{base}/document/cipher/{DOC_ID}/persist/view/record"),
         &json!({"personId": PERSON_ID}),
     )
     .await;

@@ -120,7 +120,7 @@ pub async fn query_endpoints_flow() {
         &base,
         &client,
         &auth,
-        &format!("/api/query/core/express/cache/status/{}", q_id),
+        &format!("/query/core/express/cache/status/{}", q_id),
     )
     .await;
     assert_eq!(cached["data"]["queryId"].as_str(), Some(q_id.as_str()));
@@ -132,7 +132,7 @@ pub async fn query_endpoints_flow() {
         &base,
         &client,
         &auth,
-        &format!("/api/query/core/express/cache/status/{}", uniq("q-missing")),
+        &format!("/query/core/express/cache/status/{}", uniq("q-missing")),
     )
     .await;
     assert_eq!(missing["data"]["cached"].as_bool(), Some(false));
@@ -163,7 +163,7 @@ pub async fn bbs_endpoints_flow() {
         &base,
         &client,
         &auth,
-        "/api/bbs/core/entity/reply",
+        "/bbs/core/entity/reply",
         json!({ "topicId": topic_id, "content": "hello reply", "creator": "it-admin" }),
     )
     .await;
@@ -215,7 +215,7 @@ pub async fn portal_endpoints_flow() {
         .expect("seed x_portal");
     }
 
-    let list = get_ok(&base, &client, &auth, "/api/portalcategory/list").await;
+    let list = get_ok(&base, &client, &auth, "/portalcategory/list").await;
     let cats = list["data"].as_array().expect("category data array");
     assert!(
         cats.iter().any(|r| r["id"].as_str() == Some(cat.as_str())),
@@ -246,7 +246,7 @@ pub async fn component_assemble_control_flow() {
     // update_control_config is registered as GET but reads a JSON body.
     let upd = client
         .get(format!(
-            "{}/api/component_assemble_control/update/control/config",
+            "{}/component_assemble_control/update/control/config",
             base
         ))
         .header("Authorization", &auth)
@@ -283,7 +283,7 @@ pub async fn component_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        "/api/component_assemble_control/get/control/config",
+        "/component_assemble_control/get/control/config",
     )
     .await;
     assert_eq!(get_cfg["data"]["enabled"].as_bool(), Some(true));
@@ -330,7 +330,7 @@ pub async fn correlation_endpoints_flow() {
         &client,
         &auth,
         &format!(
-            "/api/correlation/service/processing/unlink/{}/{}/{}/{}",
+            "/correlation/service/processing/unlink/{}/{}/{}/{}",
             source_type, source_id, target_type, target_id
         ),
         json!({}),
@@ -402,7 +402,7 @@ pub async fn org_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        &format!("/api/organization/assemble/control/role/{}", role_id),
+        &format!("/organization/assemble/control/role/{}", role_id),
     )
     .await;
     assert_eq!(role["data"]["id"].as_str(), Some(role_id.as_str()));
@@ -412,7 +412,7 @@ pub async fn org_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        &format!("/api/organization/assemble/control/unit/{}", unit_id),
+        &format!("/organization/assemble/control/unit/{}", unit_id),
     )
     .await;
     assert_eq!(unit["data"]["id"].as_str(), Some(unit_id.as_str()));
@@ -422,7 +422,7 @@ pub async fn org_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        &format!("/api/organization/assemble/control/identity/{}", idn_id),
+        &format!("/organization/assemble/control/identity/{}", idn_id),
     )
     .await;
     assert_eq!(idn["data"]["id"].as_str(), Some(idn_id.as_str()));
@@ -433,7 +433,7 @@ pub async fn org_assemble_control_flow() {
         &client,
         &auth,
         &format!(
-            "/api/organization/assemble/control/personcard/{}",
+            "/organization/assemble/control/personcard/{}",
             person_id
         ),
     )
@@ -445,7 +445,7 @@ pub async fn org_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        "/api/organization/assemble/control/person/list/like",
+        "/organization/assemble/control/person/list/like",
         json!({ "name": person_id }),
     )
     .await;
@@ -478,7 +478,7 @@ pub async fn console_jpush_express_flow() {
     let base = format!("http://{}", _addr);
     let auth = format!("Bearer {}", token);
 
-    let status = get_ok(&base, &client, &auth, "/api/console/status").await;
+    let status = get_ok(&base, &client, &auth, "/console/status").await;
     assert!(status["data"]["status"].as_str().is_some());
     info!("console get_status returned real status");
 
@@ -493,7 +493,7 @@ pub async fn console_jpush_express_flow() {
         .await
         .expect("seed x_console_metric");
     }
-    let metric = get_ok(&base, &client, &auth, "/api/console/metric/cpu").await;
+    let metric = get_ok(&base, &client, &auth, "/console/metric/cpu").await;
     assert_eq!(metric["data"]["name"].as_str(), Some("cpu"));
     assert_eq!(
         metric["data"]["value"].as_i64(),
@@ -516,7 +516,7 @@ pub async fn console_jpush_express_flow() {
         &base,
         &client,
         &auth,
-        "/api/organization/assemble/express/status/get",
+        "/organization/assemble/express/status/get",
     )
     .await;
     assert!(express["data"]["status"].as_str().is_some());
@@ -566,7 +566,7 @@ pub async fn auth_switch_user_change_password_time_regression() {
         &base,
         &client,
         &auth,
-        "/api/authentication/switchuser",
+        "/authentication/switchuser",
         json!({ "credential": target_unique }),
     )
     .await;
@@ -617,7 +617,7 @@ pub async fn org_unit_list_level_sort_regression() {
         &base,
         &client,
         &auth,
-        "/api/organization/assemble/control/unit/list/0/next/10",
+        "/organization/assemble/control/unit/list/0/next/10",
     )
     .await;
     let rows = listed["data"].as_array().expect("unit list data");
@@ -692,7 +692,7 @@ pub async fn process_timestamp_columns_regression() {
         &base,
         &client,
         &auth,
-        &format!("/api/processplatform/service/processing/get/{}", work_id),
+        &format!("/processplatform/service/processing/get/{}", work_id),
     )
     .await;
     assert_eq!(
@@ -727,7 +727,7 @@ pub async fn process_timestamp_columns_regression() {
         &client,
         &auth,
         &format!(
-            "/api/processplatform/service/processing/instance/{}",
+            "/processplatform/service/processing/instance/{}",
             work_id
         ),
     )
@@ -766,7 +766,7 @@ pub async fn process_timestamp_columns_regression() {
         &client,
         &auth,
         &format!(
-            "/api/processplatform/service/processing/process/{}/complex",
+            "/processplatform/service/processing/process/{}/complex",
             work_id
         ),
     )
@@ -867,7 +867,7 @@ pub async fn bam_config_enabled_column_regression() {
         &base,
         &client,
         &auth,
-        &format!("/api/processplatform/assemble/bam/get/{}", bam_id),
+        &format!("/processplatform/assemble/bam/get/{}", bam_id),
     )
     .await;
     assert_eq!(
@@ -881,7 +881,7 @@ pub async fn bam_config_enabled_column_regression() {
         &base,
         &client,
         &auth,
-        "/api/processplatform/assemble/bam/create",
+        "/processplatform/assemble/bam/create",
         json!({ "name": "Created BAM", "definition": "{}" }),
     )
     .await;
@@ -895,7 +895,7 @@ pub async fn bam_config_enabled_column_regression() {
         &base,
         &client,
         &auth,
-        &format!("/api/processplatform/assemble/bam/get/{}", created_id),
+        &format!("/processplatform/assemble/bam/get/{}", created_id),
     )
     .await;
     assert_eq!(
@@ -938,7 +938,7 @@ pub async fn component_order_number_text_column_regression() {
         .expect("seed x_component order_number text");
     }
 
-    let got = get_ok(&base, &client, &auth, "/api/component/list/all").await;
+    let got = get_ok(&base, &client, &auth, "/component/list/all").await;
     let rows = got["data"].as_array().expect("component data 应为数组");
     let row = rows
         .iter()

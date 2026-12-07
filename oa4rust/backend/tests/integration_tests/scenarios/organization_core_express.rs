@@ -51,7 +51,7 @@ async fn case_valid_row_returns_200(client: &Client, base: &str, auth: &str, poo
     set_sync_enabled_row(pool, Some("true")).await;
 
     let resp = client
-        .get(format!("{base}/api/organization/core/express/config"))
+        .get(format!("{base}/organization/core/express/config"))
         .header("Authorization", auth)
         .send()
         .await
@@ -74,7 +74,7 @@ async fn case_valid_row_returns_200(client: &Client, base: &str, auth: &str, poo
 
     // /status 走同一读取路径，也必须在 200 分支可执行。
     let resp = client
-        .get(format!("{base}/api/organization/core/express/status"))
+        .get(format!("{base}/organization/core/express/status"))
         .header("Authorization", auth)
         .send()
         .await
@@ -111,7 +111,7 @@ async fn case_invalid_value_returns_500_with_raw_log(
     let _ = error_capture::drain();
 
     let resp = client
-        .get(format!("{base}/api/organization/core/express/config"))
+        .get(format!("{base}/organization/core/express/config"))
         .header("Authorization", auth)
         .send()
         .await
@@ -153,7 +153,7 @@ async fn case_missing_row_returns_503(
 
     for path in ["config", "status"] {
         let resp = client
-            .get(format!("{base}/api/organization/core/express/{path}"))
+            .get(format!("{base}/organization/core/express/{path}"))
             .header("Authorization", auth)
             .send()
             .await

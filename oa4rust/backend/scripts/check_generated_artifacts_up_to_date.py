@@ -63,15 +63,15 @@ def verify_parity_route_extraction():
         src = Path(fixture_dir) / 'src'
         src.mkdir()
         (src / 'routes.rs').write_text('\n'.join([
-            'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+            'pub const API_BASE: &str = "/bbs/assemble/control";',
             'pub fn r() -> Router {',
             '    Router::new()',
             '        .route(',
-            '            "/api/a/{id}",',
+            '            "/a/{id}",',
             '            post(crate::delete_forum_body),',
             '        )',
             '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
-            '        .route("/api/plain", get(plain_handler))',
+            '        .route("/plain", get(plain_handler))',
             '}',
             '',
         ]), encoding='utf-8')
