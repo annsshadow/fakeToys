@@ -10,1558 +10,14 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 55   Routes: 4099   Tests: 4098
+// Crates: 55   Routes: 4197   Tests: 4196
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
 
-    // ── x_ai_assemble_control → ai_assemble_control (51 routes) ──
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_create() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/create")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/create (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_delete() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/delete/test-id")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/delete/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_delete_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/delete/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/delete/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_list() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/list")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/list (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_save() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/save/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/save/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__ann_save_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/ann/save/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/ann/save/{{id}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_create_mcp() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/config/create/mcp")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/config/create/mcp (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_delete_mcp_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/config/delete/mcp/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/config/delete/mcp/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/config/get/mcp/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/config/get/mcp/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/config/list/mcp/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/config/list/mcp/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_update_mcp_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/assemble/control/config/update/mcp/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/assemble/control/config/update/mcp/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/get/mcp/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/config/get/mcp/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/list/mcp/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai/config/list/mcp/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_completion() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/completion")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/completion (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_completion_stream() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/completion/stream")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/completion/stream (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_delete_clue_id() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/delete/{{clueId}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_list_completion_clue_id_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/list/completion/test-id/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/list/completion/{{clueId}}/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_list_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/list/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/list/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__chat_write_completion_extra() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/chat/write/completion/extra")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/chat/write/completion/extra (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_base_config() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/base/config")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/base/config (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_create_mcp_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/create/mcp")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/create/mcp (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_create_model() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/create/model")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/create/model (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_delete_mcp_flag_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/delete/mcp/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/delete/mcp/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_delete_model_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/delete/model/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/delete/model/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/get")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/get (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_ext_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/get/mcp/ext/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/get/mcp/ext/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_mcp_flag_2() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/get/mcp/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/get/mcp/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_get_model_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/get/model/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/get/model/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_enable_model() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/list/enable/model")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/list/enable/model (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_mcp_paging_page_size_size_2() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/list/mcp/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/list/mcp/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_list_model_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/list/model/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/list/model/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_save() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/save")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/save (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_update_mcp_flag_1() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/update/mcp/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/update/mcp/{{flag}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__config_update_model_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/config/update/model/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/config/update/model/{{flag}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_copy_file() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/copy/file")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/copy/file (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_delete_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/delete/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_list_with_ids() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/list")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/list (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_list_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/list/paging/test-id/size/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/list/paging/{{page}}/size/{{size}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_upload() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/upload")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/upload (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_id_download() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/test-id/download")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/{{flag}}/download (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__file_id_download_scale() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/file/test-id/download/scale")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/file/{{flag}}/download/scale (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__get_ai_control_config() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/get/ai/control/config")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/get/ai/control/config (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__get_usage_stats() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/get/usage/stats")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/get/usage/stats (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__index_cms_doc_with_app_appId() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/index/cms/doc/with/app/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/index/cms/doc/with/app/{{appId}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__index_cms_doc_docId() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/index/cms/doc/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/index/cms/doc/{{docId}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__index_delete_flag() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/index/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/index/delete/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__index_list_paging_page_size_size() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/index/list/paging/test-id/size/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/index/list/paging/{{page}}/size/{{size}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__index_sync_to_knowledge() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/index/sync/to/knowledge")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/index/sync/to/knowledge (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__list_ai_models() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/list/ai/models")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/list/ai/models (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai_assemble_control__update_ai_control_config() {
-        let router = oa4rust::ai_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai_assemble_control/update/ai/control/config")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai_assemble_control: /api/ai_assemble_control/update/ai/control/config (POST)"
-        );
-    }
-
-    // ── x_ai_core_entity → ai (19 routes) ──
-    #[tokio::test]
-    async fn parity__ai__app_list() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/app/list")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/app/list (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__chat_delete() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/chat/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/chat/delete/{{clue_id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__chat_list_completion_paging() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/chat/list/completion/test-id/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/chat/list/completion/{{clue_id}}/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__chat_list_paging() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/chat/list/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/chat/list/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__config_base_config() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/base/config")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/config/base/config (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__config_get() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/get")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/config/get (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__config_get_model() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/get/model/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/config/get/model/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__list_enable_model() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/list/enable/model")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/config/list/enable/model (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__config_list_model_paging() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/config/list/model/paging/test-id/size/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/config/list/model/paging/{{page}}/size/{{size}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__conversation_list() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/conversation/list")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/conversation/list (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__file_delete() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/file/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/file/delete/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__file_get() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/file/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/file/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__file_download() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/file/test-id/download")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/file/{{id}}/download (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__file_download_scale() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/file/test-id/download/scale")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/file/{{id}}/download/scale (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__index_cms_doc_with_app() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/index/cms/doc/with/app/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/index/cms/doc/with/app/{{appId}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__index_cms_doc() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/index/cms/doc/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/index/cms/doc/{{docId}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__index_delete() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/index/delete/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/index/delete/{{flag}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__sync_to_knowledge() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/index/sync/to/knowledge")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/index/sync/to/knowledge (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__ai__model_list() {
-        let router = oa4rust::ai::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/ai/model/list")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on ai: /api/ai/model/list (GET)"
-        );
-    }
-
     // ── x_attendance_assemble_control → attendance_assemble_control (231 routes) ──
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate() {
+    async fn parity__attendance_assemble_control__attendanceadmin_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1583,7 +39,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_1() {
+    async fn parity__attendance_assemble_control__attendanceadmin_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1605,7 +61,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_2() {
+    async fn parity__attendance_assemble_control__attendanceadmin_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1627,7 +83,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_3() {
+    async fn parity__attendance_assemble_control__attendanceadmin_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1649,7 +105,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_4() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_appeal_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1671,7 +127,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_5() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_appeal_id_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1693,7 +149,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_6() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_archive_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1715,7 +171,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_7() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_archive_id_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1737,7 +193,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_8() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_audit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1759,7 +215,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_9() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_audit_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1781,7 +237,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_10() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_check() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1803,7 +259,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_11() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_check_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1825,7 +281,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_12() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1847,7 +303,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_13() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1869,7 +325,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_14() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1891,7 +347,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_15() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1913,7 +369,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_16() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_manager_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1935,7 +391,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_17() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_manager_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1957,7 +413,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_18() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_workflow_appeal_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -1979,7 +435,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_19() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_workflow_appeal_id_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2001,7 +457,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_20() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_workflow_sync() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2023,7 +479,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_21() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_workflow_sync_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2045,7 +501,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_22() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2067,7 +523,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_23() {
+    async fn parity__attendance_assemble_control__attendanceappealInfo_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2089,7 +545,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_24() {
+    async fn parity__attendance_assemble_control__attendancedetail_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2111,7 +567,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_25() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2133,7 +589,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_26() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_id_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2155,7 +611,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_27() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_id_id_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2177,7 +633,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_28() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_redo() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2199,7 +655,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_29() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_redo_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2221,7 +677,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_30() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_startDate_endDate() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2243,7 +699,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_31() {
+    async fn parity__attendance_assemble_control__attendancedetail_analyse_startDate_endDate_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2265,7 +721,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_32() {
+    async fn parity__attendance_assemble_control__attendancedetail_archive_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2287,7 +743,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_33() {
+    async fn parity__attendance_assemble_control__attendancedetail_archive_id_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2309,7 +765,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_34() {
+    async fn parity__attendance_assemble_control__attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2331,7 +787,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_35() {
+    async fn parity__attendance_assemble_control__attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2353,7 +809,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_36() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2375,7 +831,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_37() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2397,7 +853,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_38() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_topUnit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2419,7 +875,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_39() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_topUnit_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2441,7 +897,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_40() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_unit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2463,7 +919,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_41() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_unit_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2485,7 +941,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_42() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_user() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2507,7 +963,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_43() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_user_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2529,7 +985,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_44() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2551,7 +1007,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_45() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2573,7 +1029,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_46() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2595,7 +1051,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_47() {
+    async fn parity__attendance_assemble_control__attendancedetail_filter_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2617,7 +1073,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_48() {
+    async fn parity__attendance_assemble_control__attendancedetail_list_persons_nonesign() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2639,7 +1095,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_49() {
+    async fn parity__attendance_assemble_control__attendancedetail_list_persons_nonesign_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2661,7 +1117,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_50() {
+    async fn parity__attendance_assemble_control__attendancedetail_list_file_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2683,7 +1139,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_51() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_filter_list_page_page_count_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2705,7 +1161,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_52() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_filter_list_page_page_count_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2727,7 +1183,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_53() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_mobilepreview() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2749,7 +1205,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_54() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_mobilepreview_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2771,7 +1227,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_55() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_my() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2793,7 +1249,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_56() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_my_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2815,7 +1271,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_57() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_recive() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2837,7 +1293,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_58() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2859,7 +1315,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_59() {
+    async fn parity__attendance_assemble_control__attendancedetail_mobile_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2881,7 +1337,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_60() {
+    async fn parity__attendance_assemble_control__attendancedetail_recive() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2903,7 +1359,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_61() {
+    async fn parity__attendance_assemble_control__attendancedetail_reciveSingle() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2925,7 +1381,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_62() {
+    async fn parity__attendance_assemble_control__attendancedetail_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2947,7 +1403,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_63() {
+    async fn parity__attendance_assemble_control__attendancedetail_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2969,7 +1425,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_64() {
+    async fn parity__attendance_assemble_control__attendanceemployeeconfig_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -2991,7 +1447,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_65() {
+    async fn parity__attendance_assemble_control__attendanceemployeeconfig_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3013,7 +1469,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_66() {
+    async fn parity__attendance_assemble_control__attendanceemployeeconfig_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3035,7 +1491,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_67() {
+    async fn parity__attendance_assemble_control__attendanceemployeeconfig_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3057,7 +1513,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_68() {
+    async fn parity__attendance_assemble_control__attendanceimportfileinfo_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3079,7 +1535,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_69() {
+    async fn parity__attendance_assemble_control__attendanceimportfileinfo_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3101,7 +1557,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_70() {
+    async fn parity__attendance_assemble_control__attendanceimportfileinfo_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3123,7 +1579,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_71() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3145,7 +1601,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_72() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3167,7 +1623,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_73() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_list_topUnit_name() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3189,7 +1645,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_74() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_list_unit_name() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3211,7 +1667,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_75() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3233,7 +1689,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_76() {
+    async fn parity__attendance_assemble_control__attendanceschedulesetting_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3255,7 +1711,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_77() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3277,7 +1733,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_78() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3299,7 +1755,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_79() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3321,7 +1777,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_80() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3343,7 +1799,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_81() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3365,7 +1821,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_82() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3387,7 +1843,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_83() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3409,7 +1865,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_84() {
+    async fn parity__attendance_assemble_control__attendanceselfholiday_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3431,7 +1887,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_85() {
+    async fn parity__attendance_assemble_control__attendancesetting_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3453,7 +1909,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_86() {
+    async fn parity__attendance_assemble_control__attendancesetting_code_code() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3475,7 +1931,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_87() {
+    async fn parity__attendance_assemble_control__attendancesetting_enable_type() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3497,7 +1953,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_88() {
+    async fn parity__attendance_assemble_control__attendancesetting_enable_type_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3519,7 +1975,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_89() {
+    async fn parity__attendance_assemble_control__attendancesetting_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3541,7 +1997,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_90() {
+    async fn parity__attendance_assemble_control__attendancesetting_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3563,7 +2019,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_91() {
+    async fn parity__attendance_assemble_control__attendancesetting_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3585,7 +2041,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_92() {
+    async fn parity__attendance_assemble_control__attendancestatisticalcycle_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3607,7 +2063,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_93() {
+    async fn parity__attendance_assemble_control__attendancestatisticalcycle_cycleDetail_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3629,7 +2085,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_94() {
+    async fn parity__attendance_assemble_control__attendancestatisticalcycle_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3651,7 +2107,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_95() {
+    async fn parity__attendance_assemble_control__attendancestatisticalcycle_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3673,7 +2129,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_96() {
+    async fn parity__attendance_assemble_control__attendancestatisticalcycle_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3695,7 +2151,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_97() {
+    async fn parity__attendance_assemble_control__attendancestatisticrequirelog_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3717,7 +2173,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_98() {
+    async fn parity__attendance_assemble_control__attendancestatisticrequirelog_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3739,7 +2195,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_99() {
+    async fn parity__attendance_assemble_control__attendancestatisticrequirelog_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3761,7 +2217,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_100() {
+    async fn parity__attendance_assemble_control__attendancestatisticrequirelog_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3783,7 +2239,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_101() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3805,7 +2261,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_102() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_filter() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3827,7 +2283,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_103() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_filter_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3849,7 +2305,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_104() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3871,7 +2327,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_105() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3893,7 +2349,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_106() {
+    async fn parity__attendance_assemble_control__attendanceworkdayconfig_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3915,7 +2371,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_107() {
+    async fn parity__attendance_assemble_control__dingding_delete_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3937,7 +2393,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_108() {
+    async fn parity__attendance_assemble_control__dingding_attendance_list_next() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3959,7 +2415,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_109() {
+    async fn parity__attendance_assemble_control__dingding_statistic_person_trigger() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -3981,7 +2437,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_110() {
+    async fn parity__attendance_assemble_control__dingding_statistic_unit_day_trigger() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4003,7 +2459,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_111() {
+    async fn parity__attendance_assemble_control__dingding_sync_start() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4025,7 +2481,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_112() {
+    async fn parity__attendance_assemble_control__dingding_sync_list() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4047,7 +2503,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_113() {
+    async fn parity__attendance_assemble_control__dingdingstatistic_person_unit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4069,7 +2525,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_114() {
+    async fn parity__attendance_assemble_control__dingdingstatistic_person() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4091,7 +2547,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_115() {
+    async fn parity__attendance_assemble_control__dingdingstatistic_unit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4113,7 +2569,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_116() {
+    async fn parity__attendance_assemble_control__qywx_delete_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4135,7 +2591,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_117() {
+    async fn parity__attendance_assemble_control__qywx_attendance_list_next() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4157,7 +2613,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_118() {
+    async fn parity__attendance_assemble_control__qywx_statistic_person_trigger() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4179,7 +2635,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_119() {
+    async fn parity__attendance_assemble_control__qywx_statistic_unit_day_trigger() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4201,7 +2657,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_120() {
+    async fn parity__attendance_assemble_control__qywx_sync_start() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4223,7 +2679,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_121() {
+    async fn parity__attendance_assemble_control__qywx_sync_list() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4245,7 +2701,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_122() {
+    async fn parity__attendance_assemble_control__qywxstatistic_person_unit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4267,7 +2723,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_123() {
+    async fn parity__attendance_assemble_control__qywxstatistic_person() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4289,7 +2745,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_124() {
+    async fn parity__attendance_assemble_control__qywxstatistic_unit() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4311,7 +2767,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_125() {
+    async fn parity__attendance_assemble_control__create_control_rule() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4333,7 +2789,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_126() {
+    async fn parity__attendance_assemble_control__list_control_rules() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4355,7 +2811,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_127() {
+    async fn parity__attendance_assemble_control__delete_control_rule() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4377,7 +2833,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_128() {
+    async fn parity__attendance_assemble_control__toggle_control_rule() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4399,7 +2855,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_129() {
+    async fn parity__attendance_assemble_control__toggle_control_rule_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4421,7 +2877,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_130() {
+    async fn parity__attendance_assemble_control__selfholidaysimple_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4443,7 +2899,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_131() {
+    async fn parity__attendance_assemble_control__selfholidaysimple_docId_docId_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4465,7 +2921,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_132() {
+    async fn parity__attendance_assemble_control__selfholidaysimple_docId_docId() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4487,7 +2943,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_133() {
+    async fn parity__attendance_assemble_control__statistic_do() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4509,7 +2965,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_134() {
+    async fn parity__attendance_assemble_control__statistic_do_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4531,7 +2987,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_135() {
+    async fn parity__attendance_assemble_control__list_statistics() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4553,7 +3009,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_136() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4575,7 +3031,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_137() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4597,7 +3053,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_138() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4619,7 +3075,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_139() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4641,7 +3097,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_140() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4663,7 +3119,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_141() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4685,7 +3141,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_142() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4707,7 +3163,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_143() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4729,7 +3185,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_144() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4751,7 +3207,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_145() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4773,7 +3229,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_146() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4795,7 +3251,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_147() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4817,7 +3273,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_148() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4839,7 +3295,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_149() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4861,7 +3317,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_150() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4883,7 +3339,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_151() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4905,7 +3361,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_152() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_next_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4927,7 +3383,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_153() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_next_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4949,7 +3405,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_154() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_prev_count() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4971,7 +3427,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_155() {
+    async fn parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_prev_count_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -4993,7 +3449,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_156() {
+    async fn parity__attendance_assemble_control__statisticshow_person_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5015,7 +3471,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_157() {
+    async fn parity__attendance_assemble_control__statisticshow_persons_unit_subnested_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5037,7 +3493,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_158() {
+    async fn parity__attendance_assemble_control__statisticshow_persons_unit_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5059,7 +3515,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_159() {
+    async fn parity__attendance_assemble_control__statisticshow_topUnit_day_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5081,7 +3537,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_160() {
+    async fn parity__attendance_assemble_control__statisticshow_topUnit_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5103,7 +3559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_161() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_day_topUnit_name_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5125,7 +3581,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_162() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_day_name_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5147,7 +3603,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_163() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_day_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5169,7 +3625,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_164() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_subnested_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5191,7 +3647,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_165() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_sum_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5213,7 +3669,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_166() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_topUnit_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5235,7 +3691,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_167() {
+    async fn parity__attendance_assemble_control__statisticshow_unit_name_year_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5257,7 +3713,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_168() {
+    async fn parity__attendance_assemble_control__uuid_random() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5279,7 +3735,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_169() {
+    async fn parity__attendance_assemble_control__v2_appeal_manager_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5301,7 +3757,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_170() {
+    async fn parity__attendance_assemble_control__v2_appeal_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5323,7 +3779,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_171() {
+    async fn parity__attendance_assemble_control__v2_appeal_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5345,7 +3801,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_172() {
+    async fn parity__attendance_assemble_control__v2_appeal_end_process() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5367,7 +3823,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_173() {
+    async fn parity__attendance_assemble_control__v2_appeal_manager_status() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5389,7 +3845,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_174() {
+    async fn parity__attendance_assemble_control__v2_appeal_reset_status() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5411,7 +3867,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_175() {
+    async fn parity__attendance_assemble_control__v2_appeal_start_check() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5433,7 +3889,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_176() {
+    async fn parity__attendance_assemble_control__v2_appeal_start_process() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5455,7 +3911,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_177() {
+    async fn parity__attendance_assemble_control__v2_config_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5477,7 +3933,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_178() {
+    async fn parity__attendance_assemble_control__v2_config_post() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5499,7 +3955,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_179() {
+    async fn parity__attendance_assemble_control__v2_config_person_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5521,7 +3977,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_180() {
+    async fn parity__attendance_assemble_control__v2_config_person_post() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5543,7 +3999,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_181() {
+    async fn parity__attendance_assemble_control__v2_detail_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5565,7 +4021,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_182() {
+    async fn parity__attendance_assemble_control__v2_detail_rebuild_person_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5587,7 +4043,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_183() {
+    async fn parity__attendance_assemble_control__v2_detail_statistic_export_filter() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5609,7 +4065,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_184() {
+    async fn parity__attendance_assemble_control__v2_detail_statistic_filter() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5631,7 +4087,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_185() {
+    async fn parity__attendance_assemble_control__v2_detail_statistic_record_list() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5653,7 +4109,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_186() {
+    async fn parity__attendance_assemble_control__v2_group_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5675,7 +4131,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_187() {
+    async fn parity__attendance_assemble_control__v2_group_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5697,7 +4153,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_188() {
+    async fn parity__attendance_assemble_control__v2_group_person_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5719,7 +4175,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_189() {
+    async fn parity__attendance_assemble_control__v2_group_rebuild_detail_group_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5741,7 +4197,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_190() {
+    async fn parity__attendance_assemble_control__v2_group_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5763,7 +4219,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_191() {
+    async fn parity__attendance_assemble_control__v2_group_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5785,7 +4241,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_192() {
+    async fn parity__attendance_assemble_control__v2_group_refresh_participate() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5807,7 +4263,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_193() {
+    async fn parity__attendance_assemble_control__v2_groupschedule_post() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5829,7 +4285,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_194() {
+    async fn parity__attendance_assemble_control__v2_groupschedule_config_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5851,7 +4307,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_195() {
+    async fn parity__attendance_assemble_control__v2_groupschedule_list_filter() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5873,7 +4329,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_196() {
+    async fn parity__attendance_assemble_control__v2_groupschedule_list_group_month() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5895,7 +4351,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_197() {
+    async fn parity__attendance_assemble_control__v2_leave_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5917,7 +4373,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_198() {
+    async fn parity__attendance_assemble_control__v2_leave_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5939,7 +4395,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_199() {
+    async fn parity__attendance_assemble_control__v2_leave_import() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5961,7 +4417,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_200() {
+    async fn parity__attendance_assemble_control__v2_leave_import_result_flag() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -5983,7 +4439,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_201() {
+    async fn parity__attendance_assemble_control__v2_leave_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6005,7 +4461,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_202() {
+    async fn parity__attendance_assemble_control__v2_leave_template() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6027,7 +4483,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_203() {
+    async fn parity__attendance_assemble_control__v2_mobile_check() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6051,7 +4507,7 @@ use tower::util::ServiceExt;
     // skipped: request path not representable as a URI (o2server parity quirk): /api/attendance/assemble/control/v2/mobile/check/ from/out (POST)
 
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_205() {
+    async fn parity__attendance_assemble_control__v2_mobile_check_from_out_1() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6073,7 +4529,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_206() {
+    async fn parity__attendance_assemble_control__v2_mobile_pre_check() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6095,7 +4551,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_207() {
+    async fn parity__attendance_assemble_control__v2_my_controls() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6117,7 +4573,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_208() {
+    async fn parity__attendance_assemble_control__v2_my_detail_list() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6139,7 +4595,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_209() {
+    async fn parity__attendance_assemble_control__v2_my_rest_date_check() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6161,7 +4617,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_210() {
+    async fn parity__attendance_assemble_control__v2_my_statistic() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6183,7 +4639,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_211() {
+    async fn parity__attendance_assemble_control__v2_my_version() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6205,7 +4661,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_212() {
+    async fn parity__attendance_assemble_control__v2_record_delete_people_date() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6227,7 +4683,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_213() {
+    async fn parity__attendance_assemble_control__v2_record_import() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6249,7 +4705,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_214() {
+    async fn parity__attendance_assemble_control__v2_record_import_daily() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6271,7 +4727,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_215() {
+    async fn parity__attendance_assemble_control__v2_record_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6293,7 +4749,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_216() {
+    async fn parity__attendance_assemble_control__v2_record_template() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6315,7 +4771,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_217() {
+    async fn parity__attendance_assemble_control__v2_record_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6337,7 +4793,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_218() {
+    async fn parity__attendance_assemble_control__v2_shift_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6359,7 +4815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_219() {
+    async fn parity__attendance_assemble_control__v2_shift_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6381,7 +4837,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_220() {
+    async fn parity__attendance_assemble_control__v2_shift_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6403,7 +4859,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_221() {
+    async fn parity__attendance_assemble_control__v2_shift_update() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6425,7 +4881,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_222() {
+    async fn parity__attendance_assemble_control__v2_shift_get() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6447,7 +4903,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_223() {
+    async fn parity__attendance_assemble_control__v2_workplace_post() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6469,7 +4925,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_224() {
+    async fn parity__attendance_assemble_control__v2_workplace_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6491,7 +4947,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_225() {
+    async fn parity__attendance_assemble_control__v2_workplace_list_ids() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6513,7 +4969,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_226() {
+    async fn parity__attendance_assemble_control__v2_workplace_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6535,7 +4991,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_227() {
+    async fn parity__attendance_assemble_control__workplace_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6557,7 +5013,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_228() {
+    async fn parity__attendance_assemble_control__workplace_list_all() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6579,7 +5035,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_229() {
+    async fn parity__attendance_assemble_control__workplace_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6601,7 +5057,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__crate_230() {
+    async fn parity__attendance_assemble_control__workplace_id() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6625,7 +5081,7 @@ use tower::util::ServiceExt;
 
     // ── x_attendance_core_entity → attendance (9 routes) ──
     #[tokio::test]
-    async fn parity__attendance__crate() {
+    async fn parity__attendance__list_admins() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6647,7 +5103,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_1() {
+    async fn parity__attendance__archive_appeal() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6669,7 +5125,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_2() {
+    async fn parity__attendance__audit_appeal() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6691,7 +5147,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_3() {
+    async fn parity__attendance__list_appeal_records() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6713,7 +5169,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_4() {
+    async fn parity__attendance__submit_appeal() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6735,7 +5191,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_5() {
+    async fn parity__attendance__list_employee_configs() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6757,7 +5213,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_6() {
+    async fn parity__attendance__list_check_in_records() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6779,7 +5235,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_7() {
+    async fn parity__attendance__list_schedule_rules() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6801,7 +5257,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance__crate_8() {
+    async fn parity__attendance__list_statistical_cycles() {
         let router = oa4rust::attendance::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6825,7 +5281,7 @@ use tower::util::ServiceExt;
 
     // ── x_base_core_project → base (9 routes) ──
     #[tokio::test]
-    async fn parity__base__crate() {
+    async fn parity__base__cache_receive() {
         let router = oa4rust::base::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6847,7 +5303,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__base__crate_1() {
+    async fn parity__base__cache_commonscript_flush() {
         let router = oa4rust::base::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6869,7 +5325,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__base__crate_2() {
+    async fn parity__base__cache_config_flush() {
         let router = oa4rust::base::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -6957,7 +5413,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__base__crate_3() {
+    async fn parity__base__fireschedule_execute() {
         let router = oa4rust::base::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7001,7 +5457,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__base__crate_4() {
+    async fn parity__base__sysresource_list() {
         let router = oa4rust::base::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7023,7 +5479,161 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_bbs_assemble_control → bbs_assemble_control (26 routes) ──
+    // ── x_bbs_assemble_control → bbs_assemble_control (134 routes) ──
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_download() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/download/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/download/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_download_stream() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/download/test-id/stream/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/download/{{id}}/stream/{{stream}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_list_by_subject() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/list/subject/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/list/subject/{{subjectId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_upload() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/upload/subject/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/upload/subject/{{subjectId}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_upload_callback() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/upload/subject/test-id/callback/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/upload/subject/{{subjectId}}/callback/{{callback}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_attachment_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/attachment/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/attachment/{{id}} (GET)"
+        );
+    }
     #[tokio::test]
     async fn parity__bbs_assemble_control__get_control_config() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
@@ -7047,7 +5657,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate() {
+    async fn parity__bbs_assemble_control__delete_forum_body() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7069,7 +5679,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_1() {
+    async fn parity__bbs_assemble_control__delete_forum_body_1() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7091,7 +5701,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_2() {
+    async fn parity__bbs_assemble_control__delete_reply_body() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7113,7 +5723,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_3() {
+    async fn parity__bbs_assemble_control__delete_reply_body_1() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7135,7 +5745,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_4() {
+    async fn parity__bbs_assemble_control__delete_subject_body() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7157,7 +5767,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_5() {
+    async fn parity__bbs_assemble_control__delete_subject_body_1() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7201,7 +5811,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_6() {
+    async fn parity__bbs_assemble_control__forum_view_all() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/forum/view/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__get_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/forum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/forum/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__list_reply_filter() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7223,7 +5877,205 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_7() {
+    async fn parity__bbs_assemble_control__login() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/login")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/login (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__logout() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/logout")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/logout (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__mobile_view_all() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/mobile/view/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/mobile/view/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_permission_root() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/permission")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/permission (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__permission_replyPublishable_subjectId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/permission/replyPublishable/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/permission/replyPublishable/{{subjectId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__permission_section_sectionId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/permission/section/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/permission/section/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__permission_subject_subjectId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/permission/subject/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/permission/subject/{{subjectId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__permission_subjectPublishable_sectionId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/permission/subjectPublishable/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/permission/subjectPublishable/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__picture_encode() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/picture/encode/base64/size/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/picture/encode/base64/size/{{size}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__picture_list() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7242,6 +6094,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/picture/list/{{subjectId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__picture_section_icon() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/picture/section/test-id/icon")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/picture/section/{{id}}/icon (POST)"
         );
     }
     #[tokio::test]
@@ -7264,6 +6138,72 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/reply/create (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_reply_filter_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/reply/filter/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/reply/filter/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__reply_list_sub_id() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/reply/list/sub/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/reply/list/sub/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_reply_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/reply/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/reply/{{id}} (GET)"
         );
     }
     #[tokio::test]
@@ -7311,6 +6251,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__bbs_assemble_control__section_delete_1() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/delete/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/delete/{{id}} (POST)"
+        );
+    }
+    #[tokio::test]
     async fn parity__bbs_assemble_control__list_control_sections() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -7339,6 +6301,28 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/api/bbs/assemble/control/section/save/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/save/{{id}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__section_update_1() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/save/test-id")
                     .method(axum::http::Method::PUT)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
@@ -7352,6 +6336,116 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/save/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__section_syn() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/syn")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/syn (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__section_viewforum_forumId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/viewforum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/viewforum/{{forumId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_section_viewsub() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/viewsub/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/viewsub/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_section_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/section/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/section/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_setting_bbs_name() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/setting/bbsName")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/setting/bbsName (GET)"
         );
     }
     #[tokio::test]
@@ -7421,6 +6515,248 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_shutup_get_mine() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/shutup/get/shutup")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/shutup/get/shutup (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__shutup_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/shutup/list/paging/test-id/size/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/shutup/list/paging/{{page}}/size/{{size}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__shutup_create_1() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/shutup/save")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/shutup/save (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_shutup_delete_admin() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/shutup/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/shutup/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__subject_creamed_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/creamed/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/creamed/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__subject_filter_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/filter/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/filter/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_listsubjectinfo_page() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/filter/listsubjectinfo/page/test-id/count/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/filter/listsubjectinfo/page/{{page}}/count/{{count}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__subject_index_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/index/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/index/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__topic_recommended_index() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/recommended/index/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/recommended/index/{{count}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__topic_recommended_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/recommended/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/recommended/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_search_page() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/search/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/search/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
     async fn parity__bbs_assemble_control__subject_statgrade() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -7440,6 +6776,160 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/statgrade (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_statgrade() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/statgrade/sectionName/test-id/subjectType/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/statgrade/sectionName/{{sectionName}}/subjectType/{{subjectType}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__subject_top_sectionId() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/top/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/top/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__subject_view_id() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subject/view/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subject/view/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subjectattach_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subjectattach/list/subject/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subjectattach/list/subject/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subjectattach_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subjectattach/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subjectattach/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subjectattach_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subjectattach/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subjectattach/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subjectattach_base64() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/subjectattach/test-id/binary/base64/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/subjectattach/{{id}}/binary/base64/{{size}} (GET)"
         );
     }
     #[tokio::test]
@@ -7465,7 +6955,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_8() {
+    async fn parity__bbs_assemble_control__topic_filter_listsubjectinfo() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7487,7 +6977,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs_assemble_control__crate_9() {
+    async fn parity__bbs_assemble_control__list_topics_by_forum() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7553,6 +7043,72 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_forum_save() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/forum")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/forum (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__user_forum_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/forum/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/forum/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_forum_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/forum/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/forum/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__bbs_assemble_control__user_info() {
         let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -7572,6 +7128,1260 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/info (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_permission_admin_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/permission/forum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/permission/forum/{{forumId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_permission_admin_role() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/permission/role/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/permission/role/{{roleCode}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_permission_admin_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/permission/section/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/permission/section/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_reply_save() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/reply")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/reply (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_reply_accept() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/reply/accept")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/reply/accept (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_my_reply_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/reply/my/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/reply/my/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_reply_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/reply/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/reply/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_save() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_all() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_bind_object() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/bind/object")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/bind/object (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_bind_user() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/bind/role")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/bind/role (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_list_by_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/forum/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/forum/{{forumId}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_selected_by_code() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/rolecode/selected")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/rolecode/selected (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_list_by_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/section/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/section/{{sectionId}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_by_unit() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/unit/selected")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/unit/selected (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_by_user() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/user/selected")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/user/selected (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_role_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/role/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/role/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_section_save() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__user_section_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_section_delete_force() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section/force/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section/force/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_section_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section/forum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section/forum/{{forumId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_section_sub() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section/sub/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section/sub/{{sectionId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_user_section_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/section/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/section/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_setting_update() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/setting")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/setting (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_setting_all() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/setting/all")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/setting/all (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_setting_get_by_code() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/setting/code")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/setting/code (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_setting_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/setting/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/setting/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_save() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_accept_reply() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/acceptreply/test-id/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/acceptreply/{{id}}/{{replyId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_change_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/change/section")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/change/section (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_complete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/complete/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/complete/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_lock() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/lock/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/lock/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_my_subject_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/my/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/my/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_cream() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonCream/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonCream/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_original() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonOriginal/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonOriginal/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_recommend_index() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonRecommendToBBSIndex/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonRecommendToBBSIndex/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_top_to_bbs() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonTopToBBS/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonTopToBBS/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_top_to_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonTopToForum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonTopToForum/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_top_to_main_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonTopToMainSection/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonTopToMainSection/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_non_top_to_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/nonTopToSection/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/nonTopToSection/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_set_cream() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/setCream/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/setCream/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_set_original() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/setOriginal/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/setOriginal/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_set_recommend_index() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/setRecommendToBBSIndex/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/setRecommendToBBSIndex/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_top_to_bbs() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/topToBBS/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/topToBBS/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_top_to_forum() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/topToForum/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/topToForum/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_top_to_main_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/topToMainSection/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/topToMainSection/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_top_to_section() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/topToSection/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/topToSection/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_unaccept_reply() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/unacceptreply/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/unacceptreply/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_uncomplete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/uncomplete/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/uncomplete/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_unlock() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/unlock/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/unlock/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_vote_submit() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/vote/submit")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/vote/submit (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_voterecord_list() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/voterecord/list/page/test-id/count/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/voterecord/list/page/{{page}}/count/{{count}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_soft_delete() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_subject_get() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/user/subject/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/user/subject/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_userinfo_filter() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/userinfo")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/userinfo (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__u2_userinfo_update_nick() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/userinfo/update/nick/name/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/userinfo/update/nick/name/{{person}} (GET)"
         );
     }
     #[tokio::test]
@@ -7596,10 +8406,32 @@ use tower::util::ServiceExt;
             "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/uuid (GET)"
         );
     }
+    #[tokio::test]
+    async fn parity__bbs_assemble_control__uuid_generate_1() {
+        let router = oa4rust::bbs_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bbs/assemble/control/uuid/random")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on bbs_assemble_control: /api/bbs/assemble/control/uuid/random (GET)"
+        );
+    }
 
     // ── x_bbs_core_entity → bbs (9 routes) ──
     #[tokio::test]
-    async fn parity__bbs__forum() {
+    async fn parity__bbs__view_all() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7621,7 +8453,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__forum_1() {
+    async fn parity__bbs__view_one() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7643,7 +8475,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__section() {
+    async fn parity__bbs__view_all_1() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7665,7 +8497,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__section_1() {
+    async fn parity__bbs__view_forum() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7687,7 +8519,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__subject() {
+    async fn parity__bbs__create() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7709,7 +8541,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__subject_1() {
+    async fn parity__bbs__list() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7731,7 +8563,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__subject_2() {
+    async fn parity__bbs__search() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7753,7 +8585,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__subject_3() {
+    async fn parity__bbs__top() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7775,7 +8607,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__bbs__subject_4() {
+    async fn parity__bbs__view() {
         let router = oa4rust::bbs::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7799,7 +8631,7 @@ use tower::util::ServiceExt;
 
     // ── x_calendar_assemble_control → calendar_assemble_control (35 routes) ──
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate() {
+    async fn parity__calendar_assemble_control__get_calendar_detail() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7821,7 +8653,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_1() {
+    async fn parity__calendar_assemble_control__calendar_create() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7843,7 +8675,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_2() {
+    async fn parity__calendar_assemble_control__calendar_follow_get() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7865,7 +8697,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_3() {
+    async fn parity__calendar_assemble_control__calendar_follow_cancel() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7887,7 +8719,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_4() {
+    async fn parity__calendar_assemble_control__calendar_ismanager() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7909,7 +8741,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_5() {
+    async fn parity__calendar_assemble_control__calendar_ismanager_calendar() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7931,7 +8763,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_6() {
+    async fn parity__calendar_assemble_control__calendar_list_filter() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7953,7 +8785,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_7() {
+    async fn parity__calendar_assemble_control__calendar_list_my() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7975,7 +8807,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_8() {
+    async fn parity__calendar_assemble_control__calendar_list_public() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -7997,7 +8829,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_9() {
+    async fn parity__calendar_assemble_control__calendar_manager_list_with_person() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8019,7 +8851,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_10() {
+    async fn parity__calendar_assemble_control__calendar_delete() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8041,7 +8873,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_11() {
+    async fn parity__calendar_assemble_control__calendar_get() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8063,7 +8895,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_12() {
+    async fn parity__calendar_assemble_control__event_create() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8085,7 +8917,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_13() {
+    async fn parity__calendar_assemble_control__event_delete_after() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8107,7 +8939,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_14() {
+    async fn parity__calendar_assemble_control__event_delete_all() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8129,7 +8961,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_15() {
+    async fn parity__calendar_assemble_control__event_list_filter() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8151,7 +8983,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_16() {
+    async fn parity__calendar_assemble_control__event_list_filter_sample() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8173,7 +9005,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_17() {
+    async fn parity__calendar_assemble_control__event_list_filter_sample_manager() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8195,7 +9027,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_18() {
+    async fn parity__calendar_assemble_control__event_manage() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8217,7 +9049,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_19() {
+    async fn parity__calendar_assemble_control__event_rfc() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8239,7 +9071,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_20() {
+    async fn parity__calendar_assemble_control__event_delete_single() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8261,7 +9093,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_21() {
+    async fn parity__calendar_assemble_control__event_update_after() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8283,7 +9115,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_22() {
+    async fn parity__calendar_assemble_control__event_update_all() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8305,7 +9137,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_23() {
+    async fn parity__calendar_assemble_control__event_update_single() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8327,7 +9159,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_24() {
+    async fn parity__calendar_assemble_control__event_get() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8393,7 +9225,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_25() {
+    async fn parity__calendar_assemble_control__message_create() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8415,7 +9247,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_26() {
+    async fn parity__calendar_assemble_control__setting_create() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8437,7 +9269,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_27() {
+    async fn parity__calendar_assemble_control__setting_get_by_code() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8459,7 +9291,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_28() {
+    async fn parity__calendar_assemble_control__setting_ismanager() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8481,7 +9313,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_29() {
+    async fn parity__calendar_assemble_control__setting_list_all() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8503,7 +9335,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_30() {
+    async fn parity__calendar_assemble_control__setting_get() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8525,7 +9357,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__calendar_assemble_control__crate_31() {
+    async fn parity__calendar_assemble_control__test_1() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -8791,7 +9623,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_cms_assemble_control → cms_assemble_control (480 routes) ──
+    // ── x_cms_assemble_control → cms_assemble_control (481 routes) ──
     #[tokio::test]
     async fn parity__cms_assemble_control__anonymous_document_filter_list_id_next_count() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
@@ -11716,6 +12548,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on cms_assemble_control: /api/correlation/doc/{{docId}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__correlation_create_u3() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/correlation/doc/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /api/correlation/doc/{{docId}} (POST)"
         );
     }
     #[tokio::test]
@@ -15525,7 +16379,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__cms_assemble_control__crate() {
+    async fn parity__cms_assemble_control__form_submit() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -20995,9 +21849,9 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_correlation_service_processing → correlation_service_processing (20 routes) ──
+    // ── x_correlation_service_processing → correlation_service_processing (22 routes) ──
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2() {
+    async fn parity__correlation_service_processing__delete_cms() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21019,7 +21873,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_1() {
+    async fn parity__correlation_service_processing__delete_pp() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21041,7 +21895,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_2() {
+    async fn parity__correlation_service_processing__list_cms() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21063,7 +21917,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_3() {
+    async fn parity__correlation_service_processing__list_cms_site() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21085,7 +21939,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_4() {
+    async fn parity__correlation_service_processing__list_pp() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21107,7 +21961,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_5() {
+    async fn parity__correlation_service_processing__list_pp_site() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21129,7 +21983,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_6() {
+    async fn parity__correlation_service_processing__readable_cms() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21151,7 +22005,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_7() {
+    async fn parity__correlation_service_processing__readable_pp() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21195,6 +22049,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__correlation_service_processing__create_cms() {
+        let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/type/cms/document/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_service_processing: /api/correlation/service/processing/correlation/type/cms/document/{{document}} (POST)"
+        );
+    }
+    #[tokio::test]
     async fn parity__correlation_service_processing__correlation_type_processplatform_job_job() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
@@ -21217,7 +22093,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_8() {
+    async fn parity__correlation_service_processing__create_pp() {
+        let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/correlation/service/processing/correlation/type/processplatform/job/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_service_processing: /api/correlation/service/processing/correlation/type/processplatform/job/{{job}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__correlation_service_processing__update_cms() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21239,7 +22137,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__correlation_service_processing__u2_9() {
+    async fn parity__correlation_service_processing__update_pp() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21437,7 +22335,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_file_assemble_control → file_assemble_control (159 routes) ──
+    // ── x_file_assemble_control → file_assemble_control (175 routes) ──
     #[tokio::test]
     async fn parity__file_assemble_control__anonymous_file_id_download() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
@@ -21458,6 +22356,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/anonymous/file/{{id}}/download (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__anonymous_file_id_download_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/anonymous/file/test-id/download")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/anonymous/file/{{id}}/download (POST)"
         );
     }
     #[tokio::test]
@@ -21615,7 +22535,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate() {
+    async fn parity__file_assemble_control__attachment_id_update_callback_callback() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21637,7 +22557,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__attachment_id_update_callback_callback() {
+    async fn parity__file_assemble_control__attachment_id_update_callback_callback_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21659,7 +22579,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_1() {
+    async fn parity__file_assemble_control__attachment_id_update() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21681,7 +22601,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__attachment_id_update() {
+    async fn parity__file_assemble_control__attachment_id_update_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21703,7 +22623,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_2() {
+    async fn parity__file_assemble_control__attachment_upload_folder_callback_callback_legacy() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21725,7 +22645,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_3() {
+    async fn parity__file_assemble_control__attachment_upload_folder_folderId() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21747,7 +22667,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_4() {
+    async fn parity__file_assemble_control__attachment_upload_folder_folderId_callback_callback() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -21766,6 +22686,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/attachment/upload/folder/{{folderId}}/callback/{{callback}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__u2_attachment_delete() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -21788,6 +22730,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/attachment/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__attachment_id_update_2() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -21835,6 +22799,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__attachment_id_download_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment/test-id/download")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment/{{id}}/download (POST)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__attachment_id_download_stream_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -21854,6 +22840,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/attachment/{{id}}/download/stream (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__attachment_id_download_stream_2() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment/test-id/download/stream")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment/{{id}}/download/stream (POST)"
         );
     }
     #[tokio::test]
@@ -22099,7 +23107,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_5() {
+    async fn parity__file_assemble_control__attachment2_upload_folder_folderId() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -22143,6 +23151,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__u2_attachment2_delete() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment2/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment2/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__attachment2_id() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -22162,6 +23192,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/attachment2/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__u2_attachment2_update() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment2/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment2/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -22209,6 +23261,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__attachment2_id_download_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment2/test-id/download")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment2/{{id}}/download (POST)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__attachment2_id_download_image_width_width_height_height() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -22250,6 +23324,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/attachment2/{{id}}/download/stream (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__attachment2_id_download_stream_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/attachment2/test-id/download/stream")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/attachment2/{{id}}/download/stream (POST)"
         );
     }
     #[tokio::test]
@@ -22473,7 +23569,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__anonymous_file_id_download_1() {
+    async fn parity__file_assemble_control__anonymous_file_id_download_2() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -22913,6 +24009,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__u2_file_upload_multipart() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/file/assemble/control/file/upload/referencetype/{{referenceType}}/reference/{{reference}}/scale/{{scale}} (PUT)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__u2_file_upload_callback() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -23042,6 +24160,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/file/assemble/control/file/{{id}}/download (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__file_id_download_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/file/assemble/control/file/test-id/download")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/file/assemble/control/file/{{id}}/download (POST)"
         );
     }
     #[tokio::test]
@@ -23177,7 +24317,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__attachment_id_download_1() {
+    async fn parity__file_assemble_control__attachment_id_download_2() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -23375,7 +24515,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__attachment2_id_download_1() {
+    async fn parity__file_assemble_control__attachment2_id_download_2() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -23419,7 +24559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__attachment2_id_download_stream_1() {
+    async fn parity__file_assemble_control__attachment2_id_download_stream_2() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24189,7 +25329,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_6() {
+    async fn parity__file_assemble_control__file_upload_referencetype_referenceType_reference_reference_scale_scale_callback() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24211,7 +25351,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_7() {
+    async fn parity__file_assemble_control__file_upload_referencetype_referenceType_reference_reference_scale_scale() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24343,6 +25483,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__u2_folder_delete() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/folder/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/folder/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__folder_id_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -24362,6 +25524,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/folder/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__u2_folder_rename() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/folder/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/folder/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -24453,6 +25637,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__file_assemble_control__u2_folder_delete_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/folder2/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/folder2/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__file_assemble_control__folder2_id_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -24472,6 +25678,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/folder2/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__u2_folder_rename_1() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/folder2/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/folder2/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -24519,7 +25747,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_8() {
+    async fn parity__file_assemble_control__recycle_id_delete_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24585,7 +25813,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_9() {
+    async fn parity__file_assemble_control__recycle_id_resume() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24629,7 +25857,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__recycle_id_delete_1() {
+    async fn parity__file_assemble_control__recycle_id_delete_2() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24651,7 +25879,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__recycle_id_resume() {
+    async fn parity__file_assemble_control__recycle_id_resume_1() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24805,7 +26033,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_10() {
+    async fn parity__file_assemble_control__share_list_my2_shareType_fileType() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24849,7 +26077,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__file_assemble_control__crate_11() {
+    async fn parity__file_assemble_control__share_list_to_me2_fileType() {
         let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -24912,6 +26140,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on file_assemble_control: /api/share/shield/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__file_assemble_control__u2_share_delete() {
+        let router = oa4rust::file_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/share/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on file_assemble_control: /api/share/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -25095,7 +26345,7 @@ use tower::util::ServiceExt;
 
     // ── x_general_assemble_control → general_assemble_control (99 routes) ──
     #[tokio::test]
-    async fn parity__general_assemble_control__crate() {
+    async fn parity__general_assemble_control__area_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25117,7 +26367,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_1() {
+    async fn parity__general_assemble_control__area_delete() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25139,7 +26389,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_2() {
+    async fn parity__general_assemble_control__area_delete_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25161,7 +26411,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_3() {
+    async fn parity__general_assemble_control__area_list() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25183,7 +26433,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_4() {
+    async fn parity__general_assemble_control__area_list_province_province() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25205,7 +26455,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_5() {
+    async fn parity__general_assemble_control__area_list_province_province_city_city() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25227,7 +26477,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_6() {
+    async fn parity__general_assemble_control__area_list_province_province_city_city_district_district() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25249,7 +26499,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_7() {
+    async fn parity__general_assemble_control__area_update() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25271,7 +26521,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_8() {
+    async fn parity__general_assemble_control__area_update_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25293,7 +26543,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_9() {
+    async fn parity__general_assemble_control__area_get() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25315,7 +26565,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_10() {
+    async fn parity__general_assemble_control__attendscope_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25337,7 +26587,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_11() {
+    async fn parity__general_assemble_control__attendscope_delete() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25359,7 +26609,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_12() {
+    async fn parity__general_assemble_control__attendscope_delete_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25381,7 +26631,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_13() {
+    async fn parity__general_assemble_control__attendscope_list() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25403,7 +26653,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_14() {
+    async fn parity__general_assemble_control__attendscope_save() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25425,7 +26675,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_15() {
+    async fn parity__general_assemble_control__attendscope_save_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25447,7 +26697,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_16() {
+    async fn parity__general_assemble_control__attendscope_get() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25469,7 +26719,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_17() {
+    async fn parity__general_assemble_control__general_control_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25491,7 +26741,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_18() {
+    async fn parity__general_assemble_control__general_control_delete() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25513,7 +26763,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_19() {
+    async fn parity__general_assemble_control__general_control_delete_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25535,7 +26785,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_20() {
+    async fn parity__general_assemble_control__ecnet_check() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25557,7 +26807,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_21() {
+    async fn parity__general_assemble_control__ecnet_check_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25579,7 +26829,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_22() {
+    async fn parity__general_assemble_control__excel_excelName_excelName() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25601,7 +26851,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_23() {
+    async fn parity__general_assemble_control__excel_excelName_excelName_sheetList() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25623,7 +26873,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_24() {
+    async fn parity__general_assemble_control__excel_result_flag() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25645,7 +26895,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_25() {
+    async fn parity__general_assemble_control__excel_upload() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25667,7 +26917,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_26() {
+    async fn parity__general_assemble_control__excel_upload_with_url() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25689,7 +26939,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_27() {
+    async fn parity__general_assemble_control__excel_excelName_excelName_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25711,7 +26961,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_28() {
+    async fn parity__general_assemble_control__excel_excelName_excelName_sheetList_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25733,7 +26983,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_29() {
+    async fn parity__general_assemble_control__generalfile_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25755,7 +27005,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_30() {
+    async fn parity__general_assemble_control__generalfile_download_flag_flag() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25777,7 +27027,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_31() {
+    async fn parity__general_assemble_control__generalfile_flag_flag() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25799,7 +27049,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_32() {
+    async fn parity__general_assemble_control__generalfile_flag_flag_binary_base64() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25821,7 +27071,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_33() {
+    async fn parity__general_assemble_control__invoice_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25843,7 +27093,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_34() {
+    async fn parity__general_assemble_control__invoice_delete_id() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25865,7 +27115,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_35() {
+    async fn parity__general_assemble_control__invoice_delete_id_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25887,7 +27137,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_36() {
+    async fn parity__general_assemble_control__invoice_delete_id_2() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25909,7 +27159,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_37() {
+    async fn parity__general_assemble_control__invoice_download_flag_flag() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25931,7 +27181,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_38() {
+    async fn parity__general_assemble_control__invoice_get_id() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25953,7 +27203,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_39() {
+    async fn parity__general_assemble_control__invoice_list_paging_page_size_size() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25975,7 +27225,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_40() {
+    async fn parity__general_assemble_control__invoice_list_paging_page_size_size_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -25997,7 +27247,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_41() {
+    async fn parity__general_assemble_control__invoice_update_apply_status_id() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26019,7 +27269,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_42() {
+    async fn parity__general_assemble_control__invoice_update_apply_status_id_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26041,7 +27291,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_43() {
+    async fn parity__general_assemble_control__invoice_update_id() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26063,7 +27313,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_44() {
+    async fn parity__general_assemble_control__invoice_update_id_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26085,7 +27335,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_45() {
+    async fn parity__general_assemble_control__invoice_upload() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26107,7 +27357,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_46() {
+    async fn parity__general_assemble_control__invoice_upload_for_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26129,7 +27379,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_47() {
+    async fn parity__general_assemble_control__invoice_upload_with_url() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26151,7 +27401,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_48() {
+    async fn parity__general_assemble_control__general_control_list() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26173,7 +27423,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_49() {
+    async fn parity__general_assemble_control__office_html_to_word() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26195,7 +27445,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_50() {
+    async fn parity__general_assemble_control__office_html_to_word_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26217,7 +27467,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_51() {
+    async fn parity__general_assemble_control__office_html_to_word_result_flag() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26239,7 +27489,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_52() {
+    async fn parity__general_assemble_control__office_html_to_word_result_flag_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26261,7 +27511,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_53() {
+    async fn parity__general_assemble_control__get_module_permissions() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26283,7 +27533,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_54() {
+    async fn parity__general_assemble_control__qrcode_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26305,7 +27555,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_55() {
+    async fn parity__general_assemble_control__qrcode_delete() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26327,7 +27577,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_56() {
+    async fn parity__general_assemble_control__qrcode_delete_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26349,7 +27599,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_57() {
+    async fn parity__general_assemble_control__qrcode_list() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26371,7 +27621,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_58() {
+    async fn parity__general_assemble_control__qrcode_width_width_height_height_text_text() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26393,7 +27643,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_59() {
+    async fn parity__general_assemble_control__qrcode_width_width_height_height_text_text_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26415,7 +27665,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_60() {
+    async fn parity__general_assemble_control__qrcode_get() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26437,7 +27687,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_61() {
+    async fn parity__general_assemble_control__general_control_save() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26459,7 +27709,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_62() {
+    async fn parity__general_assemble_control__general_control_save_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26481,7 +27731,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_63() {
+    async fn parity__general_assemble_control__securityclearance_create() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26503,7 +27753,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_64() {
+    async fn parity__general_assemble_control__securityclearance_create_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26525,7 +27775,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_65() {
+    async fn parity__general_assemble_control__securityclearance_delete() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26547,7 +27797,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_66() {
+    async fn parity__general_assemble_control__securityclearance_delete_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26569,7 +27819,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_67() {
+    async fn parity__general_assemble_control__securityclearance_enable() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26591,7 +27841,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_68() {
+    async fn parity__general_assemble_control__securityclearance_object() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26613,7 +27863,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_69() {
+    async fn parity__general_assemble_control__securityclearance_subject() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26635,7 +27885,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_70() {
+    async fn parity__general_assemble_control__securityclearance_system() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26657,7 +27907,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_71() {
+    async fn parity__general_assemble_control__securityclearance_update() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26679,7 +27929,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_72() {
+    async fn parity__general_assemble_control__securityclearance_update_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26701,7 +27951,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_73() {
+    async fn parity__general_assemble_control__securityclearance_get() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26723,7 +27973,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_74() {
+    async fn parity__general_assemble_control__get_general_control_status() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26745,7 +27995,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_75() {
+    async fn parity__general_assemble_control__update_general_control_status() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26767,7 +28017,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_76() {
+    async fn parity__general_assemble_control__update_general_control_status_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26789,7 +28039,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_77() {
+    async fn parity__general_assemble_control__upgrade_2021090901() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26811,7 +28061,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_78() {
+    async fn parity__general_assemble_control__upgrade_2021090902() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26833,7 +28083,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_79() {
+    async fn parity__general_assemble_control__worktime_betweenholidaycount_start_startDate_end_endDate() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26855,7 +28105,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_80() {
+    async fn parity__general_assemble_control__worktime_betweenminutes_start_start_end_end() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26877,7 +28127,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_81() {
+    async fn parity__general_assemble_control__worktime_betweenholidaycount_start_startDate_end_endDate_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26899,7 +28149,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_82() {
+    async fn parity__general_assemble_control__worktime_betweenminutes_start_start_end_end_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26921,7 +28171,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_83() {
+    async fn parity__general_assemble_control__worktime_forwarddays_start_start_days_days() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26943,7 +28193,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_84() {
+    async fn parity__general_assemble_control__worktime_forwardminutes_start_start_minutes_minutes() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26965,7 +28215,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_85() {
+    async fn parity__general_assemble_control__worktime_forwarddays_start_start_days_days_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -26987,7 +28237,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_86() {
+    async fn parity__general_assemble_control__worktime_forwardminutes_start_start_minutes_minutes_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27009,7 +28259,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_87() {
+    async fn parity__general_assemble_control__worktime_indefinedholiday_date() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27031,7 +28281,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_88() {
+    async fn parity__general_assemble_control__worktime_indefinedworkday_date() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27053,7 +28303,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_89() {
+    async fn parity__general_assemble_control__worktime_indefinedholiday_date_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27075,7 +28325,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_90() {
+    async fn parity__general_assemble_control__worktime_indefinedworkday_date_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27097,7 +28347,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_91() {
+    async fn parity__general_assemble_control__worktime_isholiday_date() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27119,7 +28369,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_92() {
+    async fn parity__general_assemble_control__worktime_isworkday_date() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27141,7 +28391,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_93() {
+    async fn parity__general_assemble_control__worktime_isworktime_date() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27163,7 +28413,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_94() {
+    async fn parity__general_assemble_control__worktime_isholiday_date_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27185,7 +28435,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_95() {
+    async fn parity__general_assemble_control__worktime_isworkday_date_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27207,7 +28457,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_96() {
+    async fn parity__general_assemble_control__worktime_isworktime_date_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27229,7 +28479,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_97() {
+    async fn parity__general_assemble_control__worktime_minutesofworkday() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27251,7 +28501,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__general_assemble_control__crate_98() {
+    async fn parity__general_assemble_control__worktime_minutesofworkday_1() {
         let router = oa4rust::general_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -27270,6 +28520,74 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on general_assemble_control: /api/general/assemble/control/worktime/minutesofworkday (GET)"
+        );
+    }
+
+    // ── x_general_core_entity → general (3 routes) ──
+    #[tokio::test]
+    async fn parity__general__area_list() {
+        let router = oa4rust::general::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/general/area/list")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on general: /api/general/area/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__general__security_clearance_enable() {
+        let router = oa4rust::general::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/general/securityclearance/enable")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on general: /api/general/securityclearance/enable (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__general__is_workday() {
+        let router = oa4rust::general::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/general/worktime/isworkday/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on general: /api/general/worktime/isworkday/{{date}} (GET)"
         );
     }
 
@@ -28887,9 +30205,9 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_meeting_assemble_control → meeting_assemble_control (101 routes) ──
+    // ── x_meeting_assemble_control → meeting_assemble_control (106 routes) ──
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate() {
+    async fn parity__meeting_assemble_control__u2_attachment_create_from_processplatform() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -28911,7 +30229,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_1() {
+    async fn parity__meeting_assemble_control__u2_attachment_list_with_meeting() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -28933,7 +30251,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_2() {
+    async fn parity__meeting_assemble_control__u2_attachment_list_next() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -28955,7 +30273,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_3() {
+    async fn parity__meeting_assemble_control__u2_attachment_list_prev() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -28977,7 +30295,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_4() {
+    async fn parity__meeting_assemble_control__u2_attachment_upload() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -28999,7 +30317,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_5() {
+    async fn parity__meeting_assemble_control__u2_attachment_upload_callback() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29021,7 +30339,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_6() {
+    async fn parity__meeting_assemble_control__u2_attachment_delete() {
+        let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/meeting/assemble/control/attachment/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/attachment/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__meeting_assemble_control__u2_attachment_get() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29043,7 +30383,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_7() {
+    async fn parity__meeting_assemble_control__u2_attachment_download() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29065,7 +30405,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_8() {
+    async fn parity__meeting_assemble_control__u2_attachment_update() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29087,7 +30427,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_9() {
+    async fn parity__meeting_assemble_control__u2_attachment_update_callback() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29109,7 +30449,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_10() {
+    async fn parity__meeting_assemble_control__u2_building_create() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29219,7 +30559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_11() {
+    async fn parity__meeting_assemble_control__building_list_start_start_completed_completed() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29241,7 +30581,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_12() {
+    async fn parity__meeting_assemble_control__building_list_start_start_completed_completed_allmeeting() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29263,7 +30603,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_13() {
+    async fn parity__meeting_assemble_control__building_list_start_start_completed_completed_room_room_meeting_meeting() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29282,6 +30622,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/building/list/start/{{start}}/completed/{{completed}}/room/{{room}}/meeting/{{meeting}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__meeting_assemble_control__u2_building_delete() {
+        let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/meeting/assemble/control/building/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/building/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -29307,7 +30669,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_14() {
+    async fn parity__meeting_assemble_control__u2_building_edit() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29329,7 +30691,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_15() {
+    async fn parity__meeting_assemble_control__u2_config_save() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29373,7 +30735,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_16() {
+    async fn parity__meeting_assemble_control__u2_config_manage_get() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29461,7 +30823,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_17() {
+    async fn parity__meeting_assemble_control__list_meeting_controls() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29483,7 +30845,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__list_meeting_controls() {
+    async fn parity__meeting_assemble_control__list_meeting_controls_1() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29527,7 +30889,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_18() {
+    async fn parity__meeting_assemble_control__meeting_id_checkin_code() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29703,7 +31065,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_19() {
+    async fn parity__meeting_assemble_control__meeting_list_apply_page_size_size_1() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29747,7 +31109,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_20() {
+    async fn parity__meeting_assemble_control__meeting_list_coming_month_count() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29769,7 +31131,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_21() {
+    async fn parity__meeting_assemble_control__meeting_list_coming_month_count_p2() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29791,7 +31153,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_22() {
+    async fn parity__meeting_assemble_control__meeting_list_forward_monthcount_monthCount_all() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29813,7 +31175,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_23() {
+    async fn parity__meeting_assemble_control__meeting_list_forward_monthcount_monthCount() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29835,7 +31197,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_24() {
+    async fn parity__meeting_assemble_control__meeting_list_forward_monthcount_monthCount_all_1() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29857,7 +31219,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_25() {
+    async fn parity__meeting_assemble_control__meeting_list_invite_page_size_size() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29879,7 +31241,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_26() {
+    async fn parity__meeting_assemble_control__meeting_list_invite_page_size_size_p3() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -29989,7 +31351,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_27() {
+    async fn parity__meeting_assemble_control__meeting_list_page_size_size_manage_p3() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30143,7 +31505,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_28() {
+    async fn parity__meeting_assemble_control__meeting_list_year_year_month_month_day_day_roomId() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30165,7 +31527,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_29() {
+    async fn parity__meeting_assemble_control__meeting_list_id_next_count() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30187,7 +31549,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_30() {
+    async fn parity__meeting_assemble_control__meeting_list_id_prev_count() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30209,7 +31571,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_31() {
+    async fn parity__meeting_assemble_control__meeting_list_id_next_count_p3() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30231,7 +31593,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_32() {
+    async fn parity__meeting_assemble_control__meeting_list_page_size_size() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30253,7 +31615,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_33() {
+    async fn parity__meeting_assemble_control__meeting_list_page_size_size_manage() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30275,7 +31637,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_34() {
+    async fn parity__meeting_assemble_control__meeting_list_year_year_month_month_day_day_roomId_p7() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30341,7 +31703,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_35() {
+    async fn parity__meeting_assemble_control__u2_meeting_delete_owned() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30382,6 +31744,50 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/meeting/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__meeting_assemble_control__u2_meeting_modify() {
+        let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/meeting/assemble/control/meeting/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/meeting/{{id}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__meeting_assemble_control__u2_meeting_put_save() {
+        let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/meeting/assemble/control/meeting/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/meeting/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -30473,7 +31879,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_36() {
+    async fn parity__meeting_assemble_control__u2_meeting_checkin_get() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30517,7 +31923,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_37() {
+    async fn parity__meeting_assemble_control__meeting_id_checkin_code_1() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30869,7 +32275,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_38() {
+    async fn parity__meeting_assemble_control__u2_openmeeting_get() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30913,7 +32319,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_39() {
+    async fn parity__meeting_assemble_control__u2_room_create() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30957,7 +32363,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_40() {
+    async fn parity__meeting_assemble_control__room_list_like_pinyin_key() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -30979,7 +32385,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_41() {
+    async fn parity__meeting_assemble_control__room_list_like_key() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -31001,7 +32407,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_42() {
+    async fn parity__meeting_assemble_control__room_list_pinyininitial_key() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -31023,7 +32429,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_43() {
+    async fn parity__meeting_assemble_control__room_id_photo() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -31042,6 +32448,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/room/photo/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__meeting_assemble_control__u2_room_delete() {
+        let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/meeting/assemble/control/room/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on meeting_assemble_control: /api/meeting/assemble/control/room/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -31067,7 +32495,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_44() {
+    async fn parity__meeting_assemble_control__u2_room_edit() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -31089,7 +32517,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__meeting_assemble_control__crate_45() {
+    async fn parity__meeting_assemble_control__u2_room_set_photo() {
         let router = oa4rust::meeting_assemble_control::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -33405,827 +34833,9 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_mind_assemble_control → mind_assemble_control (27 routes) ──
+    // ── x_organization_assemble_authentication → auth (48 routes) ──
     #[tokio::test]
-    async fn parity__mind_assemble_control__get_control_config() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/config")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/config (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__update_control_config() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/config/update")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/config/update (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__folder_move_folderId() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/move/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/move/{{folderId}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__save_folder() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/save")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/save (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__list_folders() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/tree/my")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/tree/my (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/test-id")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__get_folder() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__folder_id_force() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/test-id/force")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/{{id}}/force (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__update_folder() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/folder/test-id/update")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/folder/{{id}}/update (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_1() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/filter/list/test-id/next/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/filter/list/{{id}}/next/{{page}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_2() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/filter/recived/test-id/next/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/filter/recived/{{id}}/next/{{page}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_3() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/filter/recycle/test-id/next/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/filter/recycle/{{id}}/next/{{page}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_4() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/filter/shared/test-id/next/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/filter/shared/{{id}}/next/{{page}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_5() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/list/test-id/shareRecords")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/list/{{id}}/shareRecords (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_6() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/list/test-id/version")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/list/{{id}}/version (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_7() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/recycle/test-id")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/recycle/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_8() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/restore/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/restore/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_9() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/save")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/save (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_10() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/share/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/share/{{id}} (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_11() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/share/test-id/cancel")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/share/{{id}}/cancel (PUT)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_12() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/version/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/version/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_13() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/view/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/view/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_14() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_15() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/test-id/destorymind")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/{{id}}/destorymind (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_16() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/test-id/destoryrecycle")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/{{id}}/destoryrecycle (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_17() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/test-id/icon")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/{{id}}/icon (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind_assemble_control__crate_18() {
-        let router = oa4rust::mind_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/assemble/control/mind/test-id/icon/size/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind_assemble_control: /api/mind/assemble/control/mind/{{id}}/icon/size/{{size}} (POST)"
-        );
-    }
-
-    // ── x_mind_core_entity → mind (10 routes) ──
-    #[tokio::test]
-    async fn parity__mind__crate() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/folder")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/folder (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_1() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/folder/tree/my")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/folder/tree/my (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_2() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/folder/test-id")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/folder/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_3() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/folder/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/folder/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_4() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/mind")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/mind (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_5() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/mind/list/test-id/version")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/mind/list/{{id}}/version (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_6() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/mind/test-id")
-                    .method(axum::http::Method::DELETE)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/mind/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_7() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/mind/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/mind/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_8() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/mind/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/mind/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__mind__crate_9() {
-        let router = oa4rust::mind::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/mind/version")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on mind: /api/mind/version (POST)"
-        );
-    }
-
-    // ── x_organization_assemble_authentication → auth (47 routes) ──
-    #[tokio::test]
-    async fn parity__auth__andfx() {
+    async fn parity__auth__andfx_moa_sso() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34354,6 +34964,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on auth: /api/authentication/bind/meta/{{meta}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__auth__bind_confirm() {
+        let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/authentication/bind/meta/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on auth: /api/authentication/bind/meta/{{meta}} (POST)"
         );
     }
     #[tokio::test]
@@ -34533,7 +35165,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth() {
+    async fn parity__auth__oauth_bind_name() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34555,7 +35187,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_1() {
+    async fn parity__auth__oauth_dingding_config() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34577,7 +35209,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_2() {
+    async fn parity__auth__oauth_list() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34599,7 +35231,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_3() {
+    async fn parity__auth__oauth_login_dingding() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34621,7 +35253,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_4() {
+    async fn parity__auth__oauth_login_name() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34643,7 +35275,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_5() {
+    async fn parity__auth__oauth_login_qywx() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34665,7 +35297,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_6() {
+    async fn parity__auth__oauth_name_config() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34687,7 +35319,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__oauth_7() {
+    async fn parity__auth__oauth_qywx_config() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34863,7 +35495,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__sso() {
+    async fn parity__auth__sso_post_login() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34885,7 +35517,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__sso_1() {
+    async fn parity__auth__sso_get_login() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34907,7 +35539,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__sso_2() {
+    async fn parity__auth__sso_encrypt() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -34951,7 +35583,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__auth__two_factor() {
+    async fn parity__auth__two_factor_login() {
         let router = oa4rust::auth::router(shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -35261,7 +35893,7 @@ use tower::util::ServiceExt;
 
     // ── x_organization_assemble_control → control (25 routes) ──
     #[tokio::test]
-    async fn parity__control__group() {
+    async fn parity__control__create() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35283,7 +35915,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__group_1() {
+    async fn parity__control__list_next() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35305,7 +35937,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__group_2() {
+    async fn parity__control__list_prev() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35327,7 +35959,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__group_3() {
+    async fn parity__control__delete() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35349,7 +35981,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__group_4() {
+    async fn parity__control__get() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35371,7 +36003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__group_5() {
+    async fn parity__control__update() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35393,7 +36025,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person() {
+    async fn parity__control__create_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35415,7 +36047,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person_1() {
+    async fn parity__control__list_next_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35437,7 +36069,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person_2() {
+    async fn parity__control__list_prev_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35459,7 +36091,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person_3() {
+    async fn parity__control__delete_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35481,7 +36113,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person_4() {
+    async fn parity__control__get_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35503,7 +36135,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__person_5() {
+    async fn parity__control__update_1() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35525,7 +36157,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role() {
+    async fn parity__control__create_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35547,7 +36179,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role_1() {
+    async fn parity__control__list_next_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35569,7 +36201,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role_2() {
+    async fn parity__control__list_prev_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35591,7 +36223,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role_3() {
+    async fn parity__control__delete_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35613,7 +36245,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role_4() {
+    async fn parity__control__get_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35635,7 +36267,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__role_5() {
+    async fn parity__control__update_2() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35657,7 +36289,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit() {
+    async fn parity__control__create_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35679,7 +36311,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_1() {
+    async fn parity__control__list() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35701,7 +36333,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_2() {
+    async fn parity__control__list_next_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35723,7 +36355,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_3() {
+    async fn parity__control__list_prev_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35745,7 +36377,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_4() {
+    async fn parity__control__delete_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35767,7 +36399,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_5() {
+    async fn parity__control__get_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35789,7 +36421,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__control__unit_6() {
+    async fn parity__control__update_3() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -38805,9 +39437,9 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_organization_assemble_personal → personal (119 routes) ──
+    // ── x_organization_assemble_personal → personal (120 routes) ──
     #[tokio::test]
-    async fn parity__personal__u2() {
+    async fn parity__personal__custom_manager_get() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38829,7 +39461,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_1() {
+    async fn parity__personal__custom_manager_edit() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38851,7 +39483,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_2() {
+    async fn parity__personal__custom_manager_edit_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38873,7 +39505,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_3() {
+    async fn parity__personal__custom_delete() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38895,7 +39527,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_4() {
+    async fn parity__personal__custom_get() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38917,7 +39549,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_5() {
+    async fn parity__personal__custom_edit() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38939,7 +39571,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_6() {
+    async fn parity__personal__custom_delete_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38961,7 +39593,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_7() {
+    async fn parity__personal__definition_delete() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -38983,7 +39615,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_8() {
+    async fn parity__personal__definition_get() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39005,7 +39637,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_9() {
+    async fn parity__personal__definition_edit() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39027,7 +39659,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_10() {
+    async fn parity__personal__definition_delete_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39049,7 +39681,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_11() {
+    async fn parity__personal__definition_edit_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39071,7 +39703,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_12() {
+    async fn parity__personal__empower_list_with_person() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39093,7 +39725,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_13() {
+    async fn parity__personal__empower_list_next() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39115,7 +39747,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_14() {
+    async fn parity__personal__empower_list_prev() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39137,7 +39769,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower() {
+    async fn parity__personal__manager_delete() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39159,7 +39791,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_1() {
+    async fn parity__personal__manager_update() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39181,7 +39813,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_2() {
+    async fn parity__personal__delete() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39203,7 +39835,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_3() {
+    async fn parity__personal__update() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39225,7 +39857,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_15() {
+    async fn parity__personal__log_currentperson_paging() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39247,7 +39879,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_16() {
+    async fn parity__personal__log_to_currentperson_paging() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39269,7 +39901,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_17() {
+    async fn parity__personal__log_list_next() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39291,7 +39923,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_18() {
+    async fn parity__personal__log_list_prev() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39313,7 +39945,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_19() {
+    async fn parity__personal__log_manager_paging() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39335,7 +39967,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_20() {
+    async fn parity__personal__log_delete() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39357,7 +39989,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_21() {
+    async fn parity__personal__log_delete_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39379,7 +40011,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_22() {
+    async fn parity__personal__exmail_callback_get() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39401,7 +40033,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_23() {
+    async fn parity__personal__exmail_callback_post() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39423,7 +40055,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_24() {
+    async fn parity__personal__exmail_list_title_passive() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39445,7 +40077,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_25() {
+    async fn parity__personal__exmail_new_count() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39467,7 +40099,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_26() {
+    async fn parity__personal__exmail_new_count_passive() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39489,7 +40121,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_27() {
+    async fn parity__personal__exmail_sso() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39511,7 +40143,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__icon() {
+    async fn parity__personal__get() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39533,7 +40165,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password() {
+    async fn parity__personal__change() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39555,7 +40187,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password_1() {
+    async fn parity__personal__change_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39621,7 +40253,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_28() {
+    async fn parity__personal__set_icon_octet_stream() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39643,7 +40275,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_29() {
+    async fn parity__personal__upload_multipart_alias() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39687,7 +40319,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password_2() {
+    async fn parity__personal__change_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39709,7 +40341,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password_3() {
+    async fn parity__personal__change_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39731,7 +40363,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist() {
+    async fn parity__personal__register() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39753,7 +40385,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__auth() {
+    async fn parity__personal__captcha_with_size() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39775,7 +40407,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_1() {
+    async fn parity__personal__check_mobile() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39797,7 +40429,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_2() {
+    async fn parity__personal__check_name() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39819,7 +40451,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_30() {
+    async fn parity__personal__regist_code_mobile() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39841,7 +40473,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_31() {
+    async fn parity__personal__regist_mode() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39863,7 +40495,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset() {
+    async fn parity__personal__reset_password() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39885,7 +40517,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_1() {
+    async fn parity__personal__check_credential() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39907,7 +40539,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_2() {
+    async fn parity__personal__send_code() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39929,7 +40561,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_3() {
+    async fn parity__personal__reset_password_mockputtopost() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39951,7 +40583,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_4() {
+    async fn parity__personal__reset_password_anonymous() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39973,7 +40605,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature() {
+    async fn parity__personal__delete_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -39995,7 +40627,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_1() {
+    async fn parity__personal__list() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40017,7 +40649,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_32() {
+    async fn parity__personal__signature_list_person() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40039,7 +40671,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_2() {
+    async fn parity__personal__upload() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40105,7 +40737,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_33() {
+    async fn parity__personal__custom_manager_get_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40127,7 +40759,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_34() {
+    async fn parity__personal__custom_manager_edit_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40149,7 +40781,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_35() {
+    async fn parity__personal__custom_manager_edit_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40171,7 +40803,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_36() {
+    async fn parity__personal__custom_delete_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40193,7 +40825,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_37() {
+    async fn parity__personal__custom_get_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40215,7 +40847,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_38() {
+    async fn parity__personal__custom_edit_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40237,7 +40869,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_39() {
+    async fn parity__personal__custom_edit_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40259,7 +40891,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_40() {
+    async fn parity__personal__custom_delete_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40281,7 +40913,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_41() {
+    async fn parity__personal__definition_delete_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40303,7 +40935,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_42() {
+    async fn parity__personal__definition_get_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40325,7 +40957,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_43() {
+    async fn parity__personal__definition_edit_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40347,7 +40979,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_44() {
+    async fn parity__personal__definition_edit_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40369,7 +41001,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_45() {
+    async fn parity__personal__definition_delete_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40391,7 +41023,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_46() {
+    async fn parity__personal__definition_edit_4() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40413,7 +41045,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_47() {
+    async fn parity__personal__empower_list_with_person_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40435,7 +41067,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_48() {
+    async fn parity__personal__empower_list_next_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40457,7 +41089,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_49() {
+    async fn parity__personal__empower_list_prev_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40479,7 +41111,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_4() {
+    async fn parity__personal__manager_delete_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40501,7 +41133,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_5() {
+    async fn parity__personal__manager_update_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40523,7 +41155,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_6() {
+    async fn parity__personal__delete_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40545,7 +41177,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__empower_7() {
+    async fn parity__personal__update_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40567,7 +41199,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_50() {
+    async fn parity__personal__log_currentperson_paging_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40589,7 +41221,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_51() {
+    async fn parity__personal__log_to_currentperson_paging_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40611,7 +41243,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_52() {
+    async fn parity__personal__log_list_next_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40633,7 +41265,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_53() {
+    async fn parity__personal__log_list_prev_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40655,7 +41287,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_54() {
+    async fn parity__personal__log_manager_paging_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40677,7 +41309,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_55() {
+    async fn parity__personal__log_delete_2() {
+        let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/person/empowerlog/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on personal: /api/person/empowerlog/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__personal__log_delete_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40699,7 +41353,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_56() {
+    async fn parity__personal__exmail_callback_get_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40721,7 +41375,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_57() {
+    async fn parity__personal__exmail_callback_post_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40743,7 +41397,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_58() {
+    async fn parity__personal__exmail_list_title_passive_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40765,7 +41419,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_59() {
+    async fn parity__personal__exmail_new_count_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40787,7 +41441,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_60() {
+    async fn parity__personal__exmail_new_count_passive_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40809,7 +41463,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_61() {
+    async fn parity__personal__exmail_sso_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40831,7 +41485,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_62() {
+    async fn parity__personal__set_icon_octet_stream_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40853,7 +41507,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_63() {
+    async fn parity__personal__upload_multipart_alias_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40875,7 +41529,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__icon_1() {
+    async fn parity__personal__upload_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40897,7 +41551,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__icon_2() {
+    async fn parity__personal__get_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40941,7 +41595,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password_4() {
+    async fn parity__personal__change_4() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40963,7 +41617,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__password_5() {
+    async fn parity__personal__change_5() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -40985,7 +41639,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_3() {
+    async fn parity__personal__register_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41007,7 +41661,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__auth_1() {
+    async fn parity__personal__captcha_with_size_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41029,7 +41683,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_4() {
+    async fn parity__personal__check_email() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41051,7 +41705,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_5() {
+    async fn parity__personal__check_mobile_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41073,7 +41727,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_6() {
+    async fn parity__personal__check_name_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41095,7 +41749,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_64() {
+    async fn parity__personal__regist_check_password() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41117,7 +41771,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__regist_7() {
+    async fn parity__personal__send_regist_code() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41139,7 +41793,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_65() {
+    async fn parity__personal__regist_code_mobile_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41161,7 +41815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_66() {
+    async fn parity__personal__regist_mode_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41183,7 +41837,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_3() {
+    async fn parity__personal__delete_3() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41205,7 +41859,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_4() {
+    async fn parity__personal__list_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41227,7 +41881,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__u2_67() {
+    async fn parity__personal__signature_list_person_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41249,7 +41903,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_5() {
+    async fn parity__personal__manager_list() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41271,7 +41925,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__signature_6() {
+    async fn parity__personal__upload_2() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41293,7 +41947,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_5() {
+    async fn parity__personal__reset_password_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41315,7 +41969,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_6() {
+    async fn parity__personal__check_credential_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41337,7 +41991,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_7() {
+    async fn parity__personal__check_password() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41359,7 +42013,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_8() {
+    async fn parity__personal__send_code_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41381,7 +42035,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_9() {
+    async fn parity__personal__reset_password_mockputtopost_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41403,7 +42057,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__personal__reset_10() {
+    async fn parity__personal__reset_password_anonymous_1() {
         let router = oa4rust::personal::router(shared::testing::test_pool(), shared::SessionManager::new());
         let response = router
             .oneshot(
@@ -41425,7 +42079,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_organization_core_entity → organization_core_entity (18 routes) ──
+    // ── x_organization_core_entity → organization_core_entity (24 routes) ──
     #[tokio::test]
     async fn parity__organization_core_entity__bind_create() {
         let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
@@ -41468,6 +42122,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on organization_core_entity: /api/organization/bind/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__organization_core_entity__bind_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/bind/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/bind/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -41537,6 +42213,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__organization_core_entity__custom_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/custom/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/custom/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__organization_core_entity__custom_update() {
         let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
         let response = router
@@ -41600,6 +42298,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on organization_core_entity: /api/organization/definition/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__organization_core_entity__definition_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/definition/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/definition/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -41669,6 +42389,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__organization_core_entity__group_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/group/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/group/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__organization_core_entity__group_update() {
         let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
         let response = router
@@ -41735,6 +42477,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__organization_core_entity__identity_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/identity/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/identity/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__organization_core_entity__identity_update() {
         let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
         let response = router
@@ -41798,6 +42562,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on organization_core_entity: /api/organization/person/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__organization_core_entity__person_delete() {
+        let router = oa4rust::organization_core_entity::router(shared::testing::mock_db().await);
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/organization/person/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on organization_core_entity: /api/organization/person/{{id}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -41891,7 +42677,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_portal_assemble_designer → portal_assemble_designer (89 routes) ──
+    // ── x_portal_assemble_designer → portal_assemble_designer (91 routes) ──
     #[tokio::test]
     async fn parity__portal_assemble_designer__list_designs() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
@@ -41937,7 +42723,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate() {
+    async fn parity__portal_assemble_designer__designer_search() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42047,7 +42833,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_1() {
+    async fn parity__portal_assemble_designer__dict_list_paging_page_size_size() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42069,7 +42855,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_2() {
+    async fn parity__portal_assemble_designer__dict_list_portal_portalId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42135,7 +42921,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_3() {
+    async fn parity__portal_assemble_designer__dict_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42157,7 +42943,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_4() {
+    async fn parity__portal_assemble_designer__file_id_download() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42179,7 +42965,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_5() {
+    async fn parity__portal_assemble_designer__file_list_application_applicationFlag() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42201,7 +42987,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_6() {
+    async fn parity__portal_assemble_designer__file_list_id_prev_count() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42223,7 +43009,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_7() {
+    async fn parity__portal_assemble_designer__file_list_id_next_count() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42245,7 +43031,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_8() {
+    async fn parity__portal_assemble_designer__file_id_upload() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42267,7 +43053,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_9() {
+    async fn parity__portal_assemble_designer__file_flag() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42311,7 +43097,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_10() {
+    async fn parity__portal_assemble_designer__input_compare() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42333,7 +43119,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_11() {
+    async fn parity__portal_assemble_designer__input_cover() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42355,7 +43141,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_12() {
+    async fn parity__portal_assemble_designer__input_create() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42377,7 +43163,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_13() {
+    async fn parity__portal_assemble_designer__input_prepare_cover() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42399,7 +43185,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_14() {
+    async fn parity__portal_assemble_designer__input_prepare_create() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42443,7 +43229,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_15() {
+    async fn parity__portal_assemble_designer__page_list_portal_page_portalId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42465,7 +43251,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_16() {
+    async fn parity__portal_assemble_designer__output_list() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42487,7 +43273,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_17() {
+    async fn parity__portal_assemble_designer__output_flag_select_file() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42509,7 +43295,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_18() {
+    async fn parity__portal_assemble_designer__output_portalFlag_select() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42531,7 +43317,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_19() {
+    async fn parity__portal_assemble_designer__create_page() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42553,7 +43339,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__create_page() {
+    async fn parity__portal_assemble_designer__create_page_1() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42641,7 +43427,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_20() {
+    async fn parity__portal_assemble_designer__page_list_portal_portalId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42729,7 +43515,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_21() {
+    async fn parity__portal_assemble_designer__delete_page_2() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42773,7 +43559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_22() {
+    async fn parity__portal_assemble_designer__save_page_2() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42795,7 +43581,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_23() {
+    async fn parity__portal_assemble_designer__pageversion_list_page_pageId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42817,7 +43603,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_24() {
+    async fn parity__portal_assemble_designer__pageversion_list_page_page_pageId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42839,7 +43625,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_25() {
+    async fn parity__portal_assemble_designer__pageversion_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42861,7 +43647,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_26() {
+    async fn parity__portal_assemble_designer__create_portal() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42883,7 +43669,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_27() {
+    async fn parity__portal_assemble_designer__portal_id_icon() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42905,7 +43691,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_28() {
+    async fn parity__portal_assemble_designer__portal_list() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42927,7 +43713,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_29() {
+    async fn parity__portal_assemble_designer__portal_list_portalcategory_portalCategory() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42949,7 +43735,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_30() {
+    async fn parity__portal_assemble_designer__portal_list_summary() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42971,7 +43757,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_31() {
+    async fn parity__portal_assemble_designer__portal_list_summary_portalcategory_portalCategory() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42993,7 +43779,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_32() {
+    async fn parity__portal_assemble_designer__portal_list_summary_v2() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43015,7 +43801,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_33() {
+    async fn parity__portal_assemble_designer__portal_id_permission() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43037,7 +43823,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_34() {
+    async fn parity__portal_assemble_designer__delete_portal() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43059,7 +43845,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_35() {
+    async fn parity__portal_assemble_designer__portal_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43081,7 +43867,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_36() {
+    async fn parity__portal_assemble_designer__update_portal() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43103,7 +43889,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_37() {
+    async fn parity__portal_assemble_designer__update_portal_icon() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43125,7 +43911,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_38() {
+    async fn parity__portal_assemble_designer__portal_id_permission_post() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43147,7 +43933,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_39() {
+    async fn parity__portal_assemble_designer__portalcategory_list() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43213,7 +43999,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_40() {
+    async fn parity__portal_assemble_designer__create() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43235,7 +44021,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_41() {
+    async fn parity__portal_assemble_designer__script_list_manager() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43257,7 +44043,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_42() {
+    async fn parity__portal_assemble_designer__script_list_paging_page_size_size() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43279,7 +44065,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_43() {
+    async fn parity__portal_assemble_designer__script_list_portal_portalId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43301,7 +44087,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_44() {
+    async fn parity__portal_assemble_designer__delete() {
+        let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/portal/assemble/designer/script/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_designer: /api/portal/assemble/designer/script/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__portal_assemble_designer__script_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43323,7 +44131,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_45() {
+    async fn parity__portal_assemble_designer__update() {
+        let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/portal/assemble/designer/script/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_designer: /api/portal/assemble/designer/script/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__portal_assemble_designer__scriptversion_list_script_scriptId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43345,7 +44175,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_46() {
+    async fn parity__portal_assemble_designer__scriptversion_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43367,7 +44197,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_47() {
+    async fn parity__portal_assemble_designer__create_templatepage() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43389,7 +44219,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_48() {
+    async fn parity__portal_assemble_designer__templatepage_list() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43411,7 +44241,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_49() {
+    async fn parity__portal_assemble_designer__templatepage_list_category() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43433,7 +44263,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_50() {
+    async fn parity__portal_assemble_designer__update_templatepage_category() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43455,7 +44285,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_51() {
+    async fn parity__portal_assemble_designer__delete_templatepage() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43477,7 +44307,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_52() {
+    async fn parity__portal_assemble_designer__templatepage_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43499,7 +44329,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_53() {
+    async fn parity__portal_assemble_designer__create_widget() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43609,7 +44439,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_54() {
+    async fn parity__portal_assemble_designer__widget_list_portal_portalId() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43675,7 +44505,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_55() {
+    async fn parity__portal_assemble_designer__delete_widget() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43697,7 +44527,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_56() {
+    async fn parity__portal_assemble_designer__widget_id() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43719,7 +44549,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_57() {
+    async fn parity__portal_assemble_designer__update_widget() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43741,7 +44571,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_designer__crate_58() {
+    async fn parity__portal_assemble_designer__id_count() {
         let router = oa4rust::portal_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43897,7 +44727,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate() {
+    async fn parity__portal_assemble_surface__delete_layout_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43919,7 +44749,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_1() {
+    async fn parity__portal_assemble_surface__dict_list_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43941,7 +44771,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_2() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_data() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -43985,7 +44815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_3() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_mockdeletetoget_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44007,7 +44837,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_4() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_mockputtopost() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44029,7 +44859,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_5() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_short() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44051,7 +44881,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_6() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44073,7 +44903,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_7() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44095,7 +44925,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_8() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_data_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44117,7 +44947,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_9() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_delete() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44139,7 +44969,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_10() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44161,7 +44991,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_11() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_post() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44183,7 +45013,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_12() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_put() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44205,7 +45035,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_13() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_mockdeletetoget_2() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44227,7 +45057,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_14() {
+    async fn parity__portal_assemble_surface__dict_dictFlag_portal_portalFlag_path_data_mockputtopost_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44249,7 +45079,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_15() {
+    async fn parity__portal_assemble_surface__file_flag_download() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44271,7 +45101,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_16() {
+    async fn parity__portal_assemble_surface__file_list_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44293,7 +45123,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_17() {
+    async fn parity__portal_assemble_surface__file_flag_portal_portalFlag_content() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44315,7 +45145,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_18() {
+    async fn parity__portal_assemble_surface__file_flag_portal_portalFlag_download() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44337,7 +45167,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_19() {
+    async fn parity__portal_assemble_surface__file_flag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44359,7 +45189,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_20() {
+    async fn parity__portal_assemble_surface__file_flag_portal_portalFlag_content_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44381,7 +45211,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_21() {
+    async fn parity__portal_assemble_surface__file_flag_portal_portalFlag_download_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44425,7 +45255,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_22() {
+    async fn parity__portal_assemble_surface__page_list_portal_portal() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44469,7 +45299,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_23() {
+    async fn parity__portal_assemble_surface__page_id_mobile_p2() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44491,7 +45321,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_24() {
+    async fn parity__portal_assemble_surface__page_list_portal_portal_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44513,7 +45343,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_25() {
+    async fn parity__portal_assemble_surface__page_v2_flag_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44535,7 +45365,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_26() {
+    async fn parity__portal_assemble_surface__page_v2_flag_portal_portalFlag_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44557,7 +45387,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_27() {
+    async fn parity__portal_assemble_surface__page_v2_id() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44579,7 +45409,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_28() {
+    async fn parity__portal_assemble_surface__page_v2_id_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44601,7 +45431,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_29() {
+    async fn parity__portal_assemble_surface__page_flag_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44623,7 +45453,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_30() {
+    async fn parity__portal_assemble_surface__page_flag_portal_portalFlag_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44645,7 +45475,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_31() {
+    async fn parity__portal_assemble_surface__page_id_delete() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44667,7 +45497,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_32() {
+    async fn parity__portal_assemble_surface__page_id_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44689,7 +45519,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_33() {
+    async fn parity__portal_assemble_surface__portal_flag_corner_mark() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44711,7 +45541,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_34() {
+    async fn parity__portal_assemble_surface__portal_id_icon_base64() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44733,7 +45563,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_35() {
+    async fn parity__portal_assemble_surface__portal_id_icon() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44755,7 +45585,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_36() {
+    async fn parity__portal_assemble_surface__portal_list_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44777,7 +45607,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_37() {
+    async fn parity__portal_assemble_surface__page_flag_portal_portalFlag_mobile_p3() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44799,7 +45629,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_38() {
+    async fn parity__portal_assemble_surface__portal_flag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44821,7 +45651,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_39() {
+    async fn parity__portal_assemble_surface__portal_flag_corner_mark_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44843,7 +45673,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_40() {
+    async fn parity__portal_assemble_surface__portal_id_icon_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44865,7 +45695,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_41() {
+    async fn parity__portal_assemble_surface__portal_id_icon_base64_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44887,7 +45717,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_42() {
+    async fn parity__portal_assemble_surface__page_flag_portal_portalFlag_p3() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44953,7 +45783,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_43() {
+    async fn parity__portal_assemble_surface__save_layout() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44975,7 +45805,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__save_layout() {
+    async fn parity__portal_assemble_surface__save_layout_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -44997,7 +45827,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_44() {
+    async fn parity__portal_assemble_surface__script_list_portal_portal() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45019,7 +45849,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_45() {
+    async fn parity__portal_assemble_surface__script_portal_portal_name_name_imported() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45041,7 +45871,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_46() {
+    async fn parity__portal_assemble_surface__script_portal_portal_name_name() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45063,7 +45893,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_47() {
+    async fn parity__portal_assemble_surface__script_portal_portal_name_post() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45085,7 +45915,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_48() {
+    async fn parity__portal_assemble_surface__script_portal_portal_name_name_imported_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45107,7 +45937,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_49() {
+    async fn parity__portal_assemble_surface__script_id() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45129,7 +45959,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_50() {
+    async fn parity__portal_assemble_surface__page_v2_id_mobile_p2() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45151,7 +45981,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_51() {
+    async fn parity__portal_assemble_surface__page_v2_flag_portal_portalFlag_mobile_p3() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45173,7 +46003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_52() {
+    async fn parity__portal_assemble_surface__page_v2_flag_portal_portalFlag_p3() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45195,7 +46025,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_53() {
+    async fn parity__portal_assemble_surface__page_v2_id_p2() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45217,7 +46047,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_54() {
+    async fn parity__portal_assemble_surface__widget_list_portal_portal() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45239,7 +46069,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_55() {
+    async fn parity__portal_assemble_surface__widget_id_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45261,7 +46091,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_56() {
+    async fn parity__portal_assemble_surface__widget_flag_portal_portalFlag_mobile() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45283,7 +46113,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_57() {
+    async fn parity__portal_assemble_surface__widget_flag_portal_portalFlag() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45305,7 +46135,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_58() {
+    async fn parity__portal_assemble_surface__widget_flag_portal_portalFlag_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45327,7 +46157,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_59() {
+    async fn parity__portal_assemble_surface__widget_flag_portal_portalFlag_mobile_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45349,7 +46179,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_60() {
+    async fn parity__portal_assemble_surface__widget_id() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45371,7 +46201,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_61() {
+    async fn parity__portal_assemble_surface__widget_id_mobile_1() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45393,7 +46223,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__portal_assemble_surface__crate_62() {
+    async fn parity__portal_assemble_surface__page_id() {
         let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45749,7 +46579,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_work_application_applicationId_unit_unit_person_person_b() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45771,7 +46601,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_1() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_work_application_applicationId_process_processId_by_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45793,7 +46623,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_2() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_work_application_applicationId_process_processId_unit_un() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45815,7 +46645,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_3() {
+    async fn parity__processplatform_assemble_bam__period_list_start_work_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45837,7 +46667,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_4() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_work_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45859,7 +46689,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_5() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_work_application_applicationId_unit_unit_person_pers() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45881,7 +46711,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_6() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_work_application_applicationId_process_processId_by_() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45903,7 +46733,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_7() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_work_application_applicationId_process_processId_uni() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45925,7 +46755,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_8() {
+    async fn parity__processplatform_assemble_bam__period_list_completed_work_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45947,7 +46777,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_9() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_work_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45969,7 +46799,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_10() {
+    async fn parity__processplatform_assemble_bam__period_list_completed_task_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -45991,7 +46821,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_11() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_task_application_applicationId_unit_unit_person_pers() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46013,7 +46843,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_12() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_task_application_applicationId_process_processId_act() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46035,7 +46865,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_13() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_task_application_applicationId_process_processId_act_1() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46057,7 +46887,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_14() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_task_application_applicationId_process_processId_uni() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46101,7 +46931,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_15() {
+    async fn parity__processplatform_assemble_bam__period_list_count_completed_task_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46145,7 +46975,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_16() {
+    async fn parity__processplatform_assemble_bam__period_list_completed_task_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46211,7 +47041,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_17() {
+    async fn parity__processplatform_assemble_bam__period_list_completed_work_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46827,7 +47657,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_18() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_work_application_applicationId_unit_unit_person_person() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46849,7 +47679,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_19() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_work_application_applicationId_process_processId_by_un() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46871,7 +47701,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_20() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_work_application_applicationId_process_processId_unit_() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46893,7 +47723,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_21() {
+    async fn parity__processplatform_assemble_bam__period_list_expired_work_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46915,7 +47745,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_22() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_work_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46937,7 +47767,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_23() {
+    async fn parity__processplatform_assemble_bam__period_list_expired_task_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46959,7 +47789,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_24() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_task_application_applicationId_unit_unit_person_person() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -46981,7 +47811,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_25() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_task_application_applicationId_process_processId_activ() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47003,7 +47833,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_26() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_task_application_applicationId_process_processId_activ_1() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47025,7 +47855,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_27() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_task_application_applicationId_process_processId_unit_() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47069,7 +47899,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_28() {
+    async fn parity__processplatform_assemble_bam__period_list_count_expired_task_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47113,7 +47943,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_29() {
+    async fn parity__processplatform_assemble_bam__period_list_expired_task_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47179,7 +48009,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_30() {
+    async fn parity__processplatform_assemble_bam__period_list_expired_work_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47289,7 +48119,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_31() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_task_application_applicationId_unit_unit_person_person_b() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47311,7 +48141,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_32() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_task_application_applicationId_process_processId_activit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47333,7 +48163,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_33() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_task_application_applicationId_process_processId_activit_1() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47355,7 +48185,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_34() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_task_application_applicationId_process_processId_unit_un() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47377,7 +48207,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_35() {
+    async fn parity__processplatform_assemble_bam__period_list_start_task_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47399,7 +48229,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_36() {
+    async fn parity__processplatform_assemble_bam__period_list_count_start_task_unit_unit_person_person_by_application() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47421,7 +48251,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_37() {
+    async fn parity__processplatform_assemble_bam__period_list_start_task_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47443,7 +48273,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_38() {
+    async fn parity__processplatform_assemble_bam__period_list_start_work_unit() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47597,7 +48427,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_bam__crate_39() {
+    async fn parity__processplatform_assemble_bam__state_category_trigger() {
         let router = oa4rust::processplatform_assemble_bam::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47641,7 +48471,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_assemble_designer → processplatform_assemble_designer (134 routes) ──
+    // ── x_processplatform_assemble_designer → processplatform_assemble_designer (144 routes) ──
     #[tokio::test]
     async fn parity__processplatform_assemble_designer__designer_bare_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
@@ -47665,7 +48495,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate() {
+    async fn parity__processplatform_assemble_designer__application_id_icon() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47687,7 +48517,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_1() {
+    async fn parity__processplatform_assemble_designer__application_list_applicationcategory_applicationCategory() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47709,7 +48539,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_2() {
+    async fn parity__processplatform_assemble_designer__application_list_summary_applicationcategory_applicationCategory() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47731,7 +48561,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_3() {
+    async fn parity__processplatform_assemble_designer__application_id_permission() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47753,7 +48583,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_4() {
+    async fn parity__processplatform_assemble_designer__application_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47775,7 +48605,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_5() {
+    async fn parity__processplatform_assemble_designer__application_id_update() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/application/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/application/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__application_id_icon_update() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47797,7 +48649,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_6() {
+    async fn parity__processplatform_assemble_designer__application_id_permission_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47819,7 +48671,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_7() {
+    async fn parity__processplatform_assemble_designer__application_id_onlyRemoveNotCompleted() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47841,7 +48693,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_8() {
+    async fn parity__processplatform_assemble_designer__applicationcategory_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47863,7 +48715,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_9() {
+    async fn parity__processplatform_assemble_designer__applicationdict_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47885,7 +48737,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_10() {
+    async fn parity__processplatform_assemble_designer__applicationdict_list_application_applicationId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47907,7 +48759,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_11() {
+    async fn parity__processplatform_assemble_designer__applicationdict_paging_post() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47929,7 +48781,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_12() {
+    async fn parity__processplatform_assemble_designer__applicationdict_list_paging_page_size_size() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -47951,7 +48803,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_13() {
+    async fn parity__processplatform_assemble_designer__applicationdict_id_delete() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/applicationdict/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/applicationdict/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__applicationdict_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48017,7 +48891,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_14() {
+    async fn parity__processplatform_assemble_designer__dict_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48039,7 +48913,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_15() {
+    async fn parity__processplatform_assemble_designer__dict_delete() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48061,7 +48935,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_16() {
+    async fn parity__processplatform_assemble_designer__dict_delete_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48083,7 +48957,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_17() {
+    async fn parity__processplatform_assemble_designer__dict_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48105,7 +48979,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_18() {
+    async fn parity__processplatform_assemble_designer__dict_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48127,7 +49001,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_19() {
+    async fn parity__processplatform_assemble_designer__dict_save_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48149,7 +49023,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_20() {
+    async fn parity__processplatform_assemble_designer__elementtool_applicationdict_orphan() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48171,7 +49045,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_21() {
+    async fn parity__processplatform_assemble_designer__elementtool_form_orphan() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48193,7 +49067,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_22() {
+    async fn parity__processplatform_assemble_designer__elementtool_process_orphan() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48215,7 +49089,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_23() {
+    async fn parity__processplatform_assemble_designer__elementtool_script_orphan() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48237,7 +49111,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_24() {
+    async fn parity__processplatform_assemble_designer__file_flag_application_applicationFlag() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48259,7 +49133,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_25() {
+    async fn parity__processplatform_assemble_designer__file_id_content() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48281,7 +49155,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_26() {
+    async fn parity__processplatform_assemble_designer__file_id_download() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48303,7 +49177,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_27() {
+    async fn parity__processplatform_assemble_designer__file_list_application_applicationFlag() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48325,7 +49199,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_28() {
+    async fn parity__processplatform_assemble_designer__file_list_id_next_count() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48347,7 +49221,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_29() {
+    async fn parity__processplatform_assemble_designer__file_id_upload() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48369,7 +49243,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_30() {
+    async fn parity__processplatform_assemble_designer__file_flag() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48391,7 +49265,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_31() {
+    async fn parity__processplatform_assemble_designer__file_flag_in_application() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48413,7 +49287,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_32() {
+    async fn parity__processplatform_assemble_designer__form_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48435,7 +49309,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_33() {
+    async fn parity__processplatform_assemble_designer__form_delete() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48457,7 +49331,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_34() {
+    async fn parity__processplatform_assemble_designer__form_delete_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48479,7 +49353,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_35() {
+    async fn parity__processplatform_assemble_designer__form_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48501,7 +49375,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_36() {
+    async fn parity__processplatform_assemble_designer__form_list_application_applicationId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48523,7 +49397,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_37() {
+    async fn parity__processplatform_assemble_designer__form_list_formfield_application_applicationId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48545,7 +49419,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_38() {
+    async fn parity__processplatform_assemble_designer__form_list_id_formfield() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48567,7 +49441,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_39() {
+    async fn parity__processplatform_assemble_designer__form_list_next_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48589,7 +49463,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_40() {
+    async fn parity__processplatform_assemble_designer__form_list_prev_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48611,7 +49485,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_41() {
+    async fn parity__processplatform_assemble_designer__form_list_id_next_count() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48633,7 +49507,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_42() {
+    async fn parity__processplatform_assemble_designer__form_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48655,7 +49529,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_43() {
+    async fn parity__processplatform_assemble_designer__form_save_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48677,7 +49551,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_44() {
+    async fn parity__processplatform_assemble_designer__form_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48699,7 +49573,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_45() {
+    async fn parity__processplatform_assemble_designer__formversion_list_form_formId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48721,7 +49595,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_46() {
+    async fn parity__processplatform_assemble_designer__formversion_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48765,7 +49639,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_47() {
+    async fn parity__processplatform_assemble_designer__item_access_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48787,7 +49661,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_48() {
+    async fn parity__processplatform_assemble_designer__item_access_bach_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48809,7 +49683,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_49() {
+    async fn parity__processplatform_assemble_designer__item_access_delete_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48831,7 +49705,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_50() {
+    async fn parity__processplatform_assemble_designer__item_access_path_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48853,7 +49727,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_51() {
+    async fn parity__processplatform_assemble_designer__item_access_process_processId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48875,7 +49749,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_52() {
+    async fn parity__processplatform_assemble_designer__item_access_process_path_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48897,7 +49771,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_53() {
+    async fn parity__processplatform_assemble_designer__item_access_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48919,7 +49793,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_54() {
+    async fn parity__processplatform_assemble_designer__item_access_delete_process_processId_path_path() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48941,7 +49815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_55() {
+    async fn parity__processplatform_assemble_designer__item_access_path_path() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -48963,7 +49837,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_56() {
+    async fn parity__processplatform_assemble_designer__item_access_process_processId_path_path() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49007,7 +49881,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_57() {
+    async fn parity__processplatform_assemble_designer__mapping_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49029,7 +49903,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_58() {
+    async fn parity__processplatform_assemble_designer__mapping_flag_execute() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49051,7 +49925,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_59() {
+    async fn parity__processplatform_assemble_designer__mapping_list_application_applicationFlag() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49073,7 +49947,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_60() {
+    async fn parity__processplatform_assemble_designer__mapping_list_next_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49095,7 +49969,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_61() {
+    async fn parity__processplatform_assemble_designer__mapping_list_prev_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49117,7 +49991,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_62() {
+    async fn parity__processplatform_assemble_designer__mapping_list_id_next_count() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49139,7 +50013,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_63() {
+    async fn parity__processplatform_assemble_designer__mapping_id_delete() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/mapping/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/mapping/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__mapping_flag() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49161,7 +50057,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_64() {
+    async fn parity__processplatform_assemble_designer__mapping_id_update() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/mapping/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/mapping/{{flag}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__mapping_flag_execute_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49183,7 +50101,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_65() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49205,7 +50123,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_66() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_estimate() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49227,7 +50145,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_67() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_list_application_applicationId_paging_page_size_size() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49249,7 +50167,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_68() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_paging_by_application() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49271,7 +50189,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_69() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_paging_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49293,7 +50211,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_70() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_list_paging_page_size_size() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49315,7 +50233,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_71() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_id_delete() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/mergeitemplan/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/mergeitemplan/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__mergeitemplan_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49337,7 +50277,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_72() {
+    async fn parity__processplatform_assemble_designer__mergeitemplan_id_1() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/mergeitemplan/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/mergeitemplan/{{id}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__mergeitemplan_id_update() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/mergeitemplan/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/mergeitemplan/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__output_applicationFlag_select() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49381,7 +50365,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_73() {
+    async fn parity__processplatform_assemble_designer__process_activity_flag_activityType_activityType() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49403,7 +50387,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_74() {
+    async fn parity__processplatform_assemble_designer__process_application_applicationId_disable_edition() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49425,7 +50409,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_75() {
+    async fn parity__processplatform_assemble_designer__process_application_applicationId_edition_edition() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49447,7 +50431,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_76() {
+    async fn parity__processplatform_assemble_designer__process_application_applicationId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49469,7 +50453,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_77() {
+    async fn parity__processplatform_assemble_designer__process_disable_edition_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49491,7 +50475,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_78() {
+    async fn parity__processplatform_assemble_designer__process_edition_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49513,7 +50497,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_79() {
+    async fn parity__processplatform_assemble_designer__process_id_disable() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49535,7 +50519,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_80() {
+    async fn parity__processplatform_assemble_designer__process_id_onlyRemoveNotCompleted_edition() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49557,7 +50541,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_81() {
+    async fn parity__processplatform_assemble_designer__process_id_enable() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49579,7 +50563,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_82() {
+    async fn parity__processplatform_assemble_designer__process_id_enabled() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49601,7 +50585,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_83() {
+    async fn parity__processplatform_assemble_designer__process_id_execute_projection() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49623,7 +50607,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_84() {
+    async fn parity__processplatform_assemble_designer__process_form_formId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49645,7 +50629,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_85() {
+    async fn parity__processplatform_assemble_designer__process_id_lead_out() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49667,7 +50651,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_86() {
+    async fn parity__processplatform_assemble_designer__process_id_list_element() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49689,7 +50673,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_87() {
+    async fn parity__processplatform_assemble_designer__process_id_permission() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49711,7 +50695,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_88() {
+    async fn parity__processplatform_assemble_designer__process_id_process() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49733,7 +50717,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_89() {
+    async fn parity__processplatform_assemble_designer__process_upgrade_all() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49755,7 +50739,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_90() {
+    async fn parity__processplatform_assemble_designer__process_id_upgrade() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49777,7 +50761,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_91() {
+    async fn parity__processplatform_assemble_designer__process_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49799,7 +50783,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_92() {
+    async fn parity__processplatform_assemble_designer__process_id_update() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/process/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/process/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__process_id_disable_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49821,7 +50827,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_93() {
+    async fn parity__processplatform_assemble_designer__process_id_enable_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49843,7 +50849,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_94() {
+    async fn parity__processplatform_assemble_designer__process_id_enabled_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49865,7 +50871,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_95() {
+    async fn parity__processplatform_assemble_designer__process_id_execute_projection_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49887,7 +50893,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_96() {
+    async fn parity__processplatform_assemble_designer__process_id_lead_out_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49909,7 +50915,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_97() {
+    async fn parity__processplatform_assemble_designer__process_id_list_element_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49931,7 +50937,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_98() {
+    async fn parity__processplatform_assemble_designer__process_id_permission_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49953,7 +50959,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_99() {
+    async fn parity__processplatform_assemble_designer__process_id_process_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49975,7 +50981,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_100() {
+    async fn parity__processplatform_assemble_designer__process_id_upgrade_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -49997,7 +51003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_101() {
+    async fn parity__processplatform_assemble_designer__process_id_onlyRemoveNotCompleted() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50019,7 +51025,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_102() {
+    async fn parity__processplatform_assemble_designer__process_edition_delete() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50041,7 +51047,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_103() {
+    async fn parity__processplatform_assemble_designer__processversion_list_process_processId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50063,7 +51069,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_104() {
+    async fn parity__processplatform_assemble_designer__processversion_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50107,7 +51113,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_105() {
+    async fn parity__processplatform_assemble_designer__create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50129,7 +51135,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_106() {
+    async fn parity__processplatform_assemble_designer__script_application_applicationId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50151,7 +51157,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_107() {
+    async fn parity__processplatform_assemble_designer__script_by_name_exact() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50173,7 +51179,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_108() {
+    async fn parity__processplatform_assemble_designer__script_application_applicationId_name_name() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50195,7 +51201,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_109() {
+    async fn parity__processplatform_assemble_designer__script_list_paging_page_size_size() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50217,7 +51223,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_110() {
+    async fn parity__processplatform_assemble_designer__script_list_id_next_count() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50239,7 +51245,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_111() {
+    async fn parity__processplatform_assemble_designer__delete() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/script/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__script_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50261,7 +51289,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_112() {
+    async fn parity__processplatform_assemble_designer__update() {
+        let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/assemble/designer/script/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_designer: /api/processplatform/assemble/designer/script/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_designer__scriptversion_list_script_scriptId() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50283,7 +51333,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_113() {
+    async fn parity__processplatform_assemble_designer__scriptversion_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50305,7 +51355,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_114() {
+    async fn parity__processplatform_assemble_designer__templateform_list_category() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50327,7 +51377,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_115() {
+    async fn parity__processplatform_assemble_designer__templateform_id() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50349,7 +51399,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_116() {
+    async fn parity__processplatform_assemble_designer__workcompleted_application_applicationFlag_merge_data() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50371,7 +51421,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_117() {
+    async fn parity__processplatform_assemble_designer__workcompleted_application_applicationFlag_merge_data_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50393,7 +51443,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_118() {
+    async fn parity__processplatform_assemble_designer__workcompleted_process_processFlag_merge_data() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50415,7 +51465,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_119() {
+    async fn parity__processplatform_assemble_designer__workcompleted_process_processFlag_merge_data_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50437,7 +51487,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_120() {
+    async fn parity__processplatform_assemble_designer__xform_create() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50459,7 +51509,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_121() {
+    async fn parity__processplatform_assemble_designer__xform_delete() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50481,7 +51531,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_122() {
+    async fn parity__processplatform_assemble_designer__xform_delete_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50503,7 +51553,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_123() {
+    async fn parity__processplatform_assemble_designer__xform_list() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50525,7 +51575,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_124() {
+    async fn parity__processplatform_assemble_designer__xform_save() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50547,7 +51597,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_125() {
+    async fn parity__processplatform_assemble_designer__xform_save_1() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50569,7 +51619,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_designer__crate_126() {
+    async fn parity__processplatform_assemble_designer__id_count() {
         let router = oa4rust::processplatform_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50615,7 +51665,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate() {
+    async fn parity__processplatform_assemble_surface__anonymous_read_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -50659,7 +51709,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_1() {
+    async fn parity__processplatform_assemble_surface__anonymous_task_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -56797,7 +57847,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_2() {
+    async fn parity__processplatform_assemble_surface__documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -56907,7 +57957,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_3() {
+    async fn parity__processplatform_assemble_surface__draft_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -57765,7 +58815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_4() {
+    async fn parity__processplatform_assemble_surface__handover_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -58733,7 +59783,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_5() {
+    async fn parity__processplatform_assemble_surface__read_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -58821,7 +59871,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_6() {
+    async fn parity__processplatform_assemble_surface__read_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -58909,7 +59959,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_7() {
+    async fn parity__processplatform_assemble_surface__read_list_my_filter_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -58953,7 +60003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_8() {
+    async fn parity__processplatform_assemble_surface__read_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -59723,7 +60773,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_9() {
+    async fn parity__processplatform_assemble_surface__read_v2_list_create_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -59855,7 +60905,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_10() {
+    async fn parity__processplatform_assemble_surface__read_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -60031,7 +61081,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_11() {
+    async fn parity__processplatform_assemble_surface__read_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -60405,7 +61455,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_12() {
+    async fn parity__processplatform_assemble_surface__readcompleted_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -60493,7 +61543,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_13() {
+    async fn parity__processplatform_assemble_surface__readcompleted_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -60581,7 +61631,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_14() {
+    async fn parity__processplatform_assemble_surface__readcompleted_list_my_filter_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -60625,7 +61675,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_15() {
+    async fn parity__processplatform_assemble_surface__readcompleted_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -61219,7 +62269,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_16() {
+    async fn parity__processplatform_assemble_surface__readcompleted_v2_list_create_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -61351,7 +62401,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_17() {
+    async fn parity__processplatform_assemble_surface__readcompleted_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -61439,7 +62489,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_18() {
+    async fn parity__processplatform_assemble_surface__readcompleted_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -61703,7 +62753,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_19() {
+    async fn parity__processplatform_assemble_surface__record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -62165,7 +63215,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_20() {
+    async fn parity__processplatform_assemble_surface__review_count_person_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -62275,7 +63325,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_21() {
+    async fn parity__processplatform_assemble_surface__review_v2_list_create_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -62385,7 +63435,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_22() {
+    async fn parity__processplatform_assemble_surface__review_v2_list_paging_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -62451,7 +63501,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_23() {
+    async fn parity__processplatform_assemble_surface__review_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -63001,7 +64051,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_24() {
+    async fn parity__processplatform_assemble_surface__serialnumber_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -64145,7 +65195,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_25() {
+    async fn parity__processplatform_assemble_surface__task_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -64255,7 +65305,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_26() {
+    async fn parity__processplatform_assemble_surface__task_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -64343,7 +65393,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_27() {
+    async fn parity__processplatform_assemble_surface__task_list_my_filter_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -64387,7 +65437,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_28() {
+    async fn parity__processplatform_assemble_surface__task_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -65377,7 +66427,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_29() {
+    async fn parity__processplatform_assemble_surface__task_v2_list_create_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -65509,7 +66559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_30() {
+    async fn parity__processplatform_assemble_surface__task_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -65927,7 +66977,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_31() {
+    async fn parity__processplatform_assemble_surface__task_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -66367,7 +67417,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_32() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -66455,7 +67505,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_33() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -66543,7 +67593,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_34() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_list_my_filter_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -66587,7 +67637,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_35() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -67269,7 +68319,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_36() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_v2_list_create_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -67401,7 +68451,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_37() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -67489,7 +68539,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_38() {
+    async fn parity__processplatform_assemble_surface__taskcompleted_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -67951,7 +69001,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_39() {
+    async fn parity__processplatform_assemble_surface__work_list_count_application_applicationFlag_process_manage_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -67973,7 +69023,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_40() {
+    async fn parity__processplatform_assemble_surface__work_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -68061,7 +69111,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_41() {
+    async fn parity__processplatform_assemble_surface__work_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -68127,7 +69177,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_42() {
+    async fn parity__processplatform_assemble_surface__work_list_my_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -68303,7 +69353,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_43() {
+    async fn parity__processplatform_assemble_surface__work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -69249,7 +70299,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_44() {
+    async fn parity__processplatform_assemble_surface__work_v2_list_paging_page_size_size_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -69931,7 +70981,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_45() {
+    async fn parity__processplatform_assemble_surface__work_count_credential_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -70481,7 +71531,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_46() {
+    async fn parity__processplatform_assemble_surface__workcompleted_list_count_application_applicationFlag_process_manage_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -70503,7 +71553,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_47() {
+    async fn parity__processplatform_assemble_surface__workcompleted_list_count_application_applicationFlag_process_p2() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -70591,7 +71641,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_48() {
+    async fn parity__processplatform_assemble_surface__workcompleted_list_filter_page_size_size_manage_p3() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -70723,7 +71773,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__crate_49() {
+    async fn parity__processplatform_assemble_surface__workcompleted_list_paging_page_size_size_application_applicationFlag_filter_mana() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -70745,7 +71795,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__workcompleted_list_paging_page_size_size_application_applicationFlag_filter_mana() {
+    async fn parity__processplatform_assemble_surface__workcompleted_list_paging_page_size_size_application_applicationFlag_filter_mana_1() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71651,7 +72701,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_service_processing → processplatform_service_processing (184 routes) ──
+    // ── x_processplatform_service_processing → processplatform_service_processing (205 routes) ──
     #[tokio::test]
     async fn parity__processplatform_service_processing__gateway_join() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
@@ -71675,7 +72725,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate() {
+    async fn parity__processplatform_service_processing__applicationdict_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71697,7 +72747,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2() {
+    async fn parity__processplatform_service_processing__dict_edit() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71719,7 +72769,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_1() {
+    async fn parity__processplatform_service_processing__dict_del_1() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_1() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_1_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71741,7 +72835,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_2() {
+    async fn parity__processplatform_service_processing__dict_del_2() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_2() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_2_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71763,7 +72901,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_3() {
+    async fn parity__processplatform_service_processing__dict_del_3() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_3() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_3_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71785,7 +72967,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_4() {
+    async fn parity__processplatform_service_processing__dict_del_4() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_4() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_4_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71807,7 +73033,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_5() {
+    async fn parity__processplatform_service_processing__dict_del_5() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_5() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_5_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71829,7 +73099,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_6() {
+    async fn parity__processplatform_service_processing__dict_del_6() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_6() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_6_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71851,7 +73165,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_7() {
+    async fn parity__processplatform_service_processing__dict_del_7() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/{{p6}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_7() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/{{p6}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_7_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71873,7 +73231,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_8() {
+    async fn parity__processplatform_service_processing__dict_del_8() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/{{p6}}/{{p7}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_8() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/applicationdict/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/{{p6}}/{{p7}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__dict_set_8_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71895,7 +73297,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_9() {
+    async fn parity__processplatform_service_processing__att_copy_to_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71917,7 +73319,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_1() {
+    async fn parity__processplatform_service_processing__attachment_copy_workcompleted_workCompletedId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71939,7 +73341,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_2() {
+    async fn parity__processplatform_service_processing__attachment_copy_work_workId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71961,7 +73363,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_3() {
+    async fn parity__processplatform_service_processing__attachment_edit_id_text() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -71983,7 +73385,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_10() {
+    async fn parity__processplatform_service_processing__att_edit_text() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72005,7 +73407,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_4() {
+    async fn parity__processplatform_service_processing__attachment_id_workcompleted_workCompletedId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72027,7 +73429,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_11() {
+    async fn parity__processplatform_service_processing__att_delete_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72049,7 +73451,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_5() {
+    async fn parity__processplatform_service_processing__attachment_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72071,7 +73473,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_12() {
+    async fn parity__processplatform_service_processing__att_edit_id() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/attachment/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/attachment/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__att_delete_with_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72093,7 +73517,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_13() {
+    async fn parity__processplatform_service_processing__att_delete_with_workcompleted() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72115,7 +73539,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_6() {
+    async fn parity__processplatform_service_processing__attachment_id_work_workId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72181,7 +73605,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_7() {
+    async fn parity__processplatform_service_processing__data_work_id_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72203,7 +73627,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_14() {
+    async fn parity__processplatform_service_processing__data_job_put() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72225,7 +73649,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_15() {
+    async fn parity__processplatform_service_processing__data_job_put_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72247,7 +73671,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_8() {
+    async fn parity__processplatform_service_processing__data_work_id_path_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72269,7 +73693,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_9() {
+    async fn parity__processplatform_service_processing__data_job_job_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72291,7 +73715,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_16() {
+    async fn parity__processplatform_service_processing__data_work_create() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72313,7 +73737,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_17() {
+    async fn parity__processplatform_service_processing__data_work_update() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/data/work/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/data/work/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__data_work_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72335,7 +73781,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_18() {
+    async fn parity__processplatform_service_processing__data_work_create_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72357,7 +73803,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_19() {
+    async fn parity__processplatform_service_processing__data_work_update_path() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/data/work/test-id/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/data/work/{{id}}/{{path}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__data_work_delete_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72379,7 +73847,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_10() {
+    async fn parity__processplatform_service_processing__data_workcompleted_id_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72401,7 +73869,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_11() {
+    async fn parity__processplatform_service_processing__data_workcompleted_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72423,7 +73891,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_20() {
+    async fn parity__processplatform_service_processing__data_wc_update() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72445,7 +73913,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_21() {
+    async fn parity__processplatform_service_processing__data_wc_update_path() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72467,7 +73935,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_12() {
+    async fn parity__processplatform_service_processing__data_job_job() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72489,7 +73957,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_22() {
+    async fn parity__processplatform_service_processing__documentversion_create() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72511,7 +73979,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_13() {
+    async fn parity__processplatform_service_processing__documentversion_work_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72533,7 +74001,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_14() {
+    async fn parity__processplatform_service_processing__work_id_draft() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72555,7 +74023,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_15() {
+    async fn parity__processplatform_service_processing__event_add_update_table() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72599,7 +74067,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_16() {
+    async fn parity__processplatform_service_processing__form_suitable_activity_activityId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72687,7 +74155,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_23() {
+    async fn parity__processplatform_service_processing__job_v2_view() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72709,7 +74177,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_17() {
+    async fn parity__processplatform_service_processing__job_v2_job_projection() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72731,7 +74199,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_24() {
+    async fn parity__processplatform_service_processing__job_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72775,7 +74243,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_18() {
+    async fn parity__processplatform_service_processing__work_manual_after_processing() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72797,7 +74265,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_19() {
+    async fn parity__processplatform_service_processing__work_id_manual_append_identity_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72841,7 +74309,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_20() {
+    async fn parity__processplatform_service_processing__work_process_processId() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72863,7 +74331,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_21() {
+    async fn parity__processplatform_service_processing__work_process_processId_name_name_serial() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72885,7 +74353,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_22() {
+    async fn parity__processplatform_service_processing__work_id_projection_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72907,7 +74375,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_25() {
+    async fn parity__processplatform_service_processing__read_create_with_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72929,7 +74397,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_26() {
+    async fn parity__processplatform_service_processing__read_create_with_workcompleted() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72951,7 +74419,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_27() {
+    async fn parity__processplatform_service_processing__read_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72973,7 +74441,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_28() {
+    async fn parity__processplatform_service_processing__read_processing() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -72995,7 +74463,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_29() {
+    async fn parity__processplatform_service_processing__read_replace() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73017,7 +74485,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_30() {
+    async fn parity__processplatform_service_processing__read_reset() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73039,7 +74507,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_31() {
+    async fn parity__processplatform_service_processing__readcompleted_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73061,7 +74529,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_23() {
+    async fn parity__processplatform_service_processing__readcompleted_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73083,7 +74551,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_32() {
+    async fn parity__processplatform_service_processing__record_create_with_job() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73105,7 +74573,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_24() {
+    async fn parity__processplatform_service_processing__record_work_processing() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73127,7 +74595,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_25() {
+    async fn parity__processplatform_service_processing__record_task_processing() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73149,7 +74617,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_26() {
+    async fn parity__processplatform_service_processing__record_work_terminate() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73171,7 +74639,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_33() {
+    async fn parity__processplatform_service_processing__record_work_processing_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73193,7 +74661,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_34() {
+    async fn parity__processplatform_service_processing__record_work_terminate_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73215,7 +74683,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_27() {
+    async fn parity__processplatform_service_processing__record_delete() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/record/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/record/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__record_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73237,7 +74727,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_35() {
+    async fn parity__processplatform_service_processing__record_edit() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73259,7 +74749,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_28() {
+    async fn parity__processplatform_service_processing__record_job_job() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73281,7 +74771,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_36() {
+    async fn parity__processplatform_service_processing__review_create_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73303,7 +74793,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_37() {
+    async fn parity__processplatform_service_processing__review_create_workcompleted() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73325,7 +74815,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_38() {
+    async fn parity__processplatform_service_processing__review_init_for_view() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73347,7 +74837,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_39() {
+    async fn parity__processplatform_service_processing__review_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73369,7 +74859,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_29() {
+    async fn parity__processplatform_service_processing__review_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73391,7 +74881,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_30() {
+    async fn parity__processplatform_service_processing__work_id_series_series_activitytoken_activityToken_processing_signal() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73413,7 +74903,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_31() {
+    async fn parity__processplatform_service_processing__service_work_id_touch_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73435,7 +74925,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_32() {
+    async fn parity__processplatform_service_processing__service_work_id_touch() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73457,7 +74947,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_33() {
+    async fn parity__processplatform_service_processing__snap_work_workId_type_abandoned() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73479,7 +74969,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_34() {
+    async fn parity__processplatform_service_processing__snap_id_restore() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73501,7 +74991,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_35() {
+    async fn parity__processplatform_service_processing__snap_work_workId_type_snap() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73523,7 +75013,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_36() {
+    async fn parity__processplatform_service_processing__snap_work_workId_type_suspend() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73545,7 +75035,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_37() {
+    async fn parity__processplatform_service_processing__snap_upload() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73567,7 +75057,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_40() {
+    async fn parity__processplatform_service_processing__snap_type_abandoned() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73589,7 +75079,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_41() {
+    async fn parity__processplatform_service_processing__snap_type_snap() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73611,7 +75101,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_42() {
+    async fn parity__processplatform_service_processing__snap_type_suspend() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73633,7 +75123,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_38() {
+    async fn parity__processplatform_service_processing__snap_workcompleted_workCompletedId_type_abandonedworkcompleted() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73655,7 +75145,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_39() {
+    async fn parity__processplatform_service_processing__snap_workcompleted_workCompletedId_type_snapworkcompleted() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73677,7 +75167,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_43() {
+    async fn parity__processplatform_service_processing__snap_wc_type_abandoned() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73699,7 +75189,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_44() {
+    async fn parity__processplatform_service_processing__snap_wc_type_snap() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73721,7 +75211,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_45() {
+    async fn parity__processplatform_service_processing__snap_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73743,7 +75233,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_40() {
+    async fn parity__processplatform_service_processing__snap_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73765,7 +75255,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_41() {
+    async fn parity__processplatform_service_processing__snap_id_restore_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73787,29 +75277,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_42() {
-        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/processplatform/service/processing/task/expire/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/task/expire/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_43() {
+    async fn parity__processplatform_service_processing__task_list() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73831,7 +75299,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_44() {
+    async fn parity__processplatform_service_processing__task_id_pass_expired() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73853,7 +75321,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_45() {
+    async fn parity__processplatform_service_processing__task_id_press() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73875,7 +75343,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_46() {
+    async fn parity__processplatform_service_processing__task_id_processing() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73897,7 +75365,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_47() {
+    async fn parity__processplatform_service_processing__task_id_replace() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73919,7 +75387,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_48() {
+    async fn parity__processplatform_service_processing__task_id_urge() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73941,7 +75409,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_49() {
+    async fn parity__processplatform_service_processing__task_v2_id_pause() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73963,7 +75431,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_50() {
+    async fn parity__processplatform_service_processing__task_v2_id_reset() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -73985,7 +75453,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_51() {
+    async fn parity__processplatform_service_processing__task_v2_id_resume() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74007,7 +75475,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_52() {
+    async fn parity__processplatform_service_processing__task_v2_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74029,7 +75497,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_53() {
+    async fn parity__processplatform_service_processing__task_v2_id_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74051,7 +75519,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_54() {
+    async fn parity__processplatform_service_processing__task_v2_id_pause_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74073,7 +75541,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_55() {
+    async fn parity__processplatform_service_processing__task_v2_id_reset_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74095,7 +75563,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_56() {
+    async fn parity__processplatform_service_processing__task_v2_id_resume_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74117,7 +75585,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_57() {
+    async fn parity__processplatform_service_processing__task_v3_id_add() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74139,7 +75607,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_58() {
+    async fn parity__processplatform_service_processing__task_v3_id_add_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74161,7 +75629,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_59() {
+    async fn parity__processplatform_service_processing__task_id_will() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74183,7 +75651,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_46() {
+    async fn parity__processplatform_service_processing__task_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74205,7 +75673,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_60() {
+    async fn parity__processplatform_service_processing__task_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74227,29 +75695,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_61() {
-        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/api/processplatform/service/processing/task/test-id/expire")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/task/{{id}}/expire (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_62() {
+    async fn parity__processplatform_service_processing__task_id_pass_expired_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74271,7 +75717,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_63() {
+    async fn parity__processplatform_service_processing__task_id_press_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74293,7 +75739,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_64() {
+    async fn parity__processplatform_service_processing__task_id_processing_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74315,7 +75761,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_65() {
+    async fn parity__processplatform_service_processing__task_id_replace_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74337,7 +75783,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_66() {
+    async fn parity__processplatform_service_processing__task_id_urge_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74359,7 +75805,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_67() {
+    async fn parity__processplatform_service_processing__task_id_will_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74381,7 +75827,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_47() {
+    async fn parity__processplatform_service_processing__taskcompleted_update_next_identity() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74403,7 +75849,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_68() {
+    async fn parity__processplatform_service_processing__taskcompleted_id_press_work_work() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74425,7 +75871,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_69() {
+    async fn parity__processplatform_service_processing__taskcompleted_next_task_identity() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74447,7 +75893,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_48() {
+    async fn parity__processplatform_service_processing__taskcompleted_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74469,7 +75915,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_70() {
+    async fn parity__processplatform_service_processing__taskcompleted_id() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74491,7 +75937,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_49() {
+    async fn parity__processplatform_service_processing__taskcompleted_press() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74557,7 +76003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_50() {
+    async fn parity__processplatform_service_processing__touch_clean_event() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74579,7 +76025,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_51() {
+    async fn parity__processplatform_service_processing__touch_delete_draft() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74601,7 +76047,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_52() {
+    async fn parity__processplatform_service_processing__touch_handover_job() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74623,7 +76069,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_53() {
+    async fn parity__processplatform_service_processing__touch_log_long_detained() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74645,7 +76091,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_54() {
+    async fn parity__processplatform_service_processing__touch_merge() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74667,7 +76113,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_55() {
+    async fn parity__processplatform_service_processing__touch_merge_item() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74689,7 +76135,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_56() {
+    async fn parity__processplatform_service_processing__touch_delay() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74711,7 +76157,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_57() {
+    async fn parity__processplatform_service_processing__touch_urge() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74733,7 +76179,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_71() {
+    async fn parity__processplatform_service_processing__work_v2_id_add_split_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74755,7 +76201,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_72() {
+    async fn parity__processplatform_service_processing__work_v2_id_goback_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74777,7 +76223,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_73() {
+    async fn parity__processplatform_service_processing__job_v2_job_projection_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74799,7 +76245,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_74() {
+    async fn parity__processplatform_service_processing__work_v2_id_reroute_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74821,7 +76267,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_75() {
+    async fn parity__processplatform_service_processing__work_v2_id_rollback_p2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74843,7 +76289,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_76() {
+    async fn parity__processplatform_service_processing__job_v2_job_person_person_view() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74865,7 +76311,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_77() {
+    async fn parity__processplatform_service_processing__work_v3_retract() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74887,7 +76333,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_58() {
+    async fn parity__processplatform_service_processing__work_create() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74931,7 +76377,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_59() {
+    async fn parity__processplatform_service_processing__work_manual_after() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74953,7 +76399,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_60() {
+    async fn parity__processplatform_service_processing__work_create_for_process() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74975,7 +76421,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_61() {
+    async fn parity__processplatform_service_processing__work_create_with_serial() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -74997,7 +76443,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_62() {
+    async fn parity__processplatform_service_processing__work_add_identity_matrix() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75019,7 +76465,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_78() {
+    async fn parity__processplatform_service_processing__work_v2_id_add_split() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75041,7 +76487,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_79() {
+    async fn parity__processplatform_service_processing__work_v2_id_goback() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75063,7 +76509,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_80() {
+    async fn parity__processplatform_service_processing__work_v2_id_reroute() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75085,7 +76531,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_81() {
+    async fn parity__processplatform_service_processing__work_v2_id_retract() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75107,7 +76553,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_82() {
+    async fn parity__processplatform_service_processing__work_v2_id_rollback() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75129,7 +76575,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_83() {
+    async fn parity__processplatform_service_processing__work_v2_id_terminate() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75151,7 +76597,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_63() {
+    async fn parity__processplatform_service_processing__work_v3_retract_body() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75173,7 +76619,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_64() {
+    async fn parity__processplatform_service_processing__work_delete() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/work/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/work/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__work_get() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75195,7 +76663,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_84() {
+    async fn parity__processplatform_service_processing__work_edit() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/work/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/work/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__work_v2_id_add_split_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75217,7 +76707,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_65() {
+    async fn parity__processplatform_service_processing__work_draft_delete() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75239,7 +76729,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_85() {
+    async fn parity__processplatform_service_processing__work_id_manual_append_identity() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75261,7 +76751,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_86() {
+    async fn parity__processplatform_service_processing__work_id_processing() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/processplatform/service/processing/work/test-id/processing")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /api/processplatform/service/processing/work/{{id}}/processing (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__work_id_processing_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75283,7 +76795,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_87() {
+    async fn parity__processplatform_service_processing__work_id_projection() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75305,7 +76817,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_66() {
+    async fn parity__processplatform_service_processing__work_processing_signal() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75327,7 +76839,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_88() {
+    async fn parity__processplatform_service_processing__workcompleted_flag_merge() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75349,7 +76861,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_89() {
+    async fn parity__processplatform_service_processing__workcompleted_process_processFlag() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75371,7 +76883,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_67() {
+    async fn parity__processplatform_service_processing__wc_process_flag() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75393,7 +76905,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_90() {
+    async fn parity__processplatform_service_processing__workcompleted_flag_rollback() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75415,7 +76927,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_68() {
+    async fn parity__processplatform_service_processing__wc_shift_time() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75437,7 +76949,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_69() {
+    async fn parity__processplatform_service_processing__wc_merge_flag() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75459,7 +76971,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__u2_70() {
+    async fn parity__processplatform_service_processing__wc_rollback_flag() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75481,7 +76993,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__crate_91() {
+    async fn parity__processplatform_service_processing__job_job() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75613,7 +77125,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__work_id_processing() {
+    async fn parity__processplatform_service_processing__work_id_processing_2() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75635,7 +77147,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__work_v2_id_retract() {
+    async fn parity__processplatform_service_processing__work_v2_id_retract_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75679,7 +77191,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_service_processing__work_v2_id_terminate() {
+    async fn parity__processplatform_service_processing__work_v2_id_terminate_1() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -75701,7 +77213,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_program_center → program_center (346 routes) ──
+    // ── x_program_center → program_center (359 routes) ──
     #[tokio::test]
     async fn parity__program_center__applications() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
@@ -75942,6 +77454,50 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/agent/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__u3_agent_get_flag() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/agent/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/agent/{{flag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__u3_agent_update_flag() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/agent/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/agent/{{flag}} (PUT)"
         );
     }
     #[tokio::test]
@@ -76737,7 +78293,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate() {
+    async fn parity__program_center__u2_appstyle_launch_logo_erase_get() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -76825,7 +78381,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_1() {
+    async fn parity__program_center__u2_appstyle_login_avatar_erase_get() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -78651,7 +80207,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_2() {
+    async fn parity__program_center__u2_config_centerserver_put() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -79003,7 +80559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_3() {
+    async fn parity__program_center__u2_config_person_put() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -79223,7 +80779,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_4() {
+    async fn parity__program_center__u2_config_token_put() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -79663,6 +81219,50 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__program_center__dict_data_delete_path() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/dict/test-id/test-id/data")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/dict/{{dictFlag}}/{{path}}/data (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__dict_dictFlag_path_data() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/dict/test-id/test-id/data")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/dict/{{dictFlag}}/{{path}}/data (GET)"
+        );
+    }
+    #[tokio::test]
     async fn parity__program_center__dict_data_save_put() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
@@ -79682,6 +81282,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/dict/{{dictFlag}}/{{path}}/data (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__dict_data_save_put_1() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/dict/test-id/test-id/data")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/dict/{{dictFlag}}/{{path}}/data (PUT)"
         );
     }
     #[tokio::test]
@@ -79748,6 +81370,50 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/dict/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__dict_id() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/dict/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/dict/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__u3_dict_update_id() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/dict/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/dict/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -80279,7 +81945,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_5() {
+    async fn parity__program_center__u2_invoke_create() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -80609,7 +82275,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__program_center__crate_6() {
+    async fn parity__program_center__u2_invoke_delete() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/invoke/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/invoke/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__u2_invoke_get() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -80628,6 +82316,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/invoke/{{flag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__u2_invoke_update() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/invoke/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/invoke/{{flag}} (PUT)"
         );
     }
     #[tokio::test]
@@ -81354,6 +83064,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/market/{{flag}}/install/or/update (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__market_flag_install_or_update_4() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/market/test-id/install/or/update")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/market/{{flag}}/install/or/update (PUT)"
         );
     }
     #[tokio::test]
@@ -82743,6 +84475,50 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__program_center__script_delete_id() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/script/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/script/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__script_flag() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/script/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/script/{{flag}} (GET)"
+        );
+    }
+    #[tokio::test]
     async fn parity__program_center__script_save_flag() {
         let router = oa4rust::program_center::router(shared::testing::test_pool());
         let response = router
@@ -82762,6 +84538,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on program_center: /api/program_center/script/{{flag}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center__script_update_id() {
+        let router = oa4rust::program_center::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/program_center/script/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center: /api/program_center/script/{{flag}} (PUT)"
         );
     }
     #[tokio::test]
@@ -83647,9 +85445,9 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_query_assemble_designer → query_assemble_designer (163 routes) ──
+    // ── x_query_assemble_designer → query_assemble_designer (174 routes) ──
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate() {
+    async fn parity__query_assemble_designer__view_id_bundle() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83781,7 +85579,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2() {
+    async fn parity__query_assemble_designer__designer_search_v2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83803,7 +85601,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_1() {
+    async fn parity__query_assemble_designer__query_entity_entity_category_entityCategory_properties_p3() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83825,7 +85623,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_1() {
+    async fn parity__query_assemble_designer__designer_execute() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83869,7 +85667,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_2() {
+    async fn parity__query_assemble_designer__query_set_icon() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83891,7 +85689,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_2() {
+    async fn parity__query_assemble_designer__query_flag_icon() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -83913,7 +85711,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_3() {
+    async fn parity__query_assemble_designer__id_generate() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84067,7 +85865,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_4() {
+    async fn parity__query_assemble_designer__importmodel_create() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84089,7 +85887,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_5() {
+    async fn parity__query_assemble_designer__importmodel_delete() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84111,7 +85909,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_6() {
+    async fn parity__query_assemble_designer__importmodel_edit() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84133,7 +85931,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_3() {
+    async fn parity__query_assemble_designer__importmodel_list_query_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84155,7 +85953,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_4() {
+    async fn parity__query_assemble_designer__importmodel_list_query_flag_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84177,7 +85975,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_5() {
+    async fn parity__query_assemble_designer__importmodel_id_permission() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84199,7 +85997,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_7() {
+    async fn parity__query_assemble_designer__importmodel_delete_flag() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/importmodel/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/importmodel/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__importmodel_get_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84221,7 +86041,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_6() {
+    async fn parity__query_assemble_designer__importmodel_id() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84243,7 +86063,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_8() {
+    async fn parity__query_assemble_designer__importmodel_edit_flag() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/importmodel/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/importmodel/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__importmodel_permission_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84419,7 +86261,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_7() {
+    async fn parity__query_assemble_designer__query_list_querycategory_queryCategory_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84463,7 +86305,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_8() {
+    async fn parity__query_assemble_designer__query_list_summary_querycategory_queryCategory_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84507,7 +86349,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_9() {
+    async fn parity__query_assemble_designer__view_list_id_next_count_p4() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84529,7 +86371,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_10() {
+    async fn parity__query_assemble_designer__view_list_query_flag_p3() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84551,7 +86393,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_9() {
+    async fn parity__query_assemble_designer__neural_delete_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84573,7 +86415,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_11() {
+    async fn parity__query_assemble_designer__neural_generate_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84595,7 +86437,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_12() {
+    async fn parity__query_assemble_designer__neural_learn_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84661,7 +86503,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_13() {
+    async fn parity__query_assemble_designer__neural_model_modelFlag_reset_status_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84683,7 +86525,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_14() {
+    async fn parity__query_assemble_designer__neural_delete_model_modelFlag_1() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/neural/model/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/neural/model/{{modelFlag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__neural_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84705,7 +86569,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_10() {
+    async fn parity__query_assemble_designer__neural_update_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84727,7 +86591,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_15() {
+    async fn parity__query_assemble_designer__neural_model_modelFlag_reset_status() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84749,7 +86613,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_16() {
+    async fn parity__query_assemble_designer__neural_stop_generating_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84771,7 +86635,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_17() {
+    async fn parity__query_assemble_designer__neural_stop_learn_model_modelFlag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84793,7 +86657,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_11() {
+    async fn parity__query_assemble_designer__neural_update_model_modelFlag_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84837,7 +86701,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_18() {
+    async fn parity__query_assemble_designer__output_flag_select_file() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84859,7 +86723,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_19() {
+    async fn parity__query_assemble_designer__output_queryFlag_select() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84881,7 +86745,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_12() {
+    async fn parity__query_assemble_designer__output_select_put() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84903,7 +86767,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_20() {
+    async fn parity__query_assemble_designer__output_flag_select_file_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84925,7 +86789,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_21() {
+    async fn parity__query_assemble_designer__query_id_permission() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84947,7 +86811,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_13() {
+    async fn parity__query_assemble_designer__query_create_v2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84969,7 +86833,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_22() {
+    async fn parity__query_assemble_designer__query_entity_entity_category_entityCategory_properties() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -84991,7 +86855,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_23() {
+    async fn parity__query_assemble_designer__query_list_all_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85013,7 +86877,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_24() {
+    async fn parity__query_assemble_designer__query_list_querycategory_queryCategory() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85035,7 +86899,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_25() {
+    async fn parity__query_assemble_designer__query_list_summary_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85057,7 +86921,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_26() {
+    async fn parity__query_assemble_designer__query_list_summary_querycategory_queryCategory() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85079,7 +86943,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_27() {
+    async fn parity__query_assemble_designer__query_querycategory_list() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85098,6 +86962,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on query_assemble_designer: /api/query/assemble/designer/query/querycategory/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__query_delete_flag() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/query/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/query/{{flag}} (DELETE)"
         );
     }
     #[tokio::test]
@@ -85123,7 +87009,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_14() {
+    async fn parity__query_assemble_designer__query_edit_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85145,7 +87031,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_15() {
+    async fn parity__query_assemble_designer__query_icon_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85167,7 +87053,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_16() {
+    async fn parity__query_assemble_designer__query_permission_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85189,7 +87075,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__query_querycategory_list() {
+    async fn parity__query_assemble_designer__query_querycategory_list_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85321,7 +87207,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_28() {
+    async fn parity__query_assemble_designer__view_id_simulate() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85343,7 +87229,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_17() {
+    async fn parity__query_assemble_designer__stat_create() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85365,7 +87251,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__stat_create() {
+    async fn parity__query_assemble_designer__stat_create_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85387,7 +87273,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_18() {
+    async fn parity__query_assemble_designer__stat_delete() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85409,7 +87295,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__stat_delete() {
+    async fn parity__query_assemble_designer__stat_delete_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85431,7 +87317,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_19() {
+    async fn parity__query_assemble_designer__stat_do() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85453,7 +87339,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_20() {
+    async fn parity__query_assemble_designer__stat_edit() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85497,7 +87383,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_29() {
+    async fn parity__query_assemble_designer__stat_list_query_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85519,7 +87405,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_30() {
+    async fn parity__query_assemble_designer__stat_list_id_next_count() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85563,7 +87449,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_31() {
+    async fn parity__query_assemble_designer__stat_list_id_next_count_p3() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85585,7 +87471,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_32() {
+    async fn parity__query_assemble_designer__stat_list_query_flag_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85607,7 +87493,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_33() {
+    async fn parity__query_assemble_designer__stat_id_permission() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85673,7 +87559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_34() {
+    async fn parity__query_assemble_designer__stat_id_simulate() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85695,7 +87581,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_35() {
+    async fn parity__query_assemble_designer__stat_delete_2() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/stat/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/stat/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__stat_id() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85717,7 +87625,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_21() {
+    async fn parity__query_assemble_designer__stat_edit_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85739,7 +87647,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_22() {
+    async fn parity__query_assemble_designer__stat_permission_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85761,7 +87669,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_23() {
+    async fn parity__query_assemble_designer__stat_simulate_put() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85783,7 +87691,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_24() {
+    async fn parity__query_assemble_designer__statement_create() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85805,7 +87713,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_25() {
+    async fn parity__query_assemble_designer__statement_execute_mode_v2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85827,7 +87735,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_26() {
+    async fn parity__query_assemble_designer__statement_execute_v2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85849,7 +87757,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_27() {
+    async fn parity__query_assemble_designer__statement_manage_list() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85871,7 +87779,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_28() {
+    async fn parity__query_assemble_designer__statement_list_with_query() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85893,7 +87801,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_29() {
+    async fn parity__query_assemble_designer__statement_permission() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85915,7 +87823,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_30() {
+    async fn parity__query_assemble_designer__statement_delete() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/statement/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/statement/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__statement_get_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85937,7 +87867,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_31() {
+    async fn parity__query_assemble_designer__statement_edit() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/statement/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/statement/{{flag}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__statement_execute_mode_v2_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85959,7 +87911,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_32() {
+    async fn parity__query_assemble_designer__statement_execute_v2_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -85981,7 +87933,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_33() {
+    async fn parity__query_assemble_designer__statement_permission_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86025,7 +87977,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_36() {
+    async fn parity__query_assemble_designer__table_query_build_dispatch() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86069,7 +88021,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_37() {
+    async fn parity__query_assemble_designer__table_flag_status_build_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86091,7 +88043,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_34() {
+    async fn parity__query_assemble_designer__table_delete() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86113,7 +88065,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_38() {
+    async fn parity__query_assemble_designer__table_flag_status_draft_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86157,7 +88109,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_39() {
+    async fn parity__query_assemble_designer__table_flag_execute() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86179,7 +88131,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_40() {
+    async fn parity__query_assemble_designer__table_export_tableFlag_count_count() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86201,7 +88153,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_41() {
+    async fn parity__query_assemble_designer__table_export_tableFlag_count_count_p3() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86245,7 +88197,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_42() {
+    async fn parity__query_assemble_designer__table_list_query_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86289,7 +88241,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_43() {
+    async fn parity__query_assemble_designer__table_list_tableFlag_row_id_next_count_p4() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86311,7 +88263,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_44() {
+    async fn parity__query_assemble_designer__table_list_tableFlag_row_select_where_where() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86333,7 +88285,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_45() {
+    async fn parity__query_assemble_designer__table_list_tableFlag_row_id_next_count() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86355,7 +88307,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_46() {
+    async fn parity__query_assemble_designer__table_list_tableFlag_row_id_prev_count_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86377,7 +88329,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_47() {
+    async fn parity__query_assemble_designer__table_list_query_flag_p2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86399,7 +88351,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_48() {
+    async fn parity__query_assemble_designer__table_id_permission() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86421,7 +88373,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_49() {
+    async fn parity__query_assemble_designer__table_query_build_dispatch_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86487,7 +88439,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_50() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_delete_all_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86509,7 +88461,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_35() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_delete() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86531,7 +88483,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_36() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_insert() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86553,7 +88505,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_51() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_save() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86575,7 +88527,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__table_tableFlag_row_save() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_save_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86597,7 +88549,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_37() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_update() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86619,7 +88571,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_52() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_count_where_where() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86641,7 +88593,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_53() {
+    async fn parity__query_assemble_designer__table_tableFlag_row() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86663,7 +88615,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_54() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_id() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86685,7 +88637,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_55() {
+    async fn parity__query_assemble_designer__table_delete_1() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/table/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/table/{{flag}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__table_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86729,7 +88703,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_38() {
+    async fn parity__query_assemble_designer__table_build_dispatch_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86773,7 +88747,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_39() {
+    async fn parity__query_assemble_designer__table_permission_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86795,7 +88769,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_40() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_insert_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86817,7 +88791,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_56() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_count_where_where_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86839,7 +88813,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_57() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_delete_all_2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86861,7 +88835,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_58() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_save_2() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86883,7 +88857,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_59() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_delete_1() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/table/test-id/row/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/table/{{flag}}/row/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__table_tableFlag_row_id_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86905,7 +88901,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_60() {
+    async fn parity__query_assemble_designer__table_tableFlag_row_update_1() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/table/test-id/row/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/table/{{flag}}/row/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_designer__table_flag_status_build() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86927,7 +88945,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_61() {
+    async fn parity__query_assemble_designer__table_flag_status_draft() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86949,7 +88967,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_41() {
+    async fn parity__query_assemble_designer__view_create() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86971,7 +88989,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_42() {
+    async fn parity__query_assemble_designer__view_delete() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -86993,7 +89011,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_43() {
+    async fn parity__query_assemble_designer__view_edit() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87015,7 +89033,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_62() {
+    async fn parity__query_assemble_designer__view_list_query_flag() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87037,7 +89055,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_63() {
+    async fn parity__query_assemble_designer__view_list_id_next_count() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87103,6 +89121,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__query_assemble_designer__view_delete_1() {
+        let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/assemble/designer/view/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_designer: /api/query/assemble/designer/view/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
     async fn parity__query_assemble_designer__view_id() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
@@ -87125,7 +89165,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_44() {
+    async fn parity__query_assemble_designer__view_edit_1() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87147,7 +89187,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_45() {
+    async fn parity__query_assemble_designer__view_bundle_put() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87169,7 +89209,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_46() {
+    async fn parity__query_assemble_designer__view_permission_set() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87191,7 +89231,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__u2_47() {
+    async fn parity__query_assemble_designer__view_simulate_put() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87213,7 +89253,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_designer__crate_64() {
+    async fn parity__query_assemble_designer__id_count() {
         let router = oa4rust::query_assemble_designer::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87235,7 +89275,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_query_assemble_surface → query_assemble_surface (129 routes) ──
+    // ── x_query_assemble_surface → query_assemble_surface (131 routes) ──
     #[tokio::test]
     async fn parity__query_assemble_surface__importmodel_id_execute() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
@@ -87413,7 +89453,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_bundle_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87435,7 +89475,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_1() {
+    async fn parity__query_assemble_surface__view_id_bundle_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87457,7 +89497,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2() {
+    async fn parity__query_assemble_surface__view_bundle_v2_post() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87479,7 +89519,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_2() {
+    async fn parity__query_assemble_surface__view_id_bundle_v2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87501,7 +89541,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_3() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_bundle() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87523,7 +89563,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_4() {
+    async fn parity__query_assemble_surface__view_id_bundle() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87545,7 +89585,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_5() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_excel_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87567,7 +89607,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_6() {
+    async fn parity__query_assemble_surface__view_id_excel_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87589,7 +89629,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_7() {
+    async fn parity__query_assemble_surface__view_excel_result_flag_p2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87611,7 +89651,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_8() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_excel() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87633,7 +89673,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_9() {
+    async fn parity__query_assemble_surface__view_id_excel() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87655,7 +89695,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_10() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_execute_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87677,7 +89717,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_11() {
+    async fn parity__query_assemble_surface__view_id_execute_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87699,7 +89739,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_12() {
+    async fn parity__query_assemble_surface__view_id_execute_v2_page_page_size_size() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87721,7 +89761,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_13() {
+    async fn parity__query_assemble_surface__view_id_execute() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87743,7 +89783,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_1() {
+    async fn parity__query_assemble_surface__importmodel_reexecute_record() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87765,7 +89805,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_14() {
+    async fn parity__query_assemble_surface__importmodel_execute_record_recordId() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87787,7 +89827,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_15() {
+    async fn parity__query_assemble_surface__importmodel_flag_flag_query_queryFlag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87809,7 +89849,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_16() {
+    async fn parity__query_assemble_surface__importmodel_list_query_queryFlag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87831,7 +89871,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_17() {
+    async fn parity__query_assemble_surface__importmodel_list_record_item_paging_page_size_size() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87853,7 +89893,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_18() {
+    async fn parity__query_assemble_surface__importmodel_list_record_item_paging_page_size_size_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87875,7 +89915,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_19() {
+    async fn parity__query_assemble_surface__importmodel_list_record_paging_page_size_size() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87897,7 +89937,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_20() {
+    async fn parity__query_assemble_surface__importmodel_list_record_paging_page_size_size_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87919,7 +89959,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_21() {
+    async fn parity__query_assemble_surface__importmodel_list_query_queryFlag_p2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87941,7 +89981,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_2() {
+    async fn parity__query_assemble_surface__importmodel_record_delete() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87963,7 +90003,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_22() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId_mockdeletetoget() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -87985,7 +90025,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_3() {
+    async fn parity__query_assemble_surface__importmodel_record_delete_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88007,7 +90047,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_23() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88029,7 +90069,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_24() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88051,7 +90091,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_25() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId_mockdeletetoget_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88073,7 +90113,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_26() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId_status() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88095,7 +90135,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_27() {
+    async fn parity__query_assemble_surface__importmodel_record_recordId_status_p2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88139,7 +90179,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_28() {
+    async fn parity__query_assemble_surface__importmodel_flag_flag_query_queryFlag_p4() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88161,7 +90201,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_29() {
+    async fn parity__query_assemble_surface__importmodel_id() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88183,7 +90223,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_30() {
+    async fn parity__query_assemble_surface__importmodel_id_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88205,7 +90245,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_31() {
+    async fn parity__query_assemble_surface__importmodel_id_execute_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88249,7 +90289,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_32() {
+    async fn parity__query_assemble_surface__query_list_key_key_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88271,7 +90311,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_4() {
+    async fn parity__query_assemble_surface__morelikethis_post() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88293,7 +90333,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_33() {
+    async fn parity__query_assemble_surface__neural_list_calculate_model_modelFlag_work_workId() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88315,7 +90355,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_34() {
+    async fn parity__query_assemble_surface__neural_list_calculate_model_modelFlag_work_workId_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88359,7 +90399,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_35() {
+    async fn parity__query_assemble_surface__query_list_key_key() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88381,7 +90421,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_36() {
+    async fn parity__query_assemble_surface__query_flag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88403,7 +90443,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_5() {
+    async fn parity__query_assemble_surface__search_post() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88425,7 +90465,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_6() {
+    async fn parity__query_assemble_surface__stat_execute() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88447,7 +90487,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_7() {
+    async fn parity__query_assemble_surface__stat_get_with_query() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88469,7 +90509,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_8() {
+    async fn parity__query_assemble_surface__stat_execute_with_query_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88491,7 +90531,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_9() {
+    async fn parity__query_assemble_surface__stat_execute_with_query_mock() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88513,7 +90553,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_10() {
+    async fn parity__query_assemble_surface__stat_list_with_query() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88535,7 +90575,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_11() {
+    async fn parity__query_assemble_surface__stat_get_id() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88557,7 +90597,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_12() {
+    async fn parity__query_assemble_surface__stat_execute_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88579,7 +90619,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_13() {
+    async fn parity__query_assemble_surface__stat_execute_2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88601,7 +90641,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_14() {
+    async fn parity__query_assemble_surface__statement_execute_mode_v2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88623,7 +90663,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_15() {
+    async fn parity__query_assemble_surface__statement_execute() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88645,7 +90685,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_16() {
+    async fn parity__query_assemble_surface__statement_list_with_query() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88667,7 +90707,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_17() {
+    async fn parity__query_assemble_surface__statement_execute_mode_v2_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88689,7 +90729,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_18() {
+    async fn parity__query_assemble_surface__statement_execute_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88711,7 +90751,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_19() {
+    async fn parity__query_assemble_surface__statement_get_id() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88733,7 +90773,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_20() {
+    async fn parity__query_assemble_surface__statement_get_format() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88755,7 +90795,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_37() {
+    async fn parity__query_assemble_surface__table_list_paging_page_size_size() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88777,7 +90817,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_38() {
+    async fn parity__query_assemble_surface__table_list_paging_page_size_size_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88799,7 +90839,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_39() {
+    async fn parity__query_assemble_surface__table_list_tableFlag_row_select() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88843,7 +90883,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_40() {
+    async fn parity__query_assemble_surface__table_list_tableFlag_row_id_next_count_p4() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88865,7 +90905,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_41() {
+    async fn parity__query_assemble_surface__table_list_table_tableFlag_row_paging_page_size_size_p4() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88887,7 +90927,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_42() {
+    async fn parity__query_assemble_surface__table_list_table_tableFlag_row_paging_page_size_size() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88909,7 +90949,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_43() {
+    async fn parity__query_assemble_surface__table_list_id_next_count() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88953,7 +90993,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_21() {
+    async fn parity__query_assemble_surface__table_row_select_post() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88975,7 +91015,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_44() {
+    async fn parity__query_assemble_surface__table_list_tableFlag_row_select_where_where() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -88997,7 +91037,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_45() {
+    async fn parity__query_assemble_surface__table_list_tableFlag_row_id_next_count() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89019,7 +91059,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_46() {
+    async fn parity__query_assemble_surface__table_list_tableFlag_row_id_prev_count_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89041,7 +91081,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_47() {
+    async fn parity__query_assemble_surface__table_list_id_next_count_p3() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89085,7 +91125,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_48() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_delete_all_mockdeletetoget() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89107,7 +91147,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_49() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_delete_all() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89129,7 +91169,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_22() {
+    async fn parity__query_assemble_surface__table_row_delete() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89151,7 +91191,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_23() {
+    async fn parity__query_assemble_surface__table_row_insert() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89173,7 +91213,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_50() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_mockdeletetoget() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89195,7 +91235,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_51() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_mockputtopost() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89217,7 +91257,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_24() {
+    async fn parity__query_assemble_surface__table_row_insert_one() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89239,7 +91279,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_52() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_one() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89261,7 +91301,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_53() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_part_update() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89283,7 +91323,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_54() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_count_where_where() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89305,7 +91345,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_55() {
+    async fn parity__query_assemble_surface__table_tableFlag_row() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89327,7 +91367,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_56() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89349,7 +91389,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_57() {
+    async fn parity__query_assemble_surface__table_flag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89371,7 +91411,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_25() {
+    async fn parity__query_assemble_surface__table_row_insert_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89393,7 +91433,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_58() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_count_where_where_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89415,7 +91455,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_59() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_delete_all_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89437,7 +91477,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_60() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_delete_all_mockdeletetoget_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89459,7 +91499,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_26() {
+    async fn parity__query_assemble_surface__table_row_insert_one_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89481,7 +91521,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_61() {
+    async fn parity__query_assemble_surface__table_row_delete_1() {
+        let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/queryview/table/test-id/row/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_surface: /api/queryview/table/{{flag}}/row/{{rid}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89503,7 +91565,29 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_62() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_mockputtopost_1() {
+        let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/queryview/table/test-id/row/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_assemble_surface: /api/queryview/table/{{flag}}/row/{{rid}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_mockdeletetoget_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89525,7 +91609,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_63() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_mockputtopost_2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89547,7 +91631,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_64() {
+    async fn parity__query_assemble_surface__table_tableFlag_row_id_part_update_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89569,7 +91653,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_65() {
+    async fn parity__query_assemble_surface__view_excel_result_flag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89591,7 +91675,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_66() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89613,7 +91697,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_27() {
+    async fn parity__query_assemble_surface__view_flag_query_bundle_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89635,7 +91719,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_28() {
+    async fn parity__query_assemble_surface__view_flag_query_bundle_mock() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89657,7 +91741,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_29() {
+    async fn parity__query_assemble_surface__view_flag_query_excel_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89679,7 +91763,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_30() {
+    async fn parity__query_assemble_surface__view_flag_query_excel_mock() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89701,7 +91785,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_31() {
+    async fn parity__query_assemble_surface__view_flag_query_execute_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89723,7 +91807,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_32() {
+    async fn parity__query_assemble_surface__view_flag_query_execute_mock() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89745,7 +91829,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_33() {
+    async fn parity__query_assemble_surface__view_execute_v2_flag_query() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89811,7 +91895,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_34() {
+    async fn parity__query_assemble_surface__view_id_bundle_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89833,7 +91917,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_35() {
+    async fn parity__query_assemble_surface__view_id_bundle_mock() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89855,7 +91939,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_36() {
+    async fn parity__query_assemble_surface__view_bundle_v2_post_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89877,7 +91961,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_37() {
+    async fn parity__query_assemble_surface__view_id_excel_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89899,7 +91983,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_67() {
+    async fn parity__query_assemble_surface__view_id_excel_mockputtopost_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89921,7 +92005,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_38() {
+    async fn parity__query_assemble_surface__view_id_execute_put() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89943,7 +92027,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_68() {
+    async fn parity__query_assemble_surface__view_id_execute_mockputtopost_1() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89965,7 +92049,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__u2_39() {
+    async fn parity__query_assemble_surface__view_execute_v2_id() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -89987,7 +92071,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_69() {
+    async fn parity__query_assemble_surface__query_flag_p2() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -90053,7 +92137,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__query_assemble_surface__crate_70() {
+    async fn parity__query_assemble_surface__view_flag_flag_query_queryFlag_p5() {
         let router = oa4rust::query_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -90277,10 +92361,78 @@ use tower::util::ServiceExt;
         );
     }
 
+    // ── x_query_service_processing → query_service (3 routes) ──
+    #[tokio::test]
+    async fn parity__query_service__neural_generate_model() {
+        let router = oa4rust::query_service::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/service/neural/generate/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_service: /api/query/service/neural/generate/{{model_flag}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_service__neural_list_model() {
+        let router = oa4rust::query_service::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/service/neural/list")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_service: /api/query/service/neural/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__query_service__processing_execute() {
+        let router = oa4rust::query_service::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/query/service/processing/execute")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on query_service: /api/query/service/processing/execute (POST)"
+        );
+    }
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Parity count sanity check
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(4098 > 0, "no parity tests generated — check the Python script output");
+    assert!(4196 > 0, "no parity tests generated — check the Python script output");
 }

@@ -140,15 +140,15 @@
         <div v-else-if="nodes.length===0" class="es" data-testid="org-tree-empty"><p>暂无组织架构数据，请点击「新建组织组」创建第一组，或「重试加载」</p></div>
         <ul v-else class="tree-list">
           <li v-for="n in nodes" :key="n.id" class="tree-node">
-            <div class="nr" :class="{active:selected?.id===n.id}" @click="selectNode(n)">
-              <span class="nt" @click.stop="toggleNode(n)">{{n._exp?'v':'>'}}</span>
+            <div class="nr" :class="{active:selected?.id===n.id}" role="button" tabindex="0" :aria-label="'选择节点 ' + n.name" @click="selectNode(n)" @keydown.enter.prevent="selectNode(n)" @keydown.space.prevent="selectNode(n)">
+              <span class="nt" role="button" tabindex="0" :aria-label="'展开或收起 ' + n.name" @click.stop="toggleNode(n)" @keydown.enter.stop.prevent="toggleNode(n)" @keydown.space.stop.prevent="toggleNode(n)">{{n._exp?'v':'>'}}</span>
               <span class="ni">{{n.type==='group'?'[D]':'[P]'}}</span>
               <span class="nn">{{n.name}}</span>
               <span v-if="(n as any).childCount" class="nc">{{(n as any).childCount}}</span>
             </div>
             <ul v-show="n._exp" class="tree-children">
               <li v-for="c in n.children" :key="c.id" class="tree-node">
-                <div class="nr" :class="{active:selected?.id===c.id}" @click="selectNode(c)">
+                <div class="nr" :class="{active:selected?.id===c.id}" role="button" tabindex="0" :aria-label="'选择节点 ' + c.name" @click="selectNode(c)" @keydown.enter.prevent="selectNode(c)" @keydown.space.prevent="selectNode(c)">
                   <span class="nt"></span>
                   <span class="ni">{{c.type==='group'?'[D]':'[P]'}}</span>
                   <span class="nn">{{c.name}}</span>

@@ -52,7 +52,7 @@
     <section class="todo-section glass-card" data-testid="dashboard-todo-section">
       <div class="panel-header">
         <h2>我的待办</h2>
-        <router-link to="/app/process" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
+        <router-link to="/app/approval/todo" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
       </div>
       <div v-if="pendingLoading" class="loading-state">
         <div v-for="i in 3" :key="i" class="skeleton-row"></div>
@@ -72,7 +72,7 @@
             <div class="pending-title">{{ displayTodoTitle(item.title, item.processName) }}</div>
             <div class="pending-meta"><span v-if="foldRawKeySubtext(item.title)" class="raw-key-subtext">{{ foldRawKeySubtext(item.title) }}</span>{{ item.appName || '' }}{{ item.appName && item.createTime ? ' · ' : '' }}{{ fmtTime(item.createTime) }}</div>
           </div>
-          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/app/process')">去处理</button>
+          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/app/approval/detail/'+item.id)">去处理</button>
         </li>
       </ul>
     </section>
@@ -121,6 +121,7 @@
 
 <script setup lang="ts">
 import { api, useSession } from '@oa4rust/sdk'
+import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -257,8 +258,8 @@ const {
   queryKey: ['dash', 'proc'],
   queryFn: () =>
     Promise.all([
-      api.get('/api/processplatform/assemble/surface/work/count/currentperson'),
-      api.get('/api/processplatform/assemble/surface/work/count/completedperson'),
+      workbenchService.countStarted(),
+      workbenchService.countCompleted(),
     ]),
 })
 const {
@@ -267,7 +268,7 @@ const {
   error: msgError,
 } = useQuery({
   queryKey: ['dash', 'msg'],
-  queryFn: () => api.get('/api/message/unread/count/im'),
+  queryFn: () => workbenchService.unreadCount(),
   staleTime: 15000,
   refetchInterval: 30000,
 })
@@ -338,11 +339,13 @@ const pendingItems = ref<
   Array<{ id: string; title?: string; processName?: string; appName?: string; createTime?: string }>
 >([])
 const pendingLoaded = ref(false)
+// 真实待办总数（取自分页响应 count），独立于预览列表 slice(0, 5)，避免统计卡被预览长度截断。
+const pendingTotal = ref<number | null>(null)
 
 // DR-02: 「待审批」统计卡与「我的待办」列表同源，避免同屏出现「统计 0 / 列表 5 条」矛盾。
 // 首次加载完成前与取数失败时返回 null（模板渲染占位），成功后返回真实分页待办条数。
 const approvalCount = computed<number | null>(() =>
-  !pendingLoaded.value || pendingError.value ? null : pendingItems.value.length,
+  !pendingLoaded.value || pendingError.value ? null : pendingTotal.value,
 )
 
 async function loadPending(): Promise<void> {
@@ -351,8 +354,11 @@ async function loadPending(): Promise<void> {
   try {
     // 待办与 ProcessWork「待我处理」同源：GET task/list/my/paging（200，回带 title/processName/createTime）。
     // 旧的 work/list/filter/manage 路由为 3 占位符坏桩（handler 仅 2 参），必 500，弃用。
-    const resp = await api.get('/api/processplatform/assemble/surface/task/list/my/paging/1/size/20')
-    pendingItems.value = ((resp as any)?.data ?? []).slice(0, 5)
+    const resp = await workbenchService.listMyTodos(1, 20)
+    const rows = ((resp as any)?.data ?? []) as Array<{ id: string; title?: string; processName?: string; appName?: string; createTime?: string }>
+    // 统计卡取真实分页条数（与 H5 同口径），预览只截 5 条，二者分离。
+    pendingTotal.value = (resp as any)?.count ?? rows.length
+    pendingItems.value = rows.slice(0, 5)
     pendingLoaded.value = true
   } catch (e) {
     // 失败保留旧待办并显式报错，不能和「真的没有待办」混成同一种空态。
@@ -368,7 +374,7 @@ const recentLoading = ref(false)
 async function loadRecent(): Promise<void> {
   recentLoading.value = true
   try {
-    const resp = (await api.get('/api/message/assemble/communicate/instant/list/currentperson/count/20/desc')) as any
+    const resp = (await workbenchService.listRecentMessages()) as any
     const rows: any[] = Array.isArray(resp?.data) ? resp.data : []
     recentItems.value = rows.slice(0, 5).map((message) => ({
       icon: 'message',

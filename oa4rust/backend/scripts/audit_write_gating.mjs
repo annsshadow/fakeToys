@@ -1268,10 +1268,12 @@ const readOnlyLines = [];
     `写 SQL 判据自证（缺陷 22）：含 format! 动态表名写法的 ${dynamicSites} 个函数全部判为写面，0 处漏量`
   );
 }
-// 刀口自证（缺陷 28 的守卫）：用 `general_core_entity` 做正反校准样本——12 把 CRUD
-// （POST create/update/delete）必须全部判为写面，9 条 GET 读面（list/get/download）
-// 必须一条都不判写。样本条数漂移（有人加/删路由）同样喊红：校准值要先复核再改，
-// 不能靠「判据变宽了但样例恰好还过」蒙混。
+// 刀口自证（缺陷 28 的守卫）：在 `general_core_entity` 的 12 把 CRUD 里只取
+// 6 把纯 ORM 写（dict_* / dict_item_*）做正反校准——它们体内只有 Entity::insert /
+// update / delete_by_id，没有 SQL 字面量臂，正是补 ORM 判据时要守护的盲区。
+// file/invoice 六把后来改用参数化 SQL（属主条件 CREATOR_OWNER_PREDICATE），再当
+// 「SQL 臂必须 0 命中」的样本就是拿污染样本否定判据——样本范围因此收紧到 dict 家族。
+// 9 条 GET 读面（list/get/download）全量保留为反向见证；条数漂移同样喊红。
 {
   const CAL = "general_core_entity";
   const isWriteMethod = (r) => ["POST", "PUT", "DELETE", "PATCH"].includes(r.method);
@@ -1279,21 +1281,25 @@ const readOnlyLines = [];
   const calWrites = calRoutes.filter(isWriteMethod);
   const calReads = calRoutes.filter((r) => !isWriteMethod(r));
   const bodyOf = (r) => fnBody(CAL, r.handlerRef) || "";
-  // SQL 字面量臂在这 12 把上必须 0 命中——否则样本被 SQL 污染，
-  // 就证明不了「修的是 ORM 盲区」，得另选样本或复核。
-  const sqlOnly = calWrites.filter((r) => WRITE_SQL_RE.test(bodyOf(r))).length;
-  const missing = calWrites.filter((r) => writeEvidence(CAL, bodyOf(r)) === false);
+  // 只把 dict 家族 6 把纯 ORM 写放进校准样本：file/invoice 六把是参数化 SQL
+  // 写法（体内有 UPDATE/DELETE/INSERT 字面量），不属于「ORM 盲区」校准面，
+  // 仍由缺陷 14/22 的 SQL 臂自证覆盖；把它们放进本样本只会让判据自证失真。
+  const ormWrites = calWrites.filter((r) => /\/(?:dict|dict\/item)\/(?:create|update|delete)/.test(r.path));
+  const sqlOnly = ormWrites.filter((r) => WRITE_SQL_RE.test(bodyOf(r))).length;
+  const missing = ormWrites.filter((r) => writeEvidence(CAL, bodyOf(r)) === false);
   const noisy = calReads.filter((r) => writeEvidence(CAL, bodyOf(r)) !== false);
-  if (calWrites.length !== 12 || calReads.length !== 9 || sqlOnly || missing.length || noisy.length)
+  if (calWrites.length !== 12 || calReads.length !== 9 || ormWrites.length !== 6 ||
+      sqlOnly || missing.length || noisy.length)
     throw new Error(
       `sea_orm 写判据自证失败（缺陷 28）：样本 ${calWrites.length} 写 / ${calReads.length} 读（期望 12/9）；` +
+        `纯 ORM 样本 ${ormWrites.length} 把（期望 6）；` +
         `SQL 字面量臂命中 ${sqlOnly} 条（期望 0）；` +
         `漏判 ${missing.length} 条${missing.length ? `：${missing.map((r) => r.handler).join("、")}` : ""}；` +
         `误判 ${noisy.length} 条${noisy.length ? `：${noisy.map((r) => r.handler).join("、")}` : ""}`
     );
   console.log(
-    `sea_orm 写判据自证（缺陷 28）：${CAL} 的 ${calWrites.length} 把 CRUD SQL 字面量臂命中 ${sqlOnly} 条、` +
-      `ORM 判据命中 ${calWrites.length - missing.length} 条，${calReads.length} 条 GET 读面 0 条误判`
+    `sea_orm 写判据自证（缺陷 28）：${CAL} 的 ${ormWrites.length} 把纯 ORM CRUD SQL 字面量臂命中 ${sqlOnly} 条、` +
+      `ORM 判据命中 ${ormWrites.length - missing.length} 条，${calReads.length} 条 GET 读面 0 条误判`
   );
 }
 for (const name of ["R4-匿名可达+体内无门禁", "R6-已认证+读会话无门禁", "R7-已认证+体内无会话无门禁"]) {

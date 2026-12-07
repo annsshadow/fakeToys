@@ -3,7 +3,7 @@
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { processApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
@@ -151,6 +151,27 @@ function metaOf(row: Record<string, unknown>): string {
   return parts.join(' · ')
 }
 
+/** 概要只消费当前详情行的真实字段：状态/应用名称显式读取，不按 metaOf 位置拆分；无字段时显式空态不造假。 */
+const detailSummary = computed(() => {
+  const row = detailTarget.value?.row
+  const status = row ? (row.taskStatus ?? row.workStatus) : undefined
+  const statusText = typeof status === 'string' ? status : ''
+  const applicantText = row && typeof row.applicationName === 'string' ? row.applicationName : ''
+  return {
+    status: statusText,
+    applicant: applicantText,
+    hasMeta: Boolean(statusText || applicantText),
+  }
+})
+
+/** 详情动作大按钮复用同一审批入口，保留 busy / 意见弹窗 / 幂等守卫，不新增端点。 */
+function actDetail(action: 'approve' | 'reject') {
+  const row = detailTarget.value?.row
+  if (!row) return
+  act(row, action)
+}
+
+
 function fetchPage(tab: TabKey, targetPage: number, size: number) {
   return tab === 'pending'
     ? processApi.pendingList(targetPage, size)
@@ -266,84 +287,104 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="tabs">
-      <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: active === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
-        {{ t.label }}
+    <view class="process-section" role="region" aria-label="流程筛选">
+      <view class="tabs">
+        <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: active === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
+          {{ t.label }}
+        </view>
       </view>
     </view>
 
-    <view v-if="loading && rows.length === 0" class="skeleton" aria-hidden="true">
-      <view v-for="i in 4" :key="i" class="o2-skeleton skeleton-row"></view>
-    </view>
-    <view v-else-if="rows.length === 0 && loadError" class="tip tip-error">
-      <view class="error-text">{{ loadError }}</view>
-      <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadFirst" @keydown.enter="loadFirst" @keydown.space.prevent="loadFirst">重试</view>
-    </view>
-    <view v-else-if="rows.length === 0" class="o2-empty">
-      <view class="o2-empty-icon" aria-hidden="true"></view>
-      <text class="o2-empty-text">暂无{{ tabs.find((t) => t.key === active)?.label }}</text>
-    </view>
-    <view v-else class="list">
-      <view v-for="(row, i) in rows" :key="i" class="item o2-list-item" role="button" tabindex="0" :aria-label="titleOf(row, i)" @tap="openDetail(row, i)" @keydown.enter="openDetail(row, i)" @keydown.space.prevent="openDetail(row, i)">
-        <view class="title" data-testid="h5-process-title"><text class="task-title">{{ titleOf(row, i) }}</text><text v-if="taskIdOf(row)" class="task-id">{{ taskIdOf(row) }}</text></view>
-        <view class="meta">{{ metaOf(row) || ' ' }}</view>
-        <view v-if="active === 'pending'" class="actions">
-          <button size="mini" type="default" :disabled="busy" @tap.stop="act(row, 'reject')">
-            驳回
-          </button>
-          <button size="mini" type="primary" :disabled="busy" @tap.stop="act(row, 'approve')">
-            通过
-          </button>
+    <view class="process-section" role="region" aria-label="流程列表">
+      <view v-if="loading && rows.length === 0" class="skeleton" aria-hidden="true">
+        <view v-for="i in 4" :key="i" class="o2-skeleton skeleton-row"></view>
+      </view>
+      <view v-else-if="rows.length === 0 && loadError" class="tip tip-error">
+        <view class="error-text">{{ loadError }}</view>
+        <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadFirst" @keydown.enter="loadFirst" @keydown.space.prevent="loadFirst">重试</view>
+      </view>
+      <view v-else-if="rows.length === 0" class="o2-empty">
+        <view class="o2-empty-icon" aria-hidden="true"></view>
+        <text class="o2-empty-text">暂无{{ tabs.find((t) => t.key === active)?.label }}</text>
+      </view>
+      <view v-else class="list">
+        <view v-for="(row, i) in rows" :key="i" class="item o2-list-item" role="button" tabindex="0" :aria-label="titleOf(row, i)" @tap="openDetail(row, i)" @keydown.enter="openDetail(row, i)" @keydown.space.prevent="openDetail(row, i)">
+          <view class="title" data-testid="h5-process-title"><text class="task-title">{{ titleOf(row, i) }}</text><text v-if="taskIdOf(row)" class="task-id">{{ taskIdOf(row) }}</text></view>
+          <view class="meta">{{ metaOf(row) || ' ' }}</view>
+          <view v-if="active === 'pending'" class="actions">
+            <button size="mini" type="default" :disabled="busy" @tap.stop="act(row, 'reject')">
+              驳回
+            </button>
+            <button size="mini" type="primary" :disabled="busy" @tap.stop="act(row, 'approve')">
+              通过
+            </button>
+          </view>
         </view>
       </view>
-    </view>
-    <view v-if="rows.length > 0" class="footer">
-      <view v-if="loadError" class="tip-error footer-error">
-        <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试</view>
+      <view v-if="rows.length > 0" class="footer">
+        <view v-if="loadError" class="tip-error footer-error">
+          <text class="error-text">{{ loadError }}</text>
+          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试</view>
+        </view>
+        <view v-else-if="loadingMore">加载更多…</view>
+        <view v-else-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">加载更多</view>
+        <view v-else>已加载 {{ rows.length }} 条</view>
       </view>
-      <view v-else-if="loadingMore">加载更多…</view>
-      <view v-else-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">加载更多</view>
-      <view v-else>已加载 {{ rows.length }} 条</view>
     </view>
 
-    <view v-if="detailOpen" class="mask" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">
-      <view class="sheet" @tap.stop>
-        <view class="sheet-head">
-          <text class="sheet-title" data-testid="h5-process-detail-title">{{ detailTitle }}</text>
-          <text class="sheet-close" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">✕</text>
+    <view class="process-section" role="region" aria-label="流程详情">
+      <view v-if="detailOpen" class="mask" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">
+        <view class="sheet" @tap.stop>
+          <view class="sheet-head">
+            <text class="sheet-title" data-testid="h5-process-detail-title">{{ detailTitle }}</text>
+            <text class="sheet-close" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">✕</text>
+          </view>
+          <view v-if="detailLoading" class="skeleton skeleton-compact" aria-hidden="true">
+            <view v-for="i in 3" :key="i" class="o2-skeleton skeleton-row"></view>
+          </view>
+          <scroll-view v-else scroll-y class="sheet-body">
+            <view v-if="detailError" class="tip-error error-banner">
+              <text class="error-text">{{ detailError }}</text>
+              <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
+            </view>
+            <view class="detail-summary">
+              <text class="detail-summary-title">{{ detailTitle }}</text>
+              <text class="detail-summary-meta">状态：{{ detailSummary.status || '未知' }}</text>
+              <text class="detail-summary-meta">应用名称：{{ detailSummary.applicant || '未知' }}</text>
+              <view v-if="!detailSummary.hasMeta" class="detail-summary-empty" role="alert">暂无可展示的关键字段</view>
+            </view>
+            <view class="detail-form-attachments">
+              <view class="sec-title">表单 / 附件 ({{ detailAttachments.length }})</view>
+              <view v-if="detailAttachments.length === 0" class="sec-empty">无附件</view>
+              <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">
+                {{ textOf(a, ['name', 'id'], '附件') }}
+              </view>
+            </view>
+            <view class="detail-flow-records">
+              <view class="sec-title">流转记录 ({{ detailRecords.length }})</view>
+              <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
+              <view v-for="(r, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
+                {{ textOf(r, ['title', 'id'], '记录') }}
+                <text class="sec-time">{{ textOf(r, ['createTime']) }}</text>
+              </view>
+              <view class="sec-title">工作日志 ({{ detailWorklogs.length }})</view>
+              <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
+              <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
+                {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
+                <text class="sec-time">{{ textOf(w, ['createTime']) }}</text>
+              </view>
+            </view>
+            <view v-if="detailTarget && active === 'pending'" class="detail-actions">
+              <view class="detail-action detail-action-reject" role="button" tabindex="0" aria-label="驳回审批" :class="{ disabled: busy }" @tap="actDetail('reject')" @keydown.enter="actDetail('reject')" @keydown.space.prevent="actDetail('reject')">✕ 驳回</view>
+              <view class="detail-action detail-action-approve" role="button" tabindex="0" aria-label="通过审批" :class="{ disabled: busy }" @tap="actDetail('approve')" @keydown.enter="actDetail('approve')" @keydown.space.prevent="actDetail('approve')">✓ 通过</view>
+            </view>
+          </scroll-view>
         </view>
-        <view v-if="detailLoading" class="skeleton skeleton-compact" aria-hidden="true">
-          <view v-for="i in 3" :key="i" class="o2-skeleton skeleton-row"></view>
-        </view>
-        <scroll-view v-else scroll-y class="sheet-body">
-          <view v-if="detailError" class="tip-error error-banner">
-            <text class="error-text">{{ detailError }}</text>
-            <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
-          </view>
-          <view class="sec-title">附件 ({{ detailAttachments.length }})</view>
-          <view v-if="detailAttachments.length === 0" class="sec-empty">无附件</view>
-          <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">
-            {{ textOf(a, ['name', 'id'], '附件') }}
-          </view>
-          <view class="sec-title">流转记录 ({{ detailRecords.length }})</view>
-          <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
-          <view v-for="(r, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
-            {{ textOf(r, ['title', 'id'], '记录') }}
-            <text class="sec-time">{{ textOf(r, ['createTime']) }}</text>
-          </view>
-          <view class="sec-title">工作日志 ({{ detailWorklogs.length }})</view>
-          <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
-          <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
-            {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
-            <text class="sec-time">{{ textOf(w, ['createTime']) }}</text>
-          </view>
-        </scroll-view>
       </view>
-    </view>
-    <view class="fab" role="button" tabindex="0" aria-label="发起流程" @tap="goStart" @keydown.enter="goStart" @keydown.space.prevent="goStart">
-      <text class="fab-plus">＋</text>
-      <text class="fab-label">发起流程</text>
+      <view class="fab" role="button" tabindex="0" aria-label="发起流程" @tap="goStart" @keydown.enter="goStart" @keydown.space.prevent="goStart">
+        <text class="fab-plus">＋</text>
+        <text class="fab-label">发起流程</text>
+      </view>
     </view>
   </view>
 </template>
@@ -428,6 +469,14 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
   gap: 16rpx;
   justify-content: flex-end;
 }
+/* TOUCH-1：审批原生动作按钮满足 44×44px 最小触控目标。 */
+.actions button {
+  min-height: 44px;
+  min-width: 44px;
+  line-height: 44px;
+  padding: 0 24rpx;
+  margin: 0;
+}
 .footer {
   padding: 24rpx;
   text-align: center;
@@ -493,6 +542,54 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
 }
 .sheet-body {
   padding: 16rpx 32rpx 40rpx;
+}
+.detail-summary {
+  padding: 20rpx 0 12rpx;
+  border-bottom: 1px solid var(--color-divider);
+}
+.detail-summary-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.detail-summary-meta {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.detail-summary-empty {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.detail-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx 32rpx 20rpx;
+  border-top: 1px solid var(--color-divider);
+}
+.detail-action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* R11：拇指优先，详情动作大按钮满足 44×44px 最小触控目标。 */
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--color-surface);
+  background: var(--color-text-secondary);
+}
+.detail-action-approve {
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+.detail-action.disabled {
+  opacity: 0.5;
 }
 .sec-title {
   margin-top: 20rpx;

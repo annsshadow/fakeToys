@@ -294,6 +294,14 @@ interface Topic {
   [key: string]: unknown
 }
 
+/** R205 主列表四 tab 后端只回 creator/create_time；统一归一到卡片读取的 author/createTime。
+ *  缺字段不臆造，空串由模板 ??匿名/?? 兜底。 */
+const normalizeTopicRow = (t: Topic): Topic => {
+  const author = t.author ?? t.creator ?? t.authorId
+  const createTime = t.createTime ?? t.create_time
+  return { ...t, author: (author ?? '') as string, createTime: (createTime ?? '') as string }
+}
+
 interface Reply {
   id: string
   content: string
@@ -542,10 +550,15 @@ const {
     }
     const raw = listRows(resp) as Topic[]
     // 版块筛选路由只回 authorId，归一到列表卡片读取的 author 键。
+    // R205：四 tab 主列表后端只回 creator/create_time，全部走统一归一；
+    // 版块筛选分支保留既有 authorId 兜底表达式（见下）。
     const rows =
       selectedSection.value && !searchQuery.value
-        ? raw.map((t) => ({ ...t, author: (t.author as string | undefined) ?? t.authorId }))
-        : raw
+        ? raw.map((t) => ({
+            ...normalizeTopicRow(t),
+            author: ((t.author as string | undefined) ?? t.authorId ?? t.creator) as string,
+          }))
+        : raw.map((t) => normalizeTopicRow(t))
     return { rows, more: rows.length >= pageSize }
   },
   staleTime: 30 * 1000,

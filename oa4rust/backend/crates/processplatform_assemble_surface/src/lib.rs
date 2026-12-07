@@ -9878,24 +9878,23 @@ pub async fn read_list_date_date_manage(
 async fn read_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xread, xtitle, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, \"xcreateTime\", \"xupdateTime\" FROM PP_C_READ WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xread, xtitle, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, \"xcreateTime\", \"xupdateTime\" FROM PP_C_READ WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -9914,10 +9913,17 @@ async fn read_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("read not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -10056,6 +10062,30 @@ pub async fn read_list_my_filter_page_size_size_p3(
     read_list_my_filter_page_size_size_core(pool, page, size).await
 }
 
+// R48 T-03：PP_C_READ 待阅列表 17 列共享映射，按名安全取值，保留原三字段兼容；无 status/source 真列禁伪造。
+#[rustfmt::skip]
+fn u2_read_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
+        ("read".to_string(), Value::String(row.get::<_, Option<String>>("xread").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
+        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
+        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
+        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
+        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
+        ("serial".to_string(), Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 async fn read_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
@@ -10073,31 +10103,7 @@ async fn read_list_my_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
     {
         let count = data.len() as i64;
@@ -11151,6 +11157,30 @@ pub async fn read_workcompleted_workCompletedId(
     }
 }
 
+// R63 T-03：read_id 单条 GET 与 PP_C_READ 列表同源 17 列，共享按名映射，保留原三字段兼容；无 status/source 真列禁伪造。
+#[rustfmt::skip]
+fn u2_read_id_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
+        ("read".to_string(), Value::String(row.get::<_, Option<String>>("xread").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
+        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
+        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
+        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
+        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
+        ("serial".to_string(), Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 pub async fn read_id(
     pool: Extension<Pool>,
@@ -11167,26 +11197,7 @@ pub async fn read_id(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = u2_read_id_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("read not found"))),
@@ -11981,24 +11992,23 @@ pub async fn readcompleted_list_date_date_manage(
 async fn readcompleted_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, \"xstartTime\", \"xviewTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_READCOMPLETED WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, \"xstartTime\", \"xviewTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_READCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -12017,10 +12027,17 @@ async fn readcompleted_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("readcompleted not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -13629,6 +13646,10 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted(
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
                 ),
                 (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
+                ),
+                (
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("xcreateTime")
@@ -13681,6 +13702,10 @@ async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_si
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
+                ),
+                (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
                 ),
                 (
                     "createTime".to_string(),
@@ -14495,24 +14520,23 @@ pub async fn review_v2_list_paging_page_size_size_p3(
 async fn review_v2_list_paging_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, xserial, \"xstartTime\", \"xcompletedTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xperson, \"xactivityUnique\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_REVIEW WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, xserial, \"xstartTime\", \"xcompletedTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xperson, \"xactivityUnique\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_REVIEW WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -14531,10 +14555,17 @@ async fn review_v2_list_paging_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("review not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -16037,6 +16068,37 @@ pub async fn task_filter_attribute(
     Ok(Json(ActionResult::success(data)))
 }
 
+#[rustfmt::skip]
+fn u2_task_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    // R47 T-02：字段来自 B-3/B-4 真实 SELECT 的 23 列；无 status/source 真列，禁止伪造。
+    // 原 id/createTime/updateTime 三字段保留，确保旧消费方零回归。
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("startTime".to_string(), Value::String(row.get::<_, Option<String>>("xstartTime").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
+        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
+        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
+        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
+        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
+        ("activity".to_string(), Value::String(row.get::<_, Option<String>>("xactivity").unwrap_or_default())),
+        ("activityName".to_string(), Value::String(row.get::<_, Option<String>>("xactivityName").unwrap_or_default())),
+        ("activityType".to_string(), Value::String(row.get::<_, Option<String>>("xactivityType").unwrap_or_default())),
+        ("activityToken".to_string(), Value::String(row.get::<_, Option<String>>("xactivityToken").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
+        ("creatorPerson".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorPerson").unwrap_or_default())),
+        ("creatorIdentity".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorIdentity").unwrap_or_default())),
+        ("creatorUnit".to_string(), Value::String(row.get::<_, Option<String>>("xcreatorUnit").unwrap_or_default())),
+        ("expireTime".to_string(), Value::String(row.get::<_, Option<String>>("xexpireTime").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 pub async fn task_filter_attribute_filter(
     pool: Extension<Pool>,
@@ -16053,26 +16115,7 @@ pub async fn task_filter_attribute_filter(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = u2_task_list_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("task not found"))),
@@ -16217,24 +16260,23 @@ pub async fn task_list_date_date_hour_hour_exclude_draft_isExcludeDraft_manage(
 async fn task_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", xwork, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", \"xactivityType\", \"xactivityToken\", xperson, xidentity, xunit, \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", \"xexpireTime\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", xwork, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", \"xactivityType\", \"xactivityToken\", xperson, xidentity, xunit, \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", \"xexpireTime\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -16253,10 +16295,17 @@ async fn task_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -16343,31 +16392,7 @@ async fn task_list_my_filter_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_task_list_row).collect();
 
     {
         let count = data.len() as i64;
@@ -18828,24 +18853,23 @@ pub async fn taskcompleted_list_date_date_hour_hour_manage(
 async fn taskcompleted_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -18864,10 +18888,17 @@ async fn taskcompleted_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("taskcompleted not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -18937,6 +18968,32 @@ pub async fn taskcompleted_list_job_job(
     }
 }
 
+// R46 T-01：taskcompleted 列表 SELECT 18 列按名映射，保留原三字段兼容。
+// 字段名来自真实 SELECT，不使用位置拆分；taskStatus 无真实列，禁止伪造。
+#[rustfmt::skip]
+fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ( "id".to_string() , Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()) ) ,
+        ( "job".to_string() , Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default()) ) ,
+        ( "title".to_string() , Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()) ) ,
+        ( "startTime".to_string() , Value::String(row.get::<_, Option<String>>("xstartTime").unwrap_or_default()) ) ,
+        ( "completedTime".to_string() , Value::String(row.get::<_, Option<String>>("xcompletedTime").unwrap_or_default()) ) ,
+        ( "creatorPerson".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorPerson").unwrap_or_default()) ) ,
+        ( "creatorIdentity".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorIdentity").unwrap_or_default()) ) ,
+        ( "creatorUnit".to_string() , Value::String(row.get::<_, Option<String>>("xcreatorUnit").unwrap_or_default()) ) ,
+        ( "application".to_string() , Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default()) ) ,
+        ( "applicationName".to_string() , Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default()) ) ,
+        ( "applicationAlias".to_string() , Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default()) ) ,
+        ( "process".to_string() , Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default()) ) ,
+        ( "processName".to_string() , Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()) ) ,
+        ( "serial".to_string() , Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default()) ) ,
+        ( "person".to_string() , Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default()) ) ,
+        ( "activityUnique".to_string() , Value::String(row.get::<_, Option<String>>("xactivityUnique").unwrap_or_default()) ) ,
+        ( "createTime".to_string() , Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default()) ) ,
+        ( "updateTime".to_string() , Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default()) ) ,
+    ]))
+}
+
 #[allow(non_snake_case)]
 async fn taskcompleted_list_my_filter_page_size_size_core(
     pool: Extension<Pool>,
@@ -18954,31 +19011,7 @@ async fn taskcompleted_list_my_filter_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
     {
         let count = data.len() as i64;
@@ -19023,31 +19056,7 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
     {
         let count = data.len() as i64;
@@ -20825,24 +20834,23 @@ pub async fn work_list_count_application_applicationFlag_process_manage_p2(
 async fn work_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", \"xactivityUnique\", \"xactivityArrivedTime\", xserial, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", \"xactivityUnique\", \"xactivityArrivedTime\", xserial, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -20861,10 +20869,17 @@ async fn work_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -20966,25 +20981,24 @@ pub async fn work_list_my_paging_page_size_size_p3(
 async fn work_list_paging_page_size_size_application_applicationFlag_filter_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
     _applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", \"xactivityUnique\", \"xactivityArrivedTime\", xserial, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", \"xactivityUnique\", \"xactivityArrivedTime\", xserial, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -21003,10 +21017,17 @@ async fn work_list_paging_page_size_size_application_applicationFlag_filter_mana
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -23699,24 +23720,23 @@ pub async fn workcompleted_list_count_application_applicationFlag_process_manage
 async fn workcompleted_list_filter_page_size_size_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", xserial, xform, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", xserial, xform, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -23735,10 +23755,17 @@ async fn workcompleted_list_filter_page_size_size_manage_core(
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("workcompleted not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -23762,25 +23789,24 @@ pub async fn workcompleted_list_filter_page_size_size_manage_p3(
 async fn workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_core(
     pool: Extension<Pool>,
     page: i64,
-    _size: i64,
+    size: i64,
     _applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", xserial, xform, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE xid = $1",
-            // xid 是 TEXT 列：i64 绑 TEXT 在 tokio_postgres 客户端侧即序列化失败
-            // （PG 无日志，500 由 map_err 产生，O10 实证）；按列类型对齐绑定。
-            // FIXME(O10 遗留)：这些 manage list 端点的实现是占位错乱（list 路由按 xid
-            // 查单行），正确语义=o2 manage filter 翻页 DSL，属契约对齐工程，见台账。
-            &[&page.to_string()],
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xactivity, \"xactivityType\", \"xactivityName\", \"xactivityAlias\", \"xactivityDescription\", \"xactivityToken\", xserial, xform, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
                     Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
@@ -23799,10 +23825,17 @@ async fn workcompleted_list_paging_page_size_size_application_applicationFlag_fi
                             .unwrap_or_default(),
                     ),
                 ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("workcompleted not found"))),
+            ]))
+        })
+        .collect();
+
+    {
+        let count = data.len() as i64;
+        Ok(Json(ActionResult::legacy_success(
+            Value::Array(data),
+            count,
+            0,
+        )))
     }
 }
 
@@ -24727,6 +24760,24 @@ pub async fn worklog_list_rollback_workorworkcompleted_workOrWorkCompleted(
     }
 }
 
+#[rustfmt::skip]
+fn u2_worklog_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
+        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
+        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
+        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
+        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
+        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
+        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
+        ("activity".to_string(), Value::String(row.get::<_, Option<String>>("xactivity").unwrap_or_default())),
+        ("activityName".to_string(), Value::String(row.get::<_, Option<String>>("xactivityName").unwrap_or_default())),
+        ("activityType".to_string(), Value::String(row.get::<_, Option<String>>("xactivityType").unwrap_or_default())),
+        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
+        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
+    ]))
+}
+
 #[allow(non_snake_case)]
 pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
@@ -24741,31 +24792,7 @@ pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_worklog_list_row).collect();
 
     {
         let count = data.len() as i64;

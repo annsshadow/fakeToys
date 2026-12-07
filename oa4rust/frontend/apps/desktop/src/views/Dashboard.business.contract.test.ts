@@ -29,7 +29,7 @@ describe('Dashboard 工作台业务视图契约', () => {
     const section = template.slice(template.indexOf('class="todo-section'), template.indexOf('class="schedule-section'))
     expect(section).toContain('<ul')
     expect(section).toContain('data-testid="dashboard-todo-list"')
-    expect(section).toContain('to="/app/process"')
+    expect(section).toContain('to="/app/approval/todo"')
     expect(section).toContain('@click="navigateTo(')
   })
 

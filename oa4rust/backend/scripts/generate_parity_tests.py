@@ -31,7 +31,16 @@ from typing import Dict, List, Optional, Tuple
 # ROUTE_RE 直接扫原文会把这类路由漏掉 → 再生净删/漏加路由。与 gen_mcp_tools.py
 # 共用同一实现（单一权威），故直接 import 不复制。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_mcp_tools import strip_rust_comments
+# R219：与 gen_mcp_tools / gen_openapi_paths / generate_handler_tests 共用 O16 权威解析，
+# 避免首参只认字面量、handler 前缀被截成伪 crate 两类寄生 bug。
+from gen_mcp_tools import (
+    strip_rust_comments,
+    strip_cfg_test_blocks,
+    resolve_route_path,
+    parse_routes_from_file,
+    _mask_strings,
+)
+from generate_handler_tests import _fallback_path_from_expr
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 # BASE is the workspace root (parent of oa4rust/), where docs/ lives.
@@ -43,9 +52,10 @@ CRATES_DIR = BASE / "oa4rust" / "backend" / "crates"
 OUTPUT_PATH = CRATES_DIR / "parity" / "src" / "generated_tests.rs"
 
 # ── Regexes ───────────────────────────────────────────────────────────────────
-ROUTE_RE = re.compile(
-    r'\.route\(\s*("(?:[^"\\]|\\.)*")\s*,\s*'
-    r'(get|post|put|delete|patch|head|options)\s*\(\s*(\w+)'
+# R219：ROUTE_RE 退役。旧版第 3 组 (\w+) 遇 crate:: 截成伪 handler，首参强制双引号
+# 字面量漏掉 &fmt/format! 动态路由；现统一走 gen_mcp_tools.parse_routes_from_file。
+METHOD_HANDLER_RE = re.compile(
+    r'\b(get|post|put|delete|patch|head|options)\s*\(\s*(?:\w+::)*(\w+)'
 )
 ROUTER_FN_RE = re.compile(r'pub\s+(async\s+)?fn\s+(\w*router\w*)\s*\(([^)]*)\)')
 
@@ -70,24 +80,102 @@ def find_rs_files(crate_dir: Path) -> List[Path]:
     return sorted(result)
 
 
+UNRESOLVED_ROUTES: List[Tuple[Path, str]] = []
+
+
+def _slice_top_arg(text: str, start: int):
+    """Return (end_index_of_arg, index_of_call_close) for .route( first arg."""
+    depth = 1
+    i = start
+    end = -1
+    in_str = False
+    esc = False
+    while i < len(text):
+        c = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True
+            elif c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+                if depth == 0:
+                    return (i, i)
+            elif c == "," and depth == 1:
+                end = i
+                break
+        i += 1
+    if end == -1:
+        return (-1, -1)
+    j = end + 1
+    depth = 1
+    in_str = False
+    esc = False
+    while j < len(text):
+        c = text[j]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True
+            elif c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    return (end, j)
+        j += 1
+    return (end, -1)
+
+
 def extract_routes_from_crate(crate_dir: Path) -> List[Tuple[str, str, str]]:
-    """Return [(handler_name, method, path), ...] for all .route(...) in crate."""
-    rs_files = find_rs_files(crate_dir)
+    r"""Return [(handler_name, method, path), ...] for all .route(...) in crate.
+
+    R219：逐字移植 generate_handler_tests.extract_routes 的权威扫描骨架——首参按
+    表达式解析（字面量 / &fmt / format! / 常量 / 局部绑定 / 跨行），handler 取
+    (?:\w+::)*(\w+) 纯名；解析不了的单条进 UNRESOLVED_ROUTES 由 main 点名退出，
+    绝不静默 SKIPPED。保留下游依赖的 (handler, method, path) 顺序与去重语义。
+    """
     routes: List[Tuple[str, str, str]] = []
     seen = set()
-    for rs_file in rs_files:
+    for rs_file in find_rs_files(crate_dir):
         try:
-            text = rs_file.read_text(encoding="utf-8", errors="replace")
+            text = rs_file.read_text(encoding="utf-8")
         except Exception:
             continue
-        for m in ROUTE_RE.finditer(strip_rust_comments(text)):
-            path = m.group(1).strip('"')
-            method = m.group(2).upper()
-            handler = m.group(3)
-            key = (handler, method, path)
-            if key not in seen:
-                seen.add(key)
-                routes.append(key)
+        text_flat = re.sub(r'\s+', ' ', strip_rust_comments(strip_cfg_test_blocks(text)))
+        masked = _mask_strings(text_flat)
+        for m in re.finditer(r"\.route\s*\(", masked):
+            end, call_close = _slice_top_arg(text_flat, m.end())
+            if end == -1 or call_close == -1:
+                continue
+            path_expr = text_flat[m.end():end]
+            path = resolve_route_path(text_flat, path_expr, m.start())
+            if path is None:
+                path = _fallback_path_from_expr(path_expr)
+                if path is None:
+                    UNRESOLVED_ROUTES.append((rs_file, path_expr.strip()))
+                    continue
+            for mm in METHOD_HANDLER_RE.finditer(text_flat[end + 1:call_close]):
+                handler = mm.group(2)
+                if handler in ('closure', 'async', 'move', 'crate', 'u2'):
+                    continue
+                key = (handler, mm.group(1).upper(), path)
+                if key not in seen:
+                    seen.add(key)
+                    routes.append(key)
     return routes
 
 
@@ -450,3 +538,8 @@ fn parity_generated_test_count() {{
 
 if __name__ == "__main__":
     main()
+    if UNRESOLVED_ROUTES:
+        print("FATAL: unresolved route first-args (no silent skip):", file=sys.stderr)
+        for rs_file, expr in UNRESOLVED_ROUTES:
+            print(f"  {rs_file.as_posix()}: {expr}", file=sys.stderr)
+        raise SystemExit(2)

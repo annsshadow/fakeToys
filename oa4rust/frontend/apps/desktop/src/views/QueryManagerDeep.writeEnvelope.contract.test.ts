@@ -73,12 +73,13 @@ function makeFn(name: string, param: string, resp: any, promptVals: string[], co
   const src = `(function queryManagerWriteSucceeded(resp) ${helperSource()})`
   const helper = new Function(`return ${src}`)() as (r: any) => boolean
   const fnSrc = `(async function(${param}){${stripTs(body)}})`
-  const fn = new Function('api', 'toast', 'prompt', 'confirmMsg', 'queryManagerWriteSucceeded', `return ${fnSrc}`)(
+  const fn = new Function('api', 'toast', 'prompt', 'confirmMsg', 'queryManagerWriteSucceeded', 'refresh', `return ${fnSrc}`)(
     api,
     toast,
     prompt,
     confirmMsg,
     helper,
+    () => {},
   ) as Fn
   return {
     calls,

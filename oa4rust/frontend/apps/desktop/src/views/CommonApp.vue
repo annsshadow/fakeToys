@@ -35,7 +35,7 @@
     <div v-if="showCreate||showEdit" class="modal-overlay" @click.self="closeModal">
       <div class="modal glass-card">
         <h3>{{ showEdit?'编辑':'新建' }}公共组件配置</h3>
-        <div class="form-group"><label>系统名称</label><input v-model="form.systemName" placeholder="如 o2server" class="form-input mono" /></div>
+        <div class="form-group"><label>系统名称</label><input v-model="form.systemName" placeholder="如 oa4rust" class="form-input mono" /></div>
         <div class="form-group"><label>版本</label><input v-model="form.version" placeholder="如 2.x" class="form-input mono" /></div>
         <div class="form-group">
           <label><input type="checkbox" v-model="form.maintenanceMode" /> 维护模式</label>

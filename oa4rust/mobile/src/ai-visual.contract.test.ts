@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** R300 B6: H5 端首轮视觉语言对齐契约。
- * 断言 AI 令牌从桌面 packages/ui 引入移动端全局样式，20 个页面（19 路由 + App.vue）
+ * 断言 AI 令牌从桌面 packages/ui 引入移动端全局样式，22 个页面（21 路由 + App.vue）
  * 均出现一处 ai-* 类锚点，且关键锚点从纯色升级为渐变/玻璃，但既有语义色合同不变。 */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -30,6 +30,8 @@ const PAGES: string[] = [
   'pages/browse/browse.vue',
   'pages/search/search.vue',
   'pages/recycle/recycle.vue',
+  'pages/team/team.vue',
+  'pages/review/review.vue',
   'pages/mine/mine.vue',
   'pages/login/login.vue',
 ]
@@ -62,13 +64,13 @@ describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
     expect(app).toContain('@keyframes ai-shimmer')
   })
 
-  it('pages.json 的 19 个路由都拥有对应页面文件（第 20 个为 App.vue）', () => {
+  it('pages.json 的 21 个路由都拥有对应页面文件（第 22 个为 App.vue）', () => {
     const routed = pagesJson.pages.map((p: { path: string }) => `${p.path}.vue`)
     expect(routed.sort()).toEqual([...PAGES].sort())
     for (const page of PAGES) expect(() => src(page), page).not.toThrow()
   })
 
-  it('全部 19 个路由页面都带有 R300 H5 视觉锚点 class="ai-*"', () => {
+  it('全部 21 个路由页面都带有 R300 H5 视觉锚点 class="ai-*"', () => {
     for (const page of PAGES) {
       expect(src(page), page).toMatch(/class="[^"]*\bai-[a-z-]+\b[^"]*"/)
     }

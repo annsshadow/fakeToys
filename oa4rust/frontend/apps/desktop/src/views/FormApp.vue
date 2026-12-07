@@ -20,12 +20,12 @@
         <ListLoadError v-else-if="items.length===0 && listError" mode="empty" :message="listError" @retry="loadList" />
         <div v-else-if="items.length===0" class="empty ai-empty"><div class="ei">📝</div><p>暂无表单</p><p class="ai-empty-hint">可切换到「表单V2」或新增表单开始配置</p></div>
         <div v-else class="item-grid">
-          <div v-for="f in items" :key="f.id" class="item-card glass-card" @click="viewDetail(f)">
+          <div v-for="f in items" :key="f.id" class="item-card glass-card" role="button" tabindex="0" :aria-label="`查看表单 ${f.name || f.title || '未命名表单'}`" @click="viewDetail(f)" @keydown.enter.prevent="viewDetail(f)" @keydown.space.prevent="viewDetail(f)">
             <div class="ic">📝</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名表单'">{{ f.name || f.title || '未命名表单' }}</div>
-              <div v-if="f.flag || f.formFlag" class="im" :title="f.flag || f.formFlag">flag: {{ f.flag || f.formFlag }}</div>
-              <div class="iv">v{{ f.version || '1.0' }}</div>
+              <div v-if="f.appId || f.flag || f.formFlag" class="im" :title="f.appId || f.flag || f.formFlag">标识: {{ f.appId || f.flag || f.formFlag }}</div>
+              <div class="iv">状态: {{ f.status || 'draft' }}</div>
             </div>
             <div class="ia">
               <button class="btn-sm" @click.stop="editForm(f)">✏ 编辑</button>
@@ -47,12 +47,12 @@
         <ListLoadError v-else-if="itemsV2.length===0 && v2Error" mode="empty" :message="v2Error" @retry="loadV2" />
         <div v-else-if="itemsV2.length===0" class="empty"><div class="ei">📋</div><p>暂无V2表单</p></div>
         <div v-else class="item-grid">
-          <div v-for="f in itemsV2" :key="f.id" class="item-card glass-card" @click="viewDetailV2(f)">
+          <div v-for="f in itemsV2" :key="f.id" class="item-card glass-card" role="button" tabindex="0" :aria-label="`查看表单 ${f.name || f.title || '未命名'}`" @click="viewDetailV2(f)" @keydown.enter.prevent="viewDetailV2(f)" @keydown.space.prevent="viewDetailV2(f)">
             <div class="ic">📋</div>
             <div class="ib">
               <div class="it" :title="f.name || f.title || '未命名'">{{ f.name || f.title || '未命名' }}</div>
-              <div class="im">version: {{ f.version || '2.0' }}</div>
-              <div class="im">fields: {{ f.fieldCount || 0 }}</div>
+              <div class="im">状态: {{ f.status || 'draft' }}</div>
+              <div class="im">fields: {{ fieldCountOf(f) }}</div>
             </div>
             <div class="ia">
               <button class="btn-sm" @click.stop="editFormV2(f)">✏</button>
@@ -84,7 +84,7 @@
       <!-- Templates tab -->
       <div v-if="tab==='templates'" class="tab-content">
         <div class="template-grid">
-          <div v-for="(t,ti) in formTemplates" :key="ti" class="template-card glass-card" @click="useTemplate(t)">
+          <div v-for="(t,ti) in formTemplates" :key="ti" class="template-card glass-card" role="button" tabindex="0" :aria-label="`套用模板 ${t.name}`" @click="useTemplate(t)" @keydown.enter.prevent="useTemplate(t)" @keydown.space.prevent="useTemplate(t)">
             <div class="tc-icon">{{ t.icon }}</div>
             <div class="tc-name">{{ t.name }}</div>
             <div class="tc-desc">{{ t.desc }}</div>
@@ -120,7 +120,7 @@
         <h3>🔍 搜索表单</h3>
         <input v-model="searchQuery" class="fi" placeholder="搜索名称、标识..." style="width:100%" />
         <div class="search-results">
-          <div v-for="f in searchedForms" :key="f.id" class="search-result-item" @click="viewDetail(f);showSearch=false">
+          <div v-for="f in searchedForms" :key="f.id" class="search-result-item" role="button" tabindex="0" :aria-label="`查看表单 ${f.name||f.title}`" @click="viewDetail(f);showSearch=false" @keydown.enter.prevent="viewDetail(f);showSearch=false" @keydown.space.prevent="viewDetail(f);showSearch=false">
             <span class="sri-icon">📝</span>
             <span class="sri-name">{{ f.name||f.title }}</span>
             <span class="sri-flag">{{ f.flag||f.formFlag }}</span>
@@ -167,12 +167,15 @@ type FormItem = {
   id: string
   name?: string
   title?: string
+  appId?: string
   flag?: string
   formFlag?: string
   version?: string
   category?: string
   schema?: string
   fieldCount?: number
+  status?: string
+  definition?: { fields?: unknown[]; category?: string } | string
   updateTime?: string
   snapshot?: string
   size?: number
@@ -293,9 +296,20 @@ function viewDetail(f: FormItem) {
 function viewDetailV2(f: FormItem) {
   detailItem.value = f
 }
+function definitionObject(f: FormItem): any {
+  const d = f.definition
+  if (typeof d !== 'string') return d
+  try { return JSON.parse(d) } catch { return null }
+}
+function fieldCountOf(f: FormItem): number {
+  if (typeof f.fieldCount === 'number') return f.fieldCount
+  const obj = definitionObject(f)
+  return Array.isArray(obj?.fields) ? obj.fields.length : 0
+}
 function editForm(f: FormItem) {
   editingForm.value = f
-  mform.value = { name: f.name || '', flag: f.flag || '', category: f.category || '', schema: f.schema || '{}' }
+  const obj = definitionObject(f)
+  mform.value = { name: f.name || '', flag: f.appId || f.flag || '', category: f.category || obj?.category || '', schema: JSON.stringify(f.definition || {}, null, 2) }
   showCreate.value = true
 }
 function editFormV2(f: FormItem) {
@@ -340,7 +354,7 @@ async function saveForm() {
     showCreate.value = false
     loadList()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? ''}`)
+    toast.error(`保存失败: ${e?.message ?? ''}`)
   } finally {
     saving.value = false
   }
@@ -356,7 +370,7 @@ async function deleteForm(f: FormItem) {
     }
     items.value = items.value.filter((x) => x.id !== f.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 

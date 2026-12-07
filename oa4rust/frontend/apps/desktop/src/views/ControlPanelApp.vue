@@ -3,38 +3,44 @@
 
 <template>
   <div class="nav-view ai-page-b5" data-testid="control-panel-page">
-    <AdminPageHeader title="控制面板" subtitle="系统总览 · 快速导航">
-      <template #actions>
-        <button class="refresh-btn" @click="loadStats">🔄 刷新</button>
-      </template>
-    </AdminPageHeader>
-    <p class="ai-gradient-text b5-title b5-subtitle">控制面板</p>
-    <div class="stats-row glass-card ai-page-b5">
-      <div class="stat-card" v-for="s in stats" :key="s.label">
-        <div class="stat-num" :style="{ color: s.color }">{{ s.value }}</div>
-        <div class="stat-label">{{ s.label }}</div>
+    <section class="overview-section" role="region" aria-label="概览统计">
+      <AdminPageHeader title="控制面板" subtitle="系统总览 · 快速导航">
+        <template #actions>
+          <button class="refresh-btn" @click="loadStats">🔄 刷新</button>
+        </template>
+      </AdminPageHeader>
+      <p class="ai-gradient-text b5-title b5-subtitle">控制面板</p>
+      <div class="stats-row glass-card ai-page-b5">
+        <div class="stat-card" v-for="s in stats" :key="s.label">
+          <div class="stat-num" :style="{ color: s.color }">{{ s.value }}</div>
+          <div class="stat-label">{{ s.label }}</div>
+        </div>
       </div>
-    </div>
-    <div class="content-panel glass-card">
-      <h3 class="panel-title">设计器中心</h3>
-      <div class="nav-grid">
-        <router-link v-for="item in designers" :key="item.path" :to="item.path" class="nav-card" :class="{ 'is-unavailable': item.unavailable }">
-          <div class="nc-icon">{{ item.icon }}</div>
-          <div class="nc-title">{{ item.title }}<span v-if="item.unavailable" class="nc-unavailable">未启用</span></div>
-          <div class="nc-desc">{{ item.desc }}</div>
-        </router-link>
+    </section>
+    <section class="designers-section" role="region" aria-label="设计器中心">
+      <div class="content-panel glass-card">
+        <h3 class="panel-title">设计器中心</h3>
+        <div class="nav-grid">
+          <router-link v-for="item in designers" :key="item.path" :to="item.path" class="nav-card" :class="{ 'is-unavailable': item.unavailable }">
+            <div class="nc-icon">{{ item.icon }}</div>
+            <div class="nc-title">{{ item.title }}<span v-if="item.unavailable" class="nc-unavailable">未启用</span></div>
+            <div class="nc-desc">{{ item.desc }}</div>
+          </router-link>
+        </div>
       </div>
-    </div>
-    <div class="content-panel glass-card" v-if="apps.length > 0">
-      <h3 class="panel-title">最近应用</h3>
-      <div class="app-list">
-        <router-link v-for="a in apps.slice(0,6)" :key="a.id" :to="'/app/admin/program'" class="app-item">
-          <span class="app-icon">📱</span>
-          <span class="app-name">{{ a.name }}</span>
-          <span class="app-flag">{{ a.flag }}</span>
-        </router-link>
+    </section>
+    <section class="apps-section" role="region" aria-label="最近应用">
+      <div class="content-panel glass-card" v-if="apps.length > 0">
+        <h3 class="panel-title">最近应用</h3>
+        <div class="app-list">
+          <router-link v-for="a in apps.slice(0,6)" :key="a.id" :to="'/app/admin/program'" class="app-item">
+            <span class="app-icon">📱</span>
+            <span class="app-name">{{ a.name }}</span>
+            <span class="app-flag">{{ a.flag }}</span>
+          </router-link>
+        </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 <script setup lang="ts">

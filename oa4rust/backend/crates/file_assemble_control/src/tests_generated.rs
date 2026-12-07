@@ -200,7 +200,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/api/anonymous/file/test-id/download")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -302,6 +302,90 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "attachment_list_top route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_attachment_upload_folder_folderId() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/attachment/upload/folder/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "attachment_upload_folder_folderId route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_attachment_upload_folder_folderId_callback_callback() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/attachment/upload/folder/test-id/callback/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "attachment_upload_folder_folderId_callback_callback route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_attachment_upload_folder_callback_callback_legacy() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/attachment/upload/folder/callback/callback/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "attachment_upload_folder_callback_callback_legacy route should be registered"
             );
         }
     }
@@ -424,6 +508,34 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "attachment2_list_top route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_attachment2_upload_folder_folderId() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/attachment2/upload/folder/test-id")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "attachment2_upload_folder_folderId route should be registered"
             );
         }
     }
@@ -634,6 +746,8 @@ mod tests {
     // SKIPPED: file_list_id_prev_count requires Session parameter
     // SKIPPED: file_list_id_prev_count_all requires Session parameter
     // SKIPPED: file_list_id_prev_count_referencetype_referenceType requires Session parameter
+    // SKIPPED: file_upload_referencetype_referenceType_reference_reference_scale_scale requires Session parameter
+    // SKIPPED: file_upload_referencetype_referenceType_reference_reference_scale_scale_callback_callback requires Session parameter
     #[tokio::test]
     async fn test_file_upload_with_url() {
         let pool = shared::testing::test_pool();
@@ -998,7 +1112,9 @@ mod tests {
     }
 
     // SKIPPED: share_list_my requires Session parameter
+    // SKIPPED: share_list_my2_shareType_fileType requires Session parameter
     // SKIPPED: share_list_to_me requires Session parameter
+    // SKIPPED: share_list_to_me2_fileType requires Session parameter
     // SKIPPED: share_share_shareId_file_fileId_folder_folderId requires Session parameter
     // SKIPPED: share_shield_id requires Session parameter
     #[tokio::test]
@@ -1055,6 +1171,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_u2_file_upload_multipart() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/file/assemble/control/file/upload/referencetype/test-id/reference/test-id/scale/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "u2_file_upload_multipart route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_u2_file_upload_callback() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -1084,6 +1228,9 @@ mod tests {
 
     // SKIPPED: u2_attachment_update_content requires Session parameter
     // SKIPPED: u2_attachment_update_content_callback requires Session parameter
+    // SKIPPED: u2_attachment_delete requires Session parameter
+    // SKIPPED: u2_attachment2_update requires Session parameter
+    // SKIPPED: u2_attachment2_delete requires Session parameter
     // SKIPPED: u2_file_delete_by_id requires Session parameter
     // SKIPPED: u2_file_delete_by_reference requires Session parameter
     // SKIPPED: u2_file_list_reference_types requires Session parameter
@@ -1115,6 +1262,8 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_folder_rename requires Session parameter
+    // SKIPPED: u2_folder_delete requires Session parameter
     // SKIPPED: u2_share_create requires Session parameter
     #[tokio::test]
     async fn test_u2_share_get() {
@@ -1141,6 +1290,7 @@ mod tests {
         }
     }
 
+    // SKIPPED: u2_share_delete requires Session parameter
     // SKIPPED: u2_share_shield requires Session parameter
     #[tokio::test]
     async fn test_u2_share_password_verify() {
@@ -1230,22 +1380,7 @@ mod tests {
     // SKIPPED: get_control_config not accessible
     // SKIPPED: list_storage_pools not accessible
     // SKIPPED: list_control_categories not accessible
-    // SKIPPED: attachment_upload_folder_folderId not accessible
-    // SKIPPED: attachment_upload_folder_folderId_callback_callback not accessible
-    // SKIPPED: attachment_upload_folder_callback_callback_legacy not accessible
     // SKIPPED: attachment2_list_type_page_size_size requires Session parameter
-    // SKIPPED: attachment2_upload_folder_folderId not accessible
     // SKIPPED: file_list_referencetype not accessible
-    // SKIPPED: file_upload_referencetype_referenceType_reference_reference_scale_scale requires Session parameter
-    // SKIPPED: file_upload_referencetype_referenceType_reference_reference_scale_scale_callback_callback requires Session parameter
     // SKIPPED: file_id not accessible
-    // SKIPPED: share_list_my2_shareType_fileType requires Session parameter
-    // SKIPPED: share_list_to_me2_fileType requires Session parameter
-    // SKIPPED: u2_file_upload_multipart not accessible
-    // SKIPPED: u2_attachment_delete requires Session parameter
-    // SKIPPED: u2_attachment2_update requires Session parameter
-    // SKIPPED: u2_attachment2_delete requires Session parameter
-    // SKIPPED: u2_folder_rename requires Session parameter
-    // SKIPPED: u2_folder_delete requires Session parameter
-    // SKIPPED: u2_share_delete requires Session parameter
 }

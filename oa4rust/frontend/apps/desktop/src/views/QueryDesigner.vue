@@ -323,7 +323,7 @@ async function loadQueries() {
   qLoading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/query/assemble/designer/list/all')
+    const r = await api.get('/api/query/assemble/designer/query/list/all')
     queries.value = r.data ?? []
     if (keyword.value) {
       queries.value = queries.value.filter((q) =>
@@ -622,7 +622,7 @@ async function saveQuery() {
     showModal.value = false
     loadQueries()
   } catch (e: any) {
-    toast.error(`保存失败: : ${e?.message ?? ''}`)
+    toast.error(`保存失败: ${e?.message ?? ''}`)
   } finally {
     querySaving.value = false
   }
@@ -644,7 +644,7 @@ async function runQuery() {
     })
     resultData.value = r.data?.list ?? r.data ?? []
   } catch (e: any) {
-    toast.error(`执行失败: : ${e?.message ?? ''}`)
+    toast.error(`执行失败: ${e?.message ?? ''}`)
   } finally {
     rLoading.value = false
   }
@@ -661,7 +661,7 @@ async function deleteQuery(q: QueryDef) {
     if (selected.value?.id === q.id) selected.value = null
     queries.value = queries.value.filter((x) => x.id !== q.id)
   } catch (e: any) {
-    toast.error(`删除失败: : ${e?.message ?? ''}`)
+    toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
 

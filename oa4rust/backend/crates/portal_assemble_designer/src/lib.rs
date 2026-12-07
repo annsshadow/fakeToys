@@ -3738,7 +3738,7 @@ pub async fn dict_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, name, app_name, create_time FROM x_portal_dict WHERE deleted_at IS NULL ORDER BY create_time DESC",
+            "SELECT id, name, app_name, app_data, create_time FROM x_portal_dict WHERE deleted_at IS NULL ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -3759,6 +3759,10 @@ pub async fn dict_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
                 (
                     "appName".to_string(),
                     Value::String(row.get::<_, Option<String>>("app_name").unwrap_or_default()),
+                ),
+                (
+                    "appData".to_string(),
+                    Value::String(row.get::<_, Option<String>>("app_data").unwrap_or_default()),
                 ),
                 (
                     "createTime".to_string(),

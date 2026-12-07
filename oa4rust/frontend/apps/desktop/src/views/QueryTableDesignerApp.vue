@@ -70,10 +70,17 @@ const form = ref<{ name: string; queryFlag: string; columns: TableColumnDefiniti
   columns: [],
 })
 const canSave = computed(
-  () =>
-    form.value.name.trim() &&
-    form.value.columns.length &&
-    form.value.columns.every((column) => /^[a-z_][a-z0-9_]{0,62}$/.test(column.name) && column.name !== 'id'),
+  () => {
+    const cols = form.value.columns
+    const names = new Set(cols.map((column) => column.name))
+    return (
+      form.value.name.trim() &&
+      cols.length > 0 &&
+      cols.length <= 100 &&
+      names.size === cols.length &&
+      cols.every((column) => /^[a-z_][a-z0-9_]{0,62}$/.test(column.name) && column.name !== 'id')
+    )
+  },
 )
 function addColumn() {
   form.value.columns.push({ name: '', type: 'text', nullable: true })

@@ -1525,7 +1525,7 @@
             "contains": "\"/api/bbs/assemble/control/section/list\""
           },
           {
-            "file": "oa4rust/backend/crates/bbs/src/routes.rs",
+            "file": "oa4rust/backend/crates/bbs/src/lib.rs",
             "contains": "\"/api/bbs/subject/list/{sectionId}\""
           }
         ]
@@ -1610,11 +1610,11 @@
         ],
         "backend": [
           {
-            "file": "oa4rust/backend/crates/bbs/src/routes.rs",
+            "file": "oa4rust/backend/crates/bbs/src/lib.rs",
             "contains": "\"/api/bbs/subject/create\""
           },
           {
-            "file": "oa4rust/backend/crates/bbs/src/routes.rs",
+            "file": "oa4rust/backend/crates/bbs/src/lib.rs",
             "contains": "\"/api/bbs/subject/view/{id}\""
           },
           {

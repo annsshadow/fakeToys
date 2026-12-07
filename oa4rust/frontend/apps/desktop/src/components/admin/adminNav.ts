@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R298 管理区分组侧栏数据：六组覆盖 main.ts 嵌套在 AdminLayout 下的全部 58 条路由。
+ * R298 管理区分组侧栏数据：六组覆盖 main.ts 嵌套在 AdminLayout 下的全部 52 条路由。
  * label 与路由 meta.title 同源（adminNav.test.ts 双向校验），侧栏/面包屑/文档标题一致。
  */
 export interface AdminNavItem {
@@ -46,7 +46,6 @@ export const adminNavGroups: AdminNavGroup[] = [
       { path: '/app/admin/cms-view-designer', label: 'CMS视图设计器', icon: '🖼️' },
       { path: '/app/admin/cms-script-designer', label: 'CMS脚本设计器', icon: '📜' },
       { path: '/app/admin/cms-xform', label: 'CMS XForm', icon: '🧾' },
-      { path: '/app/admin/cms-module', label: 'CMS模块管理', icon: '📦' },
     ],
   },
   {
@@ -59,10 +58,8 @@ export const adminNavGroups: AdminNavGroup[] = [
       { path: '/app/admin/process-manager', label: '流程实例管理', icon: '🗓️' },
       { path: '/app/admin/process-form-designer', label: '流程表单设计器', icon: '📝' },
       { path: '/app/admin/process-dict-designer', label: '流程字典设计器', icon: '📚' },
-      { path: '/app/admin/process-script-designer', label: '流程脚本设计器', icon: '⌨️' },
       { path: '/app/admin/process-xform', label: '流程XForm', icon: '🧮' },
       { path: '/app/admin/process-application', label: '流程应用管理', icon: '🚦' },
-      { path: '/app/admin/service-invoke-designer', label: '服务调用设计器', icon: '🔗' },
     ],
   },
   {
@@ -79,8 +76,6 @@ export const adminNavGroups: AdminNavGroup[] = [
       { path: '/app/admin/query-table-designer', label: '表格设计器', icon: '📊' },
       { path: '/app/admin/query-view-designer', label: '视图设计器', icon: '🖥️' },
       { path: '/app/admin/query-stat-designer', label: '统计设计器', icon: '📈' },
-      { path: '/app/admin/query-importer-designer', label: '导入设计器', icon: '📤' },
-      { path: '/app/admin/find-designer', label: '查找设计器', icon: '🔦' },
     ],
   },
   {
@@ -91,7 +86,6 @@ export const adminNavGroups: AdminNavGroup[] = [
       { path: '/app/admin/portal-designer', label: '门户设计器', icon: '🎨' },
       { path: '/app/admin/portal-dict-designer', label: '门户字典设计器', icon: '📕' },
       { path: '/app/admin/portal-page-designer', label: '门户页面设计器', icon: '📃' },
-      { path: '/app/admin/portal-script-designer', label: '门户脚本设计器', icon: '🖊️' },
       { path: '/app/admin/portal-widget-designer', label: '门户组件设计器', icon: '🧷' },
     ],
   },

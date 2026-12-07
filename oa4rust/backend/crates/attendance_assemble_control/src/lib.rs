@@ -220,10 +220,12 @@ pub async fn create_control_rule(
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
-    let enabled = payload
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let enabled = match payload.get("enabled") {
+        None => false,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
     let description = payload
         .get("description")
         .and_then(|v| v.as_str())
@@ -332,10 +334,12 @@ pub async fn toggle_control_rule(
     require_admin_opt(&pool, session.as_deref()).await?;
     let client = shared::db::acquire(&pool).await?;
 
-    let enabled: bool = payload
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let enabled: bool = match payload.get("enabled") {
+        None => false,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
 
     let result = client
         .execute(
@@ -5640,6 +5644,7 @@ pub async fn v2_group_list_page_size(
                 .to_string()
         })
         .unwrap_or_default();
+    let filter_name = shared::db::escape_like(&filter_name);
 
     let d = dialect();
     let total: i64 = client
@@ -5794,8 +5799,13 @@ pub async fn v2_shift_create(
     session: Extension<shared::session::Session>,
     Json(payload): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
+    let mut client = shared::db::acquire(&pool).await?;
     require_admin(&pool, &session).await?;
+    let tx = client.transaction().await?;
+    // MAX(serial_no)+1 是读-改-写序号分配；全表级串行化避免并发创建拿到相同序号
+    tx.execute("SELECT pg_advisory_xact_lock($1)", &[&7483915620144i64])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let shift_name = json_str(&payload, "shiftName");
     if shift_name.is_empty() {
@@ -5812,7 +5822,7 @@ pub async fn v2_shift_create(
         Some(v) => v.to_string(),
         None => "{}".to_string(),
     };
-    let serial_no: i64 = client
+    let serial_no: i64 = tx
         .query_one(
             "SELECT COALESCE(MAX(serial_no), 0) + 1 AS next FROM x_attendance_v2_shift",
             &[],
@@ -5822,14 +5832,14 @@ pub async fn v2_shift_create(
         .get(0);
 
     let id = uuid::Uuid::new_v4().to_string();
-    client
-        .execute(
-            "INSERT INTO x_attendance_v2_shift (id, shift_name, on_duty_time, off_duty_time, work_time, serial_no, properties_json, operator, creator_person, create_time, update_time) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),NOW())",
-            &[&id, &shift_name, &on_duty_time, &off_duty_time, &work_time, &serial_no, &properties_json, &session.person_unique, &session.person_unique],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute(
+        "INSERT INTO x_attendance_v2_shift (id, shift_name, on_duty_time, off_duty_time, work_time, serial_no, properties_json, operator, creator_person, create_time, update_time) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),NOW())",
+        &[&id, &shift_name, &on_duty_time, &off_duty_time, &work_time, &serial_no, &properties_json, &session.person_unique, &session.person_unique],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -5864,6 +5874,7 @@ pub async fn v2_shift_list_page_size(
                 .to_string()
         })
         .unwrap_or_default();
+    let filter_name = shared::db::escape_like(&filter_name);
 
     let d = dialect();
     let total: i64 = client

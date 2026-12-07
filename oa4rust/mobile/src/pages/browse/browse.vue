@@ -90,9 +90,14 @@ async function open(r: Row): Promise<void> {
       const view = String(r.view_flag ?? r.viewFlag ?? 'view')
       fetched = ((await queryviewApi.execute(view, id)) as { data?: Row }).data ?? r
     } else {
-      const resp = await cmsApi.documentSearch(nameOf(r))
-      const list = (resp.data ?? []) as Row[]
-      fetched = { 文档数: list.length, 栏目: nameOf(r), 首篇: list[0] ? nameOf(list[0]) : '—' }
+      // R56 CMS 栏目详情：只用 columnList 真实行字段，禁合成文档数/首篇（R16c）
+      const desc = descOf(r)
+      fetched = {
+        栏目: nameOf(r),
+        栏目说明: desc || '暂无描述，栏目暂无补充说明',
+        栏目状态: r.status ? String(r.status) : '未设置',
+        创建时间: r.createTime ? String(r.createTime) : '未知',
+      }
     }
     if (!detailGate.isLatest(token)) return
     detail.value = fetched
@@ -119,12 +124,15 @@ function goSearch() {
 
 <template>
   <view class="page ai-surface-gradient">
+    <view class="filter-section" role="region" aria-label="浏览筛选">
     <view class="tabs ai-brand-fill">
       <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: tab === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
         {{ t.label }}
       </view>
     </view>
+    </view>
 
+    <view class="list-section" role="region" aria-label="只读列表">
     <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -153,7 +161,9 @@ function goSearch() {
         <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       </view>
     </view>
+    </view>
 
+    <view class="detail-section" role="region" aria-label="详情">
     <view v-if="detailLoading" class="ai-skeleton-list" aria-hidden="true">
       <view class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
@@ -164,6 +174,7 @@ function goSearch() {
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="detail = null" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
       <text class="detail-body">{{ detailText() }}</text>
+    </view>
     </view>
   </view>
 </template>

@@ -180,10 +180,12 @@ pub async fn update_control_config(
     }
     let client = pool.acquire().await?;
 
-    let enabled = body
-        .get("enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true);
+    let enabled = match body.get("enabled") {
+        None => true,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+    };
     let default_storage = body
         .get("defaultStorage")
         .and_then(|v| v.as_str())
@@ -289,7 +291,7 @@ pub async fn list_files(
 
     let rows = client
         .query(
-            "SELECT id, name, path, size, creator, create_time, folder_id \
+            "SELECT id, name, path, size, creator, create_time, update_time, folder_id \
               FROM x_file WHERE folder_id = $1 AND deleted_at IS NULL \
               AND ($2::bool OR LOWER(TRIM(creator)) = LOWER(TRIM($3))) ORDER BY create_time::timestamp DESC",
             &[&folder_id, &admin, &sess.person_unique],
@@ -324,6 +326,13 @@ pub async fn list_files(
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "updateTime".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("update_time")
                             .unwrap_or_default(),
                     ),
                 ),
@@ -1175,6 +1184,13 @@ pub async fn attachment_upload_folder_folderId(
             }
         }
     };
+
+    if ext.len() > 50 {
+        return Ok(Json(ActionResult::error(
+            "extension too long (max 50 chars)",
+        )));
+    }
+
     let content_b64 = base64::engine::general_purpose::STANDARD.encode(&data);
     let ref_type = String::from("attachment");
     client.execute(

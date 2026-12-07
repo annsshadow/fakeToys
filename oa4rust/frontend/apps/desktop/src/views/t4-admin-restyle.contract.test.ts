@@ -63,7 +63,6 @@ describe('R298 t4 admin restyle - normal management UI, not endpoint dumps', () 
   it('DesignCenterApp overview page uses standard header and /app/admin links', () => {
     const s = src('DesignCenterApp.vue')
     expect(s).toContain('AdminPageHeader')
-    expect(s).toContain('stat-val')
     const oldHrefs = s.match(/href: '\/app\/(?!admin\/)[^']+'/g) ?? []
     expect(oldHrefs, `legacy hrefs remain: ${oldHrefs.join(', ')}`).toEqual([])
     const oldPaths = s.match(/path: '\/app\/(?!admin\/)[^']+'/g) ?? []

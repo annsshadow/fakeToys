@@ -125,7 +125,7 @@
         <h2>{{ activeCal.name }} · 日程管理</h2>
         <button class="close-btn" aria-label="关闭日程管理" @click="closeCalendar">✕</button>
       </div>
-      <div v-if="activeCalDetail" class="cal-meta">类型：{{ activeCalDetail.calendarType || '—' }} · 负责人：{{ activeCalDetail.createor || '—' }}</div>
+      <div v-if="activeCalDetail" class="cal-meta">类型：{{ activeCalDetail.calendarType || activeCalDetail.type || '—' }} · 负责人：{{ activeCalDetail.createor || '—' }}</div>
       <div v-if="calMeta" class="cal-meta">{{ calMeta }}</div>
 
       <form class="evt-form" @submit.prevent="createEvent" data-testid="calendar-event-form">
@@ -397,6 +397,7 @@ interface CalDetail {
   id: string
   name?: string
   calendarType?: string
+  type?: string
   createor?: string
 }
 const activeCal = ref<CalItem | null>(null)

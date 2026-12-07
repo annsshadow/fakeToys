@@ -513,7 +513,7 @@ const qc = useQueryClient()
 // 此前 queries 直接引用未定义的查询结果 → setup 阶段 ReferenceError，页面渲染不出来。
 const { data, isError, error } = useQuery({
   queryKey: ['query', 'defs'],
-  queryFn: () => api.get('/api/query/assemble/designer/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
+  queryFn: () => api.get('/api/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
 })
 const queries = ref<QueryDef[]>([])
 watch(
@@ -615,6 +615,7 @@ async function qdCreate(kind: 'query' | 'statement' | 'stat' | 'importmodel' | '
       return
     }
     toast.success(`${kind} 已创建`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`新建${kind}失败: ${e?.message ?? ''}`)
   }
@@ -639,6 +640,7 @@ async function qdEdit(kind: 'query' | 'statement' | 'stat' | 'view' | 'table' | 
       return
     }
     toast.success(`${kind} 已更新`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`更新${kind}失败: ${e?.message ?? ''}`)
   }
@@ -665,6 +667,7 @@ async function qdDelete(
       return
     }
     toast.success(`${kind} 已删除`)
+    if (kind === 'query') refresh()
   } catch (e: any) {
     toast.error(`删除${kind}失败: ${e?.message ?? ''}`)
   }
@@ -860,6 +863,7 @@ async function qdInput(op: 'compare' | 'cover' | 'create' | 'prepare/cover' | 'p
 async function qdTableRow(op: 'insert' | 'update' | 'delete' | 'save' | 'deleteAll') {
   const flag = prompt('数据表 flag:', '')
   if (!flag) return
+  if ((op === 'delete' || op === 'deleteAll') && !(await confirmMsg(`确定删除该数据表行/全部行？此操作不可逆`))) return
   const ef = encodeURIComponent(flag)
   try {
     let lastResp: any

@@ -113,7 +113,6 @@ const API_LEGACY_MISMATCHES = new Set<string>([
   'PUT /api/ai_assemble_control/config/save',
   'DELETE /api/ai_assemble_control/file/delete/{}',
   'DELETE /api/ai_assemble_control/index/delete/{}',
-  'POST /api/ai_assemble_control/index/sync/to/knowledge',
   'GET /api/role/list',
   'GET /api/express/role/list',
 ])
@@ -134,11 +133,11 @@ const F3_KNOWN_PENDING = new Set<string>(['PUT /api/jpush/core/entity/template/{
 
 // 未注册路径调用基线。legacy 仍是原 860；apis 包纳入新增 167（1027-860），
 // 分开计数避免 apis 存量下降掩盖 legacy 新增。只允许下降：修好一批就同步下调。
-const UNREGISTERED_BASELINE = 860
-const API_UNREGISTERED_BASELINE = 187
+const UNREGISTERED_BASELINE = 859
+const API_UNREGISTERED_BASELINE = 129
 
-// fixture 唯一路径数下限（O16-0 恢复 129 条后的实测值）。
-const MIN_REGISTERED_PATHS = 4170
+// fixture 唯一路径数下限（O16-0 恢复 129 条后 4056；R170 删除 task_id_expire 两条 expire 路由后下调至 4054 的实测值）。
+const MIN_REGISTERED_PATHS = 4054
 
 function norm(p: string): string {
   return p
@@ -198,7 +197,9 @@ describe('前端 HTTP 方法契约', () => {
         mismatches.push(
           `${call.file}: ${call.method} ${call.path} — 后端仅 [${BACKEND_ROUTE_METHODS[call.path]!.join(', ')}]`,
         )
-      else if (v === 'unregistered') (call.source === 'apis' ? unregisteredApis : unregisteredLegacy).push(call)
+      else if (v === 'unregistered') {
+        (call.source === 'apis' ? unregisteredApis : unregisteredLegacy).push(call)
+      }
     }
     expect(mismatches, `方法错配（405 风险）:\n${mismatches.join('\n')}`).toEqual([])
 
@@ -232,7 +233,8 @@ describe('前端 HTTP 方法契约', () => {
       expect(found, '探针封装必须被 F1 纳入后的守卫扫到').toBeDefined()
       expect(classify(found!), '新增错方法签名必须被判为 mismatch（不被冻结基线吸收）').toBe('mismatch')
       expect(API_LEGACY_MISMATCHES.has(probeSig), '探针签名不得在历史基线内').toBe(false)
-      // 对照：冻结基线内条目与 F3 五处的标注口径
+      // R169：ai 三 crate 已彻底删除，后端不再注册该路由，对照签名须判为 unregistered。
+      expect(BACKEND_ROUTE_METHODS['/api/ai_assemble_control/index/sync/to/knowledge']).toBeUndefined()
       expect(
         classify({
           method: 'POST',
@@ -240,7 +242,7 @@ describe('前端 HTTP 方法契约', () => {
           file: 'index.ts',
           source: 'apis',
         }),
-      ).toBe('legacy')
+      ).toBe('unregistered')
       // R315 F3：四处已真修好——真断言证明 method+path 命中后端注册（classify=ok），
       // 且旧漂移签名已从冻结快照移除（非静默删除、非靠 EXEMPT 放行）。
       for (const sig of F3_FIXED) {

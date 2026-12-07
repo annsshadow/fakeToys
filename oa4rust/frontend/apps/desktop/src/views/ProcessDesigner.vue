@@ -22,6 +22,7 @@
         <button class="btn btn-outline" @click="showVersionPanel=!showVersionPanel">📜 版本</button>
         <button class="btn btn-outline" @click="showCompareModal=true" title="版本对比">🔀 对比</button>
         <button class="btn btn-outline" @click="showRulesModal=true" title="连接规则">🔗 规则</button>
+        <button class="btn btn-outline" @click="showFormRulesPanel=true" title="表单联动规则">🔗 表单规则</button>
         <button class="btn btn-outline" @click="showTemplatesModal=true" title="流程模板">📐 模板</button>
         <button class="btn btn-outline" @click="showIoModal=true" title="导入导出">📦 导入导出</button>
         <button class="btn btn-outline" @click="startExecution" title="执行模拟">▶ 模拟</button>
@@ -438,42 +439,6 @@
         <div v-for="s in shortcuts" :key="s.key" class="sh-row">
           <kbd class="sh-key">{{ s.key }}</kbd>
           <span class="sh-label">{{ s.label }}</span>
-        </div>
-      </div>
-    </div>
-    <!-- Form Rules Panel -->
-    <div v-if="showFormRulesPanel" class="form-rules-panel">
-      <div class="frp-header">
-        <span>📝 表单联动规则</span>
-        <div class="frp-actions">
-          <button class="btn-sm" @click="addFormRuleSet">+ 新规则组</button>
-          <button class="btn-sm" @click="showFormRulesPanel=false">✕</button>
-        </div>
-      </div>
-      <div class="frp-body">
-        <div v-for="(set, si) in formRuleSets" :key="set.id" class="frp-set">
-          <div class="frp-set-header">
-            <input v-model="set.name" class="frp-set-name" />
-            <button class="btn-xs btn-danger" @click="removeFormRuleSet(si)">✕</button>
-          </div>
-          <div class="frp-rules">
-            <div v-for="(rule, ri) in set.rules" :key="rule.id" class="frp-rule">
-              <select v-model="rule.sourceField" class="frp-select"><option v-for="f in availableFields" :value="f">{{ f }}</option></select>
-              <select v-model="rule.operator" class="frp-select frp-op">
-                <option value=">">></option><option value="<"><</option>
-                <option value=">=">>=</option><option value="<="><=</option>
-                <option value="===">=</option><option value="!==">≠</option>
-              </select>
-              <input v-model="rule.value" placeholder="值" class="frp-input" />
-              <select v-model="rule.action" class="frp-select frp-act">
-                <option value="show">显示</option><option value="hide">隐藏</option>
-                <option value="enable">启用</option><option value="disable">禁用</option>
-              </select>
-              <button class="btn-xs btn-danger" @click="removeFormRule(si, ri)">✕</button>
-            </div>
-            <button class="btn-sm" @click="addFormRule(si)">+ 添加规则</button>
-          </div>
-          <button class="btn-sm frp-apply" @click="applyFormRules(si)">✓ 应用</button>
         </div>
       </div>
     </div>
@@ -1941,21 +1906,6 @@
         </div>
       </div>
     </div>
-    <!-- Gantt Chart Panel -->
-    <div v-if="showGanttChart" class="gantt-panel">
-      <div class="gantt-header"><span>📅 甘特图</span><button class="btn-sm" @click="showGanttChart=false">✕</button></div>
-      <div class="gantt-body">
-        <div class="gantt-timeline"><div class="gantt-scale"><span v-for="t in 10" :key="t" class="gantt-tick">{{ t*100 }}ms</span></div></div>
-        <div class="gantt-rows">
-          <div v-for="row in ganttRows" :key="row.nodeId" class="gantt-row">
-            <div class="gantt-label">{{ row.label }}</div>
-            <div class="gantt-track">
-              <div class="gantt-bar" :style="{left:row.start+'px', width:(row.end-row.start)+'px', background:row.color}" :title="row.label + ': ' + (row.end-row.start) + 'ms'"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
     <!-- Bookmark Panel -->
     <div v-if="showBookmarkPanel" class="bookmark-panel">
       <div class="bm-header"><span>🔖 视图书签</span><button class="btn-sm" @click="showBookmarkPanel=false">✕</button></div>
@@ -2736,7 +2686,7 @@
         </div>
         <div class="dg-footer">
           <button class="btn-sm" @click="recalcDependencyGraph()">🔄 重算</button>
-          <button class="btn-sm" @click="exportDepGraph()">📥 导出PNG</button>
+          <button class="btn-sm" @click="exportDepGraph()">📥 导出JSON</button>
         </div>
       </div>
     </div>
@@ -3609,16 +3559,7 @@ function advanceSimulationStep() {
 function getSimulationProgress(): number {
   return 0
 }
-const showGanttChart = ref(false)
-interface GanttRow {
-  nodeId: string
-  label: string
-  start: number
-  end: number
-  color: string
-}
 type BranchStateTuple = [string, { status: string }]
-const ganttRows = ref<GanttRow[]>([])
 const branchStates = ref<BranchStateTuple[]>([])
 function startExecution() {
   if (!processDef.value || processDef.value.nodes.length === 0) return
@@ -8452,15 +8393,6 @@ function importFlowVars(json: string) {
     showToast('导入失败', 'error')
   }
 }
-function addFormRuleSet() {
-  formRuleSets.value.push({ id: genId(), name: '新规则组', rules: [] })
-}
-function removeFormRuleSet(idx: number) {
-  formRuleSets.value.splice(idx, 1)
-}
-function applyFormRules(_ruleSetIdx: number) {
-  showToast('规则已应用', 'success')
-}
 // ── Script Editor Functions ─────────────────────────────────────────
 function openScriptFullEditor(nodeIdx: number) {
   scriptEditorNodeIdx.value = nodeIdx
@@ -11810,7 +11742,8 @@ function getDagNodeBg(type: string): string {
         : 'rgba(245,158,11,0.3)'
 }
 function exportDepGraph(): void {
-  debugLog.value.push({ ts: Date.now(), level: 'info', msg: '依赖图已导出PNG' })
+  const blob = new Blob([JSON.stringify(dependencyGraphData.value, null, 2)], { type: 'application/json' })
+  downloadBlob(blob, 'dependency-graph.json')
 }
 
 // -- Process Map Functions --

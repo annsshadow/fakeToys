@@ -47,8 +47,8 @@ describe('移动端写操作防重复 / 防误触（R150）', () => {
   it('回收站：单条删除与清空共用进行中守卫', () => {
     const source = pageSource('recycle/recycle.vue')
     expect(source).toContain('const busy = ref(false)')
-    expect(source.split('busy.value) return').length - 1).toBe(2)
-    expect(source.split(':disabled="busy"').length - 1).toBe(2)
+    expect(source.split('busy.value) return').length - 1).toBe(3)
+    expect(source.split(':disabled="busy"').length - 1).toBe(3)
   })
 
   it('收藏：删除先确认，守卫先于弹窗，弹窗先于请求', () => {

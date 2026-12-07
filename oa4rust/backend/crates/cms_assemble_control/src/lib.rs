@@ -906,7 +906,7 @@ pub async fn appinfo_list_all(
 pub async fn cms_control_dict_list(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "1=1", &[]).await
+    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "deleted_at IS NULL", &[]).await
 }
 
 #[axum::debug_handler]
@@ -7444,6 +7444,7 @@ pub async fn templateform_list_category_mockputtopost(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
+#[rustfmt::skip]
 pub async fn templateform_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -7482,6 +7483,7 @@ pub async fn templateform_id(
                     "status".to_string(),
                     Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
                 ),
+                ("creator".to_string(), Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default())),
             ]));
             Ok(Json(ActionResult::success(result)))
         }
@@ -9485,6 +9487,7 @@ pub async fn fileinfo_u2_filter(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let doc_id = u2_body_str(&body, "docId").unwrap_or_default();
     let original_name = u2_body_str(&body, "originalName").unwrap_or_default();
+    let original_name = shared::db::escape_like(&original_name);
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
@@ -10371,6 +10374,9 @@ async fn u2_write_permissions(
     if person_ids.is_empty() {
         return Err(AppError::BadRequest("personIds required".to_string()));
     }
+    let mut person_ids = person_ids;
+    let mut seen = std::collections::HashSet::new();
+    person_ids.retain(|pid| seen.insert(pid.clone()));
     let mut client = shared::db::acquire(pool).await?;
     // 「删旧权限 + 逐人重授」是集合替换语义，必须原子：中途失败不得留下半删半授状态。
     let tx = client.transaction().await?;
@@ -10672,8 +10678,8 @@ async fn u3_cipher_upsert(
         written += tx
             .execute(
                 "INSERT INTO x_cms_document_cipher (id, doc_id, cipher_text, person_id) \
-                 VALUES (gen_random_uuid()::text, $1, $2, $3) \
-                 ON CONFLICT (doc_id) DO UPDATE SET cipher_text = $2, person_id = $3, create_time = NOW()",
+                 VALUES ($1, $1, $2, $3) \
+                 ON CONFLICT (id) DO UPDATE SET cipher_text = $2, person_id = $3, create_time = NOW()",
                 &[&doc_id, &cipher_text, &person_id],
             )
             .await
@@ -10717,6 +10723,9 @@ async fn u3_save_scope_permissions(
             if person_ids.is_empty() {
                 return Err(AppError::BadRequest("personIds required".to_string()));
             }
+            let mut person_ids = person_ids;
+            let mut seen = std::collections::HashSet::new();
+            person_ids.retain(|pid| seen.insert(pid.clone()));
             let scope_col = if scope == "appInfo" {
                 "app_id"
             } else {
@@ -11098,27 +11107,22 @@ pub async fn design_appdict_create_u3(
         None => "{}".to_string(),
     };
     // 归一化查重：同一 (app, dict, 归一化 pathLevels) 仅允许一行活动数据。
+    // 并发下 SELECT 查重 + 裸 INSERT 存在竞态，改 INSERT ... SELECT ... WHERE NOT EXISTS 原子防重。
     let client = shared::db::acquire(&pool).await?;
-    let dup = client
-        .query_opt(
-            "SELECT id FROM x_cms_surface_appdict \
-             WHERE app_info_flag = $1 AND app_dict_flag = $2 AND path_levels = $3 AND deleted_at IS NULL",
-            &[&app_info_flag, &app_dict_flag, &path_levels],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if dup.is_some() {
-        return Ok(Json(ActionResult::error("appdict data already exists")));
-    }
     let id = uuid::Uuid::new_v4().to_string();
-    client
+    let inserted = client
         .execute(
             "INSERT INTO x_cms_surface_appdict (id, app_info_flag, app_dict_flag, path_levels, data_value, creator) \
-             VALUES ($1, $2, $3, $4, $5, $6)",
+             SELECT $1, $2, $3, $4, $5, $6 \
+             WHERE NOT EXISTS (SELECT 1 FROM x_cms_surface_appdict \
+             WHERE app_info_flag = $2 AND app_dict_flag = $3 AND path_levels = $4 AND deleted_at IS NULL)",
             &[&id, &app_info_flag, &app_dict_flag, &path_levels, &data_value, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted == 0 {
+        return Ok(Json(ActionResult::error("appdict data already exists")));
+    }
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("id".to_string(), Value::String(id))]),
     ))))

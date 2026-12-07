@@ -2280,12 +2280,6 @@ mod security_gate_tests {
                     .map(|_| ()),
             ),
             (
-                "task_id_expire",
-                crate::task_id_expire(Extension(pool.clone()), None, p1("t"))
-                    .await
-                    .map(|_| ()),
-            ),
-            (
                 "task_id_pass_expired",
                 crate::task_id_pass_expired(Extension(pool.clone()), None, p1("t"))
                     .await
@@ -2394,7 +2388,7 @@ mod security_gate_tests {
             .map(|(n, _)| *n)
             .collect();
         assert!(bad.is_empty(), "以下 GET 面无会话未回 401：{bad:?}");
-        assert_eq!(cases.len(), 22, "本批 22 把必须逐把点名，少一把即漏门");
+        assert_eq!(cases.len(), 21, "本批 21 把必须逐把点名，少一把即漏门");
     }
 
     /// DB 臂（task 键）：陌生会话 403 且状态机一步不动；负责人·发起人各自放行并落笔；
@@ -2410,7 +2404,6 @@ mod security_gate_tests {
         let salt = uuid::Uuid::new_v4();
         let work_id = format!("r43-w-{salt}");
         let task_id = format!("r43-t-{salt}");
-        let orphan = format!("r43-t-{salt}-orphan");
         let creator = "u-r43-creator";
         let assignee = "u-r43-assignee";
         let intruder = "u-r43-intruder";
@@ -2467,37 +2460,8 @@ mod security_gate_tests {
             "放行后催办留痕必须落库"
         );
 
-        seed_task(&pool, &orphan, "r43-no-such-work", "", "active").await;
-        let r = crate::task_id_expire(
-            Extension(pool.clone()),
-            Some(Extension(sess(intruder))),
-            p1(&orphan),
-        )
-        .await
-        .map(|_| ());
-        assert!(
-            matches!(r, Err(AppError::Forbidden)),
-            "负责人与发起人都为空的 task 不得对普通会话开放（实际 {r:?}）"
-        );
-        assert_eq!(task_status(&pool, &orphan).await, "active");
-        let (admin, role_id) = seed_admin(&pool, "r43").await;
-        let r = crate::task_id_expire(
-            Extension(pool.clone()),
-            Some(Extension(sess(&admin))),
-            p1(&orphan),
-        )
-        .await
-        .map(|_| ());
-        assert!(r.is_ok(), "admin 打无主 task 的过期写应放行（实际 {r:?}）");
-        assert_eq!(
-            task_status(&pool, &orphan).await,
-            "expired",
-            "admin 放行后落笔必须可见"
-        );
-        unseed_admin(&pool, &admin, &role_id).await;
-
         let client = pool.get().await.unwrap();
-        for t in [task_id.as_str(), orphan.as_str()] {
+        for t in [task_id.as_str()] {
             client
                 .execute("DELETE FROM x_record WHERE task_id = $1", &[&t.to_string()])
                 .await

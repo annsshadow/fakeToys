@@ -216,37 +216,340 @@ def strip_test_modules(text: str) -> str:
     return ''.join(out)
 
 
-def parse_routes_from_file(filepath: Path) -> list:
+def strip_rust_comments(text: str) -> str:
+    """剥离 Rust 注释（行注释与块注释），保留字符串/字符字面量。"""
+    out = []
+    i, n = 0, len(text)
+    in_str = False
+    in_char = False
+    while i < n:
+        c = text[i]
+        two = text[i:i + 2]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+            continue
+        if in_char:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == "'":
+                in_char = False
+            i += 1
+            continue
+        if c == "/":
+            if two == "//":
+                j = i + 2
+                while j < n and text[j] != "\n":
+                    j += 1
+                i = j
+                continue
+            if two == "/*":
+                j = i + 2
+                while j + 1 < n and not (text[j] == "*" and text[j + 1] == "/"):
+                    j += 1
+                i = j + 2 if j + 1 < n else n
+                out.append(" ")
+                continue
+            out.append(c)
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+            continue
+        if c == "'":
+            if i + 1 < n and text[i + 1] == "\\":
+                in_char = True
+            elif i + 2 < n and text[i + 2] == "'":
+                in_char = True
+            out.append(c)
+            i += 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _mask_strings(s: str) -> str:
+    """把字符串/字符字面量内容替换为同长空格，用于定位真正的 .route 站点。"""
+    out = list(s)
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == '"':
+            out[i] = " "
+            i += 1
+            while i < n:
+                if s[i] == "\\":
+                    out[i] = " "
+                    if i + 1 < n:
+                        out[i + 1] = " "
+                    i += 2
+                    continue
+                if s[i] == '"':
+                    out[i] = " "
+                    i += 1
+                    break
+                out[i] = " "
+                i += 1
+            continue
+        if c == "'":
+            if i + 2 < n and (s[i + 1] == "\\" or s[i + 2] == "'"):
+                j = i + 1
+                if s[j] == "\\":
+                    j += 2
+                else:
+                    j += 1
+                if j < n and s[j] == "'":
+                    for k in range(i, j + 1):
+                        out[k] = " "
+                    i = j + 1
+                    continue
+            i += 1
+            continue
+        i += 1
+    return "".join(out)
+
+
+def _normalize_legacy_path(class_path: str, method_path: str) -> str:
+    """复刻 bbs 的 u2::normalize_legacy_path：去空段 + 去相邻重复段。"""
+    raw = f"{class_path}/{method_path}"
+    segs = []
+    for seg in raw.split("/"):
+        if not seg:
+            continue
+        if segs and segs[-1] == seg:
+            continue
+        segs.append(seg)
+    return "/".join(segs)
+
+
+def _find_binding(text: str, name: str, before: int):
+    """在 before 之前找最后一个 let/const name = 字符串字面量 绑定。"""
+    pat = re.compile(
+        r"\b(?:let|const)\s+" + re.escape(name) + r"\s*(?::\s*&?(?:str|String)\s*)?=\s*\"((?:[^\"\\]|\\.)*)\""
+    )
+    val = None
+    for m in pat.finditer(text[:before]):
+        val = m.group(1)
+    return val
+
+
+def _find_const(text: str, name: str):
+    """全文件查找 const/static name: &str = 字符串字面量。"""
+    pat = re.compile(
+        r"\b(?:pub(?:\(\w+\))?\s+)?(?:const|static)\s+"
+        + re.escape(name)
+        + r"\s*:\s*&(?:\'[^\']+\s+)?str\s*=\s*\"((?:[^\"\\]|\\.)*)\""
+    )
+    m = pat.search(text)
+    return m.group(1) if m else None
+
+
+def _split_top_level_args(s: str):
+    args = []
+    cur = []
+    depth = 0
+    in_str = False
+    esc = False
+    for c in s:
+        if in_str:
+            cur.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            continue
+        if c == '"':
+            in_str = True
+            cur.append(c)
+        elif c in "([{":
+            depth += 1
+            cur.append(c)
+        elif c in ")]}":
+            depth -= 1
+            cur.append(c)
+        elif c == "," and depth == 0:
+            args.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(c)
+    if cur:
+        args.append("".join(cur).strip())
+    return args
+
+
+def _resolve_format_template(tmpl: str, args, text: str, before: int):
+    """展开 format! 模板：双花括号是字面花括号，单花括号是插值；解不出返回 None。"""
+    out = []
+    arg_idx = 0
+    i = 0
+    while i < len(tmpl):
+        c = tmpl[i]
+        if c == "{":
+            if i + 1 < len(tmpl) and tmpl[i + 1] == "{":
+                out.append("{")
+                i += 2
+                continue
+            j = tmpl.find("}", i + 1)
+            if j == -1:
+                return None
+            key = tmpl[i + 1:j].strip()
+            if key == "":
+                if arg_idx >= len(args):
+                    return None
+                val = _resolve_value(args[arg_idx], text, before)
+                arg_idx += 1
+            else:
+                val = _resolve_value(key, text, before)
+            if val is None:
+                return None
+            out.append(val)
+            i = j + 1
+        elif c == "}":
+            if i + 1 < len(tmpl) and tmpl[i + 1] == "}":
+                out.append("}")
+                i += 2
+                continue
+            return None
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def _resolve_value(expr: str, text: str, before: int):
+    """把表达式解析成字符串常量：字面量 / 常量名 / 简单 let 绑定。"""
+    expr = expr.strip()
+    m = re.fullmatch(r'"((?:[^"\\]|\\.)*)"', expr)
+    if m:
+        return m.group(1)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", expr):
+        val = _find_const(text, expr)
+        if val is not None:
+            return val
+        return _find_binding(text, expr, before)
+    return None
+
+
+def resolve_route_path(text: str, expr: str, before: int):
+    """把 .route 首参表达式解析成真实 URI：字面量 / &fmt / format!；解不出返回 None。"""
+    expr = expr.strip()
+    m = re.fullmatch(r'"((?:[^"\\]|\\.)*)"', expr)
+    if m:
+        return m.group(1)
+
+    m = re.fullmatch(r'&?\s*fmt\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)', expr)
+    if m:
+        base = _find_const(text, "API_BASE")
+        if base is None:
+            return None
+        return "/" + _normalize_legacy_path(base, m.group(1))
+
+    m = re.fullmatch(
+        r'&?\s*format!\s*\(\s*"((?:[^"\\]|\\.)*)"\s*(?:,\s*(.*?))?\s*\)\s*(?:\.(?:as_str|to_string)\s*\(\s*\))?\s*',
+        expr,
+        re.S,
+    )
+    if m:
+        args = _split_top_level_args(m.group(2)) if m.group(2) else []
+        return _resolve_format_template(m.group(1), args, text, before)
+
+    return _resolve_value(expr, text, before)
+
+
+def parse_routes_from_file(filepath: Path) -> tuple:
+    """从 Rust 源码提取 (routes, unresolved)。R216：首参按表达式解析，动态路由不再静默丢弃。"""
     try:
         text = filepath.read_text(encoding="utf-8")
     except Exception:
-        return []
+        return [], []
 
     text = strip_test_modules(text)
-    text_flat = re.sub(r'\s+', ' ', text)
+    text_flat = re.sub(r'\s+', ' ', strip_rust_comments(text))
+    masked = _mask_strings(text_flat)
     routes = []
+    unresolved = []
     seen_keys = set()
 
-    # 与 gen_mcp_tools.py 同口径（优化轮13）：按括号配平切出每个 .route 的 handler
-    # 表达式，再枚举链上全部 HTTP 方法。此前 multi_pattern 只认「首方法 put/delete/patch
-    # 的恰好两段链」、single_pattern 只取链首方法 —— 三方法 CRUD get(h).put(h).delete(h)
-    # 会丢 PUT/DELETE，令 OpenAPI 文档缺失这些方法。
     method_call = re.compile(r'(?:crate::)?\b(get|post|put|delete|patch|head|options)\s*\(\s*(?:crate::)?([\w:]+)')
-    for m in re.finditer(r'\.route\(\s*"([^"]+)"\s*,', text_flat):
-        path = m.group(1)
+    for m in re.finditer(r"\.route\s*\(", masked):
         start = m.end()
         depth = 1
         i = start
-        while i < len(text_flat) and depth > 0:
-            ch = text_flat[i]
-            if ch == '(':
-                depth += 1
-            elif ch == ')':
-                depth -= 1
+        end = -1
+        in_str = False
+        esc = False
+        while i < len(text_flat):
+            c = text_flat[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif c == "\\":
+                    esc = True
+                elif c == '"':
+                    in_str = False
+            else:
+                if c == '"':
+                    in_str = True
+                elif c in "([{":
+                    depth += 1
+                elif c in ")]}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i
+                        break
+                elif c == "," and depth == 1:
+                    end = i
+                    break
             i += 1
-        expr = text_flat[start:i]
+        if end == -1:
+            continue
+        path_expr = text_flat[start:end]
+        path = resolve_route_path(text_flat, path_expr, m.start())
+        if path is None:
+            unresolved.append((filepath, path_expr.strip()))
+            continue
+
+        j = end + 1
+        depth = 1
+        in_str = False
+        esc = False
+        while j < len(text_flat):
+            c = text_flat[j]
+            if in_str:
+                if esc:
+                    esc = False
+                elif c == "\\":
+                    esc = True
+                elif c == '"':
+                    in_str = False
+            else:
+                if c == '"':
+                    in_str = True
+                elif c == "(":
+                    depth += 1
+                elif c == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+            j += 1
+
         seen_methods = set()
-        for mm in method_call.finditer(expr):
+        for mm in method_call.finditer(text_flat[end + 1:j]):
             method_str = mm.group(1).upper()
             handler = mm.group(2).split('::')[-1]
             if method_str in seen_methods:
@@ -257,7 +560,7 @@ def parse_routes_from_file(filepath: Path) -> list:
                 seen_keys.add(key)
                 routes.append((path, method_str, handler))
 
-    return routes
+    return routes, unresolved
 
 
 def extract_crate_name(filepath: Path) -> str:
@@ -326,6 +629,7 @@ def main():
     scan_request_structs()
 
     all_routes = []
+    unresolved = []
     for crate_dir in sorted(CRATES_DIR.iterdir()):
         if not crate_dir.is_dir():
             continue
@@ -334,7 +638,9 @@ def main():
             continue
         crate_name = crate_dir.name
         for rs_file in src_dir.rglob("*.rs"):
-            routes = parse_routes_from_file(rs_file)
+            routes, bad = parse_routes_from_file(rs_file)
+            for filepath, expr in bad:
+                unresolved.append((filepath, expr))
             for path, method, handler in routes:
                 all_routes.append({
                     "crate": crate_name,
@@ -342,6 +648,16 @@ def main():
                     "method": method,
                     "handler": handler,
                 })
+
+    if unresolved:
+        print("无法静态解析的 .route() 首参：", file=sys.stderr)
+        for filepath, expr in unresolved:
+            try:
+                rel = filepath.relative_to(ROOT).as_posix()
+            except Exception:
+                rel = str(filepath)
+            print(f"  {rel}: {expr}", file=sys.stderr)
+        return 2
 
     seen = set()
     unique = []

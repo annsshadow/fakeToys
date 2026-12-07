@@ -114,7 +114,7 @@ pub async fn list(
             // R303 BBS 版块筛选回显：create 已写 x_bbs_topic，list 必须读同一张现役表，
             // 否则按 section_id 筛选看不到新帖。字段映射对齐 u2 列表，响应键保持不变。
             "SELECT id, title, author_id, section_id, content, creator, forum_id, section_name, \
-             subject_type, reply_count, view_count, is_top, create_time::text \
+             subject_type, reply_count, view_count, is_top, is_cream, create_time::text \
              FROM x_bbs_topic \
              WHERE section_id = $1 AND deleted_at IS NULL \
              ORDER BY create_time DESC LIMIT 50",
@@ -155,6 +155,14 @@ pub async fn list(
                     Value::Number(serde_json::Number::from(row.get::<_, i32>("view_count"))),
                 ),
                 ("isTop".to_string(), Value::Bool(row.get("is_top"))),
+                (
+                    "sectionName".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("section_name")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                ("creamed".to_string(), Value::Bool(row.get("is_cream"))),
                 (
                     "createTime".to_string(),
                     Value::String(
