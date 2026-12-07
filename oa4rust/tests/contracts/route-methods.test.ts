@@ -35,109 +35,110 @@ const EXEMPT = new Set<string>([])
 // packages/apis 纳入守卫当日的历史存量错方法快照（85 条），不是合法例外，
 // 是「另案治理」的冻结基线。每条都必须在此显式登记；新增签名不会被这里吸收。
 const API_LEGACY_MISMATCHES = new Set<string>([
-  'POST /api/organization/assemble/control/group/{}/add/member',
-  'POST /api/organization/assemble/control/group/{}/delete/member',
-  'GET /api/organization/assemble/control/person/list/like',
-  'POST /api/organization/assemble/control/export/export/all',
-  'DELETE /api/processplatform/assemble/designer/process/{}',
-  'PUT /api/jpush/core/entity/template/{}',
-  'POST /api/correlation/core/express/sync',
-  'DELETE /api/correlation/service/processing/delete/{}',
-  'PUT /api/correlation/service/processing/save/{}',
-  'DELETE /api/correlation/service/processing/unlink/{}/{}/{}/{}',
-  'POST /api/cache/commonscript/flush',
-  'POST /api/cache/config/flush',
-  'POST /api/program_center/agent/{}/enable',
-  'POST /api/program_center/agent/{}/disable',
-  'GET /api/mind/folder/{}',
-  'POST /api/mind/assemble/control/folder/move/{}',
-  'GET /api/mind/assemble/control/mind/filter/list/{}/next/{}',
-  'GET /api/mind/assemble/control/mind/filter/recycle/{}/next/{}',
-  'POST /api/mind/assemble/control/mind/restore/{}',
-  'GET /api/mind/assemble/control/mind/{}/icon/size/{}',
-  'POST /api/mind/assemble/control/mind/share/{}',
-  'POST /api/mind/assemble/control/mind/share/{}/cancel',
-  'PUT /api/mind/assemble/control/config/update',
-  'POST /api/document/publish/{}',
-  'POST /api/document/achive/{}',
-  'PUT /api/calendar_assemble_control/calendar/{}',
-  'PUT /api/calendar_assemble_control/event/{}',
-  'DELETE /api/calendar_assemble_control/event/{}',
-  'GET /api/calendar_assemble_control/event/single/{}',
-  'GET /api/calendar_assemble_control/event/after/{}',
-  'GET /api/calendar_assemble_control/event/all/{}',
-  'POST /api/calendar_assemble_control/calendar/follow/{}',
-  'POST /api/calendar_assemble_control/calendar/follow/{}/cancel',
-  'GET /api/calendar_assemble_control/setting',
-  'PUT /api/calendar_assemble_control/setting',
-  'PUT /api/attendance/assemble/control/attendanceadmin/{}',
-  'GET /api/query/assemble/designer/designer/search',
-  'GET /api/query/assemble/designer/importmodel/list/{}/{}',
-  'DELETE /api/recycle/{}',
-  'POST /api/recycle/empty',
-  'POST /api/server/execute',
-  'POST /api/server/stop',
-  'PUT /api/fileinfo/update/{}/content',
-  'GET /api/component_assemble_control/component/{}',
-  'POST /api/externaldatasources/check',
-  'POST /api/externaldatasources/set/cancel',
-  'GET /api/identity/list',
-  'GET /api/categoryinfo/extcontent',
-  'GET /api/categoryinfo/filter/list/{}/next/{}/app/{}',
-  'POST /api/processplatform/assemble/surface/handover/{}',
-  'PUT /api/processplatform/assemble/surface/save/{}',
-  'GET /api/organization/assemble/control/unit/list/like',
-  'POST /api/attendance/assemble/control/attendancedetail/filter/list',
-  'GET /api/attendance/assemble/control/attendanceadmin',
-  'GET /api/attendance/assemble/control/attendanceappealinfo/check',
-  'GET /api/attendance/assemble/control/attendancedetail',
-  'GET /api/attendance/assemble/control/attendancedetail/recive',
-  'GET /api/attendance/assemble/control/attendancedetail/recivesingle',
-  'GET /api/attendance/assemble/control/attendanceemployeeconfig',
-  'GET /api/attendance/assemble/control/attendanceschedulesetting',
-  'GET /api/attendance/assemble/control/attendanceselfholiday',
-  'GET /api/attendance/assemble/control/attendancesetting',
-  'GET /api/attendance/assemble/control/attendancestatisticalcycle',
-  'GET /api/attendance/assemble/control/attendancestatisticrequirelog',
-  'GET /api/attendance/assemble/control/attendanceworkdayconfig',
-  'GET /api/attendance/assemble/control/attendanceworkdayconfig/filter',
-  'GET /api/attendance/assemble/control/selfholidaysimple',
-  'GET /api/attendance/assemble/control/v2/groupschedule',
-  'GET /api/attendance/assemble/control/v2/leave',
-  'GET /api/portal/assemble/surface/page/{}',
-  'GET /api/portal/assemble/surface/page/{}',
-  'GET /api/message/assemble/communicate/connector',
-  'PUT /api/ai_assemble_control/config/update/mcp/{}',
-  'PUT /api/ai_assemble_control/config/update/model/{}',
-  'DELETE /api/ai_assemble_control/config/delete/model/{}',
-  'PUT /api/ai_assemble_control/config/save',
-  'DELETE /api/ai_assemble_control/file/delete/{}',
-  'DELETE /api/ai_assemble_control/index/delete/{}',
-  'GET /api/role/list',
-  'GET /api/express/role/list',
+  'POST /organization/assemble/control/group/{}/add/member',
+  'POST /organization/assemble/control/group/{}/delete/member',
+  'GET /organization/assemble/control/person/list/like',
+  'POST /organization/assemble/control/export/export/all',
+  'DELETE /processplatform/assemble/designer/process/{}',
+  'PUT /jpush/core/entity/template/{}',
+  'POST /correlation/core/express/sync',
+  'DELETE /correlation/service/processing/delete/{}',
+  'PUT /correlation/service/processing/save/{}',
+  'DELETE /correlation/service/processing/unlink/{}/{}/{}/{}',
+  'POST /cache/commonscript/flush',
+  'POST /cache/config/flush',
+  'POST /program/agent/{}/enable',
+  'POST /program/agent/{}/disable',
+  'GET /mind/folder/{}',
+  'POST /mind/assemble/control/folder/move/{}',
+  'GET /mind/assemble/control/mind/filter/list/{}/next/{}',
+  'GET /mind/assemble/control/mind/filter/recycle/{}/next/{}',
+  'POST /mind/assemble/control/mind/restore/{}',
+  'GET /mind/assemble/control/mind/{}/icon/size/{}',
+  'POST /mind/assemble/control/mind/share/{}',
+  'POST /mind/assemble/control/mind/share/{}/cancel',
+  'PUT /mind/assemble/control/config/update',
+  'POST /document/publish/{}',
+  'POST /document/achive/{}',
+  'PUT /calendar_assemble_control/calendar/{}',
+  'PUT /calendar_assemble_control/event/{}',
+  'DELETE /calendar_assemble_control/event/{}',
+  'GET /calendar_assemble_control/event/single/{}',
+  'GET /calendar_assemble_control/event/after/{}',
+  'GET /calendar_assemble_control/event/all/{}',
+  'POST /calendar_assemble_control/calendar/follow/{}',
+  'POST /calendar_assemble_control/calendar/follow/{}/cancel',
+  'GET /calendar_assemble_control/setting',
+  'PUT /calendar_assemble_control/setting',
+  'PUT /attendance/assemble/control/attendanceadmin/{}',
+  'GET /query/assemble/designer/designer/search',
+  'GET /query/assemble/designer/importmodel/list/{}/{}',
+  'DELETE /recycle/{}',
+  'POST /recycle/empty',
+  'POST /server/execute',
+  'POST /server/stop',
+  'PUT /fileinfo/update/{}/content',
+  'GET /component_assemble_control/component/{}',
+  'POST /externaldatasources/check',
+  'POST /externaldatasources/set/cancel',
+  'GET /identity/list',
+  'GET /categoryinfo/extcontent',
+  'GET /categoryinfo/filter/list/{}/next/{}/app/{}',
+  'POST /processplatform/assemble/surface/handover/{}',
+  'PUT /processplatform/assemble/surface/save/{}',
+  'GET /organization/assemble/control/unit/list/like',
+  'POST /attendance/assemble/control/attendancedetail/filter/list',
+  'GET /attendance/assemble/control/attendanceadmin',
+  'GET /attendance/assemble/control/attendanceappealinfo/check',
+  'GET /attendance/assemble/control/attendancedetail',
+  'GET /attendance/assemble/control/attendancedetail/recive',
+  'GET /attendance/assemble/control/attendancedetail/recivesingle',
+  'GET /attendance/assemble/control/attendanceemployeeconfig',
+  'GET /attendance/assemble/control/attendanceschedulesetting',
+  'GET /attendance/assemble/control/attendanceselfholiday',
+  'GET /attendance/assemble/control/attendancesetting',
+  'GET /attendance/assemble/control/attendancestatisticalcycle',
+  'GET /attendance/assemble/control/attendancestatisticrequirelog',
+  'GET /attendance/assemble/control/attendanceworkdayconfig',
+  'GET /attendance/assemble/control/attendanceworkdayconfig/filter',
+  'GET /attendance/assemble/control/selfholidaysimple',
+  'GET /attendance/assemble/control/v2/groupschedule',
+  'GET /attendance/assemble/control/v2/leave',
+  'GET /portal/assemble/surface/page/{}',
+  'GET /portal/assemble/surface/page/{}',
+  'GET /message/assemble/communicate/connector',
+  'PUT /ai_assemble_control/config/update/mcp/{}',
+  'PUT /ai_assemble_control/config/update/model/{}',
+  'DELETE /ai_assemble_control/config/delete/model/{}',
+  'PUT /ai_assemble_control/config/save',
+  'DELETE /ai_assemble_control/file/delete/{}',
+  'DELETE /ai_assemble_control/index/delete/{}',
+  'GET /role/list',
+  'GET /express/role/list',
 ])
 
 // t80 R314 审计 F3 五处漂移的 R315 修复后状态：
 // - F3_FIXED 四处已按后端真实注册真修好（方法+路径双维度），旧签名从冻结快照移除，
 //   并在下方用例以 classify()==='ok' 真断言证明命中后端注册，不是静默删除。
 // - F3_KNOWN_PENDING 仅剩 jpush 一处：后端 jpush/jpush_core_entity 对
-//   /api/jpush/core/entity/template/{id} 仅 GET，无 update/save 路由；队长裁定补
+//   /jpush/core/entity/template/{id} 仅 GET，无 update/save 路由；队长裁定补
 //   @dead 标注保留原路径（@dead-known），仍在冻结快照内，不并入 EXEMPT。
 const F3_FIXED = new Set<string>([
-  'POST /api/general/dict/item/create',
-  'POST /api/queryview/search',
-  'POST /api/queryview/importmodel/list/{}/{}',
-  'POST /api/program_center/invoke/{}/execute',
+  'POST /general/dict/item/create',
+  'POST /queryview/search',
+  'POST /queryview/importmodel/list/{}/{}',
+  'POST /program/invoke/{}/execute',
 ])
-const F3_KNOWN_PENDING = new Set<string>(['PUT /api/jpush/core/entity/template/{}'])
+const F3_KNOWN_PENDING = new Set<string>(['PUT /jpush/core/entity/template/{}'])
 
 // 未注册路径调用基线。legacy 仍是原 860；apis 包纳入新增 167（1027-860），
 // 分开计数避免 apis 存量下降掩盖 legacy 新增。只允许下降：修好一批就同步下调。
 const UNREGISTERED_BASELINE = 859
 const API_UNREGISTERED_BASELINE = 129
 
-// fixture 唯一路径数下限（O16-0 恢复 129 条后 4056；R170 删除 task_id_expire 两条 expire 路由后下调至 4054 的实测值）。
-const MIN_REGISTERED_PATHS = 4054
+// fixture 唯一路径数下限（O16-0 恢复 129 条后 4056；R170 删除 task_id_expire 两条 expire 路由后为 4054；
+// t2 去 /api 与 /program_center 前缀后 fixture 重生成，实测唯一路径数 4052，按实测下调）。
+const MIN_REGISTERED_PATHS = 4052
 
 function norm(p: string): string {
   return p
@@ -151,7 +152,7 @@ type Call = { method: string; path: string; file: string; source: 'legacy' | 'ap
 
 function collectCalls(roots: string[] = SRC_ROOTS): Call[] {
   const out: Call[] = []
-  const re = /\b(?:api|mapi)\.(?:[A-Za-z_$][\w$]*\.)*(get|post|put|delete)(?:<[^>]*>)?\(\s*[`'"](\/api\/[^`'"?]*)/g
+  const re = /\b(?:api|mapi)\.(?:[A-Za-z_$][\w$]*\.)*(get|post|put|delete)(?:<[^>]*>)?\(\s*[`'"](\/[^`'"?]*)/g
   function walk(dir: string): void {
     for (const name of readdirSync(dir)) {
       const full = resolve(dir, name)
@@ -225,8 +226,8 @@ describe('前端 HTTP 方法契约', () => {
 
   it('packages/apis 新漂移能被守卫捕获，且 R315 F3 四处修复/一处 dead-known 同步反映', () => {
     const probeFile = resolve(API_ROOT, '__r314_guard_probe.ts')
-    const probeSig = 'GET /api/document'
-    writeFileSync(probeFile, "import { api } from './index'\nexport const probe = () => api.get('/api/document')\n")
+    const probeSig = 'GET /document'
+    writeFileSync(probeFile, "import { api } from './index'\nexport const probe = () => api.get('/document')\n")
     try {
       const calls = collectCalls([API_ROOT])
       const found = calls.find((c) => `${c.method} ${c.path}` === probeSig)
@@ -234,11 +235,11 @@ describe('前端 HTTP 方法契约', () => {
       expect(classify(found!), '新增错方法签名必须被判为 mismatch（不被冻结基线吸收）').toBe('mismatch')
       expect(API_LEGACY_MISMATCHES.has(probeSig), '探针签名不得在历史基线内').toBe(false)
       // R169：ai 三 crate 已彻底删除，后端不再注册该路由，对照签名须判为 unregistered。
-      expect(BACKEND_ROUTE_METHODS['/api/ai_assemble_control/index/sync/to/knowledge']).toBeUndefined()
+      expect(BACKEND_ROUTE_METHODS['/ai_assemble_control/index/sync/to/knowledge']).toBeUndefined()
       expect(
         classify({
           method: 'POST',
-          path: '/api/ai_assemble_control/index/sync/to/knowledge',
+          path: '/ai_assemble_control/index/sync/to/knowledge',
           file: 'index.ts',
           source: 'apis',
         }),
@@ -256,12 +257,12 @@ describe('前端 HTTP 方法契约', () => {
         expect(EXEMPT.has(sig), `${sig} 不靠豁免放行`).toBe(false)
       }
       // 唯一未修一处：后端无 update 方法，@dead-known 保留原路径并仍在冻结快照内。
-      expect(F3_KNOWN_PENDING.has('PUT /api/jpush/core/entity/template/{}')).toBe(true)
-      expect(API_LEGACY_MISMATCHES.has('PUT /api/jpush/core/entity/template/{}')).toBe(true)
+      expect(F3_KNOWN_PENDING.has('PUT /jpush/core/entity/template/{}')).toBe(true)
+      expect(API_LEGACY_MISMATCHES.has('PUT /jpush/core/entity/template/{}')).toBe(true)
       expect(
-        classify({ method: 'PUT', path: '/api/jpush/core/entity/template/{}', file: 'index.ts', source: 'apis' }),
+        classify({ method: 'PUT', path: '/jpush/core/entity/template/{}', file: 'index.ts', source: 'apis' }),
       ).toBe('legacy')
-      expect(BACKEND_ROUTE_METHODS['/api/jpush/core/entity/template/{}']).toEqual(['GET'])
+      expect(BACKEND_ROUTE_METHODS['/jpush/core/entity/template/{}']).toEqual(['GET'])
     } finally {
       rmSync(probeFile, { force: true })
     }

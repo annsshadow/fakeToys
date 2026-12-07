@@ -49,7 +49,7 @@ async fn case_portal_page_missing(client: &Client, base: &str, auth: &str) {
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/portal/assemble/designer/page/create"),
+        &format!("{base}/portal/assemble/designer/page/create"),
         Some(json!({ "name": "it-page-no-parent" })),
     )
     .await;
@@ -66,7 +66,7 @@ async fn case_portal_page_with_parent(
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/portal/assemble/designer/page"),
+        &format!("{base}/portal/assemble/designer/page"),
         Some(json!({
             "name": "it-page-with-parent",
             "category": "default",

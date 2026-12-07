@@ -8,9 +8,9 @@
 //! 可空、无 DEFAULT、无 CHECK；全仓无读取方。
 //!
 //! 本用例钉住：
-//! 1. POST `/api/processplatform/assemble/surface/draft/start/{id}` → 200，body 语义不变
+//! 1. POST `/processplatform/assemble/surface/draft/start/{id}` → 200，body 语义不变
 //!    （`type=success`、`data.id` 回显、`data.updateTime` 非空）；
-//! 2. GET `/api/processplatform/assemble/surface/draft/{id}/start` → 200 同上；
+//! 2. GET `/processplatform/assemble/surface/draft/{id}/start` → 200 同上；
 //! 3. 回库 `xstatus='started'` 且 `xupdateTime` 已更新。
 //!
 //! 破坏实验锚点：把绑定改回 `&[&id]`（去掉常量子句）→ 首条红（Parameters 失配）。
@@ -51,7 +51,7 @@ async fn case_post_start(client: &Client, base: &str, auth: &str, pool: &Arc<Tes
     let raw = request(
         client,
         auth,
-        &format!("{base}/api/processplatform/assemble/surface/draft/start/{DRAFT_ID}"),
+        &format!("{base}/processplatform/assemble/surface/draft/start/{DRAFT_ID}"),
         true,
     )
     .await;
@@ -63,7 +63,7 @@ async fn case_get_start(client: &Client, base: &str, auth: &str, pool: &Arc<Test
     let raw = request(
         client,
         auth,
-        &format!("{base}/api/processplatform/assemble/surface/draft/{DRAFT_ID}/start"),
+        &format!("{base}/processplatform/assemble/surface/draft/{DRAFT_ID}/start"),
         false,
     )
     .await;

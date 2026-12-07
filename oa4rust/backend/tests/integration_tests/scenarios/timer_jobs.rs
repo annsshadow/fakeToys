@@ -67,7 +67,7 @@ pub async fn timer_start_write_flow(pool: Arc<TestPool>) {
 
     let resp = client
         .post(format!(
-            "{base}/api/processplatform/service/processing/timer/start"
+            "{base}/processplatform/service/processing/timer/start"
         ))
         .header("Authorization", &auth)
         .json(&json!({ "workId": work_id, "fireAt": fire_at_str }))
@@ -392,7 +392,7 @@ pub async fn timer_process_restart_flow(ctx: Arc<TestContext>) {
     let fire_at_str = fire_at.format("%Y-%m-%d %H:%M:%S").to_string();
     let resp = client
         .post(format!(
-            "http://127.0.0.1:{}/api/processplatform/service/processing/timer/start",
+            "http://127.0.0.1:{}/processplatform/service/processing/timer/start",
             p1_port
         ))
         .header("Authorization", format!("Bearer {}", token))
@@ -479,7 +479,7 @@ pub async fn timer_cron_rejected_flow(pool: Arc<TestPool>) {
 
     let resp = client
         .post(format!(
-            "http://{}/api/processplatform/service/processing/timer/start",
+            "http://{}/processplatform/service/processing/timer/start",
             addr
         ))
         .header("Authorization", format!("Bearer {}", token))

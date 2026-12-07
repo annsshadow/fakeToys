@@ -13,16 +13,16 @@ use crate::integration_tests::db::TEST_DB;
 // CMS data_document CRUD lifecycle (U2.1 core)
 //
 // 新语义（对齐 plan002 U2 实装的 canonical 路由）：
-//   POST   /api/document                    创建（服务端生成 id，初始 status=draft）
-//   PUT    /api/document/publish/{id}       发布（status=published）
-//   GET    /api/document/{id}               按 id 读取真实行
-//   POST   /api/document/{id}/update        更新 title/content
-//   DELETE /api/document/{id}               软删
-//   POST   /api/document/list/document      按 ids 列取（legacy 顶层 data 数组）
+//   POST   /document                    创建（服务端生成 id，初始 status=draft）
+//   PUT    /document/publish/{id}       发布（status=published）
+//   GET    /document/{id}               按 id 读取真实行
+//   POST   /document/{id}/update        更新 title/content
+//   DELETE /document/{id}               软删
+//   POST   /document/list/document      按 ids 列取（legacy 顶层 data 数组）
 //
-// 出处：cms_assemble_control/src/routes.rs plan002 U2 段（/api/document*），
+// 出处：cms_assemble_control/src/routes.rs plan002 U2 段（/document*），
 // 提交 b63d277b8（plan002 U2 行为对齐）。旧测试的
-// `/api/cms_assemble_control/data/document/...` 在实装路由表中不存在。
+// `/cms_assemble_control/data/document/...` 在实装路由表中不存在。
 // ──────────────────────────────────────────────────────────────────────────────
 
 #[tokio::test]
@@ -48,7 +48,7 @@ pub async fn cms_document_crud_flow() {
 
     // Step 1: Create — 服务端生成 id，初始状态固定 draft（请求体 status 不参与创建）
     let create_resp = client
-        .post(format!("{}/api/document", base))
+        .post(format!("{}/document", base))
         .header("Authorization", &auth_header)
         .json(&json!({
             "appId": "app-it-001",
@@ -76,7 +76,7 @@ pub async fn cms_document_crud_flow() {
 
     // Step 2: Publish — canonical 发布端点
     let publish_resp = client
-        .put(format!("{}/api/document/publish/{}", base, doc_id))
+        .put(format!("{}/document/publish/{}", base, doc_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -88,7 +88,7 @@ pub async fn cms_document_crud_flow() {
 
     // Step 3: Get by id — must return real content and published status
     let get_resp = client
-        .get(format!("{}/api/document/{}", base, doc_id))
+        .get(format!("{}/document/{}", base, doc_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -109,7 +109,7 @@ pub async fn cms_document_crud_flow() {
 
     // Step 4: Update title — canonical update 端点
     let update_resp = client
-        .post(format!("{}/api/document/{}/update", base, doc_id))
+        .post(format!("{}/document/{}/update", base, doc_id))
         .header("Authorization", &auth_header)
         .json(&json!({ "title": "Integration Test Document (Updated)" }))
         .send()
@@ -120,7 +120,7 @@ pub async fn cms_document_crud_flow() {
     assert_eq!(update_body["data"]["updated"].as_bool(), Some(true));
 
     let get2_resp = client
-        .get(format!("{}/api/document/{}", base, doc_id))
+        .get(format!("{}/document/{}", base, doc_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -135,7 +135,7 @@ pub async fn cms_document_crud_flow() {
 
     // Step 5: Soft-delete — 列取消失、按 id 读取返回错误信封
     let del_resp = client
-        .delete(format!("{}/api/document/{}", base, doc_id))
+        .delete(format!("{}/document/{}", base, doc_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -145,7 +145,7 @@ pub async fn cms_document_crud_flow() {
     assert_eq!(del_body["data"]["deleted"].as_bool(), Some(true));
 
     let list2_resp = client
-        .post(format!("{}/api/document/list/document", base))
+        .post(format!("{}/document/list/document", base))
         .header("Authorization", &auth_header)
         .json(&json!({ "ids": [doc_id] }))
         .send()
@@ -164,7 +164,7 @@ pub async fn cms_document_crud_flow() {
     );
 
     let get3_resp = client
-        .get(format!("{}/api/document/{}", base, doc_id))
+        .get(format!("{}/document/{}", base, doc_id))
         .header("Authorization", &auth_header)
         .send()
         .await

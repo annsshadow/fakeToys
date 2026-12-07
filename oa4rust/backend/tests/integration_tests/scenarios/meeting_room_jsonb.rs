@@ -37,7 +37,7 @@ pub async fn meeting_room_jsonb_flow(pool: Arc<TestPool>) {
     let body = get_json(
         &client,
         &auth,
-        &format!("{base}/api/meeting/core/entity/room/list"),
+        &format!("{base}/meeting/core/entity/room/list"),
     )
     .await;
     // 该 handler 的 payload 是 `{count, data}`，ActionResult 再包一层 `data`。
@@ -51,7 +51,7 @@ pub async fn meeting_room_jsonb_flow(pool: Arc<TestPool>) {
     let body = get_json(
         &client,
         &auth,
-        &format!("{base}/api/meeting/core/entity/room/{ROOM_ID}"),
+        &format!("{base}/meeting/core/entity/room/{ROOM_ID}"),
     )
     .await;
     assert_eq!(body["data"]["id"], ROOM_ID, "body={body}");
@@ -63,7 +63,7 @@ pub async fn meeting_room_jsonb_flow(pool: Arc<TestPool>) {
 
     // 写路径：create 后立即读回 jsonb 同一值
     let resp = client
-        .post(format!("{base}/api/meeting/core/entity/room/create"))
+        .post(format!("{base}/meeting/core/entity/room/create"))
         .header("Authorization", &auth)
         .json(&json!({
             "name": "it-room-created",

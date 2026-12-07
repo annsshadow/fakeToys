@@ -86,7 +86,7 @@ async fn case_portal_delete(client: &Client, base: &str, auth: &str, pool: &Arc<
         client,
         auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/portal/assemble/designer/script/{PORTAL_SCRIPT_ID}"),
+        &format!("{base}/portal/assemble/designer/script/{PORTAL_SCRIPT_ID}"),
     )
     .await;
     assert_success(&raw, "portal script DELETE");
@@ -107,7 +107,7 @@ async fn case_pp_delete(client: &Client, base: &str, auth: &str, pool: &Arc<Test
         client,
         auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/processplatform/assemble/designer/script/{PP_SCRIPT_ID}"),
+        &format!("{base}/processplatform/assemble/designer/script/{PP_SCRIPT_ID}"),
     )
     .await;
     assert_success(&raw, "processplatform script DELETE");
@@ -128,7 +128,7 @@ async fn case_merge_item(client: &Client, base: &str, auth: &str, pool: &Arc<Tes
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/processplatform/service/processing/touch/mergeitem"),
+        &format!("{base}/processplatform/service/processing/touch/mergeitem"),
     )
     .await;
     assert_success(&raw, "touch/mergeitem");

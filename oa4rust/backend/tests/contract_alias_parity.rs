@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // o2server 契约路径别名 ↔ 旧路径 的全栈 parity 实测（2026-10-24 R1）
 //
-// 别名路由把 /api/organization/assemble/personal/* 原样委托旧路径
-// （/api/person/*、/api/reset/*）的同一 handler。本测试穿过**真实中间件栈**
+// 别名路由把 /organization/assemble/personal/* 原样委托旧路径
+// （/person/*、/reset/*）的同一 handler。本测试穿过**真实中间件栈**
 // （auth 豁免 / 限流 / CSRF / RBAC / admin 写门）对两条路径各打一次匿名
 // 请求，要求状态码逐对相等：
 //   - 404（别名）≠ 非 404（旧径）→ 别名没注册上（路由层回归）

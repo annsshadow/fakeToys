@@ -15,11 +15,11 @@
 //! 状态码逐臂 println 出真实读数供账本引用。
 //!
 //! ## 本轮实测纠正的两条静态推断
-//! - `POST /api/general/assemble/control/invoice/{upload,create}`、
-//!   `POST /api/meeting/assemble/control/meeting/create`：**第一把锁**确实被
+//! - `POST /general/assemble/control/invoice/{upload,create}`、
+//!   `POST /meeting/assemble/control/meeting/create`：**第一把锁**确实被
 //!   `AUTH_EXEMPT_PATHS` 里同层 `{id}` 通配段吞开（尺子 6a 的碰撞面），但注册表没有这些
 //!   前缀 → **第二把锁兜住**，实测三把全 401、零写入。
-//! - `POST/PUT /api/person/icon[/upload]`：**两把锁全开**（`/api/person/icon` 既是豁免前缀
+//! - `POST/PUT /person/icon[/upload]`：**两把锁全开**（`/person/icon` 既是豁免前缀
 //!   constants.rs:452，又注册成 Public 前缀 rbac.rs:212——公开**读**头像的前缀把同前缀的
 //!   **写**路由一起放行了），唯一防线是 handler 体内的会话门禁。所以这一族必须用
 //!   **真 multipart** 打：`Multipart::from_request`（axum 0.8.9 :74-81）只解析 boundary、
@@ -28,13 +28,13 @@
 //!
 //! ## 覆盖格
 //! - invoice `upload`/`create`（含 creator 冒名体）、meeting `create`——通配碰撞 + 第二把锁。
-//! - `PUT /api/person/custom/{name}`——豁免 pattern + Public 前缀全开，靠体内门禁。
-//! - `POST /api/person/icon/upload`（personal，写 `auth_person.icon` base64）、
-//!   `PUT /api/person/icon`（personal_extend，**先落盘 `data/avatar/{uuid}.{ext}`** 再更库）
+//! - `PUT /person/custom/{name}`——豁免 pattern + Public 前缀全开，靠体内门禁。
+//! - `POST /person/icon/upload`（personal，写 `auth_person.icon` base64）、
+//!   `PUT /person/icon`（personal_extend，**先落盘 `data/avatar/{uuid}.{ext}`** 再更库）
 //!   ——同时钉库面和文件系统面。
-//! - `POST /api/reset/password/anonymous`、`POST /api/secret/set`——设计上匿名可达
+//! - `POST /reset/password/anonymous`、`POST /secret/set`——设计上匿名可达
 //!   （前者必须过验证码，后者只在未初始化窗口豁免），这一格证明「匿名可达 ≠ 匿名可写」。
-//! - `GET /api/secret/set/cancel`——初始化密钥的**销毁侧**，必须与 `set` 同锁（只在未
+//! - `GET /secret/set/cancel`——初始化密钥的**销毁侧**，必须与 `set` 同锁（只在未
 //!   初始化窗口匿名）。它曾因 `SECRET_INIT_PATHS` 少列一条而永久匿名可达，本臂红过。
 //!
 //! ## 仪器自证（末尾）
@@ -176,7 +176,7 @@ mod anonymous_write_guard {
         let probes = [
             Probe {
                 method: Method::POST,
-                uri: "/api/general/assemble/control/invoice/upload",
+                uri: "/general/assemble/control/invoice/upload",
                 body: Some(json!({ "name": "r48-anon-upload", "creator": "r48-spoofed-actor" })),
                 file: None,
                 table: "x_general_assemble_invoice",
@@ -187,7 +187,7 @@ mod anonymous_write_guard {
             },
             Probe {
                 method: Method::POST,
-                uri: "/api/general/assemble/control/invoice/create",
+                uri: "/general/assemble/control/invoice/create",
                 body: Some(json!({ "name": "r48-anon-create", "creator": "r48-spoofed-actor" })),
                 file: None,
                 table: "x_general_assemble_invoice",
@@ -198,7 +198,7 @@ mod anonymous_write_guard {
             },
             Probe {
                 method: Method::POST,
-                uri: "/api/meeting/assemble/control/meeting/create",
+                uri: "/meeting/assemble/control/meeting/create",
                 body: Some(json!({ "title": "r48-anon-meeting" })),
                 file: None,
                 table: "x_meeting",
@@ -209,7 +209,7 @@ mod anonymous_write_guard {
             },
             Probe {
                 method: Method::PUT,
-                uri: "/api/person/custom/r48anon",
+                uri: "/person/custom/r48anon",
                 body: Some(json!("r48-anon-value")),
                 file: None,
                 table: "x_custom",
@@ -221,7 +221,7 @@ mod anonymous_write_guard {
             // personal：两把锁全开，体内 resolve_current_person_unique 是唯一防线
             Probe {
                 method: Method::POST,
-                uri: "/api/person/icon/upload",
+                uri: "/person/icon/upload",
                 body: None,
                 file: Some(MultipartFile {
                     field: "file",
@@ -238,7 +238,7 @@ mod anonymous_write_guard {
             // personal_extend：先写 data/avatar 文件再 UPDATE，文件系统面也要钉
             Probe {
                 method: Method::PUT,
-                uri: "/api/person/icon",
+                uri: "/person/icon",
                 body: None,
                 file: Some(MultipartFile {
                     field: "file",
@@ -255,7 +255,7 @@ mod anonymous_write_guard {
             // 设计上匿名可达：写库前必须过验证码，所以仍然应当零写入
             Probe {
                 method: Method::POST,
-                uri: "/api/reset/password/anonymous",
+                uri: "/reset/password/anonymous",
                 body: Some(json!({
                     "credential": "r48-anon-nonexistent-person",
                     "code": "000000",
@@ -271,7 +271,7 @@ mod anonymous_write_guard {
             // 设计上条件匿名：仅未初始化窗口豁免；已初始化必须被 has_person 兜住
             Probe {
                 method: Method::POST,
-                uri: "/api/secret/set",
+                uri: "/secret/set",
                 body: Some(json!({ "secret": "r48-anon-secret" })),
                 file: None,
                 table: "auth_person",
@@ -282,7 +282,7 @@ mod anonymous_write_guard {
             },
         ];
 
-        // secret_config 现场（`/api/secret/set` 的真实写目标）：取密文原文做 before/after 逐字比较
+        // secret_config 现场（`/secret/set` 的真实写目标）：取密文原文做 before/after 逐字比较
         let client = pool.get().await.unwrap();
         let secret_before: Option<String> = client
             .query_opt(
@@ -376,7 +376,7 @@ mod anonymous_write_guard {
             purge(&pool, p.table, p.filter_col, p.filter_val).await;
         }
 
-        // /api/secret/set 的写目标必须逐字不变
+        // /secret/set 的写目标必须逐字不变
         let secret_after: Option<String> = pool
             .get()
             .await
@@ -389,35 +389,35 @@ mod anonymous_write_guard {
             .unwrap()
             .map(|r| r.get("secret_encrypted"));
         println!(
-            "匿名 /api/secret/set 后 secret_config 行：{} → {}",
+            "匿名 /secret/set 后 secret_config 行：{} → {}",
             secret_before.as_deref().unwrap_or("<无行>"),
             secret_after.as_deref().unwrap_or("<无行>")
         );
         assert_eq!(
             secret_before, secret_after,
-            "匿名 /api/secret/set 改动了初始化密钥（has_person 兜底或 SECRET_INIT_PATHS 条件豁免失效）"
+            "匿名 /secret/set 改动了初始化密钥（has_person 兜底或 SECRET_INIT_PATHS 条件豁免失效）"
         );
         // 条件豁免的诚实口径：`secret_before == secret_after` 在「库里根本没有密钥行」时
         // 会退化（None == None 恒成立，读不到“写不了”这件事）。因此这一格的主判据是状态码：
         // 系统已有在册用户 ⇒ `system_uninitialized()` 必须为假 ⇒ 豁免不生效 ⇒ 必须 401/403。
         let secret_status = statuses
             .iter()
-            .find(|(uri, _)| *uri == "/api/secret/set")
+            .find(|(uri, _)| *uri == "/secret/set")
             .map(|(_, s)| *s)
-            .expect("探针名单里必须有 /api/secret/set");
+            .expect("探针名单里必须有 /secret/set");
         if has_person > 0 {
             assert!(
                 secret_status == StatusCode::UNAUTHORIZED || secret_status == StatusCode::FORBIDDEN,
-                "系统已有 {has_person} 个在册可用用户，/api/secret/set 的匿名豁免必须失效，实测 {secret_status}"
+                "系统已有 {has_person} 个在册可用用户，/secret/set 的匿名豁免必须失效，实测 {secret_status}"
             );
         } else {
-            println!("警告：测试库无在册用户，/api/secret/set 处于设计上的未初始化匿名窗口，本臂只验零写入");
+            println!("警告：测试库无在册用户，/secret/set 处于设计上的未初始化匿名窗口，本臂只验零写入");
         }
 
-        // ── 销毁侧同锁检验：GET /api/secret/set/cancel ──────────────────────────
-        // 它是 `set` 的销毁兄弟，但 `SECRET_INIT_PATHS` 只列了 `/api/secret/check` 与
-        // `/api/secret/set`，而 `path_matches` 要求**段数相等**（`/api/secret/set` 不吞
-        // `/api/secret/set/cancel`）⇒ 这条路径不在条件豁免名单内，注册表又判它 Public，
+        // ── 销毁侧同锁检验：GET /secret/set/cancel ──────────────────────────
+        // 它是 `set` 的销毁兄弟，但 `SECRET_INIT_PATHS` 只列了 `/secret/check` 与
+        // `/secret/set`，而 `path_matches` 要求**段数相等**（`/secret/set` 不吞
+        // `/secret/set/cancel`）⇒ 这条路径不在条件豁免名单内，注册表又判它 Public，
         // 于是系统初始化完成后**仍然匿名可达**，销毁初始化密钥只剩 handler 体内一道
         // `has_person`。全库用户被锁定/软删（维护态）时该兜底失效，匿名一个 GET 即可
         // `DELETE FROM secret_config WHERE id='init-secret'`。
@@ -458,7 +458,7 @@ mod anonymous_write_guard {
                 .unwrap();
         }
         let (cancel_status, cancel_body) =
-            send_anon_json(&app, Method::GET, "/api/secret/set/cancel", &json!({})).await;
+            send_anon_json(&app, Method::GET, "/secret/set/cancel", &json!({})).await;
         let row_after_cancel: bool = client2
             .query_opt(
                 "SELECT 1 FROM secret_config WHERE id = $1",
@@ -470,7 +470,7 @@ mod anonymous_write_guard {
         println!(
             "匿名实测 {:<6} {:<38} → HTTP {}  密钥行 {} → {}（哨兵{}） {}",
             "GET",
-            "/api/secret/set/cancel",
+            "/secret/set/cancel",
             cancel_status,
             existed_before,
             row_after_cancel,
@@ -485,14 +485,14 @@ mod anonymous_write_guard {
             assert!(
                 cancel_status == StatusCode::UNAUTHORIZED
                     || cancel_status == StatusCode::FORBIDDEN,
-                "系统已有 {has_person} 个在册可用用户，/api/secret/set/cancel 必须与 set 同锁（仅初始化窗口匿名），实测 {cancel_status}"
+                "系统已有 {has_person} 个在册可用用户，/secret/set/cancel 必须与 set 同锁（仅初始化窗口匿名），实测 {cancel_status}"
             );
             assert!(
                 row_after_cancel,
-                "匿名 GET /api/secret/set/cancel 真的删掉了初始化密钥行（销毁侧未与 set 同锁）"
+                "匿名 GET /secret/set/cancel 真的删掉了初始化密钥行（销毁侧未与 set 同锁）"
             );
         } else {
-            println!("警告：测试库无在册用户，/api/secret/set/cancel 处于设计上的未初始化匿名窗口，本臂只验哨兵行不被删");
+            println!("警告：测试库无在册用户，/secret/set/cancel 处于设计上的未初始化匿名窗口，本臂只验哨兵行不被删");
         }
         if !existed_before {
             client2
@@ -581,7 +581,7 @@ mod anonymous_write_guard {
         let (ctl_status, ctl_body) = shared::testing::send_request(
             &app,
             Method::POST,
-            "/api/general/assemble/control/invoice/create",
+            "/general/assemble/control/invoice/create",
             Some(json!({ "name": ctl_name, "creator": "r48-spoofed-actor" })),
             Some(&token),
             None,

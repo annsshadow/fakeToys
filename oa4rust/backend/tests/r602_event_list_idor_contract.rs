@@ -18,9 +18,9 @@ use serde_json::Value;
 use shared::session::Session;
 use tower::ServiceExt;
 
-const SQL_EVENT: &str = "/api/calendar/event/list/alice-private";
-const ORM_EVENT: &str = "/api/calendar/core/entity/event/list/alice-private";
-const PUBLIC_EVENT: &str = "/api/calendar/event/list/public-cal";
+const SQL_EVENT: &str = "/calendar/event/list/alice-private";
+const ORM_EVENT: &str = "/calendar/core/entity/event/list/alice-private";
+const PUBLIC_EVENT: &str = "/calendar/event/list/public-cal";
 const CANARY: &str = "r602-secret-event-canary";
 
 fn pool_to(dbname: &str) -> Pool {
@@ -218,7 +218,7 @@ async fn orm_event_list_private_requires_owner_or_admin() {
     let (st, v) = call(
         app,
         Some("bob"),
-        "/api/calendar/core/entity/event/list/public-cal",
+        "/calendar/core/entity/event/list/public-cal",
     )
     .await;
     assert_eq!(st, StatusCode::OK, "ORM 版公开日历事件登录用户可读");

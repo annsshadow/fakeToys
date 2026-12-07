@@ -99,14 +99,14 @@ def strip_cfg_test_blocks(text: str) -> str:
 
 # 权限级别映射（路径前缀 -> 是否需要认证）
 PUBLIC_PREFIXES = [
-    "/api/authentication",
-    "/api/authentication/captcha",
-    "/api/authentication/oauth",
-    "/api/authentication/code",
-    "/api/authentication/refresh",
-    "/api/reset",
-    "/api/secret/check",
-    "/api/secret/set",
+    "/authentication",
+    "/authentication/captcha",
+    "/authentication/oauth",
+    "/authentication/code",
+    "/authentication/refresh",
+    "/reset",
+    "/secret/check",
+    "/secret/set",
     "/health",
 ]
 
@@ -409,7 +409,7 @@ def resolve_route_path(text: str, expr: str, before: int):
     """把 .route() 首参表达式解析成真实 URI。
 
     支持三种现网注册形态：
-      ① 字面量 `"/api/..."`；
+      ① 字面量 `"/..."`；
       ② `&fmt("rel")`（bbs，前缀由 crate 内 `API_BASE` 常量 + normalize_legacy_path 拼）；
       ③ `format!("{p}/...")`（query，前缀由局部 `let p = "..."` 绑定）。
     剩下解析不了的结构（运行时拼路径等）返回 None，由 main 点名失败，不猜。
@@ -562,7 +562,7 @@ def path_to_tool_name(crate: str, path: str, method: str) -> str:
     使用完整路径生成唯一名称，避免多 crate 共享同一路径前缀时命名冲突。
     工具名格式：legacy_{crate}_{path_snake_case}
     """
-    p = path.replace("/api/", "")
+    p = path.strip("/")
     parts = p.split("/")
     tool_parts = []
     for part in parts:

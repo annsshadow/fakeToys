@@ -82,7 +82,7 @@ async fn case_person_put(client: &Client, base: &str, auth: &str, pool: &Arc<Tes
         client,
         auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
+        &format!("{base}/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
         Some(json!({ "attributeValue": "new" })),
     )
     .await;
@@ -105,7 +105,7 @@ async fn case_person_delete(client: &Client, base: &str, auth: &str, pool: &Arc<
         client,
         auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
+        &format!("{base}/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
         None,
     )
     .await;
@@ -125,7 +125,7 @@ async fn case_person_delete(client: &Client, base: &str, auth: &str, pool: &Arc<
         client,
         auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
+        &format!("{base}/organization/assemble/control/personattribute/{PERSON_ATTR_ID}"),
         Some(json!({ "attributeValue": "after-delete" })),
     )
     .await;
@@ -150,7 +150,7 @@ async fn case_unit_put(client: &Client, base: &str, auth: &str, pool: &Arc<TestP
         client,
         auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/organization/assemble/control/unitattribute/{UNIT_ATTR_ID}"),
+        &format!("{base}/organization/assemble/control/unitattribute/{UNIT_ATTR_ID}"),
         Some(json!({ "attributeValue": "new-u" })),
     )
     .await;
@@ -173,7 +173,7 @@ async fn case_unit_delete(client: &Client, base: &str, auth: &str, pool: &Arc<Te
         client,
         auth,
         reqwest::Method::DELETE,
-        &format!("{base}/api/organization/assemble/control/unitattribute/{UNIT_ATTR_ID}"),
+        &format!("{base}/organization/assemble/control/unitattribute/{UNIT_ATTR_ID}"),
         None,
     )
     .await;

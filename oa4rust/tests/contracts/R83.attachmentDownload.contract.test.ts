@@ -31,7 +31,7 @@ const ROUTES = readFileSync(resolve(CDIR, '../../backend/crates/processplatform_
 const LIB = readFileSync(resolve(CDIR, '../../backend/crates/processplatform_assemble_surface/src/lib.rs'), 'utf8')
 const RESP = readFileSync(resolve(CDIR, '../../backend/crates/shared/src/response.rs'), 'utf8')
 
-const DOWNLOAD_PREFIX = '/api/processplatform/assemble/surface/attachment/download/'
+const DOWNLOAD_PREFIX = '/processplatform/assemble/surface/attachment/download/'
 // u2_att_json 16 真字段（lib.rs:25185-25215），禁塞 url/link/downloadUrl 等端点外字段自证。
 const ATT = {
   id: 'att.r83/01 特殊',
@@ -114,8 +114,8 @@ describe('R83 PC 审批详情附件下载恒死链修复 + jsdom 活断言', () 
     expect(text, 'fileUrl 同源判断保留').toContain('parsed.origin === window.location.origin')
     expect(FACADE, '门面 listAttachments work 域').toContain('listAttachments: (workId: string) =>')
     expect(FACADE, '门面 work 端点').toContain('attachment/list/work/')
-    expect(ROUTES, '附件列表 GET 注册').toContain('.route("/api/processplatform/assemble/surface/attachment/list/work/{workId}", get(attachment_u2_list_work_work_id))')
-    expect(ROUTES, '下载 GET 注册').toContain('.route("/api/processplatform/assemble/surface/attachment/download/{id}", get(attachment_u2b_download_id))')
+    expect(ROUTES, '附件列表 GET 注册').toContain('.route("/processplatform/assemble/surface/attachment/list/work/{workId}", get(attachment_u2_list_work_work_id))')
+    expect(ROUTES, '下载 GET 注册').toContain('.route("/processplatform/assemble/surface/attachment/download/{id}", get(attachment_u2b_download_id))')
     expect(LIB, 'u2_att_json 16 字段无 url').not.toMatch(/\("url"\.to_string\(\)/)
     expect(LIB, 'u2_att_json 无 link').not.toMatch(/\("link"\.to_string\(\)/)
     expect(LIB, 'u2_att_json 无 downloadUrl').not.toMatch(/\("downloadUrl"\.to_string\(\)/)

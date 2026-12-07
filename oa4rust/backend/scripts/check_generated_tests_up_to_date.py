@@ -83,9 +83,9 @@ def verify_crate_prefix_route_rules():
         fixture = [
             'pub fn fixture_routes() -> Router {',
             '    Router::new()',
-            '        .route("/api/x", get(crate::list_control_rules))',
-            '        .route("/api/y", post(crate::attendanceadmin_list_all))',
-            '        .route("/api/z", get(plain_handler))',
+            '        .route("/x", get(crate::list_control_rules))',
+            '        .route("/y", post(crate::attendanceadmin_list_all))',
+            '        .route("/z", get(plain_handler))',
             '}',
             '',
         ]
@@ -123,10 +123,10 @@ def verify_multiline_route_rules():
             'pub fn fixture_routes() -> Router {',
             '    Router::new()',
             '        .route(',
-            '            "/api/attendance/assemble/control/rule/{id}",',
+            '            "/attendance/assemble/control/rule/{id}",',
             '            delete(crate::delete_control_rule),',
             '        )',
-            '        .route("/api/single", get(crate::plain_handler))',
+            '        .route("/single", get(crate::plain_handler))',
             '}',
             '',
         ]
@@ -165,13 +165,13 @@ def verify_dynamic_route_rules():
         os.makedirs(src_dir)
         routes_rs = os.path.join(src_dir, 'routes.rs')
         fixture = [
-            'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+            'pub const API_BASE: &str = "/bbs/assemble/control";',
             'pub fn fixture_routes() -> Router {',
-            '    let p = "/api/query/service/processing";',
+            '    let p = "/query/service/processing";',
             '    Router::new()',
             '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
             '        .route(format!("{p}/design/search").as_str(), post(plain_format_handler))',
-            '        .route("/api/single", get(crate::plain_literal))',
+            '        .route("/single", get(crate::plain_literal))',
             '}',
             '',
         ]

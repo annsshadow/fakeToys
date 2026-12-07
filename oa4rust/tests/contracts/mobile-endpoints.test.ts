@@ -16,149 +16,149 @@ import { describe, expect, it } from 'vitest'
 // 白名单：oa4rust 后端实际注册、且移动端允许调用的路由（占位符与后端一致）。
 const REGISTERED_BACKEND_ROUTES: string[] = [
   // 认证（auth crate）
-  '/api/authentication/login',
-  '/api/authentication/logout',
-  '/api/authentication/who',
-  '/api/authentication/refresh',
-  '/api/authentication/captcha',
-  // 改密（personal crate PUT /api/person/password，mine 页与桌面 Personal 同端点）
-  '/api/person/password',
+  '/authentication/login',
+  '/authentication/logout',
+  '/authentication/who',
+  '/authentication/refresh',
+  '/authentication/captcha',
+  // 改密（personal crate PUT /person/password，mine 页与桌面 Personal 同端点）
+  '/person/password',
   // 流程 surface 列表（processplatform_assemble_surface/routes.rs，GET/POST 见后端注册）
-  '/api/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
-  '/api/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
-  '/api/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}',
   // 流程引擎审批（processplatform_service_processing/routes.rs，桌面 E2E 实跑通过）
-  '/api/task/{id}/complete',
-  '/api/task/{id}/reject',
+  '/task/{id}/complete',
+  '/task/{id}/reject',
   // IM 会话（message_assemble_communicate/routes.rs）
-  '/api/message/assemble/communicate/im/conversation/list/my',
-  '/api/message/assemble/communicate/im/msg/list/{page}/size/{size}',
-  '/api/message/assemble/communicate/im/msg',
-  '/api/message/assemble/communicate/im/conversation/{id}/read',
+  '/message/assemble/communicate/im/conversation/list/my',
+  '/message/assemble/communicate/im/msg/list/{page}/size/{size}',
+  '/message/assemble/communicate/im/msg',
+  '/message/assemble/communicate/im/conversation/{id}/read',
   // 文件（file_assemble_control/routes.rs）
-  '/api/file/assemble/control/file/list/{id}',
-  '/api/file/assemble/control/file/{id}/download',
+  '/file/assemble/control/file/list/{id}',
+  '/file/assemble/control/file/{id}/download',
   // 组织（organization_assemble_control u2 路由）
-  '/api/organization/assemble/control/person/list/like/mockputtopost',
-  '/api/organization/assemble/control/person/{flag}',
+  '/organization/assemble/control/person/list/like/mockputtopost',
+  '/organization/assemble/control/person/{flag}',
   // 通用（general crate）
-  '/api/general/dict/list',
+  '/general/dict/list',
   // 论坛（bbs_assemble_control/routes.rs，o2 移动契约）
-  '/api/bbs/assemble/control/mobile/view/all',
+  '/bbs/assemble/control/mobile/view/all',
   // 论坛主题详情/回帖/发帖（bbs_assemble_control/routes.rs + lib.rs 既有业务路由）
-  '/api/bbs/assemble/control/subject/view/{id}',
-  '/api/bbs/assemble/control/reply/list/sub/{id}',
-  '/api/bbs/assemble/control/reply/create',
-  '/api/bbs/assemble/control/topic/create',
-  '/api/bbs/assemble/control/forum/view/all',
-  // 我的收藏（program_center collect 族：collect_list 已滤软删、collect_delete 软删）
-  '/api/program_center/collect/list',
-  '/api/program_center/collect/delete/{id}',
+  '/bbs/assemble/control/subject/view/{id}',
+  '/bbs/assemble/control/reply/list/sub/{id}',
+  '/bbs/assemble/control/reply/create',
+  '/bbs/assemble/control/topic/create',
+  '/bbs/assemble/control/forum/view/all',
+  // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删）
+  '/program/collect/list',
+  '/program/collect/delete/{id}',
   // IM 发起单聊（message_assemble_communicate，创建 single 会话）
-  '/api/message/assemble/communicate/im/conversation',
+  '/message/assemble/communicate/im/conversation',
   // 流程发起（processplatform designer + service_processing，桌面 ProcessWork 同源端点）
-  '/api/processplatform/assemble/designer/list/{category}',
-  '/api/processplatform/assemble/designer/get/{id}',
-  '/api/form/{id}',
-  '/api/processplatform/service/processing/work',
-  '/api/processplatform/service/processing/data/work/{id}',
+  '/processplatform/assemble/designer/list/{category}',
+  '/processplatform/assemble/designer/get/{id}',
+  '/form/{id}',
+  '/processplatform/service/processing/work',
+  '/processplatform/service/processing/data/work/{id}',
   // 工作详情侧栏（processplatform_assemble_surface/routes.rs：data/attachment/record/worklog）
-  '/api/processplatform/assemble/surface/data/work/{id}',
-  '/api/processplatform/assemble/surface/attachment/list/work/{workId}',
-  '/api/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}',
-  '/api/processplatform/assemble/surface/worklog/list/workorworkcompleted/{workOrWorkCompleted}',
+  '/processplatform/assemble/surface/data/work/{id}',
+  '/processplatform/assemble/surface/attachment/list/work/{workId}',
+  '/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}',
+  '/processplatform/assemble/surface/worklog/list/workorworkcompleted/{workOrWorkCompleted}',
   // 考勤本人打卡（attendance_assemble_control v2 mobile）
-  '/api/attendance/assemble/control/v2/mobile/check/pre',
-  '/api/attendance/assemble/control/v2/mobile/check',
+  '/attendance/assemble/control/v2/mobile/check/pre',
+  '/attendance/assemble/control/v2/mobile/check',
   // 附件二进制上传（file_assemble_control attachment folder，落点 FILE_FILE）
-  '/api/attachment/upload/folder/{folderId}',
+  '/attachment/upload/folder/{folderId}',
   // 附件存储 FILE_FILE 列表 / 下载（P4：上传落点在此，非 x_file 我的文件）
-  '/api/attachment/list/editor/{owner}',
-  '/api/attachment/{id}/download',
+  '/attachment/list/editor/{owner}',
+  '/attachment/{id}/download',
   // 公告（ai crate 已实装 x_ai_ann 家族，工作台公告区）
-  '/api/ai/assemble/control/ann/list',
+  '/ai/assemble/control/ann/list',
   // ── 阶段 G（移动端能力扩展）：会议 / 日历 / 组织增强 / 只读浏览 / 回收站 / 搜索 / 统计 / 推送 ──
   // 会议（meeting_assemble_control/routes.rs）——F2
-  '/api/meeting/assemble/control/meeting/list/apply/{page}/size/{size}',
-  '/api/meeting/assemble/control/meeting/list/invited/wait',
-  '/api/meeting/assemble/control/meeting/list/wait/confirm',
-  '/api/meeting/assemble/control/meeting/list/coming/day/{count}',
-  '/api/meeting/assemble/control/meeting/{id}',
-  '/api/meeting/assemble/control/meeting/{id}/accept',
-  '/api/meeting/assemble/control/meeting/{id}/reject',
-  '/api/meeting/assemble/control/meeting/{id}/confirm/allow',
-  '/api/meeting/assemble/control/meeting/{id}/confirm/deny',
-  '/api/meeting/assemble/control/meeting/{id}/checkin',
-  '/api/meeting/assemble/control/meeting/{id}/checkin/code',
+  '/meeting/assemble/control/meeting/list/apply/{page}/size/{size}',
+  '/meeting/assemble/control/meeting/list/invited/wait',
+  '/meeting/assemble/control/meeting/list/wait/confirm',
+  '/meeting/assemble/control/meeting/list/coming/day/{count}',
+  '/meeting/assemble/control/meeting/{id}',
+  '/meeting/assemble/control/meeting/{id}/accept',
+  '/meeting/assemble/control/meeting/{id}/reject',
+  '/meeting/assemble/control/meeting/{id}/confirm/allow',
+  '/meeting/assemble/control/meeting/{id}/confirm/deny',
+  '/meeting/assemble/control/meeting/{id}/checkin',
+  '/meeting/assemble/control/meeting/{id}/checkin/code',
   // 日历（calendar_assemble_control/routes.rs）——F3
   // 建日历 POST（t71 H5 入口同源端点，routes.rs:29-30 真实注册，真浏览器 200）
-  '/api/calendar_assemble_control/calendar',
-  '/api/calendar_assemble_control/calendar/list/my',
-  '/api/calendar_assemble_control/calendar/list/public',
-  '/api/calendar_assemble_control/calendar/{id}',
-  '/api/calendar_assemble_control/event/list/filter',
-  '/api/calendar_assemble_control/event/{id}',
-  '/api/calendar_assemble_control/event/rfc/{id}',
-  '/api/calendar_assemble_control/get/control/config',
-  '/api/calendar_assemble_control/list/control/calendars',
+  '/calendar_assemble_control/calendar',
+  '/calendar_assemble_control/calendar/list/my',
+  '/calendar_assemble_control/calendar/list/public',
+  '/calendar_assemble_control/calendar/{id}',
+  '/calendar_assemble_control/event/list/filter',
+  '/calendar_assemble_control/event/{id}',
+  '/calendar_assemble_control/event/rfc/{id}',
+  '/calendar_assemble_control/get/control/config',
+  '/calendar_assemble_control/list/control/calendars',
   // 日历核心事件管理（calendar/routes.rs）——rev100 三端配合
-  '/api/calendar/event/list/{calendarId}',
-  '/api/calendar/event/create',
-  '/api/calendar/event/remove',
+  '/calendar/event/list/{calendarId}',
+  '/calendar/event/create',
+  '/calendar/event/remove',
   // 组织增强：单位 / 群组 / 身份 / 角色——F1
-  '/api/unit/list/all',
-  '/api/unit/list/unit/tree',
-  '/api/organization/assemble/control/group/list/like',
-  '/api/organization/assemble/control/group/list/{flag}/sub/nested',
-  '/api/organization/assemble/control/identity/list/person/{personFlag}',
-  '/api/organization/assemble/control/role/list/person/{personFlag}',
+  '/unit/list/all',
+  '/unit/list/unit/tree',
+  '/organization/assemble/control/group/list/like',
+  '/organization/assemble/control/group/list/{flag}/sub/nested',
+  '/organization/assemble/control/identity/list/person/{personFlag}',
+  '/organization/assemble/control/role/list/person/{personFlag}',
   // 门户表面 / 查询表面 / CMS 只读——F4
-  '/api/portal/assemble/surface/page/list/portal/{portal}',
-  '/api/portal/assemble/surface/page/v2/{id}',
-  '/api/portal/assemble/surface/page/v2/{id}/mobile',
-  '/api/portal/assemble/surface/page/v2/{flag}/portal/{portalFlag}',
-  '/api/queryview/view/list/query/{queryFlag}',
-  '/api/queryview/execute/{view}/{id}',
-  '/api/queryview/execute/v2/{view}/{id}/{page}/{size}',
-  '/api/queryview/bundle/{view}/{id}',
-  '/api/queryview/bundle/v2/{view}/{id}',
-  '/api/queryview/list',
-  '/api/cms/core/entity/column/list',
-  '/api/cms/core/entity/column_manager/list',
-  '/api/cms_assemble_control/document/search',
+  '/portal/assemble/surface/page/list/portal/{portal}',
+  '/portal/assemble/surface/page/v2/{id}',
+  '/portal/assemble/surface/page/v2/{id}/mobile',
+  '/portal/assemble/surface/page/v2/{flag}/portal/{portalFlag}',
+  '/queryview/view/list/query/{queryFlag}',
+  '/queryview/execute/{view}/{id}',
+  '/queryview/execute/v2/{view}/{id}/{page}/{size}',
+  '/queryview/bundle/{view}/{id}',
+  '/queryview/bundle/v2/{view}/{id}',
+  '/queryview/list',
+  '/cms/core/entity/column/list',
+  '/cms/core/entity/column_manager/list',
+  '/cms_assemble_control/document/search',
   // 回收站 / 搜索 / 统计 / 推送——F5
-  '/api/recycle/list',
-  '/api/recycle/{id}',
-  '/api/recycle/delete/{id}',
-  '/api/recycle/empty',
-  '/api/queryview/search',
-  '/api/bbs/assemble/control/subject/search/list/page/{page}/count/{count}',
-  '/api/attendance/assemble/control/statistics/list',
-  '/api/attendance/assemble/control/attendancestatisticalcycle/list/all',
-  '/api/attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}',
-  '/api/attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}',
+  '/recycle/list',
+  '/recycle/{id}',
+  '/recycle/delete/{id}',
+  '/recycle/empty',
+  '/queryview/search',
+  '/bbs/assemble/control/subject/search/list/page/{page}/count/{count}',
+  '/attendance/assemble/control/statistics/list',
+  '/attendance/assemble/control/attendancestatisticalcycle/list/all',
+  '/attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}',
+  '/attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}',
   // v2 我的考勤（attendance_assemble_control v2/my/*）——rev102
-  '/api/attendance/assemble/control/v2/my/statistic',
-  '/api/attendance/assemble/control/v2/my/detail/list',
-  '/api/attendance/assemble/control/v2/my/version',
-  '/api/jpush/assemble/control/device/list/{pushType}',
-  '/api/jpush/assemble/control/device/config/push/type',
-  '/api/jpush/assemble/control/list/control/apps',
+  '/attendance/assemble/control/v2/my/statistic',
+  '/attendance/assemble/control/v2/my/detail/list',
+  '/attendance/assemble/control/v2/my/version',
+  '/jpush/assemble/control/device/list/{pushType}',
+  '/jpush/assemble/control/device/config/push/type',
+  '/jpush/assemble/control/list/control/apps',
   // 补登：mobile 服务层已消费、后端已注册（此前漏登导致 404 误报）
   // 推送设备注册（jpush/routes.rs）
-  '/api/jpush/device/create',
+  '/jpush/device/create',
   // 自助假期申请（attendance_assemble_control：INSERT x_attendance_selfholiday）
-  '/api/attendance/assemble/control/selfholidaysimple',
+  '/attendance/assemble/control/selfholidaysimple',
   // 按单位直查人员 / 全量人员 / 最近登录（organization_assemble_express，o2 对象契约）
-  '/api/person/list/unit/sub/direct/object',
-  '/api/person/list/unit/sub/nested/object',
-  '/api/person/list/all/object',
-  '/api/person/list/login/recent/object',
+  '/person/list/unit/sub/direct/object',
+  '/person/list/unit/sub/nested/object',
+  '/person/list/all/object',
+  '/person/list/login/recent/object',
   // t19/R7 新增能力：回收站恢复 + 内容审核（后端 file_assemble_control/src/routes.rs:185、cms lib.rs:528/:530/:645 真实注册）
-  '/api/recycle/resume/{id}',
-  '/api/document/filter/list/{page}/size/{size}/manager',
-  '/api/document/publish/{id}',
-  '/api/document/publish/{id}/cancel',
+  '/recycle/resume/{id}',
+  '/document/filter/list/{page}/size/{size}/manager',
+  '/document/publish/{id}',
+  '/document/publish/{id}/cancel',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
@@ -177,8 +177,13 @@ function collectMobileEndpointPaths(): string[] {
   const paths = new Set<string>()
   for (const file of files) {
     const text = readFileSync(file, 'utf8')
-    for (const m of text.matchAll(/\/api\/[A-Za-z0-9_\-/{}$.]+/g)) {
-      paths.add(m[0])
+    // HTTP 方法调用与上传调用（首参为端点路径）
+    for (const m of text.matchAll(/\b(?:mapi|api)\.(?:get|post|put|delete|upload)[^(`'"]*\(\s*[`'"](\/[A-Za-z0-9_\-\/${}.]+)/g)) {
+      paths.add(m[1]!)
+    }
+    // URL 构造器：getApiBase() 拼接的 downloadUrl 等端点
+    for (const m of text.matchAll(/getApiBase\(\)\}\s*(\/[A-Za-z0-9_\-\/${}.]+)/g)) {
+      paths.add(m[1]!)
     }
   }
   return [...paths]
@@ -225,14 +230,14 @@ describe('mobile endpoints are all registered in the oa4rust backend', () => {
     for (const family of [
       'authentication',
       'processplatform/assemble/surface',
-      '/api/task/',
+      '/task/',
       'message/assemble/communicate/im',
       'file/assemble/control',
       'organization/assemble/control',
       'general/dict',
       'processplatform/service/processing',
       'attendance/assemble/control/v2',
-      '/api/attachment/upload/folder/',
+      '/attachment/upload/folder/',
     ]) {
       expect(used.includes(family), `family ${family} missing from mobile sources`).toBe(true)
     }

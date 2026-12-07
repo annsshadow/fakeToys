@@ -11,10 +11,10 @@
 //! 修法：仅在 UPDATE 里把谓词的 `$1` 改为 `$2`（`replace`，编译期常量谓词，无注入面）。
 //! 四条基线：
 //!
-//! 1. `POST /api/query/assemble/designer/query/{flag}/permission`
-//! 2. `POST /api/query/assemble/designer/stat/{id}/permission`
-//! 3. `POST /api/query/assemble/designer/table/{flag}/permission`
-//! 4. `POST /api/query/assemble/designer/view/{id}/permission`
+//! 1. `POST /query/assemble/designer/query/{flag}/permission`
+//! 2. `POST /query/assemble/designer/stat/{id}/permission`
+//! 3. `POST /query/assemble/designer/table/{flag}/permission`
+//! 4. `POST /query/assemble/designer/view/{id}/permission`
 //!
 //! 种子行 owner 留空 → 走 `require_admin_gate`，用 admin token 通过。
 #![allow(dead_code)]
@@ -75,7 +75,7 @@ async fn case_query(client: &Client, base: &str, auth: &str, pool: &Arc<TestPool
     let raw = post_permission(
         client,
         auth,
-        &format!("{base}/api/query/assemble/designer/query/{QUERY_FLAG}/permission"),
+        &format!("{base}/query/assemble/designer/query/{QUERY_FLAG}/permission"),
         &body,
     )
     .await;
@@ -99,7 +99,7 @@ async fn case_stat(client: &Client, base: &str, auth: &str, pool: &Arc<TestPool>
     let raw = post_permission(
         client,
         auth,
-        &format!("{base}/api/query/assemble/designer/stat/{STAT_ID}/permission"),
+        &format!("{base}/query/assemble/designer/stat/{STAT_ID}/permission"),
         &body,
     )
     .await;
@@ -126,7 +126,7 @@ async fn case_table(client: &Client, base: &str, auth: &str, pool: &Arc<TestPool
     let raw = post_permission(
         client,
         auth,
-        &format!("{base}/api/query/assemble/designer/table/{TABLE_FLAG}/permission"),
+        &format!("{base}/query/assemble/designer/table/{TABLE_FLAG}/permission"),
         &body,
     )
     .await;
@@ -154,7 +154,7 @@ async fn case_view(client: &Client, base: &str, auth: &str, pool: &Arc<TestPool>
     let raw = post_permission(
         client,
         auth,
-        &format!("{base}/api/query/assemble/designer/view/{VIEW_ID}/permission"),
+        &format!("{base}/query/assemble/designer/view/{VIEW_ID}/permission"),
         &body,
     )
     .await;

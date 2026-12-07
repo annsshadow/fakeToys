@@ -41,7 +41,7 @@ fn is_ident_byte(b: u8) -> bool {
 }
 
 /// 标识符形状：`[A-Za-z_][A-Za-z0-9_]*`。关系名/列名都必须过这一关——
-/// 没有它，`route("/api/x/update", ...)` 的收尾引号会被当成关系名的开引号，
+/// 没有它，`route("/x/update", ...)` 的收尾引号会被当成关系名的开引号，
 /// 提取出 `, post(crate::...)` 这类垃圾（P1-2 实跑分判出来的假阳性族）。
 fn is_ident(s: &str) -> bool {
     !s.is_empty()
@@ -420,7 +420,7 @@ fn guard_has_teeth_reverse_injection() {
     for sql in [
         "client.query(\"SELECT xid FROM pp_e_application WHERE xid = $1\", &[])",
         "client.query(\"SELECT xid FROM \\\"pp_e_application\\\" WHERE xid = $1\", &[])",
-        "router.route(\"/api/file/folder/update\", post(update_handler))",
+        "router.route(\"/file/folder/update\", post(update_handler))",
         "params((\"from\" = String, Path, description = \"from parameter\"))",
     ] {
         assert!(

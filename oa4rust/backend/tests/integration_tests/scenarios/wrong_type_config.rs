@@ -82,7 +82,7 @@ async fn case_bbs_post(client: &Client, base: &str, auth: &str, pool: &Arc<TestP
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/bbs/assemble/control/update/control/config"),
+        &format!("{base}/bbs/assemble/control/update/control/config"),
         Some(json!({ "enabled": true, "maxForumCount": 42, "allowAnonymous": true })),
     )
     .await;
@@ -105,7 +105,7 @@ async fn case_bbs_put(client: &Client, base: &str, auth: &str, pool: &Arc<TestPo
         client,
         auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/bbs/assemble/control/update/control/config"),
+        &format!("{base}/bbs/assemble/control/update/control/config"),
         Some(json!({ "enabled": false, "maxForumCount": 43, "allowAnonymous": false })),
     )
     .await;
@@ -128,7 +128,7 @@ async fn case_general_post(client: &Client, base: &str, auth: &str, pool: &Arc<T
         client,
         auth,
         reqwest::Method::POST,
-        &format!("{base}/api/general/assemble/control/status/update"),
+        &format!("{base}/general/assemble/control/status/update"),
         Some(json!({ "maintenanceMode": true, "allowRegistration": false })),
     )
     .await;
@@ -150,7 +150,7 @@ async fn case_general_put(client: &Client, base: &str, auth: &str, pool: &Arc<Te
         client,
         auth,
         reqwest::Method::PUT,
-        &format!("{base}/api/general/assemble/control/status/update"),
+        &format!("{base}/general/assemble/control/status/update"),
         Some(json!({ "maintenanceMode": false, "allowRegistration": true })),
     )
     .await;
@@ -173,7 +173,7 @@ async fn case_general_read_after_write(client: &Client, base: &str, auth: &str) 
         client,
         auth,
         reqwest::Method::GET,
-        &format!("{base}/api/general/assemble/control/status"),
+        &format!("{base}/general/assemble/control/status"),
         None,
     )
     .await;

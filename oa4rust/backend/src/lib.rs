@@ -139,7 +139,7 @@ pub async fn create_app_with_sea_orm(
         .merge(cms_assemble_control::router(pool.clone()))
         .merge(process_express::router(pool.clone()))
         // O9：query_express 需要 sea_orm DatabaseConnection（此前错传 deadpool
-        // Pool 且 router 内不注入，/api/query/create|list 生产恒定 500）
+        // Pool 且 router 内不注入，/query/create|list 生产恒定 500）
         .merge(query_express::router(sea_orm_pool.clone()))
         .merge(process_designer::router(pool.clone()))
         .merge(program_center::router(pool.clone()))

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! O24-3 批次 1：`POST /api/portal/assemble/surface/publish/{id}` 的行为级用例。
+//! O24-3 批次 1：`POST /portal/assemble/surface/publish/{id}` 的行为级用例。
 //!
 //! 该路由的危险点：`UPDATE ... SET published = true` 先落库，随后 `SELECT`
 //! 把 BOOLEAN 列 `published` 按 `Option<String>` 解码 → ColumnDecode panic → 500。
@@ -56,7 +56,7 @@ async fn case_publish_existing_returns_200_and_persists(
 ) {
     let resp = client
         .post(format!(
-            "{base}/api/portal/assemble/surface/publish/{SURFACE_ID}"
+            "{base}/portal/assemble/surface/publish/{SURFACE_ID}"
         ))
         .header("Authorization", auth)
         .send()
@@ -124,7 +124,7 @@ async fn case_publish_missing_does_not_write(
 
     let resp = client
         .post(format!(
-            "{base}/api/portal/assemble/surface/publish/{missing}"
+            "{base}/portal/assemble/surface/publish/{missing}"
         ))
         .header("Authorization", auth)
         .send()

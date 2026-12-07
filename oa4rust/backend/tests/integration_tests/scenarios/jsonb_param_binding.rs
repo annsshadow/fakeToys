@@ -14,10 +14,10 @@
 //! 修法：把参数侧显式转成文本路径（`$n::text::jsonb` / `$1::text`），让绑定类型保持
 //! String，写入仍产生合法 JSON。四条基线（3 个 handler，queryview 两条路由共用实现）：
 //!
-//! 1. `POST /api/meeting/core/entity/room/save/{id}`
-//! 2. `POST /api/processplatform/assemble/surface/save/{id}`
-//! 3. `POST /api/queryview/table/row/part/update/{tableFlag}/{id}`
-//! 4. `POST /api/queryview/table/{flag}/row/{rid}/part/update`
+//! 1. `POST /meeting/core/entity/room/save/{id}`
+//! 2. `POST /processplatform/assemble/surface/save/{id}`
+//! 3. `POST /queryview/table/row/part/update/{tableFlag}/{id}`
+//! 4. `POST /queryview/table/{flag}/row/{rid}/part/update`
 #![allow(dead_code)]
 
 use std::sync::Arc;
@@ -84,7 +84,7 @@ async fn case_meeting_room_equipment(
     });
     let resp = client
         .post(format!(
-            "{base}/api/meeting/core/entity/room/save/{ROOM_ID}"
+            "{base}/meeting/core/entity/room/save/{ROOM_ID}"
         ))
         .header("Authorization", auth)
         .json(&payload)
@@ -140,7 +140,7 @@ async fn case_process_surface_content(
 
     let resp = client
         .post(format!(
-            "{base}/api/processplatform/assemble/surface/save/{SURFACE_ID}"
+            "{base}/processplatform/assemble/surface/save/{SURFACE_ID}"
         ))
         .header("Authorization", auth)
         .json(&payload)
@@ -197,9 +197,9 @@ async fn case_queryview_part_update(
     .expect("insert table row failed");
 
     let url = if legacy_shape {
-        format!("{base}/api/queryview/table/{TABLE_FLAG}/row/{ROW_ID}/part/update")
+        format!("{base}/queryview/table/{TABLE_FLAG}/row/{ROW_ID}/part/update")
     } else {
-        format!("{base}/api/queryview/table/row/part/update/{TABLE_FLAG}/{ROW_ID}")
+        format!("{base}/queryview/table/row/part/update/{TABLE_FLAG}/{ROW_ID}")
     };
     let resp = client
         .post(url)

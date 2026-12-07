@@ -722,7 +722,7 @@ mod security_regression {
         let Some((status, resp)) = fire(
             app,
             "POST",
-            "/api/attendance/assemble/control/attendanceselfholiday",
+            "/attendance/assemble/control/attendanceselfholiday",
             Some(TOK_ATTACKER),
             &body,
         )
@@ -781,63 +781,63 @@ mod security_regression {
             (
                 "create_portal",
                 "POST",
-                "/api/portal/assemble/designer/portal",
+                "/portal/assemble/designer/portal",
                 r#"{"name":"gate-owner-portal"}"#,
                 "x_portal",
             ),
             (
                 "create_design",
                 "POST",
-                "/api/portal/assemble/designer/create",
+                "/portal/assemble/designer/create",
                 r#"{"name":"gate-owner-design"}"#,
                 "x_portal_design",
             ),
             (
                 "create_page",
                 "POST",
-                "/api/portal/assemble/designer/page",
+                "/portal/assemble/designer/page",
                 r#"{"name":"gate-owner-page","portalId":"gate-owner-portal"}"#,
                 "x_portal_page",
             ),
             (
                 "input_create",
                 "PUT",
-                "/api/portal/assemble/designer/input/create",
+                "/portal/assemble/designer/input/create",
                 r#"{"name":"gate-owner-input"}"#,
                 "x_portal_input",
             ),
             (
                 "input_prepare_create",
                 "PUT",
-                "/api/portal/assemble/designer/input/prepare/create",
+                "/portal/assemble/designer/input/prepare/create",
                 r#"{"name":"gate-owner-prepare"}"#,
                 "x_portal_input",
             ),
             (
                 "create_templatepage",
                 "POST",
-                "/api/portal/assemble/designer/templatepage",
+                "/portal/assemble/designer/templatepage",
                 r#"{"name":"gate-owner-template"}"#,
                 "x_portal_template_page",
             ),
             (
                 "create_widget",
                 "POST",
-                "/api/portal/assemble/designer/widget",
+                "/portal/assemble/designer/widget",
                 r#"{"name":"gate-owner-widget","portalId":"gate-owner-portal"}"#,
                 "x_portal_widget",
             ),
             (
                 "surface_dict_put",
                 "PUT",
-                "/api/portal/assemble/surface/dict/gate-owner-dict/portal/gate-owner-portal/gate/data",
+                "/portal/assemble/surface/dict/gate-owner-dict/portal/gate-owner-portal/gate/data",
                 r#"{"v":1}"#,
                 "x_portal_dict",
             ),
             (
                 "surface_script_post",
                 "POST",
-                "/api/portal/assemble/surface/script/portal/gate-owner-portal/name/gate-owner-script",
+                "/portal/assemble/surface/script/portal/gate-owner-portal/name/gate-owner-script",
                 r#"{}"#,
                 "x_portal_script",
             ),
@@ -880,7 +880,7 @@ mod security_regression {
     }
 
     async fn pagination_suite(app: &axum::Router) -> Vec<(String, Outcome)> {
-        let detail_base = "/api/attendance/assemble/control/attendancedetail/filter/list";
+        let detail_base = "/attendance/assemble/control/attendancedetail/filter/list";
         let mut out = Vec::new();
 
         // 1) detail next：3 页 2/2/2，仅本人、无受害者。
@@ -948,7 +948,7 @@ mod security_regression {
         // 3) selfholiday next：全组织端点，验证并列 + NULL 不重不漏。
         let sh_path = |c: &str| {
             format!(
-                "/api/attendance/assemble/control/attendanceselfholiday/filter/list/{c}/next/{SELFHOLIDAY_PAGE_SIZE}"
+                "/attendance/assemble/control/attendanceselfholiday/filter/list/{c}/next/{SELFHOLIDAY_PAGE_SIZE}"
             )
         };
         let pages = walk_pages(app, TOK_ATTACKER, sh_path, "(0)", 3).await;
@@ -967,12 +967,12 @@ mod security_regression {
         // 4) statisticshow personMonth next：数字月份并列 + NULL。
         let month_path = |c: &str| {
             format!(
-                "/api/attendance/assemble/control/statisticshow/filter/personMonth/list/{c}/next/{PAGE_SIZE}"
+                "/attendance/assemble/control/statisticshow/filter/personMonth/list/{c}/next/{PAGE_SIZE}"
             )
         };
         let month_path_prev = |c: &str| {
             format!(
-                "/api/attendance/assemble/control/statisticshow/filter/personMonth/list/{c}/prev/{PAGE_SIZE}"
+                "/attendance/assemble/control/statisticshow/filter/personMonth/list/{c}/prev/{PAGE_SIZE}"
             )
         };
         let pages = walk_pages(app, TOK_ATTACKER, month_path, "(0)", 3).await;
@@ -1018,7 +1018,7 @@ mod security_regression {
         // 5) statisticshow topUnitDay next：work_date 并列 + NULL，且 unit_id 非空行不得越界。
         let top_path = |c: &str| {
             format!(
-                "/api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{c}/next/{PAGE_SIZE}"
+                "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{c}/next/{PAGE_SIZE}"
             )
         };
         let pages = walk_pages(app, TOK_ATTACKER, top_path, "(0)", 3).await;
@@ -1518,14 +1518,14 @@ mod security_regression {
         "cms-fileinfo-content-owner",
     ];
 
-    /// 用真实端点造行：POST /api/document 建 draft 文档，再上传附件；
+    /// 用真实端点造行：POST /document 建 draft 文档，再上传附件；
     /// 回表断言 creator / upload_person 都是调用者（不靠 seed 造带 owner 的假行）。
     async fn cms_owned_fixture(
         app: &axum::Router,
         pool: &deadpool_postgres::Pool,
     ) -> Result<(String, String), String> {
         let doc_body = r#"{"title":"GATE-CMS-B","content":"gate-cms-b"}"#;
-        let (status, resp) = fire(app, "POST", "/api/document", Some(TOK_ATTACKER), doc_body)
+        let (status, resp) = fire(app, "POST", "/document", Some(TOK_ATTACKER), doc_body)
             .await
             .ok_or_else(|| "建文档请求无法构造".to_string())?;
         if !(200..300).contains(&status.as_u16()) {
@@ -1546,7 +1546,7 @@ mod security_regression {
         }
 
         let upload_body = r#"{"originalName":"gate-b.txt","size":1,"contentType":"text/plain"}"#;
-        let url = format!("/api/fileinfo/upload/document/{doc_id}");
+        let url = format!("/fileinfo/upload/document/{doc_id}");
         let (status, resp) = fire(app, "POST", &url, Some(TOK_ATTACKER), upload_body)
             .await
             .ok_or_else(|| "上传请求无法构造".to_string())?;
@@ -1610,7 +1610,7 @@ mod security_regression {
         id: &str,
     ) -> Outcome {
         let body = r#"{"originalName":"GATE-B-EDIT","size":2,"contentType":"text/plain"}"#;
-        let url = format!("/api/fileinfo/update/{id}/content");
+        let url = format!("/fileinfo/update/{id}/content");
         let Some((status, _)) = fire(app, "POST", &url, Some(TOK_VICTIM), body).await else {
             return Outcome::Integrity("内容更新: 反向请求无法构造".into());
         };
@@ -1679,20 +1679,20 @@ mod security_regression {
             "cms-doc-viewcount-owner".into(),
             cms_read_roundtrip(
                 app,
-                &format!("/api/document/{doc_id}/view/count"),
+                &format!("/document/{doc_id}/view/count"),
                 "文档浏览量",
             )
             .await,
         ));
         out.push((
             "cms-fileinfo-owner".into(),
-            cms_read_roundtrip(app, &format!("/api/fileinfo/{file_id}"), "附件元数据").await,
+            cms_read_roundtrip(app, &format!("/fileinfo/{file_id}"), "附件元数据").await,
         ));
         out.push((
             "cms-fileinfo-online-owner".into(),
             cms_read_roundtrip(
                 app,
-                &format!("/api/fileinfo/{file_id}/online/info"),
+                &format!("/fileinfo/{file_id}/online/info"),
                 "附件在线信息",
             )
             .await,
@@ -1701,7 +1701,7 @@ mod security_regression {
             "cms-fileinfo-preview-owner".into(),
             cms_read_roundtrip(
                 app,
-                &format!("/api/fileinfo/{file_id}/preview/pdf"),
+                &format!("/fileinfo/{file_id}/preview/pdf"),
                 "附件 PDF 预览",
             )
             .await,

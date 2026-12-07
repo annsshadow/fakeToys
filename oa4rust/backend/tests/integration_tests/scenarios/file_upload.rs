@@ -39,7 +39,7 @@ pub async fn file_upload_flow() {
 
     // Step 1: Create a file folder
     let folder_resp = client
-        .post(format!("{}/api/file/folder/create", base))
+        .post(format!("{}/file/folder/create", base))
         .header("Authorization", &auth_header)
         .header("Content-Type", "application/json")
         .json(&json!({
@@ -67,7 +67,7 @@ pub async fn file_upload_flow() {
 
     // Step 2: Verify folder was created by listing top-level folders
     let list_resp = client
-        .get(format!("{}/api/file/folder/list/top", base))
+        .get(format!("{}/file/folder/list/top", base))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -98,7 +98,7 @@ pub async fn file_upload_flow() {
         .text("referenceType", "folder");
 
     let upload_resp = client
-        .post(format!("{}/api/file/upload", base))
+        .post(format!("{}/file/upload", base))
         .header("Authorization", &auth_header)
         .multipart(form)
         .send()
@@ -127,7 +127,7 @@ pub async fn file_upload_flow() {
 
     // Step 4: Verify - retrieve the file by ID
     let download_resp = client
-        .get(format!("{}/api/file/download/{}", base, file_id))
+        .get(format!("{}/file/download/{}", base, file_id))
         .header("Authorization", &auth_header)
         .send()
         .await

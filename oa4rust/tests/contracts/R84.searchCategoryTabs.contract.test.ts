@@ -102,12 +102,12 @@ function rowTitles(details: HTMLElement): string[] {
 
 describe('R84 PC 全局搜索分类 tab 恒空错配修复（jsdom 行为级活断言）', () => {
   it('1 三点实证：后端 POST 真注册 + 仅 design/view 两维度 + 前端 script 零改', () => {
-    expect(backendRoutes, 'queryview/search POST 真注册').toContain('.route("/api/queryview/search", post(u2::search_post))')
+    expect(backendRoutes, 'queryview/search POST 真注册').toContain('.route("/queryview/search", post(u2::search_post))')
     expect(backendHandler, 'handler 返 designList').toContain('"designList".to_string()')
     expect(backendHandler, 'handler 返 viewList').toContain('"viewList".to_string()')
     expect(backendHandler, '后端无 doc 假维度').not.toContain('"docList".to_string()')
-    expect(backendRbac, 'Public 无鉴权降级').toContain('register_prefix("/api/queryview/search", PermissionLevel::Public)')
-    expect(SCRIPT, '端点未改').toContain("api.post('/api/queryview/search'")
+    expect(backendRbac, 'Public 无鉴权降级').toContain('register_prefix("/queryview/search", PermissionLevel::Public)')
+    expect(SCRIPT, '端点未改').toContain("api.post('/queryview/search'")
     expect(SCRIPT, 'design type 未改').toContain("type: 'design'")
     expect(SCRIPT, 'view type 未改').toContain("type: 'view'")
     expect(SCRIPT, '取消器未改').toContain('searchRun.run(')
@@ -139,7 +139,7 @@ describe('R84 PC 全局搜索分类 tab 恒空错配修复（jsdom 行为级活�
 
   it('4 jsdom 决定性活断言：分类 tab 仅 design/view 两类，真展示对应列表，无 doc/process/org 假 tab', async () => {
     const { host, app } = await mountView('预算')
-    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/queryview/search'), '未命中真实搜索端点').toBe(true)
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/queryview/search'), '未命中真实搜索端点').toBe(true)
     expect((calls[0]?.body as any)?.key, '请求键须为关键词').toBe('预算')
     const tabs = tabLabels(host)
     expect(tabs.length, 'role=tab 数应为全部+两类').toBe(3)

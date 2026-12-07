@@ -17,13 +17,13 @@ use crate::integration_tests::db::{TestPool, TEST_DB};
 // 也从未调用（它用的是下面的 canonical 那套）。证据见台账 O20 节。
 //
 // 本文件改打前端真实调用面：
-//   POST /api/processplatform/service/processing/work   → 建 work + 首个任务
-//   PUT  /api/work/{id}/processing                       → work pending → processing
-//   POST /api/task/{id}/claim                            → pending → active
-//   POST /api/task/{id}/complete                         → active → completed
-//   POST /api/task/{id}/reject                           → active → rejected
-//   POST /api/task/{id}/transfer/{person}                → 改派负责人
-//   GET  /api/work/{id}                                  → work + tasks
+//   POST /processplatform/service/processing/work   → 建 work + 首个任务
+//   PUT  /work/{id}/processing                       → work pending → processing
+//   POST /task/{id}/claim                            → pending → active
+//   POST /task/{id}/complete                         → active → completed
+//   POST /task/{id}/reject                           → active → rejected
+//   POST /task/{id}/transfer/{person}                → 改派负责人
+//   GET  /work/{id}                                  → work + tasks
 //
 // 会签（agree/disagree/return/countersign）无消费者、无文档承诺、无实现，
 // 原 `bpmn_countersign_flow` 已按台账 O20 的 C 类删除（能力缺口，已确认无人使用）。
@@ -57,7 +57,7 @@ async fn create_work(
 ) -> (String, String) {
     let response = client
         .post(format!(
-            "{}/api/processplatform/service/processing/work",
+            "{}/processplatform/service/processing/work",
             base
         ))
         .header("Authorization", auth)
@@ -164,7 +164,7 @@ pub async fn bpmn_process_flow() {
 
     // Step 2: PUT work/{id}/processing —— 前端「进入办理」走这条。
     let processing = client
-        .put(format!("{}/api/work/{}/processing", base, work_id))
+        .put(format!("{}/work/{}/processing", base, work_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -178,10 +178,10 @@ pub async fn bpmn_process_flow() {
     assert_eq!(db_work_status(&pool, &work_id).await, "processing");
 
     // Step 3: 完成首个任务 —— 无后续任务，work 收尾。canonical 没有单独
-    // 的 GET /api/work/{id}（只有 /api/work/{id}/{processing|start|complete}），
+    // 的 GET /work/{id}（只有 /work/{id}/{processing|start|complete}），
     // 故结果一律回 SQL 现场取证。
     let complete = client
-        .post(format!("{}/api/task/{}/complete", base, task_id))
+        .post(format!("{}/task/{}/complete", base, task_id))
         .header("Authorization", &auth_header)
         .json(&json!({"opinion": "approved in integration run"}))
         .send()
@@ -258,7 +258,7 @@ pub async fn bpmn_task_actions_flow() {
     // canonical 语义：只有 pending 任务可认领；create 出来的是 active，先置 pending。
     set_task_status(&pool, &task_a, "pending").await;
     let claim = client
-        .post(format!("{}/api/task/{}/claim", base, task_a))
+        .post(format!("{}/task/{}/claim", base, task_a))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -286,7 +286,7 @@ pub async fn bpmn_task_actions_flow() {
     );
     let (_work_b, task_b) = create_work(&client, &base, &auth_header, &pid_b).await;
     let xfer = client
-        .post(format!("{}/api/task/{}/transfer/{}", base, task_b, "bob"))
+        .post(format!("{}/task/{}/transfer/{}", base, task_b, "bob"))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -325,14 +325,14 @@ pub async fn bpmn_task_actions_flow() {
     );
     let (work_c, task_c) = create_work(&client, &base, &auth_header, &pid_c).await;
     let processing = client
-        .put(format!("{}/api/work/{}/processing", base, work_c))
+        .put(format!("{}/work/{}/processing", base, work_c))
         .header("Authorization", &auth_header)
         .send()
         .await
         .expect("work processing failed");
     assert_eq!(processing.status(), reqwest::StatusCode::OK);
     let reject = client
-        .post(format!("{}/api/task/{}/reject", base, task_c))
+        .post(format!("{}/task/{}/reject", base, task_c))
         .header("Authorization", &auth_header)
         .json(&json!({"opinion": "rejected by reviewer"}))
         .send()

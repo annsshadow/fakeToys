@@ -38,7 +38,7 @@ pub async fn identity_order_flow(pool: Arc<TestPool>) {
     // flag=B、followFlag=(0)：把 B 移到顺序末尾 → [A, B]。
     let resp = client
         .get(format!(
-            "{base}/api/organization/assemble/control/identity/{ID_B}/order/before/(0)"
+            "{base}/organization/assemble/control/identity/{ID_B}/order/before/(0)"
         ))
         .header("Authorization", &auth)
         .send()
