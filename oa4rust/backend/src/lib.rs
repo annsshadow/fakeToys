@@ -6,6 +6,9 @@ use shared::rate_limit::RateLimiter;
 use shared::session::SessionManager;
 use shared::Pool;
 
+// R4：只读 canonical 领域门面（根 crate 模块，不进生成物，见 facade.rs 文档）。
+pub mod facade;
+
 pub use attendance;
 pub use attendance_assemble_control;
 pub use auth;
@@ -193,6 +196,8 @@ pub async fn create_app_with_sea_orm(
         .merge(processplatform_assemble_designer::router(pool.clone()))
         .merge(query_core_express::router(pool.clone()))
         .merge(query_service_processing::router(pool.clone()))
+        // R4：只读 canonical 领域门面，纯加法别名层（旧端点零删除，见 facade.rs）。
+        .merge(facade::router(pool.clone()))
         // P5：IM 实时协议 WebSocket（realtime crate，自带 RealtimeManager state）
         .merge(realtime::ws_route());
 
