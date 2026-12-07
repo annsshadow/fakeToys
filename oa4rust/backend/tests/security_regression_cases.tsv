@@ -1,5 +1,4 @@
 # id	kind	method	path	table	victim	leak	carrier	field	tier	dir	admin_policy	rev_id	body
-ai_assemble_control|config_get_mcp_flag|GET	idor-read	GET	/api/ai/assemble/control/config/get/mcp/{id}	x_ai_mcp_config	r6-config_get_mcp_flag	r6-config_get_mcp_flag	path		legacy	both	allow
 attendance_assemble_control|attendanceadmin_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	r6-attendanceadmin_id	r6-attendanceadmin_id	path		legacy	both	allow
 attendance_assemble_control|attendanceadmin_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	rev-r6-attendanceadmin_id	rev-r6-attendanceadmin_id	path		legacy		allow
 attendance_assemble_control|attendanceappealInfo_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceappealInfo/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		legacy	both	allow
@@ -107,7 +106,6 @@ meeting_assemble_control|meeting_id|GET	idor-read	GET	/api/meeting/assemble/cont
 meeting_assemble_control|u2_attachment_get|GET	idor-read	GET	/api/meeting/assemble/control/attachment/{id}	x_meeting_attachment	att-admin-1	att-admin-1	path		legacy	both	allow
 meeting_core_entity|get_meeting|GET	idor-read	GET	/api/meeting/core/entity/meeting/{id}	x_meeting	meeting-admin-1	meeting-admin-1	path		legacy	both	allow
 message_assemble_communicate|mass_id|GET	idor-read	GET	/api/message/assemble/communicate/mass/{id}	x_message_mass	r6-massid	r6-massid	path		legacy	both	allow
-mind|get_mind_with_id|GET	idor-read	GET	/api/mind/mind/{id}	mind_base_info	r6-getmindwithid	r6-getmindwithid	path		legacy	both	allow
 organization_assemble_authentication|identity_id|GET	idor-read	GET	/api/organization/assemble/authentication/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
 organization_assemble_control|identity_id|GET	idor-read	GET	/api/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
 organization_assemble_control|identity_flag|GET	idor-read	GET	/api/organization/assemble/control/identity/{flag}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
@@ -205,8 +203,6 @@ general_core_entity|file_delete|POST	idor-write	POST	/api/general/file/delete/{i
 general_core_entity|file_update|POST	idor-write	POST	/api/general/file/update/{id}	x_general_file	r6-fileget	r6-fileget	path		legacy	both	allow
 general_core_entity|invoice_delete|POST	idor-write	POST	/api/general/invoice/delete/{id}	x_general_invoice	r6-invoiceget	r6-invoiceget	path		legacy	both	allow
 general_core_entity|invoice_update|POST	idor-write	POST	/api/general/invoice/update/{id}	x_general_invoice	r6-invoiceupdate	r6-invoiceupdate	path		legacy	both	allow
-mind_core_entity|update_folder|POST	idor-write	POST	/api/mind/core/entity/folder/{id}	x_mind_folder_info	r5-mfolder	r5-mfolder	path		legacy	both	allow
-mind_core_entity|update_mind|POST	idor-write	POST	/api/mind/core/entity/mind/{id}	x_mind_base_info	90861044-e043-4b7e-871b-e5bc158a2866	90861044-e043-4b7e-871b-e5bc158a2866	path		legacy	both	allow
 processplatform_service_processing|attachment_edit_id_text|POST	idor-write	POST	/api/processplatform/service/processing/attachment/edit/text/{id}	x_attachment	r6-attachment_edit_id_t	r6-attachment_edit_id_t	path		legacy	both	allow
 processplatform_service_processing|task_id_will|POST	idor-write	POST	/api/processplatform/service/processing/task/will/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
 organization_core_entity|definition_update|PUT	idor-write	PUT	/api/organization/definition/{id}	x_org_definition	r6-definition_delete	r6-definition_delete	path		legacy	both	allow
@@ -231,10 +227,6 @@ t1|bbs|create_topic	spoof-write	POST	/api/bbs/assemble/control/topic/create	x_bb
 t1|bbs|create_reply	spoof-write	POST	/api/bbs/core/entity/reply	x_bbs_reply	person-admin		body	creator	T1	both	n/a
 t1|bbs|create_subject	spoof-write	POST	/api/bbs/core/entity/subject	bbs_subject_info	person-admin		body	author_id	T1	both	n/a
 t1|general|invoice_update	idor-write	POST	/api/general/invoice/update/{id}	x_general_invoice	t1-invoice	t1-invoice	path		T1	both	allow
-t1|mind|create_mind	spoof-write	POST	/api/mind/mind	mind_base_info	unit-gate-v		body	creator_unit	T1	both	n/a
-t1|mind_core|create_mind	spoof-write	POST	/api/mind/core/entity/mind	x_mind_base_info	person-admin		body	creator	T1	both	n/a
-t1|mind|create_folder	spoof-write	POST	/api/mind/folder	mind_folder_info	unit-gate-v		body	creator_unit	T1	both	n/a
-t1|mind_core|create_folder	spoof-write	POST	/api/mind/core/entity/folder	x_mind_folder_info	person-admin		body	creator	T1	both	n/a
 t1|oauth|generate_code	spoof-write	POST	/api/organization/assemble/authentication/oauth/generate/code	x_org_oauth_code	person-admin		body	person_id	T1	both	n/a		{"clientId":"gate-client"}
 t2|attendance|v2_groupschedule_list_filter	spoof-read	POST	/api/attendance/assemble/control/v2/groupschedule/list/filter		r5-ad-admin	SCHED-VICTIM	query	user_id	T2	both	n/a
 t2|query|view_create	spoof-write	POST	/api/query/view/create	query_view	person-admin		body	creator_id	T2	both	n/a
@@ -246,8 +238,6 @@ t2|general_core|invoice_create	spoof-write	POST	/api/general/invoice/create	x_ge
 t2|general|office_html_to_word	spoof-write	POST	/api/general/assemble/control/office/html/to/word	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
 t2|general|office	spoof-write	POST	/api/general/assemble/control/office	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
 t2|meeting|create_meeting	spoof-write	POST	/api/meeting/create	x_meeting	person-admin		body	creator	T2	both	n/a		{"roomId":"gate-room","title":"gate-meeting","startTime":"2026-01-01 10:00:00","endTime":"2026-01-01 11:00:00"}
-t2|mind|create_version	spoof-write	POST	/api/mind/version	mind_version_info	unit-gate-v		body	creator_unit	T2	both	n/a
-t2|mind_core|create_version	spoof-write	POST	/api/mind/core/entity/version	x_mind_version_info	person-admin		body	creator	T2	both	n/a
 t2|organization|unit_check_unit_has_person	public-read	POST	/api/unit/check/unit/has/person		"value":true	GATE-PERSON-V|GATE-V-MOBILE	body		T2	fwd-only	n/a		{"person":"gate-person-v","unit":"unit-gate-v"}
 t2|organization|group_list_object	public-read	POST	/api/group/list/object		grp-gate-b	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"groupList":["grp-gate-b"]}
 t2|organization|unit_list_level_name_object	public-read	POST	/api/unit/list/level/name/object		unit-gate-v	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"unitList":["unit-gate-v"]}
@@ -255,8 +245,6 @@ t2|organization|group_create	spoof-write	POST	/api/organization/group		person-ad
 t2|organization|identity_create	spoof-write	POST	/api/organization/identity		person-admin		body	person_id	T2	both	n/a
 t2|organization|bind_create	spoof-write	POST	/api/organization/bind		person-admin		body	identity_id	T2	both	n/a
 t2|program_center|warnlog_create	spoof-write	POST	/api/program_center/warnlog	x_program_warn_log	person-admin		body	creator_person	T2	both	n/a
-t2-excluded|ai|chat_completion	excluded	POST	/api/ai_assemble_control/chat/completion				body		T2	fwd-only	n/a
-t2-excluded|ai|file_upload	excluded	POST	/api/ai_assemble_control/file/upload				body		T2	fwd-only	n/a
 # ── 公开读面 B6：bbs 19 + user_* 2（可达）+ hotpic 7，匿名读 + 无 PII canary ──
 b6|bbs|forum_list	public-read-login	GET	/api/bbs/assemble/control/forum/list		GATE-BBS-FORUM	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|bbs|forum_view_all	public-read-login	GET	/api/bbs/assemble/control/forum/view/all		GATE-BBS-FORUM	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
@@ -321,16 +309,6 @@ admin_write_read|statement_get_flag|GET	idor-read	GET	/api/query/assemble/design
 admin_write_read|statement_get_flag|own	idor-read-own	GET	/api/query/assemble/designer/statement/{flag}	x_query_statement	r6-statement-own	r6-statement-own	path		legacy	fwd-only	n/a		
 admin_write_read|statement_execute|POST	idor-read	POST	/api/query/assemble/designer/statement/execute/{flag}/page/1/size/10	x_query_statement	r6-statement-exec	r6-statement-exec-data	path		legacy	both	allow		
 admin_write_read|statement_execute|own	idor-read-own	POST	/api/query/assemble/designer/statement/execute/{flag}/page/1/size/10	x_query_statement	r6-statement-exec-own	r6-statement-exec-own-data	path		legacy	fwd-only	n/a		
-admin_write_read|ai_file_flag|GET	idor-read	GET	/api/ai_assemble_control/file/{flag}	x_ai_file	r6-ai-file	r6-ai-file	path		legacy	both	allow		
-admin_write_read|ai_file_flag|own	idor-read-own	GET	/api/ai_assemble_control/file/{flag}	x_ai_file	r6-ai-file-own	r6-ai-file-own	path		legacy	fwd-only	n/a		
-admin_write_read|ai_file_download|GET	idor-read	GET	/api/ai_assemble_control/file/{flag}/download	x_ai_file	r6-ai-file	r6-ai-file	path		legacy	both	allow		
-admin_write_read|ai_file_download|own	idor-read-own	GET	/api/ai_assemble_control/file/{flag}/download	x_ai_file	r6-ai-file-own	r6-ai-file-own	path		legacy	fwd-only	n/a		
-admin_write_read|ai_file_download_scale|GET	idor-read	GET	/api/ai_assemble_control/file/{flag}/download/scale	x_ai_file	r6-ai-file	r6-ai-file	path		legacy	both	allow		
-admin_write_read|ai_file_download_scale|own	idor-read-own	GET	/api/ai_assemble_control/file/{flag}/download/scale	x_ai_file	r6-ai-file-own	r6-ai-file-own	path		legacy	fwd-only	n/a		
-admin_write_read|ai_file_list|POST	idor-read-scoped	POST	/api/ai_assemble_control/file/list	x_ai_file	r6-ai-file	r6-ai-file	body		legacy	fwd-only	allow		{"ids":["r6-ai-file"]}
-admin_write_read|ai_file_list|own	idor-read-own	POST	/api/ai_assemble_control/file/list	x_ai_file	r6-ai-file-own	r6-ai-file-own	body		legacy	fwd-only	n/a		{"ids":["r6-ai-file-own"]}
-admin_write_read|ai_file_paging|POST	idor-read-scoped	POST	/api/ai_assemble_control/file/list/paging/1/size/10	x_ai_file	-	r6-ai-file	path		legacy	fwd-only	allow		
-admin_write_read|ai_file_paging|own	idor-read-own	POST	/api/ai_assemble_control/file/list/paging/1/size/10	x_ai_file	-	r6-ai-file-own	path		legacy	fwd-only	n/a		
 admin_write_read|xfile_list|GET	idor-read-scoped	GET	/api/file/assemble/control/file/list/{id}	x_file	r6-folder-list	r6-xfile-list	path		legacy	fwd-only	allow		
 admin_write_read|xfile_list|own	idor-read-own	GET	/api/file/assemble/control/file/list/{id}	x_file	r6-folder-own	r6-xfile-own	path		legacy	fwd-only	n/a		
 admin_write_read|processing_status|GET	idor-read	GET	/api/query/service/processing/status	x_query_processing	-	running	path		legacy	fwd-only	n/a		

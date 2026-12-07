@@ -222,7 +222,9 @@ pub async fn create_control_rule(
         .to_string();
     let enabled = match payload.get("enabled") {
         None => false,
-        Some(v) => v.as_bool().ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
     };
     let description = payload
         .get("description")
@@ -334,7 +336,9 @@ pub async fn toggle_control_rule(
 
     let enabled: bool = match payload.get("enabled") {
         None => false,
-        Some(v) => v.as_bool().ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| AppError::BadRequest("enabled must be a boolean".to_string()))?,
     };
 
     let result = client

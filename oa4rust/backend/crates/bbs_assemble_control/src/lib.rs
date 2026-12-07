@@ -39,6 +39,7 @@ mod tests;
 #[cfg(test)]
 mod tests_generated;
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests_manual;
 #[cfg(test)]
 mod tests_u2;

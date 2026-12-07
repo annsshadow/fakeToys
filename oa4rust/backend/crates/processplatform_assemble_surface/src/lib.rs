@@ -10063,6 +10063,7 @@ pub async fn read_list_my_filter_page_size_size_p3(
 }
 
 // R48 T-03：PP_C_READ 待阅列表 17 列共享映射，按名安全取值，保留原三字段兼容；无 status/source 真列禁伪造。
+#[rustfmt::skip]
 fn u2_read_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
@@ -11157,6 +11158,7 @@ pub async fn read_workcompleted_workCompletedId(
 }
 
 // R63 T-03：read_id 单条 GET 与 PP_C_READ 列表同源 17 列，共享按名映射，保留原三字段兼容；无 status/source 真列禁伪造。
+#[rustfmt::skip]
 fn u2_read_id_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
@@ -16066,6 +16068,7 @@ pub async fn task_filter_attribute(
     Ok(Json(ActionResult::success(data)))
 }
 
+#[rustfmt::skip]
 fn u2_task_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     // R47 T-02：字段来自 B-3/B-4 真实 SELECT 的 23 列；无 status/source 真列，禁止伪造。
     // 原 id/createTime/updateTime 三字段保留，确保旧消费方零回归。
@@ -18967,6 +18970,7 @@ pub async fn taskcompleted_list_job_job(
 
 // R46 T-01：taskcompleted 列表 SELECT 18 列按名映射，保留原三字段兼容。
 // 字段名来自真实 SELECT，不使用位置拆分；taskStatus 无真实列，禁止伪造。
+#[rustfmt::skip]
 fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     Value::Object(serde_json::Map::from_iter([
         ( "id".to_string() , Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()) ) ,
@@ -24756,6 +24760,7 @@ pub async fn worklog_list_rollback_workorworkcompleted_workOrWorkCompleted(
     }
 }
 
+#[rustfmt::skip]
 fn u2_worklog_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),

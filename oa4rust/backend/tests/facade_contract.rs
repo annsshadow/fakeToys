@@ -37,12 +37,27 @@ fn facade_registers_five_canonical_read_only_routes() {
 fn facade_has_no_write_endpoints() {
     let src = repo_src("src/facade.rs");
     assert!(src.contains("routing::get"), "门面必须显式使用 get 路由");
-    for verb in ["routing::post", "routing::put", "routing::delete", "routing::patch"] {
+    for verb in [
+        "routing::post",
+        "routing::put",
+        "routing::delete",
+        "routing::patch",
+    ] {
         assert!(!src.contains(verb), "门面禁止出现写动词注册: {}", verb);
     }
     // /api/audit/logs 只读门面不得引入 x_cms_log 写路径。
-    for write in ["insert into x_cms_log", "INSERT INTO x_cms_log", "delete from x_cms_log", "DELETE FROM x_cms_log"] {
-        assert!(!src.to_ascii_lowercase().contains(&write.to_ascii_lowercase()), "门面禁止 x_cms_log 写操作: {}", write);
+    for write in [
+        "insert into x_cms_log",
+        "INSERT INTO x_cms_log",
+        "delete from x_cms_log",
+        "DELETE FROM x_cms_log",
+    ] {
+        assert!(
+            !src.to_ascii_lowercase()
+                .contains(&write.to_ascii_lowercase()),
+            "门面禁止 x_cms_log 写操作: {}",
+            write
+        );
     }
 }
 
@@ -58,7 +73,11 @@ fn legacy_log_and_console_endpoints_are_not_deleted() {
         "/api/log/list/level/{operationLevel}",
         "/api/log/{id}",
     ] {
-        assert!(cms.contains(&format!("\"{}\"", path)), "旧日志端点被删除: {}", path);
+        assert!(
+            cms.contains(&format!("\"{}\"", path)),
+            "旧日志端点被删除: {}",
+            path
+        );
     }
     let console = repo_src("crates/console/src/routes.rs");
     assert!(

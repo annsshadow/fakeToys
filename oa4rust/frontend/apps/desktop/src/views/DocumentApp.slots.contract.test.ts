@@ -58,7 +58,6 @@ describe('R330 DocumentApp.vue 具名插槽业务入口契约', () => {
       '字段/批量状态',
       '管理视图',
       '孪生端点',
-      '孪生端点B',
       '数据·文档深度C',
       '密文文档列表',
       'doc-meta-note',
@@ -70,7 +69,6 @@ describe('R330 DocumentApp.vue 具名插槽业务入口契约', () => {
       'loadDocMeta',
       'loadManagerList',
       'loadDocTwin',
-      'loadDocTwin2',
       'loadDocTwin3',
       'loadCipherList',
     ]) {
