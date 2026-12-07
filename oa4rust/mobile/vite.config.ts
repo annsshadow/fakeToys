@@ -16,7 +16,7 @@ const uni = (
 ).default
 
 // OA4Rust 移动端（uni-app）构建配置。
-// H5 目标经本地 dev server 代理 /api、/ws 到 oa4rust 后端（默认 :3000）。
+// H5 目标经本地 dev server 代理 /oa4rust-api（网关前缀，转发时剥离）与 /ws 到后端（默认 :3000）。
 // 原生 App / 小程序目标通过 setApiBase 指向后端绝对地址（见 src/main.ts）。
 export default defineConfig({
   // 测试服与其它项目统一挂在 testmall 域名的子路径下（/oa4rust-h5/）。
@@ -42,7 +42,7 @@ export default defineConfig({
     port: 5174,
     host: true,
     proxy: {
-      '/api': { target: 'http://localhost:3000', changeOrigin: true },
+      '/oa4rust-api': { target: 'http://localhost:3000', changeOrigin: true, rewrite: (p) => p.replace(/^\/oa4rust-api/, '') },
       '/ws': { target: 'ws://localhost:3000', ws: true },
     },
   },

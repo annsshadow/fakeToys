@@ -23,8 +23,8 @@ const page = read('pages/calendar/calendar.vue')
 describe('R311 H5 建日历入口契约', () => {
   it('services 暴露 calendarApi.create 且打到真实后端端点', () => {
     expect(services).toMatch(/export const calendarApi = \{[\s\S]*?\bcreate:/)
-    expect(services).toContain("'/api/calendar_assemble_control/calendar'")
-    expect(services).not.toContain("'/api/calendar/core/entity/calendar/create'")
+    expect(services).toContain("'/calendar_assemble_control/calendar'")
+    expect(services).not.toContain("'/calendar/core/entity/calendar/create'")
     expect(services).toMatch(/create:\s*\([^)]*\)\s*=>\s*mapi\.post/)
   })
 

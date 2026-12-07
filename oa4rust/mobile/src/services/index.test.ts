@@ -32,7 +32,7 @@ function installRequestCapture() {
   return calls
 }
 
-describe('processApi approval bodies (真实审批引擎 /api/task/{id}/complete|reject)', () => {
+describe('processApi approval bodies (真实审批引擎 /task/{id}/complete|reject)', () => {
   it('completeTask 仅提交 opinion（后端 task_complete 只读 opinion；approve/reject 由端点区分）', async () => {
     // 契约核实：后端 task_complete/task_reject 只从请求体读取 opinion，
     // 不读 data（表单数据经 data/work/{id} 落库）也不读 action（动作由 URL 端点表达）。
@@ -40,7 +40,7 @@ describe('processApi approval bodies (真实审批引擎 /api/task/{id}/complete
     await processApi.completeTask('t-1', { opinion: '同意', data: { x: 1 } })
     const call = calls[0]
     expect(call.method).toBe('POST')
-    expect(call.url).toBe('/api/task/t-1/complete')
+    expect(call.url).toBe('/task/t-1/complete')
     expect(call.data).toEqual({ opinion: '同意' })
   })
 
@@ -53,7 +53,7 @@ describe('processApi approval bodies (真实审批引擎 /api/task/{id}/complete
   it('rejectTask 打在 reject 端点上，仅提交 opinion', async () => {
     const calls = installRequestCapture()
     await processApi.rejectTask('t-3', { opinion: '材料不全' })
-    expect(calls[0].url).toBe('/api/task/t-3/reject')
+    expect(calls[0].url).toBe('/task/t-3/reject')
     expect(calls[0].data).toEqual({ opinion: '材料不全' })
   })
 
@@ -68,7 +68,7 @@ describe('messageApi.send (IM 会话归属)', () => {
     // 只发普通键即可，不再需要双键兼容。
     const calls = installRequestCapture()
     await messageApi.send('conv-9', 'hi', 'alice')
-    expect(calls[0].url).toBe('/api/message/assemble/communicate/im/msg')
+    expect(calls[0].url).toBe('/message/assemble/communicate/im/msg')
     expect(calls[0].data).toMatchObject({
       conversationId: 'conv-9',
       content: 'hi',
@@ -86,10 +86,10 @@ describe('messageApi.send (IM 会话归属)', () => {
 describe('fileApi download URLs (原生 App / 小程序绝对地址)', () => {
   it('joins the configured apiBase so offline targets reach the backend', () => {
     setApiBase('http://10.0.0.8:5432/')
-    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://10.0.0.8:5432/api/file/assemble/control/file/f-1/download')
-    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://10.0.0.8:5432/api/attachment/a-1/download')
+    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://10.0.0.8:5432/file/assemble/control/file/f-1/download')
+    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://10.0.0.8:5432/attachment/a-1/download')
     setApiBase('')
-    expect(fileApi.fileDownloadUrl('f-2')).toBe('/api/file/assemble/control/file/f-2/download')
+    expect(fileApi.fileDownloadUrl('f-2')).toBe('/file/assemble/control/file/f-2/download')
     expect(getApiBase()).toBe('')
   })
 })
@@ -99,8 +99,8 @@ describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务�
     const calls = installRequestCapture()
     await bbsApi.subjectView('t-1')
     await bbsApi.replyList('t-1')
-    expect(calls[0]).toEqual({ method: 'GET', url: '/api/bbs/assemble/control/subject/view/t-1' })
-    expect(calls[1]).toEqual({ method: 'GET', url: '/api/bbs/assemble/control/reply/list/sub/t-1' })
+    expect(calls[0]).toEqual({ method: 'GET', url: '/bbs/assemble/control/subject/view/t-1' })
+    expect(calls[1]).toEqual({ method: 'GET', url: '/bbs/assemble/control/reply/list/sub/t-1' })
   })
 
   it('replyCreate 以 topicId 提交（后端 subjectId/topicId 同义归一）', async () => {
@@ -108,7 +108,7 @@ describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务�
     await bbsApi.replyCreate({ topicId: 't-2', content: '赞' })
     expect(calls[0]).toEqual({
       method: 'POST',
-      url: '/api/bbs/assemble/control/reply/create',
+      url: '/bbs/assemble/control/reply/create',
       data: { topicId: 't-2', content: '赞' },
     })
   })
@@ -118,7 +118,7 @@ describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务�
     await bbsApi.topicCreate({ forumId: 'f-1', title: '标题', content: '正文', creator: 'u-1' })
     expect(calls[0]).toEqual({
       method: 'POST',
-      url: '/api/bbs/assemble/control/topic/create',
+      url: '/bbs/assemble/control/topic/create',
       data: { forumId: 'f-1', title: '标题', content: '正文', creator: 'u-1' },
     })
   })
@@ -126,7 +126,7 @@ describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务�
   it('forumList 走 o2 契约 forum/view/all', async () => {
     const calls = installRequestCapture()
     await bbsApi.forumList()
-    expect(calls[0]).toEqual({ method: 'GET', url: '/api/bbs/assemble/control/forum/view/all' })
+    expect(calls[0]).toEqual({ method: 'GET', url: '/bbs/assemble/control/forum/view/all' })
   })
 
   afterEach(() => {
@@ -134,15 +134,15 @@ describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务�
   })
 })
 
-describe('collectApi 我的收藏（program_center collect 族）', () => {
+describe('collectApi 我的收藏（program collect 族）', () => {
   it('list 走 GET collect/list，remove 走 DELETE collect/delete/{id}', async () => {
     const calls = installRequestCapture()
     await collectApi.list()
     await collectApi.remove('c-1')
-    expect(calls[0]).toEqual({ method: 'GET', url: '/api/program_center/collect/list' })
+    expect(calls[0]).toEqual({ method: 'GET', url: '/program/collect/list' })
     expect(calls[1]).toEqual({
       method: 'DELETE',
-      url: '/api/program_center/collect/delete/c-1',
+      url: '/program/collect/delete/c-1',
     })
   })
 
@@ -157,7 +157,7 @@ describe('searchApi 论坛主题检索（x_bbs_topic 现役表）', () => {
     await searchApi.bbsSubject('会议')
     expect(calls[0]).toEqual({
       method: 'PUT',
-      url: '/api/bbs/assemble/control/subject/search/list/page/1/count/20',
+      url: '/bbs/assemble/control/subject/search/list/page/1/count/20',
       data: { keyword: '会议' },
     })
   })
@@ -173,7 +173,7 @@ describe('statisticsApi 个人月度统计（用户可读读端点）', () => {
     await statisticsApi.attendancePersonMonth('u-1', 2026, 10)
     expect(calls[0]).toEqual({
       method: 'GET',
-      url: '/api/attendance/assemble/control/dingdingstatistic/person/u-1/2026/10',
+      url: '/attendance/assemble/control/dingdingstatistic/person/u-1/2026/10',
     })
   })
 

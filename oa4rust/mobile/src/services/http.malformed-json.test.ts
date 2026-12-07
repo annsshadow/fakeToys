@@ -49,7 +49,7 @@ afterEach(() => {
 
 describe('performRequest 2xx 非法 JSON 信封归一化', () => {
   it('get() 把 2xx HTML 响应归一化为 ApiError 并保留 status', async () => {
-    const err = await mapi.get('/api/data').catch((e) => e)
+    const err = await mapi.get('/data').catch((e) => e)
 
     expect(err).toBeInstanceOf(ApiError)
     expect(err.name).toBe('ApiError')
@@ -58,7 +58,7 @@ describe('performRequest 2xx 非法 JSON 信封归一化', () => {
   })
 
   it('post() 同样归一化（searchApi.global 走的就是 post 通道）', async () => {
-    const err = await mapi.post('/api/queryview/search', { key: 'x' }).catch((e) => e)
+    const err = await mapi.post('/queryview/search', { key: 'x' }).catch((e) => e)
 
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(200)
@@ -67,12 +67,12 @@ describe('performRequest 2xx 非法 JSON 信封归一化', () => {
 
   it('合法 envelope 仍原样返回，不被误判', async () => {
     installUni((opts) => opts.success({ statusCode: 200, data: { success: true, data: { id: 7 } } }))
-    const resp = await mapi.get<{ id: number }>('/api/thing')
+    const resp = await mapi.get<{ id: number }>('/thing')
     expect(resp).toEqual({ success: true, data: { id: 7 } })
   })
 
   it('undefined/204 空体仍归一化为成功空信封（兼容既有 no-content 语义）', async () => {
     installUni((opts) => opts.success({ statusCode: 204, data: undefined }))
-    await expect(mapi.post('/api/thing', {})).resolves.toEqual({ success: true, data: undefined })
+    await expect(mapi.post('/thing', {})).resolves.toEqual({ success: true, data: undefined })
   })
 })

@@ -79,7 +79,7 @@ describe('R90 会议签到码字段错配修复（jsdom 行为级活断言）', 
     const http = read(HTTP)
     expect(facade).toContain('checkinCode: (id: string) => mapi.get')
     expect(facade).toContain('/checkin/code')
-    expect(routes).toContain('.route("/api/meeting/assemble/control/meeting/{id}/checkin/code", get(crate::meeting_id_checkin_code))')
+    expect(routes).toContain('.route("/meeting/assemble/control/meeting/{id}/checkin/code", get(crate::meeting_id_checkin_code))')
     expect(lib).toContain('SELECT checkin_code, to_char(expire_time')
     expect(lib).toContain('"checkinCode".to_string()')
     const block = lib.slice(lib.indexOf('let result = Value::Object(serde_json::Map::from_iter(['), lib.indexOf('Ok(Json(ActionResult::success(result)))'))

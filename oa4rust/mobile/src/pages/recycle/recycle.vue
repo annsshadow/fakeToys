@@ -4,7 +4,7 @@
 <script setup lang="ts">
 /**
  * 回收站（阶段 G / F5）——只读列表 + 单条彻底删除 + 清空。
- * 端点：GET /api/recycle/list、DELETE /api/recycle/delete/{id}、DELETE /api/recycle/empty。
+ * 端点：GET /recycle/list、DELETE /recycle/delete/{id}、DELETE /recycle/empty。
  */
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
@@ -85,7 +85,7 @@ async function remove(r: Row): Promise<void> {
   }
 }
 
-/** 恢复回收站条目：POST /api/recycle/resume/{id}，二次确认后刷新列表，不复用彻底删除语义。 */
+/** 恢复回收站条目：POST /recycle/resume/{id}，二次确认后刷新列表，不复用彻底删除语义。 */
 async function resume(r: Row): Promise<void> {
   const id = String(r.id ?? '')
   if (!id || busy.value) return

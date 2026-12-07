@@ -7,14 +7,14 @@
  * 为什么需要这一层（与 `index.test.ts` / `tests/contracts/mobile-endpoints.test.ts` 分工）：
  * - `tests/contracts/mobile-endpoints.test.ts` 钉的是「路径字符串出现在源码里且后端已注册」；
  * - `index.test.ts` 钉的是「几个关键方法的请求体形状」；
- * - 本文件钉的是**另一件事**：每个方法被调用时，确实走到 `mapi` 并发出一个 `/api/` 请求，
+ * - 本文件钉的是**另一件事**：每个方法被调用时，确实走到 `mapi` 并发出一个 API 请求，
  *   而不是在某个分支里提前 return、拼出空 URL、或者因为参数名写错而静默不动。
  *
  * 三者互补：只做契约扫描会漏掉「路径对但方法体坏了」；只做请求体断言会漏掉
  * 那 100 多个没人写用例的端点。这里的做法是**穷举导出表**，新增端点自动纳入。
  *
  * 边界：本文件不判断 URL 语义是否正确（那是契约测试的职责），只判断
- * 「有请求、有方法、路径在 /api/ 下、且不抛异常」。
+ * 「有请求、有方法、路径是合法业务路径、且不抛异常」。
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -106,13 +106,13 @@ describe('mobile services surface', () => {
     await services.calendarApi.create('我的新日历')
     expect(calls[0]).toEqual({
       method: 'POST',
-      url: '/api/calendar_assemble_control/calendar',
+      url: '/calendar_assemble_control/calendar',
       data: { name: '我的新日历', type: 'person' },
     })
   })
 
   // 穷举 130+ 端点，默认 5s 不够；这条用例本身就是「全表扫一遍」的量级。
-  it('every exported endpoint issues exactly one /api/ request and never throws', { timeout: 60000 }, async () => {
+  it('every exported endpoint issues exactly one API request and never throws', { timeout: 60000 }, async () => {
     const failures: string[] = []
     let checked = 0
 
@@ -135,8 +135,8 @@ describe('mobile services surface', () => {
         const requestCalls = calls.filter((c) => c.method !== 'UPLOAD')
         if (requestCalls.length > 1) {
           failures.push(`${groupName}.${methodName} issued ${requestCalls.length} requests, expected at most 1`)
-        } else if (requestCalls.length === 1 && !requestCalls[0].url.includes('/api/')) {
-          failures.push(`${groupName}.${methodName} requested ${requestCalls[0].url} (not under /api/)`)
+        } else if (requestCalls.length === 1 && !requestCalls[0].url.startsWith('/')) {
+          failures.push(`${groupName}.${methodName} requested ${requestCalls[0].url} (not a root-relative API path)`)
         } else if (requestCalls.length === 1 && !/^(GET|POST|PUT|DELETE)$/.test(requestCalls[0].method)) {
           failures.push(`${groupName}.${methodName} used method ${requestCalls[0].method}`)
         }
@@ -151,7 +151,7 @@ describe('mobile services surface', () => {
   })
 
   it('endpoint paths carry no unresolved template placeholders', { timeout: 60000 }, async () => {
-    // 参数插值漏了 `${}` 会得到 `/api/x/undefined` —— 后端 404，前端只看到空列表。
+    // 参数插值漏了 `${}` 会得到 `/x/undefined` —— 后端 404，前端只看到空列表。
     const offenders: string[] = []
 
     for (const [groupName, group] of apiGroups()) {

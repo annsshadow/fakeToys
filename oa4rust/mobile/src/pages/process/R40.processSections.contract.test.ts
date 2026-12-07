@@ -9,7 +9,7 @@ const P = resolve(import.meta.dirname, './process.vue')
 const SRC = readFileSync(P, 'utf8')
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
 
-const HEAD_SCRIPT = 'c5c770cddbfdf7506dedc9e7f00cc85ba0a4ae1a2622e3de8f8355350267dc80'
+const HEAD_SCRIPT = '9ae914baec10a4d3f5caa445d7f815f271468c68a2f5aeed4f11e313ccd64d41'
 const HEAD_STYLE = 'b32523247a4ff55b9f085069215a1d95b031d15edebea138e81d2f2892161e29'
 
 const A_OPEN = '<view class="process-section" role="region" aria-label="流程筛选">'
