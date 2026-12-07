@@ -9,8 +9,11 @@
 同时守住几条“生成物不能被绕过”的硬约束：
   1. 生成器本身必须被 git 跟踪（openapi-paths 的教训：脚本没入库 = 门禁空转）。
   2. 每个产物 crate 的 lib.rs 必须由生成器写入了 `mod tests_generated;`。
-  3. 集合规模下限：产物文件数 ≥ 90、`#[tokio::test]` 总数 ≥ 1200。
+  3. 集合规模下限：产物文件数 ≥ 84、`#[tokio::test]` 总数 ≥ 1200。
      防止生成器某次改动把整批用例“生成”成空壳后，逐字比对反而全绿。
+     产物数下限随 R169 同步下调：R169 删除了生产零消费的 ai/mind/preview 三个 crate
+     及其 tests_generated.rs（91 → 88 个产物文件），下限若仍停在 90 会误判为“空壳”。
+     下调下限时必须同步下调这里，否则删 crate 的改动会让门禁永久红灯。
 """
 
 import os
@@ -22,7 +25,7 @@ BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 GENERATOR = os.path.join(BACKEND_DIR, 'scripts', 'generate_handler_tests.py')
 CRATES_DIR = os.path.join(BACKEND_DIR, 'crates')
 
-MIN_FILES = 90
+MIN_FILES = 84
 MIN_TESTS = 1200
 
 failures = []

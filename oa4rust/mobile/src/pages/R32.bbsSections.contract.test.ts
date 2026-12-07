@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -8,7 +10,7 @@ const SRC = readFileSync(P, 'utf8')
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
 
 const HEAD_SCRIPT = '72c100cebeff9999bbdd809316c5732ec0d57d19d54c711a8b25aebef3d44737'
-const HEAD_STYLE = 'f402dc19380d8fb816442a648359bde76a55434f039f8617f74b67bd41758d48'
+const HEAD_STYLE = '43d18de804b52462852b741b2ce0fe2236851aa8c4f7d22759e217d582bb9c04'
 
 const A_OPEN = '<view class="toolbar" role="region" aria-label="论坛操作">'
 const B_OPEN = '<view class="topic-sections" role="region" aria-label="主题状态">'
