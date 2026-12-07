@@ -55,12 +55,7 @@ const router = createRouter({
           component: () => import('./views/OrgViewer.vue'),
           meta: { title: '组织架构' },
         },
-        {
-          path: 'directory',
-          name: 'OrgDirectoryApp',
-          component: () => import('./views/OrgDirectoryApp.vue'),
-          meta: { title: '组织通讯录' },
-        },
+        { path: 'directory', redirect: '/app/org/directory' },
         {
           path: 'process',
           name: 'ProcessWork',
@@ -86,12 +81,7 @@ const router = createRouter({
           component: () => import('./views/CalendarApp.vue'),
           meta: { title: '日历' },
         },
-        {
-          path: 'file',
-          name: 'FileManager',
-          component: () => import('./views/FileManager.vue'),
-          meta: { title: '文件管理' },
-        },
+        { path: 'file', redirect: '/app/content/files' },
         { path: 'bbs', name: 'BBSForum', component: () => import('./views/BBSForum.vue'), meta: { title: '论坛' } },
         {
           path: 'meeting',
@@ -133,12 +123,7 @@ const router = createRouter({
           component: () => import('./views/WorkbenchTodo.vue'),
           meta: { title: '我的待办' }
         },
-        {
-          path: '/app/workbench/started',
-          name: 'WorkbenchStarted',
-          component: () => import('./views/StartedWorkView.vue'),
-          meta: { title: '我发起的' },
-        },
+        { path: '/app/workbench/started', redirect: '/app/approval/started' },
         {
           path: '/app/workbench/messages',
           name: 'MessageCenterView',

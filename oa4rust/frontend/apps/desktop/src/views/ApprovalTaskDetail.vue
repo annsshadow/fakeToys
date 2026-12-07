@@ -48,7 +48,8 @@
         <p v-else-if="attachments.length === 0" class="state">暂无附件</p>
         <ul v-else class="detail-list">
           <li v-for="(file, i) in attachments" :key="i">
-            <a :href="fileUrl(file)" :download="fileName(file)">{{ fileName(file) }}</a>
+            <a v-if="fileUrl(file)" :href="fileUrl(file)" :download="fileName(file)">{{ fileName(file) }}</a>
+            <span v-else class="no-link">{{ fileName(file) }}（暂无下载链接）</span>
           </li>
         </ul>
       </section>
@@ -143,13 +144,13 @@ function fileUrl(file: Record<string, unknown>): string {
     const id = String(file.id || '')
     return id
       ? '/api/processplatform/assemble/surface/attachment/download/' + encodeURIComponent(id)
-      : '#'
+      : ''
   }
   try {
     const parsed = new URL(raw, window.location.origin)
-    return parsed.origin === window.location.origin ? raw : '#'
+    return parsed.origin === window.location.origin ? raw : ''
   } catch {
-    return '#'
+    return ''
   }
 }
 function flowText(row: Record<string, unknown>): string {
@@ -166,6 +167,8 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     if (action === 'approve') await approvalTaskService.approveTask(taskId.value, payload)
     else await approvalTaskService.rejectTask(taskId.value, payload)
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     void router.push('/app/approval/todo')
   } catch (error: any) {
     actionError.value = `提交失败: ${error?.message || ''}`
@@ -195,6 +198,7 @@ function reload(): void {
 .state { padding: 10px 0; opacity: .75; }
 .error-state { color: var(--danger, #ef4444); opacity: 1; }
 .detail-list, .flow-log { margin: 0; padding-left: 20px; }
+.no-link { opacity: .6; }
 .opinion-label { display: block; margin-bottom: 6px; }
 .opinion { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; }
 .action-bar { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }

@@ -19,17 +19,18 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
 const calls: Array<{ verb: string; path: string }> = []
+const uploadBodies: FormData[] = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => { calls.push({ verb: 'get', path }); return Promise.resolve({ data: {} }) },
     post: (path: string, _body?: unknown) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
     put: (path: string, _body?: unknown) => { calls.push({ verb: 'put', path }); return Promise.resolve({ data: {} }) },
     delete: (path: string) => { calls.push({ verb: 'delete', path }); return Promise.resolve({ data: {} }) },
-    upload: (path: string) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
+    upload: (path: string, body?: unknown) => { calls.push({ verb: 'post', path }); if (body instanceof FormData) uploadBodies.push(body); return Promise.resolve({ data: {} }) },
   },
   useSession: () => ({ state: { user: null } }),
 }))
-beforeEach(() => { calls.length = 0 })
+beforeEach(() => { calls.length = 0; uploadBodies.length = 0 })
 
 describe('R8 P4-04 文件空间视图：目录树+文件列表+上传入口同页', () => {
   it('视图存在且三区块一页一职责（目录树/文件列表/上传入口）', () => {
@@ -70,6 +71,9 @@ describe('R8 P4-04 文件空间视图：目录树+文件列表+上传入口同�
     expect(text, '上传状态未写入').toMatch(/function onUpload[\s\S]*?uploadStatus\.value\s*=/s)
     expect(tpl, '上传状态未在模板消费').toMatch(/v-(?:if|show)="[^"]*uploadStatus[^"]*"|role="status"/)
     expect(text, '上传输入 aria-label').toMatch(/aria-label=/)
+    expect(text, '上传必须构造 FormData 承载真实文件字节').toMatch(/new FormData\(\)/)
+    expect(text, 'FormData 必须 append file 字段').toMatch(/formData\.append\(['"]file['"]/)
+    expect(text, '不得回退为仅 name/folderId 的假上传').not.toMatch(/uploadFile\(\{\s*name:/)
   })
 
   it('数据全走 contentCenterService 门面，无 api 字面端点，空态/错误态 a11y 不造假', () => {
@@ -89,12 +93,21 @@ describe('R8 P4-04 文件空间视图：目录树+文件列表+上传入口同�
     expect(o, 'contentCenterService 必须导出').toBeTruthy()
     await o.listFolders()
     await o.listFiles('0')
-    await o.uploadFile({ name: 'x' })
+    const fd = new FormData()
+    fd.append('file', new Blob(['hello-r8-upload'], { type: 'text/plain' }), 'r8.txt')
+    fd.append('folderId', '0')
+    await o.uploadFile(fd)
     expect(calls).toEqual([
       { verb: 'get', path: '/api/file/folder/list/top' },
       { verb: 'get', path: '/api/file/assemble/control/file/list/0' },
       { verb: 'post', path: '/api/file/assemble/control/file/upload' },
     ])
+    expect(uploadBodies.length, 'upload 门面必须以 FormData 调用 api.upload').toBe(1)
+    expect(uploadBodies[0], 'upload 入参必须是 FormData 实例').toBeInstanceOf(FormData)
+    const uploadedFile = uploadBodies[0]!.get('file')
+    expect(uploadedFile, 'file 字段必须存在').toBeTruthy()
+    expect((uploadedFile as Blob).size, 'file 字段必须携带真实字节').toBeGreaterThan(0)
+    expect(uploadBodies[0]!.get('folderId')).toBe('0')
     const source = readFileSync(FACADE, 'utf8')
     expect(source, '必须在 content 门面内追加方法').toMatch(/export const contentCenterService = \{[\s\S]*?listFolders[\s\S]*?listFiles[\s\S]*?uploadFile[\s\S]*?\}/)
     expect(source, 'content 键仍挂 apis').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
@@ -119,8 +132,8 @@ describe('R8 路由切换与保护性零回归', () => {
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     // R21 detail 路由改 component 后 file redirect 由 2 条降至 1 条（仅 channels）；断言不删不软化，仅同步基线
     expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    expect(MAIN_TS).toContain("component: () => import('./views/FileManager.vue')")
-    expect(FM, 'FileManager.vue 必须本轮未改的旧混杂页').toContain('data-testid="file-create-json"')
-    expect(FM, '旧混杂页双栏结构仍在').toContain('file-columns modern-grid')
+    expect(MAIN_TS).toContain("{ path: 'file', redirect: '/app/content/files' }")
+    expect(FM, 'FileManager.vue 测试入口仅开发环境可见（生产隐藏）').toContain('v-if="isDev"')
+    expect(FM, 'FileManager.vue 仍保留双栏结构供旧视图兼容').toContain('file-columns modern-grid')
   })
 })

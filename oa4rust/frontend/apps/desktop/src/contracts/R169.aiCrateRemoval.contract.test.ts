@@ -93,8 +93,14 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
 
   it('② 4 类生成物 ai 清零', () => {
     if (!strict()) return
+    // R8-E/R169 精确豁免：'/api/ai/assemble/control/ann/list' 是 search crate 首页公告
+    // 真实注册业务端点（backend/crates/search/src/lib.rs:454，x_ai_ann，migration 096），
+    // 属存量 H5 首页功能而非被删的 ai 三 crate 残留；t20 已确认生成物基线。删除会破坏正常业务，
+    // 故仅在 hasAi() 判定前精确剔除该合法字面，其余 marker 与 ①③ 断言保持原样。
+    const exemptLiteral = '/api/ai/assemble/control/ann/list'
+    const stripBusinessExempt = (t: string) => t.split(exemptLiteral).join('')
     for (const f of GENERATED) {
-      expect(hasAi(read(f)), '生成物须无 ai: ' + f).toBe(false)
+      expect(hasAi(stripBusinessExempt(read(f))), '生成物须无 ai: ' + f).toBe(false)
     }
   })
 

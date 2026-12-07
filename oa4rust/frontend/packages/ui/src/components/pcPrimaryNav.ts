@@ -1,8 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R2 PC 五领域任务导航模型（f3/f5 单一数据源）。
- * 仅描述「该场景该看什么」：一级五项 + 二级任务页；设计器收进受控 /app/studio。
+ * R3 PC 六域任务导航模型（f3/f5 单一数据源）。
+ * 仅描述「该场景该看什么」：一级六域 + 二级任务页；设计器收进受控 /app/studio。
+ * 日志与审计从「系统管理」提升为独立一级域，仍经 /app/admin/logs 一层 redirect 指向权威 /app/admin/log-viewer。
  * 旧 adminNavGroups（六组 58 项）与旧 URL 重定向保持兼容，不在此模型内展开。
  */
 
@@ -15,6 +16,7 @@ export const PC_DOMAINS = [
   '组织与人员',
   '内容中心',
   '系统管理',
+  '日志与审计',
 ] as const
 
 export const STUDIO_SUBPAGES = [
@@ -26,7 +28,7 @@ export const STUDIO_SUBPAGES = [
   'config',
 ] as const
 
-/** 目标 IA 路由全集：五领域任务页 + 受控设计器六子页。 */
+/** 目标 IA 路由全集：六域任务页 + 受控设计器六子页。 */
 export const TARGET_IA_ROUTES = [
   '/app/workbench/today',
   '/app/workbench/todo',
@@ -59,7 +61,7 @@ export const TARGET_IA_ROUTES = [
   '/app/studio/config',
 ] as const
 
-/** 一级五领域；每项只列该领域的任务页，详情 drill-down 不进菜单。 */
+/** 一级六域；每项只列该领域的任务页，详情 drill-down 不进菜单。 */
 export const pcPrimaryNavGroups: PcNavGroup[] = [
   {
     label: '我的工作台',
@@ -106,14 +108,20 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     items: [
       { path: '/app/admin/operations', label: '运行概览', icon: 'chart' },
       { path: '/app/admin/settings', label: '系统设置', icon: 'settings' },
-      { path: '/app/admin/logs', label: '日志与审计', icon: 'note' },
       { path: '/app/admin/notifications', label: '通知与推送', icon: 'bell' },
       { path: '/app/admin/programs', label: '程序与部署', icon: 'briefcase' },
     ],
   },
+  {
+    label: '日志与审计',
+    icon: 'note',
+    items: [
+      { path: '/app/admin/logs', label: '日志与审计', icon: 'note' },
+    ],
+  },
 ]
 
-/** 受控设计器中心：独立于一级五项，仅授权用户可见。 */
+/** 受控设计器中心：独立于一级六域，仅授权用户可见。 */
 export const studioNav = {
   label: '设计器中心',
   path: '/app/studio',

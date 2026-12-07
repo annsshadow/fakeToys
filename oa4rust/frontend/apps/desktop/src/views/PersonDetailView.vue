@@ -84,3 +84,23 @@ function listText(value: unknown): string {
     </div>
   </div>
 </template>
+
+<style scoped>
+.person-detail { padding: var(--space-5); max-width: 1180px; margin: 0 auto; }
+.detail-hero { padding: var(--space-4); margin-bottom: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-elev-1); }
+.detail-hero h1 { font-size: 1.6rem; margin: 0 0 var(--space-2); color: var(--text-primary); }
+.detail-hero p { color: var(--text-muted); margin: 0; }
+.state { padding: var(--space-3); color: var(--text-muted); }
+.error-state { color: var(--danger); }
+.btn-sm { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; text-decoration: none; display: inline-block; }
+.person-detail-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.person-detail-body .glass-card { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-elev-1); }
+.person-detail-body .glass-card h2 { font-size: 1.05rem; margin: 0 0 var(--space-3); color: var(--text-primary); }
+.kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
+.kv dt { color: var(--text-muted); }
+.kv dd { margin: 0; color: var(--text-primary); }
+@media (max-width: 860px) {
+  .person-detail { padding: var(--space-3); }
+  .person-detail-body { grid-template-columns: 1fr; }
+}
+</style>

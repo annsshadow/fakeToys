@@ -13,6 +13,9 @@ import { useRoute } from 'vue-router'
  */
 const route = useRoute()
 const articleId = computed(() => String(route.params.id ?? ''))
+// R1-C/F3：审核列表来自 document 域，详情入口以 source=document 标记；
+// 门面仅有 article 详情端点，此处诚实标注域差异，不伪造 article/document 映射。
+const isDocumentSource = computed(() => String(route.query.source ?? '') === 'document')
 
 const detailQuery = useQuery({
   queryKey: computed(() => ['r21', 'content', 'detail', articleId.value]),
@@ -41,6 +44,9 @@ function reload(): void { void detailQuery.refetch() }
       <div>
         <h1>内容中心 · 文档详情</h1>
         <p>文档概要 / 正文数据 / 可用操作</p>
+        <p v-if="isDocumentSource" class="domain-note" role="note">
+          本条来自内容审核列表（document 域）。当前详情接口按文章（article）维度读取；若正文与审核文档不一致，请以文档列表为准。
+        </p>
       </div>
     </header>
 

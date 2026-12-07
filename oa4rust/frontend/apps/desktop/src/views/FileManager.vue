@@ -14,7 +14,7 @@
     <section class="modern-section modern-card file-toolbar">
       <div class="toolbar-actions">
         <button class="modern-btn primary" @click="handleUpload">📤 上传</button>
-        <button class="modern-btn ghost" data-testid="file-create-json" @click="createRecyclableFile">🗂️ 新建可清理文件</button>
+        <button v-if="isDev" class="modern-btn ghost" data-testid="file-create-json" @click="createRecyclableFile">🗂️ 新建可清理文件</button>
         <button class="modern-btn ghost" @click="toggleView">{{ viewType === 'grid' ? '☰ 列表' : '⊞ 网格' }}</button>
       </div>
     </section>
@@ -78,7 +78,7 @@
 
       <section class="files-recyclable modern-section modern-card">
         <h2 class="section-title modern-section-title">可清理文件</h2>
-        <p class="muted">通过上方「新建可清理文件」创建的真实文件，删除后进入回收站</p>
+        <p class="muted">{{ isDev ? '通过上方「新建可清理文件」创建的真实文件，删除后进入回收站' : '开发模式创建的测试文件在此显示，删除后进入回收站' }}</p>
         <ul class="item-list" data-testid="files-recyclable-list">
           <li v-for="f in recyclableFiles" :key="f.id" class="item-body">
             <span class="item-title">{{ f.name }}</span>
@@ -180,6 +180,9 @@ import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
 
 const session = useSession()
+
+// t16：测试入口仅开发模式可见；模板表达式不能直接用 import.meta，故在 script 顶层求值。
+const isDev = import.meta.env.DEV
 
 // 写响应成功判定（R369）：type 判定为主，不强制 bool；后端 200+type:error 须判失败。
 function writeSucceeded(resp: any): boolean {
@@ -929,11 +932,29 @@ async function deleteFile(f: FileItem): void {
 
 function downloadFile(f: FileItem): void {
   // 安全审计（2026-10）：noopener,noreferrer 防止新窗口经 window.opener 反向操作本页。
-  window.open(`/api/file/core/entity/file/${f.id}/download`, '_blank', 'noopener,noreferrer')
+  window.open(`/api/file/assemble/control/file/${f.id}/download`, '_blank', 'noopener,noreferrer')
 }
 
-function shareFile(_f: FileItem): void {
-  // Share functionality (future)
+async function shareFile(f: FileItem): Promise<void> {
+  if (!f?.id) {
+    toast.error('该文件缺少可分享 ID，无法创建分享')
+    return
+  }
+  try {
+    const resp: any = await api.post('/api/share', {
+      fileId: f.id,
+      name: f.name,
+      shareType: 'public',
+    })
+    if (!writeSucceeded(resp)) {
+      toast.error(resp?.message || '分享未生效，请刷新后重试')
+      return
+    }
+    await loadSharedFiles()
+    toast.success(`已创建「${f.name}」的分享`)
+  } catch (e: any) {
+    toast.error(`分享失败: ${e?.message ?? ''}`)
+  }
 }
 
 // ── 引用类型浏览 + 文件详情/预览（rev103）─────────────────────────
@@ -1244,7 +1265,7 @@ async function fiDocUpload(): Promise<void> {
 }
 
 // ── 十类功能6：o2 遗留寻址形态的真实上传变体 ─────────────────────────────
-// POST /api/file/upload（file crate 基础 multipart 上传，带 reference 元数据字段）
+// POST /api/file/assemble/control/file/upload（与上传弹窗共用现役端点，不再走旧基础端点）
 function uploadFileCore(): void {
   const input = document.createElement('input')
   input.type = 'file'
@@ -1255,8 +1276,8 @@ function uploadFileCore(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload('/api/file/upload', form)
-      toast.success('文件已上传（file 核心）')
+      await api.upload('/api/file/assemble/control/file/upload', form)
+      toast.success('文件已上传')
     } catch (e: any) {
       toast.error(`上传失败: ${e?.message ?? ''}`)
     }
@@ -1494,20 +1515,20 @@ async function loadFileTwin3() {
 .file-toolbar { display: flex; justify-content: flex-end }
 .toolbar-actions { display: flex; gap: 10px }
 .modern-btn { padding: 6px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; font-size: 13px }
-.modern-btn.primary { background: var(--color-primary); color: #000; border-color: var(--color-primary); font-weight: 600 }
+.modern-btn.primary { background: var(--color-primary); color: var(--surface); border-color: var(--color-primary); font-weight: 600 }
 .modern-btn.ghost:hover { border-color: var(--color-primary); color: var(--color-primary) }
 .file-columns.modern-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 16px; align-items: start }
 .files-shared, .files-recycle { grid-column: 2 }
 .modern-section-title { margin: 0 0 12px }
 .error-banner { padding: 12px }
 .btn-sm{padding:4px 10px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);cursor:pointer;font-size:12px;background:var(--bg-elevated);color:var(--text-primary)}
-.btn-primary{padding:6px 14px;background:var(--color-primary);color:#000;border:none;border-radius:var(--radius-md);cursor:pointer;font-size:13px;font-weight:500}
+.btn-primary{padding:6px 14px;background:var(--color-primary);color:var(--surface);border:none;border-radius:var(--radius-md);cursor:pointer;font-size:13px;font-weight:500}
 .loading-state,.empty-state{display:flex;flex-direction:column;align-items:center;padding:40px;color:var(--text-muted);gap:12px}
 .skeleton-row{height:40px;border-radius:var(--radius-md);background:linear-gradient(90deg,var(--ai-skeleton-base) 25%,var(--ai-skeleton-shine) 50%,var(--ai-skeleton-base) 75%);background-size:200% 100%;animation:ai-shimmer 1.6s var(--ai-ease-spring) infinite}
 .sk{height:40px;border-radius:var(--radius-md);background:linear-gradient(90deg,var(--ai-skeleton-base) 25%,var(--ai-skeleton-shine) 50%,var(--ai-skeleton-base) 75%);background-size:200% 100%;animation:ai-shimmer 1.6s var(--ai-ease-spring) infinite}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
 .empty-icon{font-size:48px;opacity:.4}
-.empty-cta{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius-md);background:var(--ai-gradient-brand);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
+.empty-cta{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius-md);background:var(--ai-gradient-brand);color:var(--surface);font-size:13px;font-weight:600;cursor:pointer;transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
 .empty-cta:hover{transform:translateY(-1px)}
 .ref-panel{padding:16px;margin-top:8px}
 .ref-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px;color:var(--color-primary)}

@@ -101,7 +101,7 @@ async function mountDetail() {
 }
 
 describe('R78 PC 审批详情附件名：work 域端点 + 真列 name 进 DOM', () => {
-  it('1 门面单行改走 work 域端点；视图/路由/守卫零改、下载死链本轮禁碰', () => {
+  it('1 门面单行改走 work 域端点；视图/路由/守卫零改、下载死链已修复为空串', () => {
     expect(has(), '详情视图必须存在').toBe(true)
     const text = src()
     expect(text).toContain('data-testid="approval-task-detail-view"')
@@ -111,11 +111,15 @@ describe('R78 PC 审批详情附件名：work 域端点 + 真列 name 进 DOM', 
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
     expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
     expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/app\/approval\/detail\/:id',\s*redirect:/)
-    // 消费页 fileName 已读 file.name，本轮零改；下载链接 # 是独立缺口，保持原样不算本轮解决。
+    // 消费页 fileName 已读 file.name（R78 本轮）；下载死链由 t12/F14 后续修复为返回空串，
+    // 不再返回 '#' 死链：有 id 走同源下载端点，无有效链接返回 ''，跨源一律拒绝。
     const fn = between(text, 'function fileName(', '\n}')
     expect(fn, 'fileName 未按名读真列 name').toContain('file.name')
     const url = between(text, 'function fileUrl(', '\n}')
-    expect(url, '下载死链本轮禁碰，须保持同源判定与 # 兜底').toContain("return '#'")
+    expect(url, '下载死链已修复：无有效链接返回空串而非 #').toContain("return ''")
+    expect(url, '不得残留 # 死链兜底').not.toContain("return '#'")
+    expect(url, '同源判定保持').toContain('window.location.origin')
+    expect(url, '有 id 时走真实下载端点').toContain('/api/processplatform/assemble/surface/attachment/download/')
     if (STRICT) {
       const block = between(FACADE_SRC, 'listAttachments:', 'listFlowLog:')
       expect(block, '门面须走 work 域端点').toContain('attachment/list/work/')

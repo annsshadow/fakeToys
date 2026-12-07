@@ -93,8 +93,8 @@ describe('R6 路由切换与保护性零回归', () => {
   })
 
   it('旧 /app/directory、58 别名、/login 兜底与 5 条 process redirect 零回归', () => {
-    expect(MAIN_TS).toContain("name: 'OrgDirectoryApp'")
-    expect(MAIN_TS).toContain("component: () => import('./views/OrgDirectoryApp.vue')")
+    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/app/org/directory' }")
+    expect(MAIN_TS).toContain("name: 'OrgDirectoryView'")
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])

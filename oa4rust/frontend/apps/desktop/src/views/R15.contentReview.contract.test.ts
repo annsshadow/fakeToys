@@ -171,4 +171,52 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")
   })
+
+  it('R1-C 状态筛选可切换：枚举选项 + selectedStatus 消费，不再仅写死 draft', () => {
+    const s = src()
+    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const start = s.indexOf('const pendingReviews = computed')
+    const end = start >= 0 ? s.indexOf('\nconst ', start + 1) : -1
+    const block = start >= 0 && end > start ? s.slice(start, end) : ''
+    expect(block, '待审列表 computed 未找到').not.toBe('')
+    expect(s, '状态枚举必须声明').toMatch(/REVIEW_STATUSES\s*=\s*\['draft', 'pending', 'published', 'canceled'\]/)
+    expect(s, '状态筛选 ref 必须存在且默认 draft').toMatch(/selectedStatus = ref<string>\('draft'\)/)
+    expect(block, '筛选必须消费 selectedStatus 而非写死 draft').toMatch(/selectedStatus\.value/)
+    expect(block, '其它枚举状态须按名匹配').toMatch(/status === wanted/)
+    expect(tpl, '模板须有 status select 并绑定 selectedStatus').toMatch(/<select[^>]*v-model="selectedStatus"/)
+    expect(tpl, '枚举必须渲染为 option').toMatch(/v-for="s in REVIEW_STATUSES"/)
+  })
+
+  it('R1-C 审核安全：意见必填 + window.confirm 二次确认 + 意见本地留痕', () => {
+    const s = src()
+    const start = s.indexOf('async function review(')
+    const end = start >= 0 ? s.indexOf('\nfunction ', start + 1) : -1
+    const block = start >= 0 && end > start ? s.slice(start, end) : ''
+    expect(block, 'review 函数块未找到').not.toBe('')
+    expect(block, '审核意见必填拦截').toMatch(/if \(!comment\)/)
+    expect(block, '意见空值必须写 reviewError').toMatch(/审核意见必填/)
+    expect(block, '必须 window.confirm 二次确认').toMatch(/window\.confirm\(/)
+    expect(block, '确认文案须含文档标题、意见与不可撤销提示').toMatch(/selectedReviewTitle[\s\S]*comment[\s\S]*不可在本页撤销/)
+    expect(block, '门面 review 调用仍保留').toMatch(/contentCenterService\.review\(id, action\)/)
+    expect(block, '意见须本地留痕').toMatch(/reviewMessage\.value \+= [\s\S]*comment/)
+    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    expect(tpl, '意见输入须绑定 reviewComment').toMatch(/v-model="reviewComment"/)
+    expect(tpl, '意见输入须标记必填').toMatch(/审核意见（必填/)
+  })
+
+  it('R1-C 可读展示 + document 域详情：字段映射不裸露 ID，详情入口带 source=document', () => {
+    const s = src()
+    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    expect(s, '选中标题须单独记录').toMatch(/selectedReviewTitle = ref\(''\)/)
+    expect(s, '状态中文映射须存在').toMatch(/const labels: Record<string, string> = \{ draft: '草稿'/)
+    expect(tpl, '栏目可读映射优先 categoryName').toMatch(/row\.categoryName \?\? row\.category_title \?\? row\.category_id/)
+    expect(tpl, '提交人可读映射优先 creatorName').toMatch(/row\.creatorName \?\? row\.submitter \?\? row\.creator/)
+    expect(tpl, '审核面板须显示标题而非仅 ID').toMatch(/selectedReviewTitle \|\| selectedReviewId/)
+    expect(tpl, '详情链接必须保留 document 域 id 并按名加 source=document').toMatch(/detail\/' \+ String\(row\.id[^)]*\) \+ '\?source=document'/)
+    expect(tpl, '详情入口文案须标明文档域').toContain('查看内容（文档）')
+    expect(s, '禁硬编码 #4c8bf5').not.toContain('#4c8bf5')
+    expect(s, '禁硬编码 #666').not.toContain('#666')
+    expect(s, '用 o2 令牌 border-active').toContain('var(--border-active)')
+    expect(s, '用 o2 令牌 text-muted').toContain('var(--text-muted)')
+  })
 })

@@ -44,6 +44,20 @@ describe('R5 P2-02 审批详情：一页内闭环', () => {
     expect(text).toContain('approvalTaskService.rejectTask')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
   })
+
+  it('审批提交成功后失效详情/审批待办/工作台待办三处缓存，避免已办任务残留', () => {
+    const text = src()
+    expect(text, '保留详情失效').toContain("['r5', 'approval', 'detail', taskId.value]")
+    expect(text, '失效审批待办列表').toContain("['r4', 'approval', 'todo']")
+    expect(text, '失效工作台待办列表').toContain("['r14', 'workbench', 'todo']")
+  })
+
+  it('附件无有效链接时不返回 "#" 裸死链，展示可见占位文案', () => {
+    const text = src()
+    const fn = text.slice(text.indexOf('function fileUrl'), text.indexOf('function flowText'))
+    expect(fn, 'fileUrl 不得 return "#" 裸链接').not.toContain("return '#'")
+    expect(text, '无链接时渲染占位文案').toContain('暂无下载链接')
+  })
 })
 
 describe('R5 路由切换与保护性零回归', () => {

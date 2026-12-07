@@ -46,7 +46,7 @@
           <span class="soa-meta">{{ String(log.create_time ?? '—') }}</span>
         </li>
       </ul>
-      <router-link to="/app/admin/logs">查看全部日志 →</router-link>
+      <router-link to="/app/admin/log-viewer">查看全部日志 →</router-link>
       <p class="soa-source">数据源：日志中心 log/list（只读）；如需完整日志请使用日志查看器。</p>
     </section>
   </div>

@@ -138,8 +138,8 @@ describe('R7 路由切换与保护性零回归', () => {
     expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/documents',\s*redirect:/)
   })
 
-  it('其余 content redirect、58 别名、/login 兜底、5 条 process redirect 与旧文档入口零回归', () => {
-    expect(MAIN_TS).toContain("name: 'OrgDirectoryApp'")
+  it('其余 content redirect、58 别名、/login 兜底、process redirect 全局清零与旧入口一层 redirect 零回归', () => {
+    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/app/org/directory' }")
     expect(DOC_APP, '旧文档管理页必须保持原样').toContain('文档管理')
     const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)

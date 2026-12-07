@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * R2 PC IA 侧栏契约：从旧 4+1 展示结构演进为五领域任务导航。
+ * R2/R3 PC IA 侧栏契约：从旧 4+1 展示结构演进为六域任务导航。
  * 保护性意图不变：无死链、58 条管理路由可达、a11y 不回退；断言只增不减。
  */
 const shell = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
@@ -13,8 +13,16 @@ const mainTs = readFileSync(resolve(import.meta.dirname, '../../../../apps/deskt
 const domainSource = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
 
 const navPaths = [...new Set([...shell.matchAll(/path: '(\/app\/[^']+)'/g)].map((m) => m[1]))]
-const domainLabels = [...domainSource.matchAll(/^  '([^']+)',$/gm)].map((m) => m[1])
-const studioSubpages = domainLabels.slice(5, 11)
+const pcDomainsBlock = domainSource.slice(
+  domainSource.indexOf('export const PC_DOMAINS'),
+  domainSource.indexOf('export const STUDIO_SUBPAGES'),
+)
+const studioBlock = domainSource.slice(
+  domainSource.indexOf('export const STUDIO_SUBPAGES'),
+  domainSource.indexOf('/** 目标 IA 路由全集'),
+)
+const domainLabels = [...pcDomainsBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
+const studioSubpages = [...studioBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
 
 const adminBlockStart = mainTs.indexOf("path: 'admin',")
 const adminBlockEnd = mainTs.indexOf('\n      ],', adminBlockStart)
@@ -31,23 +39,23 @@ for (const m of mainTs.matchAll(/path: '([^']+)'/g)) {
 }
 for (const p of adminComponentPaths) registeredPaths.add(p)
 
-describe('AppShell 五领域 IA 与路由完整性（R2）', () => {
-  it('侧栏真实渲染五领域，顺序由 UI 内单一数据源决定', () => {
-    expect(domainLabels.slice(0, 5)).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理'])
+describe('AppShell 六域 IA 与路由完整性（R2 / R3）', () => {
+  it('侧栏真实渲染六域，顺序由 UI 内单一数据源决定', () => {
+    expect(domainLabels).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理', '日志与审计'])
     expect(shell).toContain('v-for="group in pcPrimaryNavGroups"')
     expect(shell).toContain("from './pcPrimaryNav'")
     expect(shell).not.toContain('apps/desktop')
     expect(shell).toContain('aria-label="主导航"')
     expect(shell).toContain(":aria-current=\"isActive(item.path) ? 'page' : undefined\"")
     expect(shell).toContain('@keydown.enter="navigate(item)"')
-    for (const label of domainLabels.slice(0, 5)) expect(domainSource).toContain(`'${label}'`)
+    for (const label of domainLabels) expect(domainSource).toContain(`'${label}'`)
   })
 
-  it('设计器中心受控独立，六子页不并入一级五领域', () => {
+  it('设计器中心受控独立，六子页不并入一级六域', () => {
     expect(shell).toContain('v-if="studioVisible"')
     expect(shell).toContain('studioNav.children')
     expect(shell).toContain('role.toLowerCase()')
-    expect(domainLabels.slice(0, 5)).not.toContain('设计器中心')
+    expect(domainLabels).not.toContain('设计器中心')
     expect(studioSubpages.sort()).toEqual(['config', 'content', 'form', 'portal', 'process', 'query'])
   })
 
