@@ -13,6 +13,16 @@
       <div class="content-panel glass-card">
         <div class="toolbar">
           <input v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" />
+          <label for="log-date-from">起始</label>
+          <input id="log-date-from" v-model="dateFrom" type="date" class="date-input" aria-label="日志起始日期" />
+          <label for="log-date-to">截止</label>
+          <input id="log-date-to" v-model="dateTo" type="date" class="date-input" aria-label="日志截止日期" />
+          <label for="log-level">级别</label>
+          <select id="log-level" v-model="levelFilter" class="level-select" aria-label="按级别筛选日志">
+            <option value="">全部级别</option>
+            <option v-for="lv in levelOptions" :key="lv" :value="lv">{{ lv }}</option>
+          </select>
+          <button type="button" class="btn-sm" @click="exportCsv" data-testid="log-export-csv">导出 CSV</button>
         </div>
       </div>
     </section>
@@ -25,7 +35,7 @@
         <table v-else class="data-table">
           <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情</th></tr></thead>
           <tbody>
-            <tr v-for="item in filtered" :key="item.id">
+            <tr v-for="item in paged" :key="item.id">
               <td class="mono">{{ item.app_id||'—' }}</td>
               <td>{{ item.operation_type||'—' }}</td>
               <td class="mono">{{ item.operation_level||'—' }}</td>
@@ -35,6 +45,17 @@
             </tr>
           </tbody>
         </table>
+        <nav v-if="!loading && items.length > 0" class="log-pagination" aria-label="日志分页">
+          <button type="button" class="btn-sm" :disabled="page <= 1" @click="prevPage">上一页</button>
+          <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ filtered.length }} 条</span>
+          <button type="button" class="btn-sm" :disabled="page >= totalPages" @click="nextPage">下一页</button>
+          <label for="log-page-size">每页</label>
+          <select id="log-page-size" v-model.number="pageSize" @change="onPageSizeChange">
+            <option :value="10">10</option>
+            <option :value="20">20</option>
+            <option :value="50">50</option>
+          </select>
+        </nav>
       </div>
     </section>
   </div>
@@ -42,7 +63,7 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
@@ -58,12 +79,19 @@ interface Item {
   operation_type?: string
   operation_detail?: string
   ip_address?: string
+  // R55 十真列之一：create_time 由 /api/log/list 原样返回，只读消费用于时间范围筛选与 CSV 导出。
+  create_time?: string
 }
 
 const listEp = '/api/log/list'
 const qk = ['LogViewer', 'list']
 
 const search = ref('')
+const dateFrom = ref('')
+const dateTo = ref('')
+const levelFilter = ref('')
+const page = ref(1)
+const pageSize = ref(20)
 const items = liveQueryItems<Item>(() => data.value)
 const loading = ref(false)
 const qc = useQueryClient()
@@ -88,26 +116,82 @@ const { loadError, reload } = useListError({
   label: '日志查看器加载失败',
 })
 
-const filtered = computed(() =>
-  search.value
-    ? items.value.filter(
-        (i) =>
-          (i.app_id || '').toLowerCase().includes(search.value.toLowerCase()) ||
-          (i.operation_type || '').toLowerCase().includes(search.value.toLowerCase()) ||
-          (i.person_id || '').toLowerCase().includes(search.value.toLowerCase()),
-      )
-    : items.value,
-)
+const filtered = computed(() => {
+  const kw = search.value.trim().toLowerCase()
+  let rows = items.value
+  if (kw) {
+    rows = rows.filter(
+      (i) =>
+        (i.app_id || '').toLowerCase().includes(kw) ||
+        (i.operation_type || '').toLowerCase().includes(kw) ||
+        (i.person_id || '').toLowerCase().includes(kw),
+    )
+  }
+  if (levelFilter.value) {
+    rows = rows.filter((i) => (i.operation_level || '') === levelFilter.value)
+  }
+  if (dateFrom.value) {
+    rows = rows.filter((i) => String(i.create_time ?? '').slice(0, 10) >= dateFrom.value)
+  }
+  if (dateTo.value) {
+    rows = rows.filter((i) => String(i.create_time ?? '').slice(0, 10) <= dateTo.value)
+  }
+  return rows
+})
+const levelOptions = computed(() => {
+  const set = new Set<string>()
+  for (const row of items.value) {
+    const lv = String(row.operation_level ?? '').trim()
+    if (lv) set.add(lv)
+  }
+  return Array.from(set).sort()
+})
+const paged = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
+})
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+watch(filtered, () => { page.value = 1 })
+function prevPage(): void { if (page.value > 1) page.value -= 1 }
+function nextPage(): void { if (page.value < totalPages.value) page.value += 1 }
+function onPageSizeChange(): void { page.value = 1 }
 
 function loadData() {
   reload()
+}
+// R5 只读导出：CSV 表头用 x_cms_log 真字段真名，追加 BOM 兼容表格软件；纯前端 Blob 下载，零写端点。
+const CSV_COLUMNS: ReadonlyArray<readonly [string, keyof Item]> = [
+  ['id', 'id'],
+  ['app_id', 'app_id'],
+  ['operation_type', 'operation_type'],
+  ['operation_level', 'operation_level'],
+  ['operation_detail', 'operation_detail'],
+  ['person_id', 'person_id'],
+  ['ip_address', 'ip_address'],
+  ['create_time', 'create_time'],
+]
+function csvCell(v: unknown): string {
+  const s = v == null ? '' : String(v)
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
+}
+function exportCsv(): void {
+  const header = CSV_COLUMNS.map(([name]) => name).join(',')
+  const body = filtered.value.map((row) => CSV_COLUMNS.map(([, key]) => csvCell(row[key])).join(','))
+  const blob = new Blob(['\uFEFF' + [header, ...body].join('\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'log-export.csv'
+  a.click()
+  URL.revokeObjectURL(url)
 }
 </script>
 <style scoped>
 .crud-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 24px}
-.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
-.subtitle{font-size:12px;color:var(--text-muted);margin:0}
+/* H12：移除无对应模板节点的 .view-header h1 / .subtitle 死代码（曾引用未落地的色值令牌），有效令牌规则逐字保留。 */
+.date-input,.level-select{padding:8px 10px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary)}
+.log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--text-muted)}
 .btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer}
 .content-panel{padding:16px}
 .toolbar{display:flex;gap:8px;margin-bottom:16px}

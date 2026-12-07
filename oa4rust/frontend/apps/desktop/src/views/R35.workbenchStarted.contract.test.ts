@@ -20,11 +20,11 @@ const HISTORY = [
   'R25.personDetail', 'R27.messageCenter', 'R29.approvalCc', 'R31.contentChannels', 'R33.orgChart'
 ]
 
-describe('R35 PC 工作台「我发起的」：路由真改 component + 复用真视图 + process redirect 全局清零 + 守卫零回归', () => {
-  it('1 /app/workbench/started 真改 name/component/meta，指向 R9 StartedWorkView.vue，不再 redirect', () => {
-    expect(MAIN_TS, 'started 路由未改 component').toMatch(/path: '\/app\/workbench\/started',\s*name: 'WorkbenchStarted',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\),\s*meta: \{ title: '我发起的' \}/)
-    expect(MAIN_TS, 'started 仍 redirect').not.toMatch(/path: '\/app\/workbench\/started',\s*redirect:/)
-    expect(MAIN_TS, '旧 /app/approval/started 真 component 被改').toMatch(/path: '\/app\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
+describe('R35 PC 工作台「我发起的」：一层 redirect + 复用真视图 + process redirect 全局清零 + 守卫零回归', () => {
+  it('1 /app/workbench/started 一层 redirect 到 /app/approval/started，目标真组件仍在（R3 六域收敛，断言不删仅同步基线）', () => {
+    expect(MAIN_TS, 'started 未设一层 redirect').toContain("{ path: '/app/workbench/started', redirect: '/app/approval/started' }")
+    expect(MAIN_TS, 'started 仍有真 component（双轨未消）').not.toMatch(/path: '\/app\/workbench\/started',\s*name: 'WorkbenchStarted',\s*component:/)
+    expect(MAIN_TS, '目标 /app/approval/started 真 component 被改').toMatch(/path: '\/app\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
   })
 
   it('2 复用真视图非空壳：列表 + 当前节点 + 催办 + 门面真取数，StartedWorkView.vue 零改仍为真内容', () => {

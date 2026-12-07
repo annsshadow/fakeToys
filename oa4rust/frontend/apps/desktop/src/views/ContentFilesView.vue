@@ -58,10 +58,17 @@ function selectFolder(folder: Record<string, unknown>) {
 async function onUpload(event?: Event): Promise<void> {
   const input = event?.target as HTMLInputElement | undefined
   const file = input?.files?.[0]
+  if (!file) {
+    uploadStatus.value = '请选择文件'
+    return
+  }
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('folderId', selectedFolderId.value)
   try {
     uploadStatus.value = '上传中...'
-    await contentCenterService.uploadFile({ name: file?.name ?? '未命名文件', folderId: selectedFolderId.value })
-    uploadStatus.value = file?.name ? `已上传：${file.name}` : '已提交上传'
+    await contentCenterService.uploadFile(formData)
+    uploadStatus.value = `已上传：${file.name}`
     void filesQuery.refetch()
   } catch {
     uploadStatus.value = '上传失败，请重试'

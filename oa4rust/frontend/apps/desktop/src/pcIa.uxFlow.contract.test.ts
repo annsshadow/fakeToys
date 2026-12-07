@@ -13,9 +13,9 @@ import {
 
 const mainTs = readFileSync(resolve(import.meta.dirname, './main.ts'), 'utf8')
 
-describe('PC IA 五领域导航与路由契约（R1 / f3 / f5）', () => {
-  it('TF-NAV-1 一级导航恰好五领域且顺序固定', () => {
-    expect(PC_DOMAINS).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理'])
+describe('PC IA 六域导航与路由契约（R3 / f3 / f5）', () => {
+  it('TF-NAV-1 一级导航恰好六域且顺序固定', () => {
+    expect(PC_DOMAINS).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理', '日志与审计'])
     expect(pcPrimaryNavGroups.map((g) => g.label)).toEqual(PC_DOMAINS)
   })
 
@@ -24,7 +24,7 @@ describe('PC IA 五领域导航与路由契约（R1 / f3 / f5）', () => {
     expect(text).not.toMatch(/designer|query-|cms-|portal-/)
   })
 
-  it('TF-NAV-3 设计器中心为受控独立入口，六子页注册且不并入五领域', () => {
+  it('TF-NAV-3 设计器中心为受控独立入口，六子页注册且不并入六域', () => {
     expect(studioNav.label).toBe('设计器中心')
     expect(studioNav.children.map((s) => s.key)).toEqual([...STUDIO_SUBPAGES])
     expect(pcPrimaryNavGroups.some((g) => g.label === '设计器中心')).toBe(false)

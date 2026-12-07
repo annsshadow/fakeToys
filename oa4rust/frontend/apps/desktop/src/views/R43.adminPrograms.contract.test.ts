@@ -84,6 +84,8 @@ describe('R43 程序与部署 AdminProgramsView 三分区 IA 契约', () => {
     expect(main).toContain("path: '/app/admin/settings'")
     expect(main).toContain("path: '/app/admin/logs'")
     expect(main).toContain("path: '/app/admin/notifications'")
+    // R3-A：旧 /app/admin/logs 一层 redirect 到日志单入口仍保留（旧 URL 兼容）
+    expect(main).toContain("redirect: '/app/admin/log-viewer'")
   })
 
   it('②三分区 role=region 顶层 openings 严格相邻 b=a+1/c=b+1', () => {

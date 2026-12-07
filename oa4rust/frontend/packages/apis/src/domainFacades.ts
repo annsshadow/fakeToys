@@ -80,8 +80,8 @@ export const contentCenterService = {
   listFolders: () => api.get('/api/file/folder/list/top'),
   listFiles: (folderId: string) =>
     api.get(`/api/file/assemble/control/file/list/${encodeURIComponent(folderId)}`),
-  uploadFile: (payload: unknown) =>
-    api.post('/api/file/assemble/control/file/upload', payload),
+  uploadFile: (formData: FormData) =>
+    api.upload('/api/file/assemble/control/file/upload', formData),
   // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /api/document/list/document
   // 返回 x_cms_data_document 的 id；审核 PUT /api/document/publish/{id} 或 /cancel 直接改同一
   // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。

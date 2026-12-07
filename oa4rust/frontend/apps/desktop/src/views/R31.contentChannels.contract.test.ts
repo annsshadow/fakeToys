@@ -72,7 +72,7 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
     expect(aliases.length, '58 条别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(MAIN_TS, '旧 /app/file 入口仍在').toContain("component: () => import('./views/FileManager.vue')")
+    expect(MAIN_TS, '旧 /app/file 入口一层 redirect 到 /app/content/files').toContain("{ path: 'file', redirect: '/app/content/files' }")
   })
 
   it('3 门面新增 listColumns() GET endpoint，Object.assign 只追加不改既有键', async () => {

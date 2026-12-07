@@ -154,6 +154,11 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/api/person/list/unit/sub/nested/object',
   '/api/person/list/all/object',
   '/api/person/list/login/recent/object',
+  // t19/R7 新增能力：回收站恢复 + 内容审核（后端 file_assemble_control/src/routes.rs:185、cms lib.rs:528/:530/:645 真实注册）
+  '/api/recycle/resume/{id}',
+  '/api/document/filter/list/{page}/size/{size}/manager',
+  '/api/document/publish/{id}',
+  '/api/document/publish/{id}/cancel',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')

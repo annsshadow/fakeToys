@@ -35,6 +35,8 @@ describe('R39 系统运行概览 三分区 IA 契约', () => {
     expect(main).toContain("{ path: '', redirect: '/app/admin/control-panel' }")
     expect(main).toContain("path: 'control-panel'")
     expect(main).toContain("name: 'StudioHub'")
+    // R3-A：旧 URL 保留一层 redirect 到日志单入口（旧书签名仍可达）
+    expect(main).toContain("redirect: '/app/admin/log-viewer'")
   })
 
   it('②三分区 role=region 顶层 openings 严格相邻 b=a+1/c=b+1', () => {
@@ -88,7 +90,7 @@ describe('R39 系统运行概览 三分区 IA 契约', () => {
     expect(src).toContain('role="status"')
     expect(src).toContain('@click="reloadApps"')
     expect(src).toContain('to="/app/admin/program"')
-    expect(src).toContain('to="/app/admin/logs"')
+    expect(src).toContain('to="/app/admin/log-viewer"')
     expect(src).toContain('data-testid="system-operations-view"')
   })
 })
