@@ -9,8 +9,9 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EAdminExportRedeemUsages(t *testing.T) {
@@ -31,7 +32,7 @@ func TestE2EAdminExportRedeemUsages(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/redeem-usages/export", nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("导出请求失败：%v", err)
 	}

@@ -7,8 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -32,13 +33,13 @@ func TestCORSExposesDateForConfigClockCalibration(t *testing.T) {
 	withDevMode(t, true)
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	app.Use(cors([]string{"http://localhost:5173"}))
-	app.Get("/api/v1/config", func(c *fiber.Ctx) error {
+	app.Get("/api/v1/config", func(c fiber.Ctx) error {
 		return c.Status(fiber.StatusNotModified).Send(nil)
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/config?if_version=abc", nil)
 	req.Header.Set("Origin", "http://localhost:5173")
-	resp, err := app.Test(req, 5000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("config 请求失败：%v", err)
 	}

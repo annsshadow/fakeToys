@@ -8,13 +8,13 @@ package httpapi
 import (
 	"strconv"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/service"
 )
 
-func battleEfficiencyWindowDays(c *fiber.Ctx) (int, error) {
-	vals := c.Context().QueryArgs().PeekMulti("window_days")
+func battleEfficiencyWindowDays(c fiber.Ctx) (int, error) {
+	vals := c.RequestCtx().QueryArgs().PeekMulti("window_days")
 	if len(vals) == 0 {
 		return 30, nil
 	}
@@ -28,22 +28,22 @@ func battleEfficiencyWindowDays(c *fiber.Ctx) (int, error) {
 	return n, nil
 }
 
-func (s *Server) meBattleEfficiency(c *fiber.Ctx) error {
+func (s *Server) meBattleEfficiency(c fiber.Ctx) error {
 	if _, err := battleEfficiencyWindowDays(c); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	res, err := s.Svc.MeBattleEfficiency(c.Context(), userIDFrom(c))
+	res, err := s.Svc.MeBattleEfficiency(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
 	return c.JSON(res)
 }
 
-func (s *Server) adminBattleEfficiency(c *fiber.Ctx) error {
+func (s *Server) adminBattleEfficiency(c fiber.Ctx) error {
 	if _, err := battleEfficiencyWindowDays(c); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	res, err := s.Svc.AdminBattleEfficiency(c.Context())
+	res, err := s.Svc.AdminBattleEfficiency(c.RequestCtx())
 	if err != nil {
 		return err
 	}

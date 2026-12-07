@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/compress"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/compress"
 
 	"github.com/laiyipao/server/internal/domain"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
@@ -439,12 +439,12 @@ func (s *Server) Register(app *fiber.App) {
 
 // --- 基础 ---
 
-func (s *Server) healthz(c *fiber.Ctx) error {
+func (s *Server) healthz(c fiber.Ctx) error {
 	return c.JSON(fiber.Map{"ok": true, "time": time.Now()})
 }
 
-func (s *Server) readyz(c *fiber.Ctx) error {
-	if err := s.Svc.DB.Ping(c.Context()); err != nil {
+func (s *Server) readyz(c fiber.Ctx) error {
+	if err := s.Svc.DB.Ping(c.RequestCtx()); err != nil {
 		return httperr.New(fiber.StatusServiceUnavailable, httperr.CodeDBUnavailable, "数据库不可用")
 	}
 	return c.JSON(fiber.Map{"ok": true, "db": "up"})
@@ -452,7 +452,7 @@ func (s *Server) readyz(c *fiber.Ctx) error {
 
 // --- 玩家端处理器 ---
 
-func (s *Server) guestLogin(c *fiber.Ctx) error {
+func (s *Server) guestLogin(c fiber.Ctx) error {
 	// ⚠️ 开关打开时**连游客建号都不许**。
 	//
 	// 只在客户端挡（弹登录页）是不够的：浏览器里缓存着旧 bundle 的
@@ -469,10 +469,10 @@ func (s *Server) guestLogin(c *fiber.Ctx) error {
 		GuestToken string `json:"guest_token"`
 		Nickname   string `json:"nickname"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	tp, err := s.Svc.GuestLogin(c.Context(), body.GuestToken, body.Nickname)
+	tp, err := s.Svc.GuestLogin(c.RequestCtx(), body.GuestToken, body.Nickname)
 	if err != nil {
 		return err
 	}
@@ -484,50 +484,50 @@ func (s *Server) guestLogin(c *fiber.Ctx) error {
 // 与游客登录的差别只在凭据：这里走 `users.username` + `users.password_hash`，
 // 而游客登录走 `users.guest_token`（一枚客户端持有的随机串）。
 // 两者拿到的是同一种令牌（kind=user），权限面完全一样。
-func (s *Server) playerLogin(c *fiber.Ctx) error {
+func (s *Server) playerLogin(c fiber.Ctx) error {
 	var body struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	tp, err := s.Svc.Login(c.Context(), body.Username, body.Password)
+	tp, err := s.Svc.Login(c.RequestCtx(), body.Username, body.Password)
 	if err != nil {
 		return err
 	}
 	return c.JSON(tp)
 }
 
-func (s *Server) wechatLogin(c *fiber.Ctx) error {
+func (s *Server) wechatLogin(c fiber.Ctx) error {
 	var body struct {
 		Code string `json:"code"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	tp, err := s.Svc.WechatLogin(c.Context(), body.Code)
+	tp, err := s.Svc.WechatLogin(c.RequestCtx(), body.Code)
 	if err != nil {
 		return err
 	}
 	return c.JSON(tp)
 }
 
-func (s *Server) refresh(c *fiber.Ctx) error {
+func (s *Server) refresh(c fiber.Ctx) error {
 	var body struct {
 		RefreshToken string `json:"refresh_token"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	tp, err := s.Svc.Refresh(c.Context(), body.RefreshToken)
+	tp, err := s.Svc.Refresh(c.RequestCtx(), body.RefreshToken)
 	if err != nil {
 		return err
 	}
 	return c.JSON(tp)
 }
 
-func (s *Server) me(c *fiber.Ctx) error {
+func (s *Server) me(c fiber.Ctx) error {
 	userID := userIDFrom(c)
 	// 2026-10-31（新一轮第 1 轮 / 第 13 轮）：`/me` 是最热端点之一（每次
 	// 冷启动必拉）。构筑快照一趟查 6 张表；MyAccount 不依赖 build，与它
@@ -536,7 +536,7 @@ func (s *Server) me(c *fiber.Ctx) error {
 	// 删掉独立的 LoadMaxStage 往返，/me 的 user_progress 往返从 3 次
 	// （build + maxStage + 评分点数）降为 1 次。第 142 轮的语义不变：
 	// max_stage 仍是「玩家进度」的服务端权威来源。
-	ctx := c.Context()
+	ctx := c.RequestCtx()
 	var (
 		build    map[string]any
 		rating   domain.BuildRating
@@ -578,8 +578,8 @@ func (s *Server) me(c *fiber.Ctx) error {
 // ⚠️ 客户端必须把响应里的 `guest_token` 存下来：旧凭证已作废，
 //
 //	不存的话下一次冷启动会建出一个**新号**，玩家的进度看起来凭空消失。
-func (s *Server) logout(c *fiber.Ctx) error {
-	res, err := s.Svc.Logout(c.Context(), userIDFrom(c))
+func (s *Server) logout(c fiber.Ctx) error {
+	res, err := s.Svc.Logout(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -590,15 +590,15 @@ func (s *Server) logout(c *fiber.Ctx) error {
 //
 // 成功响应带上被吊销的 refresh token 条数（`revoked`），
 // 客户端可用它判断「是否需要主动引导重新登录」。
-func (s *Server) changePassword(c *fiber.Ctx) error {
+func (s *Server) changePassword(c fiber.Ctx) error {
 	var body struct {
 		OldPassword string `json:"old_password"`
 		NewPassword string `json:"new_password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	revoked, err := s.Svc.ChangePassword(c.Context(), userIDFrom(c), body.OldPassword, body.NewPassword)
+	revoked, err := s.Svc.ChangePassword(c.RequestCtx(), userIDFrom(c), body.OldPassword, body.NewPassword)
 	if err != nil {
 		return err
 	}
@@ -606,15 +606,15 @@ func (s *Server) changePassword(c *fiber.Ctx) error {
 }
 
 // upgradeGuestAccount 把当前游客账号升级为「用户名 + 密码」账号。
-func (s *Server) upgradeGuestAccount(c *fiber.Ctx) error {
+func (s *Server) upgradeGuestAccount(c fiber.Ctx) error {
 	var body struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	if err := s.Svc.UpgradeGuestAccount(c.Context(), userIDFrom(c), body.Username, body.Password); err != nil {
+	if err := s.Svc.UpgradeGuestAccount(c.RequestCtx(), userIDFrom(c), body.Username, body.Password); err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{
@@ -632,22 +632,22 @@ func (s *Server) upgradeGuestAccount(c *fiber.Ctx) error {
 }
 
 // updateNickname 修改当前玩家的昵称。
-func (s *Server) updateNickname(c *fiber.Ctx) error {
+func (s *Server) updateNickname(c fiber.Ctx) error {
 	var body struct {
 		Nickname string `json:"nickname"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	if err := s.Svc.UpdateNickname(c.Context(), userIDFrom(c), body.Nickname); err != nil {
+	if err := s.Svc.UpdateNickname(c.RequestCtx(), userIDFrom(c), body.Nickname); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
 // getLoadout 返回当前出战槽位。
-func (s *Server) getLoadout(c *fiber.Ctx) error {
-	ids, err := s.Svc.Loadout(c.Context(), userIDFrom(c))
+func (s *Server) getLoadout(c fiber.Ctx) error {
+	ids, err := s.Svc.Loadout(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -655,12 +655,12 @@ func (s *Server) getLoadout(c *fiber.Ctx) error {
 }
 
 // saveLoadout 保存出战技能配置。
-func (s *Server) saveLoadout(c *fiber.Ctx) error {
+func (s *Server) saveLoadout(c fiber.Ctx) error {
 	var in service.SaveLoadoutInput
-	if err := c.BodyParser(&in); err != nil {
+	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	ids, err := s.Svc.SaveLoadout(c.Context(), userIDFrom(c), in)
+	ids, err := s.Svc.SaveLoadout(c.RequestCtx(), userIDFrom(c), in)
 	if err != nil {
 		return err
 	}
@@ -669,8 +669,8 @@ func (s *Server) saveLoadout(c *fiber.Ctx) error {
 
 // myStars 返回玩家各关历史最好星级，形状 { "stars": { "<关卡ID>": 星数 } }。
 // 从未结算的关卡不出现在 map 里 —— 客户端按缺省 0 处理，而不是服务端补 0。
-func (s *Server) myStars(c *fiber.Ctx) error {
-	stars, err := s.Svc.LevelStars(c.Context(), userIDFrom(c))
+func (s *Server) myStars(c fiber.Ctx) error {
+	stars, err := s.Svc.LevelStars(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -679,29 +679,29 @@ func (s *Server) myStars(c *fiber.Ctx) error {
 
 // 失败一律走 `failErr`，由它把 service 的哨兵错误翻成合适的 HTTP 码
 // （余额不足 / 未拥有 / 已满级 → 400，不泄漏「该技能存在但你没拥有」）。
-func (s *Server) upgradeSkill(c *fiber.Ctx) error {
+func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil || id <= 0 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "技能 id 必须是正整数")
 	}
 	uid := userIDFrom(c)
-	beforeBuild, _, _, err := s.Svc.LoadMeProfile(c.Context(), uid)
+	beforeBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
 	beforePower := s.Svc.ComputePowerFor(beforeBuild)
-	level, err := s.Svc.UpgradeSkill(c.Context(), uid, int64(id))
+	level, err := s.Svc.UpgradeSkill(c.RequestCtx(), uid, int64(id))
 	if err != nil {
 		return err
 	}
-	afterBuild, _, _, err := s.Svc.LoadMeProfile(c.Context(), uid)
+	afterBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
 	afterPower := s.Svc.ComputePowerFor(afterBuild)
 	// 余额一并回给客户端：升级必然花钱，让前端再发一次 /wallet 才能刷新余额
 	// 是个可避免的竞态（玩家连点两次会看到中间态）。
-	w, err := s.Svc.LoadWallet(c.Context(), userIDFrom(c))
+	w, err := s.Svc.LoadWallet(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -726,29 +726,29 @@ func (s *Server) upgradeSkill(c *fiber.Ctx) error {
 // 请求体：{"a": <技能id>, "b": <技能id>}。顺序无所谓（service 用 LEAST/GREATEST
 // 抹平，(a,b) 与 (b,a) 命中同一配方）。
 // 失败一律走 `failErr`（未配方/未达等级/材料不全/已拥有产物 → 400，不泄漏配方细节）。
-func (s *Server) synthesizeSkill(c *fiber.Ctx) error {
+func (s *Server) synthesizeSkill(c fiber.Ctx) error {
 	var in struct {
 		A int64 `json:"a"`
 		B int64 `json:"b"`
 	}
-	if err := c.BodyParser(&in); err != nil {
+	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "熔炼请求体需为 {\"a\":int,\"b\":int}")
 	}
-	output, err := s.Svc.SynthesizeSkills(c.Context(), userIDFrom(c), in.A, in.B)
+	output, err := s.Svc.SynthesizeSkills(c.RequestCtx(), userIDFrom(c), in.A, in.B)
 	if err != nil {
 		return err
 	}
 	// 熔炼会删材料并改槽位，build 快照立即失效 —— 一并回给前端，
 	// 避免它拿着旧 build 又发一次 /me 看到中间态。
-	build, err := s.Svc.LoadBuildSnapshot(c.Context(), userIDFrom(c))
+	build, err := s.Svc.LoadBuildSnapshot(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"output": output, "build": build}))
 }
 
-func (s *Server) wallet(c *fiber.Ctx) error {
-	w, err := s.Svc.LoadWallet(c.Context(), userIDFrom(c))
+func (s *Server) wallet(c fiber.Ctx) error {
+	w, err := s.Svc.LoadWallet(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -775,7 +775,7 @@ func (s *Server) wallet(c *fiber.Ctx) error {
 //
 // ⚠️ 用 304 而不是 204：304 在 HTTP 语义里就是「条件 GET 未修改」，
 // 客户端一眼能看懂，也和浏览器/中间件的既有约定相容。
-func (s *Server) getConfig(c *fiber.Ctx) error {
+func (s *Server) getConfig(c fiber.Ctx) error {
 	// 第 11 轮：167KB 的响应体改为**缓存序列化字节**（ConfigJSON 在
 	// server_time 值处切分拼接），每请求不再重编全量配置。
 	// 字节与 json.Marshal(LoadGameConfig()) 逐位一致（守卫测试钉住）。
@@ -792,7 +792,7 @@ func (s *Server) getConfig(c *fiber.Ctx) error {
 	return nil
 }
 
-func (s *Server) getLevel(c *fiber.Ctx) error {
+func (s *Server) getLevel(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil || id < 1 || id > domain.TotalLevels {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "关卡 ID 非法")
@@ -801,32 +801,32 @@ func (s *Server) getLevel(c *fiber.Ctx) error {
 	return c.JSON(domain.CachedLevel(id))
 }
 
-func (s *Server) startBattle(c *fiber.Ctx) error {
+func (s *Server) startBattle(c fiber.Ctx) error {
 	var body struct {
 		LevelID int `json:"level_id"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	resp, err := s.Svc.StartBattle(c.Context(), userIDFrom(c), body.LevelID)
+	resp, err := s.Svc.StartBattle(c.RequestCtx(), userIDFrom(c), body.LevelID)
 	if err != nil {
 		return err
 	}
 	return c.JSON(resp)
 }
 
-func (s *Server) settleBattle(c *fiber.Ctx) error {
+func (s *Server) settleBattle(c fiber.Ctx) error {
 	var body struct {
 		TokenID int64 `json:"token_id"`
 		domain.SettleInput
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.TokenID == 0 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "缺少 token_id")
 	}
-	resp, err := s.Svc.SettleBattle(c.Context(), userIDFrom(c), body.TokenID, body.SettleInput)
+	resp, err := s.Svc.SettleBattle(c.RequestCtx(), userIDFrom(c), body.TokenID, body.SettleInput)
 	if err != nil {
 		return err
 	}
@@ -837,8 +837,8 @@ func (s *Server) settleBattle(c *fiber.Ctx) error {
 //
 // 这是宝石从「库里躺着没人看得见」变成「玩家能看到、能洗」的那一步 ——
 // 此前 `user_gems` 只有两处内部读取（计入攻击者），没有任何面向玩家的读取面。
-func (s *Server) listGems(c *fiber.Ctx) error {
-	gems, err := s.Svc.ListGems(c.Context(), userIDFrom(c))
+func (s *Server) listGems(c fiber.Ctx) error {
+	gems, err := s.Svc.ListGems(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -846,8 +846,8 @@ func (s *Server) listGems(c *fiber.Ctx) error {
 }
 
 // myChallengeHistory 返回当前玩家最近的防线挑战记录。
-func (s *Server) myChallengeHistory(c *fiber.Ctx) error {
-	items, err := s.Svc.MyChallengeHistory(c.Context(), userIDFrom(c), 20)
+func (s *Server) myChallengeHistory(c fiber.Ctx) error {
+	items, err := s.Svc.MyChallengeHistory(c.RequestCtx(), userIDFrom(c), 20)
 	if err != nil {
 		return err
 	}
@@ -856,8 +856,8 @@ func (s *Server) myChallengeHistory(c *fiber.Ctx) error {
 
 // myDefenseChallenges 返回当前玩家「我的防线被挑战」的历史记录
 // （2026-10-31 新一轮第 3 轮）。
-func (s *Server) myDefenseChallenges(c *fiber.Ctx) error {
-	items, err := s.Svc.MyDefenseChallenges(c.Context(), userIDFrom(c), 20)
+func (s *Server) myDefenseChallenges(c fiber.Ctx) error {
+	items, err := s.Svc.MyDefenseChallenges(c.RequestCtx(), userIDFrom(c), 20)
 	if err != nil {
 		return err
 	}
@@ -866,7 +866,7 @@ func (s *Server) myDefenseChallenges(c *fiber.Ctx) error {
 
 // myBattleHistory 返回当前玩家最近的战斗记录（2026-11-01 新一轮第 55 轮：
 // 支持 limit/offset 分页，客户端「加载更多」查看更早的战报）。
-func (s *Server) myBattleHistory(c *fiber.Ctx) error {
+func (s *Server) myBattleHistory(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 20)
 	if err != nil {
 		return err
@@ -881,7 +881,7 @@ func (s *Server) myBattleHistory(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	page, err := s.Svc.MyBattleHistoryPage(c.Context(), userIDFrom(c), limit, offset, c.Query("result", ""), int64(cursor))
+	page, err := s.Svc.MyBattleHistoryPage(c.RequestCtx(), userIDFrom(c), limit, offset, c.Query("result", ""), int64(cursor))
 	if err != nil {
 		return err
 	}
@@ -894,12 +894,12 @@ func (s *Server) myBattleHistory(c *fiber.Ctx) error {
 
 // myBattleDetail 返回当前玩家单局战报的完整详情
 // （2026-10-31 新一轮第 10 轮）。
-func (s *Server) myBattleDetail(c *fiber.Ctx) error {
+func (s *Server) myBattleDetail(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "战报 ID 非法")
 	}
-	detail, err := s.Svc.MyBattleDetail(c.Context(), userIDFrom(c), id)
+	detail, err := s.Svc.MyBattleDetail(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
@@ -907,8 +907,8 @@ func (s *Server) myBattleDetail(c *fiber.Ctx) error {
 }
 
 // myPurchases 返回当前玩家最近的商城购买记录。
-func (s *Server) myPurchases(c *fiber.Ctx) error {
-	items, err := s.Svc.MyPurchases(c.Context(), userIDFrom(c), 20)
+func (s *Server) myPurchases(c fiber.Ctx) error {
+	items, err := s.Svc.MyPurchases(c.RequestCtx(), userIDFrom(c), 20)
 	if err != nil {
 		return err
 	}
@@ -916,8 +916,8 @@ func (s *Server) myPurchases(c *fiber.Ctx) error {
 }
 
 // myRedemptions 返回当前玩家最近的兑换码使用记录。
-func (s *Server) myRedemptions(c *fiber.Ctx) error {
-	items, err := s.Svc.MyRedemptions(c.Context(), userIDFrom(c), 20)
+func (s *Server) myRedemptions(c fiber.Ctx) error {
+	items, err := s.Svc.MyRedemptions(c.RequestCtx(), userIDFrom(c), 20)
 	if err != nil {
 		return err
 	}
@@ -925,8 +925,8 @@ func (s *Server) myRedemptions(c *fiber.Ctx) error {
 }
 
 // myOrders 返回当前玩家最近的支付订单。
-func (s *Server) myOrders(c *fiber.Ctx) error {
-	items, err := s.Svc.MyOrders(c.Context(), userIDFrom(c), 20)
+func (s *Server) myOrders(c fiber.Ctx) error {
+	items, err := s.Svc.MyOrders(c.RequestCtx(), userIDFrom(c), 20)
 	if err != nil {
 		return err
 	}
@@ -935,8 +935,8 @@ func (s *Server) myOrders(c *fiber.Ctx) error {
 
 // offlineReward 返回当前玩家可领取的离线（挂机）收益
 // （2026-10-31 新一轮第 7 轮）。
-func (s *Server) offlineReward(c *fiber.Ctx) error {
-	status, err := s.Svc.OfflineRewardStatus(c.Context(), userIDFrom(c))
+func (s *Server) offlineReward(c fiber.Ctx) error {
+	status, err := s.Svc.OfflineRewardStatus(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -945,8 +945,8 @@ func (s *Server) offlineReward(c *fiber.Ctx) error {
 
 // claimOfflineReward 领取离线（挂机）收益
 // （2026-10-31 新一轮第 7 轮）。
-func (s *Server) claimOfflineReward(c *fiber.Ctx) error {
-	reward, err := s.Svc.ClaimOfflineReward(c.Context(), userIDFrom(c))
+func (s *Server) claimOfflineReward(c fiber.Ctx) error {
+	reward, err := s.Svc.ClaimOfflineReward(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -954,12 +954,12 @@ func (s *Server) claimOfflineReward(c *fiber.Ctx) error {
 }
 
 // washGem 消耗 1 枚洗练券，重 roll 这颗宝石的词条（品质不变）。
-func (s *Server) washGem(c *fiber.Ctx) error {
+func (s *Server) washGem(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "宝石 ID 非法")
 	}
-	g, err := s.Svc.WashGem(c.Context(), userIDFrom(c), id)
+	g, err := s.Svc.WashGem(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
@@ -968,12 +968,12 @@ func (s *Server) washGem(c *fiber.Ctx) error {
 
 // equipGem 佩戴一颗宝石（第 20 轮）：写入 equipped_slot，词条即刻进构筑。
 // 状态写路径 —— 与 loadout/防线保存同一限流组（挂载处统一配置）。
-func (s *Server) equipGem(c *fiber.Ctx) error {
+func (s *Server) equipGem(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "宝石 ID 非法")
 	}
-	g, err := s.Svc.EquipGem(c.Context(), userIDFrom(c), id)
+	g, err := s.Svc.EquipGem(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
@@ -981,12 +981,12 @@ func (s *Server) equipGem(c *fiber.Ctx) error {
 }
 
 // unequipGem 卸下一颗宝石（第 20 轮，幂等）。
-func (s *Server) unequipGem(c *fiber.Ctx) error {
+func (s *Server) unequipGem(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "宝石 ID 非法")
 	}
-	g, err := s.Svc.UnequipGem(c.Context(), userIDFrom(c), id)
+	g, err := s.Svc.UnequipGem(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
@@ -994,8 +994,8 @@ func (s *Server) unequipGem(c *fiber.Ctx) error {
 }
 
 // listPresets 返回玩家全部阵型预设（第 48 轮）。
-func (s *Server) listPresets(c *fiber.Ctx) error {
-	presets, err := s.Svc.ListPresets(c.Context(), userIDFrom(c))
+func (s *Server) listPresets(c fiber.Ctx) error {
+	presets, err := s.Svc.ListPresets(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1003,14 +1003,14 @@ func (s *Server) listPresets(c *fiber.Ctx) error {
 }
 
 // saveCurrentPreset 把当前构筑固化为预设（第 48 轮）。
-func (s *Server) saveCurrentPreset(c *fiber.Ctx) error {
+func (s *Server) saveCurrentPreset(c fiber.Ctx) error {
 	var body struct {
 		Name string `json:"name"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	preset, err := s.Svc.SaveCurrentPreset(c.Context(), userIDFrom(c), body.Name)
+	preset, err := s.Svc.SaveCurrentPreset(c.RequestCtx(), userIDFrom(c), body.Name)
 	if err != nil {
 		return err
 	}
@@ -1018,31 +1018,31 @@ func (s *Server) saveCurrentPreset(c *fiber.Ctx) error {
 }
 
 // deletePreset 删除一个预设（第 48 轮，归属校验）。
-func (s *Server) deletePreset(c *fiber.Ctx) error {
+func (s *Server) deletePreset(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "预设 ID 非法")
 	}
-	if err := s.Svc.DeletePreset(c.Context(), userIDFrom(c), id); err != nil {
+	if err := s.Svc.DeletePreset(c.RequestCtx(), userIDFrom(c), id); err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"ok": true})
 }
 
 // setCurrentPreset 把某预设设为当前（第 48 轮）。
-func (s *Server) setCurrentPreset(c *fiber.Ctx) error {
+func (s *Server) setCurrentPreset(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "预设 ID 非法")
 	}
-	preset, err := s.Svc.SetCurrentPreset(c.Context(), userIDFrom(c), id)
+	preset, err := s.Svc.SetCurrentPreset(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"preset": preset})
 }
 
-func (s *Server) getReplay(c *fiber.Ctx) error {
+func (s *Server) getReplay(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "battle id 非法")
@@ -1051,7 +1051,7 @@ func (s *Server) getReplay(c *fiber.Ctx) error {
 	//
 	// 原来只有 battleID，于是任何注册用户都能遍历连续 BIGSERIAL
 	// 读到别人的完整构筑快照。详见 service.GetReplay 的注释。
-	info, err := s.Svc.GetReplay(c.Context(), userIDFrom(c), id)
+	info, err := s.Svc.GetReplay(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
@@ -1062,32 +1062,32 @@ func (s *Server) getReplay(c *fiber.Ctx) error {
 //
 // ⚠️ 2026-10-21（P4-5）：此前**没有放弃路径** ——
 // 玩家中途退出，体力已经扣了，却什么都没有发生。
-func (s *Server) abandonBattle(c *fiber.Ctx) error {
+func (s *Server) abandonBattle(c fiber.Ctx) error {
 	var body struct {
 		TokenID int64 `json:"token_id"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
 	if body.TokenID <= 0 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "token_id 非法")
 	}
-	refunded, err := s.Svc.AbandonBattle(c.Context(), userIDFrom(c), body.TokenID)
+	refunded, err := s.Svc.AbandonBattle(c.RequestCtx(), userIDFrom(c), body.TokenID)
 	if err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{"refunded_energy": refunded, "abandoned": true})
 }
 
-func (s *Server) verifyReplay(c *fiber.Ctx) error {
+func (s *Server) verifyReplay(c fiber.Ctx) error {
 	var body struct {
 		BattleID   int64  `json:"battle_id"`
 		ReplayHash string `json:"replay_hash"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	res, err := s.Svc.VerifyReplay(c.Context(), userIDFrom(c), body.BattleID, body.ReplayHash)
+	res, err := s.Svc.VerifyReplay(c.RequestCtx(), userIDFrom(c), body.BattleID, body.ReplayHash)
 	if err != nil {
 		return err
 	}
@@ -1111,7 +1111,7 @@ func (s *Server) verifyReplay(c *fiber.Ctx) error {
 // 三方一致由 `TestLeaderboardKindIsValidated` 的对拍守住。
 var leaderboardKinds = map[string]bool{"power": true, "stage": true, "efficiency": true}
 
-func (s *Server) leaderboard(c *fiber.Ctx) error {
+func (s *Server) leaderboard(c fiber.Ctx) error {
 	//
 	// ⚠️⚠️ **不能**写成 `c.Query("type", "power")` 再校验。
 	//
@@ -1132,7 +1132,7 @@ func (s *Server) leaderboard(c *fiber.Ctx) error {
 	// 所以顺序必须是：**先 Has，再取不带默认值的 raw**，最后校验。
 	// 这与 `queryInt` 是同一条道理，两处必须一致。
 	kind := "power"
-	if c.Context().QueryArgs().Has("type") {
+	if c.RequestCtx().QueryArgs().Has("type") {
 		kind = c.Query("type") // 显式传了 —— 哪怕是空串，也要走下面的校验
 	}
 	if !leaderboardKinds[kind] {
@@ -1143,7 +1143,7 @@ func (s *Server) leaderboard(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, err := s.Svc.Leaderboard(c.Context(), kind, limit)
+	items, err := s.Svc.Leaderboard(c.RequestCtx(), kind, limit)
 	if err != nil {
 		return err
 	}
@@ -1158,12 +1158,12 @@ func (s *Server) leaderboard(c *fiber.Ctx) error {
 // 后者在 `?limit=` 时会吞掉空串返回默认值，而 `?limit=abc` 会静默变成 0
 // —— 与 `leaderboard` 里那段注释是同一条道理，两处必须一致。
 // 越界由 service 层夹住（它是展示型端点，传错一个数不该让首屏整块消失）。
-func (s *Server) announcements(c *fiber.Ctx) error {
+func (s *Server) announcements(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 0)
 	if err != nil {
 		return err
 	}
-	items, err := s.Svc.ListAnnouncements(c.Context(), limit)
+	items, err := s.Svc.ListAnnouncements(c.RequestCtx(), limit)
 	if err != nil {
 		return err
 	}
@@ -1175,24 +1175,24 @@ func (s *Server) announcements(c *fiber.Ctx) error {
 // kind 的校验与 `leaderboard` 同口径（先 `Has` 再取 raw 再校验），
 // 不能写成 `c.Query("type","power")` —— 那会把 `?type=` 吞成默认值，
 // 而「显式传空」与「没传」是两种输入（见 leaderboard 里那段注释）。
-func (s *Server) myRank(c *fiber.Ctx) error {
+func (s *Server) myRank(c fiber.Ctx) error {
 	kind := "power"
-	if c.Context().QueryArgs().Has("type") {
+	if c.RequestCtx().QueryArgs().Has("type") {
 		kind = c.Query("type")
 	}
 	if !leaderboardKinds[kind] {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
 			"type 只能是 power / stage / efficiency")
 	}
-	out, err := s.Svc.MyRank(c.Context(), userIDFrom(c), kind)
+	out, err := s.Svc.MyRank(c.RequestCtx(), userIDFrom(c), kind)
 	if err != nil {
 		return err
 	}
 	return c.JSON(out)
 }
 
-func (s *Server) getMastery(c *fiber.Ctx) error {
-	pts, nodes, err := s.Svc.LoadMastery(c.Context(), userIDFrom(c))
+func (s *Server) getMastery(c fiber.Ctx) error {
+	pts, nodes, err := s.Svc.LoadMastery(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1205,7 +1205,7 @@ func (s *Server) getMastery(c *fiber.Ctx) error {
 	//
 	// 同时这里补上服务端侧的**槽位校验入口**（loadSkillsAndSlots 用它）：
 	// 「客户端能装几个技能」必须由服务端说了算。
-	extra, err := s.Svc.ExtraSlots(c.Context(), userIDFrom(c))
+	extra, err := s.Svc.ExtraSlots(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1222,7 +1222,7 @@ func (s *Server) getMastery(c *fiber.Ctx) error {
 // 下一个字段加在一边就会静默不同步。
 //
 // 现在两个端点**共用这一个函数** —— 形状不一致在结构上就不可能发生。
-func (s *Server) masteryState(c *fiber.Ctx, pts int, nodes []int, extra int64) fiber.Map {
+func (s *Server) masteryState(c fiber.Ctx, pts int, nodes []int, extra int64) fiber.Map {
 	return fiber.Map{
 		"points":      pts,
 		"nodes":       nodes,
@@ -1233,14 +1233,14 @@ func (s *Server) masteryState(c *fiber.Ctx, pts int, nodes []int, extra int64) f
 	}
 }
 
-func (s *Server) allocateMastery(c *fiber.Ctx) error {
+func (s *Server) allocateMastery(c fiber.Ctx) error {
 	var body struct {
 		NodeID int `json:"node_id"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	if err := s.Svc.AllocateMastery(c.Context(), userIDFrom(c), body.NodeID); err != nil {
+	if err := s.Svc.AllocateMastery(c.RequestCtx(), userIDFrom(c), body.NodeID); err != nil {
 		return err
 	}
 	return s.getMastery(c)
@@ -1250,16 +1250,16 @@ func (s *Server) allocateMastery(c *fiber.Ctx) error {
 //
 // 回执回显**清掉后的真实状态**（复用 getMastery 的字段形状）+ 本次清掉节点数，
 // 让客户端拿到的不是「操作成功」四个字，而是可直接刷 UI 的完整状态。
-func (s *Server) resetMastery(c *fiber.Ctx) error {
-	cleared, err := s.Svc.ResetMastery(c.Context(), userIDFrom(c))
+func (s *Server) resetMastery(c fiber.Ctx) error {
+	cleared, err := s.Svc.ResetMastery(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
-	pts, nodes, err := s.Svc.LoadMastery(c.Context(), userIDFrom(c))
+	pts, nodes, err := s.Svc.LoadMastery(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
-	extra, err := s.Svc.ExtraSlots(c.Context(), userIDFrom(c))
+	extra, err := s.Svc.ExtraSlots(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1271,8 +1271,8 @@ func (s *Server) resetMastery(c *fiber.Ctx) error {
 }
 
 // getEquipment 返回装备目录 + 玩家的拥有/装配状态。
-func (s *Server) getEquipment(c *fiber.Ctx) error {
-	items, err := s.Svc.ListEquipment(c.Context(), userIDFrom(c))
+func (s *Server) getEquipment(c fiber.Ctx) error {
+	items, err := s.Svc.ListEquipment(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1280,22 +1280,22 @@ func (s *Server) getEquipment(c *fiber.Ctx) error {
 }
 
 // saveEquipment 整组替换玩家的装配集合。
-func (s *Server) saveEquipment(c *fiber.Ctx) error {
+func (s *Server) saveEquipment(c fiber.Ctx) error {
 	var body struct {
 		// EquipmentIDs 是玩家**想要装备**的完整集合（不是增量）。
 		EquipmentIDs []int `json:"equipment_ids"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	items, err := s.Svc.SetEquippedEquipment(c.Context(), userIDFrom(c), body.EquipmentIDs)
+	items, err := s.Svc.SetEquippedEquipment(c.RequestCtx(), userIDFrom(c), body.EquipmentIDs)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"items": items}))
 }
 
-func (s *Server) tasks(c *fiber.Ctx) error {
+func (s *Server) tasks(c fiber.Ctx) error {
 	//
 	// ⚠️ 第 106 轮：原来这里不校验 scope，
 	// 于是 `LoadTasks` 的 `WHERE t.scope = $3` 匹配不到任何行 →
@@ -1312,34 +1312,34 @@ func (s *Server) tasks(c *fiber.Ctx) error {
 	// 顺序与 `leaderboard` 一致：**先 Has，再取不带默认值的 raw，最后校验**。
 	// 理由见那里的注释 —— `c.Query(key, default)` 会把空值吞成默认值。
 	scope := "daily"
-	if c.Context().QueryArgs().Has("scope") {
+	if c.RequestCtx().QueryArgs().Has("scope") {
 		scope = c.Query("scope")
 	}
 	if !service.ValidTaskScope(scope) {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
 			"scope 只能是 daily / weekly / achievement")
 	}
-	items, err := s.Svc.LoadTasks(c.Context(), userIDFrom(c), scope)
+	items, err := s.Svc.LoadTasks(c.RequestCtx(), userIDFrom(c), scope)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"scope": scope, "items": items}))
 }
 
-func (s *Server) claimTask(c *fiber.Ctx) error {
+func (s *Server) claimTask(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "task id 非法")
 	}
-	reward, err := s.Svc.ClaimTask(c.Context(), userIDFrom(c), id)
+	reward, err := s.Svc.ClaimTask(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"reward": reward}))
 }
 
-func (s *Server) signIn(c *fiber.Ctx) error {
-	res, err := s.Svc.SignIn(c.Context(), userIDFrom(c))
+func (s *Server) signIn(c fiber.Ctx) error {
+	res, err := s.Svc.SignIn(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
@@ -1347,8 +1347,8 @@ func (s *Server) signIn(c *fiber.Ctx) error {
 }
 
 // signinCalendar 下发服务端权威的七日签到奖励表（第 135 轮）。
-func (s *Server) signinCalendar(c *fiber.Ctx) error {
-	days, err := s.Svc.SignInCalendar(c.Context())
+func (s *Server) signinCalendar(c fiber.Ctx) error {
+	days, err := s.Svc.SignInCalendar(c.RequestCtx())
 	if err != nil {
 		return err
 	}
@@ -1356,23 +1356,23 @@ func (s *Server) signinCalendar(c *fiber.Ctx) error {
 }
 
 // signInStatus 回读玩家签到状态（第 141 轮）：已签天数与今日是否可签。
-func (s *Server) signInStatus(c *fiber.Ctx) error {
-	st, err := s.Svc.SignInStatus(c.Context(), userIDFrom(c))
+func (s *Server) signInStatus(c fiber.Ctx) error {
+	st, err := s.Svc.SignInStatus(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
 	return c.JSON(st)
 }
 
-func (s *Server) shop(c *fiber.Ctx) error {
-	items, err := s.Svc.LoadShop(c.Context(), userIDFrom(c))
+func (s *Server) shop(c fiber.Ctx) error {
+	items, err := s.Svc.LoadShop(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"items": items}))
 }
 
-func (s *Server) buy(c *fiber.Ctx) error {
+func (s *Server) buy(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "item id 非法")
@@ -1383,7 +1383,7 @@ func (s *Server) buy(c *fiber.Ctx) error {
 	}
 	if key == "" {
 		// 无可选幂等键：现状行为（R134-B 契约：缺省不做去重，老客户端零影响）。
-		granted, err := s.Svc.Buy(c.Context(), userIDFrom(c), id)
+		granted, err := s.Svc.Buy(c.RequestCtx(), userIDFrom(c), id)
 		if err != nil {
 			return err
 		}
@@ -1392,7 +1392,7 @@ func (s *Server) buy(c *fiber.Ctx) error {
 	// 幂等键的指纹要把 path 里的商品 id 也算进去：商品 id 不在 body 里，
 	// 只 hash body 会让「同 key 换商品」被当成同一请求而重放旧响应。
 	fingerprint := append([]byte(c.Params("id")+"|"), c.Body()...)
-	bodyBytes, replayed, err := s.Svc.BuyIdem(c.Context(), userIDFrom(c), id,
+	bodyBytes, replayed, err := s.Svc.BuyIdem(c.RequestCtx(), userIDFrom(c), id,
 		key, service.HashRequestBody(fingerprint))
 	if err != nil {
 		return err
@@ -1400,21 +1400,21 @@ func (s *Server) buy(c *fiber.Ctx) error {
 	return sendIdempotent(c, bodyBytes, replayed)
 }
 
-func (s *Server) redeem(c *fiber.Ctx) error {
+func (s *Server) redeem(c fiber.Ctx) error {
 	var body struct {
 		Code string `json:"code"`
 	}
-	if err := c.BodyParser(&body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	reward, err := s.Svc.Redeem(c.Context(), userIDFrom(c), body.Code)
+	reward, err := s.Svc.Redeem(c.RequestCtx(), userIDFrom(c), body.Code)
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.NormalizeNilSlices(fiber.Map{"reward": reward}))
 }
 
-func (s *Server) diagnose(c *fiber.Ctx) error {
+func (s *Server) diagnose(c fiber.Ctx) error {
 	levelID, err := queryInt(c, "level_id", 1)
 	if err != nil {
 		return err
@@ -1423,7 +1423,7 @@ func (s *Server) diagnose(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	res, err := s.Svc.Diagnose(c.Context(), int64(userIDFrom(c)), levelID, failed)
+	res, err := s.Svc.Diagnose(c.RequestCtx(), int64(userIDFrom(c)), levelID, failed)
 	if err != nil {
 		return err
 	}

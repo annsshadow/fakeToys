@@ -13,19 +13,23 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
 
 func benchChain(b *testing.B, middlewares ...fiber.Handler) {
-	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
-	handlers := append(middlewares, func(c *fiber.Ctx) error { return c.SendString("ok") })
-	app.Get("/x", handlers...)
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+	handlers := append(middlewares, func(c fiber.Ctx) error { return c.SendString("ok") })
+	anyHandlers := make([]any, len(handlers))
+	for i, h := range handlers {
+		anyHandlers[i] = h
+	}
+	app.Get("/x", anyHandlers[0], anyHandlers[1:]...)
 	req := httptest.NewRequest("GET", "/x", nil)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		resp, err := app.Test(req, -1)
+		resp, err := app.Test(req, fiber.TestConfig{Timeout: 0, FailOnTimeout: false})
 		if err != nil {
 			b.Fatalf("请求失败：%v", err)
 		}
