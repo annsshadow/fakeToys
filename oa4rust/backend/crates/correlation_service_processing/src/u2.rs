@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾：对齐 o2server x_correlation_service_processing CorrelationAction 契约。
 //!
-//! o2server 契约（{war}/api/correlation/**）：
+//! o2server 契约（{war}/correlation/**）：
 //!   POST   correlation/type/processplatform/job/{job}          创建关联内容（upsert）
 //!   POST   correlation/type/cms/document/{document}            创建关联内容（upsert）
 //!   POST   correlation/update/type/processplatform/job/{job}   按 site 整体替换

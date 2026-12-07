@@ -696,39 +696,39 @@ pub async fn delete_meeting(
 
 /// 创建会议核心实体路由
 /// 注册以下路由：
-/// - /api/meeting/core/entity/room/list - 会议室列表
-/// - /api/meeting/core/entity/meeting/list - 会议列表
-/// - /api/meeting/core/entity/meeting/list/by/{roomId} - 按会议室查询
-/// - /api/meeting/core/entity/meeting/create - 创建会议
-/// - /api/meeting/core/entity/meeting/{id} - 获取单个会议
-/// - /api/meeting/core/entity/meeting/save/{id} - 更新会议
-/// - /api/meeting/core/entity/meeting/delete/{id} - 删除会议
+/// - /meeting/core/entity/room/list - 会议室列表
+/// - /meeting/core/entity/meeting/list - 会议列表
+/// - /meeting/core/entity/meeting/list/by/{roomId} - 按会议室查询
+/// - /meeting/core/entity/meeting/create - 创建会议
+/// - /meeting/core/entity/meeting/{id} - 获取单个会议
+/// - /meeting/core/entity/meeting/save/{id} - 更新会议
+/// - /meeting/core/entity/meeting/delete/{id} - 删除会议
 pub fn meeting_core_entity_router(db: DatabaseConnection, pool: Pool) -> Router {
     Router::new()
-        .route("/api/meeting/core/entity/room/list", get(room_list))
-        .route("/api/meeting/core/entity/room/create", post(create_room))
-        .route("/api/meeting/core/entity/room/{id}", get(get_room))
-        .route("/api/meeting/core/entity/room/save/{id}", post(update_room))
+        .route("/meeting/core/entity/room/list", get(room_list))
+        .route("/meeting/core/entity/room/create", post(create_room))
+        .route("/meeting/core/entity/room/{id}", get(get_room))
+        .route("/meeting/core/entity/room/save/{id}", post(update_room))
         .route(
-            "/api/meeting/core/entity/room/delete/{id}",
+            "/meeting/core/entity/room/delete/{id}",
             post(delete_room),
         )
-        .route("/api/meeting/core/entity/meeting/list", get(meeting_list))
+        .route("/meeting/core/entity/meeting/list", get(meeting_list))
         .route(
-            "/api/meeting/core/entity/meeting/list/by/{roomId}",
+            "/meeting/core/entity/meeting/list/by/{roomId}",
             get(meeting_list_by_room),
         )
         .route(
-            "/api/meeting/core/entity/meeting/create",
+            "/meeting/core/entity/meeting/create",
             post(create_meeting),
         )
-        .route("/api/meeting/core/entity/meeting/{id}", get(get_meeting))
+        .route("/meeting/core/entity/meeting/{id}", get(get_meeting))
         .route(
-            "/api/meeting/core/entity/meeting/save/{id}",
+            "/meeting/core/entity/meeting/save/{id}",
             post(update_meeting),
         )
         .route(
-            "/api/meeting/core/entity/meeting/delete/{id}",
+            "/meeting/core/entity/meeting/delete/{id}",
             post(delete_meeting),
         )
         // B3：sea_orm ORM 走 db；require_admin 的 is_admin 查询走 deadpool pool。

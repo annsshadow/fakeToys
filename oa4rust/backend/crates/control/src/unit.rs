@@ -11,7 +11,7 @@ use shared::response::ActionResult;
 
 use crate::pagination::page_result;
 
-/// 创建单位请求体（契约路径 POST /api/unit）
+/// 创建单位请求体（契约路径 POST /unit）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct UnitCreateRequest {
     /// 单位名称
@@ -22,7 +22,7 @@ pub struct UnitCreateRequest {
     pub level: i32,
 }
 
-/// 更新单位请求体（契约路径 PUT /api/unit/{flag}）
+/// 更新单位请求体（契约路径 PUT /unit/{flag}）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct UnitUpdateRequest {
     /// 单位名称
@@ -35,7 +35,7 @@ pub struct UnitUpdateRequest {
 
 #[utoipa::path(
     get,
-    path = "/api/unit/{flag}",
+    path = "/unit/{flag}",
     params(
         ("flag" = String, Path, description = "Unit flag (id or name)")
     ),
@@ -85,7 +85,7 @@ pub async fn get(
     Ok(Json(ActionResult::success(result)))
 }
 
-/// 获取单位列表（树形结构）：GET /api/unit/list
+/// 获取单位列表（树形结构）：GET /unit/list
 #[allow(non_snake_case)]
 pub async fn list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -209,7 +209,7 @@ async fn query_page(
 
 #[utoipa::path(
     get,
-    path = "/api/unit/list/{flag}/next/{count}",
+    path = "/unit/list/{flag}/next/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -231,7 +231,7 @@ pub async fn list_next(
     Ok(page_result(total, data, true))
 }
 
-/// 获取单位列表（上一批）：GET /api/unit/list/{flag}/prev/{count}
+/// 获取单位列表（上一批）：GET /unit/list/{flag}/prev/{count}
 #[allow(non_snake_case)]
 pub async fn list_prev(
     pool: Extension<Pool>,
@@ -241,7 +241,7 @@ pub async fn list_prev(
     Ok(page_result(total, data, false))
 }
 
-/// 创建单位：POST /api/unit
+/// 创建单位：POST /unit
 #[allow(non_snake_case)]
 pub async fn create(
     pool: Extension<Pool>,
@@ -282,7 +282,7 @@ pub async fn create(
     Ok(Json(ActionResult::success(result)))
 }
 
-/// 更新单位信息：PUT /api/unit/{flag}
+/// 更新单位信息：PUT /unit/{flag}
 #[allow(non_snake_case)]
 pub async fn update(
     pool: Extension<Pool>,
@@ -337,7 +337,7 @@ pub async fn update(
     Ok(Json(ActionResult::success(result)))
 }
 
-/// 软删除单位：DELETE /api/unit/{flag}
+/// 软删除单位：DELETE /unit/{flag}
 #[allow(non_snake_case)]
 pub async fn delete(
     pool: Extension<Pool>,

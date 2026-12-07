@@ -10,7 +10,7 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
-pub const API_BASE: &str = "/api";
+pub const API_BASE: &str = "/";
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -89,21 +89,21 @@ pub async fn sysresource_filepath(
 
 pub fn base_core_project_router() -> Router {
     Router::new()
-        .route("/api/cache", post(cache_post))
-        .route("/api/cache/config/flush", get(cache_config_flush))
+        .route("/cache", post(cache_post))
+        .route("/cache/config/flush", get(cache_config_flush))
         .route(
-            "/api/cache/commonscript/flush",
+            "/cache/commonscript/flush",
             get(cache_commonscript_flush),
         )
-        .route("/api/cache/detail", get(cache_detail))
-        .route("/api/echo", get(echo))
+        .route("/cache/detail", get(cache_detail))
+        .route("/echo", get(echo))
         .route(
-            "/api/fireschedule/classname/{className}",
+            "/fireschedule/classname/{className}",
             get(fireschedule_classname),
         )
-        .route("/api/openapi", get(openapi))
+        .route("/openapi", get(openapi))
         .route(
-            "/api/sysresource/filePath/{filePath}",
+            "/sysresource/filePath/{filePath}",
             get(sysresource_filepath),
         )
 }

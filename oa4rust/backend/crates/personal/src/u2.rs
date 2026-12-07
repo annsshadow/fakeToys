@@ -3,8 +3,8 @@
 
 //! plan002 U2 收尾：对齐 o2server x_organization_assemble_personal 残余端点。
 //!
-//! 路径约定：沿用本仓库既有前缀 `/api/person/**`（o2server war 前缀为
-//! `/x_organization_assemble_personal/api/**`，类路径逐段映射）。
+//! 路径约定：沿用本仓库既有前缀 `/person/**`（o2server war 前缀为
+//! `/x_organization_assemble_personal/**`，类路径逐段映射）。
 //!
 //! 覆盖组：
 //! - CustomAction        8 端点（个性化数据，x_custom）
@@ -36,7 +36,7 @@ use crate::resolve_current_person_unique;
 // PUT /person/icon（multipart）、POST /person/icon（octet-stream）及其 mock 别名
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// GET /api/person/icon —— 当前登录用户头像（o2server ActionGetIcon）
+/// GET /person/icon —— 当前登录用户头像（o2server ActionGetIcon）
 #[allow(non_snake_case)]
 pub async fn get_my_icon(
     pool: Extension<Pool>,
@@ -66,7 +66,7 @@ pub async fn get_my_icon(
     }
 }
 
-/// POST /api/person/icon（application/octet-stream，o2server ActionSetIconOctetStream）
+/// POST /person/icon（application/octet-stream，o2server ActionSetIconOctetStream）
 ///
 /// 请求体即图片字节；base64 后写入当前用户 auth_person.icon。
 #[allow(non_snake_case)]
@@ -123,7 +123,7 @@ async fn write_icon(
 // RegistAction 契约补齐：mode / captcha / code/mobile/{mobile} / check/password
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// GET /api/person/regist/mode —— 注册开关（对齐 Config.person().getRegister()）
+/// GET /person/regist/mode —— 注册开关（对齐 Config.person().getRegister()）
 #[allow(non_snake_case)]
 pub async fn regist_mode() -> Result<Json<ActionResult<Value>>, AppError> {
     let enabled = std::env::var("PERSON_REGISTER")
@@ -135,7 +135,7 @@ pub async fn regist_mode() -> Result<Json<ActionResult<Value>>, AppError> {
     )))
 }
 
-/// GET /api/person/regist/code/mobile/{mobile} —— 发送注册验证码（短信渠道）
+/// GET /person/regist/code/mobile/{mobile} —— 发送注册验证码（短信渠道）
 #[allow(non_snake_case)]
 pub async fn regist_code_mobile(
     store: Extension<ResetCodeStore>,
@@ -151,7 +151,7 @@ pub async fn regist_code_mobile(
     )))
 }
 
-/// POST /api/person/regist/check/password
+/// POST /person/regist/check/password
 ///
 /// 对齐 o2server：不满足密码策略时返回策略提示文案；满足时无 data。
 /// 十类功能1 安全重设计：口令改由 POST body 传递（口令不入 URL）。
@@ -174,7 +174,7 @@ pub async fn regist_check_password(
     )))
 }
 
-// GET /api/reset/mockputtopost 等 mock 别名直接注册既有 reset_password 处理器。
+// GET /reset/mockputtopost 等 mock 别名直接注册既有 reset_password 处理器。
 
 // ═════════════════════════════════════════════════════════════════════════════
 // CustomAction —— 个性化数据（x_custom：name/person/value 列对应 o2server name/person/data）
@@ -214,7 +214,7 @@ async fn custom_find(
     }))
 }
 
-/// GET /api/person/custom/{name} —— 当前用户指定名称数据
+/// GET /person/custom/{name} —— 当前用户指定名称数据
 #[allow(non_snake_case)]
 pub async fn custom_get(
     pool: Extension<Pool>,
@@ -233,7 +233,7 @@ pub async fn custom_get(
     }
 }
 
-/// PUT /api/person/custom/{name} —— 更新（不存在则创建），返回 {id}
+/// PUT /person/custom/{name} —— 更新（不存在则创建），返回 {id}
 #[allow(non_snake_case)]
 pub async fn custom_edit(
     pool: Extension<Pool>,
@@ -275,7 +275,7 @@ pub async fn custom_edit(
     }
 }
 
-/// DELETE /api/person/custom/{name} —— 删除（软删），GET mockdeletetoget 同义
+/// DELETE /person/custom/{name} —— 删除（软删），GET mockdeletetoget 同义
 #[allow(non_snake_case)]
 pub async fn custom_delete(
     pool: Extension<Pool>,
@@ -341,7 +341,7 @@ async fn require_admin(
     Ok(person)
 }
 
-/// GET /api/person/custom/manager/person/{person}/name/{name} —— 管理员读取
+/// GET /person/custom/manager/person/{person}/name/{name} —— 管理员读取
 #[allow(non_snake_case)]
 pub async fn custom_manager_get(
     pool: Extension<Pool>,
@@ -363,7 +363,7 @@ pub async fn custom_manager_get(
     }
 }
 
-/// PUT /api/person/custom/manager/person/{person}/name/{name} —— 管理员更新
+/// PUT /person/custom/manager/person/{person}/name/{name} —— 管理员更新
 #[allow(non_snake_case)]
 pub async fn custom_manager_edit(
     pool: Extension<Pool>,
@@ -411,7 +411,7 @@ pub async fn custom_manager_edit(
 // DefinitionAction —— 全局自定义数据（x_org_definition）
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// GET /api/person/definition/{name}
+/// GET /person/definition/{name}
 #[allow(non_snake_case)]
 pub async fn definition_get(
     pool: Extension<Pool>,
@@ -436,7 +436,7 @@ pub async fn definition_get(
     )))
 }
 
-/// PUT /api/person/definition/{name} —— upsert（唯一索引保证同名单行）
+/// PUT /person/definition/{name} —— upsert（唯一索引保证同名单行）
 #[allow(non_snake_case)]
 pub async fn definition_edit(
     pool: Extension<Pool>,
@@ -503,7 +503,7 @@ pub async fn definition_edit(
     Ok(Json(ActionResult::success(json!({ "value": true }))))
 }
 
-/// DELETE /api/person/definition/{name}
+/// DELETE /person/definition/{name}
 #[allow(non_snake_case)]
 pub async fn definition_delete(
     pool: Extension<Pool>,
@@ -630,7 +630,7 @@ async fn empower_page(
         .collect())
 }
 
-/// GET /api/person/empower/list/{id}/next/{count} —— 管理员下一页
+/// GET /person/empower/list/{id}/next/{count} —— 管理员下一页
 #[allow(non_snake_case)]
 pub async fn empower_list_next(
     pool: Extension<Pool>,
@@ -658,7 +658,7 @@ pub async fn empower_list_next(
     )))
 }
 
-/// GET /api/person/empower/list/{id}/prev/{count} —— 管理员上一页
+/// GET /person/empower/list/{id}/prev/{count} —— 管理员上一页
 #[allow(non_snake_case)]
 pub async fn empower_list_prev(
     pool: Extension<Pool>,
@@ -688,7 +688,7 @@ pub async fn empower_list_prev(
     )))
 }
 
-/// GET /api/person/empower/list/person/{flag} —— 查询指定人员的授权
+/// GET /person/empower/list/person/{flag} —— 查询指定人员的授权
 #[allow(non_snake_case)]
 pub async fn empower_list_with_person(
     pool: Extension<Pool>,
@@ -755,7 +755,7 @@ fn log_row_json(r: &deadpool_postgres::tokio_postgres::Row) -> Value {
     })
 }
 
-/// GET /api/person/empowerlog/list/{id}/next|prev/{count} —— 管理员翻页
+/// GET /person/empowerlog/list/{id}/next|prev/{count} —— 管理员翻页
 #[allow(non_snake_case)]
 pub async fn log_list_next(
     pool: Extension<Pool>,
@@ -958,7 +958,7 @@ fn escape_like_key(key: &str) -> String {
         .replace('_', "\\_")
 }
 
-/// POST /api/person/empowerlog/list/currentperson/paging/{page}/size/{size}
+/// POST /person/empowerlog/list/currentperson/paging/{page}/size/{size}
 #[allow(non_snake_case)]
 pub async fn log_currentperson_paging(
     pool: Extension<Pool>,
@@ -971,7 +971,7 @@ pub async fn log_currentperson_paging(
     log_paging(&pool, &person, false, &wi, page, size, false).await
 }
 
-/// POST /api/person/empowerlog/list/to/currentperson/paging/{page}/size/{size}
+/// POST /person/empowerlog/list/to/currentperson/paging/{page}/size/{size}
 #[allow(non_snake_case)]
 pub async fn log_to_currentperson_paging(
     pool: Extension<Pool>,
@@ -984,7 +984,7 @@ pub async fn log_to_currentperson_paging(
     log_paging(&pool, &person, false, &wi, page, size, true).await
 }
 
-/// POST /api/person/empowerlog/manager/list/paging/{page}/size/{size}
+/// POST /person/empowerlog/manager/list/paging/{page}/size/{size}
 #[allow(non_snake_case)]
 pub async fn log_manager_paging(
     pool: Extension<Pool>,
@@ -997,7 +997,7 @@ pub async fn log_manager_paging(
     log_paging(&pool, &person, true, &wi, page, size, false).await
 }
 
-/// DELETE /api/person/empowerlog/{id} —— 管理员删除（o2server isNotManager 拒绝）
+/// DELETE /person/empowerlog/{id} —— 管理员删除（o2server isNotManager 拒绝）
 #[allow(non_snake_case)]
 pub async fn log_delete(
     pool: Extension<Pool>,
@@ -1038,7 +1038,7 @@ async fn read_exmail_extend(
     }))
 }
 
-/// GET /api/person/exmail/new/count —— 即时获取（需配置取数地址）
+/// GET /person/exmail/new/count —— 即时获取（需配置取数地址）
 #[allow(non_snake_case)]
 pub async fn exmail_new_count(
     _pool: Extension<Pool>,
@@ -1069,7 +1069,7 @@ pub async fn exmail_new_count(
     Ok(Json(ActionResult::success(json!({ "value": count }))))
 }
 
-/// GET /api/person/exmail/new/count/passive —— 读回调写入的未读数
+/// GET /person/exmail/new/count/passive —— 读回调写入的未读数
 #[allow(non_snake_case)]
 pub async fn exmail_new_count_passive(
     pool: Extension<Pool>,
@@ -1096,7 +1096,7 @@ pub async fn exmail_new_count_passive(
     Ok(Json(ActionResult::success(json!({ "value": count }))))
 }
 
-/// GET /api/person/exmail/list/title/passive —— 读回调写入的邮件标题列表
+/// GET /person/exmail/list/title/passive —— 读回调写入的邮件标题列表
 #[allow(non_snake_case)]
 pub async fn exmail_list_title_passive(
     pool: Extension<Pool>,
@@ -1132,7 +1132,7 @@ pub async fn exmail_list_title_passive(
     )))
 }
 
-/// GET /api/person/exmail/sso —— 单点登录地址（模板注入 userid）
+/// GET /person/exmail/sso —— 单点登录地址（模板注入 userid）
 #[allow(non_snake_case)]
 pub async fn exmail_sso(
     session_manager: Extension<SessionManager>,
@@ -1255,7 +1255,7 @@ fn decrypt_echostr(encode_aes_key: &str, text: &str, receive_id: &str) -> Result
     String::from_utf8(msg.to_vec()).map_err(|e| format!("msg is not utf8: {e}"))
 }
 
-/// GET /api/person/exmail?msg_signature=..&timestamp=..&nonce=..&echostr=..
+/// GET /person/exmail?msg_signature=..&timestamp=..&nonce=..&echostr=..
 ///
 /// 验证回调签名并解密 echostr（AES-128-CBC，EXMAIL_CALLBACK_AES_KEY /
 /// EXMAIL_CALLBACK_RECEIVE_ID），成功时原样返回明文供企业邮校验。
@@ -1274,7 +1274,7 @@ pub async fn exmail_callback_get(
     Ok(Json(ActionResult::success(decrypted)))
 }
 
-/// POST /api/person/exmail —— 接收加密事件推送（同样先验签）
+/// POST /person/exmail —— 接收加密事件推送（同样先验签）
 #[allow(non_snake_case)]
 pub async fn exmail_callback_post(
     Query(q): Query<CallbackQuery>,
@@ -1293,7 +1293,7 @@ fn extract_token_from_headers_pub(headers: &HeaderMap) -> Option<String> {
     shared::middleware::extract_token_from_headers(headers)
 }
 
-/// GET /api/person/signature/list/person/{flag}
+/// GET /person/signature/list/person/{flag}
 ///
 /// 对齐 o2server ActionManagerList：管理员查看指定人员的电子签名列表
 /// （x_custom 中 name LIKE 'SIGNATURE_%' 的行）。

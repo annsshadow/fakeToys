@@ -192,7 +192,7 @@ pub struct TwoFactorLoginResponse {
 
 // --- 认证处理器 ---
 
-/// 用户登录接口（契约路径 POST /api/authentication，兼容自造路径）
+/// 用户登录接口（契约路径 POST /authentication，兼容自造路径）
 ///
 /// 接收用户名/工号（credential）和密码，验证通过后签发 2 小时有效会话令牌。
 /// 支持 bcrypt（前缀 {bcrypt}）与 MD5/DES 兼容校验。限流由 shared 中间件统一处理。
@@ -424,7 +424,7 @@ pub async fn refresh(
     ))
 }
 
-/// 用户登出接口（契约路径 DELETE /api/authentication，兼容自造路径）
+/// 用户登出接口（契约路径 DELETE /authentication，兼容自造路径）
 /// 幂等且不接收 body token。
 #[allow(non_snake_case)]
 pub async fn logout(
@@ -447,7 +447,7 @@ pub async fn logout(
     ))
 }
 
-/// 查询当前认证用户信息（契约路径 GET /api/authentication，兼容自造路径）
+/// 查询当前认证用户信息（契约路径 GET /authentication，兼容自造路径）
 ///
 /// 从会话解析当前用户身份，按 unique_id 查询数据库（不再取首条记录）。
 /// 凭据语义（对齐计划 R3，不回退 Bearer）：
@@ -496,7 +496,7 @@ pub async fn whoami(
 
     match row {
         Some(row) => {
-            // 字段集对齐 O2OA v9 o2server GET /api/authentication（whoami）实测响应
+            // 字段集对齐 O2OA v9 o2server GET /authentication（whoami）实测响应
             // （plan002 U2 行为对齐，基准见 docs/audits/2026-08-24-001-behavior-compare-first-run.md）。
             let id: String = row.get("id");
             let unique_id: String = row.get("unique_id");
@@ -732,7 +732,7 @@ pub(crate) fn temp_token_store() -> &'static TempTokenStore {
     STORE.get_or_init(TempTokenStore::new)
 }
 
-/// GET /api/authentication/code/credential/{credential} —— 向凭据发送登录验证码
+/// GET /authentication/code/credential/{credential} —— 向凭据发送登录验证码
 #[allow(non_snake_case)]
 pub async fn code_send(
     pool: Extension<Pool>,
@@ -770,7 +770,7 @@ pub async fn code_send(
     ))))
 }
 
-/// POST /api/authentication/code —— 双因素登录第二阶段
+/// POST /authentication/code —— 双因素登录第二阶段
 ///
 /// 验证 credential + codeAnswer + temp_token，签发完整会话
 #[allow(non_snake_case)]
@@ -1014,53 +1014,53 @@ pub async fn captcha_verify(captcha_id: &str, answer: &str) -> Result<bool, AppE
 /// 构建认证模块路由
 ///
 /// 契约路径（o2server AuthenticationAction 对齐）：
-///   POST   /api/authentication            登录
-///   DELETE /api/authentication            登出
-///   GET    /api/authentication            当前用户
-///   POST   /api/authentication/refresh    刷新令牌
+///   POST   /authentication            登录
+///   DELETE /authentication            登出
+///   GET    /authentication            当前用户
+///   POST   /authentication/refresh    刷新令牌
 /// 保留自造路径 /login、/logout、/who 作兼容（前端尚未切到契约路径）。
 /// 验证码、扫码绑定、OAuth 端点由对应模块子 router 提供。
 pub fn router(pool: Pool, rate_limiter: RateLimiter, session_manager: SessionManager) -> Router {
     Router::new()
-        .route("/api/authentication", post(login))
-        .route("/api/authentication", delete(logout))
-        .route("/api/authentication", get(whoami))
-        .route("/api/authentication/login", post(login))
-        .route("/api/authentication/logout", post(logout))
-        .route("/api/authentication/who", get(whoami))
-        .route("/api/authentication/refresh", post(refresh))
-        .route("/api/authentication/code", post(code))
+        .route("/authentication", post(login))
+        .route("/authentication", delete(logout))
+        .route("/authentication", get(whoami))
+        .route("/authentication/login", post(login))
+        .route("/authentication/logout", post(logout))
+        .route("/authentication/who", get(whoami))
+        .route("/authentication/refresh", post(refresh))
+        .route("/authentication/code", post(code))
         .route(
-            "/api/authentication/code/credential/{credential}",
+            "/authentication/code/credential/{credential}",
             get(code_send),
         )
-        .route("/api/authentication/oauth/list", get(oauth::oauth_list))
+        .route("/authentication/oauth/list", get(oauth::oauth_list))
         .route(
-            "/api/authentication/oauth/qywx/config",
+            "/authentication/oauth/qywx/config",
             get(oauth::oauth_qywx_config),
         )
         .route(
-            "/api/authentication/oauth/dingding/config",
+            "/authentication/oauth/dingding/config",
             get(oauth::oauth_dingding_config),
         )
         .route(
-            "/api/authentication/oauth/name/{name}",
+            "/authentication/oauth/name/{name}",
             get(oauth::oauth_name_config),
         )
         .route(
-            "/api/authentication/oauth/login/qywx/code/{code}",
+            "/authentication/oauth/login/qywx/code/{code}",
             get(oauth::oauth_login_qywx),
         )
         .route(
-            "/api/authentication/oauth/login/dingding/code/{code}",
+            "/authentication/oauth/login/dingding/code/{code}",
             get(oauth::oauth_login_dingding),
         )
         .route(
-            "/api/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}",
+            "/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}",
             get(oauth::oauth_login_name),
         )
         .route(
-            "/api/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}",
+            "/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}",
             get(oauth::oauth_bind_name),
         )
         .merge(oidc::oidc_router())
@@ -1072,32 +1072,32 @@ pub fn router(pool: Pool, rate_limiter: RateLimiter, session_manager: SessionMan
         .merge(qiyeweixin::router())
         .merge(zhengwudingding::router())
         .route(
-            "/api/authentication/two_factor",
+            "/authentication/two_factor",
             post(two_factor::two_factor_login),
         )
         .route(
-            "/api/authentication/safe/logout",
+            "/authentication/safe/logout",
             post(safe_logout::safe_logout),
         )
         .route(
-            "/api/authentication/check/token",
+            "/authentication/check/token",
             post(check_token::check_token),
         )
-        .route("/api/authentication/sso", post(sso::sso_post_login))
-        .route("/api/authentication/sso/encrypt", post(sso::sso_encrypt))
+        .route("/authentication/sso", post(sso::sso_post_login))
+        .route("/authentication/sso/encrypt", post(sso::sso_encrypt))
         .route(
-            "/api/authentication/sso/client/{client}/token/{token}",
+            "/authentication/sso/client/{client}/token/{token}",
             get(sso::sso_get_login),
         )
         .route(
-            "/api/authentication/switchuser",
+            "/authentication/switchuser",
             post(switch_user::switch_user),
         )
-        .route("/api/authentication/unit/list", get(unit_list))
-        .route("/api/authentication/role/list", get(role_list))
-        .route("/api/authentication/group/list", get(group_list))
+        .route("/authentication/unit/list", get(unit_list))
+        .route("/authentication/role/list", get(role_list))
+        .route("/authentication/group/list", get(group_list))
         .route(
-            "/api/andfx/moa/sso/token/{token}/enter/{enterId}",
+            "/andfx/moa/sso/token/{token}/enter/{enterId}",
             get(andfx::andfx_moa_sso),
         )
         .layer(Extension(pool))

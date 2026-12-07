@@ -858,30 +858,30 @@ pub async fn search_subjects(
 
 pub fn bbs_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/bbs/core/entity/forum/list", get(forum_list))
-        .route("/api/bbs/core/entity/forum", post(create_forum))
-        .route("/api/bbs/core/entity/forum/{id}", post(update_forum))
-        .route("/api/bbs/core/entity/forum/{id}", delete(delete_forum))
+        .route("/bbs/core/entity/forum/list", get(forum_list))
+        .route("/bbs/core/entity/forum", post(create_forum))
+        .route("/bbs/core/entity/forum/{id}", post(update_forum))
+        .route("/bbs/core/entity/forum/{id}", delete(delete_forum))
         .route(
-            "/api/bbs/core/entity/section/list/{forumId}",
+            "/bbs/core/entity/section/list/{forumId}",
             get(section_list),
         )
-        .route("/api/bbs/core/entity/section", post(create_section))
-        .route("/api/bbs/core/entity/section/{id}", post(update_section))
-        .route("/api/bbs/core/entity/section/{id}", delete(delete_section))
+        .route("/bbs/core/entity/section", post(create_section))
+        .route("/bbs/core/entity/section/{id}", post(update_section))
+        .route("/bbs/core/entity/section/{id}", delete(delete_section))
         .route(
-            "/api/bbs/core/entity/subject/top/{sectionId}",
+            "/bbs/core/entity/subject/top/{sectionId}",
             get(subject_top_list),
         )
         .route(
-            "/api/bbs/core/entity/subject/list/{sectionId}",
+            "/bbs/core/entity/subject/list/{sectionId}",
             get(subject_list),
         )
-        .route("/api/bbs/core/entity/subject", post(create_subject))
-        .route("/api/bbs/core/entity/subject/{id}", post(update_subject))
-        .route("/api/bbs/core/entity/subject/{id}", delete(delete_subject))
-        .route("/api/bbs/core/entity/reply", post(create_reply))
-        .route("/api/bbs/core/entity/subject/search", get(search_subjects))
+        .route("/bbs/core/entity/subject", post(create_subject))
+        .route("/bbs/core/entity/subject/{id}", post(update_subject))
+        .route("/bbs/core/entity/subject/{id}", delete(delete_subject))
+        .route("/bbs/core/entity/reply", post(create_reply))
+        .route("/bbs/core/entity/subject/search", get(search_subjects))
         .layer(Extension(db))
 }
 

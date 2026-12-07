@@ -74,7 +74,7 @@ async fn identities_of_persons_full(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /api/identity/list/unit/person (o2server ActionListWithPersonWithUnit，
+/// POST /identity/list/unit/person (o2server ActionListWithPersonWithUnit，
 /// Wi{personList, unitList})：指定人员 ∩ 指定组织（直接所属）的身份。
 pub async fn identity_list_unit_person(
     pool: Extension<Pool>,
@@ -83,7 +83,7 @@ pub async fn identity_list_unit_person(
     unit_person_identities(&pool, body, false).await
 }
 
-/// POST /api/identity/list/unit/person/object。
+/// POST /identity/list/unit/person/object。
 pub async fn identity_list_unit_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -160,7 +160,7 @@ async fn identities_in_groups(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /api/identity/list/group (o2server ActionListWithGroup)：群组(含子群组)包含的身份。
+/// POST /identity/list/group (o2server ActionListWithGroup)：群组(含子群组)包含的身份。
 pub async fn identity_list_group(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -168,7 +168,7 @@ pub async fn identity_list_group(
     identities_in_groups(&pool, body, false).await
 }
 
-/// POST /api/identity/list/group/object。
+/// POST /identity/list/group/object。
 pub async fn identity_list_group_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -203,7 +203,7 @@ async fn major_identities_of_persons(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /api/identity/list/major/person (o2server ActionListMajorWithPerson)：主身份。
+/// POST /identity/list/major/person (o2server ActionListMajorWithPerson)：主身份。
 pub async fn identity_list_major_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -211,7 +211,7 @@ pub async fn identity_list_major_person(
     major_identities_of_persons(&pool, body, false).await
 }
 
-/// POST /api/identity/list/major/person/object。
+/// POST /identity/list/major/person/object。
 pub async fn identity_list_major_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -219,7 +219,7 @@ pub async fn identity_list_major_person_object(
     major_identities_of_persons(&pool, body, true).await
 }
 
-/// POST /api/identity/list/person/object (o2server ActionListWithPersonObject)。
+/// POST /identity/list/person/object (o2server ActionListWithPersonObject)。
 pub async fn identity_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -227,7 +227,7 @@ pub async fn identity_list_person_object(
     identities_of_persons_full(&pool, body, true).await
 }
 
-/// POST /api/identity/list/unit/sub/direct/object。
+/// POST /identity/list/unit/sub/direct/object。
 pub async fn identity_list_unit_sub_direct_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -249,7 +249,7 @@ pub async fn identity_list_unit_sub_direct_object(
     finish_identity_rows(rows, true)
 }
 
-/// POST /api/identity/list/unit/sub/nested/object。
+/// POST /identity/list/unit/sub/nested/object。
 pub async fn identity_list_unit_sub_nested_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

@@ -14,7 +14,7 @@ const MAX_NAME_LEN: usize = 200;
 const MAX_TEXT_LEN: usize = 500;
 const MAX_LONG_TEXT_LEN: usize = 2000;
 
-// 本 crate 的 5 个子 router 全部返回 `Router::new()`——`/api/program_center/*`
+// 本 crate 的 5 个子 router 全部返回 `Router::new()`——`/program/*`
 // 路由由 program_center crate 持有（裸 SQL 实现），在此重复注册会
 // panic axum（"Overlapping method route"，见 handlers/application.rs 注释）。
 //
@@ -36,13 +36,13 @@ pub fn program_center_mock_router(_db: sea_orm::DatabaseConnection) -> Router {
     use axum::routing::get;
     Router::new()
         .route(
-            "/api/program_center/application/list",
+            "/program/application/list",
             get(|| async { "ok" }),
         )
-        .route("/api/program_center/script/list", get(|| async { "ok" }))
-        .route("/api/program_center/invoke/list", get(|| async { "ok" }))
-        .route("/api/program_center/agent/list", get(|| async { "ok" }))
-        .route("/api/program_center/structure/list", get(|| async { "ok" }))
+        .route("/program/script/list", get(|| async { "ok" }))
+        .route("/program/invoke/list", get(|| async { "ok" }))
+        .route("/program/agent/list", get(|| async { "ok" }))
+        .route("/program/structure/list", get(|| async { "ok" }))
 }
 
 #[cfg(test)]

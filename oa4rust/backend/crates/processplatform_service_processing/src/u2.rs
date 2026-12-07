@@ -5,8 +5,8 @@
 //!
 //! 权威端点清单：docs/audits/o2server-endpoint-inventory.json 中
 //! x_processplatform_service_processing（127 动词注解 / 121 唯一端点，剥注释口径）。
-//! 本模块按 `{war}/api/<类路径>/<方法路径>` 形状补齐缺口路由；前缀沿用本 crate 惯例
-//! /api/processplatform/service/processing。既有契约形状一致的端点保持不动。
+//! 本模块按 `{war}/<类路径>/<方法路径>` 形状补齐缺口路由；前缀沿用本 crate 惯例
+//! /processplatform/service/processing。既有契约形状一致的端点保持不动。
 //!
 //! 落地语义说明（schema 子集）：
 //! - applicationdict/data 走 migration 079 的 x_application_dict / x_data（JSONB 路径寻址）；

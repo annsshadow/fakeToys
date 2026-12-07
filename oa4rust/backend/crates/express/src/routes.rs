@@ -16,21 +16,21 @@ use crate::{
 
 pub fn router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/express/query", get(get_express_info))
-        .route("/api/express/companies", get(list_express_companies))
-        .route("/api/express/subscribe", post(subscribe_express))
+        .route("/express/query", get(get_express_info))
+        .route("/express/companies", get(list_express_companies))
+        .route("/express/subscribe", post(subscribe_express))
         // Batch query endpoints (R17-R24, no authentication required)
-        .route("/api/express/person/list", post(express_person_list))
-        .route("/api/express/unit/list", post(express_unit_list))
-        .route("/api/express/identity/list", post(express_identity_list))
-        .route("/api/express/group/list", post(express_group_list))
-        .route("/api/express/role/list", post(express_role_list))
+        .route("/express/person/list", post(express_person_list))
+        .route("/express/unit/list", post(express_unit_list))
+        .route("/express/identity/list", post(express_identity_list))
+        .route("/express/group/list", post(express_group_list))
+        .route("/express/role/list", post(express_role_list))
         .route(
-            "/api/express/person/with/unit",
+            "/express/person/with/unit",
             post(express_person_with_unit),
         )
         .route(
-            "/api/express/person/with/identity",
+            "/express/person/with/identity",
             post(express_person_with_identity),
         )
         .layer(Extension(pool))

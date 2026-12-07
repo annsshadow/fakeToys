@@ -216,7 +216,7 @@ pub(crate) async fn resolve_person_ids(
     Ok(rows.iter().map(|r| r.get("id")).collect())
 }
 
-/// GET /api/person/auth/info/{flag}
+/// GET /person/auth/info/{flag}
 /// Person plus identity/group/role lists (o2server ActionGetAuthInfo).
 pub async fn person_auth_info_flag(
     pool: Extension<Pool>,
@@ -286,7 +286,7 @@ pub async fn person_auth_info_flag(
     ok_json(data)
 }
 
-/// GET /api/person/nick/name/{flag}: nick name (no dedicated column; returns name).
+/// GET /person/nick/name/{flag}: nick name (no dedicated column; returns name).
 pub async fn person_nick_name_flag(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
@@ -317,7 +317,7 @@ pub async fn person_nick_name_flag(
     }
 }
 
-/// GET /api/person/mobile/{flag}: explicit single PII lookup (o2server ActionGetMobile).
+/// GET /person/mobile/{flag}: explicit single PII lookup (o2server ActionGetMobile).
 pub async fn person_mobile_flag(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
@@ -362,7 +362,7 @@ async fn person_batch(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/person/list: batch person flag lookup (o2server ActionList).
+/// POST /person/list: batch person flag lookup (o2server ActionList).
 pub async fn person_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -370,7 +370,7 @@ pub async fn person_list(
     person_batch(pool, body).await
 }
 
-/// POST /api/person/list/object: batch person objects (o2server ActionListObject);
+/// POST /person/list/object: batch person objects (o2server ActionListObject);
 /// mobile/email excluded by default, enabled explicitly via includePii=true.
 pub async fn person_list_object(
     pool: Extension<Pool>,
@@ -379,7 +379,7 @@ pub async fn person_list_object(
     person_batch(pool, body).await
 }
 
-/// GET /api/person/list/all: all person ids (PII-free).
+/// GET /person/list/all: all person ids (PII-free).
 pub async fn person_list_all(
     pool: Extension<Pool>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
@@ -398,7 +398,7 @@ pub async fn person_list_all(
     ok_legacy_list(list.len(), list)
 }
 
-/// GET /api/person/list/all/object: all person objects (PII-free).
+/// GET /person/list/all/object: all person objects (PII-free).
 pub async fn person_list_all_object(
     pool: Extension<Pool>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
@@ -414,7 +414,7 @@ pub async fn person_list_all_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/person/has/role: does a person hold any of the given roles
+/// POST /person/has/role: does a person hold any of the given roles
 /// (via the group-member/group-role join chain).
 pub async fn person_has_role(
     pool: Extension<Pool>,
@@ -464,7 +464,7 @@ async fn identities_of_persons(pool: &Pool, flags: &[String]) -> Result<Vec<Stri
     Ok(rows.iter().map(|r| r.get("id")).collect())
 }
 
-/// POST /api/person/list/identity: identities of persons -> {identityList}.
+/// POST /person/list/identity: identities of persons -> {identityList}.
 pub async fn person_list_identity(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -479,7 +479,7 @@ pub async fn person_list_identity(
     )))
 }
 
-/// POST /api/person/list/group: groups containing persons -> {groupList}.
+/// POST /person/list/group: groups containing persons -> {groupList}.
 pub async fn person_list_group(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -493,7 +493,7 @@ pub async fn person_list_group(
     named_list_response(&pool, "groupList", SQL, &flags).await
 }
 
-/// POST /api/person/list/role: roles held by persons -> {roleList}.
+/// POST /person/list/role: roles held by persons -> {roleList}.
 pub async fn person_list_role(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -508,7 +508,7 @@ pub async fn person_list_role(
     named_list_response(&pool, "roleList", SQL, &flags).await
 }
 
-/// POST /api/person/list/filter/{page}/size/{size}: filtered paging (PII-free).
+/// POST /person/list/filter/{page}/size/{size}: filtered paging (PII-free).
 pub async fn person_list_filter_page_size(
     pool: Extension<Pool>,
     Path((page, size)): Path<(i64, i64)>,
@@ -588,7 +588,7 @@ async fn identity_batch(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/identity/list: batch identity lookup (o2server IdentityAction#list).
+/// POST /identity/list: batch identity lookup (o2server IdentityAction#list).
 pub async fn identity_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -596,7 +596,7 @@ pub async fn identity_list(
     identity_batch(pool, body).await
 }
 
-/// POST /api/identity/list/object: batch identity objects.
+/// POST /identity/list/object: batch identity objects.
 pub async fn identity_list_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -604,7 +604,7 @@ pub async fn identity_list_object(
     identity_batch(pool, body).await
 }
 
-/// POST /api/identity/list/person: identities of persons -> {identityList}.
+/// POST /identity/list/person: identities of persons -> {identityList}.
 pub async fn identity_list_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -639,7 +639,7 @@ async fn identity_list_with_units(
     named_list_response(&pool, "identityList", sql, &flags).await
 }
 
-/// POST /api/identity/list/unit/sub/direct: identities directly under units.
+/// POST /identity/list/unit/sub/direct: identities directly under units.
 pub async fn identity_list_unit_sub_direct(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -647,7 +647,7 @@ pub async fn identity_list_unit_sub_direct(
     identity_list_with_units(pool, body, false).await
 }
 
-/// POST /api/identity/list/unit/sub/nested: identities under nested units (recursive CTE).
+/// POST /identity/list/unit/sub/nested: identities under nested units (recursive CTE).
 pub async fn identity_list_unit_sub_nested(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

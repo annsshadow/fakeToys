@@ -291,23 +291,23 @@ pub async fn template_get(
 
 /// 创建推送核心实体路由
 /// 注册以下路由：
-/// - /api/jpush/core/entity/device/list - 设备列表
-/// - /api/jpush/core/entity/device/{id} - 设备详情
-/// - /api/jpush/core/entity/device/create - 创建设备
-/// - /api/jpush/core/entity/template/list - 模板列表
-/// - /api/jpush/core/entity/template/{id} - 模板详情
+/// - /jpush/core/entity/device/list - 设备列表
+/// - /jpush/core/entity/device/{id} - 设备详情
+/// - /jpush/core/entity/device/create - 创建设备
+/// - /jpush/core/entity/template/list - 模板列表
+/// - /jpush/core/entity/template/{id} - 模板详情
 pub fn jpush_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/jpush/core/entity/device/list", get(device_list))
-        .route("/api/jpush/core/entity/device/{id}", get(device_get))
-        .route("/api/jpush/core/entity/device/{id}", delete(device_delete))
-        .route("/api/jpush/core/entity/device/create", post(device_create))
-        .route("/api/jpush/core/entity/template/list", get(template_list))
-        .route("/api/jpush/core/entity/template/{id}", get(template_get))
+        .route("/jpush/core/entity/device/list", get(device_list))
+        .route("/jpush/core/entity/device/{id}", get(device_get))
+        .route("/jpush/core/entity/device/{id}", delete(device_delete))
+        .route("/jpush/core/entity/device/create", post(device_create))
+        .route("/jpush/core/entity/template/list", get(template_list))
+        .route("/jpush/core/entity/template/{id}", get(template_get))
         .layer(Extension(db))
 }
 
-/// DELETE /api/jpush/core/entity/device/{id} — 删除推送设备
+/// DELETE /jpush/core/entity/device/{id} — 删除推送设备
 #[allow(non_snake_case)]
 pub async fn device_delete(
     db: Extension<DatabaseConnection>,

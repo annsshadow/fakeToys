@@ -155,7 +155,7 @@ async fn create_session(
     Ok(())
 }
 
-/// GET /api/qiyeweixin/code/{code}
+/// GET /qiyeweixin/code/{code}
 pub async fn qiyeweixin_login(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -212,7 +212,7 @@ pub async fn qiyeweixin_login(
     }
 }
 
-/// GET /api/qiyeweixin/update/person/detail/{code}
+/// GET /qiyeweixin/update/person/detail/{code}
 pub async fn qiyeweixin_update_person_detail(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -335,7 +335,7 @@ fn get_qywx_agent_id() -> Option<String> {
     std::env::var("QYWX_AGENT_ID").ok()
 }
 
-/// POST /api/qiyeweixin/jssdk/sign/info
+/// POST /qiyeweixin/jssdk/sign/info
 pub async fn qiyeweixin_jssdk_sign(
     AxumJson(req): AxumJson<JssdkSignRequest>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
@@ -365,13 +365,13 @@ pub async fn qiyeweixin_jssdk_sign(
 
 pub fn router() -> Router {
     Router::new()
-        .route("/api/qiyeweixin/code/{code}", get(qiyeweixin_login))
+        .route("/qiyeweixin/code/{code}", get(qiyeweixin_login))
         .route(
-            "/api/qiyeweixin/update/person/detail/{code}",
+            "/qiyeweixin/update/person/detail/{code}",
             get(qiyeweixin_update_person_detail),
         )
         .route(
-            "/api/qiyeweixin/jssdk/sign/info",
+            "/qiyeweixin/jssdk/sign/info",
             post(qiyeweixin_jssdk_sign),
         )
 }

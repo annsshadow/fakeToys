@@ -16,17 +16,17 @@ use crate::{
 pub fn calendar_router(pool: Pool) -> Router {
     Router::new()
         .route(
-            "/api/calendar/calendar/list/public",
+            "/calendar/calendar/list/public",
             get(calendar_list_public),
         )
-        .route("/api/calendar/calendar/list/my", get(calendar_list_my))
-        .route("/api/calendar/calendar/{id}", get(calendar_get))
-        .route("/api/calendar/calendar/create", post(calendar_create))
-        .route("/api/calendar/calendar/update", post(calendar_update))
-        .route("/api/calendar/calendar/remove", post(calendar_remove))
-        .route("/api/calendar/event/create", post(event_create))
-        .route("/api/calendar/event/update", post(event_update))
-        .route("/api/calendar/event/remove", post(event_remove))
-        .route("/api/calendar/event/list/{calendarId}", get(event_list))
+        .route("/calendar/calendar/list/my", get(calendar_list_my))
+        .route("/calendar/calendar/{id}", get(calendar_get))
+        .route("/calendar/calendar/create", post(calendar_create))
+        .route("/calendar/calendar/update", post(calendar_update))
+        .route("/calendar/calendar/remove", post(calendar_remove))
+        .route("/calendar/event/create", post(event_create))
+        .route("/calendar/event/update", post(event_update))
+        .route("/calendar/event/remove", post(event_remove))
+        .route("/calendar/event/list/{calendarId}", get(event_list))
         .layer(Extension(pool))
 }

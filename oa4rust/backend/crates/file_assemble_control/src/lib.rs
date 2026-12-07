@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 pub use shared::{ControlClient, ControlPool, DynControlPool, RowGet};
 
-pub const API_BASE: &str = "/api/file_assemble_control";
+pub const API_BASE: &str = "/file_assemble_control";
 pub mod routes;
 
 #[cfg(test)]
@@ -2746,8 +2746,8 @@ pub async fn config_system_config(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 系统参数读：x_system_config（094 迁移建表）全量未删行。此前为 fail-loud 501 契约，
-    // 桌面 Settings 页与 configApi.systemConfig(/api/config/system) 均指向本能力，实装为真实读；
-    // /api/config/system/config（旧注册形状）与 /api/config/system（前端契约形状）双路由同 handler。
+    // 桌面 Settings 页与 configApi.systemConfig(/config/system) 均指向本能力，实装为真实读；
+    // /config/system/config（旧注册形状）与 /config/system（前端契约形状）双路由同 handler。
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4549,7 +4549,7 @@ pub async fn share_id(
 }
 
 // share 族 GET /{id}/password/{password}（口令入 URL，泄入访问日志）已按
-// 九类安全重设计先例删除，改由 POST /api/file/share/password/verify 承接。
+// 九类安全重设计先例删除，改由 POST /file/share/password/verify 承接。
 
 // ════════════ plan002 U2：file 模块端点全量闭合（o2server o2server 105 端点对齐） ════════════
 // 语义红线（沿用 processplatform_assemble_surface U2-b 先例，禁止假成功壳）：
@@ -4561,9 +4561,9 @@ pub async fn share_id(
 //   - 无引擎能力（zip 打包批量下载、文件夹打包下载、系统级配置写入）：
 //     显式 501 NotImplemented + tracing::warn（fail loud）。
 //
-// 跨 crate 裁决记录：GET /api/file/{id} 已被 cms_assemble_control 以相同方法注册
+// 跨 crate 裁决记录：GET /file/{id} 已被 cms_assemble_control 以相同方法注册
 // （语义为 CMS 文件，不可复用），本模块该端点由既有模块前缀路由
-// /api/file/assemble/control/file/{id} 闭合，不再裸注册以免引入跨 crate 冲突；
+// /file/assemble/control/file/{id} 闭合，不再裸注册以免引入跨 crate 冲突；
 // 其余缺口一律按 o2server 真实路径注册（经归一化查重无跨 crate 占用）。
 
 // ── zip 打包下载（folder2 batch / folder2 {id} download）─────────────────────

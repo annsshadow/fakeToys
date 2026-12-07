@@ -124,13 +124,13 @@ pub async fn unread_count(
 /// 创建消息核心实体路由
 pub fn message_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/message/core/entity/list", get(list))
+        .route("/message/core/entity/list", get(list))
         .route(
-            "/api/message/core/entity/list/by/{consume}",
+            "/message/core/entity/list/by/{consume}",
             get(list_by_consume),
         )
         .route(
-            "/api/message/core/entity/unread/count/{consume}",
+            "/message/core/entity/unread/count/{consume}",
             get(unread_count),
         )
         .layer(Extension(db))

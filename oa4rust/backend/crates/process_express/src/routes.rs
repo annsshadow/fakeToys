@@ -7,15 +7,15 @@ use deadpool_postgres::Pool;
 pub fn process_express_router(pool: Pool) -> Router {
     Router::new()
         .route(
-            "/api/process/task/count/{credential}",
+            "/process/task/count/{credential}",
             get(super::task_count),
         )
         .route(
-            "/api/process/read/count/{credential}",
+            "/process/read/count/{credential}",
             get(super::read_count),
         )
         .route(
-            "/api/process/application/list",
+            "/process/application/list",
             get(super::application_list),
         )
         .layer(Extension(pool))

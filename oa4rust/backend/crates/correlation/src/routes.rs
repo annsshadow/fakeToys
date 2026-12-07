@@ -8,13 +8,13 @@ use shared::{error::AppError, response::ActionResult};
 
 pub fn correlation_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/correlation/type/cms/list", get(list_cms_correlations))
+        .route("/correlation/type/cms/list", get(list_cms_correlations))
         .route(
-            "/api/correlation/type/processplatform/list",
+            "/correlation/type/processplatform/list",
             get(list_process_platform_correlations),
         )
         .route(
-            "/api/correlation/type/cms/readable",
+            "/correlation/type/cms/readable",
             get(check_cms_readable),
         )
         .layer(Extension(pool))
@@ -22,7 +22,7 @@ pub fn correlation_router(pool: Pool) -> Router {
 
 #[utoipa::path(
     get,
-    path = "/api/correlation/type/cms/list",
+    path = "/correlation/type/cms/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -101,7 +101,7 @@ pub async fn list_cms_correlations(
 
 #[utoipa::path(
     get,
-    path = "/api/correlation/type/processplatform/list",
+    path = "/correlation/type/processplatform/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -181,7 +181,7 @@ pub async fn list_process_platform_correlations(
 
 #[utoipa::path(
     get,
-    path = "/api/correlation/type/cms/readable",
+    path = "/correlation/type/cms/readable",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),

@@ -309,12 +309,12 @@ pub async fn workcompleted_list(
 
 pub fn processplatform_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/process/work/list", get(work_list))
-        .route("/api/process/work/{id}", get(work_get))
-        .route("/api/process/task/list", get(task_list))
-        .route("/api/process/task/{id}", get(task_get))
-        .route("/api/process/ticket/list", get(ticket_list))
-        .route("/api/process/workcompleted/list", get(workcompleted_list))
+        .route("/process/work/list", get(work_list))
+        .route("/process/work/{id}", get(work_get))
+        .route("/process/task/list", get(task_list))
+        .route("/process/task/{id}", get(task_get))
+        .route("/process/ticket/list", get(ticket_list))
+        .route("/process/workcompleted/list", get(workcompleted_list))
         .layer(Extension(db))
 }
 

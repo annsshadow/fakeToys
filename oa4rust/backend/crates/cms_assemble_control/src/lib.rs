@@ -6109,7 +6109,7 @@ pub async fn log_id(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, 
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
-// ── /api/log/list（桌面 LogViewerApp 直连端点；查真实表 x_cms_log，
+// ── /log/list（桌面 LogViewerApp 直连端点；查真实表 x_cms_log，
 //    运行时由 document 操作日志写入，只读家族，不加写端点）──
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -9660,7 +9660,7 @@ pub async fn form_u2_create(
     Ok(Json(ActionResult::success(form_row_to_json(&row)?)))
 }
 
-/// POST /api/form/submit
+/// POST /form/submit
 ///
 /// W6 ③ 后端补缺：表单预览提交的落地校验。按 formId 加载 definition，
 /// 对 moduleList 中 required 模块做必填校验并返回逐字段错误；只校验不落库，

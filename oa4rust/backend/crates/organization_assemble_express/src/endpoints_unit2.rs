@@ -115,7 +115,7 @@ async fn unit_pick_on_identity_chain(
     }
 }
 
-/// POST /api/unit/identity/level (o2server ActionGetWithIdentityWithLevel)：{unit|null}。
+/// POST /unit/identity/level (o2server ActionGetWithIdentityWithLevel)：{unit|null}。
 pub async fn unit_get_with_identity_with_level(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -123,7 +123,7 @@ pub async fn unit_get_with_identity_with_level(
     unit_pick_on_identity_chain(pool, body, true, false).await
 }
 
-/// POST /api/unit/identity/level/object。
+/// POST /unit/identity/level/object。
 pub async fn unit_get_with_identity_with_level_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -131,7 +131,7 @@ pub async fn unit_get_with_identity_with_level_object(
     unit_pick_on_identity_chain(pool, body, true, true).await
 }
 
-/// POST /api/unit/identity/type (o2server ActionGetWithIdentityWithType)：{unit|null}。
+/// POST /unit/identity/type (o2server ActionGetWithIdentityWithType)：{unit|null}。
 pub async fn unit_get_with_identity_with_type(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -139,7 +139,7 @@ pub async fn unit_get_with_identity_with_type(
     unit_pick_on_identity_chain(pool, body, false, false).await
 }
 
-/// POST /api/unit/identity/type/object：命中的组织对象或 null。
+/// POST /unit/identity/type/object：命中的组织对象或 null。
 pub async fn unit_get_with_identity_with_type_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -179,7 +179,7 @@ async fn units_of_identities(
     finish_rows(rows, objects)
 }
 
-/// POST /api/unit/list/identity (o2server ActionListWithIdentity)：身份所在组织。
+/// POST /unit/list/identity (o2server ActionListWithIdentity)：身份所在组织。
 pub async fn unit_list_identity(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -187,7 +187,7 @@ pub async fn unit_list_identity(
     units_of_identities(pool, body, false).await
 }
 
-/// POST /api/unit/list/identity/object。
+/// POST /unit/list/identity/object。
 pub async fn unit_list_identity_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -233,7 +233,7 @@ const SEED_UNITS_OF_IDENTITIES: &str = "SELECT DISTINCT u.id, u.parent_id FROM x
      JOIN x_org_identity i ON i.unit_id = u.id AND i.deleted_at IS NULL \
      WHERE u.deleted_at IS NULL AND (i.id = ANY($1) OR i.name = ANY($1))";
 
-/// POST /api/unit/list/identity/sup/nested (o2server ActionListWithIdentitySupNested)。
+/// POST /unit/list/identity/sup/nested (o2server ActionListWithIdentitySupNested)。
 pub async fn unit_list_identity_sup_nested(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -241,7 +241,7 @@ pub async fn unit_list_identity_sup_nested(
     sup_nested_of_units(pool, "identityList", SEED_UNITS_OF_IDENTITIES, body, false).await
 }
 
-/// POST /api/unit/list/identity/sup/nested/object。
+/// POST /unit/list/identity/sup/nested/object。
 pub async fn unit_list_identity_sup_nested_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -272,7 +272,7 @@ async fn level_query(
     finish_rows(rows, objects)
 }
 
-/// POST /api/unit/list/level (o2server ActionListWithLevel，Wi{levelList})。
+/// POST /unit/list/level (o2server ActionListWithLevel，Wi{levelList})。
 pub async fn unit_list_level(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -280,7 +280,7 @@ pub async fn unit_list_level(
     level_query(pool, body, false).await
 }
 
-/// POST /api/unit/list/level/object。
+/// POST /unit/list/level/object。
 pub async fn unit_list_level_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -288,7 +288,7 @@ pub async fn unit_list_level_object(
     level_query(pool, body, true).await
 }
 
-/// POST /api/unit/list/level/name/object (o2server ActionListWithLevelNameObject，
+/// POST /unit/list/level/name/object (o2server ActionListWithLevelNameObject，
 /// Wi{unitList})：组织对象 + levelName 根路径 + 直接下级组织/身份/职务计数。
 pub async fn unit_list_level_name_object(
     pool: Extension<Pool>,
@@ -393,7 +393,7 @@ async fn units_of_persons(
     finish_rows(rows, objects)
 }
 
-/// POST /api/unit/list/person (o2server ActionListWithPerson)：人员所在组织。
+/// POST /unit/list/person (o2server ActionListWithPerson)：人员所在组织。
 pub async fn unit_list_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -401,7 +401,7 @@ pub async fn unit_list_person(
     units_of_persons(pool, body, false).await
 }
 
-/// POST /api/unit/list/person/object。
+/// POST /unit/list/person/object。
 pub async fn unit_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -415,7 +415,7 @@ const SEED_UNITS_OF_PERSONS_SUP: &str =
          SELECT p.unit_id FROM x_org_person p WHERE p.deleted_at IS NULL \
          AND p.unit_id IS NOT NULL AND (p.id = ANY($1) OR p.name = ANY($1)))";
 
-/// POST /api/unit/list/person/sup/nested (o2server ActionListWithPersonSupNested)。
+/// POST /unit/list/person/sup/nested (o2server ActionListWithPersonSupNested)。
 pub async fn unit_list_person_sup_nested(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -423,7 +423,7 @@ pub async fn unit_list_person_sup_nested(
     sup_nested_of_units(pool, "personList", SEED_UNITS_OF_PERSONS_SUP, body, false).await
 }
 
-/// POST /api/unit/list/person/sup/nested/object。
+/// POST /unit/list/person/sup/nested/object。
 pub async fn unit_list_person_sup_nested_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -461,7 +461,7 @@ async fn attr_units(
     finish_rows(rows, objects)
 }
 
-/// POST /api/unit/list/unitattribute (o2server ActionListWithUnitAttribute，Wi{name, attribute})。
+/// POST /unit/list/unitattribute (o2server ActionListWithUnitAttribute，Wi{name, attribute})。
 pub async fn unit_list_unitattribute(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -469,7 +469,7 @@ pub async fn unit_list_unitattribute(
     attr_units(pool, body, false).await
 }
 
-/// POST /api/unit/list/unitattribute/object。
+/// POST /unit/list/unitattribute/object。
 pub async fn unit_list_unitattribute_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -505,7 +505,7 @@ async fn duty_units(
     finish_rows(rows, objects)
 }
 
-/// POST /api/unit/list/unitduty (o2server ActionListWithUnitDuty，Wi{name, identity})：
+/// POST /unit/list/unitduty (o2server ActionListWithUnitDuty，Wi{name, identity})：
 /// 拥有指定职务名称（可叠加任职身份）的组织。
 pub async fn unit_list_unitduty(
     pool: Extension<Pool>,
@@ -514,7 +514,7 @@ pub async fn unit_list_unitduty(
     duty_units(pool, body, false).await
 }
 
-/// POST /api/unit/list/unitduty/object。
+/// POST /unit/list/unitduty/object。
 pub async fn unit_list_unitduty_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -524,7 +524,7 @@ pub async fn unit_list_unitduty_object(
 
 // ── check/unit/has/*、list/types(+object)、GET type/{type}/object、tree ────────
 
-/// POST /api/unit/check/unit/has/identity (o2server ActionHasIdentity，Wi{unit, identity, recursive})。
+/// POST /unit/check/unit/has/identity (o2server ActionHasIdentity，Wi{unit, identity, recursive})。
 pub async fn unit_check_unit_has_identity(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -558,9 +558,9 @@ pub async fn unit_check_unit_has_identity(
     ))))
 }
 
-/// POST /api/unit/check/unit/has/unit (o2server ActionHasUnit，Wi{unit, subUnit, recursive})：
+/// POST /unit/check/unit/has/unit (o2server ActionHasUnit，Wi{unit, subUnit, recursive})：
 /// 校验 subUnit 是否属于 unit 的下级（recursive 时含任意层级）。
-/// GET /api/unit/check/{id} — 校验单位是否存在（前端「验证」按钮）。
+/// GET /unit/check/{id} — 校验单位是否存在（前端「验证」按钮）。
 /// 按 id 或 name 命中 x_org_unit；返回 exists + 归一后的 id/name。
 #[allow(non_snake_case)]
 pub async fn unit_check_id(
@@ -647,7 +647,7 @@ async fn types_query(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/unit/list/types (o2server ActionListWithTypes，Wi{typeList})。
+/// POST /unit/list/types (o2server ActionListWithTypes，Wi{typeList})。
 pub async fn unit_list_types(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -655,7 +655,7 @@ pub async fn unit_list_types(
     types_query(normalize_flags(string_list(&body, "typeList")), false, pool).await
 }
 
-/// POST /api/unit/list/types/object。
+/// POST /unit/list/types/object。
 pub async fn unit_list_types_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -663,7 +663,7 @@ pub async fn unit_list_types_object(
     types_query(normalize_flags(string_list(&body, "typeList")), true, pool).await
 }
 
-/// GET /api/unit/list/type/{type}/object (o2server ActionListWithTypeObject)。
+/// GET /unit/list/type/{type}/object (o2server ActionListWithTypeObject)。
 pub async fn unit_list_type_type_object(
     pool: Extension<Pool>,
     Path(unit_type): Path<String>,
@@ -671,7 +671,7 @@ pub async fn unit_list_type_type_object(
     types_query(vec![unit_type], true, pool).await
 }
 
-/// POST /api/unit/list/unit/tree (o2server ActionListWithUnitTree，Wi{unitList})：
+/// POST /unit/list/unit/tree (o2server ActionListWithUnitTree，Wi{unitList})：
 /// 以种子组织为根的真实递归子树，内存装配嵌套 children 结构。
 pub async fn unit_list_unit_tree(
     pool: Extension<Pool>,

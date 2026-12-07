@@ -1135,48 +1135,48 @@ pub fn organization_core_entity_router(db: DatabaseConnection) -> Router {
     // The pool is kept for backwards compatibility with crates that still use it.
     Router::new()
         // definition
-        .route("/api/organization/definition/list", get(definition_list))
-        .route("/api/organization/definition", post(definition_create))
+        .route("/organization/definition/list", get(definition_list))
+        .route("/organization/definition", post(definition_create))
         .route(
-            "/api/organization/definition/{id}",
+            "/organization/definition/{id}",
             put(definition_update).delete(definition_delete),
         )
         // group
-        .route("/api/organization/group/list", get(group_list))
-        .route("/api/organization/group", post(group_create))
+        .route("/organization/group/list", get(group_list))
+        .route("/organization/group", post(group_create))
         .route(
-            "/api/organization/group/{id}",
+            "/organization/group/{id}",
             put(group_update).delete(group_delete),
         )
         // identity
-        .route("/api/organization/identity/list", get(identity_list))
-        .route("/api/organization/identity", post(identity_create))
+        .route("/organization/identity/list", get(identity_list))
+        .route("/organization/identity", post(identity_create))
         .route(
-            "/api/organization/identity/{id}",
+            "/organization/identity/{id}",
             put(identity_update).delete(identity_delete),
         )
         // person
-        .route("/api/organization/person/list", get(person_list))
-        .route("/api/organization/person", post(person_create))
+        .route("/organization/person/list", get(person_list))
+        .route("/organization/person", post(person_create))
         .route(
-            "/api/organization/person/{id}",
+            "/organization/person/{id}",
             put(person_update).delete(person_delete),
         )
         // custom
         .route(
-            "/api/organization/custom/list/{identityId}",
+            "/organization/custom/list/{identityId}",
             get(custom_list),
         )
-        .route("/api/organization/custom", post(custom_create))
+        .route("/organization/custom", post(custom_create))
         .route(
-            "/api/organization/custom/{id}",
+            "/organization/custom/{id}",
             put(custom_update).delete(custom_delete),
         )
         // bind
-        .route("/api/organization/bind/list", get(bind_list))
-        .route("/api/organization/bind", post(bind_create))
+        .route("/organization/bind/list", get(bind_list))
+        .route("/organization/bind", post(bind_create))
         .route(
-            "/api/organization/bind/{id}",
+            "/organization/bind/{id}",
             put(bind_update).delete(bind_delete),
         )
         .layer(Extension(db))
