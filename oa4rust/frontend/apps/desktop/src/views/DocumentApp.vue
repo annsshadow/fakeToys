@@ -3,7 +3,7 @@
 
 <template>
   <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="文档管理" subtitle="文档发布 / 草稿 / 权限（/api/document/*）" />
+    <AdminPageHeader title="文档管理" subtitle="文档发布 / 草稿 / 权限（/document/*）" />
     <div class="content-panel glass-card">
       <div class="tabs">
         <button :class="{active:tab==='published'}" @click="tab='published'; doSearch()">已发布</button>
@@ -145,9 +145,9 @@ async function loadDocMeta() {
   try {
     // 消费 cms 三条无参真实路由：文档字段清单 / 批量状态 / uuid 随机
     const [fields, status, uuid] = await Promise.all([
-      api.get('/api/document/document/fields'),
-      api.get('/api/document/batch/status'),
-      api.get('/api/uuid/random'),
+      api.get('/document/document/fields'),
+      api.get('/document/batch/status'),
+      api.get('/uuid/random'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     docMetaText.value = `字段 ${n(fields)} / 批量状态 ${n(status)} / uuid ${(uuid as any)?.data ? '有' : '—'}`
@@ -160,7 +160,7 @@ async function loadCipherList() {
   try {
     const page = 1
     const size = 20
-    const r: any = await api.put(`/api/document/cipher/filter/list/${page}/size/${size}`, {})
+    const r: any = await api.put(`/document/cipher/filter/list/${page}/size/${size}`, {})
     const n = Array.isArray(r?.data) ? r.data.length : Array.isArray(r?.data?.data) ? r.data.data.length : 0
     docMetaText.value = `密文文档：${n} 条`
   } catch (e: any) {
@@ -172,7 +172,7 @@ async function onCipherPublish(item: DocItem) {
   const cipherText = prompt(`为文档「${item.title ?? item.id}」输入密文内容:`, '') || ''
   if (!cipherText.trim()) return
   try {
-    const r: any = await api.put('/api/document/cipher/publish/content', { docId: item.id, cipherText })
+    const r: any = await api.put('/document/cipher/publish/content', { docId: item.id, cipherText })
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -218,7 +218,7 @@ async function doSearch() {
         if (tab.value === 'draft') params.type = 'draft'
         // R302：管理视图列表走 filter/list/{page}/size/{size}/manager（管理员全量口径）。
         // 旧端点 /document/list/document 需要 ids 参数，空 body 调用会 400 "ids required"。
-        const r: any = await api.post('/api/document/filter/list/1/size/50/manager', params, { signal })
+        const r: any = await api.post('/document/filter/list/1/size/50/manager', params, { signal })
         items.value = (r.data?.list ?? r.data ?? []) as DocItem[]
       },
       {
@@ -243,7 +243,7 @@ watch(tab, () => {
 async function loadManagerList() {
   loading.value = true
   try {
-    const r: any = await api.post('/api/document/filter/list/1/size/50/manager', {})
+    const r: any = await api.post('/document/filter/list/1/size/50/manager', {})
     items.value = (r.data?.list ?? r.data ?? []) as DocItem[]
     toast.success(`已加载管理视图（全量）：${items.value.length} 条`)
   } catch (e: any) {
@@ -257,7 +257,7 @@ async function onCreate() {
   if (!createForm.value.title.trim()) return
   creating.value = true
   try {
-    const r: any = await api.post('/api/document', createForm.value)
+    const r: any = await api.post('/document', createForm.value)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -278,7 +278,7 @@ async function onDelete(item: DocItem) {
   if (!(await confirmMsg(`确定删除文档「${item.title || item.id}」？`))) return
   deletingId.value = item.id
   try {
-    const r: any = await api.delete(`/api/document/${item.id}`)
+    const r: any = await api.delete(`/document/${item.id}`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -294,7 +294,7 @@ async function onDelete(item: DocItem) {
 async function onCommend(item: DocItem) {
   try {
     // GET document/{id}/commend —— 推荐（Path id，无 body）
-    const r: any = await api.get(`/api/document/${item.id}/commend`)
+    const r: any = await api.get(`/document/${item.id}/commend`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -307,7 +307,7 @@ async function onCommend(item: DocItem) {
 async function onTop(item: DocItem) {
   try {
     // GET document/{id}/top —— 置顶
-    const r: any = await api.get(`/api/document/${item.id}/top`)
+    const r: any = await api.get(`/document/${item.id}/top`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -320,7 +320,7 @@ async function onTop(item: DocItem) {
 async function onPublish(item: DocItem) {
   try {
     // PUT document/publish/{id} —— 发布
-    const r: any = await api.put(`/api/document/publish/${item.id}`)
+    const r: any = await api.put(`/document/publish/${item.id}`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -334,7 +334,7 @@ async function onPublish(item: DocItem) {
 async function onUncommend(item: DocItem) {
   try {
     // GET document/{id}/uncommend —— 取消推荐
-    const r: any = await api.get(`/api/document/${item.id}/uncommend`)
+    const r: any = await api.get(`/document/${item.id}/uncommend`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -347,7 +347,7 @@ async function onUncommend(item: DocItem) {
 async function onUnTop(item: DocItem) {
   try {
     // GET document/{id}/unTop —— 取消置顶
-    const r: any = await api.get(`/api/document/${item.id}/unTop`)
+    const r: any = await api.get(`/document/${item.id}/unTop`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -360,7 +360,7 @@ async function onUnTop(item: DocItem) {
 async function onPublishCancel(item: DocItem) {
   try {
     // PUT document/publish/{id}/cancel —— 撤销发布
-    const r: any = await api.put(`/api/document/publish/${item.id}/cancel`)
+    const r: any = await api.put(`/document/publish/${item.id}/cancel`)
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -374,7 +374,7 @@ async function onPublishCancel(item: DocItem) {
 async function onViewCount(item: DocItem) {
   try {
     // GET document/{id}/view/count —— 阅读数
-    const r: any = await api.get(`/api/document/${item.id}/view/count`)
+    const r: any = await api.get(`/document/${item.id}/view/count`)
     toast.success(`阅读数：${r.data?.count ?? r.data ?? 0}`)
   } catch (e: any) {
     toast.error(`查询失败: ${e?.message ?? ''}`)
@@ -383,7 +383,7 @@ async function onViewCount(item: DocItem) {
 async function onPersons(item: DocItem) {
   try {
     // GET document/{id}/persons —— 可见人列表
-    const r: any = await api.get(`/api/document/${item.id}/persons`)
+    const r: any = await api.get(`/document/${item.id}/persons`)
     const n = Array.isArray(r.data) ? r.data.length : 0
     toast.success(`可见人数：${n}`)
   } catch (e: any) {
@@ -393,7 +393,7 @@ async function onPersons(item: DocItem) {
 async function onNotify(item: DocItem) {
   try {
     // POST document/{id}/notify —— 触发文档通知
-    const r: any = await api.post(`/api/document/${item.id}/notify`, {})
+    const r: any = await api.post(`/document/${item.id}/notify`, {})
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -403,10 +403,10 @@ async function onNotify(item: DocItem) {
     toast.error(`通知失败: ${e?.message ?? ''}`)
   }
 }
-// rev422：记录文档浏览 POST /api/document/cipher/{id}/persist/view/record（append x_cms_viewrecord，doc_id 取行、person 会话；用户点击触发的真实浏览留痕）
+// rev422：记录文档浏览 POST /document/cipher/{id}/persist/view/record（append x_cms_viewrecord，doc_id 取行、person 会话；用户点击触发的真实浏览留痕）
 async function onViewRecord(item: DocItem) {
   try {
-    const r: any = await api.post(`/api/document/cipher/${item.id}/persist/view/record`, {})
+    const r: any = await api.post(`/document/cipher/${item.id}/persist/view/record`, {})
     if (!documentWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -418,8 +418,8 @@ async function onViewRecord(item: DocItem) {
 }
 async function onDocLog(item: DocItem) {
   try {
-    // GET /api/log/list/document/{documentId} —— 文档操作日志
-    const r: any = await api.get(`/api/log/list/document/${item.id}`)
+    // GET /log/list/document/{documentId} —— 文档操作日志
+    const r: any = await api.get(`/log/list/document/${item.id}`)
     const n = Array.isArray(r.data) ? r.data.length : 0
     toast.success(`操作日志：${n} 条`)
   } catch (e: any) {
@@ -428,8 +428,8 @@ async function onDocLog(item: DocItem) {
 }
 async function onCommendList(item: DocItem) {
   try {
-    // GET /api/commend/list/paging/{docId} —— 文档点赞列表
-    const r: any = await api.get(`/api/commend/list/paging/${item.id}`)
+    // GET /commend/list/paging/{docId} —— 文档点赞列表
+    const r: any = await api.get(`/commend/list/paging/${item.id}`)
     const n = Array.isArray(r.data) ? r.data.length : (r.data?.total ?? 0)
     toast.success(`点赞数：${n}`)
   } catch (e: any) {
@@ -463,11 +463,11 @@ async function onDetail(item: DocItem) {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [main, data, control, perm, view] = await Promise.all([
-    settle(api.get(`/api/document/${item.id}`)),
-    settle(api.get(`/api/document/${item.id}/document/data`)),
-    settle(api.get(`/api/document/${item.id}/control`)),
-    settle(api.get(`/api/document/${item.id}/permission/read`)),
-    settle(api.get(`/api/document/${item.id}/view`)),
+    settle(api.get(`/document/${item.id}`)),
+    settle(api.get(`/document/${item.id}/document/data`)),
+    settle(api.get(`/document/${item.id}/control`)),
+    settle(api.get(`/document/${item.id}/permission/read`)),
+    settle(api.get(`/document/${item.id}/view`)),
   ])
   const m: any = (main as any)?.data ?? {}
   detail.value.title = String(m.title ?? item.title ?? item.id)
@@ -523,7 +523,7 @@ const api_document_l_855_data = ref<any[]>([])
 async function loadDocTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const rs = await Promise.all([s(api.get('/api/anonymous/document/0/view')), s(api.get('/api/editor/list'))])
+    const rs = await Promise.all([s(api.get('/anonymous/document/0/view')), s(api.get('/editor/list'))])
     toast.success(`文档孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
     toast.error(`文档孪生端点失败: ${e?.message ?? ''}`)
@@ -535,42 +535,42 @@ async function loadDocTwin3() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/data/document/0')),
-      s(api.get('/api/data/document/0/0')),
-      s(api.get('/api/data/document/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0/0/0/0/0')),
-      s(api.get('/api/data/document/0/0/0/0/0/0/0/0/0')),
-      s(api.post('/api/data/document/0/0', {})),
-      s(api.post('/api/data/document/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0/0/0/0/0', {})),
-      s(api.post('/api/data/document/0/0/0/0/0/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0', {})),
-      s(api.put('/api/data/document/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0/0/0/0/0', {})),
-      s(api.put('/api/data/document/0/0/0/0/0/0/0/0/0', {})),
-      s(api.delete('/api/data/document/0/0')),
-      s(api.delete('/api/data/document/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0/0/0/0/0')),
-      s(api.delete('/api/data/document/0/0/0/0/0/0/0/0/0')),
-      s(api.put('/api/anonymous/document/filter/list/0/next/20', {})),
-      s(api.put('/api/anonymous/document/filter/list/0/size/20', {})),
-      s(api.put('/api/comment/list/0/prev/20', {})),
+      s(api.get('/data/document/0')),
+      s(api.get('/data/document/0/0')),
+      s(api.get('/data/document/0/0/0')),
+      s(api.get('/data/document/0/0/0/0')),
+      s(api.get('/data/document/0/0/0/0/0')),
+      s(api.get('/data/document/0/0/0/0/0/0')),
+      s(api.get('/data/document/0/0/0/0/0/0/0')),
+      s(api.get('/data/document/0/0/0/0/0/0/0/0')),
+      s(api.get('/data/document/0/0/0/0/0/0/0/0/0')),
+      s(api.post('/data/document/0/0', {})),
+      s(api.post('/data/document/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0/0/0/0/0', {})),
+      s(api.post('/data/document/0/0/0/0/0/0/0/0/0', {})),
+      s(api.put('/data/document/0/0', {})),
+      s(api.put('/data/document/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0/0/0/0/0', {})),
+      s(api.put('/data/document/0/0/0/0/0/0/0/0/0', {})),
+      s(api.delete('/data/document/0/0')),
+      s(api.delete('/data/document/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0/0/0/0/0')),
+      s(api.delete('/data/document/0/0/0/0/0/0/0/0/0')),
+      s(api.put('/anonymous/document/filter/list/0/next/20', {})),
+      s(api.put('/anonymous/document/filter/list/0/size/20', {})),
+      s(api.put('/comment/list/0/prev/20', {})),
     ])
     toast.success(`数据·文档深度C ${rs.length} 条已提交`)
   } catch (e: any) {

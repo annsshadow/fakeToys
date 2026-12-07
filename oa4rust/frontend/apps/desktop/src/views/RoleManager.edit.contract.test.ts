@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment node
 /**
- * R335 契约：RoleManager.vue 编辑角色时 PUT /api/role/{flag} 必须真正发出。
+ * R335 契约：RoleManager.vue 编辑角色时 PUT /role/{flag} 必须真正发出。
  * R334 审计坐实：role_list 不返 flag → editRole 置空 form.flag → 编辑态 input disabled →
  * onSave 校验拦截 → PUT 从未发出，编辑 100% 失效。
  * 断言为源码级静态结构 + new Function 真执行 editRole/onSave 函数体（不引入新依赖）。
@@ -102,7 +102,7 @@ describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
     await fn(api, toast, form, editingRole, creating, showCreate, loadRoles)
     expect(calls.info, 'Flag 校验不应拦截编辑态').not.toContain('Flag不能为空')
     expect(calls.put.length, '编辑态必须发出 PUT').toBe(1)
-    expect(calls.put[0][0]).toBe('/api/role/uuid-123')
+    expect(calls.put[0][0]).toBe('/role/uuid-123')
     expect((calls.put[0][1] as { name: string }).name).toBe('新名称')
     expect(calls.post.length, '编辑态不应发 POST').toBe(0)
   })
@@ -140,7 +140,7 @@ describe('R335 RoleManager.vue 编辑角色 PUT 可达契约', () => {
   })
 
   it('写读链未回退：list 端点/删除兜底/flag 编辑态 disabled/P2 输入框保持原样', () => {
-    expect(src).toContain('/api/authentication/role/list')
+    expect(src).toContain('/authentication/role/list')
     expect(src).toContain('api.delete(')
     expect(src).toContain('r.flag || r.id')
     expect(src).toContain(':disabled="!!editingRole"')

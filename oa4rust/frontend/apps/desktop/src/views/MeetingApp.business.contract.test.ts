@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * R296 P2 样板：会议管理默认视图必须是任务导向的办公界面，而不是把后端
- * /api/* 端点平铺成调试按钮的面板。以下断言从模板（<template> 段）抽取，
+ * /* 端点平铺成调试按钮的面板。以下断言从模板（<template> 段）抽取，
  * 不触碰 <script> —— API 调用能力保留在脚本层，只是不再渲染为主界面按钮。
  */
 describe('MeetingApp 业务视图契约（R296 P2）', () => {
@@ -40,7 +40,7 @@ describe('MeetingApp 业务视图契约（R296 P2）', () => {
     expect(calendar).toContain('calendar-grid')
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮，副标题不暴露 API 路径', () => {
+  it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
     expect(template).not.toMatch(
       /@click="[^"]*(?:loadMeeting|meetingWrite|meetingMore|meetingLists|meetingAttachment|addBuilding|addRoom)/,

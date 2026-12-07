@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="数据表设计器" subtitle="/api/query/assemble/designer/table/* — typed columns 与受限 DDL（原操作入口完整保留）" />
+    <AdminPageHeader title="数据表设计器" subtitle="/query/assemble/designer/table/* — typed columns 与受限 DDL（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="designer-shell">
@@ -105,7 +105,7 @@ function openTable(item: TableSummary) {
   const seq = ++detailSeq
   // GET designer/table/{flag} —— 表设计器单表详情（x_query_table），回填最新列/状态
   void api
-    .get<any>(`/api/query/assemble/designer/table/${encodeURIComponent(item.tableFlag)}`)
+    .get<any>(`/query/assemble/designer/table/${encodeURIComponent(item.tableFlag)}`)
     .then((r) => {
       if (seq !== detailSeq) return
       const d = r?.data
@@ -159,7 +159,7 @@ async function editTableStructure() {
   saving.value = true
   const payload = tablePayload(form.value.name, form.value.queryFlag, form.value.columns)
   try {
-    const r = await api.put(`/api/query/assemble/designer/table/edit/${encodeURIComponent(activeFlag.value)}`, payload)
+    const r = await api.put(`/query/assemble/designer/table/edit/${encodeURIComponent(activeFlag.value)}`, payload)
     if (!queryTableWriteSucceeded(r)) {
       toast.error((r as any)?.message || '操作未生效，请刷新后重试')
       return

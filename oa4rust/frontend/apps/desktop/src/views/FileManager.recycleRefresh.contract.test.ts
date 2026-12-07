@@ -47,9 +47,9 @@ function mutateSuccessCallback(): string {
 }
 
 describe('FileManager R321 D1 删除后回收站刷新回显契约', () => {
-  it('loadRecycleBin 通过 GET /api/recycle/list 读取回收站并写入 recycleFiles', () => {
+  it('loadRecycleBin 通过 GET /recycle/list 读取回收站并写入 recycleFiles', () => {
     const body = fnBody('async function loadRecycleBin')
-    expect(body).toContain("api.get('/api/recycle/list')")
+    expect(body).toContain("api.get('/recycle/list')")
     expect(body).toContain('recycleFiles.value')
   })
 

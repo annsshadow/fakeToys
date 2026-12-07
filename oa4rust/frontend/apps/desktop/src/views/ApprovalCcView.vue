@@ -32,7 +32,7 @@
     <section class="glass-card back-section" role="region" aria-label="返回审批">
       <h2>返回审批</h2>
       <p>需要处理审批任务时，前往待我审批。</p>
-      <router-link to="/app/approval/todo">前往待我审批 →</router-link>
+      <router-link to="/approval/todo">前往待我审批 →</router-link>
     </section>
   </div>
 </template>

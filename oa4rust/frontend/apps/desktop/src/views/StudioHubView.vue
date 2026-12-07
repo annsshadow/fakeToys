@@ -29,7 +29,7 @@
     <section class="glass-card studio-back" role="region" aria-label="返回工作台">
       <h2>返回工作台</h2>
       <p>需要查看待办与流程进度，请返回今日工作台。</p>
-      <router-link to="/app/workbench/today">返回工作台 →</router-link>
+      <router-link to="/workbench/today">返回工作台 →</router-link>
     </section>
   </div>
 </template>

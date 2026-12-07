@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="流程表单设计" subtitle="/api/processplatform/assemble/designer/form/* — 表单定义 CRUD" />
+    <AdminPageHeader title="流程表单设计" subtitle="/processplatform/assemble/designer/form/* — 表单定义 CRUD" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索表单 / 应用..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -104,13 +104,13 @@ interface Item {
   updateTime?: string
 }
 
-const listEp = '/api/processplatform/assemble/designer/form/list'
-const createEp = '/api/processplatform/assemble/designer/form/create'
+const listEp = '/processplatform/assemble/designer/form/list'
+const createEp = '/processplatform/assemble/designer/form/create'
 const templateForms = ref<Array<{ id?: string; name?: string }>>([])
 async function loadTemplateForms() {
   try {
     // GET processplatform/assemble/designer/templateform/list/{category} —— 按分类取模板表单（default）
-    const r: any = await api.get('/api/processplatform/assemble/designer/templateform/list/default')
+    const r: any = await api.get('/processplatform/assemble/designer/templateform/list/default')
     templateForms.value = (r.data ?? []) as Array<{ id?: string; name?: string }>
     if (templateForms.value.length === 0) toast.success('该分类暂无模板表单')
   } catch (e: any) {
@@ -177,7 +177,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/processplatform/assemble/designer/form/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/processplatform/assemble/designer/form/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -194,7 +194,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/processplatform/assemble/designer/form/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/processplatform/assemble/designer/form/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },
@@ -222,16 +222,16 @@ async function loadFormDetails() {
   try {
     const [detail, versions, appForms] = await Promise.all([
       fid
-        ? api.get(`/api/processplatform/assemble/designer/form/${encodeURIComponent(fid)}`).catch(() => null)
+        ? api.get(`/processplatform/assemble/designer/form/${encodeURIComponent(fid)}`).catch(() => null)
         : Promise.resolve(null),
       fid
         ? api
-            .get(`/api/processplatform/assemble/designer/formversion/list/form/${encodeURIComponent(fid)}`)
+            .get(`/processplatform/assemble/designer/formversion/list/form/${encodeURIComponent(fid)}`)
             .catch(() => null)
         : Promise.resolve(null),
       appId
         ? api
-            .get(`/api/processplatform/assemble/designer/form/list/application/${encodeURIComponent(appId)}`)
+            .get(`/processplatform/assemble/designer/form/list/application/${encodeURIComponent(appId)}`)
             .catch(() => null)
         : Promise.resolve(null),
     ])
@@ -255,16 +255,16 @@ async function loadFormCursors() {
   try {
     const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const verList = await s(
-      api.get(`/api/processplatform/assemble/designer/formversion/list/form/${encodeURIComponent(fid)}`),
+      api.get(`/processplatform/assemble/designer/formversion/list/form/${encodeURIComponent(fid)}`),
     )
     const verRows = Array.isArray((verList as any)?.data) ? (verList as any).data : []
     const vid = verRows[0] ? String(verRows[0].id ?? '0') : '0'
     const [next, prev, fieldsById, fieldsByApp, verDetail] = await Promise.all([
-      s(api.get(`/api/processplatform/assemble/designer/form/list/${encodeURIComponent(fid)}/next/20`)),
-      s(api.get(`/api/processplatform/assemble/designer/form/list/${encodeURIComponent(fid)}/prev/20`)),
-      s(api.get(`/api/processplatform/assemble/designer/form/list/formfield/${encodeURIComponent(fid)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/form/list/formfield/application/${encodeURIComponent(appId)}`)),
-      s(api.get(`/api/processplatform/assemble/designer/formversion/${encodeURIComponent(vid)}`)),
+      s(api.get(`/processplatform/assemble/designer/form/list/${encodeURIComponent(fid)}/next/20`)),
+      s(api.get(`/processplatform/assemble/designer/form/list/${encodeURIComponent(fid)}/prev/20`)),
+      s(api.get(`/processplatform/assemble/designer/form/list/formfield/${encodeURIComponent(fid)}`)),
+      s(api.get(`/processplatform/assemble/designer/form/list/formfield/application/${encodeURIComponent(appId)}`)),
+      s(api.get(`/processplatform/assemble/designer/formversion/${encodeURIComponent(vid)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const hasVer = (verDetail as any)?.data?.id ? '命中' : '未命中'

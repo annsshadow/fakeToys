@@ -7,8 +7,8 @@ import { computed, ref } from 'vue'
 
 /**
  * P4-03 内容审核：主管/运营集中审核待发布内容，列表上下文内闭环。
- * R15b 修复 R15-F1：待审清单走 document 维度 POST /api/document/list/document，
- * 通过/退回走 PUT /api/document/publish/{id} 与 /{id}/cancel，直接改同一 document 状态。
+ * R15b 修复 R15-F1：待审清单走 document 维度 POST /document/list/document，
+ * 通过/退回走 PUT /document/publish/{id} 与 /{id}/cancel，直接改同一 document 状态。
  * 列表行 id 即审核入参，id 域闭环；响应信封 error/not found 显式提示，不冒充成功。
  */
 const keyword = ref('')
@@ -179,7 +179,7 @@ function doReview(action: 'approve' | 'reject'): void {
               <td>{{ String(row.create_time ?? '—') }}</td>
               <td>{{ statusLabel(row) }}</td>
               <td>
-                <router-link :to="'/app/content/detail/' + String(row.id ?? '') + '?source=document'">查看内容（文档）</router-link>
+                <router-link :to="'/content/detail/' + String(row.id ?? '') + '?source=document'">查看内容（文档）</router-link>
               </td>
             </tr>
           </tbody>

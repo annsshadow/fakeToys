@@ -215,7 +215,7 @@ describe('saveForm 更新分支', () => {
   it('PUT URL与payload正确', async () => {
     const c = makeCtx({ type: 'success' })
     await runSave(c, makeHelper())
-    expect(c._writes[0].url).toBe('/api/form/R421-FAKE-FORM')
+    expect(c._writes[0].url).toBe('/form/R421-FAKE-FORM')
     expect(c._writes[0].payload.name).toBe('测试表单')
     expect(c._writes[0].payload.status).toBe('draft')
   })

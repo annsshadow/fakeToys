@@ -221,12 +221,12 @@ const importData = ref(''),
 
 const qc = useQueryClient()
 const configQueryKey = ['config', 'list']
-// 系统配置读：/api/config/system（x_system_config 未删行全量，legacy_success 信封）。
+// 系统配置读：/config/system（x_system_config 未删行全量，legacy_success 信封）。
 // 此前 items 直接引用未定义的查询结果 → setup 阶段 ReferenceError，页面根本渲染不出来。
 const { data, isError, error, isLoading } = useQuery({
   queryKey: configQueryKey,
   queryFn: async () => {
-    const r = (await api.get('/api/config/system')) as { data?: unknown }
+    const r = (await api.get('/config/system')) as { data?: unknown }
     const rows = Array.isArray(r?.data) ? (r.data as Array<Record<string, unknown>>) : []
     return rows.map(
       (row): ConfigItem => ({
@@ -286,7 +286,7 @@ function editItem(item: ConfigItem) {
 async function deleteItem(item: ConfigItem) {
   if (!(await confirmMsg(`删除配置「${item.name || item.flag}」？`))) return
   try {
-    await api.delete(`/api/config/delete/${item.id}`)
+    await api.delete(`/config/delete/${item.id}`)
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
     return
@@ -306,8 +306,8 @@ async function save() {
   const payload = { name: item.name || '', flag: item.flag || '', category: item.category || 'business', value: config.value }
   try {
     const resp: any = isNew
-      ? await api.post('/api/config/create', payload)
-      : await api.put(`/api/config/update/${item.id}`, payload)
+      ? await api.post('/config/create', payload)
+      : await api.put(`/config/update/${item.id}`, payload)
     const data: any = resp?.data ?? resp
     if (data?.type === 'error' || data?.success === false || (isNew ? data?.created === false : data?.updated === false)) {
       toast.error(`保存失败: ${data?.message || '服务端未确认写入'}`)
@@ -389,7 +389,7 @@ async function importConfigs() {
   let fail = 0
   for (const item of data) {
     try {
-      await api.post('/api/config/create', item)
+      await api.post('/config/create', item)
       ok++
     } catch {
       fail++

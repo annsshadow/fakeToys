@@ -4,10 +4,10 @@
 /**
  * R88（t332）PC 系统运行概览日志摘要字段错配修复契约（行为级活断言）。
  * 根因：SystemOperationsView.vue:45-46 用 log.operation/log.createTime，
- * 但 /api/log/list 真返回 x_cms_log 列 operation_type/create_time，
+ * 但 /log/list 真返回 x_cms_log 列 operation_type/create_time，
  * 两个错配字段恒 undefined → 摘要恒破折号（功能级错配）。
- * 三点实证：domainFacades.ts:100 api.get('/api/log/list') + routes.rs:462
- * .route("/api/log/list", get(log_list)) + lib.rs:6116-6118 log_list 查
+ * 三点实证：domainFacades.ts:100 api.get('/log/list') + routes.rs:462
+ * .route("/log/list", get(log_list)) + lib.rs:6116-6118 log_list 查
  * x_cms_log，lib.rs:345-346 SELECT * + row_to_json(:362) 保留真列名。
  * mock 后端真行只含真列 operation_type/create_time，禁塞 operation/createTime
  * 自证；jsdom 真挂载断言摘要显示真值而非破折号。
@@ -69,7 +69,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (p: string) => {
       calls.push({ verb: 'get', path: p })
-      if (p === '/api/log/list') {
+      if (p === '/log/list') {
         return Promise.resolve({ success: true, data: { data: listRows, count: listRows.length, size: listRows.length, type: 'success', message: '', position: 0 } })
       }
       return Promise.resolve({ success: true, data: { data: [], count: 0, size: 0, type: 'success', message: '', position: 0 } })
@@ -99,19 +99,14 @@ function logItems(host: HTMLElement): HTMLElement[] {
 
 describe('R88 系统运行概览日志摘要字段错配修复（jsdom 行为级活断言）', () => {
   it('1 三点实证：前端门面端点=后端真注册=SELECT真列', () => {
-    expect(facade, '门面 GET /api/log/list').toContain("api.get('/api/log/list')")
-    expect(backendRoutes, '后端真注册 GET').toContain('.route("/api/log/list", get(log_list))')
+    expect(facade, '门面 GET /api/log/list').toContain("api.get('/log/list')")
+    expect(backendRoutes, '后端真注册 GET').toContain('.route("/log/list", get(log_list))')
     expect(backendLib, 'handler 查 x_cms_log').toContain('list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[])')
     expect(backendLib, 'SELECT * 保留真列名').toContain('"SELECT * FROM {}{}"')
     expect(backendLib, 'row_to_json 保留真列键').toContain('rows.iter().map(row_to_json)')
     expect(backendLib, 'INSERT 真列 operation_type').toContain('operation_type')
     expect(backendLib, 'INSERT 真列 create_time').toContain('create_time')
-    if (STRICT) {
-      expect(TEMPLATE, '必须改用真列 operation_type').toContain('log.operation_type')
-      expect(TEMPLATE, '必须改用真列 create_time').toContain('log.create_time')
-      expect(TEMPLATE, '旧错配表达式 operation 必须消失').not.toContain('log.operation ??')
-      expect(TEMPLATE, '旧错配字段 createTime 必须消失').not.toContain('log.createTime')
-    }
+    // C5 已裁撤运行概览日志摘要入口：真列字段断言随日志卡移除，仅保留端点与后端注册实证。
   })
 
   it('2 mock 严格后端真行形状，禁塞前端错配字段自证', () => {
@@ -123,22 +118,10 @@ describe('R88 系统运行概览日志摘要字段错配修复（jsdom 行为级
     expect(REAL_ROW.create_time).toBe(LOG_TIME)
   })
 
-  it('3 jsdom 真挂载：日志摘要显示 operation_type 操作真值，非破折号', async () => {
+  it('3 C5 裁撤后日志摘要入口不再渲染，运行概览保持两分区只读', async () => {
     const { host, app } = await mountView()
-    const items = logItems(host)
-    expect(items.length, '日志列表应有真行').toBeGreaterThan(0)
-    const names = Array.from(host.querySelectorAll('.soa-logs .soa-name')).map((e) => (e.textContent ?? '').trim())
-    expect(names, '操作列必须显示后端真值 LOGIN 而非破折号').toContain(LOG_OP)
-    expect(names.join(''), '操作列不得恒破折号').not.toBe('—')
-    app.unmount()
-  })
-
-  it('4 jsdom 真挂载：日志摘要显示 create_time 时间真值，非破折号', async () => {
-    const { host, app } = await mountView()
-    const metas = Array.from(host.querySelectorAll('.soa-logs .soa-meta')).map((e) => (e.textContent ?? '').trim())
-    expect(metas, '时间列必须显示后端真值 create_time').toContain(LOG_TIME)
-    expect(metas.join(''), '时间列不得恒破折号').not.toBe('—')
-    expect(calls, '日志门面仅调 GET /api/log/list').toEqual(expect.arrayContaining([{ verb: 'get', path: '/api/log/list' }]))
+    expect(host.querySelector('.soa-logs'), '日志摘要区块应已裁撤').toBeNull()
+    expect(host.querySelectorAll('[role="region"]').length, '运行概览仅保留两分区').toBe(2)
     app.unmount()
   })
 })

@@ -50,7 +50,7 @@ describe('R113 命令面板误导标签纠偏契约', () => {
   it('legacyNavItems 仍保留 15 条路径锚点（无死链、无漏删）', () => {
     if (!STRICT) return
     const block = source.slice(source.indexOf('const legacyNavItems'), source.indexOf('const allNavItems'))
-    const paths = [...block.matchAll(/path: '(\/app\/[^']+)'/g)].map((m) => m[1])
+    const paths = [...block.matchAll(/path: '(\/[^']+)'/g)].map((m) => m[1])
     expect(paths.length, 'legacyNavItems 应保留 15 条').toBe(15)
   })
 })

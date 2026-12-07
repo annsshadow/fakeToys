@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 const src = readFileSync(fileURLToPath(new URL('./BBSForum.vue', import.meta.url)), 'utf8')
 
 function replyQueryFnBody(source: string): string {
-  const anchor = source.indexOf("api.put('/api/bbs/assemble/control/reply/filter/list/page/1/count/50'")
+  const anchor = source.indexOf("api.put('/bbs/assemble/control/reply/filter/list/page/1/count/50'")
   expect(anchor, '未找到 replies queryFn 端点').toBeGreaterThan(-1)
   const start = source.lastIndexOf('queryFn: async () => {', anchor)
   expect(start, '未找到 replies queryFn').toBeGreaterThan(-1)
@@ -80,8 +80,8 @@ describe('BBSForum 回复列表信封解包契约（R322 D1）', () => {
   })
 
   it('写读链与模板未回退：GET reply/list/sub、POST reply/create、bbs-reply-{id} 均在', () => {
-    expect(src).toContain('api.get(`/api/bbs/assemble/control/reply/list/sub/${subjectId}`)')
-    expect(src).toContain("api.post('/api/bbs/assemble/control/reply/create'")
+    expect(src).toContain('api.get(`/bbs/assemble/control/reply/list/sub/${subjectId}`)')
+    expect(src).toContain("api.post('/bbs/assemble/control/reply/create'")
     expect(src).toContain("'bbs-reply-' + reply.id")
   })
 

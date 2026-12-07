@@ -221,7 +221,7 @@ async function createRecyclableFile(): Promise<void> {
   const name = prompt('新建文件名称:', '') || ''
   if (!name.trim()) return
   try {
-    const resp: any = await api.post('/api/file/core/entity/file', {
+    const resp: any = await api.post('/file/core/entity/file', {
       name,
       person: session.state.user?.unique ?? '',
       reference_type: 'attachment',
@@ -258,8 +258,8 @@ async function loadFileMeta(): Promise<void> {
   try {
     // GET file/attachment2/list/top + file/editor/list —— 附件2 顶层 + 在线编辑器列表
     const [att2, editors] = await Promise.all([
-      api.get('/api/file/attachment2/list/top'),
-      api.get('/api/file/editor/list'),
+      api.get('/file/attachment2/list/top'),
+      api.get('/file/editor/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`附件2 ${n(att2)} / 编辑器 ${n(editors)}`)
@@ -276,26 +276,26 @@ async function loadFolderTopByRef(): Promise<void> {
     const refId = currentFolder.value || 'root'
     const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [top, byRef, attTop, cmsNext, cmsPrev, fNext, fPrev] = await Promise.all([
-      s(api.get(`/api/file/complex/top`)),
+      s(api.get(`/file/complex/top`)),
       s(
         api.get(
-          `/api/file/assemble/control/file/list/referencetype/${encodeURIComponent(refType)}/reference/${encodeURIComponent(refId)}`,
+          `/file/assemble/control/file/list/referencetype/${encodeURIComponent(refType)}/reference/${encodeURIComponent(refId)}`,
         ),
       ),
       // rev271：attachment/list/top → FILE_FILE(deleted_at IS NULL 顶层附件，arity0)，区别于 FILE_FOLDER complex/top
-      s(api.get(`/api/attachment/list/top`)),
+      s(api.get(`/attachment/list/top`)),
       // rev291：CMS 文件双向游标 file/list/{id}/next|prev/{count}(X_CMS_FILE) + FILE_FILE 全量游标 /all
-      s(api.get(`/api/file/list/0/next/20`)),
-      s(api.get(`/api/file/list/0/prev/20`)),
-      s(api.get(`/api/file/assemble/control/file/list/0/next/20/all`)),
-      s(api.get(`/api/file/assemble/control/file/list/0/prev/20/all`)),
+      s(api.get(`/file/list/0/next/20`)),
+      s(api.get(`/file/list/0/prev/20`)),
+      s(api.get(`/file/assemble/control/file/list/0/next/20/all`)),
+      s(api.get(`/file/assemble/control/file/list/0/prev/20/all`)),
       // rev296：attachment2/list/top(FILE_FILE 顶层附件2) 补齐
-      s(api.get(`/api/attachment2/list/top`)),
+      s(api.get(`/attachment2/list/top`)),
       // rev301：attachment2/list/editor/{owner}(FILE_FILE 按属主编辑器附件) 补齐
-      s(api.get(`/api/attachment2/list/editor/${encodeURIComponent(refId)}`)),
+      s(api.get(`/attachment2/list/editor/${encodeURIComponent(refId)}`)),
       // rev302：config/is/file/manager(是否文件管理员) + 未引用文件清单 补齐
-      s(api.get(`/api/config/is/file/manager`)),
-      s(api.get(`/api/file/assemble/control/file/list/unused/referencetype/cmsdocument/manage`)),
+      s(api.get(`/config/is/file/manager`)),
+      s(api.get(`/file/assemble/control/file/list/unused/referencetype/cmsdocument/manage`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(
@@ -318,20 +318,20 @@ async function loadFileDeepReads(): Promise<void> {
   const referenceType = 'attachment'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/attachment/${id}`)),
-      s(api.get(`/api/attachment/${id}/binary/base64`)),
-      s(api.get(`/api/attachment2/${id}`)),
-      s(api.get(`/api/attachment2/${id}/binary/base64`)),
-      s(api.get(`/api/file/folder/list/${id}`)),
-      s(api.get(`/api/file/${id}`)),
-      s(api.get(`/api/file/${id}/content`)),
-      s(api.get(`/api/attachment2/${id}/office/preview/type/${type}`)),
-      s(api.get(`/api/file/assemble/control/attachment2/${id}/office/preview/type/${type}`)),
-      s(api.get(`/api/file/${flag}/appInfo/${appInfoFlag}/content`)),
-      s(api.get(`/api/fileinfo/${id}/binary/base64/${size}`)),
-      s(api.get(`/api/fileinfo/${id}/document/${docId}`)),
-      s(api.get(`/api/file/assemble/control/file/list/${id}/next/${count}/referencetype/${referenceType}`)),
-      s(api.get(`/api/file/assemble/control/file/list/${id}/prev/${count}/referencetype/${referenceType}`)),
+      s(api.get(`/attachment/${id}`)),
+      s(api.get(`/attachment/${id}/binary/base64`)),
+      s(api.get(`/attachment2/${id}`)),
+      s(api.get(`/attachment2/${id}/binary/base64`)),
+      s(api.get(`/file/folder/list/${id}`)),
+      s(api.get(`/file/${id}`)),
+      s(api.get(`/file/${id}/content`)),
+      s(api.get(`/attachment2/${id}/office/preview/type/${type}`)),
+      s(api.get(`/file/assemble/control/attachment2/${id}/office/preview/type/${type}`)),
+      s(api.get(`/file/${flag}/appInfo/${appInfoFlag}/content`)),
+      s(api.get(`/fileinfo/${id}/binary/base64/${size}`)),
+      s(api.get(`/fileinfo/${id}/document/${docId}`)),
+      s(api.get(`/file/assemble/control/file/list/${id}/next/${count}/referencetype/${referenceType}`)),
+      s(api.get(`/file/assemble/control/file/list/${id}/prev/${count}/referencetype/${referenceType}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`文件深度读端点 ${rs.length} 条，命中 ${hit}`)
@@ -344,8 +344,8 @@ async function fileCreate(kind: 'control' | 'entity') {
   const name = prompt('新建文件名称:', '')
   if (!name) return
   try {
-    if (kind === 'control') await api.post('/api/file/assemble/control/file/create', { name })
-    else await api.post('/api/file/core/entity/file/create', { name })
+    if (kind === 'control') await api.post('/file/assemble/control/file/create', { name })
+    else await api.post('/file/core/entity/file/create', { name })
     toast.success('文件已创建')
   } catch (e: any) {
     toast.error(`新建文件失败: ${e?.message ?? ''}`)
@@ -357,10 +357,10 @@ async function fileDelete(kind: 'controlPost' | 'controlDel' | 'entityPost' | 'e
   if (!(await confirmMsg('确定删除该文件？'))) return
   const e = encodeURIComponent(id)
   try {
-    if (kind === 'controlPost') await api.post(`/api/file/assemble/control/file/delete/${e}`, {})
-    else if (kind === 'controlDel') await api.delete(`/api/file/assemble/control/file/delete/${e}`)
-    else if (kind === 'entityPost') await api.post(`/api/file/core/entity/file/delete/${e}`, {})
-    else await api.delete(`/api/file/core/entity/file/delete/${e}`)
+    if (kind === 'controlPost') await api.post(`/file/assemble/control/file/delete/${e}`, {})
+    else if (kind === 'controlDel') await api.delete(`/file/assemble/control/file/delete/${e}`)
+    else if (kind === 'entityPost') await api.post(`/file/core/entity/file/delete/${e}`, {})
+    else await api.delete(`/file/core/entity/file/delete/${e}`)
     toast.success('文件已删除')
   } catch (err: any) {
     toast.error(`删除文件失败: ${err?.message ?? ''}`)
@@ -374,14 +374,14 @@ async function fileUpdate(
   const e = encodeURIComponent(id)
   const cbFlag = '0'
   try {
-    if (kind === 'entityPost') await api.post(`/api/file/core/entity/file/update/${e}`, {})
-    else if (kind === 'entityPut') await api.put(`/api/file/core/entity/file/update/${e}`, {})
-    else if (kind === 'attPost') await api.post(`/api/attachment/update/${e}`, {})
-    else if (kind === 'attPut') await api.put(`/api/attachment/update/${e}`, {})
-    else if (kind === 'attIdPut') await api.put(`/api/attachment/${e}/update`, {})
-    else if (kind === 'attCbPost') await api.post(`/api/attachment/update/callback/callback/${e}`, {})
-    else if (kind === 'attCbPut') await api.put(`/api/attachment/update/callback/callback/${e}`, {})
-    else await api.post(`/api/attachment/${e}/update/callback/${cbFlag}`, {})
+    if (kind === 'entityPost') await api.post(`/file/core/entity/file/update/${e}`, {})
+    else if (kind === 'entityPut') await api.put(`/file/core/entity/file/update/${e}`, {})
+    else if (kind === 'attPost') await api.post(`/attachment/update/${e}`, {})
+    else if (kind === 'attPut') await api.put(`/attachment/update/${e}`, {})
+    else if (kind === 'attIdPut') await api.put(`/attachment/${e}/update`, {})
+    else if (kind === 'attCbPost') await api.post(`/attachment/update/callback/callback/${e}`, {})
+    else if (kind === 'attCbPut') await api.put(`/attachment/update/callback/callback/${e}`, {})
+    else await api.post(`/attachment/${e}/update/callback/${cbFlag}`, {})
     toast.success('更新已提交')
   } catch (err: any) {
     toast.error(`更新失败: ${err?.message ?? ''}`)
@@ -389,7 +389,7 @@ async function fileUpdate(
 }
 async function fileSaveConfig(): Promise<void> {
   try {
-    await api.put('/api/file/assemble/control/update/control/config', {})
+    await api.put('/file/assemble/control/update/control/config', {})
     toast.success('文件控制配置已保存')
   } catch (e: any) {
     toast.error(`保存配置失败: ${e?.message ?? ''}`)
@@ -400,54 +400,54 @@ async function fileNetDisk(op: string) {
   try {
     if (op === 'folderCreate') {
       const name = prompt('文件夹名称:', '') || ''
-      await api.post('/api/file/folder/create', { name })
+      await api.post('/file/folder/create', { name })
     } else if (op === 'folderUpdate') {
       const id = prompt('文件夹 ID:', '') || ''
       const name = prompt('新名称:', '') || ''
-      await api.post('/api/file/folder/update', { id, name })
+      await api.post('/file/folder/update', { id, name })
     } else if (op === 'folderRemove') {
       const id = prompt('要删除的文件夹 ID:', '') || ''
       if (!(await confirmMsg('确定删除该文件夹？'))) return
-      await api.post('/api/file/folder/remove', { id })
+      await api.post('/file/folder/remove', { id })
     } else if (op === 'permissionSet') {
       const id = prompt('文件/夹 ID:', '') || ''
-      await api.post('/api/file/permission/set', { id })
+      await api.post('/file/permission/set', { id })
     } else if (op === 'u2FolderCreate') {
       const name = prompt('网盘文件夹名称:', '') || ''
-      await api.post('/api/folder', { name })
+      await api.post('/folder', { name })
     } else if (op === 'u2FolderRename') {
       const id = prompt('网盘文件夹 ID:', '') || ''
       const name = prompt('新名称:', '') || ''
-      await api.put(`/api/folder/${encodeURIComponent(id)}`, { name })
+      await api.put(`/folder/${encodeURIComponent(id)}`, { name })
     } else if (op === 'u2FolderDelete') {
       const id = prompt('要删除的网盘文件夹 ID:', '') || ''
       if (!(await confirmMsg('确定删除该网盘文件夹？'))) return
-      await api.delete(`/api/folder/${encodeURIComponent(id)}`)
+      await api.delete(`/folder/${encodeURIComponent(id)}`)
     } else if (op === 'shareCreate') {
       const fileId = prompt('要分享的文件 ID:', '') || ''
-      await api.post('/api/share', { fileId })
+      await api.post('/share', { fileId })
     } else if (op === 'shareDelete') {
       const id = prompt('要删除的分享 ID:', '') || ''
       if (!(await confirmMsg('确定删除该分享？'))) return
-      await api.delete(`/api/share/${encodeURIComponent(id)}`)
+      await api.delete(`/share/${encodeURIComponent(id)}`)
     } else if (op === 'recycleDelete') {
       const id = prompt('回收站条目 ID:', '') || ''
       if (!(await confirmMsg('确定彻底删除该回收站条目？'))) return
-      await api.post(`/api/recycle/delete/${encodeURIComponent(id)}`, {})
+      await api.post(`/recycle/delete/${encodeURIComponent(id)}`, {})
     } else if (op === 'recycleResume') {
       const id = prompt('要恢复的回收站条目 ID:', '') || ''
-      await api.post(`/api/recycle/resume/${encodeURIComponent(id)}`, {})
+      await api.post(`/recycle/resume/${encodeURIComponent(id)}`, {})
     } else if (op === 'entityFolderCreate') {
       const name = prompt('实体文件夹名称:', '') || ''
-      await api.post('/api/file/core/entity/folder', { name })
+      await api.post('/file/core/entity/folder', { name })
     } else if (op === 'entityFileCreate') {
       const name = prompt('实体文件名称:', '') || ''
       const person = prompt('归属人:', '') || ''
-      await api.post('/api/file/core/entity/file', { name, person, reference_type: 'attachment' })
+      await api.post('/file/core/entity/file', { name, person, reference_type: 'attachment' })
     } else {
       const id = prompt('要删除的实体文件夹 ID:', '') || ''
       if (!(await confirmMsg('确定删除该实体文件夹？'))) return
-      await api.delete(`/api/file/core/entity/folder/${encodeURIComponent(id)}`)
+      await api.delete(`/file/core/entity/folder/${encodeURIComponent(id)}`)
     }
     toast.success('网盘操作已提交')
   } catch (e: any) {
@@ -459,33 +459,33 @@ async function fileAtt(op: string) {
   const id = prompt('目标 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'attUpdate') await api.put(`/api/attachment/${e}`, {})
+    if (op === 'attUpdate') await api.put(`/attachment/${e}`, {})
     else if (op === 'attDelete') {
       if (!(await confirmMsg('确定删除该附件？'))) return
-      await api.delete(`/api/attachment/${e}`)
-    } else if (op === 'attContent') await api.put(`/api/attachment/${e}/update`, {})
-    else if (op === 'att2Update') await api.put(`/api/attachment2/${e}`, {})
+      await api.delete(`/attachment/${e}`)
+    } else if (op === 'attContent') await api.put(`/attachment/${e}/update`, {})
+    else if (op === 'att2Update') await api.put(`/attachment2/${e}`, {})
     else if (op === 'att2Delete') {
       if (!(await confirmMsg('确定删除该附件2？'))) return
-      await api.delete(`/api/attachment2/${e}`)
+      await api.delete(`/attachment2/${e}`)
     } else if (op === 'att2List') {
-      await api.post('/api/attachment2/list/type/1/size/20', {})
+      await api.post('/attachment2/list/type/1/size/20', {})
     } else if (op === 'fileById') {
       if (!(await confirmMsg('确定删除该文件？'))) return
-      await api.delete(`/api/file/assemble/control/file/${e}`)
+      await api.delete(`/file/assemble/control/file/${e}`)
     } else if (op === 'fileClean') {
       if (!(await confirmMsg('确定清理未使用 cmsdocument 文件？'))) return
-      await api.delete('/api/file/assemble/control/file/clean/unused/referencetype/cmsdocument/manage')
+      await api.delete('/file/assemble/control/file/clean/unused/referencetype/cmsdocument/manage')
     } else if (op === 'fileByRef') {
       const rt = prompt('reference_type:', '') || ''
       const r = prompt('reference:', '') || ''
       if (!(await confirmMsg('确定按引用删除文件？'))) return
       await api.delete(
-        `/api/file/assemble/control/file/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(r)}`,
+        `/file/assemble/control/file/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(r)}`,
       )
     } else {
       if (!(await confirmMsg('确定删除该实体文件夹？'))) return
-      await api.delete(`/api/file/core/entity/folder/${e}`)
+      await api.delete(`/file/core/entity/folder/${e}`)
     }
     toast.success('文件操作已提交')
   } catch (err: any) {
@@ -502,16 +502,16 @@ async function fileRead2(): Promise<void> {
   try {
     const [a2Folder, a2Filter, aFolder, refList, listNext, listPrev, listAll, folderList, folder2List, complexFolder] =
       await Promise.all([
-        s(api.get(`/api/file/attachment2/list/folder/${fid}`)),
-        s(api.get(`/api/file/attachment2/list/filter/${nm}`)),
-        s(api.get(`/api/file/attachment/list/folder/${fid}`)),
-        s(api.get('/api/file/list/referencetype')),
-        s(api.get(`/api/file/list/${fid}/next/${cnt}`)),
-        s(api.get(`/api/file/list/${fid}/prev/${cnt}`)),
-        s(api.get(`/api/file/list/${fid}/next/${cnt}/all`)),
-        s(api.get(`/api/file/folder/list/${fid}`)),
-        s(api.get(`/api/file/folder2/list/${fid}`)),
-        s(api.get(`/api/file/complex/folder/${fid}`)),
+        s(api.get(`/file/attachment2/list/folder/${fid}`)),
+        s(api.get(`/file/attachment2/list/filter/${nm}`)),
+        s(api.get(`/file/attachment/list/folder/${fid}`)),
+        s(api.get('/file/list/referencetype')),
+        s(api.get(`/file/list/${fid}/next/${cnt}`)),
+        s(api.get(`/file/list/${fid}/prev/${cnt}`)),
+        s(api.get(`/file/list/${fid}/next/${cnt}/all`)),
+        s(api.get(`/file/folder/list/${fid}`)),
+        s(api.get(`/file/folder2/list/${fid}`)),
+        s(api.get(`/file/complex/folder/${fid}`)),
       ])
     const ok = (r: any) => (r ? '✓' : '—')
     fileRead2Text.value = `附件2夹${ok(a2Folder)} 附件2筛${ok(a2Filter)} 附件夹${ok(aFolder)} 引用类型${ok(refList)} | 后翻${ok(listNext)} 前翻${ok(listPrev)} 全部${ok(listAll)} 文件夹清单${ok(folderList)} 文件夹2清单${ok(folder2List)} 复合夹${ok(complexFolder)}`
@@ -539,37 +539,37 @@ async function fileRead3(): Promise<void> {
   const pwd = 'x'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/file/anonymous/file/${id}/download`)),
-      s(api.get(`/api/file/attachment/${id}`)),
-      s(api.get(`/api/file/attachment/${id}/binary/base64`)),
-      s(api.get(`/api/file/attachment/${id}/download`)),
-      s(api.get(`/api/file/attachment/${id}/image/scale/${scale}/binary/base64`)),
-      s(api.get(`/api/file/attachment/${id}/image/width/${w}/height/${h}/binary/base64`)),
-      s(api.get(`/api/file/attachment2/exist/file/${md5}`)),
-      s(api.get(`/api/file/attachment2/${id}`)),
-      s(api.get(`/api/file/attachment2/${id}/binary/base64`)),
-      s(api.get(`/api/file/attachment2/${id}/download`)),
-      s(api.get(`/api/file/attachment2/${id}/download/image/width/${w}/height/${h}`)),
-      s(api.get(`/api/file/attachment2/${id}/download/stream`)),
-      s(api.get(`/api/file/attachment2/${id}/image/scale/${scale}/binary/base64`)),
-      s(api.get(`/api/file/attachment2/${id}/image/width/${w}/height/${h}/binary/base64`)),
-      s(api.get(`/api/file/folder/${id}`)),
-      s(api.get(`/api/file/folder2/${id}`)),
-      s(api.get(`/api/file/folder2/${id}/download`)),
-      s(api.get('/api/file/folder2/batch/download')),
-      s(api.get(`/api/file/list/referencetype/${rt}/reference/${ref}`)),
-      s(api.get(`/api/file/list/${id}/next/${cnt}/referencetype/${rt}`)),
-      s(api.get(`/api/file/list/${id}/prev/${cnt}/all`)),
-      s(api.get(`/api/file/list/${id}/prev/${cnt}/referencetype/${rt}`)),
-      s(api.get(`/api/file/recycle/${id}`)),
-      s(api.get(`/api/file/share/download/share/${shareId}/file/${fileId}`)),
-      s(api.get(`/api/file/share/list/att/share/${shareId}/folder/${folderId}`)),
-      s(api.get(`/api/file/share/list/folder/share/${shareId}/folder/${folderId}`)),
-      s(api.get('/api/file/share/share/shareId/file/fileId/folder/folderId')),
-      s(api.get('/api/file/share/shield/id')),
-      s(api.get(`/api/file/share/${id}`)),
-      s(api.post('/api/file/share/password/verify', { id, password: pwd })),
-      s(api.get(`/api/file/${id}/binary/base64`)),
+      s(api.get(`/file/anonymous/file/${id}/download`)),
+      s(api.get(`/file/attachment/${id}`)),
+      s(api.get(`/file/attachment/${id}/binary/base64`)),
+      s(api.get(`/file/attachment/${id}/download`)),
+      s(api.get(`/file/attachment/${id}/image/scale/${scale}/binary/base64`)),
+      s(api.get(`/file/attachment/${id}/image/width/${w}/height/${h}/binary/base64`)),
+      s(api.get(`/file/attachment2/exist/file/${md5}`)),
+      s(api.get(`/file/attachment2/${id}`)),
+      s(api.get(`/file/attachment2/${id}/binary/base64`)),
+      s(api.get(`/file/attachment2/${id}/download`)),
+      s(api.get(`/file/attachment2/${id}/download/image/width/${w}/height/${h}`)),
+      s(api.get(`/file/attachment2/${id}/download/stream`)),
+      s(api.get(`/file/attachment2/${id}/image/scale/${scale}/binary/base64`)),
+      s(api.get(`/file/attachment2/${id}/image/width/${w}/height/${h}/binary/base64`)),
+      s(api.get(`/file/folder/${id}`)),
+      s(api.get(`/file/folder2/${id}`)),
+      s(api.get(`/file/folder2/${id}/download`)),
+      s(api.get('/file/folder2/batch/download')),
+      s(api.get(`/file/list/referencetype/${rt}/reference/${ref}`)),
+      s(api.get(`/file/list/${id}/next/${cnt}/referencetype/${rt}`)),
+      s(api.get(`/file/list/${id}/prev/${cnt}/all`)),
+      s(api.get(`/file/list/${id}/prev/${cnt}/referencetype/${rt}`)),
+      s(api.get(`/file/recycle/${id}`)),
+      s(api.get(`/file/share/download/share/${shareId}/file/${fileId}`)),
+      s(api.get(`/file/share/list/att/share/${shareId}/folder/${folderId}`)),
+      s(api.get(`/file/share/list/folder/share/${shareId}/folder/${folderId}`)),
+      s(api.get('/file/share/share/shareId/file/fileId/folder/folderId')),
+      s(api.get('/file/share/shield/id')),
+      s(api.get(`/file/share/${id}`)),
+      s(api.post('/file/share/password/verify', { id, password: pwd })),
+      s(api.get(`/file/${id}/binary/base64`)),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     fileRead3Text.value = `文件/附件只读端点 ${rs.length} 条，返回 ${hit}`
@@ -585,85 +585,85 @@ async function fileRest3(op: string) {
     if (op === 'fiDocGet') {
       const i = id()
       const d = encodeURIComponent(prompt('文档 docId:', '') || '')
-      await api.get(`/api/fileinfo/${i}/document/${d}`)
+      await api.get(`/fileinfo/${i}/document/${d}`)
     } else if (op === 'fiDelete') {
       const i = id()
       if (!(await confirmMsg('确定删除该 fileinfo？'))) return
-      await api.delete(`/api/fileinfo/${i}`)
-    } else if (op === 'fiListFilter') await api.post('/api/fileinfo/list/filter', {})
+      await api.delete(`/fileinfo/${i}`)
+    } else if (op === 'fiListFilter') await api.post('/fileinfo/list/filter', {})
     else if (op === 'fiCopyDoc') {
       const d = encodeURIComponent(prompt('目标文档 docId:', '') || '')
-      await api.post(`/api/fileinfo/copy/to/doc/${d}`, {})
+      await api.post(`/fileinfo/copy/to/doc/${d}`, {})
     } else if (op === 'fiReplaceDoc') {
       const d = encodeURIComponent(prompt('目标文档 docId:', '') || '')
-      await api.post(`/api/fileinfo/replace/to/doc/${d}`, {})
+      await api.post(`/fileinfo/replace/to/doc/${d}`, {})
     } else if (op === 'fiDocStream') {
       const i = id()
-      await api.get(`/api/fileinfo/download/document/${i}/stream`)
+      await api.get(`/fileinfo/download/document/${i}/stream`)
     } else if (op === 'fiTransfer') {
       const f = encodeURIComponent(prompt('传输 flag:', '') || '')
-      await api.get(`/api/fileinfo/download/transfer/flag/${f}`)
+      await api.get(`/fileinfo/download/transfer/flag/${f}`)
     } else if (op === 'fiEditDoc') {
       const i = id()
       const d = encodeURIComponent(prompt('文档 docId:', '') || '')
-      await api.put(`/api/fileinfo/edit/${i}/doc/${d}`, {})
+      await api.put(`/fileinfo/edit/${i}/doc/${d}`, {})
     } else if (op === 'fiContent') {
       const i = id()
-      await api.post(`/api/fileinfo/update/${i}/content`, {})
+      await api.post(`/fileinfo/update/${i}/content`, {})
     } else if (op === 'fiUpdateAtt') {
       const d = encodeURIComponent(prompt('文档 docId:', '') || '')
       const i = id()
-      await api.post(`/api/fileinfo/update/document/${d}/attachment/${i}`, {})
+      await api.post(`/fileinfo/update/document/${d}/attachment/${i}`, {})
     } else if (op === 'fileDelete') {
       const i = id()
       if (!(await confirmMsg('确定删除该文件？'))) return
-      await api.delete(`/api/file/${i}`)
+      await api.delete(`/file/${i}`)
     } else if (op === 'filePut') {
       const i = id()
-      await api.put(`/api/file/${i}`, {})
+      await api.put(`/file/${i}`, {})
     } else if (op === 'fileDownload') {
       const i = id()
-      await api.get(`/api/file/${i}/download`)
+      await api.get(`/file/${i}/download`)
     } else if (op === 'fileAppInfo') {
       const f = encodeURIComponent(prompt('文件 flag:', '') || '')
       const af = encodeURIComponent(prompt('应用 flag:', '') || '')
-      await api.get(`/api/file/${f}/appInfo/${af}`)
+      await api.get(`/file/${f}/appInfo/${af}`)
     } else if (op === 'fileStream') {
       const i = id()
-      await api.get(`/api/file/${i}/download/stream`)
+      await api.get(`/file/${i}/download/stream`)
     } else if (op === 'fileDownloadById') {
       const i = id()
-      await api.get(`/api/file/download/${i}`)
+      await api.get(`/file/download/${i}`)
     } else if (op === 'attDownload') {
       const i = id()
-      await api.get(`/api/attachment/${i}/download`)
+      await api.get(`/attachment/${i}/download`)
     } else if (op === 'attStream') {
       const i = id()
-      await api.get(`/api/attachment/${i}/download/stream`)
+      await api.get(`/attachment/${i}/download/stream`)
     } else if (op === 'attScale') {
       const i = id()
-      await api.get(`/api/attachment/${i}/image/scale/2/binary/base64`)
+      await api.get(`/attachment/${i}/image/scale/2/binary/base64`)
     } else if (op === 'attWH') {
       const i = id()
-      await api.get(`/api/attachment/${i}/image/width/120/height/120/binary/base64`)
+      await api.get(`/attachment/${i}/image/width/120/height/120/binary/base64`)
     } else if (op === 'att2Download') {
       const i = id()
-      await api.get(`/api/attachment2/${i}/download`)
+      await api.get(`/attachment2/${i}/download`)
     } else if (op === 'att2Stream') {
       const i = id()
-      await api.get(`/api/attachment2/${i}/download/stream`)
+      await api.get(`/attachment2/${i}/download/stream`)
     } else if (op === 'att2WH') {
       const i = id()
-      await api.get(`/api/attachment2/${i}/download/image/width/120/height/120`)
+      await api.get(`/attachment2/${i}/download/image/width/120/height/120`)
     }
     // rev465：attachment2 图片宽高 base64 读 + fileinfo 文档绑定读 2 条真实路由
     //（GET attachment2/{id}/image/width/{width}/height/{height}/binary/base64 委托 attachment2_id_binary_base64 纯读；
     //  GET fileinfo/{id}/document/{docId} 纯 SELECT x_cms_fileinfo——须数字字面 1/2 命中，变量段会被 matcher 影子吞到 fileinfo/list/document/{documentId} 误配）
     else if (op === 'att2WHB64') {
       const i = id()
-      await api.get(`/api/attachment2/${i}/image/width/120/height/120/binary/base64`)
+      await api.get(`/attachment2/${i}/image/width/120/height/120/binary/base64`)
     } else if (op === 'fiDocBind') {
-      await api.get('/api/fileinfo/1/document/2')
+      await api.get('/fileinfo/1/document/2')
     }
     // rev468：fileinfo 按文档批量下载清单 + 文件按应用下载 2 条真实读
     //（GET fileinfo/batch/download/doc/{docId}/site/{site} 纯 SELECT x_cms_fileinfo WHERE doc_id；
@@ -671,14 +671,14 @@ async function fileRest3(op: string) {
     else if (op === 'fiBatchDl') {
       const d = encodeURIComponent(prompt('文档 docId:', '') || '')
       const site = encodeURIComponent(prompt('site:', '') || '')
-      await api.get(`/api/fileinfo/batch/download/doc/${d}/site/${site}`)
+      await api.get(`/fileinfo/batch/download/doc/${d}/site/${site}`)
     } else if (op === 'fileAppInfoDl') {
       const f = encodeURIComponent(prompt('文件 flag:', '') || '')
       const af = encodeURIComponent(prompt('应用 appInfo flag:', '') || '')
-      await api.get(`/api/file/${f}/appInfo/${af}/download`)
+      await api.get(`/file/${f}/appInfo/${af}/download`)
     } else {
       const i = id()
-      await api.get(`/api/attachment2/${i}/image/scale/2/binary/base64`)
+      await api.get(`/attachment2/${i}/image/scale/2/binary/base64`)
     }
     toast.success('文件操作已提交')
   } catch (err: any) {
@@ -690,25 +690,25 @@ async function loadFileTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/anonymous/fileinfo/0/document/0')),
-      s(api.post('/api/attachment/0/download', {})),
-      s(api.post('/api/attachment/0/download/stream', {})),
-      s(api.post('/api/attachment2/0/download', {})),
-      s(api.post('/api/attachment2/0/download/stream', {})),
-      s(api.get('/api/complex/folder/0')),
-      s(api.get('/api/complex/top')),
-      s(api.get('/api/folder/list/top')),
-      s(api.get('/api/folder/list/0')),
-      s(api.get('/api/folder/0')),
-      s(api.post('/api/folder2', {})),
-      s(api.get('/api/folder2/list/top')),
-      s(api.get('/api/folder2/list/0')),
-      s(api.put('/api/folder2/0', {})),
-      s(api.delete('/api/folder2/0')),
-      s(api.get('/api/share/0')),
-      s(api.get('/api/file/assemble/control/file/0/download')),
-      s(api.post('/api/file/assemble/control/file/0/download', {})),
-      s(api.post('/api/file/assemble/control/file/0/download/stream', {})),
+      s(api.get('/anonymous/fileinfo/0/document/0')),
+      s(api.post('/attachment/0/download', {})),
+      s(api.post('/attachment/0/download/stream', {})),
+      s(api.post('/attachment2/0/download', {})),
+      s(api.post('/attachment2/0/download/stream', {})),
+      s(api.get('/complex/folder/0')),
+      s(api.get('/complex/top')),
+      s(api.get('/folder/list/top')),
+      s(api.get('/folder/list/0')),
+      s(api.get('/folder/0')),
+      s(api.post('/folder2', {})),
+      s(api.get('/folder2/list/top')),
+      s(api.get('/folder2/list/0')),
+      s(api.put('/folder2/0', {})),
+      s(api.delete('/folder2/0')),
+      s(api.get('/share/0')),
+      s(api.get('/file/assemble/control/file/0/download')),
+      s(api.post('/file/assemble/control/file/0/download', {})),
+      s(api.post('/file/assemble/control/file/0/download/stream', {})),
     ])
     toast.success(`文件孪生端点 ${rs.length} 条已提交`)
   } catch (err: any) {
@@ -722,12 +722,12 @@ async function loadAttachmentShares(): Promise<void> {
     const folderId = currentFolder.value || 'root'
     const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [attShare, att2Folder, att2Share, att2Exist, next, prev] = await Promise.all([
-      s(api.get(`/api/attachment/list/share/${encodeURIComponent(owner)}`)),
-      s(api.get(`/api/attachment2/list/folder/${encodeURIComponent(folderId)}`)),
-      s(api.get(`/api/attachment2/list/share/${encodeURIComponent(owner)}`)),
-      s(api.get(`/api/attachment2/exist/file/${encodeURIComponent(md5)}`)),
-      s(api.get(`/api/file/assemble/control/file/list/${encodeURIComponent(md5)}/next/20`)),
-      s(api.get(`/api/file/assemble/control/file/list/${encodeURIComponent(md5)}/prev/20`)),
+      s(api.get(`/attachment/list/share/${encodeURIComponent(owner)}`)),
+      s(api.get(`/attachment2/list/folder/${encodeURIComponent(folderId)}`)),
+      s(api.get(`/attachment2/list/share/${encodeURIComponent(owner)}`)),
+      s(api.get(`/attachment2/exist/file/${encodeURIComponent(md5)}`)),
+      s(api.get(`/file/assemble/control/file/list/${encodeURIComponent(md5)}/next/20`)),
+      s(api.get(`/file/assemble/control/file/list/${encodeURIComponent(md5)}/prev/20`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const has = (r: any) => ((r as any)?.data != null ? '有' : '无')
@@ -742,15 +742,15 @@ async function loadAttachmentShares(): Promise<void> {
 // + 按名模糊 attachment2/list/filter/{name}（WHERE name ILIKE）+ 未引用文件 file/list/unused/referencetype/cmsdocument/manage（WHERE reference_type='cmsdocument_manage'）
 async function loadAttachmentSearch(): Promise<void> {
   try {
-    const folderResp: any = await api.get('/api/file/folder/list/top').catch(() => null)
+    const folderResp: any = await api.get('/file/folder/list/top').catch(() => null)
     const folders = (Array.isArray(folderResp?.data) ? folderResp.data : []) as Array<Record<string, unknown>>
     const folderId = currentFolder.value || (folders[0] ? String(folders[0].id ?? '') : '')
     const [inFolder, byName, unused] = await Promise.all([
       folderId
-        ? api.get(`/api/attachment/list/folder/${encodeURIComponent(folderId)}`).catch(() => null)
+        ? api.get(`/attachment/list/folder/${encodeURIComponent(folderId)}`).catch(() => null)
         : Promise.resolve(null),
-      api.get(`/api/attachment2/list/filter/${encodeURIComponent('文')}`).catch(() => null),
-      api.get('/api/file/list/unused/referencetype/cmsdocument/manage').catch(() => null),
+      api.get(`/attachment2/list/filter/${encodeURIComponent('文')}`).catch(() => null),
+      api.get('/file/list/unused/referencetype/cmsdocument/manage').catch(() => null),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`文件夹内 ${n(inFolder)} / 名称匹配 ${n(byName)} / 未引用 ${n(unused)}`)
@@ -762,9 +762,9 @@ async function loadShareScopes(): Promise<void> {
   try {
     // 消费 file 三条真实路由：顶层文件夹2 / 我发出的分享 / 收到的分享
     const [folder2, myShares, toMe] = await Promise.all([
-      api.get('/api/file/folder2/list/top'),
-      api.get('/api/share/list/my'),
-      api.get('/api/share/list/to/me'),
+      api.get('/file/folder2/list/top'),
+      api.get('/share/list/my'),
+      api.get('/share/list/to/me'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`文件夹2 ${n(folder2)} / 我的分享 ${n(myShares)} / 收到分享 ${n(toMe)}`)
@@ -776,9 +776,9 @@ async function loadFolderShare(): Promise<void> {
   try {
     // 消费 file 三条真实路由：顶层文件夹 / 我的分享 / 附件2 用户容量
     const [folders, shares, capacity] = await Promise.all([
-      api.get('/api/file/folder/list/top'),
-      api.get('/api/share/list'),
-      api.get('/api/attachment2/user/capacity'),
+      api.get('/file/folder/list/top'),
+      api.get('/share/list'),
+      api.get('/attachment2/user/capacity'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const cap = (capacity as any)?.data
@@ -790,8 +790,8 @@ async function loadFolderShare(): Promise<void> {
 }
 async function loadTopAttachments(): Promise<void> {
   try {
-    // GET /api/file/attachment/list/top —— 顶层附件列表
-    const resp: any = await api.get('/api/file/attachment/list/top')
+    // GET /file/attachment/list/top —— 顶层附件列表
+    const resp: any = await api.get('/file/attachment/list/top')
     const n = Array.isArray(resp?.data) ? resp.data.length : 0
     toast.success(`顶层附件：${n} 个`)
   } catch (e: any) {
@@ -806,7 +806,7 @@ async function loadFiles(folderId?: string): Promise<void> {
   loadError.value = ''
   try {
     // 空目录必须用 root 段，空路径段会得到 404（资源不存在或已被删除）。
-    const resp = await api.get(`/api/file/assemble/control/file/list/${folderId || 'root'}`)
+    const resp = await api.get(`/file/assemble/control/file/list/${folderId || 'root'}`)
     if (seq !== fileListSeq) return
     files.value = ((resp as any)?.data ?? []) as FileItem[]
   } catch (e) {
@@ -880,7 +880,7 @@ function fmtTime(ts?: string): string {
 
 async function loadSharedFiles(): Promise<void> {
   try {
-    const [mine, toMe] = await Promise.all([api.get('/api/share/list/my'), api.get('/api/share/list/to/me')])
+    const [mine, toMe] = await Promise.all([api.get('/share/list/my'), api.get('/share/list/to/me')])
     const seen = new Set<string>()
     sharedFiles.value = [...toFileItems(mine), ...toFileItems(toMe)].filter((f) => {
       const key = String(f.id ?? f.name)
@@ -895,7 +895,7 @@ async function loadSharedFiles(): Promise<void> {
 
 async function loadRecycleBin(): Promise<void> {
   try {
-    recycleFiles.value = toFileItems(await api.get('/api/recycle/list'))
+    recycleFiles.value = toFileItems(await api.get('/recycle/list'))
   } catch (e: any) {
     toast.error(`回收站加载失败: ${e?.message ?? ''}`)
   }
@@ -904,7 +904,7 @@ async function loadRecycleBin(): Promise<void> {
 const deletingId = ref('')
 // 删除文件
 const deleteMutation = useMutation({
-  mutationFn: (id: string) => api.delete(`/api/file/assemble/control/file/${id}`),
+  mutationFn: (id: string) => api.delete(`/file/assemble/control/file/${id}`),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['file', currentFolder.value] })
     loadFiles(currentFolder.value)
@@ -932,7 +932,7 @@ async function deleteFile(f: FileItem): void {
 
 function downloadFile(f: FileItem): void {
   // 安全审计（2026-10）：noopener,noreferrer 防止新窗口经 window.opener 反向操作本页。
-  window.open(`/api/file/assemble/control/file/${f.id}/download`, '_blank', 'noopener,noreferrer')
+  window.open(`/file/assemble/control/file/${f.id}/download`, '_blank', 'noopener,noreferrer')
 }
 
 async function shareFile(f: FileItem): Promise<void> {
@@ -941,7 +941,7 @@ async function shareFile(f: FileItem): Promise<void> {
     return
   }
   try {
-    const resp: any = await api.post('/api/share', {
+    const resp: any = await api.post('/share', {
       fileId: f.id,
       name: f.name,
       shareType: 'public',
@@ -965,7 +965,7 @@ const refPanel = ref<{ open: boolean; types: Array<{ type: string; count: number
 async function loadRefTypes(): Promise<void> {
   try {
     // GET file/list/referencetype —— 本人文件按 reference_type 分组计数
-    const resp: any = await api.get('/api/file/assemble/control/file/list/referencetype')
+    const resp: any = await api.get('/file/assemble/control/file/list/referencetype')
     const rows = (Array.isArray(resp?.data) ? resp.data : []) as Array<Record<string, unknown>>
     refPanel.value.types = rows.map((r) => ({
       type: String(r.referenceType ?? r.rtype ?? r.type ?? ''),
@@ -979,7 +979,7 @@ async function loadRefTypes(): Promise<void> {
 // 消费 fileinfo（x_cms_fileinfo 文档附件）真实 distinct 路由：文件信息 / 在线编辑信息 / PDF 预览信息
 async function loadDocFileInfo(): Promise<void> {
   try {
-    const listResp: any = await api.get('/api/fileinfo/list/document/default')
+    const listResp: any = await api.get('/fileinfo/list/document/default')
     const rows = (Array.isArray(listResp?.data) ? listResp.data : (listResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
@@ -990,9 +990,9 @@ async function loadDocFileInfo(): Promise<void> {
     }
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
     const [info, online, pdf] = await Promise.all([
-      settle(api.get(`/api/fileinfo/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/fileinfo/${encodeURIComponent(id)}/online/info`)),
-      settle(api.get(`/api/fileinfo/${encodeURIComponent(id)}/preview/pdf`)),
+      settle(api.get(`/fileinfo/${encodeURIComponent(id)}`)),
+      settle(api.get(`/fileinfo/${encodeURIComponent(id)}/online/info`)),
+      settle(api.get(`/fileinfo/${encodeURIComponent(id)}/preview/pdf`)),
     ])
     const name = (info as any)?.data?.name ?? id
     const onlineOk = (online as any)?.data ? '可在线编辑' : '不可在线'
@@ -1007,13 +1007,13 @@ async function loadDocFileInfo(): Promise<void> {
 async function loadFileCoreEntities(): Promise<void> {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const topResp = await s(api.get('/api/file/core/entity/folder/list/top'))
+    const topResp = await s(api.get('/file/core/entity/folder/list/top'))
     const folders = Array.isArray((topResp as any)?.data) ? (topResp as any).data : []
     const fid = folders[0] ? String(folders[0].id ?? '0') : '0'
     const [subFolders, files, complex] = await Promise.all([
-      s(api.get(`/api/file/core/entity/folder/list/${encodeURIComponent(fid)}`)),
-      s(api.get('/api/file/core/entity/file/list')),
-      s(api.get('/api/file/core/entity/complex/top')),
+      s(api.get(`/file/core/entity/folder/list/${encodeURIComponent(fid)}`)),
+      s(api.get('/file/core/entity/file/list')),
+      s(api.get('/file/core/entity/complex/top')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     toast.success(`顶层文件夹 ${folders.length} · 子目录 ${n(subFolders)} · 文件 ${n(files)} · 复合顶层 ${n(complex)}`)
@@ -1034,9 +1034,9 @@ async function openDetail(f: FileItem): Promise<void> {
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [meta, b64] = await Promise.all([
     // GET file/{id} —— 单文件元数据
-    settle(api.get(`/api/file/assemble/control/file/${f.id}`)),
+    settle(api.get(`/file/assemble/control/file/${f.id}`)),
     // GET file/{id}/binary/base64 —— 内容 base64（图片可直接预览）
-    settle(api.get(`/api/file/assemble/control/file/${f.id}/binary/base64`)),
+    settle(api.get(`/file/assemble/control/file/${f.id}/binary/base64`)),
   ])
   const m = (meta as { data?: Record<string, unknown> } | null)?.data
   if (m && typeof m === 'object') {
@@ -1073,7 +1073,7 @@ function uploadWithReference(): void {
     form.append('file', file, file.name)
     try {
       await api.upload(
-        `/api/file/assemble/control/file/upload/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(ref)}/scale/${encodeURIComponent(scale)}`,
+        `/file/assemble/control/file/upload/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(ref)}/scale/${encodeURIComponent(scale)}`,
         form,
         { method: 'PUT' },
       )
@@ -1099,7 +1099,7 @@ function uploadFolderAttachment(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload(`/api/attachment/upload/folder/${encodeURIComponent(fid)}`, form)
+      await api.upload(`/attachment/upload/folder/${encodeURIComponent(fid)}`, form)
       toast.success('文件夹附件已上传')
     } catch (e: any) {
       toast.error(`文件夹附件上传失败: ${e?.message ?? ''}`)
@@ -1121,7 +1121,7 @@ function uploadFolderAttachment2(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload(`/api/attachment2/upload/folder/${encodeURIComponent(fid)}`, form)
+      await api.upload(`/attachment2/upload/folder/${encodeURIComponent(fid)}`, form)
       toast.success('附件2 已上传')
     } catch (e: any) {
       toast.error(`附件2 上传失败: ${e?.message ?? ''}`)
@@ -1146,7 +1146,7 @@ function fileUploadOps(op: string): void {
         form.append('file', file, file.name)
         form.append('fileName', file.name)
         try {
-          await api.upload(`/api/attachment/upload/folder/${fid}/callback/done`, form)
+          await api.upload(`/attachment/upload/folder/${fid}/callback/done`, form)
           toast.success('文件夹附件(回调)已上传')
         } catch (e: any) {
           toast.error(`上传失败: ${e?.message ?? ''}`)
@@ -1166,7 +1166,7 @@ function fileUploadOps(op: string): void {
       form.append('file', file, file.name)
       form.append('fileName', file.name)
       try {
-        await api.upload(`/api/attachment/upload/folder/callback/callback/${fid}`, form)
+        await api.upload(`/attachment/upload/folder/callback/callback/${fid}`, form)
         toast.success('文件夹附件(字面回调)已上传')
       } catch (e: any) {
         toast.error(`上传失败: ${e?.message ?? ''}`)
@@ -1178,7 +1178,7 @@ function fileUploadOps(op: string): void {
     if (!name) return
     void (async () => {
       try {
-        await api.post('/api/file/assemble/control/file/upload', { name })
+        await api.post('/file/assemble/control/file/upload', { name })
         toast.success('文件上传(JSON)已提交')
       } catch (e: any) {
         toast.error(`上传失败: ${e?.message ?? ''}`)
@@ -1197,7 +1197,7 @@ function fileUploadOps(op: string): void {
       form.append('file', file, file.name)
       form.append('fileName', file.name)
       try {
-        await api.upload(`/api/file/assemble/control/file/upload/referencetype/${rt}/reference/${ref}/scale/0`, form, {
+        await api.upload(`/file/assemble/control/file/upload/referencetype/${rt}/reference/${ref}/scale/0`, form, {
           method: 'PUT',
         })
         toast.success('引用上传(PUT)已提交')
@@ -1220,7 +1220,7 @@ function fileUploadOps(op: string): void {
       form.append('fileName', file.name)
       try {
         await api.upload(
-          `/api/file/assemble/control/file/upload/referencetype/${rt}/reference/${ref}/scale/0/callback/done`,
+          `/file/assemble/control/file/upload/referencetype/${rt}/reference/${ref}/scale/0/callback/done`,
           form,
         )
         toast.success('引用上传(回调)已提交')
@@ -1241,7 +1241,7 @@ function fileUploadOps(op: string): void {
       form.append('file', file, file.name)
       form.append('fileName', file.name)
       try {
-        await api.upload(`/api/file/upload/referencetype/reference/reference/scale/scale/callback/callback/${rt}`, form)
+        await api.upload(`/file/upload/referencetype/reference/reference/scale/scale/callback/callback/${rt}`, form)
         toast.success('遗留引用(字面回调)已提交')
       } catch (e: any) {
         toast.error(`上传失败: ${e?.message ?? ''}`)
@@ -1257,7 +1257,7 @@ async function fiDocUpload(): Promise<void> {
   const name = prompt('附件原始文件名 (originalName):', '') || ''
   if (!docId || !name) return
   try {
-    await api.post(`/api/fileinfo/upload/document/${docId}`, { originalName: name })
+    await api.post(`/fileinfo/upload/document/${docId}`, { originalName: name })
     toast.success('文档附件已登记')
   } catch (e: any) {
     toast.error(`文档附件登记失败: ${e?.message ?? ''}`)
@@ -1265,7 +1265,7 @@ async function fiDocUpload(): Promise<void> {
 }
 
 // ── 十类功能6：o2 遗留寻址形态的真实上传变体 ─────────────────────────────
-// POST /api/file/assemble/control/file/upload（与上传弹窗共用现役端点，不再走旧基础端点）
+// POST /file/assemble/control/file/upload（与上传弹窗共用现役端点，不再走旧基础端点）
 function uploadFileCore(): void {
   const input = document.createElement('input')
   input.type = 'file'
@@ -1276,7 +1276,7 @@ function uploadFileCore(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload('/api/file/assemble/control/file/upload', form)
+      await api.upload('/file/assemble/control/file/upload', form)
       toast.success('文件已上传')
     } catch (e: any) {
       toast.error(`上传失败: ${e?.message ?? ''}`)
@@ -1285,7 +1285,7 @@ function uploadFileCore(): void {
   input.click()
 }
 
-// POST /api/file/{id}/upload（向既有 file 记录追加上传，cms crate multipart）
+// POST /file/{id}/upload（向既有 file 记录追加上传，cms crate multipart）
 function uploadToExistingFile(): void {
   const fid = prompt('目标文件记录 ID:', '') || ''
   if (!fid) return
@@ -1298,7 +1298,7 @@ function uploadToExistingFile(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload(`/api/file/${encodeURIComponent(fid)}/upload`, form)
+      await api.upload(`/file/${encodeURIComponent(fid)}/upload`, form)
       toast.success('文件内容已追加上传')
     } catch (e: any) {
       toast.error(`追加失败: ${e?.message ?? ''}`)
@@ -1307,7 +1307,7 @@ function uploadToExistingFile(): void {
   input.click()
 }
 
-// POST /api/file/upload/referencetype/reference/reference/scale/scale/{referenceType}
+// POST /file/upload/referencetype/reference/reference/scale/scale/{referenceType}
 // （o2 遗留字面段寻址的 multipart 引用上传）
 function uploadLegacyRef(): void {
   const rt = prompt('引用类型 ({referenceType} 在路径末段):', 'cms_document') || ''
@@ -1321,7 +1321,7 @@ function uploadLegacyRef(): void {
     form.append('file', file, file.name)
     form.append('fileName', file.name)
     try {
-      await api.upload(`/api/file/upload/referencetype/reference/reference/scale/scale/${encodeURIComponent(rt)}`, form)
+      await api.upload(`/file/upload/referencetype/reference/reference/scale/scale/${encodeURIComponent(rt)}`, form)
       toast.success('遗留寻址引用上传成功')
     } catch (e: any) {
       toast.error(`遗留引用上传失败: ${e?.message ?? ''}`)
@@ -1343,7 +1343,7 @@ function uploadOctet(): void {
     if (!file) return
     try {
       await api.uploadBytes(
-        `/api/file/assemble/control/file/upload/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(ref)}/scale/${encodeURIComponent(scale)}`,
+        `/file/assemble/control/file/upload/referencetype/${encodeURIComponent(rt)}/reference/${encodeURIComponent(ref)}/scale/${encodeURIComponent(scale)}`,
         await file.arrayBuffer(),
         { fileName: file.name },
       )
@@ -1355,14 +1355,14 @@ function uploadOctet(): void {
   input.click()
 }
 
-// POST /api/fileinfo/upload/doc/{docId}/save/as/{flag}（另存为新附件记录）
+// POST /fileinfo/upload/doc/{docId}/save/as/{flag}（另存为新附件记录）
 async function fiDocSaveAs(): Promise<void> {
   const docId = encodeURIComponent(prompt('文档 ID (docId):', '') || '')
   const flag = prompt('另存标识 (flag):', '') || ''
   const name = prompt('附件原始文件名 (originalName):', '') || ''
   if (!docId || !flag || !name) return
   try {
-    await api.post(`/api/fileinfo/upload/doc/${docId}/save/as/${encodeURIComponent(flag)}`, {
+    await api.post(`/fileinfo/upload/doc/${docId}/save/as/${encodeURIComponent(flag)}`, {
       originalName: name,
     })
     toast.success('附件已另存登记')
@@ -1371,27 +1371,27 @@ async function fiDocSaveAs(): Promise<void> {
   }
 }
 
-// POST /api/fileinfo/upload/document/{docId}/callback/{callback}（带回调地址的登记）
+// POST /fileinfo/upload/document/{docId}/callback/{callback}（带回调地址的登记）
 async function fiDocUploadCallback(): Promise<void> {
   const docId = encodeURIComponent(prompt('文档 ID (docId):', '') || '')
   const cb = encodeURIComponent(prompt('回调标识 (callback):', 'done') || 'done')
   const name = prompt('附件原始文件名 (originalName):', '') || ''
   if (!docId || !name) return
   try {
-    await api.post(`/api/fileinfo/upload/document/${docId}/callback/${cb}`, { originalName: name })
+    await api.post(`/fileinfo/upload/document/${docId}/callback/${cb}`, { originalName: name })
     toast.success('附件登记(回调)已提交')
   } catch (e: any) {
     toast.error(`登记失败: ${e?.message ?? ''}`)
   }
 }
 
-// POST /api/fileinfo/update/document/{docId}/attachment/{id}/callback/{callback}（更新既有附件）
+// POST /fileinfo/update/document/{docId}/attachment/{id}/callback/{callback}（更新既有附件）
 async function fiDocUpdate(): Promise<void> {
   const docId = encodeURIComponent(prompt('文档 ID (docId):', '') || '')
   const aid = encodeURIComponent(prompt('附件 ID:', '') || '')
   if (!docId || !aid) return
   try {
-    await api.post(`/api/fileinfo/update/document/${docId}/attachment/${aid}/callback/done`, {
+    await api.post(`/fileinfo/update/document/${docId}/attachment/${aid}/callback/done`, {
       originalName: 'updated.bin',
     })
     toast.success('附件更新已提交')
@@ -1417,7 +1417,7 @@ function uploadFile(file: File): void {
   formData.append('file', file)
   // 真实上传进度（XHR upload.onprogress），不再假模拟
   api
-    .uploadWithProgress('/api/file/assemble/control/file/upload', formData, (p) => {
+    .uploadWithProgress('/file/assemble/control/file/upload', formData, (p) => {
       uploadProgress.value = Math.min(99, p)
     })
     .then(() => {
@@ -1438,41 +1438,41 @@ async function loadFileTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.delete('/api/data/document/0')),
-      s(api.get('/api/anonymous/fileinfo/download/document/0')),
-      s(api.get('/api/anonymous/fileinfo/download/document/0/stream')),
-      s(api.get('/api/anonymous/form/v2/lookup/document/0')),
-      s(api.get('/api/anonymous/form/v2/lookup/document/0/mobile')),
-      s(api.get('/api/anonymous/form/v2/0')),
-      s(api.get('/api/anonymous/form/v2/0/mobile')),
-      s(api.get('/api/anonymous/form/0')),
-      s(api.get('/api/anonymous/surface/appdict/list/appInfo/0')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0')),
-      s(api.get('/api/anonymous/surface/appdict/0/appInfo/0/data')),
-      s(api.get('/api/commend/0')),
-      s(api.get('/api/comment/0/commend')),
-      s(api.get('/api/comment/0/uncommend')),
-      s(api.get('/api/data/document/0/0')),
-      s(api.get('/api/surface/appdict/list/appInfo/0')),
-      s(api.get('/api/surface/appdict/0/appInfo/0')),
-      s(api.get('/api/surface/appdict/0/appInfo/0/data')),
-      s(api.post('/api/data/document/0', {})),
-      s(api.post('/api/data/document/0/array/data', {})),
-      s(api.post('/api/docpermission', {})),
-      s(api.post('/api/image/encode/base64', {})),
-      s(api.put('/api/data/document/0', {})),
-      s(api.put('/api/surface/appdict/0/appInfo/0', {})),
-      s(api.get('/api/anonymous/file/0/download')),
-      s(api.get('/api/anonymous/file/0/download/stream')),
-      s(api.get('/api/folder2/0')),
-      s(api.get('/api/share/download/share/0/file/0')),
-      s(api.get('/api/share/list/att/share/0/folder/0')),
-      s(api.get('/api/share/list/folder/share/0/folder/0')),
-      s(api.get('/api/share/list/my2/0/0')),
-      s(api.get('/api/share/list/to/me2/0')),
-      s(api.get('/api/share/shield/0')),
-      s(api.post('/api/anonymous/file/0/download', {})),
-      s(api.post('/api/anonymous/file/0/download/stream', {})),
+      s(api.delete('/data/document/0')),
+      s(api.get('/anonymous/fileinfo/download/document/0')),
+      s(api.get('/anonymous/fileinfo/download/document/0/stream')),
+      s(api.get('/anonymous/form/v2/lookup/document/0')),
+      s(api.get('/anonymous/form/v2/lookup/document/0/mobile')),
+      s(api.get('/anonymous/form/v2/0')),
+      s(api.get('/anonymous/form/v2/0/mobile')),
+      s(api.get('/anonymous/form/0')),
+      s(api.get('/anonymous/surface/appdict/list/appInfo/0')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0')),
+      s(api.get('/anonymous/surface/appdict/0/appInfo/0/data')),
+      s(api.get('/commend/0')),
+      s(api.get('/comment/0/commend')),
+      s(api.get('/comment/0/uncommend')),
+      s(api.get('/data/document/0/0')),
+      s(api.get('/surface/appdict/list/appInfo/0')),
+      s(api.get('/surface/appdict/0/appInfo/0')),
+      s(api.get('/surface/appdict/0/appInfo/0/data')),
+      s(api.post('/data/document/0', {})),
+      s(api.post('/data/document/0/array/data', {})),
+      s(api.post('/docpermission', {})),
+      s(api.post('/image/encode/base64', {})),
+      s(api.put('/data/document/0', {})),
+      s(api.put('/surface/appdict/0/appInfo/0', {})),
+      s(api.get('/anonymous/file/0/download')),
+      s(api.get('/anonymous/file/0/download/stream')),
+      s(api.get('/folder2/0')),
+      s(api.get('/share/download/share/0/file/0')),
+      s(api.get('/share/list/att/share/0/folder/0')),
+      s(api.get('/share/list/folder/share/0/folder/0')),
+      s(api.get('/share/list/my2/0/0')),
+      s(api.get('/share/list/to/me2/0')),
+      s(api.get('/share/shield/0')),
+      s(api.post('/anonymous/file/0/download', {})),
+      s(api.post('/anonymous/file/0/download/stream', {})),
     ])
     toast.success(`文件孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -1484,17 +1484,17 @@ async function loadFileTwin3() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/anonymous/fileinfo/list/document/0')),
-      s(api.get('/api/folder2/batch/download')),
-      s(api.get('/api/folder2/0/download')),
+      s(api.get('/anonymous/fileinfo/list/document/0')),
+      s(api.get('/folder2/batch/download')),
+      s(api.get('/folder2/0/download')),
       // rev486（588 分诊重审·源码 arity 精确核）：附件参数化拷贝/文档序号变更 真注册读（handler arity 4/3 匹配）
-      s(api.get('/api/file/assemble/control/file/copy/attachment/0/referencetype/0/reference/0/scale/0')),
-      s(api.get('/api/fileinfo/0/doc/0/change/seqnumber/0')),
+      s(api.get('/file/assemble/control/file/copy/attachment/0/referencetype/0/reference/0/scale/0')),
+      s(api.get('/fileinfo/0/doc/0/change/seqnumber/0')),
       // rev486（588 分诊重审·源码 arity 精确核）：with-url 远程拉取族 6 条（arity 0 Json 体，{} 体走缺省 400 语义不 500）
-      s(api.post('/api/file/assemble/control/file/upload/with/url', {})),
-      s(api.post('/api/fileinfo/upload/with/url', {})),
-      s(api.post('/api/commend/list/paging/0/size/0', {})),
-      s(api.post('/api/share/share/0/file/0/folder/0', {})),
+      s(api.post('/file/assemble/control/file/upload/with/url', {})),
+      s(api.post('/fileinfo/upload/with/url', {})),
+      s(api.post('/commend/list/paging/0/size/0', {})),
+      s(api.post('/share/share/0/file/0/folder/0', {})),
     ])
     toast.success(`文件桶外端点C ${rs.length} 条已提交`)
   } catch (e: any) {

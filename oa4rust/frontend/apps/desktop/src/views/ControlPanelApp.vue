@@ -33,7 +33,7 @@
       <div class="content-panel glass-card" v-if="apps.length > 0">
         <h3 class="panel-title">最近应用</h3>
         <div class="app-list">
-          <router-link v-for="a in apps.slice(0,6)" :key="a.id" :to="'/app/admin/program'" class="app-item">
+          <router-link v-for="a in apps.slice(0,6)" :key="a.id" :to="'/admin/program'" class="app-item">
             <span class="app-icon">📱</span>
             <span class="app-name">{{ a.name }}</span>
             <span class="app-flag">{{ a.flag }}</span>
@@ -57,22 +57,22 @@ const stats = ref([
 ])
 const apps = ref<Array<{ id: string; name: string; flag: string }>>([])
 const designers = [
-  { icon: '⚡', title: '流程设计器', desc: '可视化流程编排', path: '/app/admin/process-designer' },
-  { icon: '📋', title: '表单设计器', desc: 'JSON表单构建', path: '/app/admin/form-designer' },
-  { icon: '🔍', title: '查询设计器', desc: 'SQL与可视化查询', path: '/app/admin/query-designer' },
-  { icon: '🖼', title: '门户设计器', desc: '页面与组件设计', path: '/app/admin/portal-designer' },
+  { icon: '⚡', title: '流程设计器', desc: '可视化流程编排', path: '/admin/process-designer' },
+  { icon: '📋', title: '表单设计器', desc: 'JSON表单构建', path: '/admin/form-designer' },
+  { icon: '🔍', title: '查询设计器', desc: 'SQL与可视化查询', path: '/admin/query-designer' },
+  { icon: '🖼', title: '门户设计器', desc: '页面与组件设计', path: '/admin/portal-designer' },
   // CMS dict/form/view 家族后端已实装（shared::crud 参数化 CRUD + 迁移 093 表），
-  // 卡片不再标记"未启用"；脚本设计走 /api/script/* 已注册路由。
-  { icon: '📝', title: 'CMS表单设计', desc: '内容模型表单', path: '/app/admin/cms-form-designer' },
-  { icon: '👁', title: 'CMS视图设计', desc: '内容展示视图', path: '/app/admin/cms-view-designer' },
-  { icon: '💻', title: 'CMS脚本设计', desc: '内容处理脚本', path: '/app/admin/cms-script-designer' },
-  { icon: '📚', title: 'CMS字典设计', desc: '内容字典配置', path: '/app/admin/cms-dict-designer' },
+  // 卡片不再标记"未启用"；脚本设计走 /script/* 已注册路由。
+  { icon: '📝', title: 'CMS表单设计', desc: '内容模型表单', path: '/admin/cms-form-designer' },
+  { icon: '👁', title: 'CMS视图设计', desc: '内容展示视图', path: '/admin/cms-view-designer' },
+  { icon: '💻', title: 'CMS脚本设计', desc: '内容处理脚本', path: '/admin/cms-script-designer' },
+  { icon: '📚', title: 'CMS字典设计', desc: '内容字典配置', path: '/admin/cms-dict-designer' },
 ]
 async function loadStats() {
   try {
     const [p, a] = await Promise.allSettled([
-      api.get('/api/processplatform/assemble/surface/work/count/currentperson'),
-      api.get('/api/program_center/application/list'),
+      api.get('/processplatform/assemble/surface/work/count/currentperson'),
+      api.get('/program/application/list'),
     ])
     const pc = p.status === 'fulfilled' ? ((p as any).value?.data?.count ?? '--') : '--'
     const ac = a.status === 'fulfilled' ? ((a as any).value?.data?.length ?? '--') : '--'

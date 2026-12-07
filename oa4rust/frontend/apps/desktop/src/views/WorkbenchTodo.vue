@@ -29,7 +29,7 @@
     <div v-else-if="!sortedTodos.length" class="state modern-empty" role="alert">暂无需要处理的事项</div>
     <ul v-else class="workbench-todo-list" data-testid="workbench-todo-list">
       <li v-for="row in sortedTodos" :key="row.id" class="workbench-todo-row" data-testid="workbench-todo-row">
-        <router-link v-if="detailPath(row)" class="todo-title" :to="'/app/approval/detail/' + row.id">{{ row.title }}</router-link>
+        <router-link v-if="detailPath(row)" class="todo-title" :to="'/approval/detail/' + row.id">{{ row.title }}</router-link>
         <span v-else class="todo-title todo-title--plain" :data-testid="'todo-no-detail-' + row.id">{{ row.title }}<em class="todo-no-detail">（暂无详情入口）</em></span>
         <span class="todo-source">来源：{{ sourceLabel(row.source) }}</span>
         <span class="todo-due">截止：{{ row.dueTime || '—' }}</span>
@@ -152,7 +152,7 @@ function detailPath(row: TodoRow): string {
   const isCc = /cc|copy|抄送/i.test(source)
   const isApproval = /approve|approval|审批/i.test(source)
   if (!isRead && !isCc && isApproval) {
-    return `/app/approval/detail/${encodeURIComponent(row.id)}`
+    return `/approval/detail/${encodeURIComponent(row.id)}`
   }
   return ''
 }

@@ -52,11 +52,11 @@ describe('uncovered single-method module forwarders', () => {
     await m.importDetailApi.appInfo()
     await m.appConfigApi.get('app-1')
     expect(mockCalls).toEqual([
-      { verb: 'get', path: '/api/editor/list' },
-      { verb: 'get', path: '/api/uuid/random' },
-      { verb: 'get', path: '/api/export/appInfo' },
-      { verb: 'get', path: '/api/import/appInfo' },
-      { verb: 'get', path: '/api/appconfig/app-1' },
+      { verb: 'get', path: '/editor/list' },
+      { verb: 'get', path: '/uuid/random' },
+      { verb: 'get', path: '/export/appInfo' },
+      { verb: 'get', path: '/import/appInfo' },
+      { verb: 'get', path: '/appconfig/app-1' },
     ])
   })
 })
@@ -64,7 +64,7 @@ describe('uncovered single-method module forwarders', () => {
 describe('processplatformSurface forwarders (workflow surface, 963 routes)', () => {
   it('pins verb + path for all 15 surface methods', async () => {
     const { processplatformSurfaceApi: s } = await import('./index.ts')
-    const base = '/api/processplatform/assemble/surface'
+    const base = '/processplatform/assemble/surface'
     await s.openapi()
     await s.get('x1')
     await s.sign('x1')

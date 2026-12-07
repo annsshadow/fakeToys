@@ -4,7 +4,7 @@
 // O27：流程引擎「定时器」按钮的请求构造。
 //
 // 后端契约（`processplatform_service_processing::start_timer`）：
-//   POST /api/processplatform/service/processing/timer/start
+//   POST /processplatform/service/processing/timer/start
 //   body = { workId: string, fireAt: "YYYY-MM-DD HH:MM:SS" }
 // `fire_at` 落 `TIMESTAMP`，ticker 用 `Utc::now().naive_utc()` 比较（见 lib.rs:4105），
 // 因此 **fireAt 必须是 UTC naive 时间**；而用户在界面里填写的是北京时间（UTC+8）。

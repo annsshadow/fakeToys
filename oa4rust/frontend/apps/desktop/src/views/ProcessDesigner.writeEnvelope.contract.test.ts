@@ -186,7 +186,7 @@ describe('saveProcess 写链守卫', () => {
     const ctx = await runSaveProcess({ __resp: { type: 'success' } })
     const post = ctx.calls.find((c) => c.m === 'post')
     expect(post).toBeDefined()
-    expect(post.args[0]).toContain('/api/processplatform/assemble/designer/save/R410-FAKE')
+    expect(post.args[0]).toContain('/processplatform/assemble/designer/save/R410-FAKE')
     expect(post.args[1].processDefinition).toBeDefined()
   })
   it('不强求 named bool：saved:0 成功信封仍写回', async () => {

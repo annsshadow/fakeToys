@@ -59,7 +59,7 @@ describe('R533 IMChat 会话项键盘可达 (SC 2.1.1)', () => {
     expect(body).not.toContain('keydown')
   })
   it('守卫4 会话列表业务 API 零改', () => {
-    expect(source).toContain("api.get('/api/message/assemble/communicate/im/conversation/list/my')")
+    expect(source).toContain("api.get('/message/assemble/communicate/im/conversation/list/my')")
     expect(source).toContain('staleTime: 30 * 1000')
     expect(source).toContain('refetchInterval: 30_000')
   })

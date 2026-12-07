@@ -323,7 +323,7 @@ async function loadQueries() {
   qLoading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/query/assemble/designer/query/list/all')
+    const r = await api.get('/query/assemble/designer/query/list/all')
     queries.value = r.data ?? []
     if (keyword.value) {
       queries.value = queries.value.filter((q) =>
@@ -356,9 +356,9 @@ async function loadQueryDetail() {
   }
   try {
     const [def, tables, models] = await Promise.all([
-      api.get(`/api/query/assemble/designer/query/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/query/assemble/designer/importmodel/list/query/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/query/assemble/designer/query/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/query/assemble/designer/importmodel/list/query/${encodeURIComponent(flag)}`).catch(() => null),
     ])
     const dName = (def as any)?.data?.name ?? flag
     const tN = Array.isArray((tables as any)?.data) ? (tables as any).data.length : 0
@@ -383,17 +383,17 @@ async function loadQueryPerms() {
   const cat = String(selected.value?.category ?? '0')
   try {
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const tablesRes = await settle(api.get(`/api/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
+    const tablesRes = await settle(api.get(`/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
     const tables = Array.isArray((tablesRes as any)?.data) ? (tablesRes as any).data : []
     const tableId = tables[0] ? String(tables[0].id ?? '0') : '0'
     const [perm, byCat, tablePerm] = await Promise.all([
-      settle(api.get(`/api/query/assemble/designer/permission/${encodeURIComponent(flag)}/${encodeURIComponent(qid)}`)),
+      settle(api.get(`/query/assemble/designer/permission/${encodeURIComponent(flag)}/${encodeURIComponent(qid)}`)),
       settle(
         api.get(
-          `/api/query/assemble/designer/list/querycategory/${encodeURIComponent(flag)}/${encodeURIComponent(cat)}`,
+          `/query/assemble/designer/list/querycategory/${encodeURIComponent(flag)}/${encodeURIComponent(cat)}`,
         ),
       ),
-      settle(api.get(`/api/query/assemble/designer/table/permission/${encodeURIComponent(tableId)}`)),
+      settle(api.get(`/query/assemble/designer/table/permission/${encodeURIComponent(tableId)}`)),
     ])
     const hasPerm = (perm as any)?.data?.id ? '有' : '无'
     const catN = Array.isArray((byCat as any)?.data) ? (byCat as any).data.length : 0
@@ -415,17 +415,17 @@ async function loadTableRows() {
   }
   try {
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const tablesRes = await settle(api.get(`/api/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
+    const tablesRes = await settle(api.get(`/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
     const tables = Array.isArray((tablesRes as any)?.data) ? (tablesRes as any).data : []
     const tableFlag = tables[0] ? String(tables[0].id ?? '0') : '0'
-    const rowsRes = await settle(api.get(`/api/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}`))
+    const rowsRes = await settle(api.get(`/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}`))
     const rows = Array.isArray((rowsRes as any)?.data) ? (rowsRes as any).data : []
     const rowId = rows[0] ? String(rows[0].id ?? '0') : '0'
     const [oneRow, stats] = await Promise.all([
       settle(
-        api.get(`/api/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}/${encodeURIComponent(rowId)}`),
+        api.get(`/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}/${encodeURIComponent(rowId)}`),
       ),
-      settle(api.get(`/api/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
+      settle(api.get(`/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
     ])
     const hasRow = (oneRow as any)?.data?.id ? '命中' : '未命中'
     const statN = Array.isArray((stats as any)?.data) ? (stats as any).data.length : 0
@@ -445,31 +445,31 @@ async function loadTableCursors() {
   }
   try {
     const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const tablesRes = await settle(api.get(`/api/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
+    const tablesRes = await settle(api.get(`/query/assemble/designer/table/list/query/${encodeURIComponent(flag)}`))
     const tables = Array.isArray((tablesRes as any)?.data) ? (tablesRes as any).data : []
     const tableFlag = tables[0] ? String(tables[0].id ?? '0') : '0'
-    const rowsRes = await settle(api.get(`/api/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}`))
+    const rowsRes = await settle(api.get(`/query/assemble/designer/table/row/${encodeURIComponent(tableFlag)}`))
     const rows = Array.isArray((rowsRes as any)?.data) ? (rowsRes as any).data : []
     const rowId = rows[0] ? String(rows[0].id ?? '0') : '0'
     const [filtered, cnt, next, prev, one] = await Promise.all([
       settle(
         api.get(
-          `/api/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/select/where/${encodeURIComponent('a')}`,
+          `/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/select/where/${encodeURIComponent('a')}`,
         ),
       ),
-      settle(api.get(`/api/query/assemble/designer/table/row/where/where/${encodeURIComponent(tableFlag)}/10?where=a`)),
+      settle(api.get(`/query/assemble/designer/table/row/where/where/${encodeURIComponent(tableFlag)}/10?where=a`)),
       settle(
         api.get(
-          `/api/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}/next/10`,
+          `/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}/next/10`,
         ),
       ),
       settle(
         api.get(
-          `/api/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}/prev/10`,
+          `/query/assemble/designer/table/list/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}/prev/10`,
         ),
       ),
       settle(
-        api.get(`/api/query/assemble/designer/table/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}`),
+        api.get(`/query/assemble/designer/table/${encodeURIComponent(tableFlag)}/row/${encodeURIComponent(rowId)}`),
       ),
     ])
     const n = (x: any) => (Array.isArray((x as any)?.data) ? (x as any).data.length : 0)
@@ -488,12 +488,12 @@ async function loadDesignerViewStat() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [viewPerm, viewPrev, viewNext, byCat, statByQuery, statNext] = await Promise.all([
-      s(api.get(`/api/query/assemble/designer/view/permission/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/query/assemble/designer/view/list/${encodeURIComponent(flag)}/prev/20`)),
-      s(api.get(`/api/query/assemble/designer/view/list/${encodeURIComponent(flag)}/next/20`)),
-      s(api.get(`/api/query/assemble/designer/query/list/querycategory/${encodeURIComponent(cat)}`)),
-      s(api.get(`/api/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/next/20`)),
+      s(api.get(`/query/assemble/designer/view/permission/${encodeURIComponent(flag)}`)),
+      s(api.get(`/query/assemble/designer/view/list/${encodeURIComponent(flag)}/prev/20`)),
+      s(api.get(`/query/assemble/designer/view/list/${encodeURIComponent(flag)}/next/20`)),
+      s(api.get(`/query/assemble/designer/query/list/querycategory/${encodeURIComponent(cat)}`)),
+      s(api.get(`/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
+      s(api.get(`/query/assemble/designer/stat/list/${encodeURIComponent(flag)}/next/20`)),
     ])
     const n = (x: any) => (Array.isArray((x as any)?.data) ? (x as any).data.length : 0)
     tableRowText.value = `视图权限 ${(viewPerm as any)?.data ? '有' : '无'} · 视图上翻 ${n(viewPrev)}·下翻 ${n(viewNext)} · 分类查询 ${n(byCat)} · 统计按查询 ${n(statByQuery)}·下翻 ${n(statNext)}`
@@ -512,13 +512,13 @@ async function loadQueryDesignerMore() {
   const flag = 'default'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/query/assemble/designer/stat/list/${id}/${nx}/${cnt}`)),
-      s(api.get(`/api/query/assemble/designer/stat/list/${q}/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/table/export/${tf}/${cnt}/${cnt}`)),
-      s(api.get(`/api/query/assemble/designer/table/list/row/${tf}/${id}/${nx}/${cnt}`)),
-      s(api.get(`/api/query/assemble/designer/table/list/${q}/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/${id}/${cnt}`)),
-      s(api.post(`/api/query/assemble/designer/importmodel/list/${q}/${flag}`, {})),
+      s(api.get(`/query/assemble/designer/stat/list/${id}/${nx}/${cnt}`)),
+      s(api.get(`/query/assemble/designer/stat/list/${q}/${flag}`)),
+      s(api.get(`/query/assemble/designer/table/export/${tf}/${cnt}/${cnt}`)),
+      s(api.get(`/query/assemble/designer/table/list/row/${tf}/${id}/${nx}/${cnt}`)),
+      s(api.get(`/query/assemble/designer/table/list/${q}/${flag}`)),
+      s(api.get(`/query/assemble/designer/${id}/${cnt}`)),
+      s(api.post(`/query/assemble/designer/importmodel/list/${q}/${flag}`, {})),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     tableRowText.value = `设计器只读端点 ${rs.length} 条，返回 ${hit}`
@@ -534,20 +534,20 @@ async function loadDesignerOutputBundle() {
   try {
     const [outFile, outSelect, bundle, entityProps, catSummary, statByQuery, tableRows, tableRowsPrev] =
       await Promise.all([
-        s(api.get(`/api/query/assemble/designer/output/select/file/${encodeURIComponent(flag)}`)),
-        s(api.get(`/api/query/assemble/designer/output/select/${encodeURIComponent(flag)}`)),
-        s(api.get(`/api/query/assemble/designer/bundle/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
+        s(api.get(`/query/assemble/designer/output/select/file/${encodeURIComponent(flag)}`)),
+        s(api.get(`/query/assemble/designer/output/select/${encodeURIComponent(flag)}`)),
+        s(api.get(`/query/assemble/designer/bundle/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)),
         s(
           api.get(
-            `/api/query/assemble/designer/query/entity/${encodeURIComponent(flag)}/category/${encodeURIComponent(cat)}/properties`,
+            `/query/assemble/designer/query/entity/${encodeURIComponent(flag)}/category/${encodeURIComponent(cat)}/properties`,
           ),
         ),
-        s(api.get(`/api/query/assemble/designer/query/list/summary/querycategory/${encodeURIComponent(cat)}`)),
-        s(api.get(`/api/query/assemble/designer/stat/list/query/${encodeURIComponent(flag)}`)),
-        s(api.get(`/api/query/assemble/designer/table/list/${encodeURIComponent(flag)}/row/select/where/a`)),
+        s(api.get(`/query/assemble/designer/query/list/summary/querycategory/${encodeURIComponent(cat)}`)),
+        s(api.get(`/query/assemble/designer/stat/list/query/${encodeURIComponent(flag)}`)),
+        s(api.get(`/query/assemble/designer/table/list/${encodeURIComponent(flag)}/row/select/where/a`)),
         s(
           api.get(
-            `/api/query/assemble/designer/table/list/row/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}/prev/20`,
+            `/query/assemble/designer/table/list/row/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}/prev/20`,
           ),
         ),
       ])
@@ -575,7 +575,7 @@ async function openEdit() {
   // 列表接口不返回定义，回读 get/{id} 的 query 字段补全 SQL
   if (selected.value.id) {
     try {
-      const r = await api.get(`/api/query/assemble/designer/get/${encodeURIComponent(selected.value.id)}`)
+      const r = await api.get(`/query/assemble/designer/get/${encodeURIComponent(selected.value.id)}`)
       const detail = (r.data ?? {}) as Record<string, unknown>
       if (typeof detail.query === 'string' && detail.query) mform.value.sql = detail.query
     } catch {
@@ -607,13 +607,13 @@ async function saveQuery() {
       query: mform.value.sql,
     }
     if (editingQuery.value?.id) {
-      const lastResp: any = await api.put(`/api/query/assemble/designer/save/${editingQuery.value.id}`, data)
+      const lastResp: any = await api.put(`/query/assemble/designer/save/${editingQuery.value.id}`, data)
       if (!queryDesignerWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
       }
     } else {
-      const lastResp: any = await api.post('/api/query/assemble/designer/create', data)
+      const lastResp: any = await api.post('/query/assemble/designer/create', data)
       if (!queryDesignerWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -638,7 +638,7 @@ async function runQuery() {
       params.conditions = conditions.value.filter((c) => c.field && c.value)
     }
     // 运行已保存查询走 execute（后端支持按 id 取回 SQL）；/designer/query 是创建端点，勿用于执行。
-    const r = await api.post(`/api/query/assemble/designer/execute`, {
+    const r = await api.post(`/query/assemble/designer/execute`, {
       id: selected.value.id,
       ...params,
     })
@@ -653,7 +653,7 @@ async function runQuery() {
 async function deleteQuery(q: QueryDef) {
   if (!(await confirmMsg(`删除查询「${q.name || q.id}」？`))) return
   try {
-    const lastResp: any = await api.delete(`/api/query/assemble/designer/delete/${q.id}`)
+    const lastResp: any = await api.delete(`/query/assemble/designer/delete/${q.id}`)
     if (!queryDesignerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -806,7 +806,7 @@ async function doImport() {
     let fail = 0
     for (const q of data) {
       try {
-        await api.post('/api/query/assemble/designer/create', q)
+        await api.post('/query/assemble/designer/create', q)
         ok++
       } catch {
         fail++

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R300 查询/CMS/设计器页契约：
- * 路由标题由 AdminLayout 唯一渲染；页面不再保留自带 h1 与 /api/* 副标题，
+ * 路由标题由 AdminLayout 唯一渲染；页面不再保留自带 h1 与 /* 副标题，
  * 原操作按钮、tab、事件与 API 调用必须原样保留。
  */
 import { readFileSync } from 'node:fs'
@@ -44,11 +44,11 @@ function templateOf(name: string): string {
 }
 
 describe('R300 查询/CMS/设计器页标题去重契约', () => {
-  it.each(legacyTitlePages)('%s 删除页面自带 title h1 与 /api/* 副标题', (name) => {
+  it.each(legacyTitlePages)('%s 删除页面自带 title h1 与 /* 副标题', (name) => {
     expect(templateOf(name)).not.toMatch(/<h1[\s>]/)
   })
 
-  it.each(wrappedPages)('%s 不再保留旧 title h1 与 /api/* 副标题，仅保留统一页头', (name) => {
+  it.each(wrappedPages)('%s 不再保留旧 title h1 与 /* 副标题，仅保留统一页头', (name) => {
     const template = templateOf(name)
     expect(template).not.toMatch(/<h1[\s>]/)
     expect(template).toContain('<AdminPageHeader')
@@ -70,17 +70,17 @@ describe('R300 查询/CMS/设计器页标题去重契约', () => {
 
   it('全部目标页保留原有 API 调用', () => {
     for (const [name, needle] of [
-      ['QueryManager.vue', 'api/query/assemble/designer'],
-      ['QueryViewApp.vue', 'api/queryview'],
-      ['QueryDesigner.vue', 'api/query/assemble/designer'],
-      ['CmsIndexApp.vue', 'api/cms/core/entity/index'],
-      ['ConfigDesignerApp.vue', 'api/config'],
-      ['FindDesignerApp.vue', 'api/query/assemble/designer/query/list/all'],
-      ['ServiceInvokeDesignerApp.vue', 'api/program_center/invoke'],
-      ['PdfViewerApp.vue', 'api/'],
-      ['ViewApp.vue', 'api/view'],
-      ['FileInfoApp.vue', 'api/fileinfo'],
-      ['LogViewerApp.vue', 'api/log/list'],
+      ['QueryManager.vue', 'query/assemble/designer'],
+      ['QueryViewApp.vue', 'queryview'],
+      ['QueryDesigner.vue', 'query/assemble/designer'],
+      ['CmsIndexApp.vue', 'core/entity/index'],
+      ['ConfigDesignerApp.vue', 'config'],
+      ['FindDesignerApp.vue', 'query/assemble/designer/query/list/all'],
+      ['ServiceInvokeDesignerApp.vue', 'program/invoke'],
+      ['PdfViewerApp.vue', 'attachment/download'],
+      ['ViewApp.vue', '/view/list/all'],
+      ['FileInfoApp.vue', 'fileinfo/list/all'],
+      ['LogViewerApp.vue', '/log/list'],
     ] as const) {
       expect(read(name), `${name} 应保留 API 端点`).toContain(needle)
     }

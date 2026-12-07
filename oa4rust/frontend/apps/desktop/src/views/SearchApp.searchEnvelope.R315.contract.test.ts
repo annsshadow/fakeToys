@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * R315 D1 真 bug 回归契约：后端 /api/queryview/search 返回
+ * R315 D1 真 bug 回归契约：后端 /queryview/search 返回
  * { data: { designList: [{id,name,category}], viewList: [...] } } 分组信封，
  * 旧实现把整个 r.data 对象塞进 results（ref<any[]>），模板 .length 为 undefined，
  * 三个结果分支全不命中，用户看到「有数据却不渲染」。
@@ -46,7 +46,7 @@ describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
   })
 
   it('不回退：保留搜索端点、取消 Runner 与失败提示', () => {
-    expect(src).toContain("api.post('/api/queryview/search'")
+    expect(src).toContain("api.post('/queryview/search'")
     expect(body).toContain('searchRun.run(')
     expect(src).toContain('describeListError')
   })

@@ -244,7 +244,7 @@ describe('saveForm 写链守卫', () => {
     const c = makeSaveCtx({ type: 'success' })
     await runSave(c)
     const put = c.calls.find((x) => x.m === 'PUT')
-    expect(put.u).toBe('/api/form/FAKE-FORM-ID')
+    expect(put.u).toBe('/form/FAKE-FORM-ID')
     expect(put.p.name).toBe('测试表单')
   })
 })

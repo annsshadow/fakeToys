@@ -49,8 +49,8 @@ const specs: PageSpec[] = [
     emptyHint: '门户脚本',
     business: [
       'ScriptWorkbench',
-      '/api/portal/assemble/designer/script/list/manager',
-      '/api/portal/assemble/designer/scriptversion/list/script/',
+      '/portal/assemble/designer/script/list/manager',
+      '/portal/assemble/designer/scriptversion/list/script/',
     ],
   },
   {
@@ -63,8 +63,8 @@ const specs: PageSpec[] = [
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
     business: [
-      '/api/portal/assemble/designer/widget/list',
-      '/api/portal/assemble/designer/widget/create',
+      '/portal/assemble/designer/widget/list',
+      '/portal/assemble/designer/widget/create',
       'deleteItem',
     ],
   },
@@ -77,7 +77,7 @@ const specs: PageSpec[] = [
     skeletonSel: '.skel',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
-    business: ['/api/program_center/invoke/list', '/api/program_center/invoke/create', 'runInvoke'],
+    business: ['/program/invoke/list', '/program/invoke/create', 'runInvoke'],
   },
   {
     file: 'FindDesignerApp.vue',
@@ -88,7 +88,7 @@ const specs: PageSpec[] = [
     skeletonSel: '.ai-skeleton-line',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
-    business: ['/api/query/assemble/designer/query/list/all', '/api/query/assemble/designer/save/', 'selectItem'],
+    business: ['/query/assemble/designer/query/list/all', '/query/assemble/designer/save/', 'selectItem'],
   },
   {
     file: 'PdfViewerApp.vue',
@@ -99,7 +99,7 @@ const specs: PageSpec[] = [
     skeletonSel: '.ai-skeleton-line',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '输入文件ID',
-    business: ['/api/attachment/download/', '/api/file/download/', 'loadPdf'],
+    business: ['/attachment/download/', '/file/download/', 'loadPdf'],
   },
   {
     file: 'CommonApp.vue',
@@ -110,7 +110,7 @@ const specs: PageSpec[] = [
     skeletonSel: '.skel',
     skeletonToken: '--ai-skeleton-base',
     emptyHint: '新建',
-    business: ['/api/general/assemble/control/list', '/api/general/assemble/control/create', 'fmtTime'],
+    business: ['/general/assemble/control/list', '/general/assemble/control/create', 'fmtTime'],
   },
 ]
 

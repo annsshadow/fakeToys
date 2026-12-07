@@ -21,8 +21,8 @@ const ICON = resolve(DIR, 'DesignCenterApp.iconA11y.contract.test.ts')
 const R74 = resolve(DIR, 'R74.designCenterLinks.contract.test.ts')
 const src = () => readFileSync(V, 'utf8')
 
-const LIVE = ['/app/admin/cms-xform', '/app/admin/cms-script-designer']
-const DEAD = ['/app/admin/cms-xform-designer', '/app/admin/script-designer']
+const LIVE = ['/admin/cms-xform', '/admin/cms-script-designer']
+const DEAD = ['/admin/cms-xform-designer', '/admin/script-designer']
 
 /** 从组件源码 allDesigners = ref([...]) 提取真实卡片数据（纯字面量安全求值）。 */
 function realCards(): Record<string, unknown>[] {
@@ -103,8 +103,8 @@ describe('R81 设计中心假指标/假刷新按钮诚实化：jsdom 行为级�
     expect(cards.length, 'allDesigners 卡片数不得变').toBe(14)
     const xf = cards.find((c) => c.id === 'xform')
     const sc = cards.find((c) => c.id === 'script')
-    expect(xf?.href).toBe('/app/admin/cms-xform')
-    expect(sc?.href).toBe('/app/admin/cms-script-designer')
+    expect(xf?.href).toBe('/admin/cms-xform')
+    expect(sc?.href).toBe('/admin/cms-script-designer')
     for (const c of [xf, sc]) {
       for (const k of ['id', 'name', 'icon', 'desc', 'path', 'href', 'status', 'statusText']) {
         expect(Object.prototype.hasOwnProperty.call(c!, k), '字段缺失：' + k).toBe(true)

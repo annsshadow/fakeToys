@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R7 P4-01 内容中心契约：/app/content/documents 去 redirect 空壳。
+ * R7 P4-01 内容中心契约：/content/documents 去 redirect 空壳。
  * 一页闭环：文档列表 + 检索四件套（搜索/栏目筛选/收藏筛选/点开）+ 详情预览；
  * 数据全走 contentCenterService.listDocuments()/getArticleDetail()。
  * R6 教训：交互必须真实消费响应式状态（非死按钮）；断言行为级/结构级，删除交互即变红。
@@ -90,8 +90,8 @@ describe('R7 P4-01 内容文档视图：列表+检索四件套+详情同一页',
     await o.listDocuments()
     await o.getArticleDetail('a-1')
     expect(calls).toEqual([
-      { verb: 'get', path: '/api/cms/article/list' },
-      { verb: 'get', path: '/api/cms/article/a-1' },
+      { verb: 'get', path: '/cms/article/list' },
+      { verb: 'get', path: '/cms/article/a-1' },
     ])
     const source = readFileSync(FACADE, 'utf8')
     expect(source).toMatch(/Object\.assign\(apis, \{[^}]*content: contentCenterService/s)
@@ -133,22 +133,22 @@ describe('R7 P4-01 内容文档视图：列表+检索四件套+详情同一页',
 })
 
 describe('R7 路由切换与保护性零回归', () => {
-  it('/app/content/documents 真改 component，不再 redirect 旧混杂页', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/content\/documents',\s*name: 'ContentDocumentsView',\s*component: \(\) => import\('\.\/views\/ContentDocumentsView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/documents',\s*redirect:/)
+  it('/content/documents 真改 component，不再 redirect 旧混杂页', () => {
+    expect(MAIN_TS).toMatch(/path: '\/content\/documents',\s*name: 'ContentDocumentsView',\s*component: \(\) => import\('\.\/views\/ContentDocumentsView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/content\/documents',\s*redirect:/)
   })
 
   it('其余 content redirect、58 别名、/login 兜底、process redirect 全局清零与旧入口一层 redirect 零回归', () => {
-    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/app/org/directory' }")
+    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/org/directory' }")
     expect(DOC_APP, '旧文档管理页必须保持原样').toContain('文档管理')
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     // documents(R7)/files(R8)/detail(R21) 均已改 component，原 5 条 file redirect 现剩 1 条（channels）；不删断言，仅随合法路由演进同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/DocumentApp.vue')")
   })
 })

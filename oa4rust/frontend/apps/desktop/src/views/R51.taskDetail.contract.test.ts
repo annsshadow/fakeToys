@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 /**
  * R51 PC 审批任务详情与真实数据源对齐契约。
- * 三点实证：domainFacades.getTaskDetail → GET /api/processplatform/service/processing/task/{id}
+ * 三点实证：domainFacades.getTaskDetail → GET /processplatform/service/processing/task/{id}
  * → processplatform_service_processing::task_id（lib.rs:1558-1575）→ x_task 9 列 row_to_json 全量序列化。
  * 真实列：id/title/work/activity/activity_token/person/task_status/start_time/end_time。
  * 端点不返回 processName/applicationName/creator/createTime，禁止把它们塞进 mock 自证。
@@ -23,7 +23,7 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
 const DETAIL_ID = 'task-r51-alpha'
-const DETAIL_PATH = '/api/processplatform/service/processing/task/' + DETAIL_ID
+const DETAIL_PATH = '/processplatform/service/processing/task/' + DETAIL_ID
 // 真实 x_task 9 列（row_to_json 原样输出 snake_case 列名），禁止端点外字段。
 const REAL_DETAIL = {
   id: DETAIL_ID,
@@ -93,8 +93,8 @@ describe('R51 PC 审批任务详情：与 x_task 真实 9 列对齐 + 诚实降�
     expect(text, '附件仍走门面').toContain('approvalTaskService.listAttachments')
     expect(text, '流转仍走门面').toContain('approvalTaskService.listFlowLog')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/app\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
-    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/app\/approval\/detail\/:id',\s*redirect:/)
+    expect(MAIN_TS, 'detail 路由被破坏').toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
+    expect(MAIN_TS, 'detail 路由被 redirect').not.toMatch(/path: '\/approval\/detail\/:id',\s*redirect:/)
   })
 
   it('2 字段按真实列语义命名渲染：title/activity/person/start_time/task_status/work/end_time，禁伪字段与位置拆分', () => {

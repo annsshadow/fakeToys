@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询视图设计器" subtitle="/api/query/assemble/designer/view/* — 可视化过滤、排序、分页（原操作入口完整保留）" />
+    <AdminPageHeader title="查询视图设计器" subtitle="/query/assemble/designer/view/* — 可视化过滤、排序、分页（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="designer-shell modern-page ai-page-b5 ai-panel">

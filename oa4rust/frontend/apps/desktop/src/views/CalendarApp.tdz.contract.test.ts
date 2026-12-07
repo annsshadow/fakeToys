@@ -5,12 +5,12 @@
  *
  * 复现机理：CalendarApp.vue 的 setup 在 calListError / calEventsError / evtForm 等
  * ref 声明之前同步调用 loadCalendars('my')，而该函数首行即写 calListError.value=''。
- * <script setup> 编译后这些调用与声明保持源顺序，真实浏览器进入 /app/calendar 时
+ * <script setup> 编译后这些调用与声明保持源顺序，真实浏览器进入 /calendar 时
  * 异步链路以 ReferenceError（压缩产物 Cannot access 'q' before initialization）失败，
  * 页面渲染错误占位。旧有 8 条源码结构测试没有捕获这一运行时缺陷。
  *
  * 本契约用 @vue/compiler-sfc 真实编译组件 <script setup>，配合 TypeScript 类型擦除，
- * 在隔离 vm 中注入真实 ref/computed/api/useQuery/日历工具桩后执行 setup：
+ * 在隔离 vm 中注入真实 ref/computed/useQuery/日历工具桩后执行 setup：
  *   - RED：修复前调用链以 TDZ ReferenceError 失败；
  *   - GREEN：修复后调用链正常完成，业务绑定完整，不渲染错误提示。
  */
@@ -193,7 +193,7 @@ describe('日历编辑加载 TDZ 崩溃回归（t24 P0）', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(result.error, `setup 启动阶段不得抛错：${String(result.error)}`).toBeNull()
-    expect(result.apiCalls, '应实际调用我的日历列表接口').toContain('GET /api/calendar/calendar/list/my')
+    expect(result.apiCalls, '应实际调用我的日历列表接口').toContain('GET /calendar/calendar/list/my')
     expect(result.errors, '默认加载不得渲染错误提示').toEqual([])
   })
 })

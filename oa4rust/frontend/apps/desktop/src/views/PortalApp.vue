@@ -3,7 +3,7 @@
 
 <template>
   <div class="portal-view">
-    <AdminPageHeader title="门户管理" subtitle="接入 /api/portal/* — 页面设计与发布"></AdminPageHeader>
+    <AdminPageHeader title="门户管理" subtitle="接入 /portal/* — 页面设计与发布"></AdminPageHeader>
     <div class="admin-section-nav endpoint-groups glass-card">
       <details class="endpoint-group">
         <summary>端点操作 · 门户与表面</summary>
@@ -118,8 +118,8 @@ async function loadPortalSurface() {
   try {
     // GET portal/surface/list + portal/assemble/surface/portal/list/mobile —— 门户表面/移动门户
     const [surface, mobile] = await Promise.all([
-      api.get('/api/portal/surface/list'),
-      api.get('/api/portal/assemble/surface/portal/list/mobile'),
+      api.get('/portal/surface/list'),
+      api.get('/portal/assemble/surface/portal/list/mobile'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalListText.value = `表面门户 ${n(surface)} / 移动门户 ${n(mobile)}`
@@ -129,8 +129,8 @@ async function loadPortalSurface() {
 }
 async function loadPortalList() {
   try {
-    // GET /api/portal/list + /api/portalcategory/list —— 门户与门户分类列表
-    const [portals, cats] = await Promise.all([api.get('/api/portal/list'), api.get('/api/portalcategory/list')])
+    // GET /portal/list + /portalcategory/list —— 门户与门户分类列表
+    const [portals, cats] = await Promise.all([api.get('/portal/list'), api.get('/portalcategory/list')])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalListText.value = `门户 ${n(portals)} 个 / 分类 ${n(cats)} 个`
   } catch (e: any) {
@@ -141,9 +141,9 @@ async function loadPortalList() {
 async function loadPortalResources() {
   try {
     const [dict, files, portalPages] = await Promise.all([
-      api.get('/api/portal/assemble/surface/dict/list/portal/default'),
-      api.get('/api/portal/assemble/surface/file/list/portal/default'),
-      api.get('/api/portal/assemble/surface/list/portal/portal/default'),
+      api.get('/portal/assemble/surface/dict/list/portal/default'),
+      api.get('/portal/assemble/surface/file/list/portal/default'),
+      api.get('/portal/assemble/surface/list/portal/portal/default'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalListText.value = `字典 ${n(dict)} / 文件 ${n(files)} / 页面 ${n(portalPages)}`
@@ -155,7 +155,7 @@ async function loadPortalResources() {
 // + 角标 portal/corner/mark/{flag}（x_portal corner_mark）+ 门户文件详情 file/{flag}（x_portal_file by flag）
 async function loadPortalDetail() {
   try {
-    const listResp: any = await api.get('/api/portal/list').catch(() => null)
+    const listResp: any = await api.get('/portal/list').catch(() => null)
     const portals = (Array.isArray(listResp?.data) ? listResp.data : []) as Array<Record<string, unknown>>
     const flag = portals[0] ? String(portals[0].flag ?? portals[0].id ?? '') : ''
     if (!flag) {
@@ -163,13 +163,13 @@ async function loadPortalDetail() {
       return
     }
     // 门户文件 flag 从 file/list/portal/default（已消费列表）首项回源
-    const fileListResp: any = await api.get('/api/portal/assemble/surface/file/list/portal/default').catch(() => null)
+    const fileListResp: any = await api.get('/portal/assemble/surface/file/list/portal/default').catch(() => null)
     const files = (Array.isArray(fileListResp?.data) ? fileListResp.data : []) as Array<Record<string, unknown>>
     const fileFlag = files[0] ? String(files[0].flag ?? files[0].id ?? '') : flag
     const [detail, corner, file] = await Promise.all([
-      api.get(`/api/portal/assemble/surface/portal/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/portal/assemble/surface/portal/corner/mark/${encodeURIComponent(flag)}`).catch(() => null),
-      api.get(`/api/portal/assemble/surface/file/${encodeURIComponent(fileFlag)}`).catch(() => null),
+      api.get(`/portal/assemble/surface/portal/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/portal/assemble/surface/portal/corner/mark/${encodeURIComponent(flag)}`).catch(() => null),
+      api.get(`/portal/assemble/surface/file/${encodeURIComponent(fileFlag)}`).catch(() => null),
     ])
     const name = (detail as any)?.data?.name ?? flag
     const mark = (corner as any)?.data?.corner_mark ?? '—'
@@ -185,21 +185,21 @@ async function loadPortalDetail() {
 async function loadPortalSurfaceEntities() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const listResp: any = await api.get('/api/portal/list').catch(() => null)
+    const listResp: any = await api.get('/portal/list').catch(() => null)
     const portals = (Array.isArray(listResp?.data) ? listResp.data : []) as Array<Record<string, unknown>>
     const flag = portals[0] ? String(portals[0].flag ?? portals[0].id ?? '0') : '0'
-    const wlist: any = await s(api.get('/api/portal/assemble/surface/widget/list/portal/portal'))
+    const wlist: any = await s(api.get('/portal/assemble/surface/widget/list/portal/portal'))
     const wRows = Array.isArray(wlist?.data) ? wlist.data : []
     const wid = wRows[0] ? String(wRows[0].id ?? '0') : '0'
     const wflag = wRows[0] ? String(wRows[0].flag ?? wid) : wid
     const [surf, byCat, widget, widgetByFlag, script, pageMobile, dict] = await Promise.all([
-      s(api.get(`/api/portal/assemble/surface/get/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/portal/assemble/surface/list/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/portal/assemble/surface/widget/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/portal/assemble/surface/widget/portal/${encodeURIComponent(wflag)}/${encodeURIComponent(flag)}`)),
-      s(api.get(`/api/portal/assemble/surface/script/${encodeURIComponent(wid)}`)),
-      s(api.get(`/api/portal/assemble/surface/page/${encodeURIComponent(flag)}/mobile`)),
-      s(api.get(`/api/portal/assemble/surface/dict/portal/${encodeURIComponent(wflag)}/${encodeURIComponent(flag)}`)),
+      s(api.get(`/portal/assemble/surface/get/${encodeURIComponent(flag)}`)),
+      s(api.get(`/portal/assemble/surface/list/${encodeURIComponent(flag)}`)),
+      s(api.get(`/portal/assemble/surface/widget/${encodeURIComponent(wid)}`)),
+      s(api.get(`/portal/assemble/surface/widget/portal/${encodeURIComponent(wflag)}/${encodeURIComponent(flag)}`)),
+      s(api.get(`/portal/assemble/surface/script/${encodeURIComponent(wid)}`)),
+      s(api.get(`/portal/assemble/surface/page/${encodeURIComponent(flag)}/mobile`)),
+      s(api.get(`/portal/assemble/surface/dict/portal/${encodeURIComponent(wflag)}/${encodeURIComponent(flag)}`)),
     ])
     const hit = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -216,14 +216,14 @@ async function loadPortalMobileFacets() {
     const [dictData, corner, widgetMobile, widgetByFlag] = await Promise.all([
       s(
         api.get(
-          `/api/portal/assemble/surface/dict/portal/data/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`,
+          `/portal/assemble/surface/dict/portal/data/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`,
         ),
       ),
-      s(api.get(`/api/portal/assemble/surface/portal/${encodeURIComponent(flag)}/corner/mark`)),
-      s(api.get(`/api/portal/assemble/surface/widget/${encodeURIComponent(flag)}/mobile`)),
+      s(api.get(`/portal/assemble/surface/portal/${encodeURIComponent(flag)}/corner/mark`)),
+      s(api.get(`/portal/assemble/surface/widget/${encodeURIComponent(flag)}/mobile`)),
       s(
         api.get(
-          `/api/portal/assemble/surface/widget/portal/mobile/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`,
+          `/portal/assemble/surface/widget/portal/mobile/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`,
         ),
       ),
     ])
@@ -250,43 +250,43 @@ async function loadPortalDeep() {
   const cnt = '20'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/portal/assemble/designer/file/download/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/file/download/${flag}`)),
-      s(api.get(`/api/portal/assemble/surface/portal/icon/base64/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/portal/icon/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/portal/${id}/icon`)),
-      s(api.get(`/api/portal/assemble/surface/portal/${id}/icon/base64`)),
-      s(api.get(`/api/portal/assemble/surface/preview/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/widget/mobile/${id}`)),
-      s(api.get(`/api/portal/assemble/designer/pageversion/list/${page}/${pageId}`)),
-      s(api.get(`/api/portal/assemble/designer/${id}/${cnt}`)),
-      s(api.get(`/api/portal/assemble/surface/mobile/${page}/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/v2/mobile/${page}/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/v2/${page}/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/${page}/${id}`)),
-      s(api.get(`/api/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}/data`)),
-      s(api.get(`/api/portal/assemble/surface/file/portal/content/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/file/portal/download/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/file/${flag}/portal/${portalFlag}/content`)),
-      s(api.get(`/api/portal/assemble/surface/file/${flag}/portal/${portalFlag}/download`)),
-      s(api.get(`/api/portal/assemble/surface/page/v2/${flag}/portal/${portalFlag}/mobile`)),
-      s(api.get(`/api/portal/assemble/surface/page/${flag}/portal/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/page/${flag}/portal/${portalFlag}/mobile`)),
-      s(api.get(`/api/portal/assemble/surface/script/portal/portal/${name}/${name}`)),
-      s(api.get(`/api/portal/assemble/surface/script/portal/${portal}/name/${name}/imported`)),
-      s(api.get(`/api/portal/assemble/surface/widget/${flag}/portal/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/widget/${flag}/portal/${portalFlag}/mobile`)),
-      s(api.get(`/api/portal/assemble/designer/file/list/${id}/${next}/${cnt}`)),
-      s(api.get(`/api/portal/assemble/surface/portal/mobile/${page}/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/portal/${page}/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/v2/portal/mobile/${page}/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/v2/portal/${page}/${flag}/${portalFlag}`)),
-      s(api.get(`/api/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}/${path}/data`)),
+      s(api.get(`/portal/assemble/designer/file/download/${id}`)),
+      s(api.get(`/portal/assemble/surface/file/download/${flag}`)),
+      s(api.get(`/portal/assemble/surface/portal/icon/base64/${id}`)),
+      s(api.get(`/portal/assemble/surface/portal/icon/${id}`)),
+      s(api.get(`/portal/assemble/surface/portal/${id}/icon`)),
+      s(api.get(`/portal/assemble/surface/portal/${id}/icon/base64`)),
+      s(api.get(`/portal/assemble/surface/preview/${id}`)),
+      s(api.get(`/portal/assemble/surface/widget/mobile/${id}`)),
+      s(api.get(`/portal/assemble/designer/pageversion/list/${page}/${pageId}`)),
+      s(api.get(`/portal/assemble/designer/${id}/${cnt}`)),
+      s(api.get(`/portal/assemble/surface/mobile/${page}/${id}`)),
+      s(api.get(`/portal/assemble/surface/v2/mobile/${page}/${id}`)),
+      s(api.get(`/portal/assemble/surface/v2/${page}/${id}`)),
+      s(api.get(`/portal/assemble/surface/${page}/${id}`)),
+      s(api.get(`/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}/data`)),
+      s(api.get(`/portal/assemble/surface/file/portal/content/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/file/portal/download/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/file/${flag}/portal/${portalFlag}/content`)),
+      s(api.get(`/portal/assemble/surface/file/${flag}/portal/${portalFlag}/download`)),
+      s(api.get(`/portal/assemble/surface/page/v2/${flag}/portal/${portalFlag}/mobile`)),
+      s(api.get(`/portal/assemble/surface/page/${flag}/portal/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/page/${flag}/portal/${portalFlag}/mobile`)),
+      s(api.get(`/portal/assemble/surface/script/portal/portal/${name}/${name}`)),
+      s(api.get(`/portal/assemble/surface/script/portal/${portal}/name/${name}/imported`)),
+      s(api.get(`/portal/assemble/surface/widget/${flag}/portal/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/widget/${flag}/portal/${portalFlag}/mobile`)),
+      s(api.get(`/portal/assemble/designer/file/list/${id}/${next}/${cnt}`)),
+      s(api.get(`/portal/assemble/surface/portal/mobile/${page}/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/portal/${page}/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/v2/portal/mobile/${page}/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/v2/portal/${page}/${flag}/${portalFlag}`)),
+      s(api.get(`/portal/assemble/surface/dict/${dictFlag}/portal/${portalFlag}/${path}/data`)),
       // rev379：门户 非破坏性真实读补消费（surface 脚本清单 + designer 文件游标/计数，均真 SELECT）
-      s(api.get(`/api/portal/assemble/surface/script/list/portal/${portal}`)),
-      s(api.get(`/api/portal/assemble/designer/file/list/${id}/${page}/${flag}`)),
-      s(api.get(`/api/portal/assemble/designer/${id}/${flag}`)),
+      s(api.get(`/portal/assemble/surface/script/list/portal/${portal}`)),
+      s(api.get(`/portal/assemble/designer/file/list/${id}/${page}/${flag}`)),
+      s(api.get(`/portal/assemble/designer/${id}/${flag}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     portalListText.value = `门户深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -299,17 +299,17 @@ async function loadPortalTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/portal/0')),
-      s(api.get('/api/portal/page/0')),
-      s(api.post('/api/portal/page/save/0', {})),
-      s(api.post('/api/portal/page/delete/0', {})),
-      s(api.get('/api/portal/dict/list')),
-      s(api.post('/api/portal/assemble/surface/script/portal/portal/imported/0/0', {})),
-      s(api.put('/api/portal/assemble/surface/dict/0/portal/0/0/data', {})),
-      s(api.get('/api/portal/portal/list')),
-      s(api.get('/api/portal/widget/list')),
-      s(api.get('/api/portal/page/list')),
-      s(api.get('/api/portal/script/list')),
+      s(api.get('/portal/0')),
+      s(api.get('/portal/page/0')),
+      s(api.post('/portal/page/save/0', {})),
+      s(api.post('/portal/page/delete/0', {})),
+      s(api.get('/portal/dict/list')),
+      s(api.post('/portal/assemble/surface/script/portal/portal/imported/0/0', {})),
+      s(api.put('/portal/assemble/surface/dict/0/portal/0/0/data', {})),
+      s(api.get('/portal/portal/list')),
+      s(api.get('/portal/widget/list')),
+      s(api.get('/portal/page/list')),
+      s(api.get('/portal/script/list')),
     ])
     toast.success(`门户孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -322,12 +322,12 @@ async function designerCreate(kind: 'portal' | 'page' | 'widget' | 'templatepage
   const name = prompt(`新建${kind}名称:`, '')
   if (!name) return
   try {
-    if (kind === 'portal') await api.post(`/api/portal/assemble/designer/portal`, { name, description: '' })
+    if (kind === 'portal') await api.post(`/portal/assemble/designer/portal`, { name, description: '' })
     else if (kind === 'page')
-      await api.post(`/api/portal/assemble/designer/page`, { name, category: 'default', content: {} })
-    else if (kind === 'widget') await api.post(`/api/portal/assemble/designer/widget`, { name })
-    else if (kind === 'templatepage') await api.post(`/api/portal/assemble/designer/templatepage`, { name })
-    else await api.post(`/api/portal/assemble/designer/script`, { name })
+      await api.post(`/portal/assemble/designer/page`, { name, category: 'default', content: {} })
+    else if (kind === 'widget') await api.post(`/portal/assemble/designer/widget`, { name })
+    else if (kind === 'templatepage') await api.post(`/portal/assemble/designer/templatepage`, { name })
+    else await api.post(`/portal/assemble/designer/script`, { name })
     toast.success(`${kind} 已创建`)
   } catch (e: any) {
     toast.error(`新建${kind}失败: ${e?.message ?? ''}`)
@@ -346,14 +346,14 @@ async function designerUpdate(kind: 'portal' | 'page' | 'widget' | 'dict' | 'scr
   try {
     let lastResp: any
     if (kind === 'portal')
-      lastResp = await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`, {
+      lastResp = await api.put(`/portal/assemble/designer/portal/${encodeURIComponent(id)}`, {
         name: '更新门户',
         description: '',
       })
     else if (kind === 'page')
-      lastResp = await api.put(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`, { content: {} })
+      lastResp = await api.put(`/portal/assemble/designer/page/${encodeURIComponent(id)}`, { content: {} })
     else if (kind === 'widget')
-      lastResp = await api.put(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`, { name: '更新组件' })
+      lastResp = await api.put(`/portal/assemble/designer/widget/${encodeURIComponent(id)}`, { name: '更新组件' })
     if (!portalAppWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -369,16 +369,16 @@ async function designerDelete(kind: 'portal' | 'page' | 'widget' | 'templatepage
   if (!(await confirmMsg(`确定删除该${kind}？`))) return
   try {
     let lastResp: any
-    if (kind === 'portal') lastResp = await api.delete(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}`)
+    if (kind === 'portal') lastResp = await api.delete(`/portal/assemble/designer/portal/${encodeURIComponent(id)}`)
     else if (kind === 'page')
-      lastResp = await api.delete(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/portal/assemble/designer/page/${encodeURIComponent(id)}`)
     else if (kind === 'widget')
-      lastResp = await api.delete(`/api/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/portal/assemble/designer/widget/${encodeURIComponent(id)}`)
     else if (kind === 'templatepage')
-      lastResp = await api.delete(`/api/portal/assemble/designer/templatepage/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/portal/assemble/designer/templatepage/${encodeURIComponent(id)}`)
     else if (kind === 'dict')
-      lastResp = await api.delete(`/api/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
-    else lastResp = await api.delete(`/api/portal/assemble/designer/script/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/portal/assemble/designer/dict/delete/${encodeURIComponent(id)}`)
+    else lastResp = await api.delete(`/portal/assemble/designer/script/${encodeURIComponent(id)}`)
     if (!portalAppWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -395,29 +395,29 @@ async function designerMisc(op: string) {
     let lastResp: any
     if (op === 'portalIcon') {
       const id = prompt('门户 ID:', '') || ''
-      lastResp = await api.put(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/icon`, {})
+      lastResp = await api.put(`/portal/assemble/designer/portal/${encodeURIComponent(id)}/icon`, {})
     } else if (op === 'portalPerm') {
       const id = prompt('门户 ID:', '') || ''
-      lastResp = await api.post(`/api/portal/assemble/designer/portal/${encodeURIComponent(id)}/permission`, {})
+      lastResp = await api.post(`/portal/assemble/designer/portal/${encodeURIComponent(id)}/permission`, {})
     } else if (op === 'pageSave') {
       const id = prompt('页面 ID:', '') || ''
-      lastResp = await api.put(`/api/portal/assemble/designer/page/save/${encodeURIComponent(id)}`, { content: {} })
+      lastResp = await api.put(`/portal/assemble/designer/page/save/${encodeURIComponent(id)}`, { content: {} })
     } else if (op === 'search') {
-      lastResp = await api.post('/api/portal/assemble/designer/designer/search', {})
+      lastResp = await api.post('/portal/assemble/designer/designer/search', {})
     } else if (op === 'inputCompare') {
-      lastResp = await api.put('/api/portal/assemble/designer/input/compare', {})
+      lastResp = await api.put('/portal/assemble/designer/input/compare', {})
     } else if (op === 'inputCover') {
-      lastResp = await api.put('/api/portal/assemble/designer/input/cover', {})
+      lastResp = await api.put('/portal/assemble/designer/input/cover', {})
     } else if (op === 'inputCreate') {
-      lastResp = await api.put('/api/portal/assemble/designer/input/create', {})
+      lastResp = await api.put('/portal/assemble/designer/input/create', {})
     } else if (op === 'inputPrepCover') {
-      lastResp = await api.put('/api/portal/assemble/designer/input/prepare/cover', {})
+      lastResp = await api.put('/portal/assemble/designer/input/prepare/cover', {})
     } else if (op === 'inputPrepCreate') {
-      lastResp = await api.put('/api/portal/assemble/designer/input/prepare/create', {})
+      lastResp = await api.put('/portal/assemble/designer/input/prepare/create', {})
     } else if (op === 'summaryV2') {
-      lastResp = await api.post('/api/portal/assemble/designer/portal/list/summary/v2', {})
+      lastResp = await api.post('/portal/assemble/designer/portal/list/summary/v2', {})
     } else {
-      lastResp = await api.post('/api/portal/assemble/designer/script/list/manager', {})
+      lastResp = await api.post('/portal/assemble/designer/script/list/manager', {})
     }
     if (!portalAppWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -441,36 +441,36 @@ async function surfaceOps(op: string) {
   try {
     if (op === 'create') {
       const name = prompt('门户名称:', '') || ''
-      const lastResp: any = await api.post('/api/portal/assemble/surface/create', { name })
+      const lastResp: any = await api.post('/portal/assemble/surface/create', { name })
       if (!portalSurfaceWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
       }
     } else if (op === 'publish') {
       const id = prompt('门户 ID:', '') || ''
-      const lastResp: any = await api.post(`/api/portal/assemble/surface/publish/${encodeURIComponent(id)}`, {})
+      const lastResp: any = await api.post(`/portal/assemble/surface/publish/${encodeURIComponent(id)}`, {})
       if (!portalSurfaceWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
       }
     } else if (op === 'portalPage') {
       const flag = prompt('门户 flag:', 'default') || 'default'
-      await api.get(`/api/portal/assemble/surface/portal/1/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)
+      await api.get(`/portal/assemble/surface/portal/1/${encodeURIComponent(flag)}/${encodeURIComponent(flag)}`)
     } else if (op === 'pageById') {
       const id = prompt('页面 ID:', '') || ''
-      await api.get(`/api/portal/assemble/surface/1/${encodeURIComponent(id)}`)
+      await api.get(`/portal/assemble/surface/1/${encodeURIComponent(id)}`)
     } else if (op === 'dictData') {
       const df = prompt('字典 flag:', '') || ''
       const pf = prompt('门户 flag:', 'default') || 'default'
       await api.get(
-        `/api/portal/assemble/surface/dict/portal/path/data/${encodeURIComponent(df)}/${encodeURIComponent(pf)}`,
+        `/portal/assemble/surface/dict/portal/path/data/${encodeURIComponent(df)}/${encodeURIComponent(pf)}`,
       )
     } else if (op === 'dictSet') {
       const df = prompt('字典 flag:', '') || ''
       const pf = prompt('门户 flag:', 'default') || 'default'
       const path = prompt('路径:', 'root') || 'root'
       const lastResp: any = await api.post(
-        `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
+        `/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
         {},
       )
       if (!portalSurfaceWriteSucceeded(lastResp)) {
@@ -483,7 +483,7 @@ async function surfaceOps(op: string) {
       const path = prompt('路径:', 'root') || 'root'
       if (!(await confirmMsg('确定删除该门户字典数据？'))) return
       const lastResp: any = await api.delete(
-        `/api/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
+        `/portal/assemble/surface/dict/${encodeURIComponent(df)}/portal/${encodeURIComponent(pf)}/${encodeURIComponent(path)}/data`,
       )
       if (!portalSurfaceWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -493,7 +493,7 @@ async function surfaceOps(op: string) {
       const portal = prompt('门户 flag:', 'default') || 'default'
       const name = prompt('脚本名:', '') || ''
       const lastResp: any = await api.post(
-        `/api/portal/assemble/surface/script/portal/${encodeURIComponent(portal)}/name/${encodeURIComponent(name)}`,
+        `/portal/assemble/surface/script/portal/${encodeURIComponent(portal)}/name/${encodeURIComponent(name)}`,
         {},
       )
       if (!portalSurfaceWriteSucceeded(lastResp)) {
@@ -512,7 +512,7 @@ const queryClient = useQueryClient()
 const { data, isError, error, isPending } = useQuery({
   queryKey: ['portal', 'pages'],
   queryFn: async () => {
-    const resp = await api.get('/api/portal/assemble/surface/page/list/portal/default')
+    const resp = await api.get('/portal/assemble/surface/page/list/portal/default')
     return ((resp as any)?.data ?? []) as PortalPage[]
   },
   staleTime: 60_000,
@@ -533,7 +533,7 @@ const { loadError, reload } = useListError({
 
 const deleteMutation = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/portal/assemble/surface/page/${id}`),
+  mutationFn: (id: string) => api.delete(`/portal/assemble/surface/page/${id}`),
   onSuccess: () => {
     pages.value = pages.value.filter((p) => p.id !== id)
     queryClient.invalidateQueries({ queryKey: ['portal', 'pages'] })
@@ -554,15 +554,15 @@ async function loadPortalTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/portal/design/0')),
-      s(api.post('/api/portal/design/save', {})),
-      s(api.put('/api/portal/design/save', {})),
-      s(api.get('/api/portal/surface/0/preview')),
-      s(api.post('/api/portal/surface/publish', {})),
-      s(api.get('/api/portal/page/get/0')),
-      s(api.post('/api/portal/page/create', {})),
-      s(api.post('/api/portal/page/remove', {})),
-      s(api.post('/api/portal/page/update', {})),
+      s(api.get('/portal/design/0')),
+      s(api.post('/portal/design/save', {})),
+      s(api.put('/portal/design/save', {})),
+      s(api.get('/portal/surface/0/preview')),
+      s(api.post('/portal/surface/publish', {})),
+      s(api.get('/portal/page/get/0')),
+      s(api.post('/portal/page/create', {})),
+      s(api.post('/portal/page/remove', {})),
+      s(api.post('/portal/page/update', {})),
     ])
     toast.success(`门户孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {

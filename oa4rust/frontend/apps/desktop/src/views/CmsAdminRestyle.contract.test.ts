@@ -17,74 +17,74 @@ type CrudCase = { file: string; endpoints: string[] }
 const crudPages: CrudCase[] = [
   {
     file: 'AppInfoApp.vue',
-    endpoints: ['/api/appinfo/list/all', '/api/appinfo', '/api/file', '/api/appinfo/${id}/permission'],
+    endpoints: ['/appinfo/list/all', '/appinfo', '/file', '/appinfo/${id}/permission'],
   },
   {
     file: 'CategoryApp.vue',
-    endpoints: ['/api/categoryinfo/list/all', '/api/categoryinfo', '/api/categoryinfo/${item.id}'],
+    endpoints: ['/categoryinfo/list/all', '/categoryinfo', '/categoryinfo/${item.id}'],
   },
   {
     file: 'DocumentApp.vue',
     endpoints: [
-      '/api/document/filter/list/1/size/50/manager',
-      '/api/document',
-      '/api/document/${item.id}/commend',
-      '/api/uuid/random',
+      '/document/filter/list/1/size/50/manager',
+      '/document',
+      '/document/${item.id}/commend',
+      '/uuid/random',
     ],
   },
   {
     file: 'TemplateApp.vue',
     endpoints: [
-      '/api/templateform/list',
-      '/api/templateform/list/category',
-      '/api/templateform/save/${editingId.value}',
-      '/api/templateform/delete/${id}',
+      '/templateform/list',
+      '/templateform/list/category',
+      '/templateform/save/${editingId.value}',
+      '/templateform/delete/${id}',
     ],
   },
   {
     file: 'CollectApp.vue',
     endpoints: [
-      '/api/program_center/collect/list',
-      '/api/program_center/collect/create',
-      '/api/program_center/collect/delete/${id}',
+      '/program/collect/list',
+      '/program/collect/create',
+      '/program/collect/delete/${id}',
     ],
   },
   {
     file: 'HotpicApp.vue',
     endpoints: [
-      '/api/hotpic/list/hotpics',
-      '/api/hotpic/create/hotpic',
-      '/api/hotpic/core/entity/delete/${encodeURIComponent(id)}',
+      '/hotpic/list/hotpics',
+      '/hotpic/create/hotpic',
+      '/hotpic/core/entity/delete/${encodeURIComponent(id)}',
     ],
   },
   {
     file: 'CmsColumnApp.vue',
     endpoints: [
-      '/api/cms/core/entity/column/list',
-      '/api/cms/core/entity/column/create',
-      '/api/cms/core/entity/column/delete/${id}',
+      '/cms/core/entity/column/list',
+      '/cms/core/entity/column/create',
+      '/cms/core/entity/column/delete/${id}',
     ],
   },
   {
     file: 'CmsColumnManagerApp.vue',
-    endpoints: ['/api/cms/core/entity/column_manager/list', '/api/cms/core/entity/column_manager/create'],
+    endpoints: ['/cms/core/entity/column_manager/list', '/cms/core/entity/column_manager/create'],
   },
-  { file: 'CmsModuleApp.vue', endpoints: ['/api/cms/core/entity/module/list', '/api/cms/core/entity/module/create'] },
+  { file: 'CmsModuleApp.vue', endpoints: ['/cms/core/entity/module/list', '/cms/core/entity/module/create'] },
   {
     file: 'CmsXformApp.vue',
-    endpoints: ['/api/cms/assemble/control/xform/list', '/api/cms/assemble/control/xform/create'],
+    endpoints: ['/cms/assemble/control/xform/list', '/cms/assemble/control/xform/create'],
   },
   {
     file: 'CmsDictDesignerApp.vue',
-    endpoints: ['/api/cms/assemble/control/dict/list', '/api/cms/assemble/control/dict/create'],
+    endpoints: ['/cms/assemble/control/dict/list', '/cms/assemble/control/dict/create'],
   },
   {
     file: 'CmsFormDesignerApp.vue',
-    endpoints: ['/api/cms/assemble/control/form/list', '/api/cms/assemble/control/form/create'],
+    endpoints: ['/cms/assemble/control/form/list', '/cms/assemble/control/form/create'],
   },
   {
     file: 'CmsViewDesignerApp.vue',
-    endpoints: ['/api/cms/assemble/control/view/list', '/api/cms/assemble/control/view/create'],
+    endpoints: ['/cms/assemble/control/view/list', '/cms/assemble/control/view/create'],
   },
 ]
 
@@ -105,12 +105,12 @@ describe('R298 t2 CMS/内容族管理页业务化重构', () => {
     expect(script).toContain('<AdminPageHeader')
     expect(script).toContain('<AdminFormSection')
     expect(script, '脚本工作台组件不能被删').toContain('<ScriptWorkbench')
-    expect(script).toContain('/api/script/list/manager')
+    expect(script).toContain('/script/list/manager')
 
     const index = read('CmsIndexApp.vue')
     expect(index).toContain('<AdminPageHeader')
     expect(index).toContain('<AdminFormSection')
     expect(index, 'CMS 索引原有设计按钮不能被删').toContain('@click="cmsRoot(\'formUpdate\')"')
-    expect(index).toContain('/api/cms/core/entity/index/list')
+    expect(index).toContain('/cms/core/entity/index/list')
   })
 })

@@ -94,13 +94,13 @@ async function runSave(ctx: Ctx) {
 }
 
 describe('R166 ConfigDesigner 新建配置真实落库', () => {
-  it('新建走 POST /api/config/create 且 payload 写 value/name', async () => {
+  it('新建走 POST /config/create 且 payload 写 value/name', async () => {
     const c = makeCtx({ isNew: true })
     await runSave(c)
     if (!strict()) return
     expect(c._writes.length).toBe(1)
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/config/create')
+    expect(c._writes[0].url).toBe('/config/create')
     expect(c._writes[0].payload.value).toBe('{"k":"v"}')
     expect(c._writes[0].payload.name).toBe('测试配置')
     expect(c._writes[0].payload.category).toBe('business')
@@ -110,7 +110,7 @@ describe('R166 ConfigDesigner 新建配置真实落库', () => {
     await runSave(c)
     if (!strict()) return
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/config/create')
+    expect(c._writes[0].url).toBe('/config/create')
   })
   it('新建成功后用服务端权威 id 替换本地假id并刷新列表', async () => {
     const c = makeCtx({ isNew: true, resp: { type: 'success', data: { id: 'SRV-ID', created: true }, created: true } })
@@ -131,12 +131,12 @@ describe('R166 ConfigDesigner 新建配置真实落库', () => {
     expect(c._history.length).toBe(0)
     expect(c.selected.value.id).toBe('c1700000000000')
   })
-  it('编辑仍走 PUT /api/config/update/{id} 且读 updated 信封', async () => {
+  it('编辑仍走 PUT /config/update/{id} 且读 updated 信封', async () => {
     const c = makeCtx({ isNew: false, id: 'REAL-ID', resp: { type: 'success', data: { updated: true }, updated: true } })
     await runSave(c)
     if (!strict()) return
     expect(c._writes[0].method).toBe('PUT')
-    expect(c._writes[0].url).toBe('/api/config/update/REAL-ID')
+    expect(c._writes[0].url).toBe('/config/update/REAL-ID')
     expect(c._writes[0].payload.value).toBe('{"k":"v"}')
     expect(c._invalidates.length).toBe(1)
   })

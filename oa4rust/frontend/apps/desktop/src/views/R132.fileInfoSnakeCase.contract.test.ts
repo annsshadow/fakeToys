@@ -3,7 +3,7 @@
 // @vitest-environment node
 /**
  * R132 契约：FileInfoApp 整页 camelCase 假键修复。
- * 后端 GET /api/fileinfo/list/all 经 list_from_table_filtered_legacy 走 SELECT * + row_to_json
+ * 后端 GET /fileinfo/list/all 经 list_from_table_filtered_legacy 走 SELECT * + row_to_json
  * 按真实 snake_case 列名保真返回 original_name/doc_id/content_type。
  * 行为级：真执行模板文件名/文档列插值与 fileIcon/docMeta 的取值逻辑，
  * 喂后端真形状必须显示真值，且 camelCase 旧键兼容兜底保留。
@@ -92,7 +92,7 @@ describe('R132 FileInfoApp snake_case 真列修复契约', () => {
   })
 
   it('读路径与旧键兜底未被删除', () => {
-    expect(script).toContain('/api/fileinfo/list/all')
+    expect(script).toContain('/fileinfo/list/all')
     expect(nameExpr).toContain('f.fileName')
     expect(nameExpr).toContain('f.name')
     expect(docExpr).toContain('f.documentId')

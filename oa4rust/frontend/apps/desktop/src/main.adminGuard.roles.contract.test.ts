@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// P4 契约测试：把 /api/authentication/who 返回的 roleList 贯通到管理区守卫的
+// P4 契约测试：把 /authentication/who 返回的 roleList 贯通到管理区守卫的
 // 最小链路固定为源码级契约：后端 whoami 必须查出真实角色名（不能恒空），SDK
 // restoreCurrentUser 必须把 roleList 映射为 user.roles，管理区守卫必须按
 // roles 中的 admin 角色判定。任一端回退，管理员都会被误挡在工作台。
@@ -43,7 +43,7 @@ describe('P4 管理区角色可见性：源码级契约', () => {
 
   it('SDK restoreCurrentUser 把 whoami 的 roleList 映射为 user.roles', () => {
     const session = read(sdkSessionSrc())
-    expect(session).toContain("'/api/authentication/who'")
+    expect(session).toContain("'/authentication/who'")
     expect(session).toContain('roleList')
     expect(session).toContain('roles')
     const start = session.indexOf('async function restoreCurrentUser(')

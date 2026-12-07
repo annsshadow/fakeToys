@@ -111,7 +111,7 @@ describe('R171 ConfigDesigner 保存拦截非法JSON防脏数据落库', () => {
     await runSave(c)
     if (!strict()) return
     expect(c._writes.length).toBe(1)
-    expect(c._writes[0].url).toBe('/api/config/create')
+    expect(c._writes[0].url).toBe('/config/create')
     expect(c._errors.length).toBe(0)
   })
   it('configValid=true 新建仍走 POST create 且服务端 id 替换', async () => {
@@ -119,7 +119,7 @@ describe('R171 ConfigDesigner 保存拦截非法JSON防脏数据落库', () => {
     await runSave(c)
     if (!strict()) return
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/config/create')
+    expect(c._writes[0].url).toBe('/config/create')
     expect(c.selected.value.id).toBe('SRV-ID')
     expect(c.selected.value.isNew).toBe(false)
     expect(c._invalidates.length).toBe(1)
@@ -129,7 +129,7 @@ describe('R171 ConfigDesigner 保存拦截非法JSON防脏数据落库', () => {
     await runSave(c)
     if (!strict()) return
     expect(c._writes[0].method).toBe('PUT')
-    expect(c._writes[0].url).toBe('/api/config/update/REAL-ID')
+    expect(c._writes[0].url).toBe('/config/update/REAL-ID')
     expect(c._invalidates.length).toBe(1)
   })
   it('守卫位于 selected 守卫之后且引用 configValid.value', () => {

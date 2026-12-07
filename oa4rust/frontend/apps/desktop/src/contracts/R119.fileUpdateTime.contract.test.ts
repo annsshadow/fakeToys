@@ -102,6 +102,6 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
 
   it('模板/style 零改，路由 GET 注册零回归', () => {
     if (strict()) expect(nonScriptSha(vue()), '模板/style 不得改动').toBe(BASE_NON_SCRIPT_SHA)
-    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/api/file/assemble/control/file/list/{id}", get(list_files))')
+    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/file/assemble/control/file/list/{id}", get(list_files))')
   })
 })

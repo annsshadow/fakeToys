@@ -8,7 +8,7 @@
         <h1>审批任务详情</h1>
         <p>任务 {{ taskId || '—' }} · 基本信息 → 表单/附件 → 流转记录 → 办理</p>
       </div>
-      <router-link class="btn-sm" to="/app/approval/todo">返回待办</router-link>
+      <router-link class="btn-sm" to="/approval/todo">返回待办</router-link>
     </header>
 
     <div v-if="loadError" class="state error-state" role="alert">
@@ -143,7 +143,7 @@ function fileUrl(file: Record<string, unknown>): string {
   if (!raw || raw === '#') {
     const id = String(file.id || '')
     return id
-      ? '/api/processplatform/assemble/surface/attachment/download/' + encodeURIComponent(id)
+      ? '/processplatform/assemble/surface/attachment/download/' + encodeURIComponent(id)
       : ''
   }
   try {
@@ -169,7 +169,7 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
-    void router.push('/app/approval/todo')
+    void router.push('/approval/todo')
   } catch (error: any) {
     actionError.value = `提交失败: ${error?.message || ''}`
   } finally {

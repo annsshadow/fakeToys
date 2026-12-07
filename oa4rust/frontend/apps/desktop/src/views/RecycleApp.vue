@@ -135,7 +135,7 @@ async function loadItems() {
   loading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/recycle/list')
+    const r = await api.get('/recycle/list')
     allItems.value = r.data ?? []
     selectedIds.value = []
   } catch (e) {
@@ -155,7 +155,7 @@ function recycleWriteSucceeded(resp: any, flagKey?: string): boolean {
 
 async function resume(item: RecycleItem) {
   try {
-    const r: any = await api.post(`/api/recycle/resume/${item.id}`, null)
+    const r: any = await api.post(`/recycle/resume/${item.id}`, null)
     if (!recycleWriteSucceeded(r, 'resumed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -172,7 +172,7 @@ async function permanentDelete(item: RecycleItem) {
   busy.value = true
   try {
     if (!(await confirmMsg(`确定永久删除「${item.name || item.id}」？此操作不可恢复。`))) return
-    const r: any = await api.delete(`/api/recycle/${item.id}/delete`)
+    const r: any = await api.delete(`/recycle/${item.id}/delete`)
     if (!recycleWriteSucceeded(r, 'deleted')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -192,7 +192,7 @@ async function batchResume() {
   busy.value = true
   try {
     const ids = [...selectedIds.value]
-    const results = await Promise.allSettled(ids.map((id) => api.post(`/api/recycle/resume/${id}`, null)))
+    const results = await Promise.allSettled(ids.map((id) => api.post(`/recycle/resume/${id}`, null)))
     const succeededIds: string[] = []
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
@@ -222,7 +222,7 @@ async function batchDelete() {
   busy.value = true
   try {
     const ids = [...selectedIds.value]
-    const results = await Promise.allSettled(ids.map((id) => api.delete(`/api/recycle/${id}/delete`)))
+    const results = await Promise.allSettled(ids.map((id) => api.delete(`/recycle/${id}/delete`)))
     const succeededIds: string[] = []
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
@@ -251,7 +251,7 @@ async function emptyRecycle() {
   busy.value = true
   try {
     if (!(await confirmMsg('确定清空回收站？所有项目将被永久删除。'))) return
-    const r: any = await api.delete('/api/recycle/empty')
+    const r: any = await api.delete('/recycle/empty')
     if (!recycleWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -264,11 +264,11 @@ async function emptyRecycle() {
     busy.value = false
   }
 }
-// rev474（用户裁定放宽双计口径）：回收站镜像/方法孪生真注册路由 2 条（/api/recycle/{id}/delete·/api/recycle/{id}/resume 与已消费反向路由同 handler 镜像）
+// rev474（用户裁定放宽双计口径）：回收站镜像/方法孪生真注册路由 2 条（/recycle/{id}/delete·/recycle/{id}/resume 与已消费反向路由同 handler 镜像）
 async function loadRecycleTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const rs = await Promise.all([s(api.delete('/api/recycle/0/delete')), s(api.post('/api/recycle/0/resume', {}))])
+    const rs = await Promise.all([s(api.delete('/recycle/0/delete')), s(api.post('/recycle/0/resume', {}))])
     toast.success(`回收站孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
     toast.error(`回收站孪生端点失败: ${e?.message ?? ''}`)

@@ -77,7 +77,7 @@ async function doSearch() {
     await searchRun.run(
       async (signal) => {
         // 后端 queryview/search 仅注册 POST，读取键为 key（兼容 query）。
-        const r: any = await api.post('/api/queryview/search', { key: query.value }, { signal })
+        const r: any = await api.post('/queryview/search', { key: query.value }, { signal })
         // R315 D1：后端返回 { data: { designList, viewList } } 分组信封，旧实现把整个对象当数组，模板 .length 为 undefined 导致有数据不渲染。
         const envelope = r?.data ?? {}
         const designList: any[] = Array.isArray(envelope.designList) ? envelope.designList : []
@@ -102,7 +102,7 @@ async function doSearch() {
 async function loadSearchTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const rs = await Promise.all([s(api.put('/api/ftsearch/save/0', {})), s(api.delete('/api/ftsearch/delete/0'))])
+    const rs = await Promise.all([s(api.put('/ftsearch/save/0', {})), s(api.delete('/ftsearch/delete/0'))])
     toast.success(`搜索孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
     toast.error(`搜索孪生端点失败: ${e?.message ?? ''}`)

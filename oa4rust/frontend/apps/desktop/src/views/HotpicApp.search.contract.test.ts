@@ -60,7 +60,7 @@ describe('R658b HotpicApp doSearch keyword 本地过滤契约', () => {
   it('T1 源码锚点：doSearch 提取可执行且命中端点', () => {
     const fnSrc = extractDoSearch(SRC)
     expect(fnSrc).toContain('async function doSearch()')
-    expect(fnSrc).toContain('/api/hotpic/core/entity/list')
+    expect(fnSrc).toContain('/hotpic/core/entity/list')
     expect(() => compileDoSearch(fnSrc)).not.toThrow()
   })
 

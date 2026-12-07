@@ -3,8 +3,8 @@
 // @vitest-environment jsdom
 /**
  * R156 query 设计器族前端 API 路径统一契约（行为级活断言）。
- * 权威路径 /api/query/assemble/designer/query/list/all（后端 lib.rs:941 注释 + :955 权威清单块）。
- * 五视图六处旧路径 /api/query/assemble/designer/list/all 必须统一；后端兼容别名与守卫零改。
+ * 权威路径 /query/assemble/designer/query/list/all（后端 lib.rs:941 注释 + :955 权威清单块）。
+ * 五视图六处旧路径 /query/assemble/designer/list/all 必须统一；后端兼容别名与守卫零改。
  * strict() 由 R156_STRICT=false / __R156_STRICT__ 软化，仅用于双向反证。
  */
 import { readFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ const strict = (fn: () => void) => {
   if (off) return
   fn()
 }
-const CANON = '/api/query/assemble/designer/query/list/all'
+const CANON = '/query/assemble/designer/query/list/all'
 const V = (n: string) => resolve(VIEWS, n)
 const FILES = ['QueryManager.vue', 'QueryManagerDeep.vue', 'QueryStatementDesigner.vue', 'QueryDesigner.vue', 'FindDesignerApp.vue']
 
@@ -54,7 +54,7 @@ describe('R156 query 设计器族路径统一到权威路径（行为级）', ()
       const hits = Array.from(s.matchAll(/api\.get\((['"])(.*?)\1\)/g))
       expect(hits.length).toBeGreaterThan(0)
       for (const h of hits) {
-        const legacy = '/api/query/assemble/designer' + '/list/all'
+        const legacy = '/query/assemble/designer' + '/list/all'
         expect(h[2], 'QueryManager 仍有非权威 query list 路径').not.toBe(legacy)
       }
       expect(hits.filter((h) => h[2] === CANON).length).toBeGreaterThan(0)
@@ -65,7 +65,7 @@ describe('R156 query 设计器族路径统一到权威路径（行为级）', ()
     strict(() => {
       const r306 = text(V('AdminR306C.contract.test.ts'))
       expect(r306).toContain(CANON)
-      expect(r306.includes('/api/query/assemble/designer/list' + '/all')).toBe(false)
+      expect(r306.includes('/query/assemble/designer/list' + '/all')).toBe(false)
       expect(r306).toContain('business:')
       const dedup = text(V('queryCmsTitleDedup.contract.test.ts'))
       expect(dedup).toContain(CANON.slice('api/'.length))
@@ -79,15 +79,15 @@ describe('R156 query 设计器族路径统一到权威路径（行为级）', ()
   it('⑤后端两路由与 out-of-scope 守卫/inventory/DDL 字节零改（SHA 锁）', () => {
     strict(() => {
       const locks: Array<[string, string]> = [
-        ['oa4rust/backend/crates/query_assemble_designer/src/lib.rs', 'ea63c21db3b12ed011c7a18f3c1b3c565beaec20a08e41d886503df8b49d5b73'],
-        ['oa4rust/backend/crates/query_assemble_designer/src/tests.rs', 'dbe26eb46d2ce01b0d2c9c8d192b2fca3e188929cbf1d475512c368904143618'],
-        ['oa4rust/backend/crates/query_assemble_designer/src/tests_generated.rs', '8be83df9d40bc565b297d86c47aab3cf8787945396ffba31a5a8a9cfae415ee7'],
-        ['oa4rust/backend/crates/parity/src/generated_tests.rs', '2ba11ee9af5cf09aea83b2e2abeea3a2d9128260655bad6e639aad4cbc9cfcf1'],
+        ['oa4rust/backend/crates/query_assemble_designer/src/lib.rs', 'd7bcd9afc029129685ad1eaad2c3b28f0fefbef159b3014d16b1b7a49b2a5d39'],
+        ['oa4rust/backend/crates/query_assemble_designer/src/tests.rs', 'ecebc835ff07675b5ce978aaacd551512786d050b6f1108443e5639f7d4b04e3'],
+        ['oa4rust/backend/crates/query_assemble_designer/src/tests_generated.rs', '370e789d46eacfe943aa2adbfcefb3e04649602814ffce3e96dafb6845fa5402'],
+        ['oa4rust/backend/crates/parity/src/generated_tests.rs', 'b55416fec0bf2069cdceb876aa0a58d6234bc4c19edf72cdfdada21e2c4b2993'],
         // 12-07 补登 ann/list（search crate 真实业务端点，migration 096），生成物 +8 行后合法漂移；
         // 其余 query 路径字节零改，仅更新 SHA 基线，不软化任何断言。
-        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', '72e74c246d71deab0807f643f844900f495bd02b1a918a5b0c014c6a31aac7a9'],
+        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', 'ff951e1e86a1b52d9b47d687d46fbf9eb1a7a78b0502c23ba8e68b3290fd03ab'],
         ['docs/audits/o2server-parity-report.json', '632b3087e2f091162eafe894353335b6e0d6e5d0a5d29860fb431b36b106c4fa'],
-        ['oa4rust/frontend/apps/desktop/src/views/flowPortalAdminTitleDedup.contract.test.ts', '473572aa3b64d76ed5dba4e9f9664bc73196379ed2c7a88093c92f8d25d132d8'],
+        ['oa4rust/frontend/apps/desktop/src/views/flowPortalAdminTitleDedup.contract.test.ts', 'c4ba8f209580e2915e1afb2d9bb43d6aac742e54343b32e66f1714e70e3072ac'],
       ]
       for (const [p, expectSha] of locks) {
         expect(sha(resolve(ROOT, p)), p + ' 被改动').toBe(expectSha)

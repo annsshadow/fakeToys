@@ -115,7 +115,7 @@ async function showRoleMembers(r: Role) {
   if (!flag) return
   try {
     // GET organization/assemble/control/person/list/role/{roleFlag} —— 角色下人员
-    const resp: any = await api.get(`/api/organization/assemble/control/person/list/role/${encodeURIComponent(flag)}`)
+    const resp: any = await api.get(`/organization/assemble/control/person/list/role/${encodeURIComponent(flag)}`)
     const list: Member[] = Array.isArray(resp.data) ? resp.data : []
     roleMembers.value = { ...roleMembers.value, [flag]: list }
     memberDetail.value = { roleName: r.name || r.roleName || r.title || flag, members: list }
@@ -132,8 +132,8 @@ async function loadRoles() {
   loading.value = true
   loadError.value = ''
   try {
-    // control crate 未注册 /api/role/list，真实列表路由在 auth crate。
-    const r = await api.get('/api/authentication/role/list')
+    // control crate 未注册 /role/list，真实列表路由在 auth crate。
+    const r = await api.get('/authentication/role/list')
     roles.value = r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有角色」混成同一种空态。
@@ -157,8 +157,8 @@ async function onSave() {
   creating.value = true
   try {
     const payload = { name: form.value.name, description: form.value.desc }
-    if (editingRole.value) await api.put(`/api/role/${form.value.flag}`, payload)
-    else await api.post('/api/role', payload)
+    if (editingRole.value) await api.put(`/role/${form.value.flag}`, payload)
+    else await api.post('/role', payload)
     showCreate.value = false
     editingRole.value = null
     form.value = { name: '', flag: '', desc: '' }
@@ -173,7 +173,7 @@ async function onSave() {
 async function deleteRole(r: Role) {
   if (!(await confirmMsg(`确定删除角色「${r.name || r.flag}」？`))) return
   try {
-    await api.delete(`/api/role/${r.flag || r.id}`)
+    await api.delete(`/role/${r.flag || r.id}`)
     roles.value = roles.value.filter((x) => (x.flag || x.id) !== (r.flag || r.id))
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)

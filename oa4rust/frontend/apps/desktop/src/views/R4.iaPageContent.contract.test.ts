@@ -31,7 +31,7 @@ describe('R4 P1-01 今日概览：一屏回答「我今天要做什么」', () =
     expect(src).toContain('workbenchService.listMyTodos')
     expect(src).toContain('workbenchService.unreadCount')
     expect(src).toContain('workbenchService.listRecentMessages')
-    expect(src).not.toContain("api.get('/api/message/unread/count")
+    expect(src).not.toContain("api.get('/message/unread/count")
   })
 })
 
@@ -43,7 +43,7 @@ describe('R4 P2-01 待我审批：只做列表+批量+筛选', () => {
     expect(src).toContain('approvalTaskService.listTodo()')
     expect(src, '批量选择').toContain('type="checkbox"')
     expect(src, '筛选').toContain('filter')
-    expect(src, '点开进详情').toContain('/app/approval/detail/')
+    expect(src, '点开进详情').toContain('/approval/detail/')
   })
 
   it('P2-01 不承担表单与流转（无 approve/reject 提交、无表单 modal）', () => {
@@ -55,15 +55,15 @@ describe('R4 P2-01 待我审批：只做列表+批量+筛选', () => {
 
 describe('R4 路由切换与保护性零回归', () => {
   it('两条目标 IA 路由改为 component 指向新视图', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/workbench\/today',\s*name:[^\n]*\n\s*component:[^\n]*WorkbenchToday/)
-    expect(MAIN_TS).toMatch(/path: '\/app\/approval\/todo',\s*name:[^\n]*\n\s*component:[^\n]*ApprovalTodo/)
+    expect(MAIN_TS).toMatch(/path: '\/workbench\/today',\s*name:[^\n]*\n\s*component:[^\n]*WorkbenchToday/)
+    expect(MAIN_TS).toMatch(/path: '\/approval\/todo',\s*name:[^\n]*\n\s*component:[^\n]*ApprovalTodo/)
   })
 
   it('58 旧别名 + /login 兜底 + 目标 IA 路径全集保留', () => {
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    for (const p of ['/app/workbench/today', '/app/approval/todo']) expect(MAIN_TS).toContain(p)
+    for (const p of ['/workbench/today', '/approval/todo']) expect(MAIN_TS).toContain(p)
   })
 })

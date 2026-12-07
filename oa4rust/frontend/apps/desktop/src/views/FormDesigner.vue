@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="表单设计器" subtitle="/api/form/* — 可视化表单构建器（原操作入口完整保留）" />
+    <AdminPageHeader title="表单设计器" subtitle="/form/* — 可视化表单构建器（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="fd">
@@ -353,20 +353,6 @@
       <span class="vsb-icon">⚠️</span>
       <span>{{ validationSummary.errors }} 个验证错误</span>
     </div>
-    <!-- Audit Log Panel -->
-    <div v-if="showAuditPanel" class="audit-panel">
-      <div class="ap-header"><span>📋 审计日志</span><button class="btn-sm" @click="showAuditPanel=false">✕</button></div>
-      <div class="ap-body">
-        <div v-for="(log, li) in auditLogs.slice().reverse()" :key="log.id" class="audit-entry">
-          <span class="audit-time">{{ new Date(log.timestamp).toLocaleTimeString() }}</span>
-          <span class="audit-user">{{ log.user }}</span>
-          <span class="audit-action">{{ log.action }}</span>
-          <span v-if="log.fieldKey" class="audit-field">{{ log.fieldKey }}</span>
-        </div>
-        <div v-if="auditLogs.length===0" class="audit-empty">暂无审计记录</div>
-      </div>
-    </div>
-
 <!-- Cross-Field Calculator Panel -->
 <div v-if="showCrossFieldPanel" class="modal-overlay" @click.self="showCrossFieldPanel=false">
   <div class="modal glass-card">
@@ -1032,7 +1018,7 @@ async function loadForms() {
   formsLoading.value = true
   listError.value = ''
   try {
-    const path = routeAppId.value ? `/api/form/list/app/${routeAppId.value}` : '/api/form/list/all'
+    const path = routeAppId.value ? `/form/list/${routeAppId.value}` : '/form/list/all'
     const r: any = await api.get(path)
     forms.value = (r?.data?.data ?? r?.data ?? []).map((form: any) => ({
       ...form,
@@ -1049,7 +1035,7 @@ async function loadForms() {
 }
 async function loadForm(f: FormDef) {
   try {
-    const r: any = await api.get(`/api/form/${f.id}`)
+    const r: any = await api.get(`/form/${f.id}`)
     const data = r?.data ?? f
     const definition = parseFormDefinition(data)
     currentForm.value = {
@@ -1116,13 +1102,13 @@ async function saveForm() {
       status: currentForm.value.status,
     })
     if (currentForm.value.id) {
-      const lastResp: any = await api.put(`/api/form/${currentForm.value.id}`, payload)
+      const lastResp: any = await api.put(`/form/${currentForm.value.id}`, payload)
       if (!formDesignerWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
       }
     } else {
-      const created: any = await api.post('/api/form', payload)
+      const created: any = await api.post('/form', payload)
       currentForm.value.id = created?.data?.id
     }
     currentForm.value.definition = definition
@@ -1279,7 +1265,7 @@ function validatePreview(): boolean {
 async function submitPreview() {
   if (!validatePreview()) return
   try {
-    await api.post('/api/form/submit', { formId: currentForm.value.id, data: previewData.value })
+    await api.post('/form/submit', { formId: currentForm.value.id, data: previewData.value })
     toast.info('提交成功')
     previewData.value = {}
     previewErrors.value = {}
@@ -1608,15 +1594,6 @@ interface FieldOption {
   value: string
   disabled?: boolean
 }
-interface FormAuditLog {
-  id: string
-  timestamp: number
-  user: string
-  action: string
-  fieldKey?: string
-  oldValue?: string
-  newValue?: string
-}
 // ── Advanced State ──────────────────────────────────────────────────
 const showAccessControl = ref(false)
 const showDataSourcePanel = ref(false)
@@ -1676,8 +1653,6 @@ const formFieldStats = ref<{
   withCondition: number
   requiredCount: number
 }>({ total: 0, byType: {}, withValidation: 0, withCondition: 0, requiredCount: 0 })
-const auditLogs = ref<FormAuditLog[]>([])
-const showAuditPanel = ref(false)
 const fieldOptionsCache = ref<Record<string, FieldOption[]>>({})
 // ── Advanced Functions ─────────────────────────────────────────────
 function toggleFieldProps(fieldKey: string) {
@@ -2080,9 +2055,6 @@ function getColumnClass(span: number): string {
 function getFieldSpan(field: FormField): number {
   return field.span || layoutConfig.value.columns
 }
-function logAuditEvent(action: string, fieldKey?: string, oldValue?: string, newValue?: string) {
-  auditLogs.value.push({ id: genId(), timestamp: Date.now(), user: 'current', action, fieldKey, oldValue, newValue })
-}
 function addFieldToSection(sectionId: string, fieldKey: string) {
   const section = sections.value.find((s) => s.id === sectionId)
   if (section && !section.fields.includes(fieldKey)) section.fields.push(fieldKey)
@@ -2281,13 +2253,13 @@ const crossFieldCalcs = ref<CrossFieldCalc[]>([
 const dataSources = ref<DataSourceItem[]>([
   {
     id: 'ds1',
-    url: '/api/users/list',
+    url: '/users/list',
     method: 'GET',
     headers: 'Authorization: Bearer {{token}}',
     body: '',
     enabled: true,
   },
-  { id: 'ds2', url: '/api/departments/tree', method: 'GET', headers: '', body: '', enabled: true },
+  { id: 'ds2', url: '/departments/tree', method: 'GET', headers: '', body: '', enabled: true },
 ])
 const newCalcSource = ref(''),
   newCalcFormula = ref(''),
@@ -2646,13 +2618,13 @@ async function publishForm(): Promise<void> {
     })
     let resp: any
     if (form.id) {
-      resp = await api.put(`/api/form/${form.id}`, payload)
+      resp = await api.put(`/form/${form.id}`, payload)
     } else {
-      const created: any = await api.post('/api/form', payload)
+      const created: any = await api.post('/form', payload)
       const newId = created?.data?.id
       if (!newId) { toast.error('发布失败：未取得表单标识'); return }
       form.id = newId
-      resp = await api.put(`/api/form/${newId}`, payload)
+      resp = await api.put(`/form/${newId}`, payload)
     }
     if (!formDesignerWriteSucceeded(resp)) {
       toast.error(resp?.message || '发布未生效，请刷新后重试')

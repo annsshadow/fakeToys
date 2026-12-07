@@ -86,8 +86,8 @@ interface Item {
   data_value?: string
 }
 
-const listEp = '/api/cms/assemble/control/dict/list'
-const createEp = '/api/cms/assemble/control/dict/create'
+const listEp = '/cms/assemble/control/dict/list'
+const createEp = '/cms/assemble/control/dict/create'
 const qk = ['CmsDictDesigner', 'list']
 
 const search = ref(''),
@@ -148,7 +148,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/cms/assemble/control/dict/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/cms/assemble/control/dict/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -165,7 +165,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/cms/assemble/control/dict/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/cms/assemble/control/dict/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

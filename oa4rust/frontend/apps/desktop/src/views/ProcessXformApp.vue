@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="流程 XForm 管理" subtitle="/api/processplatform/assemble/designer/xform/* — 动态表单定义" />
+    <AdminPageHeader title="流程 XForm 管理" subtitle="/processplatform/assemble/designer/xform/* — 动态表单定义" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索名称 / 状态..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -101,8 +101,8 @@ interface Item {
   updateTime?: string
 }
 
-const listEp = '/api/processplatform/assemble/designer/xform/list'
-const createEp = '/api/processplatform/assemble/designer/xform/create'
+const listEp = '/processplatform/assemble/designer/xform/list'
+const createEp = '/processplatform/assemble/designer/xform/create'
 const qk = ['ProcessXform', 'list']
 
 const search = ref(''),
@@ -164,7 +164,7 @@ const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
     if (editingId.value)
-      return api.post(`/api/processplatform/assemble/designer/xform/save/${editingId.value}`, payload)
+      return api.post(`/processplatform/assemble/designer/xform/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -181,7 +181,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/processplatform/assemble/designer/xform/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/processplatform/assemble/designer/xform/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

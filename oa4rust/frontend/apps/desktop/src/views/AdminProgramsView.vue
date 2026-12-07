@@ -33,9 +33,8 @@
       <h2>受控操作区</h2>
       <p role="status" class="state">程序启停、部署与配置写入属于受控操作，本页只读：按钮 disabled，前往程序中心执行。</p>
       <button type="button" disabled>部署（只读，disabled）</button>
-      <router-link to="/app/admin/program">前往程序中心 →</router-link>
-      <router-link to="/app/admin/log-viewer">查看日志 →</router-link>
-      <p class="apm-source">数据源：程序中心 application/list（只读）；日志中心 log/list 另见 R39 概览页。</p>
+      <router-link to="/admin/program">前往程序中心 →</router-link>
+      <p class="apm-source">数据源：程序中心 application/list（只读）。</p>
     </section>
   </div>
 </template>

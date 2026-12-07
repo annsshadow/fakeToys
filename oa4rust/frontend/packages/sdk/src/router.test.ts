@@ -45,22 +45,22 @@ describe('useRouter', () => {
 })
 
 describe('openApp', () => {
-  it('pushes /app/{id} with URLSearchParams-encoded query params', async () => {
+  it('pushes /{id} with URLSearchParams-encoded query params', async () => {
     await openApp('bbs', { tab: 'forum', q: 'a b&c' })
     expect(router.push).toHaveBeenCalledTimes(1)
     // URLSearchParams 把空格编码为 "+"（application/x-www-form-urlencoded 语义）。
-    expect(router.push).toHaveBeenCalledWith('/app/bbs?tab=forum&q=a+b%26c')
+    expect(router.push).toHaveBeenCalledWith('/bbs?tab=forum&q=a+b%26c')
     expect(router.replace).not.toHaveBeenCalled()
   })
 
   it('omits the query string when no params are given', async () => {
     await openApp('bbs')
-    expect(router.push).toHaveBeenCalledWith('/app/bbs')
+    expect(router.push).toHaveBeenCalledWith('/bbs')
   })
 
   it('replace option navigates without polluting the history stack', async () => {
     await openApp('bbs', undefined, { replace: true })
-    expect(router.replace).toHaveBeenCalledWith('/app/bbs')
+    expect(router.replace).toHaveBeenCalledWith('/bbs')
     expect(router.push).not.toHaveBeenCalled()
   })
 
@@ -69,7 +69,7 @@ describe('openApp', () => {
     vi.stubGlobal('window', { open: openSpy, location: { protocol: 'https:', host: 'oa.example' } })
     await openApp('bbs', { x: '1' }, { newWindow: true })
     expect(openSpy).toHaveBeenCalledTimes(1)
-    expect(openSpy.mock.calls[0][0]).toBe('/app/bbs?x=1')
+    expect(openSpy.mock.calls[0][0]).toBe('/bbs?x=1')
     expect(openSpy.mock.calls[0][1]).toBe('_blank')
     expect(router.push).not.toHaveBeenCalled()
   })

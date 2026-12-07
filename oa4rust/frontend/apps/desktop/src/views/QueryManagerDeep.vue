@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询管理" subtitle="/api/query/assemble/designer/* — 查询定义、视图、表格、SQL、统计、导入（原操作入口完整保留）" />
+    <AdminPageHeader title="查询管理" subtitle="/query/assemble/designer/* — 查询定义、视图、表格、SQL、统计、导入（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="qm">
@@ -513,7 +513,7 @@ const qc = useQueryClient()
 // 此前 queries 直接引用未定义的查询结果 → setup 阶段 ReferenceError，页面渲染不出来。
 const { data, isError, error } = useQuery({
   queryKey: ['query', 'defs'],
-  queryFn: () => api.get('/api/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
+  queryFn: () => api.get('/query/assemble/designer/query/list/all').then((r: any) => (r.data ?? []) as QueryDef[]),
 })
 const queries = ref<QueryDef[]>([])
 watch(
@@ -570,22 +570,22 @@ async function loadDesignerDeepReads() {
   const where = '1'
   const next = '0'
   const rs = await Promise.all([
-    s(api.get(`/api/query/assemble/designer/neural/model/${modelFlag}`)),
-    s(api.get(`/api/query/assemble/designer/output/${flag}/select/file`)),
-    s(api.get(`/api/query/assemble/designer/icon/${query}/${flag}`)),
-    s(api.get(`/api/query/assemble/designer/list/summary/querycategory/${query}/${queryCategory}`)),
-    s(api.get(`/api/query/assemble/designer/simulate/${view}/${id}`)),
-    s(api.get(`/api/query/assemble/designer/stat/list/${query}/${flag}`)),
-    s(api.get(`/api/query/assemble/designer/table/list/${query}/${flag}`)),
-    s(api.get(`/api/query/assemble/designer/${id}/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/list/${view}/${query}/${flag}`)),
-    s(api.get(`/api/query/assemble/designer/table/export/${tableFlag}/count/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/table/${flag}/row/count/where/${where}`)),
-    s(api.get(`/api/query/assemble/designer/stat/list/${id}/${next}/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/table/export/${tableFlag}/${cnt}/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/list/${view}/${id}/${next}/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/table/list/row/${tableFlag}/${id}/${next}/${cnt}`)),
-    s(api.get(`/api/query/assemble/designer/statement/${flag}`)),
+    s(api.get(`/query/assemble/designer/neural/model/${modelFlag}`)),
+    s(api.get(`/query/assemble/designer/output/${flag}/select/file`)),
+    s(api.get(`/query/assemble/designer/icon/${query}/${flag}`)),
+    s(api.get(`/query/assemble/designer/list/summary/querycategory/${query}/${queryCategory}`)),
+    s(api.get(`/query/assemble/designer/simulate/${view}/${id}`)),
+    s(api.get(`/query/assemble/designer/stat/list/${query}/${flag}`)),
+    s(api.get(`/query/assemble/designer/table/list/${query}/${flag}`)),
+    s(api.get(`/query/assemble/designer/${id}/${cnt}`)),
+    s(api.get(`/query/assemble/designer/list/${view}/${query}/${flag}`)),
+    s(api.get(`/query/assemble/designer/table/export/${tableFlag}/count/${cnt}`)),
+    s(api.get(`/query/assemble/designer/table/${flag}/row/count/where/${where}`)),
+    s(api.get(`/query/assemble/designer/stat/list/${id}/${next}/${cnt}`)),
+    s(api.get(`/query/assemble/designer/table/export/${tableFlag}/${cnt}/${cnt}`)),
+    s(api.get(`/query/assemble/designer/list/${view}/${id}/${next}/${cnt}`)),
+    s(api.get(`/query/assemble/designer/table/list/row/${tableFlag}/${id}/${next}/${cnt}`)),
+    s(api.get(`/query/assemble/designer/statement/${flag}`)),
   ])
   const hit = rs.filter((r) => (r as any)?.data != null).length
   deepReadText.value = `查询设计器深度读 ${rs.length} 条，命中 ${hit}`
@@ -605,11 +605,11 @@ async function qdCreate(kind: 'query' | 'statement' | 'stat' | 'importmodel' | '
   if (!name) return
   try {
     let lastResp: any
-    if (kind === 'query') lastResp = await api.post('/api/query/assemble/designer/query', { name })
-    else if (kind === 'statement') lastResp = await api.post('/api/query/assemble/designer/statement', { name })
-    else if (kind === 'stat') lastResp = await api.post('/api/query/assemble/designer/stat', { name })
-    else if (kind === 'importmodel') lastResp = await api.post('/api/query/assemble/designer/importmodel', { name })
-    else lastResp = await api.post('/api/query/assemble/designer/neural/model', { name })
+    if (kind === 'query') lastResp = await api.post('/query/assemble/designer/query', { name })
+    else if (kind === 'statement') lastResp = await api.post('/query/assemble/designer/statement', { name })
+    else if (kind === 'stat') lastResp = await api.post('/query/assemble/designer/stat', { name })
+    else if (kind === 'importmodel') lastResp = await api.post('/query/assemble/designer/importmodel', { name })
+    else lastResp = await api.post('/query/assemble/designer/neural/model', { name })
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -626,15 +626,15 @@ async function qdEdit(kind: 'query' | 'statement' | 'stat' | 'view' | 'table' | 
   const eid = encodeURIComponent(id)
   try {
     let lastResp: any
-    if (kind === 'query') lastResp = await api.put(`/api/query/assemble/designer/query/${eid}`, { name: '更新查询' })
-    else if (kind === 'stat') lastResp = await api.put(`/api/query/assemble/designer/stat/${eid}`, { name: '更新统计' })
+    if (kind === 'query') lastResp = await api.put(`/query/assemble/designer/query/${eid}`, { name: '更新查询' })
+    else if (kind === 'stat') lastResp = await api.put(`/query/assemble/designer/stat/${eid}`, { name: '更新统计' })
     else if (kind === 'view')
-      lastResp = await api.put(`/api/query/assemble/designer/view/edit/${eid}`, { name: '更新视图' })
+      lastResp = await api.put(`/query/assemble/designer/view/edit/${eid}`, { name: '更新视图' })
     else if (kind === 'importmodel')
-      lastResp = await api.put(`/api/query/assemble/designer/importmodel/${eid}`, { name: '更新导入模型' })
+      lastResp = await api.put(`/query/assemble/designer/importmodel/${eid}`, { name: '更新导入模型' })
     else if (kind === 'neural')
-      lastResp = await api.put(`/api/query/assemble/designer/neural/model/${eid}`, { name: '更新神经模型' })
-    else lastResp = await api.put(`/api/query/assemble/designer/importer/save/${eid}`, { name: '保存导入器' })
+      lastResp = await api.put(`/query/assemble/designer/neural/model/${eid}`, { name: '更新神经模型' })
+    else lastResp = await api.put(`/query/assemble/designer/importer/save/${eid}`, { name: '保存导入器' })
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -654,14 +654,14 @@ async function qdDelete(
   const eid = encodeURIComponent(id)
   try {
     let lastResp: any
-    if (kind === 'query') lastResp = await api.delete(`/api/query/assemble/designer/query/${eid}`)
-    else if (kind === 'statement') lastResp = await api.delete(`/api/query/assemble/designer/statement/${eid}`)
-    else if (kind === 'stat') lastResp = await api.delete(`/api/query/assemble/designer/stat/${eid}`)
-    else if (kind === 'view') lastResp = await api.delete(`/api/query/assemble/designer/view/${eid}`)
-    else if (kind === 'table') lastResp = await api.delete(`/api/query/assemble/designer/table/${eid}`)
-    else if (kind === 'importmodel') lastResp = await api.delete(`/api/query/assemble/designer/importmodel/${eid}`)
-    else if (kind === 'neural') lastResp = await api.delete(`/api/query/assemble/designer/neural/model/${eid}`)
-    else lastResp = await api.delete(`/api/query/assemble/designer/importer/delete/${eid}`)
+    if (kind === 'query') lastResp = await api.delete(`/query/assemble/designer/query/${eid}`)
+    else if (kind === 'statement') lastResp = await api.delete(`/query/assemble/designer/statement/${eid}`)
+    else if (kind === 'stat') lastResp = await api.delete(`/query/assemble/designer/stat/${eid}`)
+    else if (kind === 'view') lastResp = await api.delete(`/query/assemble/designer/view/${eid}`)
+    else if (kind === 'table') lastResp = await api.delete(`/query/assemble/designer/table/${eid}`)
+    else if (kind === 'importmodel') lastResp = await api.delete(`/query/assemble/designer/importmodel/${eid}`)
+    else if (kind === 'neural') lastResp = await api.delete(`/query/assemble/designer/neural/model/${eid}`)
+    else lastResp = await api.delete(`/query/assemble/designer/importer/delete/${eid}`)
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -678,13 +678,13 @@ async function qdPerm(kind: 'query' | 'statement' | 'stat' | 'view' | 'table' | 
   const eid = encodeURIComponent(id)
   try {
     let lastResp: any
-    if (kind === 'query') lastResp = await api.post(`/api/query/assemble/designer/query/${eid}/permission`, {})
+    if (kind === 'query') lastResp = await api.post(`/query/assemble/designer/query/${eid}/permission`, {})
     else if (kind === 'statement')
-      lastResp = await api.post(`/api/query/assemble/designer/statement/${eid}/permission`, {})
-    else if (kind === 'stat') lastResp = await api.post(`/api/query/assemble/designer/stat/${eid}/permission`, {})
-    else if (kind === 'view') lastResp = await api.post(`/api/query/assemble/designer/view/${eid}/permission`, {})
-    else if (kind === 'table') lastResp = await api.post(`/api/query/assemble/designer/table/${eid}/permission`, {})
-    else lastResp = await api.post(`/api/query/assemble/designer/importmodel/${eid}/permission`, {})
+      lastResp = await api.post(`/query/assemble/designer/statement/${eid}/permission`, {})
+    else if (kind === 'stat') lastResp = await api.post(`/query/assemble/designer/stat/${eid}/permission`, {})
+    else if (kind === 'view') lastResp = await api.post(`/query/assemble/designer/view/${eid}/permission`, {})
+    else if (kind === 'table') lastResp = await api.post(`/query/assemble/designer/table/${eid}/permission`, {})
+    else lastResp = await api.post(`/query/assemble/designer/importmodel/${eid}/permission`, {})
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -698,26 +698,26 @@ async function qdPerm(kind: 'query' | 'statement' | 'stat' | 'view' | 'table' | 
 async function qdMisc(op: string) {
   try {
     let lastResp: any
-    if (op === 'search') lastResp = await api.post('/api/query/assemble/designer/search', {})
-    else if (op === 'searchV2') lastResp = await api.post('/api/query/assemble/designer/designer/search', { key: '' })
+    if (op === 'search') lastResp = await api.post('/query/assemble/designer/search', {})
+    else if (op === 'searchV2') lastResp = await api.post('/query/assemble/designer/designer/search', { key: '' })
     else if (op === 'tableExecute') {
       const flag = prompt('数据表 flag:', '') || ''
-      lastResp = await api.post(`/api/query/assemble/designer/table/execute/${encodeURIComponent(flag)}`, {})
+      lastResp = await api.post(`/query/assemble/designer/table/execute/${encodeURIComponent(flag)}`, {})
     } else if (op === 'statSimulate') {
       const id = prompt('统计 ID:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/stat/${encodeURIComponent(id)}/simulate`, {})
+      lastResp = await api.put(`/query/assemble/designer/stat/${encodeURIComponent(id)}/simulate`, {})
     } else if (op === 'queryIcon') {
       const flag = prompt('查询 flag:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/query/${encodeURIComponent(flag)}/icon`, {})
+      lastResp = await api.put(`/query/assemble/designer/query/${encodeURIComponent(flag)}/icon`, {})
     } else if (op === 'iconSet') {
       const flag = prompt('查询 flag:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/icon/set/${encodeURIComponent(flag)}`, {})
+      lastResp = await api.put(`/query/assemble/designer/icon/set/${encodeURIComponent(flag)}`, {})
     } else if (op === 'outputSelect') {
       const flag = prompt('输出 flag:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/output/${encodeURIComponent(flag)}/select`, {})
+      lastResp = await api.put(`/query/assemble/designer/output/${encodeURIComponent(flag)}/select`, {})
     } else {
       const qf = prompt('查询 flag:', '') || ''
-      lastResp = await api.post(`/api/query/assemble/designer/statement/list/query/${encodeURIComponent(qf)}`, {})
+      lastResp = await api.post(`/query/assemble/designer/statement/list/query/${encodeURIComponent(qf)}`, {})
     }
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -734,48 +734,48 @@ async function qdWrite2(op: string) {
     let lastResp: any
     if (op === 'statEdit') {
       const id = prompt('统计 ID:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/stat/edit/${encodeURIComponent(id)}`, {})
+      lastResp = await api.put(`/query/assemble/designer/stat/edit/${encodeURIComponent(id)}`, {})
     } else if (op === 'statDelete') {
       const id = prompt('要删除的统计 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/stat/delete/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/query/assemble/designer/stat/delete/${encodeURIComponent(id)}`)
     } else if (op === 'importRun') {
       const id = prompt('导入模型 ID:', '') || ''
-      lastResp = await api.post(`/api/query/assemble/designer/importmodel/${encodeURIComponent(id)}`, {})
+      lastResp = await api.post(`/query/assemble/designer/importmodel/${encodeURIComponent(id)}`, {})
     } else if (op === 'importEdit') {
       const id = prompt('导入模型 ID:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/importmodel/edit/${encodeURIComponent(id)}`, {})
+      lastResp = await api.put(`/query/assemble/designer/importmodel/edit/${encodeURIComponent(id)}`, {})
     } else if (op === 'importDelete') {
       const id = prompt('要删除的导入模型 ID:', '') || ''
       if (!(await confirmMsg('确定删除该导入模型？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/importmodel/delete/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/query/assemble/designer/importmodel/delete/${encodeURIComponent(id)}`)
     } else if (op === 'viewDelete') {
       const id = prompt('要删除的视图 ID:', '') || ''
       if (!(await confirmMsg('确定删除该视图？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/view/delete/${encodeURIComponent(id)}`)
+      lastResp = await api.delete(`/query/assemble/designer/view/delete/${encodeURIComponent(id)}`)
     } else if (op === 'tableDelete') {
       const flag = prompt('要删除的数据表 flag:', '') || ''
       if (!(await confirmMsg('确定删除该数据表？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/table/delete/${encodeURIComponent(flag)}`)
+      lastResp = await api.delete(`/query/assemble/designer/table/delete/${encodeURIComponent(flag)}`)
     } else if (op === 'stmtPermission') {
       const id = prompt('语句 ID:', '') || ''
-      lastResp = await api.post(`/api/query/assemble/designer/statement/permission/${encodeURIComponent(id)}`, {})
+      lastResp = await api.post(`/query/assemble/designer/statement/permission/${encodeURIComponent(id)}`, {})
     } else if (op === 'stmtExecute') {
       const flag = prompt('语句 flag:', '') || ''
       lastResp = await api.post(
-        `/api/query/assemble/designer/statement/execute/${encodeURIComponent(flag)}/page/1/size/20`,
+        `/query/assemble/designer/statement/execute/${encodeURIComponent(flag)}/page/1/size/20`,
         {},
       )
     } else if (op === 'neuralUpdate') {
       const f = prompt('模型 flag:', '') || ''
-      lastResp = await api.put(`/api/query/assemble/designer/neural/update/model/${encodeURIComponent(f)}`, {})
+      lastResp = await api.put(`/query/assemble/designer/neural/update/model/${encodeURIComponent(f)}`, {})
     } else if (op === 'neuralDelete') {
       const f = prompt('要删除的模型 flag:', '') || ''
       if (!(await confirmMsg('确定删除该神经网络模型？'))) return
-      lastResp = await api.delete(`/api/query/assemble/designer/neural/delete/model/${encodeURIComponent(f)}`)
+      lastResp = await api.delete(`/query/assemble/designer/neural/delete/model/${encodeURIComponent(f)}`)
     } else {
       const f = prompt('模型 flag:', '') || ''
-      lastResp = await api.post(`/api/query/assemble/designer/neural/model/reset/${encodeURIComponent(f)}/init`, {})
+      lastResp = await api.post(`/query/assemble/designer/neural/model/reset/${encodeURIComponent(f)}/init`, {})
     }
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -793,13 +793,13 @@ async function qdReads2() {
   const e = encodeURIComponent(flag)
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/query/assemble/designer/table/build/${e}/active`)),
-      s(api.get(`/api/query/assemble/designer/table/draft/${e}/active`)),
-      s(api.get(`/api/query/assemble/designer/table/list/${e}/${e}`)),
-      s(api.get(`/api/query/assemble/designer/stat/list/${e}/${e}`)),
-      s(api.get(`/api/query/assemble/designer/neural/generate/model/${e}`)),
-      s(api.get(`/api/query/assemble/designer/neural/learn/model/${e}`)),
-      s(api.get('/api/query/assemble/designer/table/reload/dynamic')),
+      s(api.get(`/query/assemble/designer/table/build/${e}/active`)),
+      s(api.get(`/query/assemble/designer/table/draft/${e}/active`)),
+      s(api.get(`/query/assemble/designer/table/list/${e}/${e}`)),
+      s(api.get(`/query/assemble/designer/stat/list/${e}/${e}`)),
+      s(api.get(`/query/assemble/designer/neural/generate/model/${e}`)),
+      s(api.get(`/query/assemble/designer/neural/learn/model/${e}`)),
+      s(api.get('/query/assemble/designer/table/reload/dynamic')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`查询设计器读 ${rs.length} 条命中 ${hit}`)
@@ -813,14 +813,14 @@ async function qdReads3() {
   const flag = encodeURIComponent(prompt('模型/表/查询 flag:', '') || '')
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/query/assemble/designer/neural/stop/generating/model/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/neural/stop/learn/model/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/neural/model/${flag}/reset/status`)),
-      s(api.get(`/api/query/assemble/designer/table/build/dispatch/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/table/build/query/${flag}`)),
-      s(api.get(`/api/query/assemble/designer/table/${flag}/build/dispatch`)),
-      s(api.get(`/api/query/assemble/designer/table/${flag}/status/build`)),
-      s(api.get(`/api/query/assemble/designer/table/${flag}/status/draft`)),
+      s(api.get(`/query/assemble/designer/neural/stop/generating/model/${flag}`)),
+      s(api.get(`/query/assemble/designer/neural/stop/learn/model/${flag}`)),
+      s(api.get(`/query/assemble/designer/neural/model/${flag}/reset/status`)),
+      s(api.get(`/query/assemble/designer/table/build/dispatch/${flag}`)),
+      s(api.get(`/query/assemble/designer/table/build/query/${flag}`)),
+      s(api.get(`/query/assemble/designer/table/${flag}/build/dispatch`)),
+      s(api.get(`/query/assemble/designer/table/${flag}/status/build`)),
+      s(api.get(`/query/assemble/designer/table/${flag}/status/draft`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`查询设计器构建/神经态读 ${rs.length} 条命中 ${hit}`)
@@ -833,7 +833,7 @@ async function qdDeleteDesigner() {
   if (!id) return
   if (!(await confirmMsg('确定删除该查询设计器？'))) return
   try {
-    const lastResp: any = await api.post(`/api/query/assemble/designer/delete/${id}`, {})
+    const lastResp: any = await api.post(`/query/assemble/designer/delete/${id}`, {})
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -846,11 +846,11 @@ async function qdDeleteDesigner() {
 async function qdInput(op: 'compare' | 'cover' | 'create' | 'prepare/cover' | 'prepare/create') {
   try {
     let lastResp: any
-    if (op === 'compare') lastResp = await api.put('/api/query/assemble/designer/input/compare', {})
-    else if (op === 'cover') lastResp = await api.put('/api/query/assemble/designer/input/cover', {})
-    else if (op === 'create') lastResp = await api.put('/api/query/assemble/designer/input/create', {})
-    else if (op === 'prepare/cover') lastResp = await api.put('/api/query/assemble/designer/input/prepare/cover', {})
-    else lastResp = await api.put('/api/query/assemble/designer/input/prepare/create', {})
+    if (op === 'compare') lastResp = await api.put('/query/assemble/designer/input/compare', {})
+    else if (op === 'cover') lastResp = await api.put('/query/assemble/designer/input/cover', {})
+    else if (op === 'create') lastResp = await api.put('/query/assemble/designer/input/create', {})
+    else if (op === 'prepare/cover') lastResp = await api.put('/query/assemble/designer/input/prepare/cover', {})
+    else lastResp = await api.put('/query/assemble/designer/input/prepare/create', {})
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -867,13 +867,13 @@ async function qdTableRow(op: 'insert' | 'update' | 'delete' | 'save' | 'deleteA
   const ef = encodeURIComponent(flag)
   try {
     let lastResp: any
-    if (op === 'insert') lastResp = await api.post(`/api/query/assemble/designer/table/${ef}/row`, {})
-    else if (op === 'save') lastResp = await api.post(`/api/query/assemble/designer/table/${ef}/row/save`, {})
-    else if (op === 'deleteAll') lastResp = await api.delete(`/api/query/assemble/designer/table/${ef}/row/delete/all`)
+    if (op === 'insert') lastResp = await api.post(`/query/assemble/designer/table/${ef}/row`, {})
+    else if (op === 'save') lastResp = await api.post(`/query/assemble/designer/table/${ef}/row/save`, {})
+    else if (op === 'deleteAll') lastResp = await api.delete(`/query/assemble/designer/table/${ef}/row/delete/all`)
     else {
       const rid = encodeURIComponent(prompt('行 ID:', '') || '')
-      if (op === 'update') lastResp = await api.put(`/api/query/assemble/designer/table/${ef}/row/${rid}`, {})
-      else lastResp = await api.delete(`/api/query/assemble/designer/table/${ef}/row/${rid}`)
+      if (op === 'update') lastResp = await api.put(`/query/assemble/designer/table/${ef}/row/${rid}`, {})
+      else lastResp = await api.delete(`/query/assemble/designer/table/${ef}/row/${rid}`)
     }
     if (!queryManagerWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -889,7 +889,7 @@ async function runQuery() {
   if (!sqlText.value.trim() || !selected.value) return
   resultLoading.value = true
   try {
-    const r: any = await api.post('/api/query/assemble/designer/execute', {
+    const r: any = await api.post('/query/assemble/designer/execute', {
       id: selected.value.id,
       sql: sqlText.value,
     })
@@ -909,7 +909,7 @@ async function runStats() {
   resultLoading.value = true
   statError.value = ''
   try {
-    const r: any = await api.post('/api/query/assemble/designer/stat/do', {
+    const r: any = await api.post('/query/assemble/designer/stat/do', {
       id: selected.value.id,
       dimension: statConfig.value.dimension,
       metric: statConfig.value.metric,
@@ -926,7 +926,7 @@ async function runStats() {
 
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/query/assemble/designer/delete/${id}`),
+  mutationFn: (id: string) => api.delete(`/query/assemble/designer/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['query', 'defs'] })
     if (selected.value?.id) selected.value = null
@@ -942,7 +942,7 @@ const cm = useMutation({
   onSettled: () => (createSaving.value = false),
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: () =>
-    api.post('/api/query/assemble/designer/create', {
+    api.post('/query/assemble/designer/create', {
       name: nform.value.name,
       sql: nform.value.sql,
       category: nform.value.category,
@@ -1108,7 +1108,7 @@ async function importData() {
   for (let i = 0; i < picked.length; i++) {
     try {
       await api.post(
-        `/api/query/assemble/designer/table/${encodeURIComponent(flag)}/row`,
+        `/query/assemble/designer/table/${encodeURIComponent(flag)}/row`,
         Object.fromEntries(headers.map((h, j) => [h, picked[i]?.[j] ?? ''])),
       )
       ok++
@@ -1153,7 +1153,7 @@ async function runBatch() {
     if (!batchRunning.value) break
     const t0 = Date.now()
     try {
-      await api.post('/api/query/assemble/designer/execute', { sql: stmt.trim() })
+      await api.post('/query/assemble/designer/execute', { sql: stmt.trim() })
       batchResults.value.push({ success: true, message: '执行成功', duration: Date.now() - t0 })
     } catch (e: any) {
       batchResults.value.push({ success: false, message: e?.message ?? '执行失败', duration: Date.now() - t0 })
@@ -1273,7 +1273,7 @@ async function doImport() {
     let fail = 0
     for (const q of data) {
       try {
-        await api.post('/api/query/assemble/designer/create', q)
+        await api.post('/query/assemble/designer/create', q)
         ok++
       } catch {
         fail++

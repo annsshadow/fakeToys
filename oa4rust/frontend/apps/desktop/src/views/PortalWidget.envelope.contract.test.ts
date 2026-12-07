@@ -39,7 +39,7 @@ function execParse(resp: unknown): Promise<unknown> {
     .join('')
   const api = { get: async (_u: string): Promise<unknown> => resp }
   const loading = { value: false }
-  const listEp = '/api/portal/assemble/designer/widget/list'
+  const listEp = '/portal/assemble/designer/widget/list'
   return new Function('api', 'loading', 'listEp', `return (async () => {${body}})()`)(api, loading, listEp)
 }
 
@@ -82,9 +82,9 @@ describe('R348 PortalWidgetDesigner 双层信封解析', () => {
   })
 
   it('端点与写链保持原样', () => {
-    expect(src).toContain("const listEp = '/api/portal/assemble/designer/widget/list'")
+    expect(src).toContain("const listEp = '/portal/assemble/designer/widget/list'")
     expect(src).toContain('api.post(createEp, payload)')
-    expect(src).toContain('/api/portal/assemble/designer/widget/save/')
+    expect(src).toContain('/portal/assemble/designer/widget/save/')
     expect(src).toContain('widget/delete/')
   })
 })

@@ -38,7 +38,7 @@ describe('R308 skeleton bar gate — PortalScriptDesignerApp', () => {
     expect(tpl).toContain('script-hero ai-page ai-panel')
     expect(tpl).toContain('script-workbench ai-panel')
     expect(tpl).toContain('<ScriptWorkbench')
-    expect(src).toContain('/api/portal/assemble/designer/script/list/manager')
+    expect(src).toContain('/portal/assemble/designer/script/list/manager')
     expect(src).toMatch(/\.ai-page\s*\{[^}]*var\(--ai-grid-2\)/)
   })
 })

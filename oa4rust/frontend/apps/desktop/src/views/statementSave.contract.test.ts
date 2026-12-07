@@ -3,7 +3,7 @@
 /**
  * R614b QueryStatementDesigner 保存按钮 saveStatement 死绑定真修复契约。
  * 真父 :15 @click="saveStatement" 无函数定义 → 点击静默 no-op（RED）。
- * 修复后定义 saveStatement：按 id 复用 PUT /api/query/assemble/designer/save/{id}，
+ * 修复后定义 saveStatement：按 id 复用 PUT /query/assemble/designer/save/{id}，
  * 经 queryStatementWriteSucceeded 守卫 envelope，不误报成功，无 prompt 副作用。
  */
 // @vitest-environment node
@@ -120,7 +120,7 @@ describe('R614b 保存按钮绑定静态守卫', () => {
   })
   it('按 id 复用现有 PUT save 端点，不引入 prompt 副作用', () => {
     const body = bodyOf('saveStatement')
-    expect(body).toContain('/api/query/assemble/designer/save/')
+    expect(body).toContain('/query/assemble/designer/save/')
     expect(body).not.toContain('prompt(')
   })
 })
@@ -130,7 +130,7 @@ describe('R614b saveStatement 动态行为', () => {
     const c = await run(makeCtx({ type: 'success' }, ITEM))
     expect(c.calls.length).toBe(1)
     expect(c.calls[0].method).toBe('PUT')
-    expect(c.calls[0].url).toContain('/api/query/assemble/designer/save/R614b-FAKE-ID')
+    expect(c.calls[0].url).toContain('/query/assemble/designer/save/R614b-FAKE-ID')
     expect(c.calls[0].payload.sql).toBe('select 1')
     expect(c.calls[0].payload.name).toBe('测试语句')
     expect(c.info.length).toBeGreaterThan(0)

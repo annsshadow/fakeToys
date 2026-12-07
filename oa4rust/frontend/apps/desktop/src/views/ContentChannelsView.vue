@@ -33,7 +33,7 @@
     <section class="glass-card back-section" role="region" aria-label="返回内容中心">
       <h2>返回内容中心</h2>
       <p>查看文档与内容请返回内容中心文档页。</p>
-      <router-link to="/app/content/documents">返回内容中心 →</router-link>
+      <router-link to="/content/documents">返回内容中心 →</router-link>
     </section>
   </div>
 </template>

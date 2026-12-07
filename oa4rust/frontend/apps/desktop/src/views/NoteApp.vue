@@ -79,8 +79,8 @@ interface Item {
 const foldGroups = [{ key: 'read', label: '读取与统计' }]
 const endpointCount = 1
 
-const listEp = '/api/cms/core/entity/note/list'
-const createEp = '/api/cms/core/entity/note/create'
+const listEp = '/cms/core/entity/note/list'
+const createEp = '/cms/core/entity/note/create'
 const qk = ['Note', 'list']
 
 const search = ref(''),
@@ -140,7 +140,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.put(`/api/cms/core/entity/note/save/${editingId.value}`, payload)
+    if (editingId.value) return api.put(`/cms/core/entity/note/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -157,7 +157,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/cms/core/entity/note/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/cms/core/entity/note/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

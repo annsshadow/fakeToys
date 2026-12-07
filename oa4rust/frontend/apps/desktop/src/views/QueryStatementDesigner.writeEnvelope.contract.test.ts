@@ -163,7 +163,7 @@ describe('R406 QueryStatementDesigner saveByFlag 失败信封契约', () => {
   it('saveByFlag: 失败信封下仍发出真实 PUT 且 URL/payload 正确（改判定不改端点）', async () => {
     const { calls } = await run({ __resp: { type: 'error', message: 'statement not found' }, __flag: 'FLAG/X' })
     expect(calls.puts.length).toBe(1)
-    expect(calls.puts[0][0]).toContain('/api/query/assemble/designer/statement/')
+    expect(calls.puts[0][0]).toContain('/query/assemble/designer/statement/')
     expect(calls.puts[0][0]).toContain('FLAG%2FX')
     expect(calls.puts[0][1]).toHaveProperty('alias')
     expect(calls.puts[0][1]).toHaveProperty('data')

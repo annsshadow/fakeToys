@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R80 PC 内容审核待审列表端点错配修复契约（行为级活断言）。
- * 400 根因：门面 listForReview 空 body POST /api/document/list/document（按 ids 查详情端点）
+ * 400 根因：门面 listForReview 空 body POST /document/list/document（按 ids 查详情端点）
  * → handler 强制 ids 返 400 → View 恒空。修复：改走真实全量列表端点
- * /api/document/filter/list/1/size/50/manager（document_filter_paging_manager_u3，
+ * /document/filter/list/1/size/50/manager（document_filter_paging_manager_u3，
  * lib.rs:11638 → list_from_table_filtered_legacy → ActionResult::legacy_success(data数组)）。
  * 禁自证：mock 返回形状来自真实 ActionResult（data 为数组），不是为过测试编造。
  */
@@ -77,12 +77,12 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(H.calls.length, '门面必须真实发出一次 post').toBe(1)
     const c = H.calls[0]
     expect(c.method).toBe('post')
-    expect(c.path, '必须走全量列表端点').toBe('/api/document/filter/list/1/size/50/manager')
-    expect(c.path, '旧按 ids 端点必须清零').not.toBe('/api/document/list/document')
+    expect(c.path, '必须走全量列表端点').toBe('/document/filter/list/1/size/50/manager')
+    expect(c.path, '旧按 ids 端点必须清零').not.toBe('/document/list/document')
     expect(c.body, '新端点支持空 body').toEqual({})
     const src = readFileSync(FACADE, 'utf8')
-    expect(src).toContain("api.post(`/api/document/filter/list/${1}/size/${50}/manager`")
-    expect(src).not.toContain("api.post('/api/document/list/document'")
+    expect(src).toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
+    expect(src).not.toContain("api.post('/document/list/document'")
   })
 
   it('②决定性 DOM：真列真状态 mock，draft 待审行进 DOM、published 排除、四字段真值（旧实现必红）', async () => {
@@ -96,7 +96,7 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     ]
     const { host, app } = await mountView()
     expect(H.calls.length, '挂载后门面必须真被调用').toBeGreaterThan(0)
-    expect(H.calls[0].path).toBe('/api/document/filter/list/1/size/50/manager')
+    expect(H.calls[0].path).toBe('/document/filter/list/1/size/50/manager')
     if (STRICT) {
       const rows = host.querySelectorAll('[data-testid="content-review-row"]')
       expect(rows.length, '三条 draft 待审行必须进 DOM、published 排除').toBe(3)
@@ -129,8 +129,8 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(respSrc, 'legacy_success 承载数组').toContain('pub fn legacy_success(data: T, count: i64, size: i64)')
     const reg = readFileSync(resolve(VDIR, '../../../../../tests/contracts/backend-registered-routes.fixture.ts'), 'utf8')
     const methods = readFileSync(resolve(VDIR, '../../../../../tests/contracts/backend-route-methods.fixture.ts'), 'utf8')
-    expect(reg).toContain('/api/document/filter/list/{page}/size/{size}/manager')
-    expect(methods).toContain("'/api/document/filter/list/{}/size/{}/manager': ['POST']")
+    expect(reg).toContain('/document/filter/list/{page}/size/{size}/manager')
+    expect(methods).toContain("'/document/filter/list/{}/size/{}/manager': ['POST']")
     const view = readFileSync(VIEW, 'utf8')
     expect(view, 'View 消费点零改仍走门面').toContain('contentCenterService.listForReview()')
     expect(view, 'View 不得直连端点字面').not.toMatch(/api\.(post|get)\(/)
@@ -138,9 +138,9 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
 
   it('⑤R15 守卫最小同步且未软化：:108/:115 换端点、无 skip、断言仍硬', () => {
     const r15 = readFileSync(R15CONTRACT, 'utf8')
-    expect(r15, 'R15 必须同步新端点 calls').toContain("{ verb: 'post', path: '/api/document/filter/list/1/size/50/manager' }")
-    expect(r15, 'R15 必须同步新端点 source 断言').toContain("toContain(\"api.post(`/api/document/filter/list/${1}/size/${50}/manager`\")")
-    expect(r15, '旧端点断言必须清零').not.toContain("{ verb: 'post', path: '/api/document/list/document' }")
+    expect(r15, 'R15 必须同步新端点 calls').toContain("{ verb: 'post', path: '/document/filter/list/1/size/50/manager' }")
+    expect(r15, 'R15 必须同步新端点 source 断言').toContain("toContain(\"api.post(`/document/filter/list/${1}/size/${50}/manager`\")")
+    expect(r15, '旧端点断言必须清零').not.toContain("{ verb: 'post', path: '/document/list/document' }")
     expect(r15, '禁 it.skip').not.toMatch(/it\.skip|describe\.skip/)
     expect(r15, '门面闭环断言保留').toContain("toEqual([")
   })
@@ -149,6 +149,6 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     const view = readFileSync(VIEW, 'utf8')
     expect(view).toContain('contentCenterService.listForReview()')
     const src = readFileSync(FACADE, 'utf8')
-    expect(src).toContain('/api/document/filter/list/${1}/size/${50}/manager')
+    expect(src).toContain('/document/filter/list/${1}/size/${50}/manager')
   })
 })

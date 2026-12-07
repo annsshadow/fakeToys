@@ -13,8 +13,8 @@ const file = source('FileManager.vue')
 const role = source('RoleManager.vue')
 const proc = source('ProcessWork.vue')
 
-const fileNewCall = `/api/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || 'root'}`
-const fileOldCall = `/api/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || ''}`
+const fileNewCall = `/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || 'root'}`
+const fileOldCall = `/file/assemble/control/file/list/${String.fromCharCode(36)}{folderId || ''}`
 const procRawTitle = '{{ opened.title || opened.processName'
 
 describe('非样式问题修复契约', () => {
@@ -24,8 +24,8 @@ describe('非样式问题修复契约', () => {
   })
 
   it('角色列表调用后端实际注册的角色列表端点', () => {
-    expect(role).toMatch(/api\.get\(['"]\/api\/authentication\/role\/list['"]\)/)
-    expect(role).not.toMatch(/api\.post\(['"]\/api\/role\/list['"]\)/)
+    expect(role).toMatch(/api\.get\(['"]\/authentication\/role\/list['"]\)/)
+    expect(role).not.toMatch(/api\.post\(['"]\/role\/list['"]\)/)
     expect(role).toContain('loadRoles()')
   })
 

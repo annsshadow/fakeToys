@@ -63,7 +63,7 @@ describe('R191 查询定义写后刷新列表', () => {
       for (const sig of ['async function qdCreate(', 'async function qdEdit(', 'async function qdDelete(']) {
         expect(bodyOf(sig) ?? '').toContain('queryManagerWriteSucceeded(lastResp)')
       }
-      expect(source).toContain("api.post('/api/query/assemble/designer/query'")
+      expect(source).toContain("api.post('/query/assemble/designer/query'")
       expect(source).toContain('assemble/designer/query/')
       expect(source).toContain('已创建')
       expect(source).toContain('已更新')

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R33 PC 组织架构视图契约：/app/org/team 去 redirect 空壳。
+ * R33 PC 组织架构视图契约：/org/team 去 redirect 空壳。
  * 后端 u2_org.rs departments_tree 真实字段 id/name/parentId/level/children（children 由 parent_id 组装），
- * 前端经 orgPersonService.getDepartmentTree() GET /api/departments/tree 取 response.data.data。
+ * 前端经 orgPersonService.getDepartmentTree() GET /departments/tree 取 response.data.data。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -62,33 +62,33 @@ describe('R33 PC 组织架构：三区块 + 真部门树字段 + 门面真消费
     expect(text, '视图 testid 缺失').toContain('data-testid="org-chart-view"')
   })
 
-  it('2 main.ts /app/org/team 真改 component；file/process redirect 基线、58 别名、login 兜底与相邻路由零回归', () => {
-    expect(MAIN_TS, 'team 路由未改 component').toMatch(/path: '\/app\/org\/team',\s*name: 'MyTeamView',\s*component: \(\) => import\('\.\/views\/MyTeamView\.vue'\),\s*meta: \{ title: '我的团队' \}/)
-    expect(MAIN_TS, 'team 仍 redirect').not.toMatch(/path: '\/app\/org\/team',\s*redirect:/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/org'/g)].length, 'org redirect 清零').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'file redirect 基线 0 未动').toBe(0)
+  it('2 main.ts /org/team 真改 component；file/process redirect 基线、58 别名、login 兜底与相邻路由零回归', () => {
+    expect(MAIN_TS, 'team 路由未改 component').toMatch(/path: '\/org\/team',\s*name: 'MyTeamView',\s*component: \(\) => import\('\.\/views\/MyTeamView\.vue'\),\s*meta: \{ title: '我的团队' \}/)
+    expect(MAIN_TS, 'team 仍 redirect').not.toMatch(/path: '\/org\/team',\s*redirect:/)
+    expect([...MAIN_TS.matchAll(/redirect: '\/org'/g)].length, 'org redirect 清零').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'file redirect 基线 0 未动').toBe(0)
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length, '58 条别名被改').toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(MAIN_TS, 'directory 路由被破坏').toMatch(/path: '\/app\/org\/directory',\s*name: 'OrgDirectoryView'/)
-    expect(MAIN_TS, 'person 路由被破坏').toMatch(/path: '\/app\/org\/person\/:id',\s*name: 'PersonDetailView'/)
+    expect(MAIN_TS, 'directory 路由被破坏').toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView'/)
+    expect(MAIN_TS, 'person 路由被破坏').toMatch(/path: '\/org\/person\/:id',\s*name: 'PersonDetailView'/)
   })
 
-  it('3 复用门面 getDepartmentTree：GET /api/departments/tree 真执行，门面零改', async () => {
+  it('3 复用门面 getDepartmentTree：GET /departments/tree 真执行，门面零改', async () => {
     const aStart = FACADE_SRC.indexOf('export const orgPersonService')
     expect(aStart, 'orgPersonService 缺失').toBeGreaterThanOrEqual(0)
     const aEnd = FACADE_SRC.indexOf('\n}', aStart)
     const aBlock = FACADE_SRC.slice(aStart, aEnd)
-    expect(aBlock, 'getDepartmentTree 缺失').toMatch(/getDepartmentTree:\s*\(\)\s*=>\s*api\.get\('\/api\/departments\/tree'\)/)
+    expect(aBlock, 'getDepartmentTree 缺失').toMatch(/getDepartmentTree:\s*\(\)\s*=>\s*api\.get\('\/departments\/tree'\)/)
     for (const m of ['searchPeople', 'getPersonDetail']) expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     expect([...FACADE_SRC.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
     const facade = await import(FACADE)
     const svc = facade.orgPersonService as any
     await svc.getDepartmentTree()
-    expect(calls).toEqual([{ verb: 'get', path: '/api/departments/tree' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/departments/tree' }])
     expect(src(), '视图未调用门面方法').toContain('orgPersonService.getDepartmentTree()')
   })
 
@@ -143,13 +143,13 @@ describe('R33 PC 组织架构：三区块 + 真部门树字段 + 门面真消费
     expect(text, '禁死筛选按钮文案').not.toMatch(/按状态筛选|按部门筛选|按时间筛选/)
   })
 
-  it('7 返回通讯录 router-link 真指向 /app/org/directory；职责边界与守卫锚点原样', () => {
+  it('7 返回通讯录 router-link 真指向 /org/directory；职责边界与守卫锚点原样', () => {
     expect(has()).toBe(true)
     const c = back()
-    expect(c, '未指向通讯录').toContain('/app/org/directory')
+    expect(c, '未指向通讯录').toContain('/org/directory')
     expect(c, '不是 router-link').toContain('<router-link')
     expect(c, '返回文案缺失').toContain('返回通讯录')
-    expect(MAIN_TS, 'directory 路由被破坏').toMatch(/path: '\/app\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
+    expect(MAIN_TS, 'directory 路由被破坏').toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const orgPersonService')
   })
 })

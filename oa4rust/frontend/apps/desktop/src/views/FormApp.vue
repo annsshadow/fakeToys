@@ -258,7 +258,7 @@ async function loadList() {
   loading.value = true
   listError.value = ''
   try {
-    const r = await api.get('/api/form/list/all')
+    const r = await api.get('/form/list/all')
     items.value = r.data ?? []
   } catch (e) {
     // 失败保留旧表单并显式报错，不能和「真的没有表单」混成同一种空态。
@@ -273,7 +273,7 @@ async function loadV2() {
   v2Error.value = ''
   try {
     // 后端无 form/v2 列表端点；v2 视图复用 form/list/all。
-    const r = await api.get('/api/form/list/all')
+    const r = await api.get('/form/list/all')
     itemsV2.value = r.data ?? []
   } catch (e) {
     // 失败保留旧 V2 表单并显式报错，不能和「真的没有 V2 表单」混成同一种空态。
@@ -285,7 +285,7 @@ async function loadV2() {
 
 function viewDetail(f: FormItem) {
   api
-    .get(`/api/form/${f.id}`)
+    .get(`/form/${f.id}`)
     .then((r) => {
       detailItem.value = r.data ?? f
     })
@@ -343,9 +343,9 @@ async function saveForm() {
     const payload = { name: mform.value.name, definition: mform.value.schema }
     let lastResp: any
     if (editingForm.value?.id) {
-      lastResp = await api.put(`/api/form/${editingForm.value.id}`, payload)
+      lastResp = await api.put(`/form/${editingForm.value.id}`, payload)
     } else {
-      lastResp = await api.post('/api/form', payload)
+      lastResp = await api.post('/form', payload)
     }
     if (!formWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '保存未生效，请刷新后重试')
@@ -363,7 +363,7 @@ async function saveForm() {
 async function deleteForm(f: FormItem) {
   if (!(await confirmMsg(`确定删除表单「${f.name || f.id}」？`))) return
   try {
-    const lastResp: any = await api.delete(`/api/form/${f.id}`)
+    const lastResp: any = await api.delete(`/form/${f.id}`)
     if (!formWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -417,7 +417,7 @@ async function doImport() {
     let fail = 0
     for (const f of data) {
       try {
-        await api.post('/api/form', f)
+        await api.post('/form', f)
         ok++
       } catch {
         fail++

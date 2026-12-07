@@ -8,7 +8,7 @@
  * 三处高危守卫 ReferenceError，契约做源码级 import 断言。
  * type 判定为主：type:success（或 type 缺省且 success 非 false）为成功前提；
  * 传 flagKey 时额外要求 data[flagKey] 或顶层 [flagKey] 严格 === true。
- * 源码级函数体真执行（Function/AsyncFunction 注入 op/prompt/confirmMsg/api/refs），非文本断言。
+ * 源码级函数体真执行（Function/AsyncFunction 注入 op/prompt/confirmMsg/refs），非文本断言。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

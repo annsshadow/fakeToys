@@ -99,8 +99,8 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/cms/core/entity/module/list'
-const createEp = '/api/cms/core/entity/module/create'
+const listEp = '/cms/core/entity/module/list'
+const createEp = '/cms/core/entity/module/create'
 const qk = ['cms_Module', 'list']
 
 const search = ref(''),
@@ -160,7 +160,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.put(`/api/cms/core/entity/module/save/${editingId.value}`, payload)
+    if (editingId.value) return api.put(`/cms/core/entity/module/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -177,7 +177,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/cms/core/entity/module/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/cms/core/entity/module/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

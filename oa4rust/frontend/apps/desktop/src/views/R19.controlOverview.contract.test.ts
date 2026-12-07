@@ -65,7 +65,7 @@ describe('R19 系统概览三分区 IA（概览统计 → 设计器中心 → �
     expect(secA).toContain('{{ s.label }}')
   })
 
-  it('设计器中心区 designers 八卡 router-link 真跳转且全部保持 /app/admin/* 原路径', () => {
+  it('设计器中心区 designers 八卡 router-link 真跳转且全部保持 /admin/* 原路径', () => {
     const s = src()
     const secB = between(tpl(s), 'aria-label="设计器中心"', 'aria-label="最近应用"')
     expect(secB, '设计器中心分区切片为空').not.toBe('')
@@ -75,23 +75,23 @@ describe('R19 系统概览三分区 IA（概览统计 → 设计器中心 → �
     expect(secB).toContain('{{ item.title }}')
     expect(secB).toContain('{{ item.desc }}')
     expect(secB).toContain('nav-card')
-    const adminPaths = s.split("path: '/app/admin/").length - 1
-    const allPaths = s.split("path: '/app/").length - 1
-    expect(adminPaths, 'designers 八卡应保持 8 条 /app/admin 路径').toBe(8)
-    expect(allPaths, '不得残留非 admin 的 /app/* 旧路径').toBe(8)
+    const adminPaths = s.split("path: '/admin/").length - 1
+    const allPaths = s.split("path: '/").length - 1
+    expect(adminPaths, 'designers 八卡应保持 8 条 /admin 路径').toBe(8)
+    expect(allPaths, '不得残留非 admin 的 /* 旧路径').toBe(8)
   })
 
-  it('最近应用区 apps.slice(0,6) 列表真渲染且 router-link 保持 /app/admin/program', () => {
+  it('最近应用区 apps.slice(0,6) 列表真渲染且 router-link 保持 /admin/program', () => {
     const s = src()
     const t = tpl(s)
     const secC = t.slice(t.indexOf('aria-label="最近应用"'))
     expect(secC, '最近应用分区切片为空').not.toBe('')
     expect(secC).toContain('v-if="apps.length > 0"')
     expect(secC).toContain('apps.slice(0,6)')
-    expect(secC).toContain("'/app/admin/program'")
+    expect(secC).toContain("'/admin/program'")
     expect(secC).toContain('{{ a.name }}')
     expect(secC).toContain('{{ a.flag }}')
-    expect(secC).not.toContain("to='/app/program'")
+    expect(secC).not.toContain("to='/program'")
   })
 
   it('script 关键逻辑逐字保留（imports/stats/apps/designers/loadStats/onMounted），无位置拆分', () => {
@@ -106,8 +106,8 @@ describe('R19 系统概览三分区 IA（概览统计 → 设计器中心 → �
       'const designers = [',
       'async function loadStats()',
       'Promise.allSettled([',
-      "api.get('/api/processplatform/assemble/surface/work/count/currentperson')",
-      "api.get('/api/program_center/application/list')",
+      "api.get('/processplatform/assemble/surface/work/count/currentperson')",
+      "api.get('/program/application/list')",
       'stats.value = [',
       'apps.value = list.map(',
       'onMounted(loadStats)',
