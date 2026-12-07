@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** R300 B6: H5 端首轮视觉语言对齐契约。
- * 断言 AI 令牌从桌面 packages/ui 引入移动端全局样式，22 个页面（21 路由 + App.vue）
+ * 断言 AI 令牌从桌面 packages/ui 引入移动端全局样式，16 个页面（15 路由 + App.vue）
  * 均出现一处 ai-* 类锚点，且关键锚点从纯色升级为渐变/玻璃，但既有语义色合同不变。 */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -14,18 +14,12 @@ const pagesJson = JSON.parse(src('pages.json'))
 
 const PAGES: string[] = [
   'pages/index/index.vue',
-  'pages/message/message.vue',
-  'pages/chat/chat.vue',
   'pages/process/process.vue',
   'pages/process/start.vue',
   'pages/attendance/attendance.vue',
   'pages/doc/doc.vue',
   'pages/contacts/contacts.vue',
-  'pages/meeting/meeting.vue',
   'pages/calendar/calendar.vue',
-  'pages/bbs/bbs.vue',
-  'pages/bbs/topic.vue',
-  'pages/bbs/new.vue',
   'pages/collect/collect.vue',
   'pages/browse/browse.vue',
   'pages/search/search.vue',
@@ -36,7 +30,7 @@ const PAGES: string[] = [
   'pages/login/login.vue',
 ]
 
-describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
+describe('R300 H5 视觉语言首轮对齐（15 路由 + App.vue 覆盖）', () => {
   it('App.vue 消费桌面 R300 AI 令牌：8px 栅格/渐变/玻璃/弹簧缓动/shimmer', () => {
     for (const token of [
       '--ai-grid-unit',
@@ -64,13 +58,13 @@ describe('R300 H5 视觉语言首轮对齐（20 页面覆盖）', () => {
     expect(app).toContain('@keyframes ai-shimmer')
   })
 
-  it('pages.json 的 21 个路由都拥有对应页面文件（第 22 个为 App.vue）', () => {
+  it('pages.json 的 15 个路由都拥有对应页面文件（第 16 个为 App.vue）', () => {
     const routed = pagesJson.pages.map((p: { path: string }) => `${p.path}.vue`)
     expect(routed.sort()).toEqual([...PAGES].sort())
     for (const page of PAGES) expect(() => src(page), page).not.toThrow()
   })
 
-  it('全部 21 个路由页面都带有 R300 H5 视觉锚点 class="ai-*"', () => {
+  it('全部 15 个路由页面都带有 R300 H5 视觉锚点 class="ai-*"', () => {
     for (const page of PAGES) {
       expect(src(page), page).toMatch(/class="[^"]*\bai-[a-z-]+\b[^"]*"/)
     }

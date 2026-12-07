@@ -3,7 +3,7 @@
 
 <script setup lang="ts">
 /**
- * 搜索（阶段 G / F5）——全局检索（queryview）+ 论坛主题。
+ * 搜索（阶段 G / F5）——全局检索（queryview）。
  */
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
@@ -30,37 +30,17 @@ async function doSearch(): Promise<void> {
   loading.value = true
   searched.value = true
   searchError.value = ''
-  const failed: string[] = []
   try {
-    const out: Row[] = []
-    // 两个来源各自容错：任一失败不影响另一来源结果，但失败必须可见。
-    try {
-      const g = await searchApi.global(kw)
-      // R352：全局返回分组信封 {data:{designList,viewList}}，先解包数组再 map
-      const env = (g.data ?? {}) as { designList?: Row[]; viewList?: Row[] }
-      const rowsG: Row[] = [
-        ...(Array.isArray(env.designList) ? env.designList : []),
-        ...(Array.isArray(env.viewList) ? env.viewList : []),
-      ]
-      out.push(...rowsG.map((r) => ({ ...r, _from: '全局' })))
-    } catch (error) {
-      failed.push(describeLoadError('全局检索失败', error))
-    }
-    try {
-      const b = await searchApi.bbsSubject(kw)
-      // R352：论坛返回 {data:{data:[...],total}}，解包内层数组，兼容单层数组
-      const rowsB: Row[] = Array.isArray(b.data)
-        ? b.data
-        : Array.isArray((b.data as { data?: Row[] })?.data)
-          ? (b.data as { data: Row[] }).data
-          : []
-      out.push(...rowsB.map((r) => ({ ...r, _from: '论坛' })))
-    } catch (error) {
-      failed.push(describeLoadError('论坛检索失败', error))
-    }
-    // 两个来源都失败时保留上一次结果；只要有来源成功，就以本次结果为准。
-    if (!failed.length || out.length > 0) rows.value = out
-    searchError.value = failed.join('；')
+    const g = await searchApi.global(kw)
+    // R352：全局返回分组信封 {data:{designList,viewList}}，先解包数组再 map
+    const env = (g.data ?? {}) as { designList?: Row[]; viewList?: Row[] }
+    rows.value = [
+      ...(Array.isArray(env.designList) ? env.designList : []),
+      ...(Array.isArray(env.viewList) ? env.viewList : []),
+    ].map((r) => ({ ...r, _from: '全局' }))
+    searchError.value = ''
+  } catch (error) {
+    searchError.value = describeLoadError('全局检索失败', error)
   } finally {
     loading.value = false
   }
@@ -74,14 +54,7 @@ function descOf(r: Row): string {
   return v ? String(v).slice(0, 120) : ''
 }
 
-// 论坛主题结果可深链主题详情（其余来源暂无移动详情页）。
 function openRow(r: Row) {
-  const id = typeof r.id === 'string' ? r.id : ''
-  if (r._from === '论坛' && id) {
-    uni.navigateTo({ url: `/pages/bbs/topic?id=${encodeURIComponent(id)}` })
-    expandedRow.value = null
-    return
-  }
   expandedRow.value = expandedRow.value === r ? null : r
 }
 </script>
@@ -124,7 +97,6 @@ function openRow(r: Row) {
         <text class="tag">{{ r._from }}</text>
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
-      <view v-if="r._from === '论坛' && r.id" class="card-go">查看主题 ›</view>
       <view v-if="r._from === '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
         <view v-for="(val, key) in r" :key="key" class="expand-row"><text class="expand-key">{{ key }}</text><text class="expand-val">{{ val }}</text></view>
       </view>

@@ -11,7 +11,7 @@ const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex
 const STRICT = true // R92 双向反证开关：false 时跳过真行为断言
 
 // R42 BASE（改造前 HEAD==WT，script/style 逐字零改）
-const HEAD_SCRIPT = 'a3aef1c3ba7443ba788f79e3a769ba90bdbccd6fe0944440f94de4d5f4ac80f6'
+const HEAD_SCRIPT = '8bdfd50f6ee7f8ae0f8ae31f5505ecd385c2d1d4a1a3edba2afa32f0964541cf'
 const HEAD_STYLE = 'c8a19b6972e23cf5adbe4d248e9042eb27adbb704bffcff0bc015ea748309251'
 
 const A_OPEN = '<view class="index-section" role="region" aria-label="个人概览">'
@@ -123,7 +123,7 @@ describe('R42 index.vue 首页三分区 IA 契约', () => {
     expect(SRC).toContain('<view class="page ai-surface-gradient">')
     expect(overviewSlice).toContain('stat-card ai-brand-fill ai-pressable')
     expect(overviewSlice).toContain('aria-label="打开快捷操作"')
-    expect(SRC.match(/class="cell ai-pressable"/g)?.length ?? 0).toBe(12)
+    expect(SRC.match(/class="cell ai-pressable"/g)?.length ?? 0).toBe(9)
     expect(SRC.match(/class="retry-btn"/g)?.length ?? 0).toBe(2)
     expect(SRC).toContain('class="notice o2-list-item"')
     expect(SRC).toContain('role="alert"')

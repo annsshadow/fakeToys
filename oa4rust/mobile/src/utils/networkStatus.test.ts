@@ -60,24 +60,4 @@ describe('网络状态可见化（R144）', () => {
     expect(isNetworkError(null)).toBe(false)
   })
 
-  it('会话页与会话列表都渲染断网提示并订阅系统网络状态（源码契约）', () => {
-    const dir = import.meta.dirname
-    const chat = readFileSync(resolve(dir, '../pages/chat/chat.vue'), 'utf8')
-    const message = readFileSync(resolve(dir, '../pages/message/message.vue'), 'utf8')
-
-    for (const source of [chat, message]) {
-      expect(source.split('\n').length).toBeGreaterThan(80)
-      expect(source).toContain('watchNetworkStatus(uni as unknown as NetworkStatusApi)')
-      expect(source).toContain('v-if="networkOffline"')
-      expect(source).toContain('NETWORK_OFFLINE_TEXT')
-      expect(source).toContain('.offline-banner')
-      expect(source).toContain('unwatchNetwork?.()')
-      expect(source).toContain('unwatchNetwork = null')
-    }
-
-    // 仅靠系统事件不够：服务器连不上但系统显示在线时，会话页必须由连续失败点亮。
-    expect(chat).toContain('shouldMarkOffline(failures, err)')
-    expect(chat).toContain('networkOffline.value = false')
-    expect(chat).toContain('if (isNetworkError(e)) networkOffline.value = true')
-  })
 })

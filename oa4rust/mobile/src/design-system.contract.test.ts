@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest'
 const src = (relative: string): string => readFileSync(resolve(import.meta.dirname, relative), 'utf8')
 const app = src('App.vue')
 const scss = src('uni.scss')
-const bbs = src('pages/bbs/bbs.vue')
 const index = src('pages/index/index.vue')
 
 describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', () => {
@@ -63,8 +62,7 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
 })
 
 describe('长列表渲染优化', () => {
-  it('论坛主题列表与首页公告使用可视区渲染类', () => {
-    expect(bbs).toContain('class="topic o2-list-item"')
+  it('首页公告使用可视区渲染类', () => {
     expect(index).toContain('class="notice o2-list-item"')
     expect(app).toContain('content-visibility: auto')
     expect(app).toContain('contain-intrinsic-size')
@@ -73,9 +71,6 @@ describe('长列表渲染优化', () => {
 
 describe('R294 空状态与交互反馈（H5 美化迭代）', () => {
   const emptyPages = [
-    src('pages/message/message.vue'),
-    src('pages/bbs/bbs.vue'),
-    src('pages/meeting/meeting.vue'),
     src('pages/contacts/contacts.vue'),
     src('pages/process/process.vue'),
   ]

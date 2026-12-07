@@ -14,14 +14,11 @@ const app = src('App.vue')
 
 /** R451 甄别坐实的 13 页失效页（scoped .page[data-v] 覆盖全局类） */
 const BROKEN_PAGES = [
-  'pages/message/message.vue',
-  'pages/chat/chat.vue',
   'pages/process/process.vue',
   'pages/process/start.vue',
   'pages/attendance/attendance.vue',
   'pages/doc/doc.vue',
   'pages/contacts/contacts.vue',
-  'pages/meeting/meeting.vue',
   'pages/calendar/calendar.vue',
   'pages/browse/browse.vue',
   'pages/search/search.vue',
@@ -33,9 +30,6 @@ const BROKEN_PAGES = [
 const WORKING_PAGES = [
   'pages/login/login.vue',
   'pages/index/index.vue',
-  'pages/bbs/bbs.vue',
-  'pages/bbs/topic.vue',
-  'pages/bbs/new.vue',
   'pages/collect/collect.vue',
 ]
 
