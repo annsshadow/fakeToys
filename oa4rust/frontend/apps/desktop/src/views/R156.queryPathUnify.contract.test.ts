@@ -83,7 +83,9 @@ describe('R156 query 设计器族路径统一到权威路径（行为级）', ()
         ['oa4rust/backend/crates/query_assemble_designer/src/tests.rs', 'dbe26eb46d2ce01b0d2c9c8d192b2fca3e188929cbf1d475512c368904143618'],
         ['oa4rust/backend/crates/query_assemble_designer/src/tests_generated.rs', '8be83df9d40bc565b297d86c47aab3cf8787945396ffba31a5a8a9cfae415ee7'],
         ['oa4rust/backend/crates/parity/src/generated_tests.rs', '2ba11ee9af5cf09aea83b2e2abeea3a2d9128260655bad6e639aad4cbc9cfcf1'],
-        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', 'c0e0256f1a8fefc048f4e0ae4a7388b335824e8aee9422eb4e6208b57d4b766f'],
+        // 12-07 补登 ann/list（search crate 真实业务端点，migration 096），生成物 +8 行后合法漂移；
+        // 其余 query 路径字节零改，仅更新 SHA 基线，不软化任何断言。
+        ['oa4rust/backend/crates/mcp_server/src/generated_routes.rs', '72e74c246d71deab0807f643f844900f495bd02b1a918a5b0c014c6a31aac7a9'],
         ['docs/audits/o2server-parity-report.json', '632b3087e2f091162eafe894353335b6e0d6e5d0a5d29860fb431b36b106c4fa'],
         ['oa4rust/frontend/apps/desktop/src/views/flowPortalAdminTitleDedup.contract.test.ts', '473572aa3b64d76ed5dba4e9f9664bc73196379ed2c7a88093c92f8d25d132d8'],
       ]

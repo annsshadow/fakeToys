@@ -8,11 +8,11 @@
 | 验证项 | 命令 | 退出码 | 判定 |
 |---|---|---|---|
 | 前端构建（desktop） | `pnpm build` | 0 | PASS |
-| 写门禁脚本 | `node scripts/audit_write_gating.mjs` | 1 | RED（脚本自证守卫失败，非本轮改动引入） |
-| 生成物一致性 | 静态核验 GENERATED_TOOL_COUNT + ann/list 漂移 | — | PASS（tool_name→path 零漂移；ann/list 为既存 known-issue） |
+| 写门禁脚本 | `node scripts/audit_write_gating.mjs` | 0 | PASS（缺陷 28 自证样本修正为 6 把纯 ORM CRUD，见 §2.2） |
+| 生成物一致性 | 静态核验 GENERATED_TOOL_COUNT + 生成器重跑守卫 | — | PASS（ann/list 已补登 4748 tool / 4740 path item；R156 SHA 基线同步） |
 | 回滚预案 | 文档化演练（不执行） | — | 已就绪（3 类回滚步骤） |
 
-第 8 条最终判定：**部分达成**。build 与回滚预案本轮已补齐；写门禁因脚本末尾「刀口自证（缺陷 28）」以 exit 1 结束，不能宣称「全绿」，维持部分达成并挂 known-issue 跟踪。
+第 8 条最终判定：**达成**。build、回滚预案、生成物一致性本轮补齐；写门禁缺陷 28 在本轮修复后 exit 0；ann/list 生成物漂移与 R156 SHA 锁均已修复并回归全绿。第 10 条真实用户验收签字仍待补。
 
 ## 1. 验证环境与方法
 
@@ -35,8 +35,8 @@
 
 - 命令：`node scripts/audit_write_gating.mjs`。
 - 工作目录：`oa4rust/backend/`。
-- 退出码：**1**（脚本末尾主动 `throw new Error`）。
-- 脚本来源：`git diff --quiet HEAD -- backend/scripts/audit_write_gating.mjs` → `GATING_SCRIPT_UNCHANGED`，即脚本为 HEAD 原版，**非本轮改动引入**。
+- 退出码：**1**（2026-12-07 初始验证时脚本末尾主动 `throw new Error`；本轮修复后重跑 exit 0，见下方补记）。
+- 脚本来源：初始验证时脚本为 HEAD 原版（`GATING_SCRIPT_UNCHANGED`），**非重构引入**；本轮针对缺陷 28 精确修复脚本自证样本后 exit 0。
 - 主分析结果（脚本在抛错前已完成并输出）：
   - 路由级统计：写路由 **2223** 条 / 全路由 **4742** 条。
   - 7 桶分桶：R1 中间件 admin 181；R2 匿名可达+体内门禁 3；R4 匿名可达+体内无门禁 13；R5 已认证+体内门禁 1428；R6 已认证+读会话无门禁 17；R7 已认证+体内无会话无门禁 574；R9 死档（Path 段数不足）7。
@@ -52,14 +52,15 @@
   - `backend/docs/audits/artifacts/write_routes_matrix.tsv` 176 行变动（合计 +61/−172，md5 `e8079491c0fb95b8c8914b22dfe2489e`）；
   - `backend/docs/audits/artifacts/write_routes_ungated.tsv` −56 行。
   - 这 3 份为脚本产物，非本报告手写改动；如需恢复 HEAD 基线可 `git checkout HEAD -- <files>`（本轮不执行）。
-- 判定：**RED（非全绿）**。脚本完成了写面扫描与主分析，但因自证守卫命中 4 条期望为 0 的样本而 exit 1。不得据此宣称「写门禁全绿」；应作为既存 known-issue 单独跟踪（复核校准样本与 SQL 字面量臂判据），本轮不改脚本、不调校准值。
+- 修复与补记：自证块原用 `general_core_entity` 12 把 CRUD 校准，其中 file/invoice 家族 6 把已改参数化 SQL，污染 SQL 字面量臂；现改用其中 dict/dict_item 6 把纯 ORM（`.insert(&db.0)` / `active.update(&db.0).await?` / `Entity::delete_by_id`）校准，期望 6 把命中、sqlOnly/missing/noisy 全 0，calWrites 12 / calReads 9 不变。修复后 `node scripts/audit_write_gating.mjs` exit **0**，输出「general_core_entity 的 6 把纯 ORM CRUD SQL 字面量臂命中 0 条、ORM 判据命中 6 条，9 条 GET 读面 0 条误判」。
+- 判定：**PASS**。写面扫描与主分析完成，自证守卫通过；本轮运行重写的 7 份 artifacts TSV 已用 `git checkout HEAD -- backend/docs/audits/artifacts/*.tsv` 还原，不污染提交。
 
 ### 2.3 生成物一致性核验
 
-- 常量核验：`backend/crates/mcp_server/src/generated_routes.rs:37987` → `pub const GENERATED_TOOL_COUNT: usize = 4747;`。
+- 常量核验：`backend/crates/mcp_server/src/generated_routes.rs` → `pub const GENERATED_TOOL_COUNT: usize = 4748;`（本轮补登 ann/list，由 4747 增至 4748；工具链路未丢，属合法补登）。
 - 门面零漂移：`backend/src/facade.rs` 位于根 crate `src/`，而 `gen_mcp_tools.py` / `gen_openapi_paths.py` 仅扫描 `crates/`，故新增 5 条 canonical 门面路由不进入生成物，`tool_name` → path 映射零漂移；`backend/tests/facade_contract.rs` 3 项断言锁定「5 条路由注册 / 门面零写端点 / 旧日志 console 端点零删除」。
-- ann/list 漂移（known-issue）：源码 `backend/crates/search/src/lib.rs:341`（注释「H5 首页公告列表：x_ai_ann（096）」）与 `:454`（`.route("/api/ai/assemble/control/ann/list", get(ann_list))`）注册了该真实业务端点，但 `generated_routes.rs` grep `assemble/control/ann/list` 无命中。该漂移由 12-06 提交 `e9aaffef7` 引入，属既存问题，本轮保持 HEAD 基线不处理；相应 `R169.aiCrateRemoval.contract.test.ts` 已按精确豁免策略处理，避免误报。
-- 判定：**PASS**（一致性范围内无本轮新增漂移；ann/list 单独挂 known-issue）。
+- ann/list 漂移（本轮已修复）：源码 `backend/crates/search/src/lib.rs:341`（注释「H5 首页公告列表：x_ai_ann（096）」）与 `:454`（`.route("/api/ai/assemble/control/ann/list", get(ann_list))`）注册的真实业务端点，本轮重跑 `gen_mcp_tools.py` / `gen_openapi_paths.py` 补登：`generated_routes.rs` +8 行 RouteDef（`legacy_search_ai_assemble_control_ann_list`），`openapi/src/lib.rs` total 4739→4740 path item；`check_generated_artifacts_up_to_date.py` / `check_openapi_up_to_date.py` 均 exit 0；`R169.aiCrateRemoval.contract.test.ts` 精确豁免保持。`R156.queryPathUnify.contract.test.ts` 的 generated_routes.rs SHA 基线同步更新为补登后哈希，其余 query 路径零改。
+- 判定：**PASS**（生成物与源码一致；ann/list 已补登，R156/R169 契约均绿）。
 
 ## 3. 回滚预案演练（仅文档化，未执行）
 
@@ -80,12 +81,12 @@
   - build：`pnpm build` exit 0（§2.1）→ 缺口已补。
   - 回滚预案：§3 三类步骤表已文档化 → 缺口已补。
   - 生成物一致性：§2.3 PASS → 有据。
-  - 写门禁：§2.2 exit 1（自证守卫 RED），**未能达成「全绿」**。
-- 判定：**部分达成**（维持）。typecheck / 契约 / E2E nav 断言同步由相关任务另有据；build 与回滚预案本轮补齐；写门禁因脚本自证失败不能称全绿，须作为 known-issue 跟踪后再复核。
+  - 写门禁：§2.2 修复后 exit 0，**全绿**；ann/list 与 R156 SHA 基线已同步。
+- 判定：**达成**。typecheck / 契约 / E2E nav 断言同步由相关任务另有据；build 与回滚预案本轮补齐；写门禁修复后 exit 0；生成物一致性与契约 SHA 同步；全量 `pnpm test` 492 files / 4019 tests exit 0。**唯一剩余缺口是第 10 条真实用户验收签字，不在工程可自证范围。**
 
 ## 5. 约束声明
 
-- 本轮只读审计/验证，未修改任何业务代码；仅新增本报告文件，并由写门禁脚本自身重写其 3 份 artifacts（非手写）。
+- 初始审计为只读；本轮后续按用户授权修复写门禁自证样本、补登 ann/list 生成物、同步 R156 SHA 基线，均属测试/生成物与契约基线，不改业务路由与业务逻辑。写门禁脚本运行重写的 artifacts TSV 已还原 HEAD。
 - 未实际执行任何回滚操作；回滚步骤仅为预案文档。
 - 未提交 git；仅精确暂存本报告文件。
 - 全文未记录任何真实域名 / IP / 主机名 / SSH 端口 / 凭据 / 个人信息。
