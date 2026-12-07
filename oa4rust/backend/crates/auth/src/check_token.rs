@@ -16,7 +16,7 @@ pub struct CheckTokenRequest {
     pub token: String,
 }
 
-/// POST /api/authentication/check/token —— Token 校验
+/// POST /authentication/check/token —— Token 校验
 ///
 /// 允许外部系统验证 OA token 有效性。
 /// 权限级别：Admin（需管理员权限才能校验，防止会话枚举）。

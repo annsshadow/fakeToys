@@ -9,7 +9,7 @@ use shared::{error::AppError, response::ActionResult};
 pub mod routes;
 
 /// 门户页面写门禁（安全审计 2026-10 四轮 F3）：`x_portal_page` 是门户管理台内容、
-/// 无 creator 列（migrations/029），此前 `/api/portal` 不在 `ADMIN_WRITE_PREFIXES`
+/// 无 creator 列（migrations/029），此前 `/portal` 不在 `ADMIN_WRITE_PREFIXES`
 /// （已废弃兜底），中间件仅 Authenticated → 任一登录用户可改任意页面正文、
 /// **物理 DELETE** 任意页面（不可恢复）。同表另一条写路径见 portal_core_entity F2。
 #[allow(non_snake_case)]
@@ -85,7 +85,7 @@ mod tests_generated;
 
 #[utoipa::path(
     get,
-    path = "/api/portal/{id}",
+    path = "/portal/{id}",
     params(
         ("id" = String, Path, description = "Portal ID")
     ),
@@ -157,7 +157,7 @@ pub async fn portal_id(
 
 #[utoipa::path(
     get,
-    path = "/api/portal/list",
+    path = "/portal/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -215,7 +215,7 @@ pub async fn portal_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
 #[utoipa::path(
     get,
-    path = "/api/portalcategory/list",
+    path = "/portalcategory/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -264,7 +264,7 @@ pub async fn list_portal_category(
 
 #[utoipa::path(
     get,
-    path = "/api/portal/page/list",
+    path = "/portal/page/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -330,7 +330,7 @@ pub async fn page_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
 
 #[utoipa::path(
     get,
-    path = "/api/portal/page/{id}",
+    path = "/portal/page/{id}",
     params(
         ("id" = String, Path, description = "Page ID")
     ),
@@ -396,7 +396,7 @@ pub async fn get_page(
 
 #[utoipa::path(
     post,
-    path = "/api/portal/page/create",
+    path = "/portal/page/create",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -449,7 +449,7 @@ pub async fn create_page(
 
 #[utoipa::path(
     post,
-    path = "/api/portal/page/save/{id}",
+    path = "/portal/page/save/{id}",
     params(
         ("id" = String, Path, description = "Page ID")
     ),
@@ -498,7 +498,7 @@ pub async fn save_page(
 
 #[utoipa::path(
     post,
-    path = "/api/portal/page/delete/{id}",
+    path = "/portal/page/delete/{id}",
     params(
         ("id" = String, Path, description = "Page ID")
     ),
@@ -539,7 +539,7 @@ pub async fn delete_page(
 
 #[utoipa::path(
     get,
-    path = "/api/portal/widget/list",
+    path = "/portal/widget/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -582,7 +582,7 @@ pub async fn widget_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
 #[utoipa::path(
     get,
-    path = "/api/portal/script/list",
+    path = "/portal/script/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -624,7 +624,7 @@ pub async fn script_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
 #[utoipa::path(
     get,
-    path = "/api/portal/dict/list",
+    path = "/portal/dict/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),

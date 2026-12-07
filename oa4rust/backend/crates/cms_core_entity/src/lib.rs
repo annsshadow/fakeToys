@@ -879,129 +879,129 @@ pub async fn cms_entity_note_delete(
 
 pub fn cms_core_entity_router(db: DatabaseConnection, pool: deadpool_postgres::Pool) -> Router {
     Router::new()
-        .route("/api/cms/category/list", get(category_list))
-        .route("/api/cms/category/{id}", get(category_get))
-        .route("/api/cms/category/create", post(category_create))
-        .route("/api/cms/article/list", get(article_list))
-        .route("/api/cms/article/{id}", get(article_get))
-        .route("/api/cms/article/create", post(article_create))
+        .route("/cms/category/list", get(category_list))
+        .route("/cms/category/{id}", get(category_get))
+        .route("/cms/category/create", post(category_create))
+        .route("/cms/article/list", get(article_list))
+        .route("/cms/article/{id}", get(article_get))
+        .route("/cms/article/create", post(article_create))
         // ── cms/core/entity/* 斜杠路径家族（补齐 KNOWN_BACKEND_GAPS）──
         .route(
-            "/api/cms/core/entity/column/list",
+            "/cms/core/entity/column/list",
             get(cms_entity_column_list),
         )
         .route(
-            "/api/cms/core/entity/column_manager/list",
+            "/cms/core/entity/column_manager/list",
             get(cms_entity_column_manager_list),
         )
         .route(
-            "/api/cms/core/entity/index/list",
+            "/cms/core/entity/index/list",
             get(cms_entity_index_list),
         )
         .route(
-            "/api/cms/core/entity/module/list",
+            "/cms/core/entity/module/list",
             get(cms_entity_module_list),
         )
-        .route("/api/cms/core/entity/note/list", get(cms_entity_note_list))
+        .route("/cms/core/entity/note/list", get(cms_entity_note_list))
         // ── 5 家族的 create/save/delete（真实写操作，支撑桌面 CRUD 视图）──
         .route(
-            "/api/cms/core/entity/column/create",
+            "/cms/core/entity/column/create",
             post(cms_entity_column_create),
         )
         .route(
-            "/api/cms/core/entity/column/save/{id}",
+            "/cms/core/entity/column/save/{id}",
             put(cms_entity_column_save),
         )
         .route(
-            "/api/cms/core/entity/column/save/{id}",
+            "/cms/core/entity/column/save/{id}",
             post(cms_entity_column_save),
         )
         .route(
-            "/api/cms/core/entity/column/delete/{id}",
+            "/cms/core/entity/column/delete/{id}",
             delete(cms_entity_column_delete),
         )
         .route(
-            "/api/cms/core/entity/column/delete/{id}",
+            "/cms/core/entity/column/delete/{id}",
             post(cms_entity_column_delete),
         )
         .route(
-            "/api/cms/core/entity/column_manager/create",
+            "/cms/core/entity/column_manager/create",
             post(cms_entity_column_manager_create),
         )
         .route(
-            "/api/cms/core/entity/column_manager/save/{id}",
+            "/cms/core/entity/column_manager/save/{id}",
             put(cms_entity_column_manager_save),
         )
         .route(
-            "/api/cms/core/entity/column_manager/save/{id}",
+            "/cms/core/entity/column_manager/save/{id}",
             post(cms_entity_column_manager_save),
         )
         .route(
-            "/api/cms/core/entity/column_manager/delete/{id}",
+            "/cms/core/entity/column_manager/delete/{id}",
             delete(cms_entity_column_manager_delete),
         )
         .route(
-            "/api/cms/core/entity/column_manager/delete/{id}",
+            "/cms/core/entity/column_manager/delete/{id}",
             post(cms_entity_column_manager_delete),
         )
         .route(
-            "/api/cms/core/entity/index/create",
+            "/cms/core/entity/index/create",
             post(cms_entity_index_create),
         )
         .route(
-            "/api/cms/core/entity/index/save/{id}",
+            "/cms/core/entity/index/save/{id}",
             put(cms_entity_index_save),
         )
         .route(
-            "/api/cms/core/entity/index/save/{id}",
+            "/cms/core/entity/index/save/{id}",
             post(cms_entity_index_save),
         )
         .route(
-            "/api/cms/core/entity/index/delete/{id}",
+            "/cms/core/entity/index/delete/{id}",
             delete(cms_entity_index_delete),
         )
         .route(
-            "/api/cms/core/entity/index/delete/{id}",
+            "/cms/core/entity/index/delete/{id}",
             post(cms_entity_index_delete),
         )
         .route(
-            "/api/cms/core/entity/module/create",
+            "/cms/core/entity/module/create",
             post(cms_entity_module_create),
         )
         .route(
-            "/api/cms/core/entity/module/save/{id}",
+            "/cms/core/entity/module/save/{id}",
             put(cms_entity_module_save),
         )
         .route(
-            "/api/cms/core/entity/module/save/{id}",
+            "/cms/core/entity/module/save/{id}",
             post(cms_entity_module_save),
         )
         .route(
-            "/api/cms/core/entity/module/delete/{id}",
+            "/cms/core/entity/module/delete/{id}",
             delete(cms_entity_module_delete),
         )
         .route(
-            "/api/cms/core/entity/module/delete/{id}",
+            "/cms/core/entity/module/delete/{id}",
             post(cms_entity_module_delete),
         )
         .route(
-            "/api/cms/core/entity/note/create",
+            "/cms/core/entity/note/create",
             post(cms_entity_note_create),
         )
         .route(
-            "/api/cms/core/entity/note/save/{id}",
+            "/cms/core/entity/note/save/{id}",
             put(cms_entity_note_save),
         )
         .route(
-            "/api/cms/core/entity/note/save/{id}",
+            "/cms/core/entity/note/save/{id}",
             post(cms_entity_note_save),
         )
         .route(
-            "/api/cms/core/entity/note/delete/{id}",
+            "/cms/core/entity/note/delete/{id}",
             delete(cms_entity_note_delete),
         )
         .route(
-            "/api/cms/core/entity/note/delete/{id}",
+            "/cms/core/entity/note/delete/{id}",
             post(cms_entity_note_delete),
         )
         // O9：22 个写 handler 同时取 Extension<Pool>（require_admin_opt）——

@@ -28,7 +28,7 @@ use crate::Pool;
 // 而不是让用户拿到一堆 500。
 //
 // 认证/授权/限流/安全头中间件由 main.rs 在顶层统一挂载一次
-// （SecurityState 单一实例），确保所有 /api/* 路由都经过认证，
+// （SecurityState 单一实例），确保所有 /* 路由都经过认证，
 // 避免各 crate router 各自挂载造成的重复或遗漏。
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -124,7 +124,7 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_route_returns_404() {
-        let (status, _) = get_text(router(mock_pool()), "/api/nope").await;
+        let (status, _) = get_text(router(mock_pool()), "/nope").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
 

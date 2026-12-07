@@ -14,7 +14,7 @@ pub mod endpoints_org;
 pub mod endpoints_org2;
 pub mod endpoints_person2;
 pub mod endpoints_unit2;
-pub const API_BASE: &str = "/api/organization_assemble_express";
+pub const API_BASE: &str = "/organization_assemble_express";
 pub mod routes;
 
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。

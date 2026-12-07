@@ -153,7 +153,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_login",
         method: Post,
-        path: "/api/authentication/login",
+        path: "/authentication/login",
         desc: "Authenticate with credential",
         path_params: [],
         body_params: ["credential", "password"],
@@ -161,7 +161,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_logout",
         method: Post,
-        path: "/api/authentication/logout",
+        path: "/authentication/logout",
         desc: "Logout current session",
         path_params: [],
         body_params: [],
@@ -169,7 +169,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_who",
         method: Get,
-        path: "/api/authentication/who",
+        path: "/authentication/who",
         desc: "Return current session user info",
         path_params: [],
         body_params: [],
@@ -177,7 +177,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_captcha",
         method: Get,
-        path: "/api/authentication/captcha",
+        path: "/authentication/captcha",
         desc: "Generate captcha image",
         path_params: [],
         body_params: ["width", "height"],
@@ -185,7 +185,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_captcha_dimensions",
         method: Get,
-        path: "/api/authentication/captcha/width/{width}/height/{height}",
+        path: "/authentication/captcha/width/{width}/height/{height}",
         desc: "Generate captcha with specific dimensions",
         path_params: ["width", "height"],
         body_params: [],
@@ -193,7 +193,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_code",
         method: Post,
-        path: "/api/authentication/code",
+        path: "/authentication/code",
         desc: "Send verification code",
         path_params: [],
         body_params: ["credential"],
@@ -201,7 +201,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_code_credential",
         method: Get,
-        path: "/api/authentication/code/credential/{credential}",
+        path: "/authentication/code/credential/{credential}",
         desc: "Check verification code status for credential",
         path_params: ["credential"],
         body_params: [],
@@ -209,7 +209,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_bind",
         method: Post,
-        path: "/api/authentication/bind",
+        path: "/authentication/bind",
         desc: "Bind account to third-party",
         path_params: [],
         body_params: ["meta", "code"],
@@ -217,7 +217,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_bind_meta",
         method: Get,
-        path: "/api/authentication/bind/meta/{meta}",
+        path: "/authentication/bind/meta/{meta}",
         desc: "Get bind metadata",
         path_params: ["meta"],
         body_params: [],
@@ -225,7 +225,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth",
         method: Post,
-        path: "/api/authentication/oauth",
+        path: "/authentication/oauth",
         desc: "Initiate OAuth flow",
         path_params: [],
         body_params: ["name"],
@@ -233,7 +233,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_list",
         method: Get,
-        path: "/api/authentication/oauth/list",
+        path: "/authentication/oauth/list",
         desc: "List configured OAuth providers",
         path_params: [],
         body_params: [],
@@ -241,7 +241,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_qywx_config",
         method: Get,
-        path: "/api/authentication/oauth/qywx/config",
+        path: "/authentication/oauth/qywx/config",
         desc: "Get WeCom OAuth config",
         path_params: [],
         body_params: [],
@@ -249,7 +249,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_dingding_config",
         method: Get,
-        path: "/api/authentication/oauth/dingding/config",
+        path: "/authentication/oauth/dingding/config",
         desc: "Get DingTalk OAuth config",
         path_params: [],
         body_params: [],
@@ -257,7 +257,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_name",
         method: Get,
-        path: "/api/authentication/oauth/name/{name}",
+        path: "/authentication/oauth/name/{name}",
         desc: "Get OAuth provider config by name",
         path_params: ["name"],
         body_params: [],
@@ -265,7 +265,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_login_qywx",
         method: Get,
-        path: "/api/authentication/oauth/login/qywx/code/{code}",
+        path: "/authentication/oauth/login/qywx/code/{code}",
         desc: "OAuth login via WeCom authorization code",
         path_params: ["code"],
         body_params: [],
@@ -273,7 +273,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_login_dingding",
         method: Get,
-        path: "/api/authentication/oauth/login/dingding/code/{code}",
+        path: "/authentication/oauth/login/dingding/code/{code}",
         desc: "OAuth login via DingTalk authorization code",
         path_params: ["code"],
         body_params: [],
@@ -281,7 +281,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_login_name",
         method: Get,
-        path: "/api/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}",
+        path: "/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}",
         desc: "OAuth login with redirect URI",
         path_params: ["name", "code", "redirectUri"],
         body_params: [],
@@ -289,7 +289,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_oauth_bind_name",
         method: Get,
-        path: "/api/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}",
+        path: "/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}",
         desc: "OAuth bind with redirect URI",
         path_params: ["name", "code", "redirectUri"],
         body_params: [],
@@ -297,7 +297,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_refresh",
         method: Post,
-        path: "/api/authentication/refresh",
+        path: "/authentication/refresh",
         desc: "Refresh current session token",
         path_params: [],
         body_params: [],
@@ -305,7 +305,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "secret_captcha_verify",
         method: Post,
-        path: "/api/secret/captcha/verify",
+        path: "/secret/captcha/verify",
         desc: "Verify captcha answer",
         path_params: [],
         body_params: ["captchaId", "answer"],
@@ -314,7 +314,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_list",
         method: Get,
-        path: "/api/person",
+        path: "/person",
         desc: "List persons",
         path_params: [],
         body_params: [],
@@ -322,7 +322,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_create",
         method: Post,
-        path: "/api/person",
+        path: "/person",
         desc: "Create a person",
         path_params: [],
         body_params: ["name", "email"],
@@ -330,7 +330,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_get",
         method: Get,
-        path: "/api/person/{id}",
+        path: "/person/{id}",
         desc: "Get person by id",
         path_params: ["id"],
         body_params: [],
@@ -338,7 +338,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_update",
         method: Put,
-        path: "/api/person/{id}",
+        path: "/person/{id}",
         desc: "Update person",
         path_params: ["id"],
         body_params: ["name"],
@@ -346,7 +346,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_delete",
         method: Delete,
-        path: "/api/person/{id}",
+        path: "/person/{id}",
         desc: "Delete person",
         path_params: ["id"],
         body_params: [],
@@ -354,7 +354,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_password",
         method: Post,
-        path: "/api/person/{id}/password",
+        path: "/person/{id}/password",
         desc: "Change person password",
         path_params: ["id"],
         body_params: ["oldPassword", "newPassword"],
@@ -362,7 +362,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "person_icon",
         method: Post,
-        path: "/api/person/{id}/icon",
+        path: "/person/{id}/icon",
         desc: "Upload person avatar icon",
         path_params: ["id"],
         body_params: ["icon"],
@@ -370,7 +370,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_password_anonymous",
         method: Post,
-        path: "/api/reset/password/anonymous",
+        path: "/reset/password/anonymous",
         desc: "Reset password without authentication",
         path_params: [],
         body_params: ["credential", "code", "newPassword"],
@@ -379,7 +379,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "base_echo",
         method: Get,
-        path: "/api/base/echo/get",
+        path: "/base/echo/get",
         desc: "Echo back request info (health/connectivity check)",
         path_params: [],
         body_params: [],
@@ -387,7 +387,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "base_cache_detail",
         method: Get,
-        path: "/api/base/cache/detail",
+        path: "/base/cache/detail",
         desc: "Return cache configuration details",
         path_params: [],
         body_params: [],
@@ -395,7 +395,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "base_openapi_info",
         method: Get,
-        path: "/api/base/openapi/info",
+        path: "/base/openapi/info",
         desc: "Return OpenAPI info metadata",
         path_params: [],
         body_params: [],
@@ -404,7 +404,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "control_unit_list",
         method: Get,
-        path: "/api/control/unit/list",
+        path: "/control/unit/list",
         desc: "List organizational units",
         path_params: [],
         body_params: [],
@@ -413,7 +413,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "express_module_list",
         method: Get,
-        path: "/api/express/module/list",
+        path: "/express/module/list",
         desc: "List express modules",
         path_params: [],
         body_params: [],
@@ -422,7 +422,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "message_inbox_list",
         method: Get,
-        path: "/api/message/inbox/list",
+        path: "/message/inbox/list",
         desc: "List inbox messages",
         path_params: [],
         body_params: [],
@@ -430,7 +430,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "message_send",
         method: Post,
-        path: "/api/message/send",
+        path: "/message/send",
         desc: "Send a message",
         path_params: [],
         body_params: ["to", "content", "title"],
@@ -439,7 +439,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "portal_home",
         method: Get,
-        path: "/api/portal/home",
+        path: "/portal/home",
         desc: "Return portal home data",
         path_params: [],
         body_params: [],
@@ -448,7 +448,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_topic_list",
         method: Get,
-        path: "/api/bbs/topic/list",
+        path: "/bbs/topic/list",
         desc: "List BBS topics",
         path_params: [],
         body_params: [],
@@ -456,7 +456,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_topic_create",
         method: Post,
-        path: "/api/bbs/topic",
+        path: "/bbs/topic",
         desc: "Create a BBS topic",
         path_params: [],
         body_params: ["title", "content"],
@@ -464,7 +464,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_topic_get",
         method: Get,
-        path: "/api/bbs/topic/{id}",
+        path: "/bbs/topic/{id}",
         desc: "Get BBS topic by id",
         path_params: ["id"],
         body_params: [],
@@ -472,7 +472,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_post_list",
         method: Get,
-        path: "/api/bbs/post/list",
+        path: "/bbs/post/list",
         desc: "List BBS posts",
         path_params: [],
         body_params: [],
@@ -480,7 +480,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_post_create",
         method: Post,
-        path: "/api/bbs/post",
+        path: "/bbs/post",
         desc: "Create a BBS post",
         path_params: [],
         body_params: ["topicId", "content"],
@@ -489,7 +489,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "calendar_event_list",
         method: Get,
-        path: "/api/calendar/event/list",
+        path: "/calendar/event/list",
         desc: "List calendar events",
         path_params: [],
         body_params: [],
@@ -497,7 +497,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "calendar_event_create",
         method: Post,
-        path: "/api/calendar/event",
+        path: "/calendar/event",
         desc: "Create a calendar event",
         path_params: [],
         body_params: ["title", "startTime", "endTime"],
@@ -506,7 +506,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "component_list",
         method: Get,
-        path: "/api/component/list",
+        path: "/component/list",
         desc: "List components",
         path_params: [],
         body_params: [],
@@ -515,7 +515,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_upload",
         method: Post,
-        path: "/api/file/upload",
+        path: "/file/upload",
         desc: "Upload a file",
         path_params: [],
         body_params: ["fileName", "contentType", "data"],
@@ -523,7 +523,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_list",
         method: Get,
-        path: "/api/file/list",
+        path: "/file/list",
         desc: "List uploaded files",
         path_params: [],
         body_params: [],
@@ -531,7 +531,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_get",
         method: Get,
-        path: "/api/file/{id}",
+        path: "/file/{id}",
         desc: "Get file metadata by id",
         path_params: ["id"],
         body_params: [],
@@ -539,7 +539,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_delete",
         method: Delete,
-        path: "/api/file/{id}",
+        path: "/file/{id}",
         desc: "Delete file by id",
         path_params: ["id"],
         body_params: [],
@@ -548,7 +548,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "attendance_record_list",
         method: Get,
-        path: "/api/attendance/record/list",
+        path: "/attendance/record/list",
         desc: "List attendance records",
         path_params: [],
         body_params: [],
@@ -556,7 +556,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "attendance_record_create",
         method: Post,
-        path: "/api/attendance/record",
+        path: "/attendance/record",
         desc: "Clock in / create attendance record",
         path_params: [],
         body_params: ["personId", "type"],
@@ -565,7 +565,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "correlation_link_list",
         method: Get,
-        path: "/api/correlation/link/list",
+        path: "/correlation/link/list",
         desc: "List correlation links",
         path_params: [],
         body_params: [],
@@ -573,7 +573,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "correlation_link_create",
         method: Post,
-        path: "/api/correlation/link",
+        path: "/correlation/link",
         desc: "Create a correlation link",
         path_params: [],
         body_params: ["sourceId", "targetId", "type"],
@@ -582,7 +582,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "general_config_list",
         method: Get,
-        path: "/api/general/config/list",
+        path: "/general/config/list",
         desc: "List general configurations",
         path_params: [],
         body_params: [],
@@ -590,7 +590,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "general_config_get",
         method: Get,
-        path: "/api/general/config/{key}",
+        path: "/general/config/{key}",
         desc: "Get general config by key",
         path_params: ["key"],
         body_params: [],
@@ -599,7 +599,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "hotpic_list",
         method: Get,
-        path: "/api/hotpic/list",
+        path: "/hotpic/list",
         desc: "List hot pictures",
         path_params: [],
         body_params: [],
@@ -607,7 +607,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "hotpic_upload",
         method: Post,
-        path: "/api/hotpic/upload",
+        path: "/hotpic/upload",
         desc: "Upload a hot picture",
         path_params: [],
         body_params: ["title", "imageData"],
@@ -616,7 +616,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "jpush_send",
         method: Post,
-        path: "/api/jpush/send",
+        path: "/jpush/send",
         desc: "Send a JPush notification",
         path_params: [],
         body_params: ["alias", "alert", "title"],
@@ -625,7 +625,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_room_list",
         method: Get,
-        path: "/api/meeting/room/list",
+        path: "/meeting/room/list",
         desc: "List meeting rooms",
         path_params: [],
         body_params: [],
@@ -633,7 +633,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_building_list",
         method: Get,
-        path: "/api/meeting/building/list",
+        path: "/meeting/building/list",
         desc: "List meeting buildings",
         path_params: [],
         body_params: [],
@@ -641,7 +641,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_openmeeting_list_room",
         method: Get,
-        path: "/api/meeting/openmeeting/list/room",
+        path: "/meeting/openmeeting/list/room",
         desc: "List rooms available for open meetings",
         path_params: [],
         body_params: [],
@@ -649,7 +649,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_create",
         method: Post,
-        path: "/api/meeting/create",
+        path: "/meeting/create",
         desc: "Create a new meeting",
         path_params: [],
         body_params: ["title", "content", "roomId", "startTime", "endTime", "creator"],
@@ -657,7 +657,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_get_by_id",
         method: Get,
-        path: "/api/meeting/{id}",
+        path: "/meeting/{id}",
         desc: "Get meeting by id",
         path_params: ["id"],
         body_params: [],
@@ -665,7 +665,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_list",
         method: Get,
-        path: "/api/meeting/list",
+        path: "/meeting/list",
         desc: "List meetings",
         path_params: [],
         body_params: [],
@@ -673,7 +673,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_schedule_days",
         method: Get,
-        path: "/api/meeting/schedule/days/{days}",
+        path: "/meeting/schedule/days/{days}",
         desc: "List meetings scheduled for the next N days",
         path_params: ["days"],
         body_params: [],
@@ -681,7 +681,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_participant_add",
         method: Post,
-        path: "/api/meeting/{meetingId}/participant/add",
+        path: "/meeting/{meetingId}/participant/add",
         desc: "Add a participant to a meeting",
         path_params: ["meetingId"],
         body_params: ["invitee"],
@@ -689,7 +689,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_participant_list",
         method: Get,
-        path: "/api/meeting/{meetingId}/participant/list",
+        path: "/meeting/{meetingId}/participant/list",
         desc: "List meeting participants",
         path_params: ["meetingId"],
         body_params: [],
@@ -698,7 +698,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "cms_article_list",
         method: Get,
-        path: "/api/cms/article/list",
+        path: "/cms/article/list",
         desc: "List CMS articles",
         path_params: [],
         body_params: [],
@@ -706,7 +706,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "cms_article_create",
         method: Post,
-        path: "/api/cms/article",
+        path: "/cms/article",
         desc: "Create a CMS article",
         path_params: [],
         body_params: ["title", "content", "categoryId"],
@@ -715,7 +715,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "cms_category_list",
         method: Get,
-        path: "/api/cms/category/list",
+        path: "/cms/category/list",
         desc: "List CMS categories",
         path_params: [],
         body_params: [],
@@ -724,7 +724,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "process_instance_list",
         method: Get,
-        path: "/api/process/instance/list",
+        path: "/process/instance/list",
         desc: "List process instances",
         path_params: [],
         body_params: [],
@@ -732,7 +732,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "process_instance_start",
         method: Post,
-        path: "/api/process/instance/start",
+        path: "/process/instance/start",
         desc: "Start a new process instance",
         path_params: [],
         body_params: ["processId", "variables"],
@@ -741,7 +741,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_search",
         method: Post,
-        path: "/api/query/search",
+        path: "/query/search",
         desc: "Execute a search query",
         path_params: [],
         body_params: ["query", "page", "size"],
@@ -750,7 +750,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "process_design_list",
         method: Get,
-        path: "/api/process/design/list",
+        path: "/process/design/list",
         desc: "List process definitions",
         path_params: [],
         body_params: [],
@@ -759,7 +759,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "program_list",
         method: Get,
-        path: "/api/program/list",
+        path: "/program/list",
         desc: "List programs",
         path_params: [],
         body_params: [],
@@ -767,7 +767,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "program_create",
         method: Post,
-        path: "/api/program",
+        path: "/program",
         desc: "Create a program",
         path_params: [],
         body_params: ["name", "description"],
@@ -776,7 +776,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_service_query",
         method: Post,
-        path: "/api/query/service",
+        path: "/query/service",
         desc: "Execute a service query",
         path_params: [],
         body_params: ["sql", "params"],
@@ -785,7 +785,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "process_bam_monitor",
         method: Get,
-        path: "/api/process/bam/monitor",
+        path: "/process/bam/monitor",
         desc: "Get BAM monitoring data",
         path_params: [],
         body_params: [],
@@ -794,7 +794,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "process_surface_task_list",
         method: Get,
-        path: "/api/process/surface/task/list",
+        path: "/process/surface/task/list",
         desc: "List surface tasks",
         path_params: [],
         body_params: [],
@@ -803,7 +803,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_assemble_detail",
         method: Get,
-        path: "/api/file/assemble/detail/{id}",
+        path: "/file/assemble/detail/{id}",
         desc: "Get assembled file detail",
         path_params: ["id"],
         body_params: [],
@@ -812,7 +812,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "hotpic_assemble_list",
         method: Get,
-        path: "/api/hotpic/assemble/list",
+        path: "/hotpic/assemble/list",
         desc: "List hotpic assemble items",
         path_params: [],
         body_params: [],
@@ -821,7 +821,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "organization_assemble_list",
         method: Get,
-        path: "/api/organization/assemble/list",
+        path: "/organization/assemble/list",
         desc: "List organization assemble data",
         path_params: [],
         body_params: [],
@@ -829,7 +829,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "organization_assemble_person_list",
         method: Get,
-        path: "/api/organization/assemble/person/list",
+        path: "/organization/assemble/person/list",
         desc: "List persons in organization",
         path_params: [],
         body_params: [],
@@ -838,7 +838,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "organization_assemble_unit_tree",
         method: Get,
-        path: "/api/organization/assemble/unit/tree",
+        path: "/organization/assemble/unit/tree",
         desc: "Get organization unit tree",
         path_params: [],
         body_params: [],
@@ -847,7 +847,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "attendance_assemble_daily",
         method: Get,
-        path: "/api/attendance/assemble/daily",
+        path: "/attendance/assemble/daily",
         desc: "Get daily attendance assemble data",
         path_params: [],
         body_params: ["date"],
@@ -856,7 +856,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "general_assemble_config",
         method: Get,
-        path: "/api/general/assemble/config",
+        path: "/general/assemble/config",
         desc: "Get assembled general config",
         path_params: [],
         body_params: [],
@@ -865,7 +865,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_assemble_summary",
         method: Get,
-        path: "/api/meeting/assemble/summary",
+        path: "/meeting/assemble/summary",
         desc: "Get assembled meeting summary",
         path_params: [],
         body_params: ["meetingId"],
@@ -874,7 +874,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "message_assemble_send",
         method: Post,
-        path: "/api/message/assemble/send",
+        path: "/message/assemble/send",
         desc: "Send assembled message",
         path_params: [],
         body_params: ["to", "content", "templateId"],
@@ -883,7 +883,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "portal_assemble_page_list",
         method: Get,
-        path: "/api/portal/assemble/page/list",
+        path: "/portal/assemble/page/list",
         desc: "List assembled portal pages",
         path_params: [],
         body_params: [],
@@ -892,7 +892,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "correlation_service_process",
         method: Post,
-        path: "/api/correlation/service/process",
+        path: "/correlation/service/process",
         desc: "Process correlation service data",
         path_params: [],
         body_params: ["sourceId", "targetId", "relationType"],
@@ -901,7 +901,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "portal_assemble_surface_widgets",
         method: Get,
-        path: "/api/portal/assemble/surface/widgets",
+        path: "/portal/assemble/surface/widgets",
         desc: "List portal surface widgets",
         path_params: [],
         body_params: [],
@@ -910,7 +910,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_service_task_list",
         method: Get,
-        path: "/api/processplatform/service/task/list",
+        path: "/processplatform/service/task/list",
         desc: "List process platform tasks",
         path_params: [],
         body_params: [],
@@ -919,7 +919,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_assemble_topic_list",
         method: Get,
-        path: "/api/bbs/assemble/topic/list",
+        path: "/bbs/assemble/topic/list",
         desc: "List assembled BBS topics",
         path_params: [],
         body_params: [],
@@ -928,7 +928,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "calendar_assemble_event_list",
         method: Get,
-        path: "/api/calendar/assemble/event/list",
+        path: "/calendar/assemble/event/list",
         desc: "List assembled calendar events",
         path_params: [],
         body_params: [],
@@ -937,7 +937,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "component_assemble_list",
         method: Get,
-        path: "/api/component/assemble/list",
+        path: "/component/assemble/list",
         desc: "List assembled components",
         path_params: [],
         body_params: [],
@@ -946,7 +946,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "jpush_assemble_send",
         method: Post,
-        path: "/api/jpush/assemble/send",
+        path: "/jpush/assemble/send",
         desc: "Send push via assemble control",
         path_params: [],
         body_params: ["alias", "alert"],
@@ -955,7 +955,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_core_definition_list",
         method: Get,
-        path: "/api/processplatform/core/definition/list",
+        path: "/processplatform/core/definition/list",
         desc: "List process platform core definitions",
         path_params: [],
         body_params: [],
@@ -964,7 +964,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "portal_core_page_list",
         method: Get,
-        path: "/api/portal/core/page/list",
+        path: "/portal/core/page/list",
         desc: "List portal core pages",
         path_params: [],
         body_params: [],
@@ -973,7 +973,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "program_center_core_list",
         method: Get,
-        path: "/api/program_center/core/list",
+        path: "/program/core/list",
         desc: "List program center core items",
         path_params: [],
         body_params: [],
@@ -982,7 +982,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_core_express_task_list",
         method: Get,
-        path: "/api/processplatform/core/express/task/list",
+        path: "/processplatform/core/express/task/list",
         desc: "List process platform express tasks",
         path_params: [],
         body_params: [],
@@ -991,7 +991,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_core_list",
         method: Get,
-        path: "/api/query/core/list",
+        path: "/query/core/list",
         desc: "List query core entities",
         path_params: [],
         body_params: [],
@@ -1000,7 +1000,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "general_core_list",
         method: Get,
-        path: "/api/general/core/list",
+        path: "/general/core/list",
         desc: "List general core entities",
         path_params: [],
         body_params: [],
@@ -1009,7 +1009,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "organization_core_unit_list",
         method: Get,
-        path: "/api/organization/core/unit/list",
+        path: "/organization/core/unit/list",
         desc: "List organization core units",
         path_params: [],
         body_params: [],
@@ -1018,7 +1018,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "cms_core_article_list",
         method: Get,
-        path: "/api/cms/core/article/list",
+        path: "/cms/core/article/list",
         desc: "List CMS core articles",
         path_params: [],
         body_params: [],
@@ -1027,7 +1027,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_assemble_designer_list",
         method: Get,
-        path: "/api/query/assemble/designer/list",
+        path: "/query/assemble/designer/list",
         desc: "List query assemble designer items",
         path_params: [],
         body_params: [],
@@ -1036,7 +1036,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_assemble_surface_list",
         method: Get,
-        path: "/api/query/assemble/surface/list",
+        path: "/query/assemble/surface/list",
         desc: "List query assemble surface items",
         path_params: [],
         body_params: [],
@@ -1045,7 +1045,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "console_status",
         method: Get,
-        path: "/api/console/status",
+        path: "/console/status",
         desc: "Return console status",
         path_params: [],
         body_params: [],
@@ -1054,7 +1054,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_assemble_surface_task_list",
         method: Get,
-        path: "/api/processplatform/assemble/surface/task/list",
+        path: "/processplatform/assemble/surface/task/list",
         desc: "List processplatform assemble surface tasks",
         path_params: [],
         body_params: [],
@@ -1063,7 +1063,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "bbs_core_topic_list",
         method: Get,
-        path: "/api/bbs/core/topic/list",
+        path: "/bbs/core/topic/list",
         desc: "List BBS core topics",
         path_params: [],
         body_params: [],
@@ -1072,7 +1072,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "calendar_core_event_list",
         method: Get,
-        path: "/api/calendar/core/event/list",
+        path: "/calendar/core/event/list",
         desc: "List calendar core events",
         path_params: [],
         body_params: [],
@@ -1081,7 +1081,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "component_core_list",
         method: Get,
-        path: "/api/component/core/list",
+        path: "/component/core/list",
         desc: "List component core entities",
         path_params: [],
         body_params: [],
@@ -1090,7 +1090,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "file_core_list",
         method: Get,
-        path: "/api/file/core/list",
+        path: "/file/core/list",
         desc: "List file core entities",
         path_params: [],
         body_params: [],
@@ -1099,7 +1099,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "attendance_core_list",
         method: Get,
-        path: "/api/attendance/core/list",
+        path: "/attendance/core/list",
         desc: "List attendance core records",
         path_params: [],
         body_params: [],
@@ -1108,7 +1108,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "cms_core_express_article_list",
         method: Get,
-        path: "/api/cms/core/express/article/list",
+        path: "/cms/core/express/article/list",
         desc: "List CMS core express articles",
         path_params: [],
         body_params: [],
@@ -1117,7 +1117,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "correlation_core_link_list",
         method: Get,
-        path: "/api/correlation/core/link/list",
+        path: "/correlation/core/link/list",
         desc: "List correlation core links",
         path_params: [],
         body_params: [],
@@ -1126,7 +1126,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "correlation_core_express_list",
         method: Get,
-        path: "/api/correlation/core/express/list",
+        path: "/correlation/core/express/list",
         desc: "List correlation core express items",
         path_params: [],
         body_params: [],
@@ -1135,7 +1135,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "hotpic_core_list",
         method: Get,
-        path: "/api/hotpic/core/list",
+        path: "/hotpic/core/list",
         desc: "List hotpic core entities",
         path_params: [],
         body_params: [],
@@ -1144,7 +1144,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "jpush_core_list",
         method: Get,
-        path: "/api/jpush/core/list",
+        path: "/jpush/core/list",
         desc: "List JPush core entities",
         path_params: [],
         body_params: [],
@@ -1153,7 +1153,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "meeting_core_list",
         method: Get,
-        path: "/api/meeting/core/list",
+        path: "/meeting/core/list",
         desc: "List meeting core entities",
         path_params: [],
         body_params: [],
@@ -1162,7 +1162,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "message_core_list",
         method: Get,
-        path: "/api/message/core/list",
+        path: "/message/core/list",
         desc: "List message core entities",
         path_params: [],
         body_params: [],
@@ -1171,7 +1171,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "organization_core_express_list",
         method: Get,
-        path: "/api/organization/core/express/list",
+        path: "/organization/core/express/list",
         desc: "List organization core express items",
         path_params: [],
         body_params: [],
@@ -1180,7 +1180,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_assemble_bam_list",
         method: Get,
-        path: "/api/processplatform/assemble/bam/list",
+        path: "/processplatform/assemble/bam/list",
         desc: "List processplatform BAM assemble items",
         path_params: [],
         body_params: [],
@@ -1189,7 +1189,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "processplatform_assemble_designer_list",
         method: Get,
-        path: "/api/processplatform/assemble/designer/list",
+        path: "/processplatform/assemble/designer/list",
         desc: "List processplatform assemble designer items",
         path_params: [],
         body_params: [],
@@ -1198,7 +1198,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_core_express_list",
         method: Get,
-        path: "/api/query/core/express/list",
+        path: "/query/core/express/list",
         desc: "List query core express items",
         path_params: [],
         body_params: [],
@@ -1207,7 +1207,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "query_service_process",
         method: Post,
-        path: "/api/query/service/process",
+        path: "/query/service/process",
         desc: "Process a query service request",
         path_params: [],
         body_params: ["query", "params"],
@@ -1216,7 +1216,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_check_credential",
         method: Get,
-        path: "/api/reset/check/credential/{credential}",
+        path: "/reset/check/credential/{credential}",
         desc: "Check if credential is eligible for password reset",
         path_params: ["credential"],
         body_params: [],
@@ -1224,7 +1224,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_check_password",
         method: Get,
-        path: "/api/reset/check/password/{password}",
+        path: "/reset/check/password/{password}",
         desc: "Check password reset eligibility",
         path_params: ["password"],
         body_params: [],
@@ -1232,7 +1232,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_code_credential",
         method: Post,
-        path: "/api/reset/code/credential/{credential}",
+        path: "/reset/code/credential/{credential}",
         desc: "Request password reset code for credential",
         path_params: ["credential"],
         body_params: [],
@@ -1240,7 +1240,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_code",
         method: Post,
-        path: "/api/reset/code",
+        path: "/reset/code",
         desc: "Request password reset code",
         path_params: [],
         body_params: ["credential"],
@@ -1248,7 +1248,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_check",
         method: Post,
-        path: "/api/reset/check",
+        path: "/reset/check",
         desc: "Check reset code validity",
         path_params: [],
         body_params: ["credential", "code"],
@@ -1256,7 +1256,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "reset_set",
         method: Post,
-        path: "/api/reset/set",
+        path: "/reset/set",
         desc: "Set new password with reset code",
         path_params: [],
         body_params: ["credential", "code", "newPassword"],
@@ -1265,7 +1265,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_two_factor",
         method: Post,
-        path: "/api/authentication/two_factor",
+        path: "/authentication/two_factor",
         desc: "Two-factor authentication login",
         path_params: [],
         body_params: ["credential", "code"],
@@ -1273,7 +1273,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_safe_logout",
         method: Post,
-        path: "/api/authentication/safe/logout",
+        path: "/authentication/safe/logout",
         desc: "Securely logout and revoke all sessions",
         path_params: [],
         body_params: [],
@@ -1281,7 +1281,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_check_token",
         method: Post,
-        path: "/api/authentication/check/token",
+        path: "/authentication/check/token",
         desc: "Check token validity",
         path_params: [],
         body_params: ["token"],
@@ -1289,7 +1289,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_sso_encrypt",
         method: Post,
-        path: "/api/authentication/sso/encrypt",
+        path: "/authentication/sso/encrypt",
         desc: "Encrypt SSO token for single sign-on",
         path_params: [],
         body_params: ["client", "key", "credential"],
@@ -1297,7 +1297,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_sso",
         method: Post,
-        path: "/api/authentication/sso",
+        path: "/authentication/sso",
         desc: "SSO login via token",
         path_params: [],
         body_params: ["client", "token"],
@@ -1305,7 +1305,7 @@ static ROUTE_DEFS: &[RouteDef] = &[
     register_tool! {
         name: "authentication_switchuser",
         method: Post,
-        path: "/api/authentication/switchuser",
+        path: "/authentication/switchuser",
         desc: "Admin switch user to another account",
         path_params: [],
         body_params: ["targetCredential"],

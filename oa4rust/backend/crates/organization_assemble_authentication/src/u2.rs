@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾：对齐 o2server x_organization_assemble_authentication 残余端点。
 //!
-//! 路径约定：沿用本仓库前缀 `/api/organization/assemble/authentication/**`，
+//! 路径约定：沿用本仓库前缀 `/organization/assemble/authentication/**`，
 //! o2server 类路径逐段映射（AuthenticationAction 的 `authentication` 段保留）：
 //!   GET  authentication/mode                          登录模式开关（配置投影）
 //!   POST authentication                               登录（别名，直连 auth::login）

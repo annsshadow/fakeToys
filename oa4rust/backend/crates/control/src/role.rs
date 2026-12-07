@@ -11,7 +11,7 @@ use shared::response::ActionResult;
 
 use crate::pagination::page_result;
 
-/// 创建角色请求体（契约路径 POST /api/role）
+/// 创建角色请求体（契约路径 POST /role）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct RoleCreateRequest {
     /// 角色名称
@@ -20,7 +20,7 @@ pub struct RoleCreateRequest {
     pub description: Option<String>,
 }
 
-/// 更新角色请求体（契约路径 PUT /api/role/{flag}）
+/// 更新角色请求体（契约路径 PUT /role/{flag}）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct RoleUpdateRequest {
     /// 角色名称
@@ -33,7 +33,7 @@ pub struct RoleUpdateRequest {
 
 #[utoipa::path(
     get,
-    path = "/api/role/{flag}",
+    path = "/role/{flag}",
     params(
         ("flag" = String, Path, description = "Role flag (id or name)")
     ),
@@ -155,7 +155,7 @@ async fn query_page(
 
 #[utoipa::path(
     get,
-    path = "/api/role/list/{flag}/next/{count}",
+    path = "/role/list/{flag}/next/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -179,7 +179,7 @@ pub async fn list_next(
 
 #[utoipa::path(
     get,
-    path = "/api/role/list/{flag}/prev/{count}",
+    path = "/role/list/{flag}/prev/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -203,7 +203,7 @@ pub async fn list_prev(
 
 #[utoipa::path(
     post,
-    path = "/api/role",
+    path = "/role",
     request_body = RoleCreateRequest,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -259,7 +259,7 @@ pub async fn create(
 
 #[utoipa::path(
     put,
-    path = "/api/role/{flag}",
+    path = "/role/{flag}",
     params(
         ("flag" = String, Path, description = "Role flag (id or name)")
     ),
@@ -328,7 +328,7 @@ pub async fn update(
 
 #[utoipa::path(
     delete,
-    path = "/api/role/{flag}",
+    path = "/role/{flag}",
     params(
         ("flag" = String, Path, description = "Role flag (id or name)")
     ),

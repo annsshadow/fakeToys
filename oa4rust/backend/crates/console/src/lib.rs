@@ -415,7 +415,7 @@ pub async fn config_create(
     ))))
 }
 
-/// PUT /api/config/update/{id} — 更新系统配置（表 x_system_config）
+/// PUT /config/update/{id} — 更新系统配置（表 x_system_config）
 #[allow(non_snake_case)]
 pub async fn config_update(
     pool: Extension<Pool>,
@@ -466,7 +466,7 @@ pub async fn config_update(
     ))))
 }
 
-/// DELETE /api/config/delete/{id} — 删除系统配置（表 x_system_config）
+/// DELETE /config/delete/{id} — 删除系统配置（表 x_system_config）
 #[allow(non_snake_case)]
 pub async fn config_delete(
     pool: Extension<Pool>,

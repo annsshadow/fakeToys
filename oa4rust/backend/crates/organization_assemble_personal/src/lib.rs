@@ -10,7 +10,7 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
-pub const API_BASE: &str = "/api/organization_assemble_personal";
+pub const API_BASE: &str = "/organization_assemble_personal";
 pub mod routes;
 
 /// 安全审计（round4-b75）：个人自定义字段更新真写收"会话存在档"门禁。
@@ -168,15 +168,15 @@ pub async fn user_role_list(
 pub fn organization_assemble_personal_router() -> Router {
     Router::new()
         .route(
-            "/api/organization/assemble/personal/{id}/setting",
+            "/organization/assemble/personal/{id}/setting",
             get(user_setting),
         )
         .route(
-            "/api/organization/assemble/personal/{id}/role/list",
+            "/organization/assemble/personal/{id}/role/list",
             get(user_role_list),
         )
         .route(
-            "/api/organization/assemble/personal/custom/{id}/mockputtopost",
+            "/organization/assemble/personal/custom/{id}/mockputtopost",
             post(custom_mockputtopost),
         )
 }

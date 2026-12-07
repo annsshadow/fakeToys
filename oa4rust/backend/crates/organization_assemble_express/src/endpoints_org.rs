@@ -14,7 +14,7 @@ use shared::{error::AppError, response::ActionResult};
 
 use crate::endpoints::{capped, named_list_response, ok_legacy_list, string_list, PICK_ANY};
 
-/// POST /api/unit/list: batch unit lookup (o2server UnitAction#list; GET variant is control's).
+/// POST /unit/list: batch unit lookup (o2server UnitAction#list; GET variant is control's).
 pub async fn unit_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -22,7 +22,7 @@ pub async fn unit_list(
     unit_batch(pool, body).await
 }
 
-/// POST /api/unit/list/object: batch unit objects.
+/// POST /unit/list/object: batch unit objects.
 pub async fn unit_list_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -55,7 +55,7 @@ async fn unit_batch(
     ok_legacy_list(data.len(), data)
 }
 
-/// GET /api/unit/list/all: all unit ids.
+/// GET /unit/list/all: all unit ids.
 pub async fn unit_list_all(
     pool: Extension<Pool>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
@@ -74,7 +74,7 @@ pub async fn unit_list_all(
     ok_legacy_list(list.len(), list)
 }
 
-/// GET /api/unit/list/all/object: all unit objects.
+/// GET /unit/list/all/object: all unit objects.
 pub async fn unit_list_all_object(
     pool: Extension<Pool>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
@@ -172,7 +172,7 @@ async fn unit_tree_scope(
     }
 }
 
-/// POST /api/unit/list/unit/sub/direct: direct child units.
+/// POST /unit/list/unit/sub/direct: direct child units.
 pub async fn unit_list_unit_sub_direct(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -180,7 +180,7 @@ pub async fn unit_list_unit_sub_direct(
     unit_tree_scope(pool, body, "sub", false, false).await
 }
 
-/// POST /api/unit/list/unit/sub/nested: recursive descendant units.
+/// POST /unit/list/unit/sub/nested: recursive descendant units.
 pub async fn unit_list_unit_sub_nested(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -188,7 +188,7 @@ pub async fn unit_list_unit_sub_nested(
     unit_tree_scope(pool, body, "sub", true, false).await
 }
 
-/// POST /api/unit/list/unit/sup/direct: direct parent units.
+/// POST /unit/list/unit/sup/direct: direct parent units.
 pub async fn unit_list_unit_sup_direct(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -196,7 +196,7 @@ pub async fn unit_list_unit_sup_direct(
     unit_tree_scope(pool, body, "sup", false, false).await
 }
 
-/// POST /api/unit/list/unit/sup/nested: recursive ancestor units.
+/// POST /unit/list/unit/sup/nested: recursive ancestor units.
 pub async fn unit_list_unit_sup_nested(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -204,7 +204,7 @@ pub async fn unit_list_unit_sup_nested(
     unit_tree_scope(pool, body, "sup", true, false).await
 }
 
-/// POST /api/unit/list/unit/sub/direct/object (o2server ActionListWithUnitSubDirectObject)。
+/// POST /unit/list/unit/sub/direct/object (o2server ActionListWithUnitSubDirectObject)。
 pub async fn unit_list_unit_sub_direct_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -212,7 +212,7 @@ pub async fn unit_list_unit_sub_direct_object(
     unit_tree_scope(pool, body, "sub", false, true).await
 }
 
-/// POST /api/unit/list/unit/sub/nested/object。
+/// POST /unit/list/unit/sub/nested/object。
 pub async fn unit_list_unit_sub_nested_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -220,7 +220,7 @@ pub async fn unit_list_unit_sub_nested_object(
     unit_tree_scope(pool, body, "sub", true, true).await
 }
 
-/// POST /api/unit/list/unit/sup/direct/object。
+/// POST /unit/list/unit/sup/direct/object。
 pub async fn unit_list_unit_sup_direct_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -228,7 +228,7 @@ pub async fn unit_list_unit_sup_direct_object(
     unit_tree_scope(pool, body, "sup", false, true).await
 }
 
-/// POST /api/unit/list/unit/sup/nested/object。
+/// POST /unit/list/unit/sup/nested/object。
 pub async fn unit_list_unit_sup_nested_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -236,7 +236,7 @@ pub async fn unit_list_unit_sup_nested_object(
     unit_tree_scope(pool, body, "sup", true, true).await
 }
 
-/// POST /api/unit/check/unit/has/person: does the person hold an identity
+/// POST /unit/check/unit/has/person: does the person hold an identity
 /// within the given unit? (o2server UnitAction#checkHasPerson → ActionHasPerson)
 ///
 /// Wi = {person, unit, recursive(default true)}; Wo = WrapBoolean →
@@ -337,7 +337,7 @@ pub async fn unit_check_unit_has_person(
 
 // ── Group ─────────────────────────────────────────────────────────────────────
 
-/// POST /api/group/list: batch group lookup.
+/// POST /group/list: batch group lookup.
 pub async fn group_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -415,7 +415,7 @@ pub(crate) fn fold_group_members(rows: impl IntoIterator<Item = GroupMemberRow>)
     data
 }
 
-/// POST /api/group/list/object: batch group objects with member lists.
+/// POST /group/list/object: batch group objects with member lists.
 ///
 /// Single LEFT JOIN instead of 1 (groups) + N (per-group member) queries: the
 /// former per-group member lookup was a data-proportional N+1 (N bounded only
@@ -452,7 +452,7 @@ pub async fn group_list_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/group/list/person: persons contained in the given groups.
+/// POST /group/list/person: persons contained in the given groups.
 pub async fn group_list_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -479,7 +479,7 @@ pub async fn group_list_person(
 
 // ── Role ──────────────────────────────────────────────────────────────────────
 
-/// POST /api/role/list: batch role lookup.
+/// POST /role/list: batch role lookup.
 pub async fn role_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -504,7 +504,7 @@ pub async fn role_list(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/role/list/person: persons holding any of the given roles.
+/// POST /role/list/person: persons holding any of the given roles.
 pub async fn role_list_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -532,7 +532,7 @@ pub async fn role_list_person(
 
 // ── UnitDuty ──────────────────────────────────────────────────────────────────
 
-/// POST /api/unitduty/list/name: batch duty lookup by duty names (o2server Wi nameList).
+/// POST /unitduty/list/name: batch duty lookup by duty names (o2server Wi nameList).
 pub async fn unitduty_list_name(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -558,7 +558,7 @@ pub async fn unitduty_list_name(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/unitduty/list/name/unit: distinct duty names held in units.
+/// POST /unitduty/list/name/unit: distinct duty names held in units.
 pub async fn unitduty_list_name_unit(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

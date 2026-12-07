@@ -18,7 +18,7 @@ use crate::endpoints::{
     string_list, PICK_ANY,
 };
 
-/// POST /api/role/list/object (o2server ActionListObject)：批量角色对象。
+/// POST /role/list/object (o2server ActionListObject)：批量角色对象。
 pub async fn role_list_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -39,7 +39,7 @@ pub async fn role_list_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/role/list/person/object (o2server ActionListWithPersonObject)。
+/// POST /role/list/person/object (o2server ActionListWithPersonObject)。
 pub async fn role_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -141,7 +141,7 @@ async fn duty_identities_by_unit_name(
     finish_duty_rows(rows, objects)
 }
 
-/// POST /api/unitduty/list/identity/unit/name
+/// POST /unitduty/list/identity/unit/name
 /// (o2server ActionListIdentityWithUnitWithName)：按职务名称+组织范围取身份。
 pub async fn unitduty_list_identity_unit_name(
     pool: Extension<Pool>,
@@ -150,7 +150,7 @@ pub async fn unitduty_list_identity_unit_name(
     duty_identities_by_unit_name(pool, body, false).await
 }
 
-/// POST /api/unitduty/list/identity/unit/name/object。
+/// POST /unitduty/list/identity/unit/name/object。
 pub async fn unitduty_list_identity_unit_name_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -158,7 +158,7 @@ pub async fn unitduty_list_identity_unit_name_object(
     duty_identities_by_unit_name(pool, body, true).await
 }
 
-/// POST /api/unitduty/list/name/identity (o2server ActionListNameWithIdentity，
+/// POST /unitduty/list/name/identity (o2server ActionListNameWithIdentity，
 /// Wi{identityList})：身份持有的职务名称集合。
 pub async fn unitduty_list_name_identity(
     pool: Extension<Pool>,
@@ -198,7 +198,7 @@ async fn named_list_duty(
     )))
 }
 
-/// POST /api/unitduty/list/unit/object (o2server ActionListWithUnitObject，
+/// POST /unitduty/list/unit/object (o2server ActionListWithUnitObject，
 /// Wi{unitList})：组织的职务对象（直接所属）。
 pub async fn unitduty_list_unit_object(
     pool: Extension<Pool>,
@@ -221,7 +221,7 @@ pub async fn unitduty_list_unit_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/unitduty/find/by/unit/name (o2server ActionGetWithUnitWithName，
+/// POST /unitduty/find/by/unit/name (o2server ActionGetWithUnitWithName，
 /// Wi{name, unit})：按组织+职务名精确取单个职务对象或 null。
 pub async fn unitduty_find_by_unit_name(
     pool: Extension<Pool>,

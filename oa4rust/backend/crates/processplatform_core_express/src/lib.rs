@@ -268,24 +268,24 @@ pub async fn task_count_with_person(
 pub fn processplatform_core_express_router(pool: Pool) -> Router {
     Router::new()
         .route(
-            "/api/processplatform/work/terminate/{id}",
+            "/processplatform/work/terminate/{id}",
             get(work_terminate),
         )
-        .route("/api/processplatform/work/retract/{id}", get(work_retract))
+        .route("/processplatform/work/retract/{id}", get(work_retract))
         .route(
-            "/api/processplatform/work/processing/{id}",
+            "/processplatform/work/processing/{id}",
             get(work_processing),
         )
         .route(
-            "/api/processplatform/task/processing/{id}",
+            "/processplatform/task/processing/{id}",
             get(task_processing),
         )
         .route(
-            "/api/processplatform/work/count/with/person/{id}",
+            "/processplatform/work/count/with/person/{id}",
             get(work_count_with_person),
         )
         .route(
-            "/api/processplatform/task/count/with/person/{id}",
+            "/processplatform/task/count/with/person/{id}",
             get(task_count_with_person),
         )
         .layer(Extension(pool))

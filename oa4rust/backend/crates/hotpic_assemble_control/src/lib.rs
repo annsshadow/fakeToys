@@ -10,7 +10,7 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
-pub const API_BASE: &str = "/api/hotpic_assemble_control";
+pub const API_BASE: &str = "/hotpic_assemble_control";
 pub mod routes;
 
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。

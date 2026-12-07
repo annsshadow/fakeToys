@@ -79,448 +79,448 @@ use crate::{
 };
 
 /// plan002 U2：路由对齐 o2server x_organization_assemble_express 契约路径
-/// （/api/{resource}/...，与 control/express 等 crate 的既有注册互不冲突：
-/// GET /api/person/{flag}、GET /api/unit/list 已被 control 占用，
+/// （/{resource}/...，与 control/express 等 crate 的既有注册互不冲突：
+/// GET /person/{flag}、GET /unit/list 已被 control 占用，
 /// 本模块仅注册其余方法+路径组合）。
 pub fn router(pool: Pool) -> axum::Router {
     Router::new()
         // 既有（U2 之前的占位端点，保留）
         .route(
-            "/api/organization/assemble/express/config/get",
+            "/organization/assemble/express/config/get",
             get(get_express_config),
         )
         .route(
-            "/api/organization/assemble/express/units/list",
+            "/organization/assemble/express/units/list",
             get(list_organization_units),
         )
         .route(
-            "/api/organization/assemble/express/data/sync",
+            "/organization/assemble/express/data/sync",
             get(sync_organization_data),
         )
         .route(
-            "/api/organization/assemble/express/status/get",
+            "/organization/assemble/express/status/get",
             get(get_express_status),
         )
         // person（12）
-        .route("/api/person/auth/info/{flag}", get(person_auth_info_flag))
-        .route("/api/person/nick/name/{flag}", get(person_nick_name_flag))
-        .route("/api/person/mobile/{flag}", get(person_mobile_flag))
-        .route("/api/person/list", post(person_list))
-        .route("/api/person/list/object", post(person_list_object))
-        .route("/api/person/list/all", get(person_list_all))
-        .route("/api/person/list/all/object", get(person_list_all_object))
-        .route("/api/person/has/role", post(person_has_role))
-        .route("/api/person/list/identity", post(person_list_identity))
-        .route("/api/person/list/group", post(person_list_group))
-        .route("/api/person/list/role", post(person_list_role))
+        .route("/person/auth/info/{flag}", get(person_auth_info_flag))
+        .route("/person/nick/name/{flag}", get(person_nick_name_flag))
+        .route("/person/mobile/{flag}", get(person_mobile_flag))
+        .route("/person/list", post(person_list))
+        .route("/person/list/object", post(person_list_object))
+        .route("/person/list/all", get(person_list_all))
+        .route("/person/list/all/object", get(person_list_all_object))
+        .route("/person/has/role", post(person_has_role))
+        .route("/person/list/identity", post(person_list_identity))
+        .route("/person/list/group", post(person_list_group))
+        .route("/person/list/role", post(person_list_role))
         .route(
-            "/api/person/list/filter/{page}/size/{size}",
+            "/person/list/filter/{page}/size/{size}",
             post(person_list_filter_page_size),
         )
         // identity（5）
-        .route("/api/identity/list", post(identity_list))
-        .route("/api/identity/list/object", post(identity_list_object))
-        .route("/api/identity/list/person", post(identity_list_person))
+        .route("/identity/list", post(identity_list))
+        .route("/identity/list/object", post(identity_list_object))
+        .route("/identity/list/person", post(identity_list_person))
         .route(
-            "/api/identity/list/unit/sub/direct",
+            "/identity/list/unit/sub/direct",
             post(identity_list_unit_sub_direct),
         )
         .route(
-            "/api/identity/list/unit/sub/nested",
+            "/identity/list/unit/sub/nested",
             post(identity_list_unit_sub_nested),
         )
         // unit（9）
-        .route("/api/unit/list", post(unit_list))
-        .route("/api/unit/list/object", post(unit_list_object))
-        .route("/api/unit/list/all", get(unit_list_all))
-        .route("/api/unit/list/all/object", get(unit_list_all_object))
+        .route("/unit/list", post(unit_list))
+        .route("/unit/list/object", post(unit_list_object))
+        .route("/unit/list/all", get(unit_list_all))
+        .route("/unit/list/all/object", get(unit_list_all_object))
         .route(
-            "/api/unit/list/unit/sub/direct",
+            "/unit/list/unit/sub/direct",
             post(unit_list_unit_sub_direct),
         )
         .route(
-            "/api/unit/list/unit/sub/nested",
+            "/unit/list/unit/sub/nested",
             post(unit_list_unit_sub_nested),
         )
         .route(
-            "/api/unit/list/unit/sup/direct",
+            "/unit/list/unit/sup/direct",
             post(unit_list_unit_sup_direct),
         )
         .route(
-            "/api/unit/list/unit/sup/nested",
+            "/unit/list/unit/sup/nested",
             post(unit_list_unit_sup_nested),
         )
         .route(
-            "/api/unit/check/unit/has/person",
+            "/unit/check/unit/has/person",
             post(unit_check_unit_has_person),
         )
         // group（3）
-        .route("/api/group/list", post(group_list))
-        .route("/api/group/list/object", post(group_list_object))
-        .route("/api/group/list/person", post(group_list_person))
+        .route("/group/list", post(group_list))
+        .route("/group/list/object", post(group_list_object))
+        .route("/group/list/person", post(group_list_person))
         // role（2）
-        .route("/api/role/list", post(role_list))
-        .route("/api/role/list/person", post(role_list_person))
+        .route("/role/list", post(role_list))
+        .route("/role/list/person", post(role_list_person))
         // unitduty（2）
-        .route("/api/unitduty/list/name", post(unitduty_list_name))
+        .route("/unitduty/list/name", post(unitduty_list_name))
         .route(
-            "/api/unitduty/list/name/unit",
+            "/unitduty/list/name/unit",
             post(unitduty_list_name_unit),
         )
         // ── U2 收尾新增（98 条）───────────────────────────────────────────
         // person 剩余（27）
         .route(
-            "/api/person/list/login/after",
+            "/person/list/login/after",
             post(person_list_login_after),
         )
         .route(
-            "/api/person/list/login/after/object",
+            "/person/list/login/after/object",
             post(person_list_login_after_object),
         )
         .route(
-            "/api/person/list/login/recent",
+            "/person/list/login/recent",
             post(person_list_login_recent),
         )
         .route(
-            "/api/person/list/login/recent/object",
+            "/person/list/login/recent/object",
             post(person_list_login_recent_object),
         )
         .route(
-            "/api/person/list/pair/identity",
+            "/person/list/pair/identity",
             post(person_list_pair_identity),
         )
-        .route("/api/person/detail/{flag}", post(person_detail_flag))
+        .route("/person/detail/{flag}", post(person_detail_flag))
         .route(
-            "/api/person/list/group/object",
+            "/person/list/group/object",
             post(person_list_group_object),
         )
         .route(
-            "/api/person/list/identity/object",
+            "/person/list/identity/object",
             post(person_list_identity_object),
         )
         .route(
-            "/api/person/list/personattribute",
+            "/person/list/personattribute",
             post(person_list_personattribute),
         )
         .route(
-            "/api/person/list/personattribute/object",
+            "/person/list/personattribute/object",
             post(person_list_personattribute_object),
         )
         .route(
-            "/api/person/list/person/sub/direct",
+            "/person/list/person/sub/direct",
             post(person_list_person_sub_direct),
         )
         .route(
-            "/api/person/list/person/sub/direct/object",
+            "/person/list/person/sub/direct/object",
             post(person_list_person_sub_direct_object),
         )
         .route(
-            "/api/person/list/person/sub/nested",
+            "/person/list/person/sub/nested",
             post(person_list_person_sub_nested),
         )
         .route(
-            "/api/person/list/person/sub/nested/object",
+            "/person/list/person/sub/nested/object",
             post(person_list_person_sub_nested_object),
         )
         .route(
-            "/api/person/list/person/sup/direct",
+            "/person/list/person/sup/direct",
             post(person_list_person_sup_direct),
         )
         .route(
-            "/api/person/list/person/sup/direct/object",
+            "/person/list/person/sup/direct/object",
             post(person_list_person_sup_direct_object),
         )
         .route(
-            "/api/person/list/person/sup/nested",
+            "/person/list/person/sup/nested",
             post(person_list_person_sup_nested),
         )
         .route(
-            "/api/person/list/person/sup/nested/object",
+            "/person/list/person/sup/nested/object",
             post(person_list_person_sup_nested_object),
         )
         .route(
-            "/api/person/list/role/object",
+            "/person/list/role/object",
             post(person_list_role_object),
         )
         .route(
-            "/api/person/list/unit/sub/direct",
+            "/person/list/unit/sub/direct",
             post(person_list_unit_sub_direct),
         )
         .route(
-            "/api/person/list/unit/sub/direct/object",
+            "/person/list/unit/sub/direct/object",
             post(person_list_unit_sub_direct_object),
         )
         .route(
-            "/api/person/list/unit/sub/nested",
+            "/person/list/unit/sub/nested",
             post(person_list_unit_sub_nested),
         )
         .route(
-            "/api/person/list/unit/sub/nested/object",
+            "/person/list/unit/sub/nested/object",
             post(person_list_unit_sub_nested_object),
         )
         .route(
-            "/api/person/list/unit/sub/direct/like",
+            "/person/list/unit/sub/direct/like",
             post(person_list_unit_sub_direct_like),
         )
         .route(
-            "/api/person/list/unit/sub/direct/like/object",
+            "/person/list/unit/sub/direct/like/object",
             post(person_list_unit_sub_direct_like_object),
         )
         .route(
-            "/api/person/list/unit/sub/nested/like",
+            "/person/list/unit/sub/nested/like",
             post(person_list_unit_sub_nested_like),
         )
         .route(
-            "/api/person/list/unit/sub/nested/like/object",
+            "/person/list/unit/sub/nested/like/object",
             post(person_list_unit_sub_nested_like_object),
         )
         // unit 剩余（29）
         .route(
-            "/api/unit/identity/level",
+            "/unit/identity/level",
             post(unit_get_with_identity_with_level),
         )
         .route(
-            "/api/unit/identity/level/object",
+            "/unit/identity/level/object",
             post(unit_get_with_identity_with_level_object),
         )
         .route(
-            "/api/unit/identity/type",
+            "/unit/identity/type",
             post(unit_get_with_identity_with_type),
         )
         .route(
-            "/api/unit/identity/type/object",
+            "/unit/identity/type/object",
             post(unit_get_with_identity_with_type_object),
         )
-        .route("/api/unit/list/identity", post(unit_list_identity))
+        .route("/unit/list/identity", post(unit_list_identity))
         .route(
-            "/api/unit/list/identity/object",
+            "/unit/list/identity/object",
             post(unit_list_identity_object),
         )
         .route(
-            "/api/unit/list/identity/sup/nested",
+            "/unit/list/identity/sup/nested",
             post(unit_list_identity_sup_nested),
         )
         .route(
-            "/api/unit/list/identity/sup/nested/object",
+            "/unit/list/identity/sup/nested/object",
             post(unit_list_identity_sup_nested_object),
         )
-        .route("/api/unit/list/level", post(unit_list_level))
-        .route("/api/unit/list/level/object", post(unit_list_level_object))
+        .route("/unit/list/level", post(unit_list_level))
+        .route("/unit/list/level/object", post(unit_list_level_object))
         .route(
-            "/api/unit/list/level/name/object",
+            "/unit/list/level/name/object",
             post(unit_list_level_name_object),
         )
-        .route("/api/unit/list/person", post(unit_list_person))
+        .route("/unit/list/person", post(unit_list_person))
         .route(
-            "/api/unit/list/person/object",
+            "/unit/list/person/object",
             post(unit_list_person_object),
         )
         .route(
-            "/api/unit/list/person/sup/nested",
+            "/unit/list/person/sup/nested",
             post(unit_list_person_sup_nested),
         )
         .route(
-            "/api/unit/list/person/sup/nested/object",
+            "/unit/list/person/sup/nested/object",
             post(unit_list_person_sup_nested_object),
         )
         .route(
-            "/api/unit/list/unitattribute",
+            "/unit/list/unitattribute",
             post(unit_list_unitattribute),
         )
         .route(
-            "/api/unit/list/unitattribute/object",
+            "/unit/list/unitattribute/object",
             post(unit_list_unitattribute_object),
         )
-        .route("/api/unit/list/unitduty", post(unit_list_unitduty))
+        .route("/unit/list/unitduty", post(unit_list_unitduty))
         .route(
-            "/api/unit/list/unitduty/object",
+            "/unit/list/unitduty/object",
             post(unit_list_unitduty_object),
         )
         .route(
-            "/api/unit/list/unit/sub/direct/object",
+            "/unit/list/unit/sub/direct/object",
             post(unit_list_unit_sub_direct_object),
         )
         .route(
-            "/api/unit/list/unit/sub/nested/object",
+            "/unit/list/unit/sub/nested/object",
             post(unit_list_unit_sub_nested_object),
         )
         .route(
-            "/api/unit/list/unit/sup/direct/object",
+            "/unit/list/unit/sup/direct/object",
             post(unit_list_unit_sup_direct_object),
         )
         .route(
-            "/api/unit/list/unit/sup/nested/object",
+            "/unit/list/unit/sup/nested/object",
             post(unit_list_unit_sup_nested_object),
         )
-        .route("/api/unit/list/unit/tree", post(unit_list_unit_tree))
+        .route("/unit/list/unit/tree", post(unit_list_unit_tree))
         .route(
-            "/api/unit/check/unit/has/identity",
+            "/unit/check/unit/has/identity",
             post(unit_check_unit_has_identity),
         )
         .route(
-            "/api/unit/check/unit/has/unit",
+            "/unit/check/unit/has/unit",
             post(unit_check_unit_has_unit),
         )
-        .route("/api/unit/check/{id}", get(unit_check_id))
-        .route("/api/unit/list/types", post(unit_list_types))
-        .route("/api/unit/list/types/object", post(unit_list_types_object))
+        .route("/unit/check/{id}", get(unit_check_id))
+        .route("/unit/list/types", post(unit_list_types))
+        .route("/unit/list/types/object", post(unit_list_types_object))
         .route(
-            "/api/unit/list/type/{type}/object",
+            "/unit/list/type/{type}/object",
             get(unit_list_type_type_object),
         )
         // identity 剩余（9）
         .route(
-            "/api/identity/list/person/object",
+            "/identity/list/person/object",
             post(identity_list_person_object),
         )
         .route(
-            "/api/identity/list/unit/sub/direct/object",
+            "/identity/list/unit/sub/direct/object",
             post(identity_list_unit_sub_direct_object),
         )
         .route(
-            "/api/identity/list/unit/sub/nested/object",
+            "/identity/list/unit/sub/nested/object",
             post(identity_list_unit_sub_nested_object),
         )
         .route(
-            "/api/identity/list/unit/person",
+            "/identity/list/unit/person",
             post(identity_list_unit_person),
         )
         .route(
-            "/api/identity/list/unit/person/object",
+            "/identity/list/unit/person/object",
             post(identity_list_unit_person_object),
         )
-        .route("/api/identity/list/group", post(identity_list_group))
+        .route("/identity/list/group", post(identity_list_group))
         .route(
-            "/api/identity/list/group/object",
+            "/identity/list/group/object",
             post(identity_list_group_object),
         )
         .route(
-            "/api/identity/list/major/person",
+            "/identity/list/major/person",
             post(identity_list_major_person),
         )
         .route(
-            "/api/identity/list/major/person/object",
+            "/identity/list/major/person/object",
             post(identity_list_major_person_object),
         )
         // group 剩余（13）
-        .route("/api/group/has/role", post(group_has_role))
+        .route("/group/has/role", post(group_has_role))
         .route(
-            "/api/group/list/group/sub/direct",
+            "/group/list/group/sub/direct",
             post(group_list_group_sub_direct),
         )
         .route(
-            "/api/group/list/group/sub/direct/object",
+            "/group/list/group/sub/direct/object",
             post(group_list_group_sub_direct_object),
         )
         .route(
-            "/api/group/list/group/sub/nested",
+            "/group/list/group/sub/nested",
             post(group_list_group_sub_nested),
         )
         .route(
-            "/api/group/list/group/sub/nested/object",
+            "/group/list/group/sub/nested/object",
             post(group_list_group_sub_nested_object),
         )
         .route(
-            "/api/group/list/group/sup/direct",
+            "/group/list/group/sup/direct",
             post(group_list_group_sup_direct),
         )
         .route(
-            "/api/group/list/group/sup/direct/object",
+            "/group/list/group/sup/direct/object",
             post(group_list_group_sup_direct_object),
         )
         .route(
-            "/api/group/list/group/sup/nested",
+            "/group/list/group/sup/nested",
             post(group_list_group_sup_nested),
         )
         .route(
-            "/api/group/list/group/sup/nested/object",
+            "/group/list/group/sup/nested/object",
             post(group_list_group_sup_nested_object),
         )
         .route(
-            "/api/group/list/person/object",
+            "/group/list/person/object",
             post(group_list_person_object),
         )
-        .route("/api/group/list/identity", post(group_list_identity))
+        .route("/group/list/identity", post(group_list_identity))
         .route(
-            "/api/group/list/identity/object",
+            "/group/list/identity/object",
             post(group_list_identity_object),
         )
-        .route("/api/group/list/group/tree", post(group_list_group_tree))
+        .route("/group/list/group/tree", post(group_list_group_tree))
         // role 剩余（2）
-        .route("/api/role/list/object", post(role_list_object))
+        .route("/role/list/object", post(role_list_object))
         .route(
-            "/api/role/list/person/object",
+            "/role/list/person/object",
             post(role_list_person_object),
         )
         // unitduty 剩余（5）
         .route(
-            "/api/unitduty/list/identity/unit/name",
+            "/unitduty/list/identity/unit/name",
             post(unitduty_list_identity_unit_name),
         )
         .route(
-            "/api/unitduty/list/identity/unit/name/object",
+            "/unitduty/list/identity/unit/name/object",
             post(unitduty_list_identity_unit_name_object),
         )
         .route(
-            "/api/unitduty/list/name/identity",
+            "/unitduty/list/name/identity",
             post(unitduty_list_name_identity),
         )
         .route(
-            "/api/unitduty/list/unit/object",
+            "/unitduty/list/unit/object",
             post(unitduty_list_unit_object),
         )
         .route(
-            "/api/unitduty/find/by/unit/name",
+            "/unitduty/find/by/unit/name",
             post(unitduty_find_by_unit_name),
         )
         // personattribute（5）
         .route(
-            "/api/personattribute/list/name/person",
+            "/personattribute/list/name/person",
             post(personattr_list_name_person),
         )
         .route(
-            "/api/personattribute/list/attribute/person/name",
+            "/personattribute/list/attribute/person/name",
             post(personattr_list_attribute_person_name),
         )
         .route(
-            "/api/personattribute/list/person/object",
+            "/personattribute/list/person/object",
             post(personattr_list_person_object),
         )
         .route(
-            "/api/personattribute/set/person/name",
+            "/personattribute/set/person/name",
             post(personattr_set_person_name),
         )
         .route(
-            "/api/personattribute/append/person/name",
+            "/personattribute/append/person/name",
             post(personattr_append_person_name),
         )
         // unitattribute（5）
         .route(
-            "/api/unitattribute/list/name/unit",
+            "/unitattribute/list/name/unit",
             post(unitattr_list_name_unit),
         )
         .route(
-            "/api/unitattribute/list/attribute/unit/name",
+            "/unitattribute/list/attribute/unit/name",
             post(unitattr_list_attribute_unit_name),
         )
         .route(
-            "/api/unitattribute/list/unit/object",
+            "/unitattribute/list/unit/object",
             post(unitattr_list_unit_object),
         )
         .route(
-            "/api/unitattribute/set/unit/name",
+            "/unitattribute/set/unit/name",
             post(unitattr_set_unit_name),
         )
         .route(
-            "/api/unitattribute/append/unit/name",
+            "/unitattribute/append/unit/name",
             post(unitattr_append_unit_name),
         )
         // empower / empowerlog / distinguishedname（3）
         .route(
-            "/api/empower/list/identity/object",
+            "/empower/list/identity/object",
             post(empower_list_identity_object),
         )
-        .route("/api/empowerlog", post(empowerlog_create))
-        .route("/api/distinguishedname/list", post(distinguishedname_list))
+        .route("/empowerlog", post(empowerlog_create))
+        .route("/distinguishedname/list", post(distinguishedname_list))
         .layer(Extension(pool))
 }

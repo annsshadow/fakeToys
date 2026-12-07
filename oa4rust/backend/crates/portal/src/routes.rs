@@ -14,12 +14,12 @@ use crate::{
 
 pub fn router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/portal/{id}", get(portal_id))
-        .route("/api/portal/list", get(portal_list))
-        .route("/api/portalcategory/list", get(list_portal_category))
-        .route("/api/portal/page/{id}", get(get_page))
-        .route("/api/portal/page/save/{id}", post(save_page))
-        .route("/api/portal/page/delete/{id}", post(delete_page))
-        .route("/api/portal/dict/list", get(dict_list))
+        .route("/portal/{id}", get(portal_id))
+        .route("/portal/list", get(portal_list))
+        .route("/portalcategory/list", get(list_portal_category))
+        .route("/portal/page/{id}", get(get_page))
+        .route("/portal/page/save/{id}", post(save_page))
+        .route("/portal/page/delete/{id}", post(delete_page))
+        .route("/portal/dict/list", get(dict_list))
         .layer(Extension(pool))
 }

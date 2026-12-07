@@ -7,7 +7,7 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
-pub const API_BASE: &str = "/api/component_assemble_control";
+pub const API_BASE: &str = "/component_assemble_control";
 pub mod routes;
 
 #[cfg(test)]

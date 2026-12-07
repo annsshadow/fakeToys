@@ -42,18 +42,18 @@ async fn reject_impersonation(
 
 pub fn bbs_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/bbs/forum/view/all", get(forum::view_all))
-        .route("/api/bbs/forum/view/{id}", get(forum::view_one))
+        .route("/bbs/forum/view/all", get(forum::view_all))
+        .route("/bbs/forum/view/{id}", get(forum::view_one))
         .route(
-            "/api/bbs/section/viewforum/{forumId}",
+            "/bbs/section/viewforum/{forumId}",
             get(section::view_forum),
         )
-        .route("/api/bbs/section/view/all", get(section::view_all))
-        .route("/api/bbs/subject/top/{sectionId}", get(subject::top))
-        .route("/api/bbs/subject/list/{sectionId}", get(subject::list))
-        .route("/api/bbs/subject/view/{id}", get(subject::view))
-        .route("/api/bbs/subject/create", post(subject::create))
-        .route("/api/bbs/subject/search", get(subject::search))
+        .route("/bbs/section/view/all", get(section::view_all))
+        .route("/bbs/subject/top/{sectionId}", get(subject::top))
+        .route("/bbs/subject/list/{sectionId}", get(subject::list))
+        .route("/bbs/subject/view/{id}", get(subject::view))
+        .route("/bbs/subject/create", post(subject::create))
+        .route("/bbs/subject/search", get(subject::search))
         .layer(Extension(pool))
 }
 

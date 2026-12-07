@@ -78,7 +78,7 @@ pub struct Participant {
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/room/list",
+    path = "/meeting/room/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -142,7 +142,7 @@ pub async fn room_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/building/list",
+    path = "/meeting/building/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -198,7 +198,7 @@ pub async fn building_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/openmeeting/list/room",
+    path = "/meeting/openmeeting/list/room",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -243,7 +243,7 @@ pub async fn openmeeting_list_room(
 
 #[utoipa::path(
     post,
-    path = "/api/meeting/create",
+    path = "/meeting/create",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -321,7 +321,7 @@ const MEETING_CREATOR_READ_PREDICATE: &str = "creator = $2 OR EXISTS(\
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/{id}",
+    path = "/meeting/{id}",
     params(
         ("id" = String, Path, description = "Meeting ID")
     ),
@@ -398,7 +398,7 @@ pub async fn get_meeting(
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/list",
+    path = "/meeting/list",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -466,7 +466,7 @@ pub async fn list_meetings(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
 
 #[utoipa::path(
     post,
-    path = "/api/meeting/{meetingId}/participant/add",
+    path = "/meeting/{meetingId}/participant/add",
     params(
         ("meetingId" = String, Path, description = "Meeting ID")
     ),
@@ -525,7 +525,7 @@ pub async fn add_participant(
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/{meetingId}/participant/list",
+    path = "/meeting/{meetingId}/participant/list",
     params(
         ("meetingId" = String, Path, description = "Meeting ID")
     ),
@@ -586,7 +586,7 @@ pub async fn list_participants(
 
 #[utoipa::path(
     get,
-    path = "/api/meeting/schedule/days/{days}",
+    path = "/meeting/schedule/days/{days}",
     params(
         ("days" = i64, Path, description = "Number of days to look ahead")
     ),

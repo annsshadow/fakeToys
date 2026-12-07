@@ -47,7 +47,7 @@ pub struct SecretCipher;
 
 impl SecretCipher {
     /// 从环境变量读取加密密钥，经 md5 归一化为 16 字节（AES-128-GCM 密钥长度）。
-    /// 轮换机制：更换 SECRET_ENCRYPTION_KEY 并重跑 POST /api/secret/set
+    /// 轮换机制：更换 SECRET_ENCRYPTION_KEY 并重跑 POST /secret/set
     /// 即可用新密钥重写密文（密文格式 base64(nonce || ciphertext+tag)，含随机 nonce）。
     fn key() -> Result<[u8; 16], AppError> {
         let raw = std::env::var("SECRET_ENCRYPTION_KEY").map_err(|_| {
@@ -121,7 +121,7 @@ pub struct SetSecretRequest {
     pub secret: String,
 }
 
-/// GET /api/secret/check —— 返回系统初始化状态（从数据库读取）
+/// GET /secret/check —— 返回系统初始化状态（从数据库读取）
 #[allow(non_snake_case)]
 pub async fn check(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -149,7 +149,7 @@ pub async fn check(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, A
     }))))
 }
 
-/// POST /api/secret/set —— 设置初始化密钥并持久化到数据库（AES-GCM 加密存储）
+/// POST /secret/set —— 设置初始化密钥并持久化到数据库（AES-GCM 加密存储）
 #[allow(non_snake_case)]
 pub async fn set(
     pool: Extension<Pool>,
@@ -295,7 +295,7 @@ pub fn parse_jdbc_host_port(url: &str) -> Option<(String, i32)> {
     Some((host.to_string(), port))
 }
 
-/// GET /api/externaldatasources/check —— 是否已配置及配置内容
+/// GET /externaldatasources/check —— 是否已配置及配置内容
 #[allow(non_snake_case)]
 pub async fn external_datasources_check(
     pool: Extension<Pool>,
@@ -312,7 +312,7 @@ pub async fn external_datasources_check(
     }))))
 }
 
-/// GET /api/externaldatasources/list —— 已配置数据源列表
+/// GET /externaldatasources/list —— 已配置数据源列表
 #[allow(non_snake_case)]
 pub async fn external_datasources_list(
     pool: Extension<Pool>,
@@ -349,7 +349,7 @@ pub async fn external_datasources_list(
     }))))
 }
 
-/// POST /api/externaldatasources/set —— 写入数据源配置（已配置时拒绝，对齐 o2server）
+/// POST /externaldatasources/set —— 写入数据源配置（已配置时拒绝，对齐 o2server）
 #[allow(non_snake_case)]
 pub async fn external_datasources_set(
     pool: Extension<Pool>,
@@ -471,7 +471,7 @@ fn datasource_row_placeholders(base: usize) -> Vec<String> {
         .collect()
 }
 
-/// GET /api/externaldatasources/set/cancel —— 清除尚未落实的配置
+/// GET /externaldatasources/set/cancel —— 清除尚未落实的配置
 #[allow(non_snake_case)]
 pub async fn external_datasources_set_cancel(
     pool: Extension<Pool>,
@@ -491,7 +491,7 @@ pub async fn external_datasources_set_cancel(
     )))
 }
 
-/// POST /api/externaldatasources/validate —— 逐个数据源做真实 TCP 连通性探测
+/// POST /externaldatasources/validate —— 逐个数据源做真实 TCP 连通性探测
 #[allow(non_snake_case)]
 pub async fn external_datasources_validate(
     pool: Extension<Pool>,
@@ -544,7 +544,7 @@ pub async fn external_datasources_validate(
 
 // --- h2 域 ---
 
-/// GET /api/h2/check —— Rust 侧等价语义：核心表就绪性 + 数据库版本
+/// GET /h2/check —— Rust 侧等价语义：核心表就绪性 + 数据库版本
 #[allow(non_snake_case)]
 pub async fn h2_check(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -572,7 +572,7 @@ pub async fn h2_check(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>
 
 const RESTORE_MAX_BYTES: usize = 200 * 1024 * 1024;
 
-/// POST /api/restore/upload —— 上传恢复包（原始字节流），落盘临时目录并登记
+/// POST /restore/upload —— 上传恢复包（原始字节流），落盘临时目录并登记
 #[allow(non_snake_case)]
 pub async fn restore_upload(
     pool: Extension<Pool>,
@@ -616,7 +616,7 @@ pub async fn restore_upload(
     )))
 }
 
-/// GET /api/restore/upload/cancel —— 作废最近一次未落实的上传
+/// GET /restore/upload/cancel —— 作废最近一次未落实的上传
 #[allow(non_snake_case)]
 pub async fn restore_upload_cancel(
     pool: Extension<Pool>,
@@ -640,7 +640,7 @@ pub async fn restore_upload_cancel(
 
 // --- server 域 ---
 
-/// GET /api/server/execute —— 落实待执行的初始化状态并记录命令
+/// GET /server/execute —— 落实待执行的初始化状态并记录命令
 #[allow(non_snake_case)]
 pub async fn server_execute(
     pool: Extension<Pool>,
@@ -690,7 +690,7 @@ pub async fn server_execute(
     Ok(Json(ActionResult::success(json!({ "value": true }))))
 }
 
-/// GET /api/server/execute/status —— 最近一次命令的执行状态
+/// GET /server/execute/status —— 最近一次命令的执行状态
 #[allow(non_snake_case)]
 pub async fn server_execute_status(
     pool: Extension<Pool>,
@@ -722,7 +722,7 @@ pub async fn server_execute_status(
     }
 }
 
-/// GET /api/server/license —— 从 x_program_config(key='license') 读取授权信息
+/// GET /server/license —— 从 x_program_config(key='license') 读取授权信息
 #[allow(non_snake_case)]
 pub async fn server_license(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -749,7 +749,7 @@ pub async fn server_license(pool: Extension<Pool>) -> Result<Json<ActionResult<V
     Ok(Json(ActionResult::success(Value::Object(info))))
 }
 
-/// GET /api/server/stop —— 记录停机命令（进程停机由宿主接线执行）
+/// GET /server/stop —— 记录停机命令（进程停机由宿主接线执行）
 #[allow(non_snake_case)]
 pub async fn server_stop(
     pool: Extension<Pool>,
@@ -774,40 +774,40 @@ pub async fn server_stop(
 /// 构建系统初始化模块路由（main.rs 接线时传入共享数据库连接池）
 pub fn program_init_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/secret/check", get(check))
-        .route("/api/secret/set", post(set))
-        .route("/api/secret/set/cancel", get(set_cancel))
+        .route("/secret/check", get(check))
+        .route("/secret/set", post(set))
+        .route("/secret/set/cancel", get(set_cancel))
         // plan002 U2：externaldatasources 域（5 条）
         .route(
-            "/api/externaldatasources/check",
+            "/externaldatasources/check",
             get(external_datasources_check),
         )
         .route(
-            "/api/externaldatasources/list",
+            "/externaldatasources/list",
             get(external_datasources_list),
         )
         .route(
-            "/api/externaldatasources/set",
+            "/externaldatasources/set",
             post(external_datasources_set),
         )
         .route(
-            "/api/externaldatasources/set/cancel",
+            "/externaldatasources/set/cancel",
             get(external_datasources_set_cancel),
         )
         .route(
-            "/api/externaldatasources/validate",
+            "/externaldatasources/validate",
             post(external_datasources_validate),
         )
         // h2 域（1 条）
-        .route("/api/h2/check", get(h2_check))
+        .route("/h2/check", get(h2_check))
         // restore 域（2 条）
-        .route("/api/restore/upload", post(restore_upload))
-        .route("/api/restore/upload/cancel", get(restore_upload_cancel))
+        .route("/restore/upload", post(restore_upload))
+        .route("/restore/upload/cancel", get(restore_upload_cancel))
         // server 域（4 条）
-        .route("/api/server/execute", get(server_execute))
-        .route("/api/server/execute/status", get(server_execute_status))
-        .route("/api/server/license", get(server_license))
-        .route("/api/server/stop", get(server_stop))
+        .route("/server/execute", get(server_execute))
+        .route("/server/execute/status", get(server_execute_status))
+        .route("/server/license", get(server_license))
+        .route("/server/stop", get(server_stop))
         .layer(Extension(pool))
 }
 

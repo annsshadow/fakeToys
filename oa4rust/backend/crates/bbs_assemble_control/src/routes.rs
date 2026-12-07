@@ -19,97 +19,97 @@ use crate::{
 };
 
 /// plan002 U2 — o2server 端点全集（106 条）统一前缀。
-pub const API_BASE: &str = "/api/bbs/assemble/control";
+pub const API_BASE: &str = "/bbs/assemble/control";
 
 pub fn router(pool: Pool) -> Router {
     Router::new()
         // ════════ 既有业务路由（保留，非 o2server 全集成员的扩展端点）════════
-        .route("/api/bbs/assemble/control/config", get(get_control_config))
+        .route("/bbs/assemble/control/config", get(get_control_config))
         .route(
-            "/api/bbs/assemble/control/section/list",
+            "/bbs/assemble/control/section/list",
             get(list_control_sections),
         )
         // 版块发布/管理写路由（x_bbs_assemble_control_section；无 deleted_at → 硬删）
         .route(
-            "/api/bbs/assemble/control/section/create",
+            "/bbs/assemble/control/section/create",
             post(section_create),
         )
         .route(
-            "/api/bbs/assemble/control/section/save/{id}",
+            "/bbs/assemble/control/section/save/{id}",
             put(section_update).post(section_update),
         )
         .route(
-            "/api/bbs/assemble/control/section/delete/{id}",
+            "/bbs/assemble/control/section/delete/{id}",
             delete(section_delete).post(section_delete),
         )
-        .route("/api/bbs/assemble/control/forum/list", get(list_forums))
-        .route("/api/bbs/assemble/control/topic/create", post(create_topic))
+        .route("/bbs/assemble/control/forum/list", get(list_forums))
+        .route("/bbs/assemble/control/topic/create", post(create_topic))
         .route(
-            "/api/bbs/assemble/control/topic/list/forum/{forumId}",
+            "/bbs/assemble/control/topic/list/forum/{forumId}",
             get(crate::list_topics_by_forum),
         )
-        .route("/api/bbs/assemble/control/reply/create", post(create_reply))
+        .route("/bbs/assemble/control/reply/create", post(create_reply))
         .route(
-            "/api/bbs/assemble/control/update/control/config",
+            "/bbs/assemble/control/update/control/config",
             post(update_control_config),
         )
         .route(
-            "/api/bbs/assemble/control/update/control/config",
+            "/bbs/assemble/control/update/control/config",
             put(update_control_config),
         )
         .route(
-            "/api/bbs/assemble/control/shutup/create",
+            "/bbs/assemble/control/shutup/create",
             post(shutup_create),
         )
         .route(
-            "/api/bbs/assemble/control/shutup/delete",
+            "/bbs/assemble/control/shutup/delete",
             post(shutup_delete),
         )
         .route(
-            "/api/bbs/assemble/control/shutup/delete",
+            "/bbs/assemble/control/shutup/delete",
             delete(shutup_delete),
         )
         .route(
-            "/api/bbs/assemble/control/delete/forum",
+            "/bbs/assemble/control/delete/forum",
             post(crate::delete_forum_body),
         )
         .route(
-            "/api/bbs/assemble/control/delete/forum",
+            "/bbs/assemble/control/delete/forum",
             delete(crate::delete_forum_body),
         )
         .route(
-            "/api/bbs/assemble/control/delete/reply",
+            "/bbs/assemble/control/delete/reply",
             post(crate::delete_reply_body),
         )
         .route(
-            "/api/bbs/assemble/control/delete/reply",
+            "/bbs/assemble/control/delete/reply",
             delete(crate::delete_reply_body),
         )
         .route(
-            "/api/bbs/assemble/control/delete/subject",
+            "/bbs/assemble/control/delete/subject",
             post(crate::delete_subject_body),
         )
         .route(
-            "/api/bbs/assemble/control/delete/subject",
+            "/bbs/assemble/control/delete/subject",
             delete(crate::delete_subject_body),
         )
         .route(
-            "/api/bbs/assemble/control/list/reply/filter",
+            "/bbs/assemble/control/list/reply/filter",
             get(crate::list_reply_filter),
         )
         .route(
-            "/api/bbs/assemble/control/picture/list/{subjectId}",
+            "/bbs/assemble/control/picture/list/{subjectId}",
             get(crate::picture_list),
         )
         .route(
-            "/api/bbs/assemble/control/subject/statgrade",
+            "/bbs/assemble/control/subject/statgrade",
             get(subject_statgrade),
         )
         .route(
-            "/api/bbs/assemble/control/topic/filter/listsubjectinfo",
+            "/bbs/assemble/control/topic/filter/listsubjectinfo",
             post(crate::topic_filter_listsubjectinfo),
         )
-        .route("/api/bbs/assemble/control/user/info", get(user_info))
+        .route("/bbs/assemble/control/user/info", get(user_info))
         // ════════ o2server 全集对齐（106 条；U2 冲刺 100%）════════
         // ── attachment（AttachmentAction，7 条；二进制流显式 501）──
         .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))
@@ -418,7 +418,7 @@ pub fn router(pool: Pool) -> Router {
         .route(&fmt("userinfo"), put(u2::u2_userinfo_filter))
         // ── uuid（UUIDAction；legacy /uuid 保留兼容）──
         .route(&fmt("uuid/random"), get(uuid_generate))
-        .route("/api/bbs/assemble/control/uuid", get(uuid_generate))
+        .route("/bbs/assemble/control/uuid", get(uuid_generate))
         .layer(axum::extract::Extension(pool))
 }
 

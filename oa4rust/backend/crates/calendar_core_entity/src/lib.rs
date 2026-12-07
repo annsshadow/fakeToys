@@ -879,31 +879,31 @@ pub async fn event_list_by_calendar(
 pub fn calendar_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
         .route(
-            "/api/calendar/core/entity/calendar/list/public",
+            "/calendar/core/entity/calendar/list/public",
             get(calendar_list_public),
         )
         .route(
-            "/api/calendar/core/entity/calendar/list/my",
+            "/calendar/core/entity/calendar/list/my",
             get(calendar_list_my),
         )
-        .route("/api/calendar/core/entity/calendar/{id}", get(calendar_get))
+        .route("/calendar/core/entity/calendar/{id}", get(calendar_get))
         .route(
-            "/api/calendar/core/entity/calendar/create",
+            "/calendar/core/entity/calendar/create",
             post(calendar_create),
         )
         .route(
-            "/api/calendar/core/entity/calendar/update",
+            "/calendar/core/entity/calendar/update",
             post(calendar_update),
         )
         .route(
-            "/api/calendar/core/entity/calendar/remove",
+            "/calendar/core/entity/calendar/remove",
             post(calendar_remove),
         )
-        .route("/api/calendar/core/entity/event/create", post(event_create))
-        .route("/api/calendar/core/entity/event/update", post(event_update))
-        .route("/api/calendar/core/entity/event/remove", post(event_remove))
+        .route("/calendar/core/entity/event/create", post(event_create))
+        .route("/calendar/core/entity/event/update", post(event_update))
+        .route("/calendar/core/entity/event/remove", post(event_remove))
         .route(
-            "/api/calendar/core/entity/event/list/{calendarId}",
+            "/calendar/core/entity/event/list/{calendarId}",
             get(event_list_by_calendar),
         )
         .layer(Extension(db))

@@ -17,98 +17,98 @@ use crate::{
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     Router::new()
-        .route("/api/jpush_assemble_control/list/jpushs", get(list_jpushs))
-        .route("/api/jpush_assemble_control/get/jpush/{id}", get(get_jpush))
+        .route("/jpush_assemble_control/list/jpushs", get(list_jpushs))
+        .route("/jpush_assemble_control/get/jpush/{id}", get(get_jpush))
         .route(
-            "/api/jpush_assemble_control/create/jpush",
+            "/jpush_assemble_control/create/jpush",
             get(create_jpush),
         )
         .route(
-            "/api/jpush_assemble_control/get/control/config",
+            "/jpush_assemble_control/get/control/config",
             get(get_control_config),
         )
         .route(
-            "/api/jpush_assemble_control/list/control/apps",
+            "/jpush_assemble_control/list/control/apps",
             get(list_control_apps),
         )
         .route(
-            "/api/jpush_assemble_control/update/control/config",
+            "/jpush_assemble_control/update/control/config",
             get(update_control_config),
         )
         .route(
-            "/api/jpush_assemble_control/device/admin/unbind/all/person",
+            "/jpush_assemble_control/device/admin/unbind/all/person",
             post(device_admin_unbind_all_person),
         )
-        .route("/api/jpush_assemble_control/device/bind", post(device_bind))
+        .route("/jpush_assemble_control/device/bind", post(device_bind))
         .route(
-            "/api/jpush_assemble_control/device/config/push/type",
+            "/jpush_assemble_control/device/config/push/type",
             get(device_config_push_type),
         )
         .route(
-            "/api/jpush_assemble_control/device/list/{pushType}",
+            "/jpush_assemble_control/device/list/{pushType}",
             get(device_list_pushType),
         )
         .route(
-            "/api/jpush_assemble_control/message/test/send",
+            "/jpush_assemble_control/message/test/send",
             get(message_test_send),
         )
-        .route("/api/jpush/list", get(list_jpushs))
-        .route("/api/jpush/get/{id}", get(get_jpush))
-        .route("/api/jpush/create", post(create_jpush))
-        .route("/api/jpush/save/{id}", post(save_jpush))
-        .route("/api/jpush/delete/{id}", post(delete_jpush))
+        .route("/jpush/list", get(list_jpushs))
+        .route("/jpush/get/{id}", get(get_jpush))
+        .route("/jpush/create", post(create_jpush))
+        .route("/jpush/save/{id}", post(save_jpush))
+        .route("/jpush/delete/{id}", post(delete_jpush))
         .route(
-            "/api/jpush/assemble/control/config",
+            "/jpush/assemble/control/config",
             get(get_control_config),
         )
         .route(
-            "/api/jpush/assemble/control/list/control/apps",
+            "/jpush/assemble/control/list/control/apps",
             get(list_control_apps),
         )
         .route(
-            "/api/jpush/assemble/control/update/control/config",
+            "/jpush/assemble/control/update/control/config",
             post(update_control_config),
         )
         .route(
-            "/api/jpush/assemble/control/device/admin/unbind/all/person",
+            "/jpush/assemble/control/device/admin/unbind/all/person",
             get(device_admin_unbind_all_person),
         )
-        .route("/api/jpush/assemble/control/device/bind", post(device_bind))
+        .route("/jpush/assemble/control/device/bind", post(device_bind))
         .route(
-            "/api/jpush/assemble/control/device/check/{p0}/{p1}/{p2}",
+            "/jpush/assemble/control/device/check/{p0}/{p1}/{p2}",
             get(device_check_deviceName_deviceType_pushType),
         )
         .route(
-            "/api/jpush/assemble/control/device/config/push/type",
+            "/jpush/assemble/control/device/config/push/type",
             get(device_config_push_type),
         )
         .route(
-            "/api/jpush/assemble/control/device/list/{pushType}",
+            "/jpush/assemble/control/device/list/{pushType}",
             get(device_list_pushType),
         )
         .route(
-            "/api/jpush/assemble/control/message/test/send",
+            "/jpush/assemble/control/message/test/send",
             get(message_test_send),
         )
         // ---- plan002 U2 gaps: verb variants + missing ----
         .route(
-            "/api/jpush_assemble_control/device/check/{deviceName}/{deviceType}/{pushType}",
+            "/jpush_assemble_control/device/check/{deviceName}/{deviceType}/{pushType}",
             get(device_check_deviceName_deviceType_pushType),
         )
         .route(
-            "/api/jpush_assemble_control/device/unbind/new/{deviceName}/{deviceType}/{pushType}",
+            "/jpush_assemble_control/device/unbind/new/{deviceName}/{deviceType}/{pushType}",
             get(device_unbind_new_deviceName_deviceType_pushType),
         )
         .route(
-            "/api/jpush_assemble_control/device/unbind/{deviceName}/{deviceType}",
+            "/jpush_assemble_control/device/unbind/{deviceName}/{deviceType}",
             delete(device_unbind_deviceName_deviceType),
         )
         .route(
-            "/api/jpush_assemble_control/message/send",
+            "/jpush_assemble_control/message/send",
             post(message_send),
         )
         .route(
-            "/api/jpush_assemble_control/message/test/send",
+            "/jpush_assemble_control/message/test/send",
             post(message_test_send),
         )
         .layer(Extension(pool))

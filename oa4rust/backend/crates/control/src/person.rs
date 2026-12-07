@@ -11,7 +11,7 @@ use shared::response::ActionResult;
 
 use crate::pagination::page_result;
 
-/// 创建人员请求体（契约路径 POST /api/person）
+/// 创建人员请求体（契约路径 POST /person）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct PersonCreateRequest {
     /// 唯一标识（如工号）
@@ -26,7 +26,7 @@ pub struct PersonCreateRequest {
     pub password: String,
 }
 
-/// 更新人员请求体（契约路径 PUT /api/person/{flag}）
+/// 更新人员请求体（契约路径 PUT /person/{flag}）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct PersonUpdateRequest {
     /// 姓名
@@ -49,7 +49,7 @@ fn person_flag_clause(param_index: usize) -> String {
 
 #[utoipa::path(
     get,
-    path = "/api/person/{flag}",
+    path = "/person/{flag}",
     params(
         ("flag" = String, Path, description = "Person flag (id, unique_id, or name)")
     ),
@@ -209,7 +209,7 @@ async fn query_page(
 
 #[utoipa::path(
     get,
-    path = "/api/person/list/{flag}/next/{count}",
+    path = "/person/list/{flag}/next/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -233,7 +233,7 @@ pub async fn list_next(
 
 #[utoipa::path(
     get,
-    path = "/api/person/list/{flag}/prev/{count}",
+    path = "/person/list/{flag}/prev/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -257,7 +257,7 @@ pub async fn list_prev(
 
 #[utoipa::path(
     post,
-    path = "/api/person",
+    path = "/person",
     request_body = PersonCreateRequest,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -335,7 +335,7 @@ pub async fn create(
 
 #[utoipa::path(
     put,
-    path = "/api/person/{flag}",
+    path = "/person/{flag}",
     params(
         ("flag" = String, Path, description = "Person flag (id, unique_id, or name)")
     ),
@@ -409,7 +409,7 @@ pub async fn update(
 
 #[utoipa::path(
     delete,
-    path = "/api/person/{flag}",
+    path = "/person/{flag}",
     params(
         ("flag" = String, Path, description = "Person flag (id, unique_id, or name)")
     ),

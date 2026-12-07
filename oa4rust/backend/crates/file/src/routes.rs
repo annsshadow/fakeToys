@@ -15,12 +15,12 @@ use crate::{
 
 pub fn router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/file/folder/list/{id}", get(folder_list_with_folder))
-        .route("/api/file/upload", post(file_upload))
-        .route("/api/file/download/{id}", get(file_download))
-        .route("/api/file/folder/create", post(folder_create))
-        .route("/api/file/folder/update", post(folder_update))
-        .route("/api/file/folder/remove", post(folder_remove))
-        .route("/api/file/permission/set", post(permission_set))
+        .route("/file/folder/list/{id}", get(folder_list_with_folder))
+        .route("/file/upload", post(file_upload))
+        .route("/file/download/{id}", get(file_download))
+        .route("/file/folder/create", post(folder_create))
+        .route("/file/folder/update", post(folder_update))
+        .route("/file/folder/remove", post(folder_remove))
+        .route("/file/permission/set", post(permission_set))
         .layer(Extension(pool))
 }

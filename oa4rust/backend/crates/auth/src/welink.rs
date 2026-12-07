@@ -66,7 +66,7 @@ fn welink_client() -> &'static reqwest::Client {
 async fn welink_access_token(config: &WelinkConfig) -> Result<String, AppError> {
     let client = welink_client();
     let resp: Value = client
-        .get(format!("{WELINK_API_BASE}/api/auth/v2/token"))
+        .get(format!("{WELINK_API_BASE}/auth/v2/token"))
         .query(&[
             ("app_key", &config.app_key),
             ("app_secret", &config.app_secret),
@@ -94,7 +94,7 @@ async fn welink_user_id(config: &WelinkConfig, code: &str) -> Result<String, App
     let access_token = welink_access_token(config).await?;
     let client = welink_client();
     let resp: Value = client
-        .get(format!("{WELINK_API_BASE}/api/auth/v2/userid"))
+        .get(format!("{WELINK_API_BASE}/auth/v2/userid"))
         .query(&[("code", code)])
         .header("WeLink-Auth-Key", &access_token)
         .send()
@@ -133,7 +133,7 @@ async fn fetch_role_list(pool: &Pool, person_id: &str) -> Result<Vec<String>, Ap
     Ok(rows.iter().map(|r| r.get::<_, String>("name")).collect())
 }
 
-/// GET /api/welink/code/{code} — WeLink SSO 登录
+/// GET /welink/code/{code} — WeLink SSO 登录
 pub async fn welink_login(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -196,5 +196,5 @@ pub async fn welink_login(
 
 /// WeLink SSO 路由
 pub fn router() -> Router {
-    Router::new().route("/api/welink/code/{code}", get(welink_login))
+    Router::new().route("/welink/code/{code}", get(welink_login))
 }

@@ -338,7 +338,7 @@ pub async fn ftsearch_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
     )))
 }
 
-/// H5 首页公告列表：x_ai_ann（096），供 /api/ai/assemble/control/ann/list。
+/// H5 首页公告列表：x_ai_ann（096），供 /ai/assemble/control/ann/list。
 /// 与 ftsearch_list 同口径：软删过滤 + 时间倒序 + ActionResult 信封。
 /// 表当前为空 → 返回空数组 → 前端展示专业空态（而非 404 飘红）。
 #[axum::debug_handler]
@@ -463,14 +463,14 @@ pub async fn ftsearch_delete(
 /// 全文检索 HTTP 路由（供 create_app 挂载；此前 search crate 无 HTTP 面）。
 pub fn router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/ftsearch/list", get(ftsearch_list))
-        .route("/api/ai/assemble/control/ann/list", get(ann_list))
+        .route("/ftsearch/list", get(ftsearch_list))
+        .route("/ai/assemble/control/ann/list", get(ann_list))
         // ── ftsearch 家族 CRUD ──
-        .route("/api/ftsearch/create", post(ftsearch_create))
-        .route("/api/ftsearch/save/{id}", put(ftsearch_save))
-        .route("/api/ftsearch/save/{id}", post(ftsearch_save))
-        .route("/api/ftsearch/delete/{id}", delete(ftsearch_delete))
-        .route("/api/ftsearch/delete/{id}", post(ftsearch_delete))
+        .route("/ftsearch/create", post(ftsearch_create))
+        .route("/ftsearch/save/{id}", put(ftsearch_save))
+        .route("/ftsearch/save/{id}", post(ftsearch_save))
+        .route("/ftsearch/delete/{id}", delete(ftsearch_delete))
+        .route("/ftsearch/delete/{id}", post(ftsearch_delete))
         .layer(Extension(pool))
 }
 

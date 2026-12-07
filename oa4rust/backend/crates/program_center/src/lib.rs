@@ -4600,7 +4600,7 @@ pub async fn dict_dictFlag_path_data_mockdeletetoget(
     ))))
 }
 
-/// POST /api/program_center/dict/{dictFlag}/data — 字典数据写入（无 path 段）。
+/// POST /program/dict/{dictFlag}/data — 字典数据写入（无 path 段）。
 /// 与 `dict_dictFlag_path_data_mockputtopost` 同义：handler 本就忽略 path 段，
 /// 此处显式提供前端实际调用的无 path 形态。
 #[allow(non_snake_case)]
@@ -8114,7 +8114,7 @@ pub async fn application_save(
     ))))
 }
 
-/// GET /api/program_center/application/list —— 应用列表（list 风格，查 x_applications 032/037/038）
+/// GET /program/application/list —— 应用列表（list 风格，查 x_applications 032/037/038）
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn application_list(
@@ -9830,7 +9830,7 @@ async fn u2_config_domain_put(
     ))))
 }
 
-/// PUT /api/program_center/config/centerserver —— 保存中心服务器配置
+/// PUT /program/config/centerserver —— 保存中心服务器配置
 #[allow(non_snake_case)]
 pub async fn u2_config_centerserver_put(
     pool: Extension<Pool>,
@@ -9840,7 +9840,7 @@ pub async fn u2_config_centerserver_put(
     u2_config_domain_put(&pool, &session, "centerserver", body).await
 }
 
-/// PUT /api/program_center/config/person —— 人员配置保存
+/// PUT /program/config/person —— 人员配置保存
 #[allow(non_snake_case)]
 pub async fn u2_config_person_put(
     pool: Extension<Pool>,
@@ -9850,7 +9850,7 @@ pub async fn u2_config_person_put(
     u2_config_domain_put(&pool, &session, "person", body).await
 }
 
-/// PUT /api/program_center/config/token —— 令牌配置保存
+/// PUT /program/config/token —— 令牌配置保存
 #[allow(non_snake_case)]
 pub async fn u2_config_token_put(
     pool: Extension<Pool>,
@@ -10013,7 +10013,7 @@ async fn u2_invoke_find_by_flag(
     Ok(row.map(|r| r.get::<_, String>("id")))
 }
 
-/// POST /api/program_center/invoke —— 创建服务调用
+/// POST /program/invoke —— 创建服务调用
 #[allow(non_snake_case)]
 pub async fn u2_invoke_create(
     pool: Extension<Pool>,
@@ -10118,7 +10118,7 @@ pub async fn u2_invoke_create(
     Ok(Json(ActionResult::success(Value::Object(resp))))
 }
 
-/// GET /api/program_center/invoke/{flag} —— 按 id/name/alias 查询
+/// GET /program/invoke/{flag} —— 按 id/name/alias 查询
 #[allow(non_snake_case)]
 pub async fn u2_invoke_get(
     pool: Extension<Pool>,
@@ -10155,7 +10155,7 @@ pub async fn u2_invoke_get(
     }))))
 }
 
-/// PUT /api/program_center/invoke/{flag} —— 更新服务调用
+/// PUT /program/invoke/{flag} —— 更新服务调用
 #[allow(non_snake_case)]
 pub async fn u2_invoke_update(
     pool: Extension<Pool>,
@@ -10227,7 +10227,7 @@ pub async fn u2_invoke_update(
     ))))
 }
 
-/// DELETE /api/program_center/invoke/{flag} —— 删除服务调用
+/// DELETE /program/invoke/{flag} —— 删除服务调用
 #[allow(non_snake_case)]
 pub async fn u2_invoke_delete(
     pool: Extension<Pool>,
@@ -10279,7 +10279,7 @@ async fn u2_appstyle_erase_current(
     }))))
 }
 
-/// GET /api/program_center/appstyle/image/login/avatar/erase —— 清除当前登录头像
+/// GET /program/appstyle/image/login/avatar/erase —— 清除当前登录头像
 #[allow(non_snake_case)]
 pub async fn u2_appstyle_login_avatar_erase_get(
     pool: Extension<Pool>,
@@ -10288,7 +10288,7 @@ pub async fn u2_appstyle_login_avatar_erase_get(
     u2_appstyle_erase_current(&pool, &session, "login_avatar").await
 }
 
-/// GET /api/program_center/appstyle/image/launch/logo/erase —— 清除当前启动 Logo
+/// GET /program/appstyle/image/launch/logo/erase —— 清除当前启动 Logo
 #[allow(non_snake_case)]
 pub async fn u2_appstyle_launch_logo_erase_get(
     pool: Extension<Pool>,
@@ -10584,7 +10584,7 @@ pub async fn u3_appstyle_current_update_get(
     }
 }
 
-/// PUT /api/program_center/appstyle —— 保存当前样式（复用 config 键值域，管理员门禁）
+/// PUT /program/appstyle —— 保存当前样式（复用 config 键值域，管理员门禁）
 #[allow(non_snake_case)]
 pub async fn u3_appstyle_put(
     pool: Extension<Pool>,
@@ -11435,7 +11435,7 @@ pub async fn u3_invoke_list_by_category(
     )))
 }
 
-/// GET /api/program_center/invoke/list —— 服务调用列表（list 风格，查 x_program_invoke 074；与 u3_invoke_list_all 同输出键）
+/// GET /program/invoke/list —— 服务调用列表（list 风格，查 x_program_invoke 074；与 u3_invoke_list_all 同输出键）
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn invoke_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -13227,7 +13227,7 @@ mod security_gate_tests {
 
     /// 第十七批：本 crate GET 面（注册 19 条 / handler 17 把）的会话档逐把点名。
     /// 这一族全部落在 csrf / requires_admin 的双盲区（中间件只看方法名），且
-    /// `/api/program_center` 已被挪出 `ADMIN_WRITE_PREFIXES` ⇒ 门禁只能落在 handler 体内。
+    /// `/program` 已被挪出 `ADMIN_WRITE_PREFIXES` ⇒ 门禁只能落在 handler 体内。
     /// 定档依据是 information_schema 实弹探针：这 17 把写的都是**全局/系统表**
     /// （x_program_sync_log / x_program_deploy / x_program_callback_registration /
     /// x_program_agent），行上没有可认的属主列（creator / creator_person 写死 'system'

@@ -15,52 +15,52 @@ use crate::{
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     Router::new()
         .route(
-            "/api/component_assemble_control/get/component/{id}",
+            "/component_assemble_control/get/component/{id}",
             get(get_component),
         )
         .route(
-            "/api/component_assemble_control/create/component",
+            "/component_assemble_control/create/component",
             get(create_component),
         )
         .route(
-            "/api/component_assemble_control/list/components",
+            "/component_assemble_control/list/components",
             get(list_components),
         )
         .route(
-            "/api/component_assemble_control/get/control/config",
+            "/component_assemble_control/get/control/config",
             get(get_control_config),
         )
         .route(
-            "/api/component_assemble_control/list/control/categories",
+            "/component_assemble_control/list/control/categories",
             get(list_control_categories),
         )
         .route(
-            "/api/component_assemble_control/update/control/config",
+            "/component_assemble_control/update/control/config",
             get(update_control_config),
         )
         .route(
-            "/api/component/assemble/control/component/delete/all",
+            "/component/assemble/control/component/delete/all",
             post(component_delete_all),
         )
         .route(
-            "/api/component/assemble/control/status/list",
+            "/component/assemble/control/status/list",
             get(status_list),
         )
         // ---- plan002 U2 gaps: verb variants reusing existing handlers ----
         .route(
-            "/api/component_assemble_control/component",
+            "/component_assemble_control/component",
             post(create_component),
         )
         .route(
-            "/api/component/assemble/control/component/delete/all",
+            "/component/assemble/control/component/delete/all",
             delete(component_delete_all),
         )
         .route(
-            "/api/component_assemble_control/component/{id}",
+            "/component_assemble_control/component/{id}",
             delete(delete_component),
         )
         .route(
-            "/api/component_assemble_control/component/{id}",
+            "/component_assemble_control/component/{id}",
             put(save_component),
         )
         .layer(Extension(pool))

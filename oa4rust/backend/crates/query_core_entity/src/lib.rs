@@ -364,11 +364,11 @@ pub async fn import_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
 pub fn query_core_entity_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/query/item/list", get(item_list))
-        .route("/api/query/view/list", get(view_list))
-        .route("/api/query/view/{id}", get(view_get))
-        .route("/api/query/view/create", post(view_create))
-        .route("/api/query/import/list", get(import_list))
+        .route("/query/item/list", get(item_list))
+        .route("/query/view/list", get(view_list))
+        .route("/query/view/{id}", get(view_get))
+        .route("/query/view/create", post(view_create))
+        .route("/query/import/list", get(import_list))
         .layer(Extension(pool))
 }
 

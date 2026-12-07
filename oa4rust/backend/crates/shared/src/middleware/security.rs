@@ -167,7 +167,7 @@ pub(crate) fn is_auth_rate_limited(path: &str) -> bool {
 }
 
 /// 路径段前缀匹配：`path` 等于 `prefix` 或 `prefix + "/"` 开头。
-/// 带段边界，避免把 /api/personal/* 误判为 /api/person*。
+/// 带段边界，避免把 /personal/* 误判为 /person*。
 pub(crate) fn path_starts_with_segment(path: &str, prefix: &str) -> bool {
     path == prefix || path.starts_with(&format!("{}/", prefix))
 }
@@ -179,12 +179,12 @@ pub(crate) fn requires_admin(method: &axum::http::Method, path: &str) -> bool {
         // 自服务写豁免：旧路径两支 + o2server 契约别名同权形态（2026-10-24 R1）。
         // 别名漏豁免的后果：契约客户端改自己的密码/传头像要被 admin 权——
         // 与旧路径行为不一致（旧径这两支登录即可）。
-        if path_starts_with_segment(path, "/api/person/password")
-            || path_starts_with_segment(path, "/api/person/icon")
-            || path_starts_with_segment(path, "/api/organization/assemble/personal/password")
-            || path_starts_with_segment(path, "/api/organization/assemble/personal/person/password")
-            || path_starts_with_segment(path, "/api/organization/assemble/personal/person/icon")
-            || path_starts_with_segment(path, "/api/organization/assemble/personal/icon")
+        if path_starts_with_segment(path, "/person/password")
+            || path_starts_with_segment(path, "/person/icon")
+            || path_starts_with_segment(path, "/organization/assemble/personal/password")
+            || path_starts_with_segment(path, "/organization/assemble/personal/person/password")
+            || path_starts_with_segment(path, "/organization/assemble/personal/person/icon")
+            || path_starts_with_segment(path, "/organization/assemble/personal/icon")
         {
             return false;
         }
@@ -524,29 +524,29 @@ mod security_audit_tests {
     fn destructive_write_endpoints_require_session() {
         let destructive = [
             // 批量维护作业：删重复附件 / 控制表时间戳写
-            "/api/processplatform/service/processing/touch/mergeitem",
-            "/api/processplatform/assemble/surface/touch/expire",
-            "/api/processplatform/assemble/surface/touch/passexpired",
-            "/api/processplatform/assemble/surface/touch/touchdetained",
+            "/processplatform/service/processing/touch/mergeitem",
+            "/processplatform/assemble/surface/touch/expire",
+            "/processplatform/assemble/surface/touch/passexpired",
+            "/processplatform/assemble/surface/touch/touchdetained",
             // program_center 运维写：清缓存 / 缓存分发 / 头像资源全删 / 注销
-            "/api/program_center/jest/clear/cache/source",
-            "/api/program_center/cachedispatch",
-            "/api/program_center/appstyle/image/application/top/erase",
-            "/api/program_center/adminlogin",
+            "/program/jest/clear/cache/source",
+            "/program/cachedispatch",
+            "/program/appstyle/image/application/top/erase",
+            "/program/adminlogin",
             // 批量删附件（管理）
-            "/api/processplatform/assemble/surface/attachment/batch/delete/manage",
+            "/processplatform/assemble/surface/attachment/batch/delete/manage",
             // AI 线索删除（owner 门禁）
-            "/api/ai/chat/delete/some-clue",
+            "/ai/chat/delete/some-clue",
             // 破坏性维护作业/写端点（2026-10-13 二轮复核：原 o2server 对齐豁免误放，
             // handler 均为 admin 门禁，移出豁免后未认证 401 而非 500）
-            "/api/attendance/assemble/control/dingding/all",
-            "/api/attendance/assemble/control/qywx/all",
-            "/api/attendance/assemble/control/statistic/do",
-            "/api/attendance/assemble/control/attendancestatisticalcycle",
-            "/api/document/batch/d-1",
-            "/api/file/assemble/control/file/referencetype/t1/reference/r1",
-            "/api/meeting/assemble/control/config",
-            "/api/script/list/manager",
+            "/attendance/assemble/control/dingding/all",
+            "/attendance/assemble/control/qywx/all",
+            "/attendance/assemble/control/statistic/do",
+            "/attendance/assemble/control/attendancestatisticalcycle",
+            "/document/batch/d-1",
+            "/file/assemble/control/file/referencetype/t1/reference/r1",
+            "/meeting/assemble/control/config",
+            "/script/list/manager",
         ];
         for path in destructive {
             assert!(
@@ -557,17 +557,17 @@ mod security_audit_tests {
     }
 
     /// 源自 o2server 对齐的只读批量查询豁免表。
-    /// R656 起头像读 /api/person/icon/* 收敛为需认证（匿名盲读已修），
+    /// R656 起头像读 /person/icon/* 收敛为需认证（匿名盲读已修），
     /// 该端点不再匿名豁免；其余仍是前端未登录态可达的批量查询。
     #[test]
     fn readonly_batch_queries_stay_exempt() {
         let readonly = [
-            "/api/person/list/all",
-            "/api/unit/list/all",
-            "/api/person/nick/name",
-            "/api/calendar/assemble/control/calendar/follow",
-            "/api/attendance/assemble/control/dingdingstatistic",
-            "/api/meeting/assemble/control/config/system",
+            "/person/list/all",
+            "/unit/list/all",
+            "/person/nick/name",
+            "/calendar/assemble/control/calendar/follow",
+            "/attendance/assemble/control/dingdingstatistic",
+            "/meeting/assemble/control/config/system",
             "/health",
         ];
         for path in readonly {
@@ -578,16 +578,16 @@ mod security_audit_tests {
         }
         // 源码为准：R656 后头像读需登录，且不得被任何通配豁免误放行。
         assert!(
-            !is_auth_exempt("/api/person/icon/u-1"),
-            "/api/person/icon/{{person}} 必须保持需认证（R656 匿名头像修复）"
+            !is_auth_exempt("/person/icon/u-1"),
+            "/person/icon/{{person}} 必须保持需认证（R656 匿名头像修复）"
         );
     }
 }
 
 // o2server 契约路径别名 ↔ 旧路径 的中间件判定 parity（2026-10-24 R1）
 //
-// 别名路由（/api/organization/assemble/personal/*）在三个 crate 里原样委托
-// 旧路径（/api/person/*、/api/reset/*）的同一 handler。路由层 parity 由
+// 别名路由（/organization/assemble/personal/*）在三个 crate 里原样委托
+// 旧路径（/person/*、/reset/*）的同一 handler。路由层 parity 由
 // tests/contract_alias_parity.rs（全栈 oneshot 实测）把守；本文件把守
 // **中间件判定层** parity——四张表（豁免 / 限流 / 权限注册表 / admin 写）
 // 任一表忘了给别名补镜像，这里就红：
@@ -606,7 +606,7 @@ mod contract_alias_parity_tests {
     /// 复刻 `check_permission` 的控制流算「有效 admin 要求」。
     ///
     /// 不能直接比 `requires_admin` 的裸输出：它对注册表未命中（None）的路径
-    /// 永远不会被 consult（None 早退 Authenticated），而旧径 /api/person/* 命中
+    /// 永远不会被 consult（None 早退 Authenticated），而旧径 /person/* 命中
     /// catch-all Authenticated——裸比会同时漏掉「别名绕不过 admin」和
     /// 「Public 路径本就不查 admin」两种情形。有效值才是用户可见的判定。
     fn effective_admin(method: &Method, path: &str) -> bool {
@@ -628,11 +628,11 @@ mod contract_alias_parity_tests {
             let method: Method = m.parse().expect("合法 HTTP 方法");
             let old_method: Method = om.parse().expect("合法 HTTP 方法");
             // R656 surgical：头像契约别名（精确路径，所有方法）仍豁免 + Public；
-            // 旧径 /api/person/icon 家族已收敛为需认证 + Authenticated。
+            // 旧径 /person/icon 家族已收敛为需认证 + Authenticated。
             // 源码按此裁决，测试按源码逐维断言；其余所有契约别名仍强制与旧径四维同权。
-            let icon_auth_pair = (*alias == "/api/organization/assemble/personal/person/icon"
-                || *alias == "/api/organization/assemble/personal/person/icon/mockputtopost")
-                && (*old == "/api/person/icon" || *old == "/api/person/icon/mockputtopost");
+            let icon_auth_pair = (*alias == "/organization/assemble/personal/person/icon"
+                || *alias == "/organization/assemble/personal/person/icon/mockputtopost")
+                && (*old == "/person/icon" || *old == "/person/icon/mockputtopost");
             let (alias_exempt, old_exempt) = if icon_auth_pair {
                 (true, false)
             } else {
@@ -645,7 +645,7 @@ mod contract_alias_parity_tests {
             };
             if icon_auth_pair {
                 assert!(alias_exempt, "R656 后头像契约别名仍应豁免（surgical）");
-                assert!(!old_exempt, "R656 后旧径 /api/person/icon 应需认证");
+                assert!(!old_exempt, "R656 后旧径 /person/icon 应需认证");
             } else {
                 assert_eq!(
                     alias_exempt, old_exempt,
@@ -661,7 +661,7 @@ mod contract_alias_parity_tests {
                 assert!(alias_public, "R656 后头像契约别名注册表仍应 Public");
                 assert!(
                     !old_public,
-                    "R656 后旧径 /api/person/icon 注册表应 Authenticated"
+                    "R656 后旧径 /person/icon 注册表应 Authenticated"
                 );
             } else {
                 assert_eq!(
@@ -697,12 +697,12 @@ mod contract_alias_parity_tests {
 
     #[test]
     fn org_auth_login_alias_is_rate_limited_like_canonical() {
-        // 2026-10-30：org_auth 契约别名 `/api/organization/assemble/authentication/authentication`
-        // 原样委托 auth::login（与契约路径 POST /api/authentication 同一 handler）。
+        // 2026-10-30：org_auth 契约别名 `/organization/assemble/authentication/authentication`
+        // 原样委托 auth::login（与契约路径 POST /authentication 同一 handler）。
         // 它豁免 + Public（双锁同开），若不在认证限流名单，rate_limit_middleware
         // 对「豁免且未列限流」直接跳过 ⇒ 该别名成为无上限的登录暴力破解入口。
-        let alias = "/api/organization/assemble/authentication/authentication";
-        let canonical = "/api/authentication";
+        let alias = "/organization/assemble/authentication/authentication";
+        let canonical = "/authentication";
         assert!(is_auth_exempt(alias), "登录别名必须在豁免表（契约匿名）");
         assert!(is_registry_public(alias), "登录别名必须 Public（双锁同开）");
         assert_eq!(

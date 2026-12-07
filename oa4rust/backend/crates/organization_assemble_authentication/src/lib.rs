@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use uuid::Uuid;
 
-pub const API_BASE: &str = "/api/organization_assemble_authentication";
+pub const API_BASE: &str = "/organization_assemble_authentication";
 
 /// 读归属谓词：`creator` 为本人 OR 调用者管理员。**写进 SQL WHERE**，不做先查后判；
 /// `creator` 为 NULL 时不命中（fail-closed）。
@@ -144,7 +144,7 @@ fn bind_store() -> &'static OrganizationBindStore {
 // 通用扫码绑定：生成 meta（需已登录）
 // ──────────────────────────────────────────────────────────────────────────────
 
-/// POST /api/organization/assemble/authentication/bind/{provider}/init
+/// POST /organization/assemble/authentication/bind/{provider}/init
 ///
 /// 已登录用户请求绑定第三方账号，生成 meta 供后续回调使用
 #[allow(non_snake_case)]
@@ -243,7 +243,7 @@ async fn qywx_exchange_code(config: &(String, String), code: &str) -> Result<Str
         .ok_or(AppError::Internal)
 }
 
-/// GET /api/organization/assemble/authentication/qiyeweixin/bind/{meta}/callback/{code}
+/// GET /organization/assemble/authentication/qiyeweixin/bind/{meta}/callback/{code}
 ///
 /// 企业微信 OAuth 回调：用 code 换取 userid，绑定到 meta 对应的用户
 #[allow(non_snake_case)]
@@ -278,7 +278,7 @@ pub async fn qiyeweixin_bind_callback(
     }))))
 }
 
-/// POST /api/organization/assemble/authentication/qiyeweixin/bind/{meta}/confirm
+/// POST /organization/assemble/authentication/qiyeweixin/bind/{meta}/confirm
 ///
 /// 客户端确认绑定：创建/更新 auth_person 的 unique_id
 #[allow(non_snake_case)]
@@ -342,7 +342,7 @@ pub async fn qiyeweixin_bind_confirm(
     }
 }
 
-/// GET /api/organization/assemble/authentication/qiyeweixin/login/{code}
+/// GET /organization/assemble/authentication/qiyeweixin/login/{code}
 ///
 /// 企业微信扫码登录：用 code 换取 userid → 查 auth_person → 签发会话
 #[allow(non_snake_case)]
@@ -458,7 +458,7 @@ async fn dingding_exchange_code(config: &(String, String), code: &str) -> Result
         .ok_or(AppError::Internal)
 }
 
-/// GET /api/organization/assemble/authentication/dingding/bind/{meta}/callback/{code}
+/// GET /organization/assemble/authentication/dingding/bind/{meta}/callback/{code}
 #[allow(non_snake_case)]
 pub async fn dingding_bind_callback(
     Path((meta, code)): Path<(String, String)>,
@@ -483,7 +483,7 @@ pub async fn dingding_bind_callback(
     }))))
 }
 
-/// POST /api/organization/assemble/authentication/dingding/bind/{meta}/confirm
+/// POST /organization/assemble/authentication/dingding/bind/{meta}/confirm
 #[allow(non_snake_case)]
 pub async fn dingding_bind_confirm(
     pool: Extension<Pool>,
@@ -539,7 +539,7 @@ pub async fn dingding_bind_confirm(
     }
 }
 
-/// GET /api/organization/assemble/authentication/dingding/login/{code}
+/// GET /organization/assemble/authentication/dingding/login/{code}
 #[allow(non_snake_case)]
 pub async fn dingding_login(
     pool: Extension<Pool>,
@@ -602,7 +602,7 @@ pub async fn dingding_login(
 
 const ZWDINGDING_UNIQUE_PREFIX: &str = "zwding_";
 
-/// GET /api/organization/assemble/authentication/zhengwudingding/bind/{meta}/callback/{code}
+/// GET /organization/assemble/authentication/zhengwudingding/bind/{meta}/callback/{code}
 #[allow(non_snake_case)]
 pub async fn zhengwudingding_bind_callback(
     Path((meta, code)): Path<(String, String)>,
@@ -670,7 +670,7 @@ pub async fn zhengwudingding_bind_callback(
     }))))
 }
 
-/// POST /api/organization/assemble/authentication/zhengwudingding/bind/{meta}/confirm
+/// POST /organization/assemble/authentication/zhengwudingding/bind/{meta}/confirm
 #[allow(non_snake_case)]
 pub async fn zhengwudingding_bind_confirm(
     pool: Extension<Pool>,
@@ -726,7 +726,7 @@ pub async fn zhengwudingding_bind_confirm(
     }
 }
 
-/// GET /api/organization/assemble/authentication/zhengwudingding/login/{code}
+/// GET /organization/assemble/authentication/zhengwudingding/login/{code}
 #[allow(non_snake_case)]
 pub async fn zhengwudingding_login(
     pool: Extension<Pool>,
@@ -1006,167 +1006,167 @@ pub async fn andfx_moa_sso_token_enter(
 
 pub fn organization_assemble_authentication_router() -> Router {
     Router::new()
-        .route("/api/organization/assemble/authentication/person/{id}/icon", get(person_id_icon))
-        .route("/api/organization/assemble/authentication/identity/{id}", get(identity_id))
+        .route("/organization/assemble/authentication/person/{id}/icon", get(person_id_icon))
+        .route("/organization/assemble/authentication/identity/{id}", get(identity_id))
         // 企业微信
         .route(
-            "/api/organization/assemble/authentication/qiyeweixin/bind/{meta}/callback/{code}",
+            "/organization/assemble/authentication/qiyeweixin/bind/{meta}/callback/{code}",
             get(qiyeweixin_bind_callback),
         )
         .route(
-            "/api/organization/assemble/authentication/qiyeweixin/bind/{meta}/confirm",
+            "/organization/assemble/authentication/qiyeweixin/bind/{meta}/confirm",
             post(qiyeweixin_bind_confirm),
         )
         .route(
-            "/api/organization/assemble/authentication/qiyeweixin/login/{code}",
+            "/organization/assemble/authentication/qiyeweixin/login/{code}",
             get(qiyeweixin_login),
         )
         // 钉钉
         .route(
-            "/api/organization/assemble/authentication/dingding/bind/{meta}/callback/{code}",
+            "/organization/assemble/authentication/dingding/bind/{meta}/callback/{code}",
             get(dingding_bind_callback),
         )
         .route(
-            "/api/organization/assemble/authentication/dingding/bind/{meta}/confirm",
+            "/organization/assemble/authentication/dingding/bind/{meta}/confirm",
             post(dingding_bind_confirm),
         )
         .route(
-            "/api/organization/assemble/authentication/dingding/login/{code}",
+            "/organization/assemble/authentication/dingding/login/{code}",
             get(dingding_login),
         )
         // 政务钉钉
         .route(
-            "/api/organization/assemble/authentication/zhengwudingding/bind/{meta}/callback/{code}",
+            "/organization/assemble/authentication/zhengwudingding/bind/{meta}/callback/{code}",
             get(zhengwudingding_bind_callback),
         )
         .route(
-            "/api/organization/assemble/authentication/zhengwudingding/bind/{meta}/confirm",
+            "/organization/assemble/authentication/zhengwudingding/bind/{meta}/confirm",
             post(zhengwudingding_bind_confirm),
         )
         .route(
-            "/api/organization/assemble/authentication/zhengwudingding/login/{code}",
+            "/organization/assemble/authentication/zhengwudingding/login/{code}",
             get(zhengwudingding_login),
         )
         // ══ o2server x_organization_assemble_authentication 契约补齐（u2）═════
         // AuthenticationAction（类路径 authentication）
         .route(
-            "/api/organization/assemble/authentication/authentication/mode",
+            "/organization/assemble/authentication/authentication/mode",
             get(u2::mode),
         )
-        .route("/api/organization/assemble/authentication/authentication/mockdeletetoget", get(u2::logout_get))
+        .route("/organization/assemble/authentication/authentication/mockdeletetoget", get(u2::logout_get))
         .route(
-            "/api/organization/assemble/authentication/authentication",
+            "/organization/assemble/authentication/authentication",
             post(auth::login).delete(auth::logout).get(auth::whoami),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/captcha",
+            "/organization/assemble/authentication/authentication/captcha",
             post(u2::captcha_login),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/captcha/width/{width}/height/{height}",
+            "/organization/assemble/authentication/authentication/captcha/width/{width}/height/{height}",
             get(u2::captcha_with_size_alias),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/captchaRSAPublicKey",
+            "/organization/assemble/authentication/authentication/captchaRSAPublicKey",
             get(u2::captcha_rsa_public_key),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/two/factory/login",
+            "/organization/assemble/authentication/authentication/two/factory/login",
             post(auth::two_factor::two_factor_login),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/code",
+            "/organization/assemble/authentication/authentication/code",
             post(auth::code),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/code/credential/{credential}",
+            "/organization/assemble/authentication/authentication/code/credential/{credential}",
             get(auth::code_send),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/safe/logout",
+            "/organization/assemble/authentication/authentication/safe/logout",
             get(u2::safe_logout_get),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/check/token",
+            "/organization/assemble/authentication/authentication/check/token",
             post(auth::check_token::check_token),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/switchuser",
+            "/organization/assemble/authentication/authentication/switchuser",
             put(auth::switch_user::switch_user),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/switchuser/mockputtopost",
+            "/organization/assemble/authentication/authentication/switchuser/mockputtopost",
             post(auth::switch_user::switch_user),
         )
         // BindAction
         .route(
-            "/api/organization/assemble/authentication/bind/list",
+            "/organization/assemble/authentication/bind/list",
             get(u2::bind_list),
         )
         .route(
-            "/api/organization/assemble/authentication/bind/meta/{meta}",
+            "/organization/assemble/authentication/bind/meta/{meta}",
             get(auth::bind::bind_poll).post(auth::bind::bind_confirm),
         )
         .route(
-            "/api/organization/assemble/authentication/authentication/bind",
+            "/organization/assemble/authentication/authentication/bind",
             get(auth::bind::bind),
         )
         // SsoAction
         .route(
-            "/api/organization/assemble/authentication/sso/encrypt/client/{client}/key/{key}/credential/{credential}",
+            "/organization/assemble/authentication/sso/encrypt/client/{client}/key/{key}/credential/{credential}",
             get(u2::sso_encrypt_get),
         )
         .route(
-            "/api/organization/assemble/authentication/sso",
+            "/organization/assemble/authentication/sso",
             post(auth::sso::sso_post_login),
         )
         .route(
-            "/api/organization/assemble/authentication/sso/encrypt",
+            "/organization/assemble/authentication/sso/encrypt",
             post(auth::sso::sso_encrypt),
         )
         .route(
-            "/api/organization/assemble/authentication/sso/client/{client}/token/{token}",
+            "/organization/assemble/authentication/sso/client/{client}/token/{token}",
             get(auth::sso::sso_get_login),
         )
         // DingdingAction / ZhengwuDingdingAction
         .route(
-            "/api/organization/assemble/authentication/dingding/info",
+            "/organization/assemble/authentication/dingding/info",
             post(u2::dingding_info),
         )
         .route(
-            "/api/organization/assemble/authentication/dingding/code/{code}",
+            "/organization/assemble/authentication/dingding/code/{code}",
             get(dingding_login),
         )
         .route(
-            "/api/organization/assemble/authentication/zhengwudingding/info",
+            "/organization/assemble/authentication/zhengwudingding/info",
             post(u2::zhengwudingding_info_post),
         )
         // ---- plan002 U2 gaps: oauth / qiyeweixin info/sign ----
-        .route("/api/organization/assemble/authentication/oauth/auth", get(oauth_auth))
-        .route("/api/organization/assemble/authentication/oauth/generate/code", post(oauth_generate_code))
-        .route("/api/organization/assemble/authentication/oauth/info", get(oauth_info_get).post(oauth_info_post))
-        .route("/api/organization/assemble/authentication/oauth/info/jira", get(oauth_info_jira_get).post(oauth_info_jira_post))
-        .route("/api/organization/assemble/authentication/oauth/token", get(oauth_token_get).post(oauth_token_post))
-        .route("/api/organization/assemble/authentication/oauth/token/jira", post(oauth_token_jira_post))
-        .route("/api/organization/assemble/authentication/qiyeweixin/info/sign", post(qiyeweixin_info_sign))
+        .route("/organization/assemble/authentication/oauth/auth", get(oauth_auth))
+        .route("/organization/assemble/authentication/oauth/generate/code", post(oauth_generate_code))
+        .route("/organization/assemble/authentication/oauth/info", get(oauth_info_get).post(oauth_info_post))
+        .route("/organization/assemble/authentication/oauth/info/jira", get(oauth_info_jira_get).post(oauth_info_jira_post))
+        .route("/organization/assemble/authentication/oauth/token", get(oauth_token_get).post(oauth_token_post))
+        .route("/organization/assemble/authentication/oauth/token/jira", post(oauth_token_jira_post))
+        .route("/organization/assemble/authentication/qiyeweixin/info/sign", post(qiyeweixin_info_sign))
         // Additional OAuth and platform login routes
-        .route("/api/organization/assemble/authentication/authentication/oauth/list", get(oauth_list))
-        .route("/api/organization/assemble/authentication/authentication/oauth/qywx/config", get(oauth_qywx_config))
-        .route("/api/organization/assemble/authentication/authentication/oauth/dingding/config", get(oauth_dingding_config))
-        .route("/api/organization/assemble/authentication/authentication/oauth/name/{name}", get(oauth_name))
-        .route("/api/organization/assemble/authentication/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}", get(oauth_login_name_code_redirecturi))
-        .route("/api/organization/assemble/authentication/authentication/oauth/login/qywx/code/{code}", get(oauth_login_qywx_code))
-        .route("/api/organization/assemble/authentication/authentication/oauth/login/dingding/code/{code}", get(oauth_login_dingding_code))
-        .route("/api/organization/assemble/authentication/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}", get(oauth_bind_name_code_redirecturi))
-        .route("/api/organization/assemble/authentication/mpweixin/login/code/{code}", get(mpweixin_login_code))
-        .route("/api/organization/assemble/authentication/mpweixin/bind/openid/{openid}", get(mpweixin_bind_openid))
-        .route("/api/organization/assemble/authentication/mpweixin/bind/code/{code}", get(mpweixin_bind_code))
-        .route("/api/organization/assemble/authentication/qiyeweixin/code/{code}", get(qiyeweixin_code))
-        .route("/api/organization/assemble/authentication/qiyeweixin/update/person/detail/{code}", get(qiyeweixin_update_person_detail))
-        .route("/api/organization/assemble/authentication/welink/code/{code}", get(welink_code))
-        .route("/api/organization/assemble/authentication/zhengwudingding/code/{code}", get(zhengwudingding_code))
-        .route("/api/organization/assemble/authentication/authentication/bind/meta/{meta}", get(authentication_bind_meta_get).post(authentication_bind_meta_post))
-        .route("/api/organization/assemble/authentication/andfx/moa/sso/token/{token}/enter/{enterId}", get(andfx_moa_sso_token_enter))
+        .route("/organization/assemble/authentication/authentication/oauth/list", get(oauth_list))
+        .route("/organization/assemble/authentication/authentication/oauth/qywx/config", get(oauth_qywx_config))
+        .route("/organization/assemble/authentication/authentication/oauth/dingding/config", get(oauth_dingding_config))
+        .route("/organization/assemble/authentication/authentication/oauth/name/{name}", get(oauth_name))
+        .route("/organization/assemble/authentication/authentication/oauth/login/name/{name}/code/{code}/redirecturi/{redirectUri}", get(oauth_login_name_code_redirecturi))
+        .route("/organization/assemble/authentication/authentication/oauth/login/qywx/code/{code}", get(oauth_login_qywx_code))
+        .route("/organization/assemble/authentication/authentication/oauth/login/dingding/code/{code}", get(oauth_login_dingding_code))
+        .route("/organization/assemble/authentication/authentication/oauth/bind/name/{name}/code/{code}/redirecturi/{redirectUri}", get(oauth_bind_name_code_redirecturi))
+        .route("/organization/assemble/authentication/mpweixin/login/code/{code}", get(mpweixin_login_code))
+        .route("/organization/assemble/authentication/mpweixin/bind/openid/{openid}", get(mpweixin_bind_openid))
+        .route("/organization/assemble/authentication/mpweixin/bind/code/{code}", get(mpweixin_bind_code))
+        .route("/organization/assemble/authentication/qiyeweixin/code/{code}", get(qiyeweixin_code))
+        .route("/organization/assemble/authentication/qiyeweixin/update/person/detail/{code}", get(qiyeweixin_update_person_detail))
+        .route("/organization/assemble/authentication/welink/code/{code}", get(welink_code))
+        .route("/organization/assemble/authentication/zhengwudingding/code/{code}", get(zhengwudingding_code))
+        .route("/organization/assemble/authentication/authentication/bind/meta/{meta}", get(authentication_bind_meta_get).post(authentication_bind_meta_post))
+        .route("/organization/assemble/authentication/andfx/moa/sso/token/{token}/enter/{enterId}", get(andfx_moa_sso_token_enter))
 }
 
 #[axum::debug_handler]

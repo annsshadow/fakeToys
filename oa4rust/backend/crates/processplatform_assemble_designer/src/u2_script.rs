@@ -17,7 +17,7 @@ fn body_str<'a>(body: &'a Value, key: &str) -> Option<&'a str> {
     body.get(key).and_then(Value::as_str)
 }
 
-/// POST /api/processplatform/assemble/designer/script —— 新建脚本并落 v1 版本快照
+/// POST /processplatform/assemble/designer/script —— 新建脚本并落 v1 版本快照
 pub async fn create(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -64,7 +64,7 @@ pub async fn create(
     ))))
 }
 
-/// PUT /api/processplatform/assemble/designer/script/{id} —— 更新脚本并落新版本快照
+/// PUT /processplatform/assemble/designer/script/{id} —— 更新脚本并落新版本快照
 pub async fn update(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -117,7 +117,7 @@ pub async fn update(
     ))))
 }
 
-/// DELETE /api/processplatform/assemble/designer/script/{id} —— 软删除
+/// DELETE /processplatform/assemble/designer/script/{id} —— 软删除
 pub async fn delete(
     pool: Extension<Pool>,
     session: Option<Extension<Session>>,

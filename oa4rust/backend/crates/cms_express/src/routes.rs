@@ -94,11 +94,11 @@ pub async fn view_unpublish(
 
 pub fn cms_express_router() -> Router {
     Router::new()
-        .route("/api/cms/uuid/random", get(uuid_random))
-        .route("/api/cms/templateform/list", get(template_form_list))
-        .route("/api/cms/view/list/all", get(view_list_all))
-        .route("/api/cms/view/publish/{id}", post(view_publish))
-        .route("/api/cms/view/unpublish/{id}", post(view_unpublish))
+        .route("/cms/uuid/random", get(uuid_random))
+        .route("/cms/templateform/list", get(template_form_list))
+        .route("/cms/view/list/all", get(view_list_all))
+        .route("/cms/view/publish/{id}", post(view_publish))
+        .route("/cms/view/unpublish/{id}", post(view_unpublish))
 }
 
 pub fn router(pool: Pool, db: DatabaseConnection) -> axum::Router {

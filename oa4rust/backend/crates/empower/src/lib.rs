@@ -78,7 +78,7 @@ async fn check_owner(
 
 // --- 处理器 ---
 
-/// POST /api/person/empower — 创建授权
+/// POST /person/empower — 创建授权
 #[allow(non_snake_case)]
 pub async fn create(
     pool: Extension<Pool>,
@@ -129,7 +129,7 @@ pub async fn create(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// GET /api/person/empower/{id} — 查询授权（需 owner 验证）
+/// GET /person/empower/{id} — 查询授权（需 owner 验证）
 #[allow(non_snake_case)]
 pub async fn get(
     pool: Extension<Pool>,
@@ -169,7 +169,7 @@ pub async fn get(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// PUT /api/person/empower/{id} — 更新授权（需 owner 验证）
+/// PUT /person/empower/{id} — 更新授权（需 owner 验证）
 #[allow(non_snake_case)]
 pub async fn update(
     pool: Extension<Pool>,
@@ -216,7 +216,7 @@ pub async fn update(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// DELETE /api/person/empower/{id} — 删除授权（需 owner 验证）
+/// DELETE /person/empower/{id} — 删除授权（需 owner 验证）
 #[allow(non_snake_case)]
 pub async fn delete(
     pool: Extension<Pool>,
@@ -251,7 +251,7 @@ pub async fn delete(
     )))
 }
 
-/// POST /api/person/empower/{id}/enable — 启用授权（需 owner 验证）
+/// POST /person/empower/{id}/enable — 启用授权（需 owner 验证）
 #[allow(non_snake_case)]
 pub async fn enable(
     pool: Extension<Pool>,
@@ -294,7 +294,7 @@ pub async fn enable(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// POST /api/person/empower/{id}/disable — 禁用授权（需 owner 验证）
+/// POST /person/empower/{id}/disable — 禁用授权（需 owner 验证）
 #[allow(non_snake_case)]
 pub async fn disable(
     pool: Extension<Pool>,
@@ -337,7 +337,7 @@ pub async fn disable(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// POST /api/person/empower/manager — 管理员创建授权
+/// POST /person/empower/manager — 管理员创建授权
 #[allow(non_snake_case)]
 pub async fn manager_create(
     pool: Extension<Pool>,
@@ -392,7 +392,7 @@ pub async fn manager_create(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// PUT /api/person/empower/manager/{id} — 管理员更新授权
+/// PUT /person/empower/manager/{id} — 管理员更新授权
 #[allow(non_snake_case)]
 pub async fn manager_update(
     pool: Extension<Pool>,
@@ -443,7 +443,7 @@ pub async fn manager_update(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// DELETE /api/person/empower/manager/{id} — 管理员删除授权
+/// DELETE /person/empower/manager/{id} — 管理员删除授权
 #[allow(non_snake_case)]
 pub async fn manager_delete(
     pool: Extension<Pool>,
@@ -476,7 +476,7 @@ pub async fn manager_delete(
     )))
 }
 
-/// POST /api/person/empower/manager/list/paging/{page}/size/{size} — 管理员分页查询
+/// POST /person/empower/manager/list/paging/{page}/size/{size} — 管理员分页查询
 #[allow(non_snake_case)]
 pub async fn manager_list_paging(
     pool: Extension<Pool>,
@@ -529,7 +529,7 @@ pub async fn manager_list_paging(
     Ok(Json(ActionResult::legacy_success(data, total, data_len)))
 }
 
-/// GET /api/person/empower/list/currentperson — 我的授权列表
+/// GET /person/empower/list/currentperson — 我的授权列表
 #[allow(non_snake_case)]
 pub async fn list_current_person(
     pool: Extension<Pool>,
@@ -575,7 +575,7 @@ pub async fn list_current_person(
     Ok(Json(ActionResult::legacy_success(data, total, data_len)))
 }
 
-/// GET /api/person/empower/list/currentperson/enable — 我的生效授权列表
+/// GET /person/empower/list/currentperson/enable — 我的生效授权列表
 #[allow(non_snake_case)]
 pub async fn list_current_person_enable(
     pool: Extension<Pool>,
@@ -621,7 +621,7 @@ pub async fn list_current_person_enable(
     Ok(Json(ActionResult::legacy_success(data, total, data_len)))
 }
 
-/// GET /api/person/empower/list/to — 我拥有的被授权列表（我授权给他人的）
+/// GET /person/empower/list/to — 我拥有的被授权列表（我授权给他人的）
 #[allow(non_snake_case)]
 pub async fn list_to(
     pool: Extension<Pool>,
@@ -667,7 +667,7 @@ pub async fn list_to(
     Ok(Json(ActionResult::legacy_success(data, total, data_len)))
 }
 
-/// GET /api/person/empower/list/to/enable — 我生效的被授权列表
+/// GET /person/empower/list/to/enable — 我生效的被授权列表
 #[allow(non_snake_case)]
 pub async fn list_to_enable(
     pool: Extension<Pool>,

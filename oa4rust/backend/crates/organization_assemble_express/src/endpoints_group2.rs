@@ -42,7 +42,7 @@ fn finish_group_rows(
     }
 }
 
-/// POST /api/group/has/role (o2server ActionHasRole，Wi{group, roleList})：
+/// POST /group/has/role (o2server ActionHasRole，Wi{group, roleList})：
 /// 群组是否拥有指定角色之一（WrapBoolean）。
 pub async fn group_has_role(
     pool: Extension<Pool>,
@@ -140,24 +140,24 @@ macro_rules! group_tree_endpoint {
     };
 }
 
-// POST /api/group/list/group/sub/direct。
+// POST /group/list/group/sub/direct。
 group_tree_endpoint!(group_list_group_sub_direct, "sub", false, false);
-// POST /api/group/list/group/sub/direct/object。
+// POST /group/list/group/sub/direct/object。
 group_tree_endpoint!(group_list_group_sub_direct_object, "sub", false, true);
-// POST /api/group/list/group/sub/nested。
+// POST /group/list/group/sub/nested。
 group_tree_endpoint!(group_list_group_sub_nested, "sub", true, false);
-// POST /api/group/list/group/sub/nested/object。
+// POST /group/list/group/sub/nested/object。
 group_tree_endpoint!(group_list_group_sub_nested_object, "sub", true, true);
-// POST /api/group/list/group/sup/direct。
+// POST /group/list/group/sup/direct。
 group_tree_endpoint!(group_list_group_sup_direct, "sup", false, false);
-// POST /api/group/list/group/sup/direct/object。
+// POST /group/list/group/sup/direct/object。
 group_tree_endpoint!(group_list_group_sup_direct_object, "sup", false, true);
-// POST /api/group/list/group/sup/nested。
+// POST /group/list/group/sup/nested。
 group_tree_endpoint!(group_list_group_sup_nested, "sup", true, false);
-// POST /api/group/list/group/sup/nested/object。
+// POST /group/list/group/sup/nested/object。
 group_tree_endpoint!(group_list_group_sup_nested_object, "sup", true, true);
 
-/// POST /api/group/list/person/object (o2server ActionListWithPersonObject)。
+/// POST /group/list/person/object (o2server ActionListWithPersonObject)。
 pub async fn group_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -180,7 +180,7 @@ pub async fn group_list_person_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/group/list/identity (o2server ActionListWithIdentity)：成员(person)→身份解析。
+/// POST /group/list/identity (o2server ActionListWithIdentity)：成员(person)→身份解析。
 pub async fn group_list_identity(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -195,7 +195,7 @@ pub async fn group_list_identity(
     named_list_response_group(pool, "identityList", SQL, flags).await
 }
 
-/// POST /api/group/list/identity/object。
+/// POST /group/list/identity/object。
 pub async fn group_list_identity_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -252,7 +252,7 @@ async fn named_list_response_group(
     )))
 }
 
-/// POST /api/group/list/group/tree (o2server ActionListWithGroupTree，Wi{groupList})：
+/// POST /group/list/group/tree (o2server ActionListWithGroupTree，Wi{groupList})：
 /// 以种子群组为根的嵌套树（真实递归子树 + 直接成员计数）。
 pub async fn group_list_group_tree(
     pool: Extension<Pool>,

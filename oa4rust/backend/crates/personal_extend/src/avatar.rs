@@ -40,7 +40,7 @@ pub fn is_supported_mime(mime: &str) -> bool {
     ALLOWED_MIME_TYPES.contains(&mime)
 }
 
-/// 上传当前登录用户头像（PUT /api/person/icon）
+/// 上传当前登录用户头像（PUT /person/icon）
 ///
 /// 接收 multipart/form-data 文件，校验 MIME 白名单与 5MB 大小上限后写入
 /// 本地目录 `data/avatar/{uuid}.{ext}`，DB `auth_person.icon` 存相对文件名。
@@ -149,7 +149,7 @@ pub async fn upload(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// 获取当前登录用户头像（GET /api/person/icon）
+/// 获取当前登录用户头像（GET /person/icon）
 pub async fn get_current_icon(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -165,7 +165,7 @@ pub async fn get_current_icon(
     load_icon_for_unique(&pool, &session.person_unique).await
 }
 
-/// 获取指定用户头像（GET /api/icon/{person}，flag 支持 unique_id/name/id）
+/// 获取指定用户头像（GET /icon/{person}，flag 支持 unique_id/name/id）
 pub async fn get_icon(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,

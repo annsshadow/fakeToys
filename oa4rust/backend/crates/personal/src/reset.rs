@@ -18,12 +18,12 @@ use uuid::Uuid;
 
 use auth::password::hash_password;
 
-/// 安全审计（round4-b76）：`/api/reset/mockputtopost` 别名路由收"会话存在档"门禁。
+/// 安全审计（round4-b76）：`/reset/mockputtopost` 别名路由收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401。
 ///
-/// 背景：`reset_password` handler 被两条路由共用——PUT `/api/reset`（在
+/// 背景：`reset_password` handler 被两条路由共用——PUT `/reset`（在
 /// `AUTH_EXEMPT_PATHS`，自服务重置流程须认证前置可用，匿名流走这条，**不能动**）
-/// 与 POST `/api/reset/mockputtopost`（o2server mock-PUT-to-POST 别名，不在豁免
+/// 与 POST `/reset/mockputtopost`（o2server mock-PUT-to-POST 别名，不在豁免
 /// 表内 ⇒ 中间件本就要求会话可达）。若在共享 handler 内加门会打断可用的匿名
 /// 重置流，故仅在别名路由上加 wrapper 收门（纵深防御），PUT 规范路径不受影响。
 pub(crate) fn require_session(
@@ -158,7 +158,7 @@ pub struct ResetPasswordRequest {
 
 // --- 处理器（o2server ResetAction 契约路径） ---
 
-/// GET /api/reset/check/credential/{credential}
+/// GET /reset/check/credential/{credential}
 ///
 /// 校验凭据（unique_id）是否存在且可用。
 #[allow(non_snake_case)]
@@ -180,7 +180,7 @@ pub async fn check_credential(
     Ok(Json(ActionResult::success(json!({ "value": registered }))))
 }
 
-/// GET /api/reset/check/password/{password}
+/// GET /reset/check/password/{password}
 ///
 /// 校验新密码是否符合安全规则（原型规则：长度 6 至 64）。
 ///
@@ -210,7 +210,7 @@ pub fn is_password_acceptable(password: &str) -> bool {
     has_letter && has_digit
 }
 
-/// GET /api/reset/code/credential/{credential}
+/// GET /reset/code/credential/{credential}
 ///
 /// 校验凭据后生成一次性重置验证码（5 分钟有效、尝试上限 5 次）。
 /// 原型阶段未接入短信/邮件渠道，验证码在响应中返回以便联调。
@@ -239,7 +239,7 @@ pub async fn send_code(
     }))))
 }
 
-/// PUT /api/reset —— 校验验证码并重置当前凭据密码
+/// PUT /reset —— 校验验证码并重置当前凭据密码
 #[allow(non_snake_case)]
 pub async fn reset_password(
     pool: Extension<Pool>,
@@ -249,7 +249,7 @@ pub async fn reset_password(
     apply_reset(pool, store, &req.credential, &req.code, &req.password).await
 }
 
-/// POST /api/reset/password/anonymous —— 匿名重置密码（校验验证码）
+/// POST /reset/password/anonymous —— 匿名重置密码（校验验证码）
 #[allow(non_snake_case)]
 pub async fn reset_password_anonymous(
     pool: Extension<Pool>,
@@ -259,12 +259,12 @@ pub async fn reset_password_anonymous(
     apply_reset(pool, store, &req.credential, &req.code, &req.password).await
 }
 
-/// POST /api/reset/mockputtopost —— PUT `/api/reset` 的 mock 别名（安全审计 round4-b76）
+/// POST /reset/mockputtopost —— PUT `/reset` 的 mock 别名（安全审计 round4-b76）
 ///
-/// 该别名不在 `AUTH_EXEMPT_PATHS`（豁免表只列规范路径 `/api/reset`），中间件要求
+/// 该别名不在 `AUTH_EXEMPT_PATHS`（豁免表只列规范路径 `/reset`），中间件要求
 /// 会话可达；本 wrapper 在 handler 体内补会话存在档（无会话 401），门置于真实
 /// 处理 `reset_password`（→ `apply_reset` → UPDATE auth_person password_hash）
-/// 之前。PUT `/api/reset` 匿名流不受影响（不经过本 wrapper）。
+/// 之前。PUT `/reset` 匿名流不受影响（不经过本 wrapper）。
 #[allow(non_snake_case)]
 pub async fn reset_password_mockputtopost(
     pool: Extension<Pool>,

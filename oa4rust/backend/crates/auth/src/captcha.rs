@@ -43,12 +43,12 @@ fn validate_dimensions(width: u32, height: u32) -> Result<(), AppError> {
     Ok(())
 }
 
-/// GET /api/authentication/captcha —— 默认尺寸验证码
+/// GET /authentication/captcha —— 默认尺寸验证码
 pub async fn captcha_default() -> Result<Json<ActionResult<Value>>, AppError> {
     generate_captcha(DEFAULT_WIDTH, DEFAULT_HEIGHT)
 }
 
-/// GET /api/authentication/captcha/width/{width}/height/{height}
+/// GET /authentication/captcha/width/{width}/height/{height}
 pub async fn captcha_with_size(
     Path((width, height)): Path<(u32, u32)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -75,7 +75,7 @@ pub struct VerifyCaptchaRequest {
     pub answer: String,
 }
 
-/// POST /api/secret/captcha/verify —— 验证码校验
+/// POST /secret/captcha/verify —— 验证码校验
 pub async fn verify(
     Json(req): Json<VerifyCaptchaRequest>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -91,12 +91,12 @@ pub async fn verify(
 
 pub fn captcha_router() -> Router {
     Router::new()
-        .route("/api/authentication/captcha", get(captcha_default))
+        .route("/authentication/captcha", get(captcha_default))
         .route(
-            "/api/authentication/captcha/width/{width}/height/{height}",
+            "/authentication/captcha/width/{width}/height/{height}",
             get(captcha_with_size),
         )
-        .route("/api/secret/captcha/verify", post(verify))
+        .route("/secret/captcha/verify", post(verify))
 }
 
 #[cfg(test)]

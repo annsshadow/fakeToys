@@ -181,7 +181,7 @@ pub async fn get_detail(
 }
 
 // ── person/signature/save + personal/face/list（斜杠路径家族补齐，查/写真实表 095）──
-/// POST /api/person/signature/save —— 保存当前登录用户签名（upsert x_person_signature）。
+/// POST /person/signature/save —— 保存当前登录用户签名（upsert x_person_signature）。
 pub async fn save_signature(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -273,7 +273,7 @@ pub async fn save_signature(
     ))))
 }
 
-/// GET /api/personal/face/list —— 当前登录用户的人脸特征列表（x_person_face）。
+/// GET /personal/face/list —— 当前登录用户的人脸特征列表（x_person_face）。
 pub async fn face_list(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,

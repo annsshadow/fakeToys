@@ -170,13 +170,13 @@ pub async fn content_detail(
 
 /// 创建 CMS 核心服务路由
 /// 注册以下路由：
-/// - /api/cms/core/express/content/list - 内容列表
-/// - /api/cms/core/express/content/detail/{id} - 内容详情
+/// - /cms/core/express/content/list - 内容列表
+/// - /cms/core/express/content/detail/{id} - 内容详情
 pub fn cms_core_express_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/cms/core/express/content/list", get(content_list))
+        .route("/cms/core/express/content/list", get(content_list))
         .route(
-            "/api/cms/core/express/content/detail/{id}",
+            "/cms/core/express/content/detail/{id}",
             get(content_detail),
         )
         .layer(Extension(pool))

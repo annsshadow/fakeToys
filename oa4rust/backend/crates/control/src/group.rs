@@ -11,7 +11,7 @@ use shared::response::ActionResult;
 
 use crate::pagination::page_result;
 
-/// 创建用户组请求体（契约路径 POST /api/group）
+/// 创建用户组请求体（契约路径 POST /group）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct GroupCreateRequest {
     /// 用户组名称
@@ -20,7 +20,7 @@ pub struct GroupCreateRequest {
     pub description: Option<String>,
 }
 
-/// 更新用户组请求体（契约路径 PUT /api/group/{flag}）
+/// 更新用户组请求体（契约路径 PUT /group/{flag}）
 #[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct GroupUpdateRequest {
     /// 用户组名称
@@ -33,7 +33,7 @@ pub struct GroupUpdateRequest {
 
 #[utoipa::path(
     get,
-    path = "/api/group/{flag}",
+    path = "/group/{flag}",
     params(
         ("flag" = String, Path, description = "Group flag (id or name)")
     ),
@@ -155,7 +155,7 @@ async fn query_page(
 
 #[utoipa::path(
     get,
-    path = "/api/group/list/{flag}/next/{count}",
+    path = "/group/list/{flag}/next/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -179,7 +179,7 @@ pub async fn list_next(
 
 #[utoipa::path(
     get,
-    path = "/api/group/list/{flag}/prev/{count}",
+    path = "/group/list/{flag}/prev/{count}",
     params(
         ("flag" = String, Path, description = "Pagination cursor flag"),
         ("count" = i64, Path, description = "Number of items to return")
@@ -203,7 +203,7 @@ pub async fn list_prev(
 
 #[utoipa::path(
     post,
-    path = "/api/group",
+    path = "/group",
     request_body = GroupCreateRequest,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -259,7 +259,7 @@ pub async fn create(
 
 #[utoipa::path(
     put,
-    path = "/api/group/{flag}",
+    path = "/group/{flag}",
     params(
         ("flag" = String, Path, description = "Group flag (id or name)")
     ),
@@ -328,7 +328,7 @@ pub async fn update(
 
 #[utoipa::path(
     delete,
-    path = "/api/group/{flag}",
+    path = "/group/{flag}",
     params(
         ("flag" = String, Path, description = "Group flag (id or name)")
     ),

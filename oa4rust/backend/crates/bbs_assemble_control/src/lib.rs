@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use uuid::Uuid;
 
-pub const API_BASE: &str = "/api/bbs_assemble_control";
+pub const API_BASE: &str = "/bbs_assemble_control";
 pub mod routes;
 
 /// plan002 U2 — o2server 端点全量闭合（106 条对齐）新增实现。
@@ -468,7 +468,7 @@ pub async fn update_control_config(
     ))))
 }
 
-/// GET /api/bbs/assemble/control/forum/list
+/// GET /bbs/assemble/control/forum/list
 #[allow(non_snake_case)]
 pub async fn list_forums(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -494,7 +494,7 @@ pub async fn list_forums(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
     )))
 }
 
-/// GET /api/bbs/assemble/control/forum/{id}
+/// GET /bbs/assemble/control/forum/{id}
 #[allow(non_snake_case)]
 pub async fn get_forum(
     pool: Extension<Pool>,
@@ -517,7 +517,7 @@ pub async fn get_forum(
     }
 }
 
-/// POST /api/bbs/assemble/control/topic/create
+/// POST /bbs/assemble/control/topic/create
 #[allow(non_snake_case)]
 pub async fn create_topic(
     pool: Extension<Pool>,
@@ -563,7 +563,7 @@ pub async fn create_topic(
     Ok(Json(ActionResult::success(result)))
 }
 
-/// GET /api/bbs/assemble/control/topic/list/{forumId}
+/// GET /bbs/assemble/control/topic/list/{forumId}
 #[allow(non_snake_case)]
 pub async fn list_topics_by_forum(
     pool: Extension<Pool>,
@@ -592,7 +592,7 @@ pub async fn list_topics_by_forum(
     )))
 }
 
-/// POST /api/bbs/assemble/control/reply/create
+/// POST /bbs/assemble/control/reply/create
 #[allow(non_snake_case)]
 pub async fn create_reply(
     pool: Extension<Pool>,

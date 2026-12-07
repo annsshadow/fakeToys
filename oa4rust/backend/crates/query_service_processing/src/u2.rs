@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾：对齐 o2server x_query_service_processing o2server 契约（24 端点）。
 //!
-//! o2server 契约（{war}/api/**）：
+//! o2server 契约（{war}/**）：
 //!   POST design/search                                  设计元素搜索（按模块分组）
 //!   POST index/directory/document/count                 索引目录文档计数
 //!   POST index/update/extra/document                    更新索引附加文档

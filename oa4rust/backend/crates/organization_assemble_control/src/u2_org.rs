@@ -1211,7 +1211,7 @@ pub async fn duty_list_like(pool: Extension<Pool>, Json(body): Json<Value>) -> H
 
 // ═══ 表单设计器数据源示例默认值所指的两条通用读端点（KNOWN_BACKEND_GAPS 最后两条，实装清零）═══
 
-/// GET /api/users/list — 人员清单（未删行）。
+/// GET /users/list — 人员清单（未删行）。
 #[allow(non_snake_case)]
 pub async fn users_list(pool: Extension<Pool>) -> HandlerResult {
     let client = client_of(&pool).await?;
@@ -1249,7 +1249,7 @@ pub async fn users_list(pool: Extension<Pool>) -> HandlerResult {
     list_ok(data)
 }
 
-/// GET /api/departments/tree — 部门树（未删行，按 parent_id 组装 children，
+/// GET /departments/tree — 部门树（未删行，按 parent_id 组装 children，
 /// 自底向上挂接避免浅拷贝丢深层节点；父不在集合内/缺失视作根）。
 #[allow(non_snake_case)]
 pub async fn departments_tree(pool: Extension<Pool>) -> HandlerResult {

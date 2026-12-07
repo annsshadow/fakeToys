@@ -13,7 +13,7 @@ use shared::{
     response::ActionResult,
 };
 
-pub const API_BASE: &str = "/api/meeting_assemble_control";
+pub const API_BASE: &str = "/meeting_assemble_control";
 pub mod routes;
 
 // O33：会议列表的 keyset 游标（id）必须与排序键 create_time 一致。
@@ -3452,7 +3452,7 @@ pub async fn room_id_photo(
 //     （manager 或 MeetingManager 角色）-> is_admin 近似。
 //   - 归一化查重：building/room 创建与改名时 normalize(name) 冲突检测。
 //
-// 跨 crate 裁决记录：全部缺口路由均挂 /api/meeting/assemble/control 前缀
+// 跨 crate 裁决记录：全部缺口路由均挂 /meeting/assemble/control 前缀
 // （本 crate 专属前缀），经归一化查重无跨 crate 占用。
 
 async fn u2_require_admin(pool: &Pool, session: &shared::session::Session) -> Result<(), AppError> {

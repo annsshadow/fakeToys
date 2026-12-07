@@ -2435,7 +2435,7 @@ pub async fn view_simulate_put(
     Ok(Json(ActionResult::success(payload_map)))
 }
 
-/// POST /api/query/assemble/designer/execute
+/// POST /query/assemble/designer/execute
 ///
 /// W6 ③ 后端补缺：设计器即时 SQL 执行（QueryStatementDesigner/QueryManagerDeep
 /// 的单条执行与批量执行）。与 statement/table 执行链路同轨：sqlparser 仅放行
@@ -2490,7 +2490,7 @@ pub async fn designer_execute(
     )))
 }
 
-/// POST /api/query/assemble/designer/stat/do
+/// POST /query/assemble/designer/stat/do
 ///
 /// W6 ③ 后端补缺：执行统计聚合。数据链路 x_query_stat.query_flag
 /// → x_query_table.table_flag → x_query_table_data.data(JSON 文本行)，

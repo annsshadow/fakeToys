@@ -19,7 +19,7 @@ pub mod routes;
 use entities::{portal, portal_page, script, widget};
 
 /// 门户页面写门禁（安全审计 2026-10 四轮 F2）：本 crate 与 `portal` crate 写**同一张**
-/// `x_portal_page`（列集不同），该表无 creator 列=门户管理台内容；`/api/portal` 不在
+/// `x_portal_page`（列集不同），该表无 creator 列=门户管理台内容；`/portal` 不在
 /// `ADMIN_WRITE_PREFIXES`（兜底已废弃），中间件仅 Authenticated → 任一登录用户可
 /// 建/改/软删任意门户页面。两条写路径必须成对收口，否则留旁路。
 /// 本 crate 走 sea-orm `DatabaseConnection`（`shared::middleware::is_admin` 要 deadpool
@@ -446,14 +446,14 @@ pub async fn script_list(
 
 pub fn portal_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/portal/portal/list", get(portal_list))
-        .route("/api/portal/widget/list", get(widget_list))
-        .route("/api/portal/page/list", get(page_list))
-        .route("/api/portal/page/get/{id}", get(page_get))
-        .route("/api/portal/page/create", post(page_create))
-        .route("/api/portal/page/update", post(page_update))
-        .route("/api/portal/page/remove", post(page_remove))
-        .route("/api/portal/script/list", get(script_list))
+        .route("/portal/portal/list", get(portal_list))
+        .route("/portal/widget/list", get(widget_list))
+        .route("/portal/page/list", get(page_list))
+        .route("/portal/page/get/{id}", get(page_get))
+        .route("/portal/page/create", post(page_create))
+        .route("/portal/page/update", post(page_update))
+        .route("/portal/page/remove", post(page_remove))
+        .route("/portal/script/list", get(script_list))
         .layer(Extension(db))
 }
 

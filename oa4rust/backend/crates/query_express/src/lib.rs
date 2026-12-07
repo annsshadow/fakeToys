@@ -104,8 +104,8 @@ pub async fn create_query(
 
 pub fn query_express_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/query/list", get(query_list))
-        .route("/api/query/create", post(create_query))
+        .route("/query/list", get(query_list))
+        .route("/query/create", post(create_query))
         .layer(Extension(db))
 }
 

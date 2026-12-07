@@ -16,7 +16,7 @@ use crate::endpoints::{capped, normalize_flags, ok_legacy_list, string_field, st
 
 // ── personattribute ───────────────────────────────────────────────────────────
 
-/// POST /api/personattribute/list/name/person (o2server ActionListNameWithPerson，
+/// POST /personattribute/list/name/person (o2server ActionListNameWithPerson，
 /// Wi{personList})：人员的属性名集合。
 pub async fn personattr_list_name_person(
     pool: Extension<Pool>,
@@ -29,7 +29,7 @@ pub async fn personattr_list_name_person(
     named_keys(pool, "nameList", SQL, body, "personList").await
 }
 
-/// POST /api/personattribute/list/attribute/person/name
+/// POST /personattribute/list/attribute/person/name
 /// (o2server ActionListAttributeWithPersonWithName，Wi{person, name})：属性值列表。
 pub async fn personattr_list_attribute_person_name(
     pool: Extension<Pool>,
@@ -73,7 +73,7 @@ pub async fn personattr_list_attribute_person_name(
     )))
 }
 
-/// POST /api/personattribute/list/person/object (o2server ActionListWithPersonObject)：
+/// POST /personattribute/list/person/object (o2server ActionListWithPersonObject)：
 /// 人员属性对象（按 person+key 分组，valueList 聚合）。
 pub async fn personattr_list_person_object(
     pool: Extension<Pool>,
@@ -263,7 +263,7 @@ fn wrap_true() -> Value {
     )]))
 }
 
-/// POST /api/personattribute/set/person/name (o2server ActionSetWithPersonWithName，
+/// POST /personattribute/set/person/name (o2server ActionSetWithPersonWithName，
 /// Wi{person, name, attributeList})：全量替换属性值。
 pub async fn personattr_set_person_name(
     pool: Extension<Pool>,
@@ -285,7 +285,7 @@ pub async fn personattr_set_person_name(
     Ok(AxumJson(ActionResult::success(wrap_true())))
 }
 
-/// POST /api/personattribute/append/person/name (o2server ActionAppendWithPersonWithName)：
+/// POST /personattribute/append/person/name (o2server ActionAppendWithPersonWithName)：
 /// 追加缺失值（归一化查重后）。
 pub async fn personattr_append_person_name(
     pool: Extension<Pool>,
@@ -345,7 +345,7 @@ async fn named_keys(
 
 // ── unitattribute（镜像 personattribute，owner 为 unit） ──────────────────────
 
-/// POST /api/unitattribute/list/name/unit (Wi{unitList})：组织的属性名集合。
+/// POST /unitattribute/list/name/unit (Wi{unitList})：组织的属性名集合。
 pub async fn unitattr_list_name_unit(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -357,7 +357,7 @@ pub async fn unitattr_list_name_unit(
     named_keys(pool, "nameList", SQL, body, "unitList").await
 }
 
-/// POST /api/unitattribute/list/attribute/unit/name (Wi{unit, name})。
+/// POST /unitattribute/list/attribute/unit/name (Wi{unit, name})。
 pub async fn unitattr_list_attribute_unit_name(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -397,7 +397,7 @@ pub async fn unitattr_list_attribute_unit_name(
     )))
 }
 
-/// POST /api/unitattribute/list/unit/object (o2server ActionListWithUnitObject)。
+/// POST /unitattribute/list/unit/object (o2server ActionListWithUnitObject)。
 pub async fn unitattr_list_unit_object(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -446,7 +446,7 @@ pub async fn unitattr_list_unit_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/unitattribute/set/unit/name：全量替换组织属性值。
+/// POST /unitattribute/set/unit/name：全量替换组织属性值。
 pub async fn unitattr_set_unit_name(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -467,7 +467,7 @@ pub async fn unitattr_set_unit_name(
     Ok(AxumJson(ActionResult::success(wrap_true())))
 }
 
-/// POST /api/unitattribute/append/unit/name：追加缺失的组织属性值。
+/// POST /unitattribute/append/unit/name：追加缺失的组织属性值。
 pub async fn unitattr_append_unit_name(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -482,7 +482,7 @@ pub async fn unitattr_append_unit_name(
 
 // ── empower / empowerlog / distinguishedname ─────────────────────────────────
 
-/// POST /api/empower/list/identity/object (o2server ActionListWithIdentityObject，
+/// POST /empower/list/identity/object (o2server ActionListWithIdentityObject，
 /// Wi{identityList})：身份维度的授权对象。x_empower 的 from_identity/to_identity
 /// 由迁移 071 提供；application/process/work 维度在当前表结构中不存在，
 /// 不做过滤（如实返回身份命中的授权行）。
@@ -533,7 +533,7 @@ pub async fn empower_list_identity_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /api/empowerlog (o2server EmpowerLogAction#create，Wi extends EmpowerLog)：
+/// POST /empowerlog (o2server EmpowerLogAction#create，Wi extends EmpowerLog)：
 /// 校验必填字段后落库 x_org_empower_log。
 pub async fn empowerlog_create(
     pool: Extension<Pool>,
@@ -581,7 +581,7 @@ pub async fn empowerlog_create(
     Ok(AxumJson(ActionResult::success(wrap_true())))
 }
 
-/// POST /api/distinguishedname/list (o2server distinguishedname ActionList，
+/// POST /distinguishedname/list (o2server distinguishedname ActionList，
 /// Wi/Wo 均为 {distinguishedNameList})：过滤出在任一组织实体中真实存在的 DN。
 pub async fn distinguishedname_list(
     pool: Extension<Pool>,

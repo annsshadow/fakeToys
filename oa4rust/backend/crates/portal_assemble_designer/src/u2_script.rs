@@ -46,7 +46,7 @@ async fn next_version(
     Ok(row.get::<_, i64>("next"))
 }
 
-/// POST /api/portal/assemble/designer/script —— 新建脚本并落 v1 版本快照
+/// POST /portal/assemble/designer/script —— 新建脚本并落 v1 版本快照
 pub async fn create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -94,7 +94,7 @@ pub async fn create(
     ))))
 }
 
-/// PUT /api/portal/assemble/designer/script/{id} —— 更新脚本并落新版本快照
+/// PUT /portal/assemble/designer/script/{id} —— 更新脚本并落新版本快照
 pub async fn update(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -144,7 +144,7 @@ pub async fn update(
     ))))
 }
 
-/// DELETE /api/portal/assemble/designer/script/{id} —— 软删除
+/// DELETE /portal/assemble/designer/script/{id} —— 软删除
 pub async fn delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,

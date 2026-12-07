@@ -30,7 +30,7 @@ pub struct SignatureInfo {
     pub created_at: Option<String>,
 }
 
-/// POST /api/person/signature/upload
+/// POST /person/signature/upload
 ///
 /// 接收 multipart/form-data 图片字节，Base64 编码后存入 x_custom 表。
 pub async fn upload(
@@ -97,7 +97,7 @@ pub async fn upload(
     Ok(Json(ActionResult::success(info)))
 }
 
-/// GET /api/person/signature/list
+/// GET /person/signature/list
 ///
 /// 返回当前用户的所有签名列表。
 pub async fn list(
@@ -141,7 +141,7 @@ pub async fn list(
     )))
 }
 
-/// GET /api/person/signature/delete/{id}
+/// GET /person/signature/delete/{id}
 ///
 /// 软删除指定签名（仅当前用户自己的签名）。
 pub async fn delete(
@@ -169,7 +169,7 @@ pub async fn delete(
     Ok(Json(ActionResult::success(json!({ "success": true }))))
 }
 
-/// GET /api/person/signature/manager/list
+/// GET /person/signature/manager/list
 ///
 /// 管理员查看所有用户签名列表。
 pub async fn manager_list(

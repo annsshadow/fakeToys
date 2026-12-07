@@ -14,22 +14,22 @@ use crate::{
 
 pub fn meeting_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/meeting/room/list", get(room_list))
-        .route("/api/meeting/building/list", get(building_list))
+        .route("/meeting/room/list", get(room_list))
+        .route("/meeting/building/list", get(building_list))
         .route(
-            "/api/meeting/openmeeting/list/room",
+            "/meeting/openmeeting/list/room",
             get(openmeeting_list_room),
         )
-        .route("/api/meeting/create", post(create_meeting))
-        .route("/api/meeting/{id}", get(get_meeting))
-        .route("/api/meeting/list", get(list_meetings))
-        .route("/api/meeting/schedule/days/{days}", get(list_schedule))
+        .route("/meeting/create", post(create_meeting))
+        .route("/meeting/{id}", get(get_meeting))
+        .route("/meeting/list", get(list_meetings))
+        .route("/meeting/schedule/days/{days}", get(list_schedule))
         .route(
-            "/api/meeting/{meetingId}/participant/add",
+            "/meeting/{meetingId}/participant/add",
             post(add_participant),
         )
         .route(
-            "/api/meeting/{meetingId}/participant/list",
+            "/meeting/{meetingId}/participant/list",
             get(list_participants),
         )
         .layer(axum::Extension(pool))

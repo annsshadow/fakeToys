@@ -343,20 +343,20 @@ pub async fn get_cache_status(
 }
 
 /// 查询核心Express路由
-/// 路由前缀: /api/query/core/express/*
+/// 路由前缀: /query/core/express/*
 pub fn query_core_express_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/query/core/express/execute", post(execute_query))
+        .route("/query/core/express/execute", post(execute_query))
         .route(
-            "/api/query/core/express/history/{limit}",
+            "/query/core/express/history/{limit}",
             get(get_query_history),
         )
         .route(
-            "/api/query/core/express/cache/{queryId}",
+            "/query/core/express/cache/{queryId}",
             post(cache_query_result),
         )
         .route(
-            "/api/query/core/express/cache/status/{queryId}",
+            "/query/core/express/cache/status/{queryId}",
             get(get_cache_status),
         )
         .layer(Extension(pool))
