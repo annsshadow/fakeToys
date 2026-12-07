@@ -78,7 +78,7 @@ describe('R360 meeting 五写端点业务信封判定契约', () => {
       const start = idxSrc.indexOf(sig)
       expect(start, sig).toBeGreaterThan(-1)
       const seg = idxSrc.slice(start, start + 240)
-      expect(seg, sig).toContain('/api/meeting/assemble/control/meeting/')
+      expect(seg, sig).toContain('/meeting/assemble/control/meeting/')
       expect(seg, sig).toContain(suffix)
       expect(seg, sig).not.toContain('discardResponse: true')
     }

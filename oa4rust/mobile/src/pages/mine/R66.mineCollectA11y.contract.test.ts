@@ -20,7 +20,7 @@ const pagesJson = readFileSync(resolve(import.meta.dirname, '../../pages.json'),
 const LINES = src.split('\n')
 const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
 
-const SCRIPT_SHA = 'cff99f19216e7d0cbe6039a20d227c4a2f253f54823adb18bb7918beb94e0b8a'
+const SCRIPT_SHA = 'e8a43dbbd4a89dda087d2a2330475d247ce60e154fb8e52fbd6ddc006e978d30'
 const STYLE_SHA = '289c4e0603bbaa481c958830a613253c97c5846bccb9bce4998415cbb22d4a2e'
 const TPL_START = 114
 const TPL_END = 209

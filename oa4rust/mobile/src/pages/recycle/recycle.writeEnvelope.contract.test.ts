@@ -113,7 +113,7 @@ describe('R424 H5 回收站彻底删除写链信封契约', () => {
     const start = idxSrc.indexOf('remove: (id: string)')
     expect(start, 'remove 定义').toBeGreaterThan(-1)
     const seg = idxSrc.slice(start, start + 200)
-    expect(seg).toContain('/api/recycle/delete/')
+    expect(seg).toContain('/recycle/delete/')
     expect(seg).not.toContain('discardResponse: true')
   })
 

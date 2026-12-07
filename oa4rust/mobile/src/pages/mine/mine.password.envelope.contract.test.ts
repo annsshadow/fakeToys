@@ -62,7 +62,7 @@ function runChange(envelope: unknown) {
 describe('R350 mine 改密业务信封判定契约', () => {
   it('index.ts changePassword 不再 discardResponse，响应体可供页面判定', () => {
     const seg = idxSrc.slice(idxSrc.indexOf('changePassword:'), idxSrc.indexOf('changePassword:') + 260)
-    expect(seg).toContain('/api/person/password')
+    expect(seg).toContain('/person/password')
     expect(seg).not.toContain('discardResponse: true')
   })
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R52（t189）行为级契约：whoami 字段错配修复。
- * 后端 GET /api/authentication/who 返回 roleList/mail/mobile/unique/id/name；
+ * 后端 GET /authentication/who 返回 roleList/mail/mobile/unique/id/name；
  * R127 后 whoami 亦从 DDL 001_create_auth_tables.sql:9 email 真列返回 email 真值，
  * 但 mobile session.restoreCurrentUser 仍按 mail 兼容归一映射到 O2User.email，兼容降级行为不变。
  * roles/groups 仍需归一化映射以恢复被 roles 恒空吞掉的管理员只读系统概览。

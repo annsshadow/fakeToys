@@ -114,7 +114,7 @@ function buildUrl(path: string, params?: Record<string, string>): string {
 }
 
 function isRefreshRequest(path: string): boolean {
-  return path === '/api/authentication/refresh'
+  return path === '/authentication/refresh'
 }
 
 /**
@@ -142,7 +142,7 @@ function authenticationFailed(cause?: unknown): AuthenticationError {
 
 async function refreshSession(): Promise<void> {
   if (!refreshPromise) {
-    refreshPromise = performRequest<never>('POST', '/api/authentication/refresh', null, {
+    refreshPromise = performRequest<never>('POST', '/authentication/refresh', null, {
       requireAuth: false,
       discardResponse: true,
     })
