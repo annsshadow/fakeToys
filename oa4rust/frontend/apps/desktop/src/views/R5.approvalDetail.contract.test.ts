@@ -66,14 +66,11 @@ describe('R5 路由切换与保护性零回归', () => {
     expect(MAIN_TS).not.toMatch(/path: '\/approval\/detail\/:id',\s*redirect:/)
   })
 
-  it('旧 /process、58 别名、/login 兜底与其余 5 条 process redirect 零回归', () => {
-    expect(MAIN_TS).toContain("path: 'process'")
-    const redirects = [...MAIN_TS.matchAll(/redirect: '\/process'/g)]
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect(redirects.length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+  it('旧 /process、58 别名与 process redirect 彻底删除；login 兜底保留', () => {
+    expect(MAIN_TS, '旧 /process 路由已裁撤').not.toContain("path: 'process'")
+    expect(MAIN_TS, 'process redirect 已清零').not.toContain('redirect: \'/process\'')
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
   })
 })

@@ -28,7 +28,7 @@ describe('P4 管理区角色可见性：源码级契约', () => {
     const main = read(desktopSrc('main.ts'))
     expect(main).toContain('session.state.user?.roles ?? []')
     expect(main).toContain("roles.some((role) => role.toLowerCase() === 'admin')")
-    expect(main).toContain("if (!isAdmin) return { name: 'Dashboard' }")
+    expect(main).toContain("if (!isAdmin) return { name: 'WorkbenchToday' }")
   })
 
   it('后端 whoami 查询真实角色名填充 roleList，而不是恒空数组', () => {

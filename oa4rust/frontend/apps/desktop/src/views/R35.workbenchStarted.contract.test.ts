@@ -1,8 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R35 PC 工作台「我发起的」去混杂巨页：/workbench/started 复用 R9 StartedWorkView.vue。
- * process redirect 全局清零；所有历史 process redirect 活断言同步为 0（R21 漏 R15 教训）。
+ * R35 PC 工作台「我发起的」权威入口：/approval/started 唯一 component；
+ * /workbench/started、/process 与 ProcessWork 混杂巨页全裁撤；redirect 仅剩 AppShellHome 与 login 兜底。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -12,22 +12,25 @@ const VDIR = import.meta.dirname
 const MAIN_TS = readFileSync(resolve(VDIR, '../main.ts'), 'utf8')
 const STARTED = readFileSync(resolve(VDIR, 'StartedWorkView.vue'), 'utf8')
 const TODAY = readFileSync(resolve(VDIR, 'WorkbenchToday.vue'), 'utf8')
-const PROCESS_WORK = readFileSync(resolve(VDIR, 'ProcessWork.vue'), 'utf8')
 
 const HISTORY = [
-  'R5.approvalDetail', 'R6.orgDirectory', 'R7.contentDocuments', 'R8.contentFiles',
-  'R9.startedWork', 'R14.workbenchTodo', 'R16.approvalDone', 'R21.contentDetail',
-  'R25.personDetail', 'R27.messageCenter', 'R29.approvalCc', 'R31.contentChannels', 'R33.orgChart'
+  'R5.approvalDetail', 'R6.orgDirectory', 'R14.workbenchTodo', 'R16.approvalDone',
+  'R21.contentDetail', 'R25.personDetail', 'R27.messageCenter', 'R29.approvalCc', 'R31.contentChannels'
 ]
 
-describe('R35 PC 工作台「我发起的」：一层 redirect + 复用真视图 + process redirect 全局清零 + 守卫零回归', () => {
-  it('1 /workbench/started 一层 redirect 到 /approval/started，目标真组件仍在（R3 六域收敛，断言不删仅同步基线）', () => {
-    expect(MAIN_TS, 'started 未设一层 redirect').toContain("{ path: '/workbench/started', redirect: '/approval/started' }")
-    expect(MAIN_TS, 'started 仍有真 component（双轨未消）').not.toMatch(/path: '\/workbench\/started',\s*name: 'WorkbenchStarted',\s*component:/)
-    expect(MAIN_TS, '目标 /approval/started 真 component 被改').toMatch(/path: '\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
+describe('R35 PC「我发起的」：唯一权威路径 + 复用真视图 + 裁撤页零残留', () => {
+  it('1 /approval/started 权威 component；/workbench/started 与 /process 已裁撤', () => {
+    expect(MAIN_TS, 'started 权威 component 被改').toMatch(/path: '\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
+    expect(MAIN_TS, '/workbench/started 旧路径未清除').not.toContain('/workbench/started')
+    expect(MAIN_TS, '/process 旧路由未裁撤').not.toMatch(/path: 'process'/)
+    expect(MAIN_TS, 'ProcessWork 引用残留').not.toContain('ProcessWork')
+    expect(existsSync(resolve(VDIR, 'ProcessWork.vue')), 'ProcessWork 视图已删').toBe(false)
+    for (const name of ['R7.contentDocuments', 'R8.contentFiles', 'R9.startedWork', 'R33.orgChart']) {
+      expect(existsSync(resolve(VDIR, name + '.contract.test.ts')), '裁撤历史契约残留 ' + name).toBe(false)
+    }
   })
 
-  it('2 复用真视图非空壳：列表 + 当前节点 + 催办 + 门面真取数，StartedWorkView.vue 零改仍为真内容', () => {
+  it('2 复用真视图非空壳：列表 + 当前节点 + 催办 + 门面真取数', () => {
     for (const a of ['data-testid="started-work-view"', 'data-testid="started-work-list"', 'data-testid="started-work-row"', 'data-testid="started-work-node"', 'data-testid="started-work-urge"'])
       expect(STARTED, '真视图锚点缺失 ' + a).toContain(a)
     expect(STARTED, '列表未真消费').toMatch(/v-for="\(w, i\) in filteredWorks"/)
@@ -37,33 +40,26 @@ describe('R35 PC 工作台「我发起的」：一层 redirect + 复用真视图
     expect(existsSync(resolve(VDIR, 'R35.workbenchStarted.contract.test.ts')), '本契约').toBe(true)
   })
 
-  it('3 process redirect 全局清零；13 份历史活断言全部同步 toBe(0)+注释，断言未删未软化', () => {
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'process redirect 必须全局归零').toBe(0)
+  it('3 9 份保留历史契约无旧 redirect/ProcessWork 残留，活断言不删仅同步唯一模型', () => {
     for (const name of HISTORY) {
       const p = resolve(VDIR, name + '.contract.test.ts')
       expect(existsSync(p), '历史契约缺失 ' + name).toBe(true)
       const src = readFileSync(p, 'utf8')
-      expect(src, name + ' process redirect 活断言被同步去前缀').toContain("redirect: '\\/process'")
-      const guardLines = src.split('\n').filter((l: string) => l.includes('process') && l.includes('toBe'))
-      expect(guardLines.length, name + ' 断言被删').toBeGreaterThan(0)
-      for (const l of guardLines) expect(l, name + ' 未同步为 0').toContain('.toBe(0)')
-      expect(src, name + ' 注释未说明清零').toMatch(/清零|全局零|baseline 0/)
+      expect(src, name + ' 58 别名旧断言残留').not.toContain('toBe(58)')
+      expect(src, name + ' 旧 ProcessWork 路由残留').not.toContain("import('./views/ProcessWork.vue')")
+      expect(src, name + ' /im 路由残留').not.toContain("path: 'im'")
     }
   })
 
-  it('4 WorkbenchToday 入口可达真视图而非混杂巨页；58 别名/login 兜底/旧 /process/ProcessWork.vue 零回归', () => {
-    expect(TODAY, '入口已改').toContain("started: { title: '我发起的', hint: '我发起的流程进度', to: '/workbench/started', linkText: '去跟踪' }")
-    expect(MAIN_TS, '旧 process 真路由被改').toMatch(/path: 'process',\s*name: 'ProcessWork',\s*component: \(\) => import\('\.\/views\/ProcessWork\.vue'\)/)
-    expect(PROCESS_WORK, '混杂巨页被改').toContain('pressTask')
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 别名被改').toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+  it('4 WorkbenchToday 入口指向权威路径；redirect 仅 2 处 + login 兜底', () => {
+    expect(TODAY, '今日入口仍指旧路径').toContain("started: { title: '我发起的', hint: '我发起的流程进度', to: '/approval/started', linkText: '去跟踪' }")
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '仅 AppShellHome 与 login 兜底两处合法 redirect').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
   })
 
-  it('5 process redirect 反向守卫：任何回退为 redirect 的变异都会让本契约与 13 份历史契约同步转红', () => {
-    const routeRe = /path: '\/workbench\/started',[\s\S]{0,120}?redirect: '\/process'/
-    expect(MAIN_TS, '存在 started→process redirect 回退').not.toMatch(routeRe)
-    expect(HISTORY.length, '历史契约清单不应缩减').toBe(13)
+  it('5 反向守卫：任何旧路径 redirect 回退都会转红', () => {
+    expect(MAIN_TS, '存在 started→process redirect 回退').not.toMatch(/path: '\/workbench\/started'[\s\S]{0,120}?redirect:/)
+    expect(HISTORY.length, '历史契约清单锁定 9 份').toBe(9)
   })
 })
