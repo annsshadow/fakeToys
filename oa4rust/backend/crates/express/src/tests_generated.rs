@@ -14,6 +14,8 @@ mod tests {
     // SKIPPED: express_identity_list has unresolvable params
     // SKIPPED: express_group_list has unresolvable params
     // SKIPPED: express_role_list has unresolvable params
+    // SKIPPED: express_person_with_unit has unresolvable params
+    // SKIPPED: express_person_with_identity has unresolvable params
     #[tokio::test]
     async fn test_get_express_info() {
         let pool = shared::testing::test_pool();
@@ -97,7 +99,4 @@ mod tests {
             );
         }
     }
-
-    // SKIPPED: express_person_with_unit has unresolvable params
-    // SKIPPED: express_person_with_identity has unresolvable params
 }

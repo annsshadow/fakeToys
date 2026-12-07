@@ -89,6 +89,7 @@ mod tests {
     // SKIPPED: broadcast not accessible
     // SKIPPED: broadcast_im not accessible
     // SKIPPED: register_sender not accessible
+    // SKIPPED: unregister_sender not accessible
     // SKIPPED: presence not accessible
     // SKIPPED: room_connections not accessible
     // SKIPPED: list_rooms not accessible

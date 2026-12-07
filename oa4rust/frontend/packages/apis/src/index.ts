@@ -571,34 +571,6 @@ export const programCenterApi = {
   request: createRequest('/api/program_center'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// 思维导图 (mind — 40 routes)
-// ─────────────────────────────────────────────────────────────
-export const mindApi = {
-  folderTree: () => api.get('/api/mind/folder/tree/my'),
-  folderList: () => api.get('/api/mind/folder/list'),
-  folderDetail: (id: string) => api.get(`/api/mind/folder/${id}`),
-  folderSave: (data: unknown) => api.post('/api/mind/assemble/control/folder/save', data),
-  folderMove: (folderId: string, data: unknown) => api.post(`/api/mind/assemble/control/folder/move/${folderId}`, data),
-  mindList: (id: string, page: number) => api.get(`/api/mind/mind/list/${id}/${page}`),
-  mindDetail: (id: string) => api.get(`/api/mind/mind/${id}`),
-  mindSave: (data: unknown) => api.post('/api/mind/assemble/control/mind/save', data),
-  mindVersionList: (id: string) => api.get(`/api/mind/mind/list/${id}/version`),
-  mindVersion: (id: string, version: string) => api.get(`/api/mind/mind/version/${id}/${version}`),
-  mindFilterList: (id: string, page: number) =>
-    api.get(`/api/mind/assemble/control/mind/filter/list/${id}/next/${page}`),
-  mindRecycled: (id: string, page: number) =>
-    api.get(`/api/mind/assemble/control/mind/filter/recycle/${id}/next/${page}`),
-  mindRestore: (id: string) => api.post(`/api/mind/assemble/control/mind/restore/${id}`, null),
-  mindDelete: (id: string) => api.delete(`/api/mind/assemble/control/mind/${id}/destorymind`),
-  mindIcon: (id: string, size: number) => api.get(`/api/mind/assemble/control/mind/${id}/icon/size/${size}`),
-  mindShare: (id: string) => api.post(`/api/mind/assemble/control/mind/share/${id}`, null),
-  mindUnshare: (id: string) => api.post(`/api/mind/assemble/control/mind/share/${id}/cancel`, null),
-  mindView: (id: string) => api.get(`/api/mind/assemble/control/mind/view/${id}`),
-  config: () => api.get('/api/mind/assemble/control/config'),
-  configUpdate: (data: unknown) => api.put('/api/mind/assemble/control/config/update', data),
-  request: createRequest('/api/mind'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 文档管理 (document)
@@ -944,7 +916,6 @@ export const oa4rustApis = {
   processService: processServiceApi,
   queryView: queryViewApi,
   programCenter: programCenterApi,
-  mind: mindApi,
   document: documentApi,
   calendarDeep: calendarDeepApi,
   attendanceDeep: attendanceDeepApi,
@@ -1003,23 +974,6 @@ export const processplatformSurfaceApi = {
   request: createRequest('/api/processplatform/assemble/surface'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// CMS 内容管理 (cms_assemble_control — 405 routes)
-// ─────────────────────────────────────────────────────────────
-export const cmsApi = {
-  log: (id: string) => api.get(`/api/cms/log/${id}`),
-  file: (id: string) => api.get(`/api/cms/file/${id}`),
-  form: (id: string) => api.get(`/api/cms/form/${id}`),
-  view: (id: string) => api.get(`/api/cms/view/${id}`),
-  script: (id: string) => api.get(`/api/cms/script/${id}`),
-  outputList: () => api.get('/api/cms/output/list'),
-  create: (type: string, data: unknown) => api.post(`/api/cms/${type}`, data),
-  update: (type: string, id: string, data: unknown) => api.put(`/api/cms/${type}/${id}`, data),
-  delete: (type: string, id: string) => api.delete(`/api/cms/${type}/${id}`),
-  comment: (id: string) => api.get(`/api/cms/comment/${id}`),
-  document: (id: string) => api.get(`/api/cms/document/${id}`),
-  request: createRequest('/api/cms'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 组织控制 (organization_assemble_control — 235 routes)
@@ -1145,29 +1099,6 @@ export const attendanceControlApi = {
 // 考勤控制 (attendance_assemble_control — 228 routes)
 // ─────────────────────────────────────────────────────────────
 
-// ─────────────────────────────────────────────────────────────
-// 文件控制 (file_assemble_control — 182 routes)
-// ─────────────────────────────────────────────────────────────
-export const fileControlApi = {
-  shareList: () => api.get('/api/file/assemble/control/share/list'),
-  share: (id: string) => api.get(`/api/file/assemble/control/share/${id}`),
-  top: () => api.get('/api/file/assemble/control/complex/top'),
-  editorList: () => api.get('/api/file/assemble/control/editor/list'),
-  folder: (id: string) => api.get(`/api/file/assemble/control/folder/${id}`),
-  fileId: (id: string) => api.get(`/api/file/assemble/control/file/id/${id}`),
-  folder2: (id: string) => api.get(`/api/file/assemble/control/folder2/${id}`),
-  recycleList: () => api.get('/api/file/assemble/control/recycle/list'),
-  shareCreate: (data: unknown) => api.post('/api/file/assemble/control/share', data),
-  config: (data: unknown) => api.post('/api/file/assemble/control/config', data),
-  folderCreate: (data: unknown) => api.post('/api/file/assemble/control/folder', data),
-  folder2Create: (data: unknown) => api.post('/api/file/assemble/control/folder2', data),
-  folderUpdate: (id: string, data: unknown) => api.put(`/api/file/assemble/control/folder/${id}`, data),
-  folder2Update: (id: string, data: unknown) => api.put(`/api/file/assemble/control/folder2/${id}`, data),
-  emptyRecycle: () => api.delete('/api/file/assemble/control/recycle/empty'),
-  deleteShare: (id: string) => api.delete(`/api/file/assemble/control/share/${id}`),
-  deleteFolder: (id: string) => api.delete(`/api/file/assemble/control/folder/${id}`),
-  request: createRequest('/api/file/assemble/control'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 会议控制 (meeting_assemble_control — 109 routes)
@@ -1194,46 +1125,6 @@ export const meetingControlApi = {
   request: createRequest('/api/meeting/assemble/control'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// 门户表面 (portal_assemble_surface — 72 routes)
-// ─────────────────────────────────────────────────────────────
-export const portalSurfaceApi = {
-  list: () => api.get('/api/portal/assemble/surface/list'),
-  preview: (id: string) => api.get(`/api/portal/assemble/surface/${id}/preview`),
-  dictX: (flag: string) => api.get(`/api/portal/assemble/surface/dict/${flag}`),
-  fileX: (flag: string) => api.get(`/api/portal/assemble/surface/file/${flag}`),
-  getFull: (id: string) => api.get(`/api/portal/assemble/surface/get/${id}`),
-  inputCompare: () => api.get('/api/portal/assemble/surface/input/compare'),
-  inputCover: () => api.get('/api/portal/assemble/surface/input/cover'),
-  inputCreate: () => api.post('/api/portal/assemble/surface/input/create', null),
-  listAll: () => api.get('/api/portal/assemble/surface/list/all'),
-  outputList: () => api.get('/api/portal/assemble/surface/output/list'),
-  page: (id: string) => api.get(`/api/portal/assemble/surface/page/${id}`),
-  pageCreate: (data: unknown) => api.post('/api/portal/assemble/surface/page/create', data),
-  pageX: (flag: string) => api.get(`/api/portal/assemble/surface/page/${flag}`),
-  pageversionX: (flag: string) => api.get(`/api/portal/assemble/surface/pageversion/${flag}`),
-  portalAll: () => api.get('/api/portal/assemble/surface/portal/all'),
-  portalList: () => api.get('/api/portal/assemble/surface/portal/list'),
-  portalX: (flag: string) => api.get(`/api/portal/assemble/surface/portal/${flag}`),
-  portalcategoryList: () => api.get('/api/portal/assemble/surface/portalcategor y/list'),
-  saveX: (id: string, data: unknown) => api.put(`/api/portal/assemble/surface/save/${id}`, data),
-  scriptX: (flag: string) => api.get(`/api/portal/assemble/surface/script/${flag}`),
-  scriptversion: (id: string) => api.get(`/api/portal/assemble/surface/scriptversion/${id}`),
-  templatepage: () => api.get('/api/portal/assemble/surface/templatepage'),
-  templatepageList: () => api.get('/api/portal/assemble/surface/templatepage/list'),
-  templatepageX: (flag: string) => api.get(`/api/portal/assemble/surface/templatepage/${flag}`),
-  widget: () => api.get('/api/portal/assemble/surface/widget'),
-  widgetX: (flag: string) => api.get(`/api/portal/assemble/surface/widget/${flag}`),
-  get: (id: string) => api.get(`/api/portal/assemble/surface/get/${id}`),
-  getLayout: () => api.get('/api/portal/assemble/surface/get/layout'),
-  file: (flag: string) => api.get(`/api/portal/assemble/surface/file/${flag}`),
-  script: (id: string) => api.get(`/api/portal/assemble/surface/script/${id}`),
-  publish: (data: Record<string, unknown>) => api.post('/api/portal/assemble/surface/publish', data),
-  create: (data: Record<string, unknown>) => api.post('/api/portal/assemble/surface/create', data),
-  saveLayout: (data: Record<string, unknown>) => api.put('/api/portal/assemble/surface/save/layout', data),
-  deleteLayout: (data: Record<string, unknown>) => api.delete('/api/portal/assemble/surface/delete/layout', data),
-  request: createRequest('/api/portal/assemble/surface'),
-}
 
 // ─────────────────────────────────────────────────────────────
 // 通用控制 (general_assemble_control — 94 routes)
@@ -1287,16 +1178,7 @@ export const messageCommunicateApi = {
  * Hand-maintained（早期一次性生成，仓库内无生成器）— 修改时同步后端路由
  */
 
-// ─────────────────────────────────────────────────────────────
-// ai_core_entity (3 unique endpoints)
-// ─────────────────────────────────────────────────────────────
-export const ai_core_entityApi = {
-  getlist: () => api.get('/api/ai/core/entity/app/list'),
-  getlist_1: () => api.get('/api/ai/core/entity/model/list'),
-  getlist_2: () => api.get('/api/ai/core/entity/conversation/list'),
-  // Generic fallback for 0 remaining paths
-  request: createRequest('/api/'),
-}
+
 
 // ─────────────────────────────────────────────────────────────
 // query_service (3 unique endpoints)
@@ -1395,49 +1277,7 @@ export const signatureApi = {
   request: createRequest('/api/'),
 }
 
-// ─────────────────────────────────────────────────────────────
-// AI 聊天 / 配置 (ai + ai_assemble_control — ~90 routes)
-// ─────────────────────────────────────────────────────────────
-export const aiApi = {
-  chatList: (page: number, size: number) => api.get(`/api/ai_assemble_control/chat/list/paging/${page}/${size}`),
-  chatCompletionList: (clueId: string, page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/chat/list/completion/${clueId}/paging/${page}/${size}`),
-  chatDelete: (clueId: string) => api.delete(`/api/ai_assemble_control/chat/delete/${clueId}`),
-  chatCompletion: (data: unknown) => api.post('/api/ai_assemble_control/chat/completion', data),
-  chatCompletionStream: (data: unknown) => api.post('/api/ai_assemble_control/chat/completion/stream', data),
-  configGet: () => api.get('/api/ai_assemble_control/config/get'),
-  configBase: () => api.get('/api/ai_assemble_control/config/base/config'),
-  configListMcp: (page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/config/list/mcp/paging/${page}/${size}`),
-  configListModel: (page: number, size: number) =>
-    api.get(`/api/ai_assemble_control/config/list/model/paging/${page}/${size}`),
-  configEnableModel: () => api.get('/api/ai_assemble_control/config/list/enable/model'),
-  configCreateMcp: (data: unknown) => api.post('/api/ai_assemble_control/config/create/mcp', data),
-  configCreateModel: (data: unknown) => api.post('/api/ai_assemble_control/config/create/model', data),
-  configUpdateMcp: (flag: string, data: unknown) => api.put(`/api/ai_assemble_control/config/update/mcp/${flag}`, data),
-  configUpdateModel: (flag: string, data: unknown) =>
-    api.put(`/api/ai_assemble_control/config/update/model/${flag}`, data),
-  configDeleteMcp: (flag: string) => api.delete(`/api/ai_assemble_control/config/delete/mcp/${flag}`),
-  configDeleteModel: (flag: string) => api.delete(`/api/ai_assemble_control/config/delete/model/${flag}`),
-  configGetMcp: (flag: string) => api.get(`/api/ai_assemble_control/config/get/mcp/${flag}`),
-  configGetModel: (flag: string) => api.get(`/api/ai_assemble_control/config/get/model/${flag}`),
-  configSave: (data: unknown) => api.put('/api/ai_assemble_control/config/save', data),
-  getControlConfig: () => api.get('/api/ai_assemble_control/get/ai/control/config'),
-  getUsageStats: () => api.get('/api/ai_assemble_control/get/usage/stats'),
-  listModels: () => api.get('/api/ai_assemble_control/list/ai/models'),
-  fileList: (page: number, size: number) => api.get(`/api/ai_assemble_control/file/list/paging/${page}/${size}`),
-  file: (flag: string) => api.get(`/api/ai_assemble_control/file/${flag}`),
-  fileDownload: (flag: string) => api.get(`/api/ai_assemble_control/file/${flag}/download`),
-  fileDelete: (flag: string) => api.delete(`/api/ai_assemble_control/file/delete/${flag}`),
-  fileUpload: (data: unknown) => api.post('/api/ai_assemble_control/file/upload', data),
-  indexDelete: (flag: string) => api.delete(`/api/ai_assemble_control/index/delete/${flag}`),
-  indexList: (page: number, size: number) => api.get(`/api/ai_assemble_control/index/list/paging/${page}/${size}`),
-  indexSync: (data: unknown) => api.post('/api/ai_assemble_control/index/sync/to/knowledge', data),
-  appList: () => api.get('/api/ai/core/entity/app/list'),
-  modelList: () => api.get('/api/ai/core/entity/model/list'),
-  conversationList: () => api.get('/api/ai/core/entity/conversation/list'),
-  request: createRequest('/api/ai'),
-}
+
 
 // ─────────────────────────────────────────────────────────────
 // 角色管理 (role — ~9 routes)
@@ -1455,9 +1295,7 @@ export const roleApi = {
 }
 
 export const extraApis = {
-  ai: aiApi,
   role: roleApi,
-  ai_core_entity: ai_core_entityApi,
   query_service: query_serviceApi,
   query_service_processing: query_service_processingApi,
   empower: empowerApi,

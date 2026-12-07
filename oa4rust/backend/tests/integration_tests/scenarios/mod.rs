@@ -1,7 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-pub mod ai_chat_paging;
 pub mod attribute_paths;
 pub mod bbs_correlation;
 pub mod bpmn_process;

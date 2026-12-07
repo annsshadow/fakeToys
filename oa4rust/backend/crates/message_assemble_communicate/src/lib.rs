@@ -20,6 +20,9 @@ mod tests_u2;
 // create_time 为 TEXT（见 006/032 migration），NULL 归一为 ''。
 const CREATED_AT_COL: &[KeyColumn] = &[KeyColumn::text("create_time")];
 
+// R237：批量 idList 端点上限，防 N+1 授权往返耗尽资源（与 express/organization 100 口径一致）
+const MAX_BATCH_IDS: usize = 100;
+
 /// 读归属谓词：`creator` 为本人 OR 调用者管理员。**写进 SQL WHERE**，不做先查后判；
 /// `creator` 为 NULL 时不命中（fail-closed）。
 const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
@@ -479,6 +482,14 @@ pub async fn consume_type_type_mockputtopost(
                 .collect()
         })
         .unwrap_or_default();
+
+    if id_list.len() > MAX_BATCH_IDS {
+        return Err(AppError::BadRequest(format!(
+            "batch idList size {} exceeds limit {}",
+            id_list.len(),
+            MAX_BATCH_IDS
+        )));
+    }
 
     let found: i64 = if id_list.is_empty() {
         0
@@ -2119,6 +2130,14 @@ pub async fn instant_currentperson_consumed_mockputtopost(
                 .collect::<Vec<String>>()
         })
         .unwrap_or_default();
+
+    if id_list.len() > MAX_BATCH_IDS {
+        return Err(AppError::BadRequest(format!(
+            "batch idList size {} exceeds limit {}",
+            id_list.len(),
+            MAX_BATCH_IDS
+        )));
+    }
 
     let result = if !id_list.is_empty() {
         // 瞬时消息已读态属主取 person，先授权后写，逐条校验，任一越权即 403。

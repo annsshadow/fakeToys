@@ -305,13 +305,6 @@ describe('API modules execution coverage', () => {
   })
 
   describe('oa4rustApis extended modules', () => {
-    it('oa4rustApis.mind should be available', async () => {
-      const { oa4rustApis } = await import('./index.ts')
-      expect(oa4rustApis).toHaveProperty('mind')
-      await oa4rustApis.mind.folderTree()
-      expect(mockGet).toHaveBeenCalled()
-    })
-
     it('oa4rustApis.document should be available', async () => {
       const { oa4rustApis } = await import('./index.ts')
       expect(oa4rustApis).toHaveProperty('document')

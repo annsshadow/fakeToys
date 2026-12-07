@@ -42,7 +42,7 @@
         <h3>{{ showEdit?'编辑':'新建' }}部署记录</h3>
         <div class="form-group"><label>应用 ID</label><input v-model="form.appId" placeholder="appId" class="form-input mono" /></div>
         <div class="form-group"><label>应用名</label><input v-model="form.appName" placeholder="应用名称" class="form-input" /></div>
-        <div class="form-group"><label>程序</label><input v-model="form.application" placeholder="如 o2server / oa4rust" class="form-input mono" /></div>
+        <div class="form-group"><label>程序</label><input v-model="form.application" placeholder="如 oa4rust" class="form-input mono" /></div>
         <div class="form-group"><label>分类</label><input v-model="form.category" placeholder="如 backend / frontend" class="form-input mono" /></div>
         <div class="form-group"><label>禁用</label><input v-model="form.disable" placeholder="true / false" class="form-input mono" /></div>
         <div class="modal-actions">

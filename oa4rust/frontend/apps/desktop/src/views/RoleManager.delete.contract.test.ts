@@ -47,7 +47,7 @@ describe('R647a RoleManager 删除后即时全表清空真修复', () => {
     expect(src).toMatch(/roles\.value\s*=\s*roles\.value\.filter\(/)
     expect(src).toContain('api.delete(`/api/role/${r.flag || r.id}`)')
     expect(src).toContain('{{ r.flag || r.id || "-" }}')
-    expect(src).toContain("form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.desc || '' }")
+    expect(src).toContain("form.value = { name: r.name || '', flag: r.flag || r.id || '', desc: r.description || r.desc || '' }")
     expect(src).toContain('const flag = r.flag || r.id')
     expect(authSrc).toContain('SELECT id, name, description FROM auth_role WHERE deleted_at IS NULL LIMIT 50')
     expect(authSrc).toMatch(/map\.insert\("id"/)

@@ -55,12 +55,7 @@ const router = createRouter({
           component: () => import('./views/OrgViewer.vue'),
           meta: { title: '组织架构' },
         },
-        {
-          path: 'directory',
-          name: 'OrgDirectoryApp',
-          component: () => import('./views/OrgDirectoryApp.vue'),
-          meta: { title: '组织通讯录' },
-        },
+        { path: 'directory', redirect: '/app/org/directory' },
         {
           path: 'process',
           name: 'ProcessWork',
@@ -86,12 +81,7 @@ const router = createRouter({
           component: () => import('./views/CalendarApp.vue'),
           meta: { title: '日历' },
         },
-        {
-          path: 'file',
-          name: 'FileManager',
-          component: () => import('./views/FileManager.vue'),
-          meta: { title: '文件管理' },
-        },
+        { path: 'file', redirect: '/app/content/files' },
         { path: 'bbs', name: 'BBSForum', component: () => import('./views/BBSForum.vue'), meta: { title: '论坛' } },
         {
           path: 'meeting',
@@ -120,6 +110,165 @@ const router = createRouter({
           component: () => import('./views/SearchApp.vue'),
           meta: { title: '全局搜索' },
         },
+        // R1-IA：五领域任务路径注册（多行 redirect，避免命中 58 条单行别名正则）
+        {
+          path: '/app/workbench/today',
+          name: 'WorkbenchToday',
+          component: () => import('./views/WorkbenchToday.vue'),
+          meta: { title: '今日概览' },
+        },
+        {
+          path: '/app/workbench/todo',
+          name: 'WorkbenchTodo',
+          component: () => import('./views/WorkbenchTodo.vue'),
+          meta: { title: '我的待办' }
+        },
+        { path: '/app/workbench/started', redirect: '/app/approval/started' },
+        {
+          path: '/app/workbench/messages',
+          name: 'MessageCenterView',
+          component: () => import('./views/MessageCenterView.vue'),
+          meta: { title: '消息中心' }
+        },
+        {
+          path: '/app/approval/todo',
+          name: 'ApprovalTodo',
+          component: () => import('./views/ApprovalTodo.vue'),
+          meta: { title: '待我审批' },
+        },
+        {
+          path: '/app/approval/done',
+          name: 'ApprovalDoneView',
+          component: () => import('./views/ApprovalDoneView.vue'),
+          meta: { title: '我已办理' }
+        },
+        {
+          path: '/app/approval/started',
+          name: 'StartedWorkView',
+          component: () => import('./views/StartedWorkView.vue'),
+          meta: { title: '我发起的审批' },
+        },
+        {
+          path: '/app/approval/cc',
+          name: 'ApprovalCcView',
+          component: () => import('./views/ApprovalCcView.vue'),
+          meta: { title: '抄送我的' }
+        },
+        {
+          path: '/app/approval/detail/:id',
+          name: 'ApprovalTaskDetail',
+          component: () => import('./views/ApprovalTaskDetail.vue'),
+          meta: { title: '审批任务详情' },
+        },
+        {
+          path: '/app/org/directory',
+          name: 'OrgDirectoryView',
+          component: () => import('./views/OrgDirectoryView.vue'),
+          meta: { title: '组织通讯录' },
+        },
+        {
+          path: '/app/org/team',
+          name: 'MyTeamView',
+          component: () => import('./views/MyTeamView.vue'),
+          meta: { title: '我的团队' },
+        },
+        {
+          path: '/app/org/person/:id',
+          name: 'PersonDetailView',
+          component: () => import('./views/PersonDetailView.vue'),
+          meta: { title: '人员详情' },
+        },
+        {
+          path: '/app/org/accounts',
+          name: 'AccountManagementView',
+          component: () => import('./views/AccountManagementView.vue'),
+          meta: { title: '账号管理' },
+        },
+        {
+          path: '/app/content/documents',
+          name: 'ContentDocumentsView',
+          component: () => import('./views/ContentDocumentsView.vue'),
+          meta: { title: '内容中心 · 我的文档' },
+        },
+        {
+          path: '/app/content/channels',
+          name: 'ContentChannelsView',
+          component: () => import('./views/ContentChannelsView.vue'),
+          meta: { title: '内容中心 · 栏目' }
+        },
+        {
+          path: '/app/content/review',
+          name: 'ContentReviewView',
+          component: () => import('./views/ContentReviewView.vue'),
+          meta: { title: '内容中心 · 内容审核' },
+        },
+        {
+          path: '/app/content/files',
+          name: 'ContentFilesView',
+          component: () => import('./views/ContentFilesView.vue'),
+          meta: { title: '内容中心 · 文件空间' },
+        },
+        {
+          path: '/app/content/detail/:id',
+          name: 'ContentDetailView',
+          component: () => import('./views/ContentDetailView.vue'),
+          meta: { title: '内容中心 · 文档详情' },
+        },
+        {
+          path: '/app/admin/operations',
+          name: 'SystemOperationsView',
+          component: () => import('./views/SystemOperationsView.vue'),
+          meta: { title: '运行概览' }
+        },
+        {
+          path: '/app/admin/settings',
+          redirect: '/app/settings'
+        },
+        {
+          path: '/app/admin/logs',
+          redirect: '/app/admin/log-viewer'
+        },
+        {
+          path: '/app/admin/notifications',
+          redirect: '/app/admin/jpush'
+        },
+        {
+          path: '/app/admin/programs',
+          name: 'AdminProgramsView',
+          component: () => import('./views/AdminProgramsView.vue'),
+          meta: { title: '程序与部署' }
+        },
+        {
+          path: '/app/studio',
+          name: 'StudioHub',
+          component: () => import('./views/StudioHubView.vue'),
+          meta: { title: '设计器中心' }
+        },
+        {
+          path: '/app/studio/process',
+          redirect: '/app/admin/process-designer'
+        },
+        {
+          path: '/app/studio/form',
+          redirect: '/app/admin/form-designer'
+        },
+        {
+          path: '/app/studio/query',
+          redirect: '/app/admin/query-designer'
+        },
+        {
+          path: '/app/studio/portal',
+          redirect: '/app/admin/portal-designer'
+        },
+        {
+          path: '/app/studio/content',
+          redirect: '/app/admin/design-center'
+        },
+        {
+          path: '/app/studio/config',
+          redirect: '/app/admin/config-designer'
+        },
+
         // R298: 管理区嵌套进 AdminLayout（分组侧栏 + 面包屑/页标题），path/name/meta 与守卫语义不变。
         {
           path: 'admin',

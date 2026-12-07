@@ -9,8 +9,8 @@
         <span class="admin-sidebar-title">系统管理</span>
       </div>
       <div class="admin-nav-search">
-        <input v-model="navQuery" type="search" aria-label="搜索管理功能" placeholder="搜索全部管理功能（⌘K）…" class="admin-search-input" />
-        <span class="admin-nav-hint">⌘K 全局索引</span>
+        <input v-model="navQuery" type="search" aria-label="搜索管理功能" placeholder="搜索全部管理功能…" class="admin-search-input" />
+        <span class="admin-nav-hint">侧栏检索</span>
       </div>
       <div v-for="group in adminNavGroups" :key="group.label" class="admin-nav-group" v-show="filteredGroups.includes(group)">
         <button type="button" class="admin-nav-group-label" :aria-expanded="isGroupOpen(group)" @click="toggleGroup(group)">
@@ -32,7 +32,7 @@
           <span class="admin-nav-label">{{ item.label }}</span>
         </router-link>
         <button v-if="isGroupOpen(group) && !navQuery.trim() && group.items.length > itemLimit" type="button" class="admin-nav-more" @click="expandGroup(group)">
-          + 展开其余 {{ group.items.length - itemLimit }} 项 · ⌘K 搜全部
+          + 展开其余 {{ group.items.length - itemLimit }} 项
         </button>
       </div>
     </nav>
@@ -85,7 +85,7 @@ const filteredGroups = computed(() => {
   return adminNavGroups.filter((group) => group.items.some((item) => item.label.toLowerCase().includes(q) || item.path.toLowerCase().includes(q)))
 })
 
-// 视觉整改：按对象域折叠索引，每组默认最多 8 项；其余经"展开"或全局 Cmd+K 检索。
+// 视觉整改：按对象域折叠索引，每组默认最多 8 项；其余经"展开"或全局搜索检索。
 const ITEM_LIMIT = 8
 const itemLimit = ITEM_LIMIT
 const expandedGroups = ref<Set<string>>(new Set())

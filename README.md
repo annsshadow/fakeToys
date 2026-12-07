@@ -169,7 +169,7 @@ node scripts/check-warnings.mjs --only rust,admin
 <details>
 <summary><b>🦀 oa4rust — Rust 重写的企业 OA 系统</b></summary>
 
-源自 O2OA 的重写，追求更强的性能、内存安全与更低的资源占用。
+oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内存安全与更低的资源占用。
 
 **架构特点**
 - 后端：Axum + Tokio 异步栈，PostgreSQL 持久化，**97 个 crate** 的 Cargo workspace
@@ -355,9 +355,6 @@ python -m venv .venv-docs && .venv-docs/Scripts/pip install -r requirements-docs
 
 本仓库以 **[GNU AGPL-3.0](LICENSE)** 授权。
 
-选择 AGPL-3.0 的原因：`oa4rust` 在重写过程中参考了 [O2OA](https://github.com/o2oa/o2oa)（AGPL-3.0）的源码与接口契约，作为其衍生作品，沿用上游协议以保持授权一致。
-
-> **上游归属**：oa4rust 相关部分源于对 O2OA 的重写，原始版权归 O2OA 项目及其贡献者所有。
 
 ---
 

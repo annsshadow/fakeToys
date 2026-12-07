@@ -278,12 +278,12 @@ export const attendanceApi = {
   /** v2 考勤模块版本（用于客户端能力判定）。 */
   myVersion: () => mapi.get<{ version?: string }>('/api/attendance/assemble/control/v2/my/version'),
   /**
-   * 外勤打卡（POST /api/attendance/assemble/control/v2/mobile/check/ from/out，
-   * o2 原契约路径字面含空格；后端同 handler 兼容 %20 形态；sourceType 记为「外部设备」）。
+   * 外勤打卡（POST /api/attendance/assemble/control/v2/mobile/check/%20from/out，
+   * o2 原契约路径字面含空格，后端同 handler 兼容 %20 编码形态；sourceType 记为「外部设备」）。
    */
   checkFromOut: (checkInType: 'checkIn' | 'checkOut') =>
     mapi.post<{ id?: string; duplicated?: boolean; fromOut?: boolean }>(
-      '/api/attendance/assemble/control/v2/mobile/check/ from/out',
+      '/api/attendance/assemble/control/v2/mobile/check/%20from/out',
       { checkInType, sourceType: '外部设备' },
     ),
   /** 自助假期申请（POST selfholidaysimple，INSERT x_attendance_selfholiday，person 取会话）。 */
@@ -509,6 +509,8 @@ export const recycleApi = {
   list: () => list(mapi.get<Record<string, unknown>[]>('/api/recycle/list')),
   detail: (id: string) => mapi.get<Record<string, unknown>>(`/api/recycle/${id}`),
   remove: (id: string) => mapi.delete<Record<string, unknown>>(`/api/recycle/delete/${id}`),
+  /** 恢复回收站条目（POST /api/recycle/resume/{id}，file_assemble_control::recycle_id_resume）。 */
+  resume: (id: string) => mapi.post<Record<string, unknown>>(`/api/recycle/resume/${id}`),
   /** 清空回收站（后端此路由仅注册 DELETE）。 */
   empty: () => mapi.delete<never>('/api/recycle/empty', { discardResponse: true }),
 }
@@ -628,6 +630,20 @@ export const collectApi = {
   remove: (id: string) => mapi.delete<never>(`/api/program_center/collect/delete/${id}`, { discardResponse: true }),
 }
 
+/**
+ * 内容审核门面（与桌面端 ContentReviewView 同口径）：
+ * 列表 POST /api/document/filter/list/1/size/50/manager；
+ * 通过 PUT /api/document/publish/{id}；退回 PUT /api/document/publish/{id}/cancel。
+ */
+export const contentCenter = {
+  listForReview: () =>
+    list(mapi.post<Record<string, unknown>[]>('/api/document/filter/list/1/size/50/manager', {})),
+  approve: (id: string) =>
+    mapi.put<Record<string, unknown>>(`/api/document/publish/${id}`, {}),
+  reject: (id: string) =>
+    mapi.put<Record<string, unknown>>(`/api/document/publish/${id}/cancel`, {}),
+}
+
 export const apis = {
   auth: authApi,
   process: processApi,
@@ -648,6 +664,7 @@ export const apis = {
   statistics: statisticsApi,
   push: pushApi,
   collect: collectApi,
+  contentCenter,
 }
 
 export default apis

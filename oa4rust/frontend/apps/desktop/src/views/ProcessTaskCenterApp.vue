@@ -63,7 +63,7 @@
         <tbody>
           <tr v-for="item in filtered" :key="item.id">
             <td data-testid="ptc-title-cell"><span class="task-title">{{ displayTitle(item) }}</span><span class="task-id" :title="item.title || item.work || item.id">{{ shortId(item.title || item.work || item.id) }}</span></td>
-            <td class="mono">{{ item.workName || '流程任务' }}</td>
+            <td class="mono">{{ item.workName || item.work || '流程任务' }}</td>
             <td>{{ item.activity||'—' }}</td>
             <td>{{ item.person||'—' }}</td>
             <td class="mono">{{ item.taskStatus||'—' }}</td>

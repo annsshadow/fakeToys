@@ -13,8 +13,10 @@
 退出码：0 一致；1 漂移；2 生成器执行失败。
 """
 
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +42,56 @@ def normalized(data: bytes) -> bytes:
     return data.replace(b'\r\n', b'\n')
 
 
+def verify_parity_route_extraction():
+    """R219 判据回归自检：parity 生成器须复用 O16 权威解析。
+
+    旧版 ROUTE_RE 第 3 组遇 crate:: 截成伪 handler，首参只认字面量漏掉 &fmt。
+    内存 fixture 直接调 extract_routes_from_crate，钉住 crate:: / &fmt 均提取为
+    纯 handler 名、静态路由不退化、伪 key 不得混入，防止只靠重生成产物盖住 bug。
+    """
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    try:
+        import generate_parity_tests as generator
+    except Exception as e:
+        print(f'generate_parity_tests 导入失败（判据自检）：{e}')
+        return False
+    if not hasattr(generator, 'resolve_route_path') or not hasattr(generator, 'parse_routes_from_file'):
+        print('parity 生成器缺少权威解析入口 resolve_route_path/parse_routes_from_file')
+        return False
+
+    with tempfile.TemporaryDirectory(prefix='r219-parity-') as fixture_dir:
+        src = Path(fixture_dir) / 'src'
+        src.mkdir()
+        (src / 'routes.rs').write_text('\n'.join([
+            'pub const API_BASE: &str = "/api/bbs/assemble/control";',
+            'pub fn r() -> Router {',
+            '    Router::new()',
+            '        .route(',
+            '            "/api/a/{id}",',
+            '            post(crate::delete_forum_body),',
+            '        )',
+            '        .route(&fmt("attachment/{id}"), get(u2::u2_attachment_get))',
+            '        .route("/api/plain", get(plain_handler))',
+            '}',
+            '',
+        ]), encoding='utf-8')
+        extracted = generator.extract_routes_from_crate(Path(fixture_dir))
+
+    handlers = [item[0] for item in extracted]
+    for handler in ('delete_forum_body', 'u2_attachment_get', 'plain_handler'):
+        if handler not in handlers:
+            print(f'parity 判据退化：crate::/&fmt/静态路由应提取纯 handler {handler!r}，实得 {handlers!r}')
+            return False
+    for fake in ('crate', 'u2'):
+        if fake in handlers:
+            print(f'parity 判据退化：不应出现伪 key {fake!r}，实得 {handlers!r}')
+            return False
+    return True
+
+
 def main() -> int:
+    if not verify_parity_route_extraction():
+        return 1
     for job in JOBS:
         if not job['gen'].exists():
             print(f'{job["name"]}: 生成器不存在（{job["gen"]}）')

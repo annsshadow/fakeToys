@@ -624,7 +624,7 @@ async function updateMeeting(m: M) {
     await api.put(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`, { title })
     loadMeetings()
   } catch (e: any) {
-    toast.error(`更新失败: : ${e?.message ?? ''}`)
+    toast.error(`更新失败: ${e?.message ?? ''}`)
   }
 }
 async function cancelMeeting(m: M) {
@@ -634,7 +634,7 @@ async function cancelMeeting(m: M) {
     await api.delete(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`)
     loadMeetings()
   } catch (e: any) {
-    toast.error(`取消失败: : ${e?.message ?? ''}`)
+    toast.error(`取消失败: ${e?.message ?? ''}`)
   }
 }
 // R363：写端点 HTTP 200 可能仍返回 type:error 或 type:success+bool:false，
@@ -655,7 +655,7 @@ async function approveMeeting(m: M) {
     }
     loadMeetings()
   } catch (e: any) {
-    toast.error(`审批失败: : ${e?.message ?? ''}`)
+    toast.error(`审批失败: ${e?.message ?? ''}`)
   }
 }
 
@@ -670,7 +670,7 @@ async function joinMeeting(m: M) {
     toast.info('已加入会议')
     loadMeetings()
   } catch (e: any) {
-    toast.error(`加入失败: : ${e?.message ?? ''}`)
+    toast.error(`加入失败: ${e?.message ?? ''}`)
   }
 }
 
@@ -684,7 +684,7 @@ async function leaveMeeting(m: M) {
     }
     loadMeetings()
   } catch (e: any) {
-    toast.error(`离开失败: : ${e?.message ?? ''}`)
+    toast.error(`离开失败: ${e?.message ?? ''}`)
   }
 }
 

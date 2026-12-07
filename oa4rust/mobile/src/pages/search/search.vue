@@ -18,6 +18,7 @@ const rows = ref<Row[]>([])
 const loading = ref(false)
 const searched = ref(false)
 const searchError = ref('')
+const expandedRow = ref<Row | null>(null)
 
 onShow(async () => {
   await ensureAuthenticated()
@@ -78,17 +79,20 @@ function openRow(r: Row) {
   const id = typeof r.id === 'string' ? r.id : ''
   if (r._from === '论坛' && id) {
     uni.navigateTo({ url: `/pages/bbs/topic?id=${encodeURIComponent(id)}` })
+    expandedRow.value = null
+    return
   }
+  expandedRow.value = expandedRow.value === r ? null : r
 }
 </script>
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="searchbar">
+    <view class="searchbar" role="region" aria-label="搜索条件">
       <input
         v-model="keyword"
         class="input"
-        placeholder="搜索文档、主题、数据…"
+        placeholder="搜索主题、设计、视图…"
         aria-label="搜索关键词"
         confirm-type="search"
         @confirm="doSearch"
@@ -96,28 +100,36 @@ function openRow(r: Row) {
       <button class="btn ai-brand-fill" :disabled="loading" @tap="doSearch">搜索</button>
     </view>
 
+    <view class="status-section" role="region" aria-label="检索状态">
     <view v-if="loading" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
     <view v-else-if="rows.length === 0 && searchError" class="tip tip-error">
       <view class="error-text">{{ searchError }}</view>
-      <view class="retry-btn" @tap="doSearch">重试</view>
+      <view class="retry-btn" role="button" tabindex="0" aria-label="重新检索" @tap="doSearch" @keydown.enter.prevent="doSearch" @keydown.space.prevent="doSearch">重试</view>
     </view>
     <view v-else-if="searched && rows.length === 0" class="tip">未找到结果</view>
-
-    <view v-if="rows.length > 0 && searchError" class="error-banner">
-      <text class="error-text">{{ searchError }}</text>
-      <view class="retry-btn" @tap="doSearch">重试</view>
     </view>
 
-    <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card" @tap="openRow(r)">
+    <view class="result-section" role="region" aria-label="检索结果">
+    <view v-if="rows.length > 0 && searchError" class="error-banner">
+      <text class="error-text">{{ searchError }}</text>
+      <view class="retry-btn" role="button" tabindex="0" aria-label="重新检索" @tap="doSearch" @keydown.enter.prevent="doSearch" @keydown.space.prevent="doSearch">重试</view>
+    </view>
+
+    <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card" role="button" tabindex="0" :aria-label="'查看 ' + titleOf(r) + ' 结果'" @tap="openRow(r)" @keydown.enter.prevent="openRow(r)" @keydown.space.prevent="openRow(r)">
       <view class="card-head">
         <text class="card-title">{{ titleOf(r) }}</text>
         <text class="tag">{{ r._from }}</text>
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       <view v-if="r._from === '论坛' && r.id" class="card-go">查看主题 ›</view>
+      <view v-if="r._from === '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
+        <view v-for="(val, key) in r" :key="key" class="expand-row"><text class="expand-key">{{ key }}</text><text class="expand-val">{{ val }}</text></view>
+      </view>
+      <view v-if="r._from === '全局'" class="card-go">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
+    </view>
     </view>
   </view>
 </template>
