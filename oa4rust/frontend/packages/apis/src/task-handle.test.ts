@@ -8,7 +8,7 @@
  * 但让 taskHandle 的函数体真正执行，覆盖 approve / reject 两条分支。
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockPost = vi.fn(() => Promise.resolve({ data: 'task-result' }))
 
@@ -37,7 +37,7 @@ describe('taskHandle() 分支覆盖', () => {
     const result = await taskHandle('task-123', 'approve', { opinion: 'ok' })
     expect(mockPost).toHaveBeenCalledOnce()
     const [url, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>]
-    expect(url).toBe('/api/task/task-123/complete')
+    expect(url).toBe('/task/task-123/complete')
     expect(body.action).toBe('approve')
     expect(body.opinion).toBe('ok')
     expect(body.data).toEqual({})
@@ -47,7 +47,7 @@ describe('taskHandle() 分支覆盖', () => {
   it('approve 分支：data 为空对象时仍带默认字段', async () => {
     const result = await taskHandle('task-456', 'approve')
     const [url, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>]
-    expect(url).toBe('/api/task/task-456/complete')
+    expect(url).toBe('/task/task-456/complete')
     expect(body.action).toBe('approve')
     expect(body.opinion).toBe('')
     expect(body.data).toEqual({})
@@ -58,7 +58,7 @@ describe('taskHandle() 分支覆盖', () => {
     const result = await taskHandle('task-789', 'reject', { opinion: 'bad' })
     expect(mockPost).toHaveBeenCalledOnce()
     const [url, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>]
-    expect(url).toBe('/api/task/task-789/reject')
+    expect(url).toBe('/task/task-789/reject')
     expect(body.action).toBe('reject')
     expect(body.opinion).toBe('bad')
     expect(body.data).toEqual({})
@@ -68,7 +68,7 @@ describe('taskHandle() 分支覆盖', () => {
   it('reject 分支：data 与默认字段合并，data 字段覆盖默认', async () => {
     const result = await taskHandle('task-abc', 'reject', { opinion: 'overridden', extra: 1 })
     const [url, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>]
-    expect(url).toBe('/api/task/task-abc/reject')
+    expect(url).toBe('/task/task-abc/reject')
     expect(body.action).toBe('reject')
     expect(body.opinion).toBe('overridden') // 被 data 覆盖
     expect(body.extra).toBe(1)

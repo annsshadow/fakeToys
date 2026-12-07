@@ -37,9 +37,9 @@
             <input type="checkbox" :checked="selected.has(item.id)" :aria-label="'选择 ' + displayTitle(item)" @change="toggle(item.id)" />
             <span class="sr-only">选择</span>
           </label>
-          <router-link class="todo-title" :to="'/app/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
+          <router-link class="todo-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
           <span v-if="item.createTime" class="todo-time">🕒 {{ item.createTime }}</span>
-          <router-link class="btn-sm primary" :to="'/app/approval/detail/' + item.id">办理</router-link>
+          <router-link class="btn-sm primary" :to="'/approval/detail/' + item.id">办理</router-link>
         </li>
       </ul>
     </template>
@@ -99,7 +99,7 @@ function toggle(id: string): void {
 }
 function openFirstSelected(): void {
   const first = [...selected.value][0]
-  if (first) void router.push('/app/approval/detail/' + first)
+  if (first) void router.push('/approval/detail/' + first)
 }
 </script>
 

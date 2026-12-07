@@ -39,10 +39,10 @@ describe('ApiClient', () => {
   })
 
   it.each([
-    ['', '/api/authentication/who', 'https://web.example.test/api/authentication/who'],
-    ['/api', '/api/authentication/who', 'https://web.example.test/api/authentication/who'],
-    ['https://api.example.test/root/api', '/api/x', 'https://api.example.test/root/api/x'],
-  ])('resolves base %s and path %s without duplicating prefixes', async (base, path, expected) => {
+    ['', '/authentication/who', 'https://web.example.test/authentication/who'],
+    ['/oa4rust-api', '/authentication/who', 'https://web.example.test/oa4rust-api/authentication/who'],
+    ['https://api.example.test/root', '/x', 'https://api.example.test/root/x'],
+  ])('resolves base %s and path %s by concatenation', async (base, path, expected) => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: {} }))
     vi.stubGlobal('fetch', fetchMock)
 
@@ -84,7 +84,7 @@ describe('ApiClient', () => {
 
     await expect(
       new ApiClient().post(
-        '/api/authentication/login',
+        '/authentication/login',
         {},
         {
           requireAuth: false,
@@ -99,7 +99,7 @@ describe('ApiClient', () => {
     const attempts = new Map<string, number>()
     const fetchMock = vi.fn().mockImplementation(async (input: string, init: RequestInit) => {
       const path = new URL(input).pathname
-      if (path === '/api/authentication/refresh') {
+      if (path === '/authentication/refresh') {
         expect(init).toMatchObject({ method: 'POST', credentials: 'include' })
         expect(init).not.toHaveProperty('body')
         return new Response('legacy-token-json')
@@ -114,7 +114,7 @@ describe('ApiClient', () => {
     await expect(Promise.all([client.get('/api/one'), client.get('/api/two')])).resolves.toHaveLength(2)
 
     const paths = fetchMock.mock.calls.map(([input]) => new URL(input).pathname)
-    expect(paths.filter((path) => path === '/api/authentication/refresh')).toHaveLength(1)
+    expect(paths.filter((path) => path === '/authentication/refresh')).toHaveLength(1)
     expect(paths.filter((path) => path === '/api/one')).toHaveLength(2)
     expect(paths.filter((path) => path === '/api/two')).toHaveLength(2)
   })
@@ -152,10 +152,10 @@ describe('ApiClient', () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: {} }))
     vi.stubGlobal('fetch', fetchMock)
 
-    await new ApiClient('/api').upload('/api/file', new FormData())
+    await new ApiClient('/oa4rust-api').upload('/file', new FormData())
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://web.example.test/api/file',
+      'https://web.example.test/oa4rust-api/file',
       expect.objectContaining({
         credentials: 'include',
         headers: {},
@@ -341,7 +341,7 @@ describe('ApiClient', () => {
     const urls = fetchMock.mock.calls.map((c) => String(c[0]))
     expect(urls).toEqual([
       'https://web.example.test/api/attachment/upload/folder/1',
-      'https://web.example.test/api/authentication/refresh',
+      'https://web.example.test/authentication/refresh',
       'https://web.example.test/api/attachment/upload/folder/1',
     ])
   })

@@ -29,7 +29,7 @@
     <section class="glass-card back-section" role="region" aria-label="返回通讯录">
       <h2>返回通讯录</h2>
       <p>人员清单与查询请返回组织通讯录。</p>
-      <router-link to="/app/org/directory">返回通讯录 →</router-link>
+      <router-link to="/org/directory">返回通讯录 →</router-link>
     </section>
   </div>
 </template>

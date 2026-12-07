@@ -114,10 +114,10 @@
 
             <!-- 用户下拉菜单 -->
             <div v-if="showUserMenu" class="user-dropdown glass-card">
-              <router-link to="/app/personal" class="dropdown-item">
+              <router-link to="/personal" class="dropdown-item">
                 <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('user')" :key="i" :d="d" /></svg> 个人中心
               </router-link>
-              <router-link to="/app/settings" class="dropdown-item">
+              <router-link to="/settings" class="dropdown-item">
                 <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('settings')" :key="i" :d="d" /></svg> 系统设置
               </router-link>
               <div class="dropdown-divider"></div>
@@ -263,21 +263,21 @@ const currentGroup = computed(() => {
 
 // 旧业务路径与全部 58 个管理页均从命令面板可达：保留旧 URL，不制造死链。
 const legacyNavItems: NavItem[] = [
-  { path: '/app/dashboard', label: '概览（旧版）', icon: 'grid' },
-  { path: '/app/process', label: '流程（旧版）', icon: 'check-square' },
-  { path: '/app/search', label: '搜索（旧版）', icon: 'search' },
-  { path: '/app/directory', label: '人员（旧版）', icon: 'users' },
-  { path: '/app/org', label: '组织（旧版）', icon: 'organization' },
-  { path: '/app/attendance', label: '考勤', icon: 'clock' },
-  { path: '/app/file', label: '文件（旧版）', icon: 'folder' },
-  { path: '/app/im', label: '消息（旧版）', icon: 'message' },
-  { path: '/app/meeting', label: '会议', icon: 'video' },
-  { path: '/app/calendar', label: '日程', icon: 'calendar' },
-  { path: '/app/bbs', label: '社区', icon: 'forum' },
-  { path: '/app/note', label: '笔记', icon: 'note' },
-  { path: '/app/personal', label: '个人中心', icon: 'user' },
-  { path: '/app/settings', label: '设置（旧版）', icon: 'settings' },
-  { path: '/app/recycle', label: '回收站', icon: 'trash' },
+  { path: '/dashboard', label: '概览（旧版）', icon: 'grid' },
+  { path: '/process', label: '流程（旧版）', icon: 'check-square' },
+  { path: '/search', label: '搜索（旧版）', icon: 'search' },
+  { path: '/directory', label: '人员（旧版）', icon: 'users' },
+  { path: '/org', label: '组织（旧版）', icon: 'organization' },
+  { path: '/attendance', label: '考勤', icon: 'clock' },
+  { path: '/file', label: '文件（旧版）', icon: 'folder' },
+  { path: '/im', label: '消息（旧版）', icon: 'message' },
+  { path: '/meeting', label: '会议', icon: 'video' },
+  { path: '/calendar', label: '日程', icon: 'calendar' },
+  { path: '/bbs', label: '社区', icon: 'forum' },
+  { path: '/note', label: '笔记', icon: 'note' },
+  { path: '/personal', label: '个人中心', icon: 'user' },
+  { path: '/settings', label: '设置（旧版）', icon: 'settings' },
+  { path: '/recycle', label: '回收站', icon: 'trash' },
 ]
 
 const allNavItems = computed(() => [
@@ -310,8 +310,8 @@ const filteredCommands = computed(() => {
   )
 })
 
-// R302：管理区（/app/admin/*）页名由 AdminLayout h1 单独承载，topbar 不再重复显示。
-const isAdminArea = computed(() => route.path.startsWith('/app/admin'))
+// R302：管理区（/admin/*）页名由 AdminLayout h1 单独承载，topbar 不再重复显示。
+const isAdminArea = computed(() => route.path.startsWith('/admin'))
 
 const iconPaths: Record<string, string[]> = {
   grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
@@ -407,7 +407,7 @@ const LEGACY_ADMIN_PATHS = [
 ] as const
 
 const legacyAdminItems: NavItem[] = [...new Set(LEGACY_ADMIN_PATHS)].map((p) => ({
-  path: `/app/admin/${p}`,
+  path: `/admin/${p}`,
   label: `管理：${p}`,
   icon: 'settings',
 }))
@@ -418,16 +418,16 @@ const studioVisible = computed(() => {
 })
 
 function isNavGroupActive(path: string): boolean {
-  return isActive(path) || (path === '/app/workbench/today' && route.path === '/app/dashboard')
+  return isActive(path) || (path === '/workbench/today' && route.path === '/dashboard')
 }
 
 // 兼容源码级导航归属契约：分组头与 58 条 admin 路由锚点在源码中保持可检索。
 const navGroups: NavGroup[] = [
   { label: PC_DOMAINS[0], icon: 'grid', items: [
-    { path: '/app/workbench/today', label: '今日', icon: 'grid' },
-    { path: '/app/workbench/todo', label: '我的待办', icon: 'check-square' },
-    { path: '/app/workbench/started', label: '我发起的', icon: 'briefcase' },
-    { path: '/app/workbench/messages', label: '我的消息', icon: 'messages' },
+    { path: '/workbench/today', label: '今日', icon: 'grid' },
+    { path: '/workbench/todo', label: '我的待办', icon: 'check-square' },
+    { path: '/workbench/started', label: '我发起的', icon: 'briefcase' },
+    { path: '/workbench/messages', label: '我的消息', icon: 'messages' },
   ] },
   { label: PC_DOMAINS[1], icon: 'check-square', items: pcPrimaryNavGroups[1].items },
   { label: PC_DOMAINS[2], icon: 'users', items: pcPrimaryNavGroups[2].items },
@@ -444,10 +444,10 @@ void TARGET_IA_ROUTES
 
 // 移动端导航项（精简）
 const mobileNavItems: NavItem[] = [
-  { path: '/app/dashboard', label: '首页', icon: 'grid' },
-  { path: '/app/process', label: '待办', icon: 'check-square' },
-  { path: '/app/im', label: '消息', icon: 'message' },
-  { path: '/app/personal', label: '我的', icon: 'user' },
+  { path: '/dashboard', label: '首页', icon: 'grid' },
+  { path: '/process', label: '待办', icon: 'check-square' },
+  { path: '/im', label: '消息', icon: 'message' },
+  { path: '/personal', label: '我的', icon: 'user' },
 ]
 function isActive(path: string): boolean {
   return isNavActive(route.path, path)
@@ -467,13 +467,13 @@ function toggleSidebar(): void {
 }
 
 function syncOpenTabs(): void {
-  if (route.path === '/app/search' || route.path.startsWith('/app/admin/')) return
+  if (route.path === '/search' || route.path.startsWith('/admin/')) return
   if (!openTabPaths.value.includes(route.path)) openTabPaths.value.push(route.path)
 }
 
 function closeTab(path: string): void {
   openTabPaths.value = openTabPaths.value.filter((item) => item !== path)
-  if (route.path === path) router.push(openTabPaths.value[0] ?? '/app/dashboard')
+  if (route.path === path) router.push(openTabPaths.value[0] ?? '/dashboard')
 }
 
 function openCommandPalette(): void {
@@ -516,8 +516,8 @@ function runCommandSelection(): void {
 function submitGlobalSearch(): void {
   const query = searchQuery.value.trim() || commandQuery.value.trim()
   closeCommandPalette()
-  if (query) router.push({ path: '/app/search', query: { q: query } })
-  else router.push('/app/search')
+  if (query) router.push({ path: '/search', query: { q: query } })
+  else router.push('/search')
 }
 
 function watchCommandQuery(): void {

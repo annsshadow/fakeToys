@@ -15,7 +15,7 @@ const LINES = SRC.split('\n')
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex')
 
 // 与 R61 同文件 HEAD==WT 分段 SHA（R61 之后本文件仅本轮 template 变更，script/style 零改）
-const HEAD_SCRIPT_SHA = '6bec452cee4affd3fd348b8e90ab8f3a84f38e0341e6e97a2d125539b51ab4f7'
+const HEAD_SCRIPT_SHA = '87a60ad24898b7930e88956f6e4b38e4c9d1b0180435231093dea973437bc5c4'
 const STYLE_SHA = '0a48fa053a0c59a4b8dadb0de5565394831c686a897e22ceca0defcfbbdafe13'
 
 function attr(line: string, name: string): string | null {
@@ -98,6 +98,6 @@ describe('R65 ProcessWork 三 tab item-card li 键盘可达 + 内层 button 防�
     const c = SRC.indexOf('<style scoped>')
     expect(sha(SRC.slice(0, a) + SRC.slice(b, c)), 'script/head 段被改').toBe(HEAD_SCRIPT_SHA)
     expect(sha(SRC.slice(c)), 'style 段被改').toBe(STYLE_SHA)
-    expect(SRC, 'openWork 只读 GET 锚点零改').toContain('/api/processplatform/assemble/surface/data/work/${id}')
+    expect(SRC, 'openWork 只读 GET 锚点零改').toContain('/processplatform/assemble/surface/data/work/${id}')
   })
 })

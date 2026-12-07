@@ -109,9 +109,9 @@ async function viewDetail(v: ViewItem) {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [main, cats, fields] = await Promise.all([
-    settle(api.get(`/api/view/${v.id}`)),
-    settle(api.get(`/api/viewcategory/list/view/${v.id}`)),
-    settle(api.get(`/api/viewfieldconfig/list/view/${v.id}`)),
+    settle(api.get(`/view/${v.id}`)),
+    settle(api.get(`/viewcategory/list/view/${v.id}`)),
+    settle(api.get(`/viewfieldconfig/list/view/${v.id}`)),
   ])
   const m: any = (main as any)?.data
   if (m && typeof m === 'object') detail.value.name = String(m.name ?? m.viewName ?? detail.value.name)
@@ -133,7 +133,7 @@ function viewDeleteWriteSucceeded(resp: any): boolean {
 async function removeView(v: ViewItem) {
   if (!(await confirmMsg('确认删除该视图？'))) return
   try {
-    const lastResp: any = await api.delete(`/api/view/${v.id}`)
+    const lastResp: any = await api.delete(`/view/${v.id}`)
     if (!viewDeleteWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
       return
@@ -148,8 +148,8 @@ async function removeView(v: ViewItem) {
 const metaText = ref('')
 async function loadViewCategories() {
   try {
-    // GET /api/viewcategory/list/all —— 视图分类
-    const r: any = await api.get('/api/viewcategory/list/all')
+    // GET /viewcategory/list/all —— 视图分类
+    const r: any = await api.get('/viewcategory/list/all')
     const n = Array.isArray(r.data) ? r.data.length : 0
     metaText.value = `视图分类：${n} 个`
   } catch (e: any) {
@@ -158,8 +158,8 @@ async function loadViewCategories() {
 }
 async function loadFieldConfigs() {
   try {
-    // GET /api/viewfieldconfig/list/all —— 视图字段配置
-    const r: any = await api.get('/api/viewfieldconfig/list/all')
+    // GET /viewfieldconfig/list/all —— 视图字段配置
+    const r: any = await api.get('/viewfieldconfig/list/all')
     const n = Array.isArray(r.data) ? r.data.length : 0
     metaText.value = `字段配置：${n} 条`
   } catch (e: any) {
@@ -171,7 +171,7 @@ async function loadViews() {
   loading.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/view/list/all')
+    const r = await api.get('/view/list/all')
     views.value = r.data ?? []
   } catch (e) {
     // 失败保留旧视图并显式报错，不能和「真的没有视图」混成同一种空态。
@@ -189,7 +189,7 @@ async function viewData(v: ViewItem) {
   viewError.value = ''
   try {
     // 真实路由为 view/viewdata/list/{id}/next/{count}。
-    const r = await api.post(`/api/view/viewdata/list/${v.id}/next/50`, {})
+    const r = await api.post(`/view/viewdata/list/${v.id}/next/50`, {})
     const list = r.data?.list ?? r.data ?? []
     dataResult.value = Array.isArray(list) ? list : []
     if (dataResult.value.length > 0) cols.value = Object.keys(dataResult.value[0])

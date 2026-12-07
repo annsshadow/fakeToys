@@ -34,7 +34,7 @@ describe('SearchApp 业务视图契约', () => {
     expect(template).toMatch(/v-for="r in results"/)
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮，副标题不暴露 API 路径', () => {
+  it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
     expect(template).not.toContain('loadSearchTwin')
     expect(template).not.toContain('孪生端点')

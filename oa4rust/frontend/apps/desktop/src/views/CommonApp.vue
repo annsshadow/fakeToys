@@ -78,8 +78,8 @@ interface GeneralForm {
   allowRegistration?: boolean
 }
 
-const listEp = '/api/general/assemble/control/list'
-const createEp = '/api/general/assemble/control/create'
+const listEp = '/general/assemble/control/list'
+const createEp = '/general/assemble/control/create'
 const qk = ['Common', 'list']
 
 const search = ref(''),
@@ -151,7 +151,7 @@ const saveM = useMutation({
       maintenanceMode: String(Boolean(form.value.maintenanceMode)),
       allowRegistration: String(Boolean(form.value.allowRegistration)),
     }
-    if (editingId.value) return api.post(`/api/general/assemble/control/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/general/assemble/control/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -168,7 +168,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/general/assemble/control/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/general/assemble/control/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

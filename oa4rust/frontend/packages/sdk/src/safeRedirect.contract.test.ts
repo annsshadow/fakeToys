@@ -36,21 +36,21 @@ describe('login redirect must stay on-origin', () => {
     ]
     for (const candidate of offOrigin) {
       expect(leavesOrigin(candidate), `fixture must actually leave the origin: ${candidate}`).toBe(true)
-      expect(resolveSafeRedirect(candidate), `must not navigate to: ${candidate}`).toBe('/app/dashboard')
+      expect(resolveSafeRedirect(candidate), `must not navigate to: ${candidate}`).toBe('/dashboard')
     }
   })
 
   it('preserves legitimate in-app deep links including query and fragment', () => {
-    for (const candidate of ['/app/dashboard', '/app/bbs?board=1#top', '/']) {
+    for (const candidate of ['/dashboard', '/bbs?board=1#top', '/']) {
       expect(resolveSafeRedirect(candidate)).toBe(candidate)
     }
   })
 
   it('handles vue-router repeatable query values and non-string inputs', () => {
-    expect(resolveSafeRedirect(['/app/dashboard', '/\\evil.example'])).toBe('/app/dashboard')
-    expect(resolveSafeRedirect(['/app/bbs'])).toBe('/app/bbs')
-    expect(resolveSafeRedirect(undefined)).toBe('/app/dashboard')
-    expect(resolveSafeRedirect(42)).toBe('/app/dashboard')
+    expect(resolveSafeRedirect(['/dashboard', '/\\evil.example'])).toBe('/dashboard')
+    expect(resolveSafeRedirect(['/bbs'])).toBe('/bbs')
+    expect(resolveSafeRedirect(undefined)).toBe('/dashboard')
+    expect(resolveSafeRedirect(42)).toBe('/dashboard')
   })
 
   it('is wired into the login screen instead of the old startsWith guard', () => {

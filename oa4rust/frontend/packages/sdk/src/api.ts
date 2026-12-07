@@ -46,7 +46,7 @@ const NOT_FOUND_MESSAGE = '请求的资源不存在或已被删除'
  *   - 登录接口的 401 = 凭据校验失败（用户名/密码错误或账户锁定）。用户仍在登录页，
  *     没有会话可「过期」，提示必须以凭据错误为导向，否则会误导用户去刷新会话。
  *   - 其它业务请求的 401 = 会话/令牌失效，需要重新登录。
- * 后端 POST /api/authentication/login 对「用户不存在」直接返回 401（AppError::Unauthorized），
+ * 后端 POST /authentication/login 对「用户不存在」直接返回 401（AppError::Unauthorized），
  * 且登录请求 requireAuth:false 不会触发 refresh，因此这条 401 必然是凭据错误。
  */
 const LOGIN_FAILED_MESSAGE = '用户名或密码错误，请重新输入'
@@ -175,20 +175,16 @@ export class ApiClient {
 
     const base = this.base.replace(/\/+$/, '')
     let endpoint = path.startsWith('/') ? path : `/${path}`
-    if (base.endsWith('/api') && endpoint.startsWith('/api/')) {
-      endpoint = endpoint.slice('/api'.length)
-    }
-
     return new URL(`${base}${endpoint}`, window.location.origin)
   }
 
   private isRefreshRequest(path: string): boolean {
-    return path === '/api/authentication/refresh'
+    return path === '/authentication/refresh'
   }
 
   async refreshSession(): Promise<void> {
     if (!this.refreshPromise) {
-      this.refreshPromise = this.request<never>('POST', '/api/authentication/refresh', {
+      this.refreshPromise = this.request<never>('POST', '/authentication/refresh', {
         body: null,
         requireAuth: false,
         discardResponse: true,
@@ -220,10 +216,10 @@ export class ApiClient {
   /** 登录/认证类端点：这些接口的 401 表示凭据无效，而非已登录会话过期。 */
   private isLoginRequest(path: string): boolean {
     return (
-      path === '/api/authentication/login' ||
-      path === '/api/authentication' ||
-      path === '/api/authentication/captcha' ||
-      path.startsWith('/api/authentication/two')
+      path === '/authentication/login' ||
+      path === '/authentication' ||
+      path === '/authentication/captcha' ||
+      path.startsWith('/authentication/two')
     )
   }
 

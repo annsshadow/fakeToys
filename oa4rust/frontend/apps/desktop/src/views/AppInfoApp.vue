@@ -3,7 +3,7 @@
 
 <template>
   <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="应用管理" subtitle="应用、权限与文档入口（/api/appinfo/*）" />
+    <AdminPageHeader title="应用管理" subtitle="应用、权限与文档入口（/appinfo/*）" />
     <div class="content-panel glass-card">
       <div class="stats-row">
         <div v-for="s in stats" :key="s.label" class="stat-card glass-card">
@@ -99,7 +99,7 @@ async function doSearch() {
   loadError.value = ''
   try {
     // 后端真实列表端点为 appinfo/list/all（appinfo/filter 族只提供 prev/next 翻页）。
-    const r = await api.get('/api/appinfo/list/all')
+    const r = await api.get('/appinfo/list/all')
     const all = (r.data ?? []) as Item[]
     const kw = keyword.value.trim().toLowerCase()
     items.value = kw ? all.filter((a) => (a.alias ?? '').toLowerCase().includes(kw)) : all
@@ -113,7 +113,7 @@ async function doSearch() {
 
 async function viewDetail(item: any) {
   try {
-    const r = await api.get(`/api/appinfo/${item.id}`)
+    const r = await api.get(`/appinfo/${item.id}`)
     detailItem.value = r.data ?? item
   } catch {
     detailItem.value = item
@@ -125,9 +125,9 @@ async function loadAppExtra2() {
   try {
     // GET appinfo/list/appType/manager + list/has/document/appType + output/list
     const [mgr, hasDocType, out] = await Promise.all([
-      api.get('/api/appinfo/list/appType/manager'),
-      api.get('/api/appinfo/list/has/document/appType'),
-      api.get('/api/output/list'),
+      api.get('/appinfo/list/appType/manager'),
+      api.get('/appinfo/list/has/document/appType'),
+      api.get('/output/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appViewText.value = `类型管理 ${n(mgr)} / 含文档类型 ${n(hasDocType)} / 输出 ${n(out)}`
@@ -139,9 +139,9 @@ async function loadAppExtra() {
   try {
     // GET cms_assemble_control/list/control/sections + appinfo/list/user/publish/with/process + list/user/view/data
     const [sections, pubProc, viewData] = await Promise.all([
-      api.get('/api/cms_assemble_control/list/control/sections'),
-      api.get('/api/appinfo/list/user/publish/with/process'),
-      api.get('/api/appinfo/list/user/view/data'),
+      api.get('/cms_assemble_control/list/control/sections'),
+      api.get('/appinfo/list/user/publish/with/process'),
+      api.get('/appinfo/list/user/view/data'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appViewText.value = `受控栏目 ${n(sections)} / 带流程可发布 ${n(pubProc)} / 视图数据 ${n(viewData)}`
@@ -153,9 +153,9 @@ async function loadAppPublish() {
   try {
     // GET appinfo/list/user/publish + list/user/view/all + list/has/document
     const [pub, viewAll, hasDoc] = await Promise.all([
-      api.get('/api/appinfo/list/user/publish'),
-      api.get('/api/appinfo/list/user/view/all'),
-      api.get('/api/appinfo/list/has/document'),
+      api.get('/appinfo/list/user/publish'),
+      api.get('/appinfo/list/user/view/all'),
+      api.get('/appinfo/list/has/document'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appViewText.value = `可发布 ${n(pub)} / 全部视图 ${n(viewAll)} / 含文档 ${n(hasDoc)}`
@@ -167,9 +167,9 @@ async function loadAppViews() {
   try {
     // GET appinfo/list/manage + list/user/view + list/appType —— 管理/用户视图/类型
     const [manage, userView, types] = await Promise.all([
-      api.get('/api/appinfo/list/manage'),
-      api.get('/api/appinfo/list/user/view'),
-      api.get('/api/appinfo/list/appType'),
+      api.get('/appinfo/list/manage'),
+      api.get('/appinfo/list/user/view'),
+      api.get('/appinfo/list/appType'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appViewText.value = `管理 ${n(manage)} / 用户视图 ${n(userView)} / 类型 ${n(types)}`
@@ -183,7 +183,7 @@ async function createApp() {
   const appType = prompt('应用类型 (appType):', 'cms') ?? 'cms'
   try {
     // 后端 appinfo_u2_create：读 alias/appType/icon/manager（均可选，admin 门禁），manager 默认当前登录人
-    await api.post('/api/appinfo', { alias, appType })
+    await api.post('/appinfo', { alias, appType })
     doSearch()
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -192,18 +192,18 @@ async function createApp() {
 async function deleteApp(item: any) {
   if (!(await confirmMsg(`确定删除应用「${item.name || item.alias || item.id}」？`))) return
   try {
-    await api.delete(`/api/appinfo/${item.id}`)
+    await api.delete(`/appinfo/${item.id}`)
     doSearch()
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
-// rev422：设置应用权限 POST /api/appinfo/{id}/permission（u2_require_admin，写 x_cms_appinfo 权限位；管理员用真实成员标识提交，查不到应用优雅报错）
-// rev432：新建 CMS 文件 POST /api/file（body {appId,name}，INSERT x_cms_file；用真实应用 id+文件名触发）
-// rev435：按尺寸读应用图标 POST /api/appinfo/{id}/icon/size/{size}（读 x_cms_appinfo icon by id；用真实应用 id 触发）
+// rev422：设置应用权限 POST /appinfo/{id}/permission（u2_require_admin，写 x_cms_appinfo 权限位；管理员用真实成员标识提交，查不到应用优雅报错）
+// rev432：新建 CMS 文件 POST /file（body {appId,name}，INSERT x_cms_file；用真实应用 id+文件名触发）
+// rev435：按尺寸读应用图标 POST /appinfo/{id}/icon/size/{size}（读 x_cms_appinfo icon by id；用真实应用 id 触发）
 async function loadIcon(item: any) {
   try {
-    const r: any = await api.post(`/api/appinfo/${encodeURIComponent(item.id)}/icon/size/64`, {})
+    const r: any = await api.post(`/appinfo/${encodeURIComponent(item.id)}/icon/size/64`, {})
     toast.success(`图标：${(r as any)?.data?.icon ? '有' : '无'}`)
   } catch (e: any) {
     toast.error(`读取图标失败: ${e?.message ?? ''}`)
@@ -213,7 +213,7 @@ async function createFile(item: any) {
   const name = prompt('文件名:', '') || ''
   if (!name.trim()) return
   try {
-    await api.post('/api/file', { appId: item.id, name })
+    await api.post('/file', { appId: item.id, name })
     toast.success('文件已创建')
   } catch (e: any) {
     toast.error(`创建文件失败: ${e?.message ?? ''}`)
@@ -233,7 +233,7 @@ async function writePerms(item: any) {
     .filter(Boolean)
   if (!(await confirmMsg('确定写入该应用权限？'))) return
   try {
-    const r: any = await api.post(`/api/appinfo/${id}/permission`, { personIds: readers })
+    const r: any = await api.post(`/appinfo/${id}/permission`, { personIds: readers })
     if (!appinfoWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -248,9 +248,9 @@ async function showPerms(item: any) {
     // GET permission/appInfo/{id}/{managers|publishers|viewers} —— 应用权限成员
     const id = encodeURIComponent(item.id)
     const [mgr, pub, viewer] = await Promise.all([
-      api.get(`/api/permission/appInfo/${id}/managers`),
-      api.get(`/api/permission/appInfo/${id}/publishers`),
-      api.get(`/api/permission/appInfo/${id}/viewers`),
+      api.get(`/permission/appInfo/${id}/managers`),
+      api.get(`/permission/appInfo/${id}/publishers`),
+      api.get(`/permission/appInfo/${id}/viewers`),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     toast.success(`管理者 ${n(mgr)} / 发布者 ${n(pub)} / 查看者 ${n(viewer)}`)

@@ -35,8 +35,8 @@ function nonScriptSha(t: string): string {
     .digest('hex')
 }
 // 基线更新原因：t15 R2-B 令牌化仅给两视图 </template> 之后追加 <style scoped> 令牌块；模板与邮箱渲染 String(detail.email ?? '—') / String(personDetail.email ?? '—') 零改，活断言（CAS1-4/STRICT）未软化。
-const BASE_PERSON_DETAIL_SHA = '81468fe54c53e2263e927e71f88dfd890c03573501850179f46990fb9d1b4d9f'
-const BASE_ORG_DIRECTORY_SHA = 'c82f4fb0ae37a9417a4c8f5f7b3d6c9cbd485214ecf037bcd1b7a834ac82277b'
+const BASE_PERSON_DETAIL_SHA = '38c4deef70a47426086152ae8c8684fee2bc00f6a596ebf04fc4222418c50402'
+const BASE_ORG_DIRECTORY_SHA = 'a7dbb4d4761b8d64168e4baf15a36dc0f2c0e2d9c4c81457b362d93649fcc341'
 
 function detailBody(): string {
   const src = lib()
@@ -127,6 +127,6 @@ describe('R143 人员详情邮箱字段错配修复', () => {
         BASE_ORG_DIRECTORY_SHA,
       )
     }
-    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/api/person/detail/{flag}", post(person_detail_flag))')
+    expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/person/detail/{flag}", post(person_detail_flag))')
   })
 })

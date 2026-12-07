@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R15 P4-03 内容审核契约：/app/content/review 从 redirect 空壳改为领域专属审核视图。
+ * R15 P4-03 内容审核契约：/content/review 从 redirect 空壳改为领域专属审核视图。
  * 待审列表（标题/栏目/提交人/时间）+审核动作区（通过/退回）+查看内容，列表上下文闭环。
  * 防回归：R6-F1 死控件、R11-F1 位置拆分、R2-F1 未注册端点、R14-F1 跨函数宽松匹配。
  */
@@ -34,7 +34,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(text).toContain('data-testid="content-review-view"')
     expect(text, '待审列表区块').toContain('data-testid="content-review-list"')
     expect(text, '审核动作区').toContain('data-testid="content-review-actions"')
-    expect(text, '查看内容入口').toMatch(/\/app\/content\/detail\//)
+    expect(text, '查看内容入口').toMatch(/\/content\/detail\//)
     expect(text, '标题字段').toMatch(/row\.title/)
     expect(text, '栏目真列字段').toMatch(/row\.category_id/)
     expect(text, '提交人真列字段').toMatch(/row\.creator/)
@@ -95,7 +95,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(s, '禁位置拆分').not.toMatch(/\.split\(|\[0\]|\[1\]|parts\[/)
   })
 
-  it('门面 document 维度闭环：listForReview POST /api/document/list/document，review PUT publish/cancel', async () => {
+  it('门面 document 维度闭环：listForReview POST /document/list/document，review PUT publish/cancel', async () => {
     const facades = await import(FACADE)
     const o = facades.contentCenterService as any
     expect(o.listForReview, 'listForReview 必须存在').toBeTruthy()
@@ -105,15 +105,15 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     await o.review(DOC_ID, 'approve')
     await o.review(DOC_ID, 'reject')
     expect(calls, '列表与审核必须同为 document 维度、动词正确').toEqual([
-      { verb: 'post', path: '/api/document/filter/list/1/size/50/manager' },
-      { verb: 'put', path: '/api/document/publish/doc-42' },
-      { verb: 'put', path: '/api/document/publish/doc-42/cancel' },
+      { verb: 'post', path: '/document/filter/list/1/size/50/manager' },
+      { verb: 'put', path: '/document/publish/doc-42' },
+      { verb: 'put', path: '/document/publish/doc-42/cancel' },
     ])
     const source = readFileSync(FACADE, 'utf8')
-    expect(source, '旧 view 发布端点必须清零').not.toContain('/api/cms/view/publish/')
-    expect(source, '旧 view 撤销端点必须清零').not.toContain('/api/cms/view/unpublish/')
-    expect(source, '待审列表端点').toContain("api.post(`/api/document/filter/list/${1}/size/${50}/manager`")
-    expect(source, 'approve 必须 PUT publish/{id}').toContain('/api/document/publish/' + '$' + '{')
+    expect(source, '旧 view 发布端点必须清零').not.toContain('/cms/view/publish/')
+    expect(source, '旧 view 撤销端点必须清零').not.toContain('/cms/view/unpublish/')
+    expect(source, '待审列表端点').toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
+    expect(source, 'approve 必须 PUT publish/{id}').toContain('/document/publish/' + '$' + '{')
     expect(source, 'reject 必须 PUT publish/{id}/cancel').toContain('}/cancel')
     expect(source, 'PUT 动词必须存在').toMatch(/api\.put\(/)
     expect(source, '语义映射必须是 document 发布/撤销发布').toMatch(/document 维度|发布|撤销发布/)
@@ -159,15 +159,15 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(errBranch, '错误分支不得先写成功文案').not.toMatch(/reviewMessage\.value\s*=\s*action/)
   })
 
-  it('/app/content/review 真改 component；旧 redirect/58 别名/login 兜底零改；ContentDocuments/Files 未改', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/content\/review',\s*name: 'ContentReviewView',\s*component: \(\) => import\('\.\/views\/ContentReviewView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/content\/review',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+  it('/content/review 真改 component；旧 redirect/58 别名/login 兜底零改；ContentDocuments/Files 未改', () => {
+    expect(MAIN_TS).toMatch(/path: '\/content\/review',\s*name: 'ContentReviewView',\s*component: \(\) => import\('\.\/views\/ContentReviewView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/content\/review',\s*redirect:/)
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // documents(R7)/files(R8)/detail(R21) 均已改 component，原 5 条 file redirect 现剩 1 条（channels）；不删断言，仅随合法路由演进同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")
   })

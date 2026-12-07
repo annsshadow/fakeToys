@@ -95,7 +95,7 @@ async function runSaveDesign(overrides: any) {
   const saving = { value: false }
   const widgets = { value: [{ id: 'w1' }] }
   const serializePortalContent = (w: any) => ({ widgets: w })
-  const designerPaths = { portalSave: (id: string) => `/api/portal/assemble/designer/save/${id}` }
+  const designerPaths = { portalSave: (id: string) => `/portal/assemble/designer/save/${id}` }
   const ctx = {
     api,
     toast: mkToast(toasts),
@@ -242,7 +242,7 @@ describe('saveDesign 写链守卫', () => {
   })
   it('端点与 payload 保持 + id 缺失零写', async () => {
     const r = await runSaveDesign({ __resp: { type: 'success' } })
-    expect(r.calls[0].args[0]).toContain('/api/portal/assemble/designer/save/R413-FAKE')
+    expect(r.calls[0].args[0]).toContain('/portal/assemble/designer/save/R413-FAKE')
     expect(r.calls[0].args[1].content).toBeDefined()
     const z = await runSaveDesign({ __id: '', __resp: { type: 'success' } })
     expect(z.calls.length).toBe(0)
@@ -272,7 +272,7 @@ describe('saveById 写链守卫', () => {
   })
   it('端点保持', async () => {
     const r = await runOps('saveById', { __resp: { type: 'success' } })
-    expect(r.calls[0].args[0]).toContain('/api/portal/assemble/designer/save/')
+    expect(r.calls[0].args[0]).toContain('/portal/assemble/designer/save/')
   })
   it('其他分支 pageDelete 保持走统一成功toast(不动)', async () => {
     const r = await runOps('pageDelete', { __resp: { type: 'success' } })
@@ -298,7 +298,7 @@ describe('fileUpload onchange 写链守卫', () => {
   })
   it('端点保持 + 无文件零写', async () => {
     const r = await runFileUpload({ __resp: { type: 'success' } })
-    expect(r.calls[0].args[0]).toContain('/api/portal/assemble/designer/file/upload/')
+    expect(r.calls[0].args[0]).toContain('/portal/assemble/designer/file/upload/')
     const z = await runFileUpload({ __noFile: true })
     expect(z.calls.length).toBe(0)
   })

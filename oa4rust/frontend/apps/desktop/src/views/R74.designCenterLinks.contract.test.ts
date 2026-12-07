@@ -18,8 +18,8 @@ const MAIN = resolve(DIR, '../main.ts')
 const src = () => readFileSync(V, 'utf8')
 const mainSrc = () => readFileSync(MAIN, 'utf8')
 
-const DEAD = ['/app/admin/cms-xform-designer', '/app/admin/script-designer']
-const LIVE = ['/app/admin/cms-xform', '/app/admin/cms-script-designer']
+const DEAD = ['/admin/cms-xform-designer', '/admin/script-designer']
+const LIVE = ['/admin/cms-xform', '/admin/cms-script-designer']
 const CHILD = ['cms-xform', 'cms-script-designer']
 
 /** 从组件源码的 allDesigners = ref([...]) 中提取真实卡片数据对象。 */
@@ -92,7 +92,7 @@ describe('R74 设计中心导航卡死链修复：DOM 渲染级活断言', () =>
       expect(s, '子路由 component 缺失：' + child).toMatch(new RegExp("path: '" + child + "'[\\s\\S]{0,200}component:"))
     }
     expect(s, 'admin 父路由须存在').toContain("path: 'admin'")
-    expect(s, '/app 父路由须存在').toContain("path: '/app'")
+    expect(s, '/ 父路由须存在').toContain("path: '/'")
     expect(s, '兜底路由应保留供其它死链使用').toContain("path: '/:pathMatch(.*)*', redirect: '/login'")
   })
 
@@ -105,7 +105,7 @@ describe('R74 设计中心导航卡死链修复：DOM 渲染级活断言', () =>
       const href = a.getAttribute('href') ?? ''
       expect(DEAD.includes(href), '点击会落死链：' + href).toBe(false)
       expect(href, '命中 /login 兜底').not.toBe('/login')
-      expect(href.startsWith('/app/admin/'), '非 admin 子路由：' + href).toBe(true)
+      expect(href.startsWith('/admin/'), '非 admin 子路由：' + href).toBe(true)
     }
     app.unmount(); host.remove()
   })

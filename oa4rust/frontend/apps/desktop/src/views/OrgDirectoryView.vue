@@ -3,11 +3,11 @@
     <header class="detail-hero ai-panel glass-card">
       <div>
         <h1>组织通讯录</h1>
-        <p>部门树 → 人员名册 → 人员详情，同页主从浏览；部门筛选与姓名搜索可叠加，详情深链统一为 /app/org/person/:id（旧 ?person= 链接仍可打开）。</p>
+        <p>部门树 → 人员名册 → 人员详情，同页主从浏览；部门筛选与姓名搜索可叠加，详情深链统一为 /org/person/:id（旧 ?person= 链接仍可打开）。</p>
       </div>
       <nav class="view-switch" aria-label="通讯录视图">
-        <router-link to="/app/org/directory?view=directory" :class="{ active: view === 'directory' }" :aria-current="view === 'directory' ? 'page' : undefined">名册</router-link>
-        <router-link to="/app/org/directory?view=orgchart" :class="{ active: view === 'orgchart' }" :aria-current="view === 'orgchart' ? 'page' : undefined">部门树</router-link>
+        <router-link to="/org/directory?view=directory" :class="{ active: view === 'directory' }" :aria-current="view === 'directory' ? 'page' : undefined">名册</router-link>
+        <router-link to="/org/directory?view=orgchart" :class="{ active: view === 'orgchart' }" :aria-current="view === 'orgchart' ? 'page' : undefined">部门树</router-link>
       </nav>
     </header>
 
@@ -49,7 +49,7 @@
             <button type="button" class="person-link" @click="selectPerson(person)">
               {{ String(person.name ?? person.unique ?? '未命名人员') }}
             </button>
-            <router-link class="person-detail-link" :to="'/app/org/person/' + String(person.id ?? person.unique ?? '')">查看详情</router-link>
+            <router-link class="person-detail-link" :to="'/org/person/' + String(person.id ?? person.unique ?? '')">查看详情</router-link>
           </li>
         </ul>
       </section>
@@ -119,7 +119,7 @@ const keyword = ref('')
 const appliedKeyword = ref('')
 const selectedUnitId = ref('')
 const expandedIds = ref<Set<string>>(new Set())
-// 兼容读取旧 ?view=detail&person= 深链；新链接统一为 /app/org/person/:id。
+// 兼容读取旧 ?view=detail&person= 深链；新链接统一为 /org/person/:id。
 const selectedPersonId = ref(String(route.params?.id ?? route.query.person ?? ''))
 
 const view = computed(() => {
@@ -204,8 +204,8 @@ function selectDepartment(dept: Record<string, unknown>): void {
 function selectPerson(person: Record<string, unknown>): void {
   const id = String(person.id ?? person.unique ?? '')
   selectedPersonId.value = id
-  // 详情深链唯一：/app/org/person/:id；不再写 ?view=detail&person=。
-  void router.push({ path: '/app/org/person/' + id })
+  // 详情深链唯一：/org/person/:id；不再写 ?view=detail&person=。
+  void router.push({ path: '/org/person/' + id })
 }
 </script>
 

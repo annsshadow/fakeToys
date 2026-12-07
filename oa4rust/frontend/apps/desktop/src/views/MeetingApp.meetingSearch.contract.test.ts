@@ -73,7 +73,7 @@ describe('MeetingApp 会议搜索/筛选 URL 契约（R326 D1）', () => {
     const h = harness()
     const { rows } = await h.run('', '')
     expect(rows).toHaveLength(1)
-    expect(h.urls[0]).toBe('/api/meeting/assemble/control/meeting/list/apply/1/size/50')
+    expect(h.urls[0]).toBe('/meeting/assemble/control/meeting/list/apply/1/size/50')
   })
 
   it('searchKey 非空时 URL 携带 key 参数（p 不是死变量）', async () => {

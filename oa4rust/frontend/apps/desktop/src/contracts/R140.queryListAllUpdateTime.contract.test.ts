@@ -116,8 +116,8 @@ describe('R140 查询设计 list/all 更新时间字段错配修复', () => {
         expect(readFileSync(VIEW_READS[i].path, 'utf8')).toMatch(VIEW_READS[i].re)
       }
       const src = readFileSync(LIB, 'utf8')
-      expect(src).toContain('.route("/api/query/assemble/designer/list/all", get(query_list_all))')
-      expect(src).toContain('.route("/api/query/assemble/designer/query/list/all", get(crate::query_list_all))')
+      expect(src).toContain('.route("/query/assemble/designer/list/all", get(query_list_all))')
+      expect(src).toContain('.route("/query/assemble/designer/query/list/all", get(crate::query_list_all))')
     }
   })
 })

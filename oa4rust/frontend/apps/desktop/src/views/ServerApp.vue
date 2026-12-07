@@ -26,7 +26,7 @@
           <button class="srv-meta-btn" @click="loadBaseMeta2">根Echo/根缓存/根OpenAPI</button>
           <button class="srv-meta-btn" @click="loadServerTwin">孪生端点</button>
           <button class="srv-meta-btn" @click="loadServerTwin2">孪生端点B</button>
-          <button class="srv-meta-btn" @click="loadServerTwin3">日志/调度/资源C</button>
+          <router-link class="srv-meta-btn" to="/admin/log-viewer">日志查看器</router-link>
         </div>
       </details>
       <details class="endpoint-group danger">
@@ -108,9 +108,9 @@ async function loadBaseMeta2() {
   try {
     // 消费 base_core_project 根别名三条无参真实路由：echo / 缓存详情 / openapi（与 base/ 前缀不同注册路径）
     const [echo, cache, openapi] = await Promise.all([
-      api.get('/api/echo'),
-      api.get('/api/cache/detail'),
-      api.get('/api/openapi'),
+      api.get('/echo'),
+      api.get('/cache/detail'),
+      api.get('/openapi'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     sysStatusText.value = `根Echo ${(echo as any)?.data ? '通' : '—'} · 根缓存 ${n(cache)} · 根OpenAPI ${(openapi as any)?.data ? '有' : '—'}`
@@ -122,9 +122,9 @@ async function loadBaseMeta() {
   try {
     // 消费 base 三条无参真实路由：echo 探活 / 缓存详情 / OpenAPI 信息
     const [echo, cache, openapi] = await Promise.all([
-      api.get('/api/base/echo'),
-      api.get('/api/base/cache/detail'),
-      api.get('/api/base/openapi/info'),
+      api.get('/base/echo'),
+      api.get('/base/cache/detail'),
+      api.get('/base/openapi/info'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     sysStatusText.value = `Echo ${(echo as any)?.data ? '通' : '—'} · 缓存详情 ${n(cache)} · OpenAPI ${(openapi as any)?.data ? '有' : '—'}`
@@ -136,9 +136,9 @@ async function loadGeneralMeta3() {
   try {
     // 消费 general/assemble/control 三条真实路由：密级对象 / 密级主体 / 内网检查配置
     const [obj, subj, ecnet] = await Promise.all([
-      api.get('/api/general/assemble/control/securityclearance/object'),
-      api.get('/api/general/assemble/control/securityclearance/subject'),
-      api.get('/api/general/assemble/control/ecnet/check'),
+      api.get('/general/assemble/control/securityclearance/object'),
+      api.get('/general/assemble/control/securityclearance/subject'),
+      api.get('/general/assemble/control/ecnet/check'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     sysStatusText.value = `密级对象 ${n(obj)} · 密级主体 ${n(subj)} · 内网配置 ${n(ecnet)}`
@@ -150,9 +150,9 @@ async function loadGeneralMeta2() {
   try {
     // GET general/assemble/control securityclearance/system + attendscope/list + qrcode/list —— 密级系统/考勤范围/二维码
     const [sec, scope, qr] = await Promise.all([
-      api.get('/api/general/assemble/control/securityclearance/system'),
-      api.get('/api/general/assemble/control/attendscope/list'),
-      api.get('/api/general/assemble/control/qrcode/list'),
+      api.get('/general/assemble/control/securityclearance/system'),
+      api.get('/general/assemble/control/attendscope/list'),
+      api.get('/general/assemble/control/qrcode/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     sysStatusText.value = `密级系统 ${(sec as any)?.data ? '有' : '无'} · 考勤范围 ${n(scope)} · 二维码 ${n(qr)}`
@@ -164,9 +164,9 @@ async function loadGeneralMeta() {
   try {
     // GET general/assemble/control/status + area/list + worktime/minutesofworkday —— 通用控制状态/区域/工作日分钟
     const [status, area, worktime] = await Promise.all([
-      api.get('/api/general/assemble/control/status'),
-      api.get('/api/general/assemble/control/area/list'),
-      api.get('/api/general/assemble/control/worktime/minutesofworkday'),
+      api.get('/general/assemble/control/status'),
+      api.get('/general/assemble/control/area/list'),
+      api.get('/general/assemble/control/worktime/minutesofworkday'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     sysStatusText.value = `通用状态 ${(status as any)?.data ? '有' : '无'} · 区域 ${n(area)} · 工时配置 ${(worktime as any)?.data ? '有' : '无'}`
@@ -179,13 +179,10 @@ async function loadSysStatus() {
     // GET console/status + console/system/info —— 控制台状态与系统信息
     // rev273：+console/metric/{name} → x_console_metric WHERE xname(命名指标查询，arity1)
     const metricName = 'cpu'
-    const logType = 'info'
-    const [status, info, metric, logs] = await Promise.all([
-      api.get('/api/console/status'),
-      api.get('/api/console/system/info'),
-      api.get(`/api/console/metric/${encodeURIComponent(metricName)}`).catch(() => null),
-      // rev301：console/logs/{type} → x_console_log(按类型日志) 补齐
-      api.get(`/api/console/logs/${encodeURIComponent(logType)}`).catch(() => null),
+    const [status, info, metric] = await Promise.all([
+      api.get('/console/status'),
+      api.get('/console/system/info'),
+      api.get(`/console/metric/${encodeURIComponent(metricName)}`).catch(() => null),
     ])
     const st = (status as any)?.data ? '在线' : '未知'
     const infoObj = (info as any)?.data ?? {}
@@ -199,7 +196,7 @@ async function loadLicense() {
   loadingLicense.value = true
   licenseError.value = ''
   try {
-    const r = await api.get('/api/server/license')
+    const r = await api.get('/server/license')
     license.value = r.data ?? null
   } catch (e) {
     // 失败保留旧授权信息并显式报错，不能和「真的没有授权信息」混成同一种空态。
@@ -216,7 +213,7 @@ async function executeCommand() {
   execError.value = ''
   try {
     // 接入 console/command/execute 真契约（process::Command 真执行且仅 admin）；对齐 serverConsoleOps(cmdExecute) 分支，显式校验失败信封。
-    const r: any = await api.post('/api/console/command/execute', { command: command.value })
+    const r: any = await api.post('/console/command/execute', { command: command.value })
     if (!consoleWriteSucceeded(r)) {
       execError.value = r?.message || '操作未生效，请刷新后重试'
       return
@@ -232,7 +229,7 @@ async function executeCommand() {
 // rev436：读取最近一次服务器命令执行状态（server_execute_status 仅取 pool、查 init_server_command 末行，字面量路由匹配；用户触发）
 async function loadExecuteStatus() {
   try {
-    const r: any = await api.get('/api/server/execute/status')
+    const r: any = await api.get('/server/execute/status')
     execOutput.value = JSON.stringify(r?.data ?? {}, null, 2)
     execError.value = ''
   } catch (e: any) {
@@ -244,7 +241,7 @@ async function stopServer() {
   if (!(await confirmMsg('确定要停止服务器？所有连接将被断开。'))) return
   try {
     // 后端 server/stop 仅注册 GET。
-    await api.get('/api/server/stop')
+    await api.get('/server/stop')
     execOutput.value = '服务器已停止'
   } catch (e: any) {
     execError.value = `停止失败: ${e?.message ?? ''}`
@@ -258,7 +255,7 @@ async function serverConsoleOps(op: string) {
     if (op === 'cacheClear') {
       const t = encodeURIComponent(prompt('缓存类型:', '') || '')
       if (!(await confirmMsg('确定清理该类型缓存？'))) return
-      const r: any = await api.post(`/api/console/cache/clear/${t}`, {})
+      const r: any = await api.post(`/console/cache/clear/${t}`, {})
       if (!consoleWriteSucceeded(r, 'cleared')) {
         execError.value = r?.message || '操作未生效，请刷新后重试'
         return
@@ -266,7 +263,7 @@ async function serverConsoleOps(op: string) {
     } else if (op === 'cmdExecute') {
       const c = prompt('命令:', '') || ''
       if (!c) return
-      const r: any = await api.post('/api/console/command/execute', { command: c })
+      const r: any = await api.post('/console/command/execute', { command: c })
       if (!consoleWriteSucceeded(r)) {
         execError.value = r?.message || '操作未生效，请刷新后重试'
         return
@@ -274,7 +271,7 @@ async function serverConsoleOps(op: string) {
     } else if (op === 'sendMessage') {
       const msg = prompt('广播消息:', '') || ''
       if (!msg) return
-      const r: any = await api.post('/api/console/send/message', { message: msg })
+      const r: any = await api.post('/console/send/message', { message: msg })
       if (!consoleWriteSucceeded(r, 'sent')) {
         execError.value = r?.message || '操作未生效，请刷新后重试'
         return
@@ -282,7 +279,7 @@ async function serverConsoleOps(op: string) {
     } else if (op === 'deploySave') {
       const id = encodeURIComponent(prompt('部署 ID:', '') || '')
       if (!id) return
-      const r: any = await api.put(`/api/server/deploy/save/${id}`, {})
+      const r: any = await api.put(`/server/deploy/save/${id}`, {})
       if (!consoleWriteSucceeded(r, 'saved')) {
         execError.value = r?.message || '操作未生效，请刷新后重试'
         return
@@ -291,13 +288,13 @@ async function serverConsoleOps(op: string) {
       const id = encodeURIComponent(prompt('部署 ID:', '') || '')
       if (!id) return
       if (!(await confirmMsg('确定删除该部署？'))) return
-      const r: any = await api.post(`/api/server/deploy/delete/${id}`, {})
+      const r: any = await api.post(`/server/deploy/delete/${id}`, {})
       if (!consoleWriteSucceeded(r, 'deleted')) {
         execError.value = r?.message || '操作未生效，请刷新后重试'
         return
       }
     } else {
-      const r: any = await api.get('/api/config/system/config')
+      const r: any = await api.get('/config/system/config')
       execOutput.value = JSON.stringify(r?.data ?? {}, null, 2)
       return
     }
@@ -334,16 +331,16 @@ async function loadServerTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/base/echo/get')),
-      s(api.get('/api/component_assemble_control/get/control/config')),
-      s(api.get('/api/component_assemble_control/update/control/config')),
-      s(api.delete('/api/server/deploy/delete/0')),
+      s(api.get('/base/echo/get')),
+      s(api.get('/component_assemble_control/get/control/config')),
+      s(api.get('/component_assemble_control/update/control/config')),
+      s(api.delete('/server/deploy/delete/0')),
       s(api.get('/mcp')),
       s(api.get('/health')),
-      s(api.post('/api/jpush/assemble/control/update/control/config', {})),
-      s(api.get('/api/jpush_assemble_control/update/control/config')),
-      s(api.get('/api/jpush/assemble/control/device/admin/unbind/all/person')),
-      s(api.get('/api/jpush_assemble_control/create/jpush')),
+      s(api.post('/jpush/assemble/control/update/control/config', {})),
+      s(api.get('/jpush_assemble_control/update/control/config')),
+      s(api.get('/jpush/assemble/control/device/admin/unbind/all/person')),
+      s(api.get('/jpush_assemble_control/create/jpush')),
     ])
     toast.success(`服务器孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -356,18 +353,18 @@ async function loadServerTwin2() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/base/fireschedule/classname/0')),
-      s(api.get('/api/base/sysresource/filePath/0')),
-      s(api.post('/api/base/cache', {})),
+      s(api.get('/base/fireschedule/classname/0')),
+      s(api.get('/base/sysresource/filePath/0')),
+      s(api.post('/base/cache', {})),
       s(api.post('/mcp', {})),
-      s(api.get('/api/externaldatasources/check')),
-      s(api.get('/api/externaldatasources/list')),
-      s(api.get('/api/externaldatasources/set/cancel')),
-      s(api.post('/api/externaldatasources/set', {})),
-      s(api.get('/api/h2/check')),
-      s(api.get('/api/restore/upload/cancel')),
-      s(api.post('/api/restore/upload', {})),
-      s(api.get('/api/secret/check')),
+      s(api.get('/externaldatasources/check')),
+      s(api.get('/externaldatasources/list')),
+      s(api.get('/externaldatasources/set/cancel')),
+      s(api.post('/externaldatasources/set', {})),
+      s(api.get('/h2/check')),
+      s(api.get('/restore/upload/cancel')),
+      s(api.post('/restore/upload', {})),
+      s(api.get('/secret/check')),
       s(api.get('/hello/world')),
       s(api.get('/openapi.json')),
     ])
@@ -376,27 +373,22 @@ async function loadServerTwin2() {
     toast.error(`服务器孪生端点B失败: ${e?.message ?? ''}`)
   }
 }
-// rev485（桶外 off-metric 第二波）：根缓存 POST/定时任务类名/系统资源路径/外部数据源校验/操作日志族
-// （arity 已校验；/api/cache base 主轨 POST 与 base_core_project 主轨 GET flush 双 crate 双注册逐条接）
+// rev485（桶外 off-metric 第二波）：根缓存 POST/定时任务类名/系统资源路径/外部数据源校验/缓存 flush
+// （arity 已校验；/cache base 主轨 POST 与 base_core_project 主轨 GET flush 双 crate 双注册逐条接；日志调用收敛至日志查看器）
 async function loadServerTwin3() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/cache', {})),
-      s(api.get('/api/fireschedule/classname/0')),
-      s(api.get('/api/sysresource/filePath/0')),
-      s(api.post('/api/externaldatasources/validate', {})),
-      s(api.get('/api/log/list/app/0')),
-      s(api.get('/api/log/list/category/0')),
-      s(api.get('/api/log/list/level/0')),
-      s(api.get('/api/log/0')),
-      s(api.post('/api/log/filter/list/0/prev/0', {})),
-      s(api.get('/api/base/cache/commonscript/flush')),
-      s(api.get('/api/base/cache/config/flush')),
+      s(api.post('/cache', {})),
+      s(api.get('/fireschedule/classname/0')),
+      s(api.get('/sysresource/filePath/0')),
+      s(api.post('/externaldatasources/validate', {})),
+      s(api.get('/base/cache/commonscript/flush')),
+      s(api.get('/base/cache/config/flush')),
     ])
-    toast.success(`日志/调度/资源C ${rs.length} 条已提交`)
+    toast.success(`调度/资源/缓存 ${rs.length} 条已提交`)
   } catch (e: any) {
-    toast.error(`日志/调度/资源C失败: ${e?.message ?? ''}`)
+    toast.error(`调度/资源/缓存失败: ${e?.message ?? ''}`)
   }
 }
 </script>

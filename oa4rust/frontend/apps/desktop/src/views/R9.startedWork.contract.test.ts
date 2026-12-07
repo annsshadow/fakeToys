@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R9 P2-03 我发起的审批契约：/app/approval/started 去 redirect 空壳。
+ * R9 P2-03 我发起的审批契约：/approval/started 去 redirect 空壳。
  * 只做列表+当前节点+催办，不含他人待办/表单流转；数据全走 approvalTaskService。
  * R6/R7/R8 教训：筛选/催办必须真实消费响应式状态（非死控件）；契约行为级可失败。
  */
@@ -84,11 +84,11 @@ describe('R9 P2-03 我发起的审批视图：列表+当前节点+催办', () =>
     const o = facades.approvalTaskService as any
     expect(o.listStarted, 'listStarted 必须存在').toBeTruthy()
     await o.listStarted()
-    expect(calls).toEqual([{ verb: 'post', path: '/api/processplatform/assemble/surface/work/list/my/paging/1/size/20' }])
+    expect(calls).toEqual([{ verb: 'post', path: '/processplatform/assemble/surface/work/list/my/paging/1/size/20' }])
     expect(o.urgeTask, 'urgeTask 必须追加').toBeTruthy()
     calls.length = 0
     await o.urgeTask('W-1')
-    expect(calls).toEqual([{ verb: 'get', path: '/api/processplatform/service/processing/task/W-1/urge' }])
+    expect(calls).toEqual([{ verb: 'get', path: '/processplatform/service/processing/task/W-1/urge' }])
     const source = readFileSync(FACADE, 'utf8')
     expect(source, 'listStarted 路径保持不变').toContain('work/list/my/paging/1/size/20')
     expect(source, 'Object.assign approval 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?approval: approvalTaskService/)
@@ -99,18 +99,18 @@ describe('R9 P2-03 我发起的审批视图：列表+当前节点+催办', () =>
 })
 
 describe('R9 路由切换与保护性零回归', () => {
-  it('/app/approval/started 真改 component，不再 redirect 旧 ProcessWork', () => {
-    expect(MAIN_TS).toMatch(/path: '\/app\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
-    expect(MAIN_TS).not.toMatch(/path: '\/app\/approval\/started',\s*redirect:/)
+  it('/approval/started 真改 component，不再 redirect 旧 ProcessWork', () => {
+    expect(MAIN_TS).toMatch(/path: '\/approval\/started',\s*name: 'StartedWorkView',\s*component: \(\) => import\('\.\/views\/StartedWorkView\.vue'\)/)
+    expect(MAIN_TS).not.toMatch(/path: '\/approval\/started',\s*redirect:/)
   })
 
-  it('旧 /app/process、58 别名、/login 兜底、其余 process redirect 与 ProcessWork.vue 零回归', () => {
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/app\/admin\/([^']+)' \}/g)]
+  it('旧 /process、58 别名、/login 兜底、其余 process redirect 与 ProcessWork.vue 零回归', () => {
+    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
     expect(aliases.length).toBe(58)
     for (const m of aliases) expect(m[1]).toBe(m[2])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/app\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
+    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
     expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
     expect(PW, 'ProcessWork.vue 必须本轮未改的旧混杂页').toContain('pressTask')
   })

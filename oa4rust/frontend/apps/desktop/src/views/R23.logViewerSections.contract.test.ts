@@ -91,7 +91,7 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
     const s = src()
     for (const anchor of [
       "import { api } from '@oa4rust/sdk'",
-      "const listEp = '/api/log/list'",
+      "const listEp = '/log/list'",
       "const search = ref('')",
       'const { loadError, reload } = useListError({',
       'const filtered = computed(() =>',

@@ -84,7 +84,7 @@ describe('R172 qdTableRow 删除二次确认行为级', () => {
     if (strict()) {
       expect(c.confirms.length).toBe(1)
       expect(c.deletes.length).toBe(1)
-      expect(c.deletes[0]).toContain('/api/query/assemble/designer/table/FLAG/row/ROW1')
+      expect(c.deletes[0]).toContain('/query/assemble/designer/table/FLAG/row/ROW1')
     }
   })
   it('deleteAll confirm=true 真调用清空端点', async () => {
@@ -93,7 +93,7 @@ describe('R172 qdTableRow 删除二次确认行为级', () => {
     if (strict()) {
       expect(c.confirms.length).toBe(1)
       expect(c.deletes.length).toBe(1)
-      expect(c.deletes[0]).toContain('/api/query/assemble/designer/table/FLAG/row/delete/all')
+      expect(c.deletes[0]).toContain('/query/assemble/designer/table/FLAG/row/delete/all')
     }
   })
   it('insert 不触发 confirmMsg 且走原 post 写入', async () => {
@@ -102,7 +102,7 @@ describe('R172 qdTableRow 删除二次确认行为级', () => {
     if (strict()) {
       expect(c.confirms).toEqual([])
       expect(c.posts.length).toBe(1)
-      expect(c.posts[0]).toContain('/api/query/assemble/designer/table/FLAG/row')
+      expect(c.posts[0]).toContain('/query/assemble/designer/table/FLAG/row')
     }
   })
   it('save 不触发 confirmMsg 且走原 post 写入', async () => {
@@ -111,7 +111,7 @@ describe('R172 qdTableRow 删除二次确认行为级', () => {
     if (strict()) {
       expect(c.confirms).toEqual([])
       expect(c.posts.length).toBe(1)
-      expect(c.posts[0]).toContain('/api/query/assemble/designer/table/FLAG/row/save')
+      expect(c.posts[0]).toContain('/query/assemble/designer/table/FLAG/row/save')
     }
   })
   it('源码形状与软化模式 vacuous', () => {

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="流程脚本设计器" subtitle="/api/processplatform/assemble/designer/script/* — 脚本 CRUD 与版本历史（原操作入口完整保留）" />
+    <AdminPageHeader title="流程脚本设计器" subtitle="/processplatform/assemble/designer/script/* — 脚本 CRUD 与版本历史（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="view-shell">
@@ -37,7 +37,7 @@ function extractData(response: unknown): Record<string, unknown>[] {
 // 端点写成 api.* 调用处的字面量（提取器不解析 `${base}` 模板变量，否则真实消费漏计）。
 const adapter: ScriptWorkbenchAdapter = {
   async list(): Promise<ScriptListItem[]> {
-    const response = await api.get('/api/processplatform/assemble/designer/script/list/paging/1/50/50')
+    const response = await api.get('/processplatform/assemble/designer/script/list/paging/1/50/50')
     return extractData(response).map((row) => ({
       id: String(row.id ?? ''),
       name: String(row.name ?? row.id ?? ''),
@@ -46,7 +46,7 @@ const adapter: ScriptWorkbenchAdapter = {
     }))
   },
   async load(id: string) {
-    const response = await api.get(`/api/processplatform/assemble/designer/script/${encodeURIComponent(id)}`)
+    const response = await api.get(`/processplatform/assemble/designer/script/${encodeURIComponent(id)}`)
     const row = ((response as { data?: Record<string, unknown> })?.data ?? {}) as Record<string, unknown>
     return {
       name: String(row.name ?? ''),
@@ -55,20 +55,20 @@ const adapter: ScriptWorkbenchAdapter = {
     }
   },
   create: (data) =>
-    api.post('/api/processplatform/assemble/designer/script', {
+    api.post('/processplatform/assemble/designer/script', {
       name: data.name,
       application: data.category,
       code: data.code,
     }),
   save: (id, data) =>
-    api.put(`/api/processplatform/assemble/designer/script/${encodeURIComponent(id)}`, {
+    api.put(`/processplatform/assemble/designer/script/${encodeURIComponent(id)}`, {
       name: data.name,
       code: data.code,
     }),
-  remove: (id) => api.delete(`/api/processplatform/assemble/designer/script/${encodeURIComponent(id)}`),
+  remove: (id) => api.delete(`/processplatform/assemble/designer/script/${encodeURIComponent(id)}`),
   async versions(id: string): Promise<ScriptVersion[]> {
     const response = await api.get(
-      `/api/processplatform/assemble/designer/scriptversion/list/script/${encodeURIComponent(id)}`,
+      `/processplatform/assemble/designer/scriptversion/list/script/${encodeURIComponent(id)}`,
     )
     return extractData(response).map((row) => ({
       version: row.version === undefined ? undefined : String(row.version),

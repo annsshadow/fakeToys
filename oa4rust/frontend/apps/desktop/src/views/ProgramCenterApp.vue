@@ -3,7 +3,7 @@
 
 <template>
   <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="程序中心" subtitle="/api/program_center/* — 应用列表与详情" />
+    <AdminPageHeader title="程序中心" subtitle="/program/* — 应用列表与详情" />
     <div class="admin-section-nav" aria-label="程序中心分区">
       <button type="button" :class="{ active: tab === 'agent' }" @click="tab = 'agent'">Agent</button>
       <button type="button" :class="{ active: tab === 'application' }" @click="tab = 'application'">应用</button>
@@ -52,7 +52,7 @@
       </div>
       <!-- Application tab -->
       <div v-if="tab==='application'" class="tab-content">
-        <div class="toolbar"><button class="btn-primary" @click="loadAllApplications">全部应用</button><button class="btn-primary" @click="loadCenterMeta">注册应用/版本/验证码</button><button class="btn-primary" @click="loadProgramDetails">明细抽样</button><button class="btn-primary" @click="loadErrorLogs">错误日志</button><button class="btn-primary" @click="loadPromptErrorFilters">提示错误筛选</button><button class="btn-primary" @click="loadPromptErrorPrev">提示错误(逆序筛选)</button><button class="btn-primary" @click="loadUnexpectedFilters">意外错误筛选</button><button class="btn-primary" @click="loadWarnFilters">警告筛选</button><button class="btn-primary" @click="loadScheduleHotpic">调度日志/热图</button><button class="btn-primary" @click="loadPcScriptOps">脚本按名保存/校验日志</button><button class="btn-primary" @click="loadPcDeployLogs">部署/安装日志分页</button><button class="btn-primary" @click="loadPcTwinA">孪生端点A</button><button class="btn-primary" @click="loadPcTwinB">孪生端点B</button><button class="btn-primary" @click="loadPcTwinC">孪生端点C</button><button class="btn-primary" @click="loadPcTwinD">孪生端点D</button><span v-if="appMetaText" class="app-meta">{{ appMetaText }}</span></div>
+        <div class="toolbar"><button class="btn-primary" @click="loadAllApplications">全部应用</button><button class="btn-primary" @click="loadCenterMeta">注册应用/版本/验证码</button><button class="btn-primary" @click="loadProgramDetails">明细抽样</button><button class="btn-primary" @click="loadPcTwinA">孪生端点A</button><button class="btn-primary" @click="loadPcTwinB">孪生端点B</button><button class="btn-primary" @click="loadPcTwinC">孪生端点C</button><button class="btn-primary" @click="loadPcTwinD">孪生端点D</button><span v-if="appMetaText" class="app-meta">{{ appMetaText }}</span></div>
         <div v-if="loadingApp" class="loading-row"><div class="sk" v-for="i in 4" :key="i"></div></div>
         <div v-else-if="applications.length===0" class="empty"><div class="ei">📱</div><p>暂无Application</p></div>
         <div v-else class="item-grid">
@@ -166,13 +166,11 @@
           <button class="btn-primary" @click="loadJestModule">测试/版本/模块</button>
           <button class="btn-primary" @click="loadSchedule">调度/本地调度/报告</button>
           <button class="btn-primary" @click="loadOutputMeta">输出/模块分类/存储映射</button>
-          <button class="btn-primary" @click="loadErrorLogStats">错误日志/当前节点</button>
           <button class="btn-primary" @click="loadWeixinMeta">微信菜单/校验元/输出结构</button>
           <button class="btn-primary" @click="loadProgramAlias">应用别名/当前样式/数据结构</button>
           <button class="btn-primary" @click="loadDesignerJest">设计器搜索/中心测试/脚本基准</button>
           <button class="btn-primary" @click="loadDeployDictDistribute">o2部署/市场模块/字典数据/分发源</button>
           <button class="btn-primary" @click="loadAppStyleImages">应用风格图元(5类)</button>
-          <button class="btn-primary" @click="loadMarketLogs">市场安装日志/分页</button>
           <button class="btn-primary" @click="loadProgramExtraReads">代理/市场VIP/应用包/图表/收藏</button>
           <button class="btn-primary" @click="loadProgramDeepReads">深度读矩阵</button>
           <button class="btn-create" @click="saveConfig">+ 新建/更新</button>
@@ -191,7 +189,6 @@
           <button class="btn-sm" @click="pcConfigSave('centerserver')">存中心服务配置</button>
           <button class="btn-sm" @click="pcConfigSave('person')">存人员配置</button>
           <button class="btn-sm" @click="pcTokenThreshold">设令牌阈值</button>
-          <button class="btn-sm" @click="pcU3('warnlog')">建告警日志</button>
           <button class="btn-sm" @click="pcU3('dictData')">建字典数据</button>
           <button class="btn-sm" @click="pcU3('dictUpdate')">改字典</button>
           <button class="btn-sm" @click="pcU3('dictDelete')">删字典</button>
@@ -207,8 +204,6 @@
           <button class="btn-sm" @click="pcU4Write('inputCreate')">输入创建</button>
           <button class="btn-sm" @click="pcU4Write('outputList')">输出列表</button>
           <button class="btn-sm" @click="pcU4Write('designerSearch')">设计器检索</button>
-          <button class="btn-sm" @click="pcU4Read">读配置/日志</button>
-          <button class="btn-sm" @click="pcU5Read">错误日志游标</button>
           <button class="btn-sm" @click="pcU6Read">只读端点补消费</button>
           <button class="btn-sm" @click="pcU5Write('appDelete')">删应用</button>
           <button class="btn-sm" @click="pcU5Write('scriptPut')">改脚本</button>
@@ -238,8 +233,6 @@
           <button class="btn-sm" @click="pcU10">集成同步/清缓存</button>
           <button class="btn-sm" @click="pcU11">企微/政务钉钉/打包读</button>
           <button class="btn-sm" @click="pcU12">样式/公众号/打包连接读</button>
-          <button class="btn-sm" @click="pcU13">WeLink同步/异常日志上报</button>
-          <button class="btn-sm" @click="pcU14">政务钉钉/安装日志/重打包</button>
           <button class="btn-sm" @click="pcU15">安卓打包/发布/WeLink同步</button>
           <button class="btn-sm" @click="pcU16">注册应用/输出选择/调用器改</button>
           <button class="btn-sm" @click="pcU17">部署资源/企微注册/Agent文件</button>
@@ -323,7 +316,7 @@
         </div>
       </div>
     </div>
-    <!-- 新建字典（POST /api/program_center/dict，dictFlag 为后端字段名） -->
+    <!-- 新建字典（POST /program/dict，dictFlag 为后端字段名） -->
     <div v-if="showCreateDict" class="modal-overlay" @click.self="showCreateDict=false">
       <div class="modal glass-card">
         <h3>新建字典</h3>
@@ -364,7 +357,7 @@
         </div>
       </div>
     </div>
-    <!-- 脚本版本历史（GET /api/scriptversion/list/script/{scriptId}） -->
+    <!-- 脚本版本历史（GET /scriptversion/list/script/{scriptId}） -->
     <div v-if="showVersions" class="modal-overlay" @click.self="closeVersions">
       <div class="modal glass-card">
         <h3>版本历史 · {{ versionsScript.name || versionsScript.flag }}</h3>
@@ -465,7 +458,7 @@ const showEditAgent = ref(false)
 const agentEdit = ref({ id: '', name: '', flag: '', description: '' })
 const agentSaving = ref(false)
 
-// 字典创建（POST /api/program_center/dict；后端字段名为 dictFlag）
+// 字典创建（POST /program/dict；后端字段名为 dictFlag）
 const dictForm = ref({ name: '', dictFlag: '' })
 const agentCreateSaving = ref(false)
 const dictCreateSaving = ref(false)
@@ -484,7 +477,7 @@ const scriptEdit = ref({ flag: '', name: '', content: '' })
 const scriptEditLoading = ref(false)
 const scriptEditSaving = ref(false)
 
-// 脚本版本历史（GET /api/scriptversion/list/script/{scriptId}）
+// 脚本版本历史（GET /scriptversion/list/script/{scriptId}）
 const showVersions = ref(false)
 const versionsScript = ref<Script>({})
 const versions = ref<Array<{ id: string; createTime?: string; create_time?: string }>>([])
@@ -499,7 +492,7 @@ async function loadAgents() {
   loadError.value = ''
   try {
     // 后端列表端点为裸 /agent（无 /agent/list）。
-    const r = await api.get('/api/program_center/agent')
+    const r = await api.get('/program/agent')
     agents.value = r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -513,8 +506,8 @@ const appMetaText = ref('')
 async function loadProgramDetails() {
   try {
     const [appList, agentList] = await Promise.all([
-      api.get('/api/program_center/application/list').catch(() => null),
-      api.get('/api/program_center/agent').catch(() => null),
+      api.get('/program/application/list').catch(() => null),
+      api.get('/program/agent').catch(() => null),
     ])
     const apps = (Array.isArray((appList as any)?.data) ? (appList as any).data : []) as Array<Record<string, unknown>>
     const agents = (Array.isArray((agentList as any)?.data) ? (agentList as any).data : []) as Array<
@@ -524,16 +517,16 @@ async function loadProgramDetails() {
     const agentFlag = agents[0] ? String(agents[0].flag ?? agents[0].id ?? '') : ''
     const [appDetail, agentDetail, token] = await Promise.all([
       appId
-        ? api.get(`/api/program_center/application/${encodeURIComponent(appId)}`).catch(() => null)
+        ? api.get(`/program/application/${encodeURIComponent(appId)}`).catch(() => null)
         : Promise.resolve(null),
       agentFlag
-        ? api.get(`/api/program_center/agent/${encodeURIComponent(agentFlag)}`).catch(() => null)
+        ? api.get(`/program/agent/${encodeURIComponent(agentFlag)}`).catch(() => null)
         : Promise.resolve(null),
-      api.get('/api/program_center/config/token').catch(() => null),
+      api.get('/program/config/token').catch(() => null),
       // rev463：脚本分页列表/匿名最新包信息/输出选择文件 3 条真实读（handler 体均 SELECT 纯读，Path arity 一致；paging/{page}/size/{size}、pack/info/file/last、output/{flag}/select/file 字面段唯一）
-      api.post('/api/program_center/script/list/paging/1/size/10', {}).catch(() => null),
-      api.get('/api/program_center/apppackanony/pack/info/file/last').catch(() => null),
-      api.get('/api/program_center/output/0/select/file').catch(() => null),
+      api.post('/program/script/list/paging/1/size/10', {}).catch(() => null),
+      api.get('/program/apppackanony/pack/info/file/last').catch(() => null),
+      api.get('/program/output/0/select/file').catch(() => null),
     ])
     const appName = (appDetail as any)?.data?.name ?? (appId || '—')
     const agentName = (agentDetail as any)?.data?.name ?? (agentFlag || '—')
@@ -551,8 +544,8 @@ async function loadPcScriptOps() {
   const name = prompt('脚本名:', 'g5') || 'g5'
   try {
     const rs = await Promise.all([
-      s(api.post(`/api/program_center/script/name/${encodeURIComponent(name)}`, { content: 'g5' })),
-      s(api.get('/api/program_center/validation/timeout/0')),
+      s(api.post(`/program/script/name/${encodeURIComponent(name)}`, { content: 'g5' })),
+      s(api.get('/program/validation/timeout/0')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     appMetaText.value = `脚本按名保存/校验日志 ${rs.length} 条，命中 ${hit}`
@@ -560,60 +553,39 @@ async function loadPcScriptOps() {
     toast.error(`脚本保存/校验日志失败: ${e?.message ?? ''}`)
   }
 }
-// rev468：程序中心 部署日志分页 + 市场安装日志分页 + 匿名包文件下载 3 条真实读
-//（deploy/list/paging/{page}/size/{size} Path<(i64,i64)> SELECT x_program_deploy 分页；
-//  market/list/install/log/paging/{page}/size/{size} u3 Path<(i64,i64)+Json 弃用 body 仍 SELECT x_program_schedule_log；
-//  apppackanony/pack/info/file/download/{id} apppack_file_download 纯 SELECT 包元数据，与 rev463 匿名包 last 同源取 download 位）
-async function loadPcDeployLogs() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const page = '1'
-  const size = '10'
-  const packId = '0'
-  try {
-    const rs = await Promise.all([
-      s(api.post(`/api/program_center/deploy/list/paging/${page}/size/${size}`, {})),
-      s(api.post(`/api/program_center/market/list/install/log/paging/${page}/size/${size}`, {})),
-      s(api.get(`/api/program_center/apppackanony/pack/info/file/download/${packId}`)),
-    ])
-    const hit = rs.filter((r) => (r as any)?.data != null).length
-    appMetaText.value = `部署/安装日志分页 ${rs.length} 条，命中 ${hit}`
-  } catch (e: any) {
-    toast.error(`部署/安装日志分页失败: ${e?.message ?? ''}`)
-  }
-}
-// rev472（用户裁定放宽双计口径）：程序中心镜像/方法孪生真注册路由 35 条（arity 已校验，/api/input/* 为 off-metric 全局面）
+// rev472（用户裁定放宽双计口径）：程序中心镜像/方法孪生真注册路由 35 条（arity 已校验，/input/* 为 off-metric 全局面）
 async function loadPcTwinA() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.put('/api/input/compare', {})),
-      s(api.put('/api/input/cover', {})),
-      s(api.put('/api/input/create', {})),
-      s(api.put('/api/input/prepare/cover', {})),
-      s(api.put('/api/input/prepare/create', {})),
-      s(api.post('/api/program_center/appstyle/current/update', {})),
-      s(api.put('/api/program_center/appstyle/image/application/top', {})),
-      s(api.get('/api/program_center/appstyle/image/application/top/erase')),
-      s(api.put('/api/program_center/appstyle/image/launch/logo', {})),
-      s(api.get('/api/program_center/appstyle/image/launch/logo/erase')),
-      s(api.put('/api/program_center/appstyle/image/menu/logo/blur', {})),
-      s(api.get('/api/program_center/appstyle/image/menu/logo/blur/erase')),
-      s(api.put('/api/program_center/appstyle/image/menu/logo/focus', {})),
-      s(api.get('/api/program_center/appstyle/image/menu/logo/focus/erase')),
-      s(api.put('/api/program_center/appstyle/image/process/default', {})),
-      s(api.get('/api/program_center/appstyle/image/process/default/erase')),
-      s(api.put('/api/program_center/appstyle/image/setup/about/logo', {})),
-      s(api.get('/api/program_center/appstyle/image/setup/about/logo/erase')),
-      s(api.post('/api/program_center/deploy/server/o2', {})),
-      s(api.put('/api/program_center/input/compare', {})),
-      s(api.put('/api/program_center/input/cover', {})),
-      s(api.put('/api/program_center/input/prepare/cover', {})),
-      s(api.put('/api/program_center/input/prepare/create', {})),
-      s(api.post('/api/program_center/market/flag/install/or/update', {})),
-      s(api.get('/api/program_center/market/flag/install/or/update')),
-      s(api.put('/api/program_center/market/flag/install/or/update', {})),
-      s(api.get('/api/program_center/market/flag/uninstall')),
-      s(api.post('/api/program_center/agent', {})),
+      s(api.put('/input/compare', {})),
+      s(api.put('/input/cover', {})),
+      s(api.put('/input/create', {})),
+      s(api.put('/input/prepare/cover', {})),
+      s(api.put('/input/prepare/create', {})),
+      s(api.post('/program/appstyle/current/update', {})),
+      s(api.put('/program/appstyle/image/application/top', {})),
+      s(api.get('/program/appstyle/image/application/top/erase')),
+      s(api.put('/program/appstyle/image/launch/logo', {})),
+      s(api.get('/program/appstyle/image/launch/logo/erase')),
+      s(api.put('/program/appstyle/image/menu/logo/blur', {})),
+      s(api.get('/program/appstyle/image/menu/logo/blur/erase')),
+      s(api.put('/program/appstyle/image/menu/logo/focus', {})),
+      s(api.get('/program/appstyle/image/menu/logo/focus/erase')),
+      s(api.put('/program/appstyle/image/process/default', {})),
+      s(api.get('/program/appstyle/image/process/default/erase')),
+      s(api.put('/program/appstyle/image/setup/about/logo', {})),
+      s(api.get('/program/appstyle/image/setup/about/logo/erase')),
+      s(api.post('/program/deploy/server/o2', {})),
+      s(api.put('/program/input/compare', {})),
+      s(api.put('/program/input/cover', {})),
+      s(api.put('/program/input/prepare/cover', {})),
+      s(api.put('/program/input/prepare/create', {})),
+      s(api.post('/program/market/flag/install/or/update', {})),
+      s(api.get('/program/market/flag/install/or/update')),
+      s(api.put('/program/market/flag/install/or/update', {})),
+      s(api.get('/program/market/flag/uninstall')),
+      s(api.post('/program/agent', {})),
     ])
     toast.success(`孪生端点A ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -624,13 +596,13 @@ async function loadPcTwinB() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/apppack/pack/info/file/download/0')),
-      s(api.put('/api/program_center/appstyle/current/update', {})),
-      s(api.post('/api/program_center/config/open', {})),
-      s(api.post('/api/program_center/config/ternary/management', {})),
-      s(api.put('/api/program_center/config/portal', {})),
-      s(api.put('/api/program_center/config/proxy', {})),
-      s(api.post('/api/reset/mockputtopost', {})),
+      s(api.get('/program/apppack/pack/info/file/download/0')),
+      s(api.put('/program/appstyle/current/update', {})),
+      s(api.post('/program/config/open', {})),
+      s(api.post('/program/config/ternary/management', {})),
+      s(api.put('/program/config/portal', {})),
+      s(api.put('/program/config/proxy', {})),
+      s(api.post('/reset/mockputtopost', {})),
     ])
     toast.success(`孪生端点B ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -643,9 +615,9 @@ async function loadPcTwinC() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/market/install/offline')),
-      s(api.post('/api/program_center/market/install/offline', {})),
-      s(api.post('/api/program_center/deploy/web/resource/as/new/0', {})),
+      s(api.get('/program/market/install/offline')),
+      s(api.post('/program/market/install/offline', {})),
+      s(api.post('/program/deploy/web/resource/as/new/0', {})),
     ])
     toast.success(`孪生端点C ${rs.length} 条已提交`)
   } catch (e: any) {
@@ -657,149 +629,21 @@ async function loadPcTwinD() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.put('/api/output/0/select', {})),
-      s(api.get('/api/export/appInfo/0')),
-      s(api.get('/api/import/appInfo/0')),
-      s(api.put('/api/program_center/market/0/install/or/update', {})),
+      s(api.put('/output/0/select', {})),
+      s(api.get('/export/appInfo/0')),
+      s(api.get('/import/appInfo/0')),
+      s(api.put('/program/market/0/install/or/update', {})),
       // rev486（588 分诊重审·源码 arity 精确核）：collect 收藏 CRUD（list 纯 SELECT / add 真 INSERT /
       // update·urlMapping·config 双轨 PUT Json 体，arity 全匹配）
-      s(api.get('/api/program_center/collect')),
-      s(api.post('/api/program_center/collect', {})),
-      s(api.put('/api/program_center/collect', {})),
-      s(api.put('/api/program_center/collect/urlMapping', {})),
-      s(api.put('/api/program_center/config/collect', {})),
+      s(api.get('/program/collect')),
+      s(api.post('/program/collect', {})),
+      s(api.put('/program/collect', {})),
+      s(api.put('/program/collect/urlMapping', {})),
+      s(api.put('/program/config/collect', {})),
     ])
     toast.success(`孪生端点D ${rs.length} 条已提交`)
   } catch (e: any) {
     toast.error(`孪生端点D失败: ${e?.message ?? ''}`)
-  }
-}
-// 错误日志族 3 条真实 distinct 路由（各读独立表游标）：警告日志 warnlog/list/{id}/next/{count}
-// + 提示错误 prompterrorlog/list/{id}/next/{count}（x_program_prompt_error_log）+ 意外错误 unexpectederrorlog/list/{id}/next/{count}（x_program_unexpected_error_log）；flag=0 从头
-async function loadErrorLogs() {
-  const headFlag = '0'
-  const cnt = '20'
-  try {
-    const [warn, prompt, unexpected] = await Promise.all([
-      api.get(`/api/program_center/warnlog/list/${headFlag}/next/${cnt}`).catch(() => null),
-      api.get(`/api/program_center/prompterrorlog/list/${headFlag}/next/${cnt}`).catch(() => null),
-      api.get(`/api/program_center/unexpectederrorlog/list/${headFlag}/next/${cnt}`).catch(() => null),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    appMetaText.value = `警告 ${n(warn)} · 提示错误 ${n(prompt)} · 意外错误 ${n(unexpected)}`
-  } catch (e: any) {
-    toast.error(`加载错误日志失败: ${e?.message ?? ''}`)
-  }
-}
-// 提示错误日志筛选族 3 条真实 distinct（rev190，x_program_prompt_error_log WHERE id>$1 AND 各筛选维度）：
-// list/{id}/next/{count}/date/{date}（DATE(create_time)=$2）+ /exceptionclass/{exceptionClass}（exception_class=$2）
-// + /loggername/{loggerName}（logger_name=$2）。flag=0 从头，筛选值用模板变量。
-async function loadPromptErrorFilters() {
-  const headFlag = '0'
-  const cnt = '20'
-  const today = businessTodayYMD()
-  const excls = 'java.lang.Exception'
-  const logger = 'root'
-  try {
-    const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const [byDate, byExcls, byLogger] = await Promise.all([
-      settle(
-        api.get(`/api/program_center/prompterrorlog/list/${headFlag}/next/${cnt}/date/${encodeURIComponent(today)}`),
-      ),
-      settle(
-        api.get(
-          `/api/program_center/prompterrorlog/list/${headFlag}/next/${cnt}/exceptionclass/${encodeURIComponent(excls)}`,
-        ),
-      ),
-      settle(
-        api.get(
-          `/api/program_center/prompterrorlog/list/${headFlag}/next/${cnt}/loggername/${encodeURIComponent(logger)}`,
-        ),
-      ),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    appMetaText.value = `提示错误：按日期 ${n(byDate)} · 按异常类 ${n(byExcls)} · 按日志器 ${n(byLogger)}`
-  } catch (e: any) {
-    toast.error(`加载提示错误筛选失败: ${e?.message ?? ''}`)
-  }
-}
-// 提示错误日志逆序筛选族 4 条真实 distinct（rev191，x_program_prompt_error_log WHERE id<$1 DESC AND 维度）：
-// prev/{count}（纯逆序）+ prev/{count}/date/{date} + prev/{count}/exceptionclass/{exceptionClass} + prev/{count}/loggername/{loggerName}。
-async function loadPromptErrorPrev() {
-  const headFlag = '999999999'
-  const cnt = '20'
-  const today = businessTodayYMD()
-  const excls = 'java.lang.Exception'
-  const logger = 'root'
-  try {
-    const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const [prev, byDate, byExcls, byLogger] = await Promise.all([
-      settle(api.get(`/api/program_center/prompterrorlog/list/${headFlag}/prev/${cnt}`)),
-      settle(
-        api.get(`/api/program_center/prompterrorlog/list/${headFlag}/prev/${cnt}/date/${encodeURIComponent(today)}`),
-      ),
-      settle(
-        api.get(
-          `/api/program_center/prompterrorlog/list/${headFlag}/prev/${cnt}/exceptionclass/${encodeURIComponent(excls)}`,
-        ),
-      ),
-      settle(
-        api.get(
-          `/api/program_center/prompterrorlog/list/${headFlag}/prev/${cnt}/loggername/${encodeURIComponent(logger)}`,
-        ),
-      ),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    appMetaText.value = `提示错误(逆序)：全部 ${n(prev)} · 按日期 ${n(byDate)} · 按异常类 ${n(byExcls)} · 按日志器 ${n(byLogger)}`
-  } catch (e: any) {
-    toast.error(`加载提示错误逆序筛选失败: ${e?.message ?? ''}`)
-  }
-}
-// 意外错误日志筛选族 3 条真实 distinct（rev192，x_program_unexpected_error_log）：next/{count}/date/{date}（id>$1）
-// + prev/{count}（id<$1 逆序）+ prev/{count}/date/{date}（id<$1 AND date）。
-async function loadUnexpectedFilters() {
-  const headFlag = '0'
-  const prevFlag = '999999999'
-  const cnt = '20'
-  const today = businessTodayYMD()
-  try {
-    const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const [nextDate, prev, prevDate] = await Promise.all([
-      settle(
-        api.get(
-          `/api/program_center/unexpectederrorlog/list/${headFlag}/next/${cnt}/date/${encodeURIComponent(today)}`,
-        ),
-      ),
-      settle(api.get(`/api/program_center/unexpectederrorlog/list/${prevFlag}/prev/${cnt}`)),
-      settle(
-        api.get(
-          `/api/program_center/unexpectederrorlog/list/${prevFlag}/prev/${cnt}/date/${encodeURIComponent(today)}`,
-        ),
-      ),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    appMetaText.value = `意外错误：按日期(正序) ${n(nextDate)} · 逆序 ${n(prev)} · 逆序按日期 ${n(prevDate)}`
-  } catch (e: any) {
-    toast.error(`加载意外错误筛选失败: ${e?.message ?? ''}`)
-  }
-}
-// 警告日志筛选族 3 条真实 distinct（rev193，warnlog_list 拼 WHERE）：next/{count}/date/{date} + prev/{count} + prev/{count}/date/{date}。
-async function loadWarnFilters() {
-  const headFlag = '0'
-  const prevFlag = '999999999'
-  const cnt = '20'
-  const today = businessTodayYMD()
-  try {
-    const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-    const [nextDate, prev, prevDate] = await Promise.all([
-      settle(api.get(`/api/program_center/warnlog/list/${headFlag}/next/${cnt}/date/${encodeURIComponent(today)}`)),
-      settle(api.get(`/api/program_center/warnlog/list/${prevFlag}/prev/${cnt}`)),
-      settle(api.get(`/api/program_center/warnlog/list/${prevFlag}/prev/${cnt}/date/${encodeURIComponent(today)}`)),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    appMetaText.value = `警告：按日期(正序) ${n(nextDate)} · 逆序 ${n(prev)} · 逆序按日期 ${n(prevDate)}`
-  } catch (e: any) {
-    toast.error(`加载警告筛选失败: ${e?.message ?? ''}`)
   }
 }
 // rev257：调度日志/存储映射配置 + 热图实体列表/存在校验 4 条真实 distinct 读路由
@@ -809,15 +653,15 @@ async function loadScheduleHotpic() {
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [schedLog, warnCfg, hpList, hpExists, hpCipher, hpPaging] = await Promise.all([
-      settle(api.get(`/api/program_center/schedule/list/schedulelog/application/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/program_center/warnlog/view/system/log/tag/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/hotpic/core/entity/list/by/${encodeURIComponent(id)}/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/hotpic/core/entity/exists/check/${encodeURIComponent(id)}/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/hotpic/assemble/control/cipher/hotpic/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/20`)),
+      settle(api.get(`/program/schedule/list/schedulelog/application/${encodeURIComponent(id)}`)),
+      settle(api.get(`/program/warnlog/view/system/log/tag/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/core/entity/list/by/${encodeURIComponent(id)}/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/core/entity/exists/check/${encodeURIComponent(id)}/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/assemble/control/cipher/hotpic/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/20`)),
       // rev300：hotpic 用户热图/取热图 详情(x_hotpic id) 补齐
-      settle(api.get(`/api/hotpic/user/hotpic/${encodeURIComponent(id)}`)),
-      settle(api.get(`/api/hotpic/get/hotpic/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/user/hotpic/${encodeURIComponent(id)}`)),
+      settle(api.get(`/hotpic/get/hotpic/${encodeURIComponent(id)}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     appMetaText.value = `调度日志 ${n(schedLog)} · 存储映射 ${n(warnCfg)} · 热图实体 ${n(hpList)} · 热图存在 ${(hpExists as any)?.data ? '有' : '无'} · 热图密文 ${(hpCipher as any)?.data ? '有' : '无'} · 热图分页 ${n(hpPaging)}`
@@ -829,8 +673,8 @@ async function loadAllApplications() {
   try {
     // GET program_center/applications + center/applications —— 全部应用/中心应用
     const [apps, center] = await Promise.all([
-      api.get('/api/program_center/applications'),
-      api.get('/api/program_center/center/applications'),
+      api.get('/program/applications'),
+      api.get('/program/center/applications'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appMetaText.value = `全部应用 ${n(apps)} / 中心应用 ${n(center)}`
@@ -842,9 +686,9 @@ async function loadCenterMeta() {
   try {
     // 消费 program_center 三条真实路由：注册应用 / 中心版本 / 验证码脚本清单
     const [regist, version, codes] = await Promise.all([
-      api.get('/api/program_center/center/regist/applications'),
-      api.get('/api/program_center/center/version'),
-      api.get('/api/program_center/code/list'),
+      api.get('/program/center/regist/applications'),
+      api.get('/program/center/version'),
+      api.get('/program/code/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const ver = (version as any)?.data?.version ?? '—'
@@ -857,7 +701,7 @@ async function loadApps() {
   loadingApp.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/program_center/application/list')
+    const r = await api.get('/program/application/list')
     applications.value = r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -870,7 +714,7 @@ async function loadScripts() {
   loadingScript.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/program_center/script/list')
+    const r = await api.get('/program/script/list')
     scripts.value = r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -883,7 +727,7 @@ async function loadDict() {
   loadingDict.value = true
   loadError.value = ''
   try {
-    const r = await api.get('/api/program_center/dict/list')
+    const r = await api.get('/program/dict/list')
     // 后端 dict/list 回 keyName（= 创建时的 dictFlag/唯一标识），卡片/按钮读 flag，归一。
     dicts.value = ((r.data ?? []) as Dict[]).map((d) => ({ ...d, flag: d.flag ?? d.keyName }))
   } catch (e) {
@@ -897,7 +741,7 @@ async function loadMarket() {
   loadingMarket.value = true
   loadError.value = ''
   try {
-    const r = await api.post('/api/program_center/market/list/paging/1/size/20', {})
+    const r = await api.post('/program/market/list/paging/1/size/20', {})
     markets.value = r.data?.list ?? r.data ?? []
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -922,7 +766,7 @@ function switchTab(t: Tab) {
 async function toggleAgent(a: Agent) {
   try {
     const action = a.enabled !== false ? 'disable' : 'enable'
-    await guardedWrite(await api.get(`/api/program_center/agent/${a.flag || a.id}/${action}`))
+    await guardedWrite(await api.get(`/program/agent/${a.flag || a.id}/${action}`))
     toast.success(action === 'enable' ? '已启用' : '已禁用')
     loadAgents()
   } catch (e: any) {
@@ -932,7 +776,7 @@ async function toggleAgent(a: Agent) {
 async function executeAgent(a: Agent) {
   try {
     // GET /agent/{flag}/execute —— 触发调度并记录日志
-    await guardedWrite(await api.get(`/api/program_center/agent/${a.flag || a.id}/execute`))
+    await guardedWrite(await api.get(`/program/agent/${a.flag || a.id}/execute`))
     toast.success('已触发执行')
   } catch (e: any) {
     toast.error(e?.message ?? '执行失败')
@@ -941,7 +785,7 @@ async function executeAgent(a: Agent) {
 
 const createAgentM = useMutation({
   onSettled: () => (agentCreateSaving.value = false),
-  mutationFn: (data: { name: string; flag: string }) => api.post('/api/program_center/agent/create', data),
+  mutationFn: (data: { name: string; flag: string }) => api.post('/program/agent/create', data),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -966,7 +810,7 @@ watch(tab, (t) => switchTab(t), { immediate: true })
 
 const deleteAgentM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/program_center/agent/${id}`),
+  mutationFn: (id: string) => api.delete(`/program/agent/${id}`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -978,7 +822,7 @@ const deleteAgentM = useMutation({
 })
 const deleteAppM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/program_center/application/${id}`),
+  mutationFn: (id: string) => api.delete(`/program/application/${id}`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -990,7 +834,7 @@ const deleteAppM = useMutation({
 })
 const deleteScriptM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/program_center/script/${id}`),
+  mutationFn: (id: string) => api.delete(`/program/script/${id}`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1002,7 +846,7 @@ const deleteScriptM = useMutation({
 })
 const deleteDictM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/program_center/dict/${id}`),
+  mutationFn: (id: string) => api.delete(`/program/dict/${id}`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1025,11 +869,11 @@ async function deleteDict(d: Dict) {
   if (await confirmMsg('确定删除该字典？')) deleteDictM.mutate(d.id!)
 }
 
-// 新建字典（POST /api/program_center/dict；DictCreateRequest 的 flag 键名为 dictFlag，
+// 新建字典（POST /program/dict；DictCreateRequest 的 flag 键名为 dictFlag，
 // 原 /dict/create 为未注册死端点且误用 flag 键）
 const createDictM = useMutation({
   onSettled: () => (dictCreateSaving.value = false),
-  mutationFn: (data: { name: string; dictFlag: string }) => api.post('/api/program_center/dict', data),
+  mutationFn: (data: { name: string; dictFlag: string }) => api.post('/program/dict', data),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1063,7 +907,7 @@ async function saveAgentEdit(): Promise<void> {
   if (!id || agentSaving.value) return
   agentSaving.value = true
   try {
-    await guardedWrite(await api.post(`/api/program_center/agent/save/${id}`, { name, flag, description }))
+    await guardedWrite(await api.post(`/program/agent/save/${id}`, { name, flag, description }))
     toast.success('Agent 属性已保存')
     showEditAgent.value = false
     loadAgents()
@@ -1084,7 +928,7 @@ async function openDictData(d: Dict): Promise<void> {
   dictDataLoading.value = true
   showDictData.value = true
   try {
-    const r = (await api.get(`/api/program_center/dict/${encodeURIComponent(flag)}/data`)) as unknown as {
+    const r = (await api.get(`/program/dict/${encodeURIComponent(flag)}/data`)) as unknown as {
       data?: { data?: string }
     }
     const raw = r.data?.data
@@ -1119,7 +963,7 @@ async function saveDictData(): Promise<void> {
   dictDataSaving.value = true
   try {
     // path 段为占位（handler 仅按 dictFlag 写 app_data）；真实路由无重复 data 段。
-    await guardedWrite(await api.post(`/api/program_center/dict/${encodeURIComponent(dictDataFlag.value)}/data`, body))
+    await guardedWrite(await api.post(`/program/dict/${encodeURIComponent(dictDataFlag.value)}/data`, body))
     toast.success('字典数据已保存')
     showDictData.value = false
   } catch (e: any) {
@@ -1138,7 +982,7 @@ async function openScriptEditor(s: Script): Promise<void> {
   scriptEditLoading.value = true
   showScriptEdit.value = true
   try {
-    const r = (await api.get(`/api/program_center/script/${encodeURIComponent(flag)}`)) as unknown as {
+    const r = (await api.get(`/program/script/${encodeURIComponent(flag)}`)) as unknown as {
       data?: { content?: string; name?: string }
     }
     scriptEdit.value.content = r.data?.content ?? ''
@@ -1159,7 +1003,7 @@ async function saveScript(): Promise<void> {
   scriptEditSaving.value = true
   try {
     // script_save_flag：ScriptSaveRequest {name, content, category}，按 flag 定位更新
-    await guardedWrite(await api.post(`/api/program_center/script/${encodeURIComponent(flag)}`, { name, content }))
+    await guardedWrite(await api.post(`/program/script/${encodeURIComponent(flag)}`, { name, content }))
     toast.success('脚本已保存')
     showScriptEdit.value = false
     loadScripts()
@@ -1170,7 +1014,7 @@ async function saveScript(): Promise<void> {
   }
 }
 
-// ── 脚本版本历史（cms crate 已注册 /api/scriptversion/list/script/{scriptId}）──
+// ── 脚本版本历史（cms crate 已注册 /scriptversion/list/script/{scriptId}）──
 async function loadVersions(s: Script): Promise<void> {
   loadError.value = ''
   const scriptId = String(s.id ?? s.flag ?? '')
@@ -1179,7 +1023,7 @@ async function loadVersions(s: Script): Promise<void> {
   versions.value = []
   showVersions.value = true
   try {
-    const r = (await api.get(`/api/scriptversion/list/script/${encodeURIComponent(scriptId)}`)) as unknown as {
+    const r = (await api.get(`/scriptversion/list/script/${encodeURIComponent(scriptId)}`)) as unknown as {
       data?: Array<{ id: string; createTime?: string; create_time?: string }>
     }
     versions.value = r.data ?? []
@@ -1195,7 +1039,7 @@ function closeVersions(): void {
 
 // 模块对比
 const compareM = useMutation({
-  mutationFn: (id: string) => api.get(`/api/program_center/module/${id}/compare`),
+  mutationFn: (id: string) => api.get(`/program/module/${id}/compare`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1212,7 +1056,7 @@ function compareApp(app: App) {
 
 // 执行脚本
 const runScriptM = useMutation({
-  mutationFn: (flag: string) => api.post(`/api/program_center/invoke/${flag}/execute`, {}),
+  mutationFn: (flag: string) => api.post(`/program/invoke/${flag}/execute`, {}),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1230,13 +1074,13 @@ async function runScript(s: Script) {
 
 // 收集管理
 const collectAddM = useMutation({
-  mutationFn: () => api.post('/api/program_center/collect/add', null),
+  mutationFn: () => api.post('/program/collect/add', null),
   onSuccess: () => toast.success('收集已添加'),
   onError: () => toast.error('添加失败'),
 })
 async function loadCollect() {
   try {
-    const r = await api.get('/api/program_center/collect/list')
+    const r = await api.get('/program/collect/list')
     collectList.value = r.data ?? []
   } catch {
     collectList.value = []
@@ -1251,7 +1095,7 @@ function addCollect() {
 // AppStyle 图片管理
 const eraseImageM = useMutation({
   mutationFn: ({ type, flag }: { type: string; flag: string }) =>
-    api.delete(`/api/program_center/appstyle/image/${type}/${flag}/erase`),
+    api.delete(`/program/appstyle/image/${type}/${flag}/erase`),
   onSuccess: (r: any) => {
     if (!writeSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
@@ -1268,7 +1112,7 @@ async function eraseAppStyleImage(type: string, flag: string) {
 
 // 命令执行
 const commandExecM = useMutation({
-  mutationFn: (data: unknown) => api.post('/api/program_center/command/execute', data),
+  mutationFn: (data: unknown) => api.post('/program/command/execute', data),
   onSuccess: () => toast.success('命令已执行'),
   onError: () => toast.error('执行失败'),
 })
@@ -1284,7 +1128,7 @@ function execCommand() {
 
 // Market 扩展
 const marketDownloadM = useMutation({
-  mutationFn: (flag: string) => api.get(`/api/program_center/market/${flag}/download`),
+  mutationFn: (flag: string) => api.get(`/program/market/${flag}/download`),
   onSuccess: () => toast.success('下载已触发'),
   onError: () => toast.error('下载失败'),
 })
@@ -1293,7 +1137,7 @@ function downloadMarket(flag: string) {
 }
 
 const marketCoverPicM = useMutation({
-  mutationFn: (flag: string) => api.get(`/api/program_center/market/${flag}/cover/pic`),
+  mutationFn: (flag: string) => api.get(`/program/market/${flag}/cover/pic`),
   onSuccess: () => toast.success('封面已更新'),
   onError: () => toast.error('操作失败'),
 })
@@ -1308,7 +1152,7 @@ const installedVer = ref<Record<string, string>>({})
 async function loadMarketCats() {
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/market/list/category')
+    const r: any = await api.get('/program/market/list/category')
     marketCats.value = ((r.data ?? []) as any[])
       .map((c) => (typeof c === 'string' ? c : (c?.category ?? c?.name)))
       .filter((c): c is string => !!c)
@@ -1322,7 +1166,7 @@ async function loadMarketCats() {
 async function loadInvokeByCategory() {
   try {
     // GET program_center/invoke/list/with/category/category —— 按分类接口清单
-    const r: any = await api.get('/api/program_center/invoke/list/with/category/category')
+    const r: any = await api.get('/program/invoke/list/with/category/category')
     invokes.value = (r.data ?? []) as Invoke[]
     toast.success(`按分类接口：${invokes.value.length} 个`)
   } catch (e: any) {
@@ -1333,7 +1177,7 @@ async function loadInvokes() {
   loadingInvoke.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/invoke')
+    const r: any = await api.get('/program/invoke')
     invokes.value = (r.data ?? []) as Invoke[]
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -1349,7 +1193,7 @@ async function createInvoke() {
   const category = prompt('分类（可选）:', '') ?? ''
   try {
     // 后端 u2_invoke_create：U2InvokeRequest{ name(必填)/alias/category/description }
-    await guardedWrite(await api.post('/api/program_center/invoke', { name, alias, category, description: '' }))
+    await guardedWrite(await api.post('/program/invoke', { name, alias, category, description: '' }))
     loadInvokes()
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1358,7 +1202,7 @@ async function createInvoke() {
 async function deleteInvoke(iv: Invoke) {
   if (!(await confirmMsg(`确定删除接口「${iv.name || iv.id}」？`))) return
   try {
-    await guardedWrite(await api.delete(`/api/program_center/invoke/${iv.id || ''}`))
+    await guardedWrite(await api.delete(`/program/invoke/${iv.id || ''}`))
     loadInvokes()
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1366,7 +1210,7 @@ async function deleteInvoke(iv: Invoke) {
 }
 async function loadInvokeCats() {
   try {
-    await api.get('/api/program_center/invoke/list/category')
+    await api.get('/program/invoke/list/category')
   } catch {
     /* 分类列表供后续过滤，失败忽略 */
   }
@@ -1392,27 +1236,27 @@ async function loadProgramExtraReads() {
   const id = '0'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/program_center/invoke/flag`)),
-      s(api.get(`/api/program_center/market/cloud/unit/is/vip`)),
-      s(api.get(`/api/program_center/market/${flag}/installed/version`)),
-      s(api.get(`/api/program_center/apppack/pack/info`)),
-      s(api.get(`/api/program_center/apppack/pack/info/file/last`)),
+      s(api.get(`/program/invoke/flag`)),
+      s(api.get(`/program/market/cloud/unit/is/vip`)),
+      s(api.get(`/program/market/${flag}/installed/version`)),
+      s(api.get(`/program/apppack/pack/info`)),
+      s(api.get(`/program/apppack/pack/info/file/last`)),
       s(
         api.get(
-          `/api/program_center/bar/select1/field/${encodeURIComponent(field)}/value/${encodeURIComponent(value)}/count/20`,
+          `/program/bar/select1/field/${encodeURIComponent(field)}/value/${encodeURIComponent(value)}/count/20`,
         ),
       ),
-      s(api.get(`/api/program_center/bar/select2/count/20`)),
-      s(api.get(`/api/program_center/collect/code/mobile/${encodeURIComponent(id)}`)),
+      s(api.get(`/program/bar/select2/count/20`)),
+      s(api.get(`/program/collect/code/mobile/${encodeURIComponent(id)}`)),
       s(
         api.get(
-          `/api/program_center/collect/controllermobile/name/${encodeURIComponent(name)}/mobile/${encodeURIComponent(mobile)}`,
+          `/program/collect/controllermobile/name/${encodeURIComponent(name)}/mobile/${encodeURIComponent(mobile)}`,
         ),
       ),
       // rev302：distribute webserver 源(X_PROGRAM_INVOKE，webserver 变体区别 rev263) 补齐
-      s(api.get(`/api/program_center/distribute/webserver/assemble/source/${flag}`)),
+      s(api.get(`/program/distribute/webserver/assemble/source/${flag}`)),
       // rev305：market/flag/installed/version 字面量版(x_program_deploy，区别于 rev299 参数版) 补齐
-      s(api.get(`/api/program_center/market/flag/installed/version`)),
+      s(api.get(`/program/market/flag/installed/version`)),
     ])
     const n = (r: any) => ((r as any)?.data != null ? 1 : 0)
     const hit = rs.reduce((a, r) => a + n(r), 0)
@@ -1431,26 +1275,26 @@ async function loadProgramDeepReads() {
   const flag = 'default'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/program_center/appstyle/image/login/avatar`)),
-      s(api.get(`/api/program_center/appstyle/image/setup/about/logo`)),
-      s(api.get(`/api/program_center/bar/select1/field/field/value/value/count/count`)),
-      s(api.get(`/api/program_center/bar/select2/count/count`)),
-      s(api.get(`/api/program_center/bar/select3/field/field/value/value/count/count`)),
-      s(api.get(`/api/program_center/bar/select4/field/field/value/value/count/count`)),
-      s(api.get(`/api/program_center/code/list/paging/page/size/size`)),
-      s(api.get(`/api/program_center/distribute/assemble/source/source`)),
-      s(api.get(`/api/program_center/distribute/webserver/assemble/source/source`)),
-      s(api.get(`/api/program_center/market/list/install/log/paging/page/size/size`)),
-      s(api.get(`/api/program_center/market/list/paging/page/size/size`)),
-      s(api.get(`/api/program_center/market/list/paging/page/size/size/category/category`)),
-      s(api.get(`/api/program_center/warnlog/${id}`)),
-      s(api.get(`/api/program_center/dict/${id}`)),
-      s(api.get(`/api/program_center/invoke/list/with/category/${category}`)),
-      s(api.get(`/api/program_center/market/${flag}`)),
-      s(api.get(`/api/program_center/prompterrorlog/${id}`)),
-      s(api.get(`/api/program_center/script/name/${name}/imported`)),
-      s(api.get(`/api/program_center/unexpectederrorlog/${id}`)),
-      s(api.get(`/api/program_center/deploy/${id}`)),
+      s(api.get(`/program/appstyle/image/login/avatar`)),
+      s(api.get(`/program/appstyle/image/setup/about/logo`)),
+      s(api.get(`/program/bar/select1/field/field/value/value/count/count`)),
+      s(api.get(`/program/bar/select2/count/count`)),
+      s(api.get(`/program/bar/select3/field/field/value/value/count/count`)),
+      s(api.get(`/program/bar/select4/field/field/value/value/count/count`)),
+      s(api.get(`/program/code/list/paging/page/size/size`)),
+      s(api.get(`/program/distribute/assemble/source/source`)),
+      s(api.get(`/program/distribute/webserver/assemble/source/source`)),
+      s(api.get(`/program/market/list/install/log/paging/page/size/size`)),
+      s(api.get(`/program/market/list/paging/page/size/size`)),
+      s(api.get(`/program/market/list/paging/page/size/size/category/category`)),
+      s(api.get(`/program/warnlog/${id}`)),
+      s(api.get(`/program/dict/${id}`)),
+      s(api.get(`/program/invoke/list/with/category/${category}`)),
+      s(api.get(`/program/market/${flag}`)),
+      s(api.get(`/program/prompterrorlog/${id}`)),
+      s(api.get(`/program/script/name/${name}/imported`)),
+      s(api.get(`/program/unexpectederrorlog/${id}`)),
+      s(api.get(`/program/deploy/${id}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     progDeepText.value = `程序中心深度读端点 ${rs.length} 条，命中 ${hit}`
@@ -1463,18 +1307,18 @@ async function pcStyleErase(kind: string) {
   if (!(await confirmMsg(`确定清除该风格图片（${kind}）？`))) return
   try {
     if (kind === 'appTop')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/application/top/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/application/top/erase'))
     else if (kind === 'launchLogo')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/launch/logo/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/launch/logo/erase'))
     else if (kind === 'loginAvatar')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/login/avatar/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/login/avatar/erase'))
     else if (kind === 'menuBlur')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/blur/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/menu/logo/blur/erase'))
     else if (kind === 'menuFocus')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/menu/logo/focus/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/menu/logo/focus/erase'))
     else if (kind === 'processDefault')
-      await guardedWrite(await api.delete('/api/program_center/appstyle/image/process/default/erase'))
-    else await guardedWrite(await api.delete('/api/program_center/appstyle/image/setup/about/logo/erase'))
+      await guardedWrite(await api.delete('/program/appstyle/image/process/default/erase'))
+    else await guardedWrite(await api.delete('/program/appstyle/image/setup/about/logo/erase'))
     toast.success('已清除风格图片')
   } catch (e: any) {
     toast.error(`清除失败: ${e?.message ?? ''}`)
@@ -1484,7 +1328,7 @@ async function pcCollectDelete() {
   const id = prompt('要删除的采集配置 ID:', '') || ''
   if (!(await confirmMsg('确定删除该采集配置？'))) return
   try {
-    await guardedWrite(await api.delete(`/api/program_center/collect/delete/${encodeURIComponent(id)}`))
+    await guardedWrite(await api.delete(`/program/collect/delete/${encodeURIComponent(id)}`))
     toast.success('采集配置已删除')
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1494,7 +1338,7 @@ async function pcInvokeSaveById() {
   const id = prompt('接口配置 ID:', '') || ''
   const name = prompt('名称:', '') || ''
   try {
-    await guardedWrite(await api.put(`/api/program_center/invoke/save/${encodeURIComponent(id)}`, { name }))
+    await guardedWrite(await api.put(`/program/invoke/save/${encodeURIComponent(id)}`, { name }))
     toast.success('接口配置已保存')
   } catch (e: any) {
     toast.error(`保存失败: ${e?.message ?? ''}`)
@@ -1504,7 +1348,7 @@ async function pcInvokeDeleteById() {
   const id = prompt('要删除的接口配置 ID:', '') || ''
   if (!(await confirmMsg('确定删除该接口配置？'))) return
   try {
-    await guardedWrite(await api.delete(`/api/program_center/invoke/delete/${encodeURIComponent(id)}`))
+    await guardedWrite(await api.delete(`/program/invoke/delete/${encodeURIComponent(id)}`))
     toast.success('接口配置已删除')
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -1519,8 +1363,8 @@ async function pcConfigSave(kind: string) {
     body = { value: val }
   }
   try {
-    if (kind === 'centerserver') await guardedWrite(await api.put('/api/program_center/config/centerserver', body))
-    else await guardedWrite(await api.put('/api/program_center/config/person', body))
+    if (kind === 'centerserver') await guardedWrite(await api.put('/program/config/centerserver', body))
+    else await guardedWrite(await api.put('/program/config/person', body))
     toast.success('配置已保存')
   } catch (e: any) {
     toast.error(`保存失败: ${e?.message ?? ''}`)
@@ -1529,7 +1373,7 @@ async function pcConfigSave(kind: string) {
 async function pcTokenThreshold() {
   const t = prompt('令牌阈值（数字）:', '1000') || '0'
   try {
-    await guardedWrite(await api.post('/api/program_center/tokenthreshold/update', { threshold: Number(t) }))
+    await guardedWrite(await api.post('/program/tokenthreshold/update', { threshold: Number(t) }))
     toast.success('令牌阈值已更新')
   } catch (e: any) {
     toast.error(`更新失败: ${e?.message ?? ''}`)
@@ -1552,7 +1396,7 @@ async function pcOpenPlatform(op: string) {
         return
       }
       if (!(await confirmMsg('确定修改当前账号口令？'))) return
-      const r: any = await api.post('/api/program_center/config/change/password', {
+      const r: any = await api.post('/program/config/change/password', {
         oldPassword: oldPw,
         newPassword: newPw,
       })
@@ -1561,19 +1405,19 @@ async function pcOpenPlatform(op: string) {
     } else if (op === 'tokenPut') {
       const val = prompt('新的系统令牌值（Token）:', '') || ''
       if (!(await confirmMsg('将覆盖 system.token 配置，确定？'))) return
-      await guardedWrite(await api.put('/api/program_center/config/token', { token: val }))
+      await guardedWrite(await api.put('/program/config/token', { token: val }))
       toast.success('系统令牌已更新')
     } else if (op === 'thresholdPut') {
       const t = prompt('令牌阈值（数字）:', '1000') || '0'
-      await guardedWrite(await api.put('/api/program_center/tokenthreshold/update', { threshold: Number(t) }))
+      await guardedWrite(await api.put('/program/tokenthreshold/update', { threshold: Number(t) }))
       toast.success('令牌阈值（PUT）已更新')
     } else if (op === 'invokeExecGet') {
       if (!(await confirmMsg('执行最新接口并写入调用日志？'))) return
-      const r: any = await api.get('/api/program_center/invoke/flag/execute')
+      const r: any = await api.get('/program/invoke/flag/execute')
       if (r?.success === false || r?.type === 'error') toast.error(`执行失败: ${r?.msg ?? '无可用代理'}`)
       else toast.success(`已执行: ${r?.data?.name ?? '最新接口'}`)
     } else if (op === 'invokeTokenPost') {
-      const r: any = await api.post('/api/program_center/invoke/token', {})
+      const r: any = await api.post('/program/invoke/token', {})
       if (r?.success === false || r?.type === 'error') toast.error(`签发失败: ${r?.msg ?? '未找到令牌配置'}`)
       else toast.success(`调用器令牌: ${String(r?.data?.value ?? '—').slice(0, 12)}…`)
     } else if (op === 'invokeTokenExec') {
@@ -1589,26 +1433,26 @@ async function pcOpenPlatform(op: string) {
       const token = encodeURIComponent(tokenRaw)
       if (!(await confirmMsg('以该令牌执行接口？'))) return
       await guardedWrite(
-        await api.post(`/api/program_center/invoke/${flag}/client/${client}/token/${token}/execute`, {}),
+        await api.post(`/program/invoke/${flag}/client/${client}/token/${token}/execute`, {}),
       )
       toast.success('令牌执行已提交')
     } else if (op === 'moduleComparePost') {
-      await guardedWrite(await api.post('/api/program_center/module/compare/upload', {}))
+      await guardedWrite(await api.post('/program/module/compare/upload', {}))
       toast.success('模块对比上传已提交')
     } else if (op === 'moduleComparePut') {
-      await guardedWrite(await api.put('/api/program_center/module/compare/upload'))
+      await guardedWrite(await api.put('/program/module/compare/upload'))
       toast.success('模块对比同步(PUT)已提交')
     } else if (op === 'avatarPut') {
       const path = prompt('登录头像图路径（资源 path）:', '') || ''
-      await guardedWrite(await api.put('/api/program_center/appstyle/image/login/avatar', { path }))
+      await guardedWrite(await api.put('/program/appstyle/image/login/avatar', { path }))
       toast.success('登录头像图已保存')
     } else if (op === 'avatarEraseGet') {
       if (!(await confirmMsg('清除当前登录头像图？'))) return
-      await guardedWrite(await api.get('/api/program_center/appstyle/image/login/avatar/erase'))
+      await guardedWrite(await api.get('/program/appstyle/image/login/avatar/erase'))
       toast.success('登录头像图已清除')
     } else if (op === 'adminLogout') {
       if (!(await confirmMsg('登出管理台（清除当前管理员会话）？'))) return
-      const r: any = await api.delete('/api/program_center/adminlogin')
+      const r: any = await api.delete('/program/adminlogin')
       if (r?.success === false || r?.type === 'error') toast.error(`登出失败: ${r?.msg ?? '非管理员或无会话'}`)
       else toast.success('管理台已登出')
     }
@@ -1621,34 +1465,34 @@ async function pcU3(op: string) {
   try {
     if (op === 'warnlog') {
       const message = prompt('告警内容:', '') || ''
-      await guardedWrite(await api.post('/api/program_center/warnlog', { level: 'WARN', message }))
+      await guardedWrite(await api.post('/program/warnlog', { level: 'WARN', message }))
     } else if (op === 'dictData') {
       const flag = prompt('字典 flag:', '') || ''
-      await guardedWrite(await api.post(`/api/program_center/dict/${encodeURIComponent(flag)}/data`, {}))
+      await guardedWrite(await api.post(`/program/dict/${encodeURIComponent(flag)}/data`, {}))
     } else if (op === 'dictUpdate') {
       const id = prompt('字典 ID:', '') || ''
       const name = prompt('新名称:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/dict/${encodeURIComponent(id)}`, { name }))
+      await guardedWrite(await api.put(`/program/dict/${encodeURIComponent(id)}`, { name }))
     } else if (op === 'dictDelete') {
       const id = prompt('要删除的字典 ID:', '') || ''
       if (!(await confirmMsg('确定删除该字典？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/dict/${encodeURIComponent(id)}`))
+      await guardedWrite(await api.delete(`/program/dict/${encodeURIComponent(id)}`))
     } else if (op === 'agentUpdate') {
       const flag = prompt('代理 flag:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/agent/${encodeURIComponent(flag)}`, {}))
+      await guardedWrite(await api.put(`/program/agent/${encodeURIComponent(flag)}`, {}))
     } else if (op === 'agentDelete') {
       const flag = prompt('要删除的代理 flag:', '') || ''
       if (!(await confirmMsg('确定删除该代理？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/agent/${encodeURIComponent(flag)}`))
+      await guardedWrite(await api.delete(`/program/agent/${encodeURIComponent(flag)}`))
     } else if (op === 'menuUpdate') {
       const id = prompt('公众号菜单 ID:', '') || ''
-      await guardedWrite(await api.post(`/api/program_center/mpweixin/menu/update/${encodeURIComponent(id)}`, {}))
+      await guardedWrite(await api.post(`/program/mpweixin/menu/update/${encodeURIComponent(id)}`, {}))
     } else if (op === 'menuDelete') {
       const id = prompt('要删除的公众号菜单 ID:', '') || ''
       if (!(await confirmMsg('确定删除该公众号菜单？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/mpweixin/menu/delete/${encodeURIComponent(id)}`))
+      await guardedWrite(await api.delete(`/program/mpweixin/menu/delete/${encodeURIComponent(id)}`))
     } else {
-      await guardedWrite(await api.post('/api/program_center/dict/list/paging/1/size/20', {}))
+      await guardedWrite(await api.post('/program/dict/list/paging/1/size/20', {}))
     }
     toast.success('程序中心操作已提交')
   } catch (e: any) {
@@ -1662,31 +1506,31 @@ async function pcU4Write(op: string) {
       const key = prompt('配置键(key):', '') || ''
       if (!key) return
       const value = prompt('配置值(value):', '') || ''
-      await guardedWrite(await api.put('/api/program_center/config/save', { key, value }))
+      await guardedWrite(await api.put('/program/config/save', { key, value }))
     } else if (op === 'scriptCreate') {
       const name = prompt('脚本名称:', 'script') || 'script'
       const content = prompt('脚本内容:', '') || ''
-      await guardedWrite(await api.post('/api/program_center/script', { name, content }))
+      await guardedWrite(await api.post('/program/script', { name, content }))
     } else if (op === 'dictDataPut') {
       const flag = prompt('字典 flag:', '') || ''
       const path = prompt('字典路径:', 'root') || 'root'
       const value = prompt('数据值(JSON/文本):', '') || ''
       await guardedWrite(
-        await api.put(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`, value),
+        await api.put(`/program/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`, value),
       )
     } else if (op === 'dictDataDel') {
       const flag = prompt('字典 flag:', '') || ''
       const path = prompt('字典路径:', 'root') || 'root'
       if (!(await confirmMsg('确定清空该字典数据？'))) return
       await guardedWrite(
-        await api.delete(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`),
+        await api.delete(`/program/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`),
       )
     } else if (op === 'inputCreate') {
-      await guardedWrite(await api.post('/api/program_center/input/create', {}))
+      await guardedWrite(await api.post('/program/input/create', {}))
     } else if (op === 'outputList') {
-      await guardedWrite(await api.post('/api/program_center/output/list', {}))
+      await guardedWrite(await api.post('/program/output/list', {}))
     } else {
-      await guardedWrite(await api.post('/api/program_center/designer/search', {}))
+      await guardedWrite(await api.post('/program/designer/search', {}))
     }
     toast.success('程序中心操作已提交')
   } catch (e: any) {
@@ -1703,17 +1547,17 @@ async function pcU4Read() {
   const cnt = '20'
   try {
     const [center, license, person, portal, proxy, open, dep, scr, dictP, promptLog, unexLog] = await Promise.all([
-      s(api.get('/api/program_center/config/centerserver')),
-      s(api.get('/api/program_center/config/license')),
-      s(api.get('/api/program_center/config/person')),
-      s(api.get('/api/program_center/config/portal')),
-      s(api.get('/api/program_center/config/proxy')),
-      s(api.get('/api/program_center/config/open')),
-      s(api.post(`/api/program_center/deploy/list/paging/${pg}/size/${sz}`, {})),
-      s(api.post(`/api/program_center/script/list/paging/${pg}/size/${sz}`, {})),
-      s(api.post(`/api/program_center/dict/list/paging/${pg}/size/${sz}`, {})),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/next/${cnt}`)),
-      s(api.get(`/api/program_center/unexpectederrorlog/list/${lid}/next/${cnt}`)),
+      s(api.get('/program/config/centerserver')),
+      s(api.get('/program/config/license')),
+      s(api.get('/program/config/person')),
+      s(api.get('/program/config/portal')),
+      s(api.get('/program/config/proxy')),
+      s(api.get('/program/config/open')),
+      s(api.post(`/program/deploy/list/paging/${pg}/size/${sz}`, {})),
+      s(api.post(`/program/script/list/paging/${pg}/size/${sz}`, {})),
+      s(api.post(`/program/dict/list/paging/${pg}/size/${sz}`, {})),
+      s(api.get(`/program/prompterrorlog/list/${lid}/next/${cnt}`)),
+      s(api.get(`/program/unexpectederrorlog/list/${lid}/next/${cnt}`)),
     ])
     const ok = (r: any) => (r ? '✓' : '—')
     pcU4Text.value = `中心${ok(center)} 许可${ok(license)} 人员${ok(person)} 门户${ok(portal)} 代理${ok(proxy)} 开放${ok(open)} | 部署${ok(dep)} 脚本${ok(scr)} 字典${ok(dictP)} 提示日志${ok(promptLog)} 异常日志${ok(unexLog)}`
@@ -1732,16 +1576,16 @@ async function pcU5Read() {
   const lg = 'root'
   try {
     const rs = await Promise.all([
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/next/${cnt}/date/${dt}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/next/${cnt}/exceptionclass/${ec}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/next/${cnt}/loggername/${lg}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/prev/${cnt}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/prev/${cnt}/date/${dt}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/prev/${cnt}/exceptionclass/${ec}`)),
-      s(api.get(`/api/program_center/prompterrorlog/list/${lid}/prev/${cnt}/loggername/${lg}`)),
-      s(api.get(`/api/program_center/unexpectederrorlog/list/${lid}/next/${cnt}/date/${dt}`)),
-      s(api.get(`/api/program_center/unexpectederrorlog/list/${lid}/prev/${cnt}`)),
-      s(api.get(`/api/program_center/unexpectederrorlog/list/${lid}/prev/${cnt}/date/${dt}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/next/${cnt}/date/${dt}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/next/${cnt}/exceptionclass/${ec}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/next/${cnt}/loggername/${lg}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/prev/${cnt}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/prev/${cnt}/date/${dt}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/prev/${cnt}/exceptionclass/${ec}`)),
+      s(api.get(`/program/prompterrorlog/list/${lid}/prev/${cnt}/loggername/${lg}`)),
+      s(api.get(`/program/unexpectederrorlog/list/${lid}/next/${cnt}/date/${dt}`)),
+      s(api.get(`/program/unexpectederrorlog/list/${lid}/prev/${cnt}`)),
+      s(api.get(`/program/unexpectederrorlog/list/${lid}/prev/${cnt}/date/${dt}`)),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     pcU4Text.value = `错误日志游标读 ${rs.length} 条命中 ${hit}`
@@ -1756,9 +1600,9 @@ async function pcScheduleStats() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/program_center/bar/create/mass/from/count', {})),
-      s(api.post('/api/program_center/foo/create/mass/from/count', {})),
-      s(api.get('/api/program_center/foo/create/mass/0/10')),
+      s(api.post('/program/bar/create/mass/from/count', {})),
+      s(api.post('/program/foo/create/mass/from/count', {})),
+      s(api.get('/program/foo/create/mass/0/10')),
     ])
     const hit = rs.filter((r) => r != null).length
     pcU4Text.value = `调度任务统计 ${rs.length} 条，返回 ${hit}`
@@ -1786,24 +1630,24 @@ async function pcU6Read() {
   const frm = '0'
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/agent/flag/file')),
-      s(api.get('/api/program_center/authentication')),
-      s(api.post(`/api/program_center/captcha/v2/create/width/${w}/height/${h}`, {})),
-      s(api.get(`/api/program_center/captcha/${cid}/validate/answer/${ans}`)),
-      s(api.post(`/api/program_center/code/create/mobile/${mob}`, {})),
-      s(api.get(`/api/program_center/code/validate/mobile/${mob}/answer/${ans}`)),
-      s(api.get(`/api/program_center/code/validate/mobile/${mob}/answer/${ans}/cascade`)),
-      s(api.get('/api/program_center/config/collect')),
-      s(api.get('/api/program_center/config/open/run/time/config')),
-      s(api.get('/api/program_center/config-open/get/disable/export/enable')),
-      s(api.get('/api/program_center/config/change/password')),
-      s(api.get('/api/program_center/mpweixin/check')),
-      s(api.get(`/api/program_center/bar/select3/field/${fld}/value/${val}/count/${cnt}`)),
-      s(api.get(`/api/program_center/bar/select4/field/${fld}/value/${val}/count/${cnt}`)),
-      s(api.get(`/api/program_center/bar/create/mass/${frm}/${cnt}`)),
-      s(api.post(`/api/program_center/code/list/paging/${pg}/size/${sz}`, {})),
-      s(api.post('/api/program_center/module/output', {})),
-      s(api.post('/api/program_center/module/output/structure', {})),
+      s(api.get('/program/agent/flag/file')),
+      s(api.get('/program/authentication')),
+      s(api.post(`/program/captcha/v2/create/width/${w}/height/${h}`, {})),
+      s(api.get(`/program/captcha/${cid}/validate/answer/${ans}`)),
+      s(api.post(`/program/code/create/mobile/${mob}`, {})),
+      s(api.get(`/program/code/validate/mobile/${mob}/answer/${ans}`)),
+      s(api.get(`/program/code/validate/mobile/${mob}/answer/${ans}/cascade`)),
+      s(api.get('/program/config/collect')),
+      s(api.get('/program/config/open/run/time/config')),
+      s(api.get('/program/config-open/get/disable/export/enable')),
+      s(api.get('/program/config/change/password')),
+      s(api.get('/program/mpweixin/check')),
+      s(api.get(`/program/bar/select3/field/${fld}/value/${val}/count/${cnt}`)),
+      s(api.get(`/program/bar/select4/field/${fld}/value/${val}/count/${cnt}`)),
+      s(api.get(`/program/bar/create/mass/${frm}/${cnt}`)),
+      s(api.post(`/program/code/list/paging/${pg}/size/${sz}`, {})),
+      s(api.post('/program/module/output', {})),
+      s(api.post('/program/module/output/structure', {})),
     ])
     const hit = rs.filter((r) => (r as any) != null).length
     pcU4Text.value = `程序中心只读端点 ${rs.length} 条，返回 ${hit}`
@@ -1818,19 +1662,19 @@ async function pcU5Write(op: string) {
     if (op === 'appDelete') {
       const id = prompt('要删除的应用 ID:', '') || ''
       if (!(await confirmMsg('确定删除该应用？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/application/delete/${encodeURIComponent(id)}`))
+      await guardedWrite(await api.delete(`/program/application/delete/${encodeURIComponent(id)}`))
     } else if (op === 'scriptPut') {
       const flag = prompt('脚本 flag:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/script/${encodeURIComponent(flag)}`, {}))
+      await guardedWrite(await api.put(`/program/script/${encodeURIComponent(flag)}`, {}))
     } else if (op === 'dictData') {
       const df = prompt('字典 flag:', '') || ''
       const path = prompt('路径:', 'root') || 'root'
       await guardedWrite(
-        await api.post(`/api/program_center/dict/${encodeURIComponent(df)}/${encodeURIComponent(path)}/data`, {}),
+        await api.post(`/program/dict/${encodeURIComponent(df)}/${encodeURIComponent(path)}/data`, {}),
       )
-    } else if (op === 'cacheDispatch') await guardedWrite(await api.put('/api/program_center/cachedispatch', {}))
-    else if (op === 'scheduleReport') await guardedWrite(await api.post('/api/program_center/schedule/report', {}))
-    else await guardedWrite(await api.put('/api/program_center/module/list', {}))
+    } else if (op === 'cacheDispatch') await guardedWrite(await api.put('/program/cachedispatch', {}))
+    else if (op === 'scheduleReport') await guardedWrite(await api.post('/program/schedule/report', {}))
+    else await guardedWrite(await api.put('/program/module/list', {}))
     toast.success('程序中心写操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -1841,22 +1685,22 @@ async function pcU6(op: string) {
   try {
     if (op === 'agentDisable') {
       const f = encodeURIComponent(prompt('代理 flag:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/agent/${f}/disable`))
+      await guardedWrite(await api.get(`/program/agent/${f}/disable`))
     } else if (op === 'agentEnable') {
       const f = encodeURIComponent(prompt('代理 flag:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/agent/${f}/enable`))
+      await guardedWrite(await api.get(`/program/agent/${f}/enable`))
     } else if (op === 'agentSave') {
       const id = encodeURIComponent(prompt('代理 ID:', '') || '')
       const name = prompt('代理名称:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/agent/save/${id}`, { name }))
+      await guardedWrite(await api.put(`/program/agent/save/${id}`, { name }))
     } else if (op === 'invokeGet') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/invoke/${f}`))
+      await guardedWrite(await api.get(`/program/invoke/${f}`))
     } else if (op === 'invokeUpdate') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
       const name = prompt('调用器名称:', '') || ''
       await guardedWrite(
-        await api.put(`/api/program_center/invoke/${f}`, {
+        await api.put(`/program/invoke/${f}`, {
           name,
           alias: '',
           category: '',
@@ -1868,24 +1712,24 @@ async function pcU6(op: string) {
     } else if (op === 'invokeDelete') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
       if (!(await confirmMsg('确定删除该调用器？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/invoke/${f}`))
+      await guardedWrite(await api.delete(`/program/invoke/${f}`))
     } else if (op === 'invokeExecGet') {
       const f = encodeURIComponent(prompt('调用器 flag:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/invoke/${f}/execute/get`))
+      await guardedWrite(await api.get(`/program/invoke/${f}/execute/get`))
     } else if (op === 'moduleOutputFile') {
       const id = encodeURIComponent(prompt('模块 ID:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/module/output/${id}/file`))
+      await guardedWrite(await api.get(`/program/module/output/${id}/file`))
     } else if (op === 'moduleWrite') {
       const id = encodeURIComponent(prompt('模块 ID:', '') || '')
-      await guardedWrite(await api.put(`/api/program_center/module/write/${id}`, {}))
+      await guardedWrite(await api.put(`/program/module/write/${id}`, {}))
     } else if (op === 'moduleRemoveStruct') {
       const id = encodeURIComponent(prompt('模块 ID:', '') || '')
       if (!(await confirmMsg('确定删除该模块结构？'))) return
-      await guardedWrite(await api.delete(`/api/program_center/module/remove/structure/${id}`))
+      await guardedWrite(await api.delete(`/program/module/remove/structure/${id}`))
     } else {
       const id = encodeURIComponent(prompt('应用 ID:', '') || '')
       const name = prompt('应用名称:', '') || ''
-      await guardedWrite(await api.put(`/api/program_center/application/save/${id}`, { name }))
+      await guardedWrite(await api.put(`/program/application/save/${id}`, { name }))
     }
     toast.success('程序中心操作已提交')
   } catch (e: any) {
@@ -1895,16 +1739,16 @@ async function pcU6(op: string) {
 // rev396：程序中心 数据输入 比较/覆盖/创建/预备覆盖/预备创建 + Jest 清缓存(按源) 真实路由（input_* 均 Path-free pool-only 空体、jest_clear_cache handler 忽略 {source} 参不 trap500；POST/PUT 孪生择一，用户触发）
 async function pcU7(op: string) {
   try {
-    if (op === 'inputCompare') await guardedWrite(await api.post('/api/program_center/input/compare', {}))
-    else if (op === 'inputCover') await guardedWrite(await api.post('/api/program_center/input/cover', {}))
-    else if (op === 'inputCreate') await guardedWrite(await api.put('/api/program_center/input/create', {}))
+    if (op === 'inputCompare') await guardedWrite(await api.post('/program/input/compare', {}))
+    else if (op === 'inputCover') await guardedWrite(await api.post('/program/input/cover', {}))
+    else if (op === 'inputCreate') await guardedWrite(await api.put('/program/input/create', {}))
     else if (op === 'inputPrepareCover')
-      await guardedWrite(await api.post('/api/program_center/input/prepare/cover', {}))
+      await guardedWrite(await api.post('/program/input/prepare/cover', {}))
     else if (op === 'inputPrepareCreate')
-      await guardedWrite(await api.post('/api/program_center/input/prepare/create', {}))
+      await guardedWrite(await api.post('/program/input/prepare/create', {}))
     else {
       const src = encodeURIComponent(prompt('缓存源:', '') || '')
-      await guardedWrite(await api.get(`/api/program_center/jest/clear/cache/${src}`))
+      await guardedWrite(await api.get(`/program/jest/clear/cache/${src}`))
     }
     toast.success('程序中心操作已提交')
   } catch (e: any) {
@@ -1916,10 +1760,10 @@ async function pcU8() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/command/execute')),
-      s(api.get('/api/program_center/deploy/server/o2')),
-      s(api.get('/api/program_center/deploy/server/resource')),
-      s(api.get('/api/program_center/center/regist/applications')),
+      s(api.get('/program/command/execute')),
+      s(api.get('/program/deploy/server/o2')),
+      s(api.get('/program/deploy/server/resource')),
+      s(api.get('/program/center/regist/applications')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`程序中心命令/部署读 ${rs.length} 条命中 ${hit}`)
@@ -1932,10 +1776,10 @@ async function pcU9() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/invoke/flag/file')),
-      s(api.get('/api/program_center/invoke/token')),
-      s(api.get('/api/program_center/market/flag/cover/pic')),
-      s(api.get('/api/program_center/dingding/get/callback/aes')),
+      s(api.get('/program/invoke/flag/file')),
+      s(api.get('/program/invoke/token')),
+      s(api.get('/program/market/flag/cover/pic')),
+      s(api.get('/program/dingding/get/callback/aes')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`程序中心只读 ${rs.length} 条命中 ${hit}`)
@@ -1947,9 +1791,9 @@ async function pcU9() {
 async function pcU10() {
   if (!(await confirmMsg('确定触发集成同步/清缓存？'))) return
   try {
-    await guardedWrite(await api.get('/api/program_center/andfx/pull/sync'))
-    await guardedWrite(await api.get('/api/program_center/dingding/pull/sync'))
-    await guardedWrite(await api.get('/api/program_center/jest/clear/cache/source'))
+    await guardedWrite(await api.get('/program/andfx/pull/sync'))
+    await guardedWrite(await api.get('/program/dingding/pull/sync'))
+    await guardedWrite(await api.get('/program/jest/clear/cache/source'))
     toast.success('集成同步已触发')
   } catch (e: any) {
     toast.error(`触发失败: ${e?.message ?? ''}`)
@@ -1960,9 +1804,9 @@ async function pcU11() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/qiyeweixin/pull/sync')),
-      s(api.get('/api/program_center/zhengwudingding/regist/callback')),
-      s(api.get('/api/program_center/apppack/pack/info/logo')),
+      s(api.get('/program/qiyeweixin/pull/sync')),
+      s(api.get('/program/zhengwudingding/regist/callback')),
+      s(api.get('/program/apppack/pack/info/logo')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`企微/政务钉钉/打包 ${rs.length} 条命中 ${hit}`)
@@ -1975,9 +1819,9 @@ async function pcU12() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/appstyle/current/update')),
-      s(api.get('/api/program_center/mpweixin/menu/create/to/weixin')),
-      s(api.get('/api/program_center/apppack/server/connect')),
+      s(api.get('/program/appstyle/current/update')),
+      s(api.get('/program/mpweixin/menu/create/to/weixin')),
+      s(api.get('/program/apppack/server/connect')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`样式/公众号/打包 ${rs.length} 条命中 ${hit}`)
@@ -1988,16 +1832,16 @@ async function pcU12() {
 // rev427：程序中心 WeLink 拉取同步(落 x_program_sync_log)·前端异常日志上报(prompterrorlog→x_program_prompt_error_log·unexpectederrorlog→x_program_unexpected_error_log) 三条 pool-only 写审计/日志，distinct 表，无外部 HTTP
 async function pcU13() {
   try {
-    await guardedWrite(await api.get('/api/program_center/welink/pull/sync'))
+    await guardedWrite(await api.get('/program/welink/pull/sync'))
     await guardedWrite(
-      await api.post('/api/program_center/prompterrorlog', {
+      await api.post('/program/prompterrorlog', {
         exceptionClass: 'ClientPromptError',
         loggerName: 'ProgramCenterApp',
         message: '控制台手动上报提示异常',
       }),
     )
     await guardedWrite(
-      await api.post('/api/program_center/unexpectederrorlog', {
+      await api.post('/program/unexpectederrorlog', {
         errorType: 'ClientUnexpected',
         message: '控制台手动上报未预期异常',
         stackTrace: '',
@@ -2013,9 +1857,9 @@ async function pcU14() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.get('/api/program_center/zhengwudingding/pull/sync')),
-      s(api.get('/api/program_center/market/list/install/log/paging/page/size/size')),
-      s(api.get('/api/program_center/apppack/pack/info/android/repack')),
+      s(api.get('/program/zhengwudingding/pull/sync')),
+      s(api.get('/program/market/list/install/log/paging/page/size/size')),
+      s(api.get('/program/apppack/pack/info/android/repack')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`政务钉钉/安装日志/重打包 ${rs.length} 条命中 ${hit}`)
@@ -2028,11 +1872,11 @@ async function pcU15() {
   try {
     const name = prompt('打包名称:', 'android-pack') || 'android-pack'
     const version = prompt('版本号:', '1.0.0') || '1.0.0'
-    await guardedWrite(await api.post('/api/program_center/apppack/pack/info/android/start', { name, version }))
+    await guardedWrite(await api.post('/program/apppack/pack/info/android/start', { name, version }))
     const pubId = prompt('要发布的打包 ID（可空跳过发布）:', '') || ''
     if (pubId.trim())
-      await guardedWrite(await api.post('/api/program_center/apppack/pack/info/file/publish', { id: pubId }))
-    await guardedWrite(await api.post('/api/program_center/welink/request/pull/sync', {}))
+      await guardedWrite(await api.post('/program/apppack/pack/info/file/publish', { id: pubId }))
+    await guardedWrite(await api.post('/program/welink/request/pull/sync', {}))
     toast.success('打包/同步已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -2041,14 +1885,14 @@ async function pcU15() {
 // rev430：程序中心 中心注册应用清单(PUT 读 x_applications 无参)·输出按flag选择(PUT UPDATE x_program_output by flag)·调用器按flag改文本(PUT UPDATE x_program_invoke text) 三条，distinct 表，无外部 HTTP
 async function pcU16() {
   try {
-    await guardedWrite(await api.put('/api/program_center/center/regist/applications', {}))
+    await guardedWrite(await api.put('/program/center/regist/applications', {}))
     const outFlag = prompt('输出 flag（可空跳过）:', '') || ''
     if (outFlag.trim())
-      await guardedWrite(await api.put(`/api/program_center/output/${encodeURIComponent(outFlag)}/select`, {}))
+      await guardedWrite(await api.put(`/program/output/${encodeURIComponent(outFlag)}/select`, {}))
     const invFlag = prompt('调用器 flag（可空跳过）:', '') || ''
     if (invFlag.trim())
       await guardedWrite(
-        await api.put(`/api/program_center/invoke/${encodeURIComponent(invFlag)}/file`, { text: '控制台更新' }),
+        await api.put(`/program/invoke/${encodeURIComponent(invFlag)}/file`, { text: '控制台更新' }),
       )
     toast.success('注册/输出/调用器已提交')
   } catch (e: any) {
@@ -2059,17 +1903,17 @@ async function pcU16() {
 async function pcU17() {
   try {
     await guardedWrite(
-      await api.post('/api/program_center/deploy/server/resource', {
+      await api.post('/program/deploy/server/resource', {
         name: '控制台资源',
         type: 'manual',
         path: '/deploy/manual',
       }),
     )
-    await guardedWrite(await api.post('/api/program_center/qiyeweixin', {}))
+    await guardedWrite(await api.post('/program/qiyeweixin', {}))
     const flag = prompt('Agent flag（可空跳过部署文件）:', '') || ''
     if (flag.trim())
       await guardedWrite(
-        await api.put(`/api/program_center/agent/${encodeURIComponent(flag)}/file`, {
+        await api.put(`/program/agent/${encodeURIComponent(flag)}/file`, {
           fileName: 'agent-file',
           filePath: '/agent/file',
         }),
@@ -2084,8 +1928,8 @@ async function pcU18() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const sid = prompt('调度 ID（可空=取最新）:', '') || ''
-    await api.post('/api/program_center/schedule/schedule/fire', sid.trim() ? { id: sid } : {})
-    const r: any = await s(api.post('/api/program_center/mpweixin/check', {}))
+    await api.post('/program/schedule/schedule/fire', sid.trim() ? { id: sid } : {})
+    const r: any = await s(api.post('/program/mpweixin/check', {}))
     toast.success(`调度已触发 · 公众号菜单 ${(r as any)?.data?.menus ?? '—'}`)
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -2103,7 +1947,7 @@ async function pcU19(op: string) {
         toast.error('JSON 解析失败')
         return
       }
-      await guardedWrite(await api.put('/api/program_center/appstyle', data))
+      await guardedWrite(await api.put('/program/appstyle', data))
       toast.success('应用样式配置已保存')
     } else if (op === 'runtime') {
       const raw = prompt('运行时配置(JSON):', '{}') || '{}'
@@ -2114,30 +1958,14 @@ async function pcU19(op: string) {
         toast.error('JSON 解析失败')
         return
       }
-      await guardedWrite(await api.post('/api/program_center/config/open/run/time/config', data))
+      await guardedWrite(await api.post('/program/config/open/run/time/config', data))
       toast.success('运行时配置已保存')
     } else {
-      await guardedWrite(await api.put('/api/program_center/module/output', {}))
+      await guardedWrite(await api.put('/program/module/output', {}))
       toast.success('模块输出同步已触发')
     }
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
-  }
-}
-async function loadMarketLogs() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const flag = 'default'
-  const category = 'default'
-  try {
-    const [byFlag, litFlag, paging] = await Promise.all([
-      s(api.get(`/api/program_center/market/${encodeURIComponent(flag)}/install/log`)),
-      s(api.get(`/api/program_center/market/flag/install/log`)),
-      s(api.get(`/api/program_center/market/list/paging/1/size/20/category/${encodeURIComponent(category)}`)),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    marketLogText.value = `安装日志(按flag) ${n(byFlag)} | 安装日志(默认) ${n(litFlag)} | 市场分页(按分类) ${n(paging)}`
-  } catch (e: any) {
-    toast.error(`加载市场安装日志失败: ${e?.message ?? ''}`)
   }
 }
 // rev279：program_center 应用风格图元 5 条真实 distinct 读路由（同表 x_program_deploy_resource 但 resource_type 各异，返回 id/name/type/path 元数据非二进制，arity0）
@@ -2146,11 +1974,11 @@ async function loadAppStyleImages() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [top, launch, blur, focus, proc] = await Promise.all([
-      s(api.get(`/api/program_center/appstyle/image/application/top`)),
-      s(api.get(`/api/program_center/appstyle/image/launch/logo`)),
-      s(api.get(`/api/program_center/appstyle/image/menu/logo/blur`)),
-      s(api.get(`/api/program_center/appstyle/image/menu/logo/focus`)),
-      s(api.get(`/api/program_center/appstyle/image/process/default`)),
+      s(api.get(`/program/appstyle/image/application/top`)),
+      s(api.get(`/program/appstyle/image/launch/logo`)),
+      s(api.get(`/program/appstyle/image/menu/logo/blur`)),
+      s(api.get(`/program/appstyle/image/menu/logo/focus`)),
+      s(api.get(`/program/appstyle/image/process/default`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '有' : '无')
     appStyleText.value = `应用顶图 ${has(top)} | 启动Logo ${has(launch)} | 菜单Logo模糊 ${has(blur)} | 菜单Logo聚焦 ${has(focus)} | 流程默认 ${has(proc)}`
@@ -2168,12 +1996,12 @@ async function loadDeployDictDistribute() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [deploy, market, dict, distribute, collect] = await Promise.all([
-      s(api.get(`/api/program_center/deploy/server/o2`)),
-      s(api.get(`/api/program_center/market/flag`)),
-      s(api.get(`/api/program_center/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`)),
-      s(api.get(`/api/program_center/distribute/assemble/source/${encodeURIComponent(source)}`)),
+      s(api.get(`/program/deploy/server/o2`)),
+      s(api.get(`/program/market/flag`)),
+      s(api.get(`/program/dict/${encodeURIComponent(flag)}/${encodeURIComponent(path)}/data`)),
+      s(api.get(`/program/distribute/assemble/source/${encodeURIComponent(source)}`)),
       // rev274：collect/name/{name}/exist → x_program_collect(新表，query_opt arity1)
-      s(api.get(`/api/program_center/collect/name/${encodeURIComponent(collectName)}/exist`)),
+      s(api.get(`/program/collect/name/${encodeURIComponent(collectName)}/exist`)),
     ])
     const has = (r: any) => ((r as any)?.data ? '命中' : '未命中')
     deployDistText.value = `o2部署 ${has(deploy)} | 市场模块 ${has(market)} | 字典数据 ${has(dict)} | 分发源 ${has(distribute)} | 收藏存在 ${has(collect)}`
@@ -2185,8 +2013,8 @@ async function loadDataStructure() {
   try {
     // GET program_center/datastructure/modules/all + module/output/list/structure —— 数据结构模块
     const [mods, structs] = await Promise.all([
-      api.get('/api/program_center/datastructure/modules/all'),
-      api.get('/api/program_center/module/output/list/structure'),
+      api.get('/program/datastructure/modules/all'),
+      api.get('/program/module/output/list/structure'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     dsText.value = `数据结构模块 ${n(mods)} / 输出结构 ${n(structs)}`
@@ -2198,9 +2026,9 @@ async function loadDesignerJest() {
   try {
     // 消费 program_center 三条无参真实路由：设计器搜索 / Jest 中心清单 / 脚本基准
     const [designer, jestCenter, bench] = await Promise.all([
-      api.get('/api/program_center/designer/search'),
-      api.get('/api/program_center/jest/center/list'),
-      api.get('/api/program_center/validation/scripting/benchmark'),
+      api.get('/program/designer/search'),
+      api.get('/program/jest/center/list'),
+      api.get('/program/validation/scripting/benchmark'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `设计器搜索 ${n(designer)} / 中心测试 ${n(jestCenter)} / 脚本基准 ${n(bench)}`
@@ -2212,9 +2040,9 @@ async function loadProgramAlias() {
   try {
     // 消费 program 别名族三条真实路由（与 program_center 前缀不同的注册路径）：应用清单 / 当前样式 / 数据结构模块
     const [apps, style, modules] = await Promise.all([
-      api.get('/api/program/applications'),
-      api.get('/api/program/appstyle/current/style'),
-      api.get('/api/program/datastructure/modules/all'),
+      api.get('/program/applications'),
+      api.get('/program/appstyle/current/style'),
+      api.get('/program/datastructure/modules/all'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `应用 ${n(apps)} / 当前样式 ${n(style)} / 数据结构 ${n(modules)}`
@@ -2226,9 +2054,9 @@ async function loadWeixinMeta() {
   try {
     // 消费 program_center 三条无参真实路由：微信菜单清单 / 校验元数据 / 模块输出结构
     const [menu, meta, struct] = await Promise.all([
-      api.get('/api/program_center/mpweixin/menu/list/weixin'),
-      api.get('/api/program_center/validation/meta'),
-      api.get('/api/program_center/module/output/structure'),
+      api.get('/program/mpweixin/menu/list/weixin'),
+      api.get('/program/validation/meta'),
+      api.get('/program/module/output/structure'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `微信菜单 ${n(menu)} / 校验元 ${n(meta)} / 输出结构 ${n(struct)}`
@@ -2236,27 +2064,13 @@ async function loadWeixinMeta() {
     toast.error(`加载微信/校验失败: ${e?.message ?? ''}`)
   }
 }
-async function loadErrorLogStats() {
-  try {
-    // 消费 program_center 三条无参真实路由：错误日志按异常类统计 / 按 logger 统计 / 当前节点转储数据
-    const [byExc, byLogger, curNode] = await Promise.all([
-      api.get('/api/program_center/prompterrorlog/count/exceptionclass'),
-      api.get('/api/program_center/prompterrorlog/count/loggername'),
-      api.get('/api/program_center/config/list/dump/data/current/node'),
-    ])
-    const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
-    dsText.value = `按异常类 ${n(byExc)} / 按Logger ${n(byLogger)} / 当前节点 ${n(curNode)}`
-  } catch (e: any) {
-    toast.error(`加载错误日志统计失败: ${e?.message ?? ''}`)
-  }
-}
 async function loadOutputMeta() {
   try {
     // 消费 program_center 三条无参真实路由：输出清单 / 模块分类清单 / 存储映射
     const [output, modCat, storage] = await Promise.all([
-      api.get('/api/program_center/output/list'),
-      api.get('/api/program_center/module/list/category'),
-      api.get('/api/program_center/storagemappings'),
+      api.get('/program/output/list'),
+      api.get('/program/module/list/category'),
+      api.get('/program/storagemappings'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `输出 ${n(output)} / 模块分类 ${n(modCat)} / 存储映射 ${n(storage)}`
@@ -2268,9 +2082,9 @@ async function loadSchedule() {
   try {
     // 消费 program_center 三条无参真实路由：调度清单 / 本地调度清单 / 调度报告
     const [sched, local, report] = await Promise.all([
-      api.get('/api/program_center/schedule/list/schedule'),
-      api.get('/api/program_center/schedule/list/schedulelocal'),
-      api.get('/api/program_center/schedule/report'),
+      api.get('/program/schedule/list/schedule'),
+      api.get('/program/schedule/list/schedulelocal'),
+      api.get('/program/schedule/report'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `调度 ${n(sched)} / 本地调度 ${n(local)} / 报告 ${n(report)}`
@@ -2282,9 +2096,9 @@ async function loadJestModule() {
   try {
     // 消费 program_center 三条无参真实路由：Jest 测试清单 / Jest 版本 / 模块清单
     const [jest, version, modules] = await Promise.all([
-      api.get('/api/program_center/jest/list'),
-      api.get('/api/program_center/jest/version'),
-      api.get('/api/program_center/module/list'),
+      api.get('/program/jest/list'),
+      api.get('/program/jest/version'),
+      api.get('/program/module/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     const ver = (version as any)?.data?.version ?? ((version as any)?.data ? '有' : '—')
@@ -2297,9 +2111,9 @@ async function loadConfigDump() {
   try {
     // 消费 program_center 三条无参真实路由：配置转储 / 转储数据清单 / 三元配置管理
     const [dump, dumpData, ternary] = await Promise.all([
-      api.get('/api/program_center/config'),
-      api.get('/api/program_center/config/list/dump/data'),
-      api.get('/api/program_center/config/ternary/management'),
+      api.get('/program/config'),
+      api.get('/program/config/list/dump/data'),
+      api.get('/program/config/ternary/management'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : (r as any)?.data ? 1 : 0)
     dsText.value = `配置转储 ${n(dump)} / 转储数据 ${n(dumpData)} / 三元管理 ${n(ternary)}`
@@ -2311,9 +2125,9 @@ async function loadDeployMeta() {
   try {
     // 消费 program_center 三条无参真实路由：系统 Token 配置 / 部署资源 / 节点命令清单
     const [token, resource, nodes] = await Promise.all([
-      api.get('/api/program_center/config/token'),
-      api.get('/api/program_center/deploy/server/resource'),
-      api.get('/api/program_center/command/list/node'),
+      api.get('/program/config/token'),
+      api.get('/program/deploy/server/resource'),
+      api.get('/program/command/list/node'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const hasToken = (token as any)?.data ? '有' : '无'
@@ -2326,9 +2140,9 @@ async function loadDsTables() {
   try {
     // 消费 program_center 三条无参真实路由：全部数据表 / 全部字段 / 验证码清单
     const [tables, fields, captcha] = await Promise.all([
-      api.get('/api/program_center/datastructure/tables/all'),
-      api.get('/api/program_center/datastructure/fileds/all'),
-      api.get('/api/program_center/captcha/list'),
+      api.get('/program/datastructure/tables/all'),
+      api.get('/program/datastructure/fileds/all'),
+      api.get('/program/captcha/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     dsText.value = `数据表 ${n(tables)} / 字段 ${n(fields)} / 验证码 ${n(captcha)}`
@@ -2340,7 +2154,7 @@ async function loadConfigs() {
   loadingConfig.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/config/list')
+    const r: any = await api.get('/program/config/list')
     configs.value = (r.data ?? []) as Config[]
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -2353,7 +2167,7 @@ async function loadConfigApps() {
   loadingConfig.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/config/list/application')
+    const r: any = await api.get('/program/config/list/application')
     configs.value = (r.data ?? []) as Config[]
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -2366,7 +2180,7 @@ async function loadConfigEntities() {
   loadingConfig.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/config/list/entity')
+    const r: any = await api.get('/program/config/list/entity')
     configs.value = (r.data ?? []) as Config[]
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -2382,7 +2196,7 @@ async function saveConfig() {
   const category = prompt('分类（可选）:', '') ?? ''
   try {
     // 后端 config_save：ConfigSaveRequest{ key(必填)/value/category/creator }，key 冲突则更新
-    await api.post('/api/program_center/config/save', { key, value, category })
+    await api.post('/program/config/save', { key, value, category })
     loadConfigs()
   } catch (e: any) {
     toast.error(`保存失败: ${e?.message ?? ''}`)
@@ -2393,7 +2207,7 @@ async function loadCurrentStyle() {
   loadingStyle.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/appstyle/current/style')
+    const r: any = await api.get('/program/appstyle/current/style')
     const d = r.data
     styleApps.value = (Array.isArray(d) ? d : d ? [d] : []) as StyleApp[]
   } catch (e) {
@@ -2407,7 +2221,7 @@ async function loadPortalApps() {
   loadingStyle.value = true
   loadError.value = ''
   try {
-    const r: any = await api.get('/api/program_center/appstyle/index/portal')
+    const r: any = await api.get('/program/appstyle/index/portal')
     styleApps.value = (r.data ?? []) as StyleApp[]
   } catch (e) {
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
@@ -2427,7 +2241,7 @@ function filterCat(cat: string) {
 }
 async function loadTopThree() {
   try {
-    const r: any = await api.get('/api/program_center/market/list/top/three')
+    const r: any = await api.get('/program/market/list/top/three')
     markets.value = (r.data ?? []) as Market[]
   } catch {
     toast.error('加载热门失败')
@@ -2435,7 +2249,7 @@ async function loadTopThree() {
 }
 async function installMarket(m: Market) {
   try {
-    await guardedWrite(await api.get(`/api/program_center/market/${encodeURIComponent(m.id || '')}/install/or/update`))
+    await guardedWrite(await api.get(`/program/market/${encodeURIComponent(m.id || '')}/install/or/update`))
     toast.success('安装/更新已触发')
     checkVersion(m)
   } catch (e: any) {
@@ -2445,7 +2259,7 @@ async function installMarket(m: Market) {
 async function checkVersion(m: Market) {
   if (!m.id) return
   try {
-    const r: any = await api.get(`/api/program_center/market/${encodeURIComponent(m.id)}/installed/version`)
+    const r: any = await api.get(`/program/market/${encodeURIComponent(m.id)}/installed/version`)
     installedVer.value = { ...installedVer.value, [m.id]: r.data?.version || '未安装' }
   } catch {
     /* 未部署时后端返回 error，忽略 */
@@ -2454,7 +2268,7 @@ async function checkVersion(m: Market) {
 async function uninstallMarket(m: Market) {
   if (!(await confirmMsg(`确定卸载「${m.name || m.title || m.id}」？`))) return
   try {
-    await guardedWrite(await api.get(`/api/program_center/market/${encodeURIComponent(m.id || '')}/uninstall`))
+    await guardedWrite(await api.get(`/program/market/${encodeURIComponent(m.id || '')}/uninstall`))
     toast.success('卸载已触发')
     checkVersion(m)
   } catch (e: any) {
@@ -2464,7 +2278,7 @@ async function uninstallMarket(m: Market) {
 loadMarketCats()
 
 // MPWeixin 扩展
-// 注：后端 /api/program_center/mpweixin/check 与 /mpweixin/menu/add 为无参占位注册，
+// 注：后端 /program/mpweixin/check 与 /mpweixin/menu/add 为无参占位注册，
 // 其 handler 需 Path 参数 → 运行时必 500（同 BBS 裸路由问题），且无参数化正确路由可改调；
 // 小程序菜单管理（list/delete/update 参数化路由可用但无对应管理 UI）暂不提供入口，
 // 移除死调用避免客户打到 500。

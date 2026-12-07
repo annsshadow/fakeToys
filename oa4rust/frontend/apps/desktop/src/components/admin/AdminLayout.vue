@@ -40,7 +40,7 @@
     <div class="admin-main">
       <header class="admin-header">
         <div class="admin-breadcrumb">
-          <router-link to="/app/admin/control-panel" class="admin-breadcrumb-link">系统管理</router-link>
+          <router-link to="/admin/control-panel" class="admin-breadcrumb-link">系统管理</router-link>
           <span class="admin-breadcrumb-sep">/</span>
           <span class="admin-breadcrumb-group">{{ currentGroupLabel }}</span>
 

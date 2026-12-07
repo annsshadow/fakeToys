@@ -51,7 +51,7 @@ describe('R305 P0B 搜索/文件/消息 AI 令牌深度消费契约', () => {
     for (const id of ['search-business-view', 'search-header', 'search-panel', 'search-form', 'search-results-tabs']) {
       expect(tpl).toContain(`data-testid="${id}"`)
     }
-    expect(search).toContain("api.post('/api/queryview/search'")
+    expect(search).toContain("api.post('/queryview/search'")
   })
 
   it('文件管理页把既有现代化外壳补成双 ai-page 容器并令牌化骨架/栅格', () => {

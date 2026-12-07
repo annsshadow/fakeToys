@@ -59,7 +59,7 @@ describe('R163 三个孤立零消费 Api 对象删除且基线只降不升', () 
     expect(api, 'API 未注册基线须从 178 合法下调').toBeLessThan(178)
     expect(api, 'API 未注册基线不得为负或过小').toBeGreaterThan(100)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'legacy 基线 859 不得改动').toBe(859)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'fixture 路径下限 4054 不得改动').toBe(4054)
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'fixture 路径下限 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(4052)
   })
 
   it('④ 双向反证 3 组 CAS 注入必被 detector 捕获', () => {

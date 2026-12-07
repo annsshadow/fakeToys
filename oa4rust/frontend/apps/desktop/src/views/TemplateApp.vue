@@ -103,19 +103,19 @@ interface Item {
   status?: string
 }
 
-const listEp = '/api/templateform/list'
+const listEp = '/templateform/list'
 const tplCatText = ref('')
 async function loadTplCategory() {
   try {
-    // GET /api/templateform/list/category —— 模板表单分类
-    const r: any = await api.get('/api/templateform/list/category')
+    // GET /templateform/list/category —— 模板表单分类
+    const r: any = await api.get('/templateform/list/category')
     tplCatText.value = `模板分类：${Array.isArray(r?.data) ? r.data.length : 0}`
     toast.success(tplCatText.value)
   } catch (e: any) {
     toast.error(`加载分类失败: ${e?.message ?? ''}`)
   }
 }
-const createEp = '/api/templateform/create'
+const createEp = '/templateform/create'
 const qk = ['Template', 'list']
 
 const search = ref(''),
@@ -167,12 +167,12 @@ function editItem(item: Item) {
   editingId.value = item.id
   showEdit.value = true
 }
-// 模板详情：GET /api/templateform/{id}（x_cms_form_v2 单行回读，distinct 于列表）
+// 模板详情：GET /templateform/{id}（x_cms_form_v2 单行回读，distinct 于列表）
 const detail = ref({ open: false, loading: false, name: '', appId: '', status: '', creator: '', definition: '' })
 async function viewDetail(item: Item) {
   detail.value = { open: true, loading: true, name: '', appId: '', status: '', creator: '', definition: '' }
   try {
-    const r: any = await api.get(`/api/templateform/${item.id}`)
+    const r: any = await api.get(`/templateform/${item.id}`)
     const d = r?.data ?? {}
     detail.value = {
       open: true,
@@ -196,7 +196,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/templateform/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/templateform/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -213,7 +213,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/templateform/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/templateform/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

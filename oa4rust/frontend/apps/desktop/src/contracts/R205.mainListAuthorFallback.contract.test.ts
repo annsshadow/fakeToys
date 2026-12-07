@@ -86,10 +86,10 @@ describe('R205 BBS 主列表作者/时间归一全分支', () => {
     if (!strict()) return
     const src = read(SRC_PATH)
     for (const ep of [
-      '/api/bbs/subject/list/${selectedSection.value.id}',
-      '/api/bbs/assemble/control/subject/recommended/list/page/',
-      '/api/bbs/assemble/control/subject/creamed/list/page/',
-      '/api/bbs/assemble/control/subject/index/list/page/',
+      '/bbs/subject/list/${selectedSection.value.id}',
+      '/bbs/assemble/control/subject/recommended/list/page/',
+      '/bbs/assemble/control/subject/creamed/list/page/',
+      '/bbs/assemble/control/subject/index/list/page/',
     ]) expect(src.includes(ep), '端点字面量须零改: ' + ep).toBe(true)
     const t = read(TEST_PATH)
     expect(t.includes('t.author as string | undefined'), 'BBSForum.test 守卫断言须仍在').toBe(true)

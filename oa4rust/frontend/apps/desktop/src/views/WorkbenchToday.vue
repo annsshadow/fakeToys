@@ -124,15 +124,15 @@ function reload(): void {
 
 type Card = { key: string; title: string; hint: string; to: string; linkText: string; value: number | null }
 const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
-  todo: { title: '待我处理', hint: '需要你处理的审批任务', to: '/app/approval/todo', linkText: '去处理' },
-  unread: { title: '待阅消息', hint: '尚未阅读的即时消息', to: '/app/workbench/messages', linkText: '去阅读' },
-  started: { title: '我发起的', hint: '我发起的流程进度', to: '/app/workbench/started', linkText: '去跟踪' },
-  notice: { title: '通知摘要', hint: '最近消息通知', to: '/app/workbench/messages', linkText: '全部消息' },
-  schedule: { title: '今日日程', hint: '今天的会议与安排', to: '/app/calendar', linkText: '查看日程' },
-  teamTodo: { title: '团队待办摘要', hint: '团队维度请到组织与人员', to: '/app/org/team', linkText: '查看团队' },
-  attendance: { title: '出勤异常', hint: '团队出勤情况', to: '/app/attendance', linkText: '查看考勤' },
-  pendingContent: { title: '待审内容', hint: '内容中心待审核条目', to: '/app/content/review', linkText: '去审核' },
-  systemHealth: { title: '系统运行摘要', hint: '系统运行与 operations', to: '/app/admin/operations', linkText: '查看' },
+  todo: { title: '待我处理', hint: '需要你处理的审批任务', to: '/approval/todo', linkText: '去处理' },
+  unread: { title: '待阅消息', hint: '尚未阅读的即时消息', to: '/workbench/messages', linkText: '去阅读' },
+  started: { title: '我发起的', hint: '我发起的流程进度', to: '/workbench/started', linkText: '去跟踪' },
+  notice: { title: '通知摘要', hint: '最近消息通知', to: '/workbench/messages', linkText: '全部消息' },
+  schedule: { title: '今日日程', hint: '今天的会议与安排', to: '/calendar', linkText: '查看日程' },
+  teamTodo: { title: '团队待办摘要', hint: '团队维度请到组织与人员', to: '/org/team', linkText: '查看团队' },
+  attendance: { title: '出勤异常', hint: '团队出勤情况', to: '/attendance', linkText: '查看考勤' },
+  pendingContent: { title: '待审内容', hint: '内容中心待审核条目', to: '/content/review', linkText: '去审核' },
+  systemHealth: { title: '系统运行摘要', hint: '系统运行与 operations', to: '/admin/operations', linkText: '查看' },
 }
 const cards = computed<Card[]>(() => {
   const values: Record<string, number | null> = {

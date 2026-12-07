@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** 登录后回跳的默认落地页。 */
-const DEFAULT_REDIRECT = '/app/dashboard'
+const DEFAULT_REDIRECT = '/dashboard'
 
 /**
  * 把一个可能来自 URL query 的回跳值收敛为同源站内路径。

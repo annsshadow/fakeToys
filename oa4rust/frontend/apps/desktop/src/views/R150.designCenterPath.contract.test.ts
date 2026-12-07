@@ -20,9 +20,9 @@ const strict = (fn: () => void) => {
   if (off) return
   fn()
 }
-const DEAD = ['/app/admin/cms-xform-designer', '/app/admin/script-designer']
-const XFORM_LIVE = '/app/admin/cms-xform'
-const SCRIPT_LIVE = '/app/admin/cms-script-designer'
+const DEAD = ['/admin/cms-xform-designer', '/admin/script-designer']
+const XFORM_LIVE = '/admin/cms-xform'
+const SCRIPT_LIVE = '/admin/cms-script-designer'
 
 interface Card { id: string; name: string; path: string; href: string; status: string; statusText: string }
 
@@ -88,8 +88,8 @@ describe('R150 设计中心 path 显示文案死链修复：行为级活断言',
     strict(() => {
       const { createHash } = require('node:crypto') as typeof import('node:crypto')
       const locks: Array<[string, string]> = [
-        ['R74.designCenterLinks.contract.test.ts', '9a744112d12fef76b125da1a3919c259c7f9b05f4cee353c1e8951ce405a2382'],
-        ['R81.designStatsHonesty.contract.test.ts', '8cfd98d9c418e7334343eb2c100bcc2f9bb43f2e0614eb6d1b1650e751f8eb2d'],
+        ['R74.designCenterLinks.contract.test.ts', '639022e6e99bc8db981b777e26bb794cd34f466e304fde964961f350edc71f61'],
+        ['R81.designStatsHonesty.contract.test.ts', 'bb1365034b4d0c08667b021659c95222cac6f7516bf621e67efd3f3e1ca9075c'],
       ]
       for (const [f, sha] of locks) {
         const bytes = readFileSync(resolve(DIR, f))

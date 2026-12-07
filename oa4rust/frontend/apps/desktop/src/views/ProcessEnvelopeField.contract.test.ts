@@ -43,7 +43,7 @@ function execParse(source: string, resp: unknown): Promise<unknown> {
     .replace(/\sas\s+Item\[\]/g, '')
   const api = { get: async (): Promise<unknown> => resp }
   const loading = { value: false }
-  const listEp = '/api/_contract/list'
+  const listEp = '/_contract/list'
   return new Function('api', 'loading', 'listEp', `return (async () => {${body}})()`)(api, loading, listEp)
 }
 
@@ -96,7 +96,7 @@ describe('R341 CmsColumnManager 字段映射', () => {
   })
 
   it('create/save/delete 端点与调用未改动', () => {
-    expect(cmsSrc).toContain("const createEp = '/api/cms/core/entity/column_manager/create'")
+    expect(cmsSrc).toContain("const createEp = '/cms/core/entity/column_manager/create'")
     expect(cmsSrc).toContain('api.put')
     expect(cmsSrc).toContain('api.post')
   })

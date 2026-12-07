@@ -79,15 +79,15 @@ interface PageForm {
   content?: string
 }
 
-const listEp = '/api/portal/assemble/designer/page/list'
+const listEp = '/portal/assemble/designer/page/list'
 const portalMetaText = ref('')
 async function loadPortalMeta3() {
   try {
     // 消费 portal designer 三条无参真实路由：设计器清单 / 设计清单 / 门户列表
     const [designer, designs, portals] = await Promise.all([
-      api.get('/api/portal/assemble/designer'),
-      api.get('/api/portal/design/list'),
-      api.get('/api/portal/assemble/designer/portal/list'),
+      api.get('/portal/assemble/designer'),
+      api.get('/portal/design/list'),
+      api.get('/portal/assemble/designer/portal/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalMetaText.value = `设计器 ${n(designer)} / 设计清单 ${n(designs)} / 门户 ${n(portals)}`
@@ -110,16 +110,16 @@ async function layoutOp(op: string): Promise<void> {
     if (op === 'savePost' || op === 'savePut') {
       const name = prompt('布局名称:', '') || ''
       if (!name) return
-      if (op === 'savePost') await api.post('/api/portal/assemble/surface/save/layout', { name })
-      else await api.put('/api/portal/assemble/surface/save/layout', { name })
+      if (op === 'savePost') await api.post('/portal/assemble/surface/save/layout', { name })
+      else await api.put('/portal/assemble/surface/save/layout', { name })
       toast.success(`布局已保存 (${op})`)
     } else {
       const id = prompt('布局 ID:', '') || ''
       if (!id || !(await confirmMsg('确定删除该布局？'))) return
       const lastResp: any =
         op === 'deletePost'
-          ? await api.post('/api/portal/assemble/surface/delete/layout', { id })
-          : await api.delete('/api/portal/assemble/surface/delete/layout', { body: { id } })
+          ? await api.post('/portal/assemble/surface/delete/layout', { id })
+          : await api.delete('/portal/assemble/surface/delete/layout', { body: { id } })
       if (!portalLayoutWriteSucceeded(lastResp)) {
         toast.error(lastResp?.message || '操作未生效，请刷新后重试')
         return
@@ -134,9 +134,9 @@ async function loadPortalMeta2() {
   try {
     // GET templatepage/list/category + output/list + portalcategory/list —— 模板页分类/输出/门户分类
     const [cat, out, portalCat] = await Promise.all([
-      api.get('/api/portal/assemble/designer/templatepage/list/category'),
-      api.get('/api/portal/assemble/designer/output/list'),
-      api.get('/api/portal/assemble/designer/portalcategory/list'),
+      api.get('/portal/assemble/designer/templatepage/list/category'),
+      api.get('/portal/assemble/designer/output/list'),
+      api.get('/portal/assemble/designer/portalcategory/list'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalMetaText.value = `模板页分类 ${n(cat)} / 输出 ${n(out)} / 门户分类 ${n(portalCat)}`
@@ -148,8 +148,8 @@ async function loadPortalMeta() {
   try {
     // GET templatepage/list + portal/list/summary —— 模板页与门户概要
     const [tpl, summary] = await Promise.all([
-      api.get('/api/portal/assemble/designer/templatepage/list'),
-      api.get('/api/portal/assemble/designer/portal/list/summary'),
+      api.get('/portal/assemble/designer/templatepage/list'),
+      api.get('/portal/assemble/designer/portal/list/summary'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     portalMetaText.value = `模板页 ${n(tpl)} / 门户概要 ${n(summary)}`
@@ -157,7 +157,7 @@ async function loadPortalMeta() {
     toast.error(`加载失败: ${e?.message ?? ''}`)
   }
 }
-const createEp = '/api/portal/assemble/designer/page/create'
+const createEp = '/portal/assemble/designer/page/create'
 const qk = ['PortalPageDesigner', 'list']
 
 const search = ref(''),
@@ -238,8 +238,8 @@ async function loadPageMeta(id: string) {
   pageMeta.value = ''
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [detail, versions] = await Promise.all([
-    settle(api.get(`/api/portal/assemble/designer/page/${encodeURIComponent(id)}`)),
-    settle(api.get(`/api/portal/assemble/designer/pageversion/list/page/${encodeURIComponent(id)}`)),
+    settle(api.get(`/portal/assemble/designer/page/${encodeURIComponent(id)}`)),
+    settle(api.get(`/portal/assemble/designer/pageversion/list/page/${encodeURIComponent(id)}`)),
   ])
   if (seq !== detailSeq) return
   const vrows = (Array.isArray((versions as any)?.data) ? (versions as any).data : []) as Array<Record<string, unknown>>
@@ -247,7 +247,7 @@ async function loadPageMeta(id: string) {
   const vid = vrows[0] ? String(vrows[0].id ?? '') : ''
   if (vid) {
     const vd: any = await api
-      .get(`/api/portal/assemble/designer/pageversion/${encodeURIComponent(vid)}`)
+      .get(`/portal/assemble/designer/pageversion/${encodeURIComponent(vid)}`)
       .catch(() => null)
     if (seq !== detailSeq) return
     latest = vd?.data?.version ? ` · 最新版本 v${vd.data.version}` : ''
@@ -267,7 +267,7 @@ const saveM = useMutation({
     // 内容为空时用 {} 兜底，避免 save 的 UPDATE content=$1 将列置 NULL 造成降级。
     const raw = (form.value.content ?? '').trim()
     const content = raw ? JSON.parse(raw) : {}
-    if (editingId.value) return api.post(`/api/portal/assemble/designer/page/save/${editingId.value}`, { content })
+    if (editingId.value) return api.post(`/portal/assemble/designer/page/save/${editingId.value}`, { content })
     return api.post(createEp, {
       name: form.value.name ?? '',
       category: form.value.category ?? '',
@@ -288,7 +288,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/portal/assemble/designer/page/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/portal/assemble/designer/page/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

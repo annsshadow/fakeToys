@@ -85,10 +85,10 @@ function context(overrides: Partial<Ctx> = {}): Ctx {
   const ctx: Ctx = {
     api: { put, post },
     designerPaths: {
-      viewSave: (id: string) => `/api/query/assemble/designer/view/${id}`,
-      viewCreate: '/api/query/assemble/designer/view',
-      viewSimulate: (id: string) => `/api/query/assemble/designer/view/simulate/${id}`,
-      viewBundle: (id: string) => `/api/query/assemble/designer/view/bundle/${id}`,
+      viewSave: (id: string) => `/query/assemble/designer/view/${id}`,
+      viewCreate: '/query/assemble/designer/view',
+      viewSimulate: (id: string) => `/query/assemble/designer/view/simulate/${id}`,
+      viewBundle: (id: string) => `/query/assemble/designer/view/bundle/${id}`,
     },
     toast: { success: vi.fn((m: string) => calls.success.push(m)), error: vi.fn((m: string) => calls.error.push(m)) },
     loadViews: vi.fn(async () => {
@@ -170,7 +170,7 @@ describe('R404 QueryViewDesignerApp saveView 失败信封契约', () => {
   it('saveView: 新建分支 viewCreate 成功也弹成功', async () => {
     const { calls } = await runSave({ type: 'success', data: { id: 'V2', viewFlag: 'vf2' } }, '')
     expect(calls.success).toContain('视图已保存')
-    expect(calls.posts[0][0]).toBe('/api/query/assemble/designer/view')
+    expect(calls.posts[0][0]).toBe('/query/assemble/designer/view')
   })
   it('saveView: canSave=false 短路零写', async () => {
     const { calls } = await runSave({ type: 'success' }, 'V1', false)

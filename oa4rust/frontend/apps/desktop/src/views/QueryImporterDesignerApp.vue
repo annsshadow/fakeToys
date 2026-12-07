@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="查询导入模型" subtitle="/api/query/assemble/designer/importer/* — 导入模型 CRUD" />
+    <AdminPageHeader title="查询导入模型" subtitle="/query/assemble/designer/importer/* — 导入模型 CRUD" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索名称 / 模型标识..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -99,8 +99,8 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/query/assemble/designer/importer/list'
-const createEp = '/api/query/assemble/designer/importer/create'
+const listEp = '/query/assemble/designer/importer/list'
+const createEp = '/query/assemble/designer/importer/create'
 const qk = ['QueryImporterDesigner', 'list']
 
 const search = ref(''),
@@ -160,7 +160,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/query/assemble/designer/importer/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/query/assemble/designer/importer/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -179,7 +179,7 @@ async function viewImportModel(item: Item) {
   const id = String(item.id ?? '')
   if (!id) return
   try {
-    const r = await api.get(`/api/query/assemble/designer/importmodel/${encodeURIComponent(id)}`)
+    const r = await api.get(`/query/assemble/designer/importmodel/${encodeURIComponent(id)}`)
     const d = (r.data ?? {}) as any
     toast.info(`导入模型 ${d.flag || d.name || id}：${d.description || '（无描述）'}`)
   } catch (e: any) {
@@ -189,7 +189,7 @@ async function viewImportModel(item: Item) {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/query/assemble/designer/importer/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/query/assemble/designer/importer/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

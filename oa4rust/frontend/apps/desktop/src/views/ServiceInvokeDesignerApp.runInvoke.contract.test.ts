@@ -146,7 +146,7 @@ describe('onError / 零改范围', () => {
   })
   it('mutationFn 端点与 method 不变（POST execute）', () => {
     expect(runAnchorIdx).toBeGreaterThan(-1)
-    expect(mutationFnBody).toContain('/api/program_center/invoke/')
+    expect(mutationFnBody).toContain('/program/invoke/')
     expect(mutationFnBody).toContain('/execute')
     expect(mutationFnBody).toContain('api.post')
   })

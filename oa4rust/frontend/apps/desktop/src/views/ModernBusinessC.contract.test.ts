@@ -123,7 +123,7 @@ describe('ModernBusinessC 三页重构契约', () => {
 
     it('页头不再暴露 API 路径副标题', () => {
       const tpl = templateOf(attendance)
-      expect(tpl).not.toContain('/api/attendance/assemble/control')
+      expect(tpl).not.toContain('/attendance/assemble/control')
       expect(tpl).toContain(attr('data-testid', 'attendance-page'))
     })
 
@@ -159,7 +159,7 @@ describe('ModernBusinessC 三页重构契约', () => {
       for (const tab of ['list', 'v2', 'versions', 'templates']) {
         expect(tpl, tab).toContain(attr('data-testid', `form-tab-${tab}`))
       }
-      for (const api of ['/api/form/list/all', '/api/form']) {
+      for (const api of ['/form/list/all', '/form']) {
         expect(form, api).toContain(api)
       }
       expect(tpl).toMatch(/class="[^"]*modern-page/)
@@ -178,7 +178,7 @@ describe('ModernBusinessC 三页重构契约', () => {
     it('移除页面自带 view-header/api 副标题，AdminLayout 标题不重复', () => {
       const tpl = templateOf(role)
       expect(tpl).not.toContain('view-header')
-      expect(tpl).not.toContain('/api/role')
+      expect(tpl).not.toContain('/role')
       expect((tpl.match(/<h1[\s>]/g) ?? []).length).toBe(0)
       expect((tpl.match(/角色管理/g) ?? []).length).toBe(0)
       expect(tpl).toMatch(/class="[^"]*modern-page/)
@@ -190,7 +190,7 @@ describe('ModernBusinessC 三页重构契约', () => {
       for (const testid of ['role-refresh', 'role-create', 'role-members', 'role-edit', 'role-delete']) {
         expect(tpl, testid).toContain(attr('data-testid', testid))
       }
-      for (const api of ['/api/role/list', '/api/role', '/api/organization/assemble/control/person/list/role/']) {
+      for (const api of ['/role/list', '/role', '/organization/assemble/control/person/list/role/']) {
         expect(role, api).toContain(api)
       }
       expect(role).toContain(attr('data-testid', 'role-list-error'))

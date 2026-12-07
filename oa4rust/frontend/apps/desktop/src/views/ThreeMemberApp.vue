@@ -109,8 +109,8 @@ function unitLabel(item: Item): string {
   return (item as any).unitName || (item as any).departmentName || item.unitId || '—'
 }
 
-const listEp = '/api/organization/assemble/control/threemember/list'
-const createEp = '/api/organization/assemble/control/threemember/create'
+const listEp = '/organization/assemble/control/threemember/list'
+const createEp = '/organization/assemble/control/threemember/create'
 const qk = ['ThreeMember', 'list']
 
 const search = ref(''),
@@ -185,7 +185,7 @@ const saveM = useMutation({
       status: form.value.status ?? '',
     }
     if (editingId.value)
-      return api.post(`/api/organization/assemble/control/threemember/save/${editingId.value}`, payload)
+      return api.post(`/organization/assemble/control/threemember/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -202,7 +202,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/organization/assemble/control/threemember/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/organization/assemble/control/threemember/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

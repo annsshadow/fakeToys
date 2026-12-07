@@ -63,8 +63,8 @@ interface Item {
   createTime?: string
 }
 
-const listEp = '/api/portal/assemble/designer/dict/list'
-const createEp = '/api/portal/assemble/designer/dict/create'
+const listEp = '/portal/assemble/designer/dict/list'
+const createEp = '/portal/assemble/designer/dict/create'
 const qk = ['PortalDictDesigner', 'list']
 
 const search = ref(''),
@@ -124,7 +124,7 @@ function closeModal() {
 const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (payload: Item) => {
-    if (editingId.value) return api.post(`/api/portal/assemble/designer/dict/save/${editingId.value}`, payload)
+    if (editingId.value) return api.post(`/portal/assemble/designer/dict/save/${editingId.value}`, payload)
     return api.post(createEp, payload)
   },
   onSuccess: () => {
@@ -141,7 +141,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/portal/assemble/designer/dict/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/portal/assemble/designer/dict/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },

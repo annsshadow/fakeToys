@@ -30,7 +30,7 @@ export async function openApp(
   options?: { newWindow?: boolean; replace?: boolean },
 ): Promise<void> {
   const query = params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : ''
-  const path = `/app/${appId}${query}`
+  const path = `/${appId}${query}`
 
   if (options?.newWindow) {
     // 安全审计（2026-10）：noopener,noreferrer 防止新窗口经 window.opener 反向
@@ -63,7 +63,7 @@ export const authRoutes = {
 /** 检查是否需要登录 */
 export async function checkAuth(): Promise<boolean> {
   try {
-    const resp = await api.get<O2User>('/api/authentication/who')
+    const resp = await api.get<O2User>('/authentication/who')
     return !!resp.data
   } catch {
     return false

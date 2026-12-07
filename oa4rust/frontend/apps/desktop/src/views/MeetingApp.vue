@@ -185,7 +185,7 @@ const calendarDays = computed(() => {
 })
 const { data: bData } = useQuery({
   queryKey: ['meeting', 'bldgs'],
-  queryFn: () => api.get('/api/meeting/assemble/control/building/list').then((r: any) => (r.data ?? []) as Bldg[]),
+  queryFn: () => api.get('/meeting/assemble/control/building/list').then((r: any) => (r.data ?? []) as Bldg[]),
   staleTime: 120000,
 })
 watch(
@@ -203,7 +203,7 @@ async function loadRooms() {
     return
   }
   const token = formRoomGeneration.next()
-  const r = await api.get(`/api/meeting/assemble/control/room/list?buildingId=${form.value.buildingId}`)
+  const r = await api.get(`/meeting/assemble/control/room/list?buildingId=${form.value.buildingId}`)
   if (!formRoomGeneration.isCurrent(token)) return
   rooms.value = (r.data ?? []) as Room[]
 }
@@ -217,7 +217,7 @@ async function loadMeetings() {
     if (statusFilter.value !== '') p.set('status', statusFilter.value)
     const qs = p.toString()
     // 后端无裸 meeting/list；meeting/list/apply/{page}/size/{size} 为真实列表端点。
-    const r = await api.get(`/api/meeting/assemble/control/meeting/list/apply/1/size/50${qs ? `?${qs}` : ''}`)
+    const r = await api.get(`/meeting/assemble/control/meeting/list/apply/1/size/50${qs ? `?${qs}` : ''}`)
     meetings.value = (r.data ?? []) as M[]
   } catch (e) {
     // 失败保留旧会议并显式报错，不能和「真的没有会议」混成同一种空态。
@@ -240,7 +240,7 @@ const cm = useMutation({
   onSettled: () => (createSaving.value = false),
   // 后端 create_meeting 契约：title/content/startTime/endTime/creator/roomId（buildingId 仅用于筛选会议室，不下发）
   mutationFn: () =>
-    api.post('/api/meeting/assemble/control/meeting/create', {
+    api.post('/meeting/assemble/control/meeting/create', {
       title: form.value.title,
       content: form.value.content,
       startTime: form.value.startTime,
@@ -292,11 +292,11 @@ async function viewMeeting(m: M) {
   }
   const settle = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const [main, ctrl, atts, next, prev] = await Promise.all([
-    settle(api.get(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`)),
-    settle(api.get(`/api/meeting/assemble/control/list/${encodeURIComponent(m.id)}`)),
-    settle(api.get(`/api/meeting/assemble/control/attachment/list/meeting/${encodeURIComponent(m.id)}`)),
-    settle(api.get(`/api/meeting/assemble/control/meeting/list/${encodeURIComponent(m.id)}/next/5`)),
-    settle(api.get(`/api/meeting/assemble/control/meeting/list/${encodeURIComponent(m.id)}/prev/5`)),
+    settle(api.get(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`)),
+    settle(api.get(`/meeting/assemble/control/list/${encodeURIComponent(m.id)}`)),
+    settle(api.get(`/meeting/assemble/control/attachment/list/meeting/${encodeURIComponent(m.id)}`)),
+    settle(api.get(`/meeting/assemble/control/meeting/list/${encodeURIComponent(m.id)}/next/5`)),
+    settle(api.get(`/meeting/assemble/control/meeting/list/${encodeURIComponent(m.id)}/prev/5`)),
   ])
   const d: any = (main as any)?.data ?? {}
   if (!detailGeneration.isCurrent(token)) return
@@ -313,8 +313,8 @@ async function viewMeeting(m: M) {
 }
 async function showParticipants(m: M) {
   try {
-    // GET /api/meeting/{meetingId}/participant/list —— 参会人列表
-    const r: any = await api.get(`/api/meeting/${encodeURIComponent(m.id)}/participant/list`)
+    // GET /meeting/{meetingId}/participant/list —— 参会人列表
+    const r: any = await api.get(`/meeting/${encodeURIComponent(m.id)}/participant/list`)
     const n = Array.isArray(r.data) ? r.data.length : 0
     toast.success(`参会人数：${n}`)
   } catch (e: any) {
@@ -325,8 +325,8 @@ async function inviteParticipant(m: M) {
   const invitee = prompt('邀请参会人（用户标识 invitee）:')
   if (!invitee) return
   try {
-    // POST /api/meeting/{meetingId}/participant/add —— 读 invitee
-    await api.post(`/api/meeting/${encodeURIComponent(m.id)}/participant/add`, { invitee })
+    // POST /meeting/{meetingId}/participant/add —— 读 invitee
+    await api.post(`/meeting/${encodeURIComponent(m.id)}/participant/add`, { invitee })
     toast.success('已邀请')
   } catch (e: any) {
     toast.error(`邀请失败: ${e?.message ?? ''}`)
@@ -337,9 +337,9 @@ async function loadMyInvited() {
   try {
     // GET meeting/list/invited/processing + completed + rejected —— 我受邀会议（进行/已办/已拒）
     const [proc, done, rej] = await Promise.all([
-      api.get('/api/meeting/assemble/control/meeting/list/invited/processing'),
-      api.get('/api/meeting/assemble/control/meeting/list/invited/completed'),
-      api.get('/api/meeting/assemble/control/meeting/list/invited/rejected'),
+      api.get('/meeting/assemble/control/meeting/list/invited/processing'),
+      api.get('/meeting/assemble/control/meeting/list/invited/completed'),
+      api.get('/meeting/assemble/control/meeting/list/invited/rejected'),
     ])
     const cnt = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appliedText.value = `受邀进行 ${cnt(proc)} / 已办 ${cnt(done)} / 已拒 ${cnt(rej)}`
@@ -351,9 +351,9 @@ async function loadMyApplied() {
   try {
     // GET meeting/list/applied/wait + processing + completed —— 我申请的会议（待审/进行/已办）
     const [wait, proc, done] = await Promise.all([
-      api.get('/api/meeting/assemble/control/meeting/list/applied/wait'),
-      api.get('/api/meeting/assemble/control/meeting/list/applied/processing'),
-      api.get('/api/meeting/assemble/control/meeting/list/applied/completed'),
+      api.get('/meeting/assemble/control/meeting/list/applied/wait'),
+      api.get('/meeting/assemble/control/meeting/list/applied/processing'),
+      api.get('/meeting/assemble/control/meeting/list/applied/completed'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appliedText.value = `待审 ${n(wait)} / 进行 ${n(proc)} / 已办 ${n(done)}`
@@ -374,10 +374,10 @@ async function loadMeetingPinyin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [bP, bI, rP, rI] = await Promise.all([
-      s(api.get(`/api/meeting/assemble/control/building/list/like/pinyin/${encodeURIComponent(key)}`)),
-      s(api.get(`/api/meeting/assemble/control/building/list/pinyininitial/${encodeURIComponent(key)}`)),
-      s(api.get(`/api/meeting/assemble/control/room/list/like/pinyin/${encodeURIComponent(key)}`)),
-      s(api.get(`/api/meeting/assemble/control/room/list/pinyininitial/${encodeURIComponent(key)}`)),
+      s(api.get(`/meeting/assemble/control/building/list/like/pinyin/${encodeURIComponent(key)}`)),
+      s(api.get(`/meeting/assemble/control/building/list/pinyininitial/${encodeURIComponent(key)}`)),
+      s(api.get(`/meeting/assemble/control/room/list/like/pinyin/${encodeURIComponent(key)}`)),
+      s(api.get(`/meeting/assemble/control/room/list/pinyininitial/${encodeURIComponent(key)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appliedText.value = `楼栋拼音 ${n(bP)}/首字母 ${n(bI)} · 会议室拼音 ${n(rP)}/首字母 ${n(rI)}`
@@ -389,10 +389,10 @@ async function loadMeetingCore() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const [rooms, blds, sched, coreRooms] = await Promise.all([
-      s(api.get('/api/meeting/room/list')),
-      s(api.get('/api/meeting/building/list')),
-      s(api.get('/api/meeting/schedule/days/7')),
-      s(api.get('/api/meeting/core/entity/room/list')),
+      s(api.get('/meeting/room/list')),
+      s(api.get('/meeting/building/list')),
+      s(api.get('/meeting/schedule/days/7')),
+      s(api.get('/meeting/core/entity/room/list')),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appliedText.value = `核心会议室 ${n(rooms)} / 楼栋 ${n(blds)} / 未来7天日程 ${n(sched)} / 实体房间 ${n(coreRooms)}`
@@ -405,15 +405,15 @@ async function loadMeetingCore() {
 async function loadMeetingEntities() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const listResp = await s(api.get('/api/meeting/core/entity/meeting/list'))
+    const listResp = await s(api.get('/meeting/core/entity/meeting/list'))
     const rows = Array.isArray((listResp as any)?.data) ? (listResp as any).data : []
     const first = rows[0] ?? {}
     const mid = String(first.id ?? '0')
     const roomId = String(first.roomId ?? first.room_id ?? '0')
     const [byRoom, meetingOne, roomOne] = await Promise.all([
-      s(api.get(`/api/meeting/core/entity/meeting/list/by/${encodeURIComponent(roomId)}`)),
-      s(api.get(`/api/meeting/core/entity/meeting/${encodeURIComponent(mid)}`)),
-      s(api.get(`/api/meeting/core/entity/room/${encodeURIComponent(roomId)}`)),
+      s(api.get(`/meeting/core/entity/meeting/list/by/${encodeURIComponent(roomId)}`)),
+      s(api.get(`/meeting/core/entity/meeting/${encodeURIComponent(mid)}`)),
+      s(api.get(`/meeting/core/entity/room/${encodeURIComponent(roomId)}`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     appliedText.value = `实体会议 ${rows.length} / 按房间 ${n(byRoom)} / 会议详情 ${(meetingOne as any)?.data?.id ? '命中' : '未命中'} / 房间详情 ${(roomOne as any)?.data?.id ? '命中' : '未命中'}`
@@ -427,17 +427,17 @@ async function loadMeetingEntities() {
 async function loadMeetingControlAssets() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const roomsResp: any = await s(api.get('/api/meeting/room/list'))
+    const roomsResp: any = await s(api.get('/meeting/room/list'))
     const rooms = Array.isArray(roomsResp?.data) ? roomsResp.data : []
     const rid = rooms[0] ? String(rooms[0].id ?? '0') : '0'
     const [building, room, meetingCursor, photo, attach, attNext, attPrev] = await Promise.all([
-      s(api.get(`/api/meeting/assemble/control/building/${encodeURIComponent(rid)}`)),
-      s(api.get(`/api/meeting/assemble/control/room/${encodeURIComponent(rid)}`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/${encodeURIComponent(rid)}/next/20`)),
-      s(api.get(`/api/meeting/assemble/control/room/photo/${encodeURIComponent(rid)}`)),
-      s(api.get(`/api/meeting/assemble/control/attachment/${encodeURIComponent(rid)}`)),
-      s(api.get(`/api/meeting/assemble/control/attachment/list/${encodeURIComponent(rid)}/next/20`)),
-      s(api.get(`/api/meeting/assemble/control/attachment/list/${encodeURIComponent(rid)}/prev/20`)),
+      s(api.get(`/meeting/assemble/control/building/${encodeURIComponent(rid)}`)),
+      s(api.get(`/meeting/assemble/control/room/${encodeURIComponent(rid)}`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/${encodeURIComponent(rid)}/next/20`)),
+      s(api.get(`/meeting/assemble/control/room/photo/${encodeURIComponent(rid)}`)),
+      s(api.get(`/meeting/assemble/control/attachment/${encodeURIComponent(rid)}`)),
+      s(api.get(`/meeting/assemble/control/attachment/list/${encodeURIComponent(rid)}/next/20`)),
+      s(api.get(`/meeting/assemble/control/attachment/list/${encodeURIComponent(rid)}/prev/20`)),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     appliedText.value = `楼栋 ${(building as any)?.data?.id ? '命中' : '未命中'} · 会议室 ${(room as any)?.data?.id ? '命中' : '未命中'} · 会议游标 ${n(meetingCursor)} · 照片 ${(photo as any)?.data ? '有' : '无'} · 附件 ${(attach as any)?.data ? '有' : '无'}（前 ${n(attNext)}/后 ${n(attPrev)}）`
@@ -458,33 +458,33 @@ async function loadMeetingDateLists() {
     const sz = '20'
     const rid = '0'
     const [building, coming, byMonth, byDay, allList, sysCfg, forward] = await Promise.all([
-      s(api.get('/api/meeting/assemble/control/building/list/start/1/completed/0')),
-      s(api.get('/api/meeting/assemble/control/meeting/list/coming/month/3')),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/all`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}`)),
+      s(api.get('/meeting/assemble/control/building/list/start/1/completed/0')),
+      s(api.get('/meeting/assemble/control/meeting/list/coming/month/3')),
+      s(api.get(`/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/all`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}`)),
       // rev275：meeting/list → x_meeting 全量(无 WHERE，区别于日期范围) · config/system/config/manage → x_meeting_config；均 arity0 只读
-      s(api.get('/api/meeting/list')),
-      s(api.get('/api/meeting/assemble/control/config/system/config/manage')),
+      s(api.get('/meeting/list')),
+      s(api.get('/meeting/assemble/control/config/system/config/manage')),
       // rev280：meeting/list/forward/monthcount/all/{monthCount} → x_meeting WHERE start_time>=NOW() AND <=NOW()+INTERVAL（未来N月，区别于固定年月范围）
-      s(api.get('/api/meeting/assemble/control/meeting/list/forward/monthcount/all/6')),
+      s(api.get('/meeting/assemble/control/meeting/list/forward/monthcount/all/6')),
       // rev295：某日全部会议 year/month/day/all(x_meeting) + 楼栋全部会议 building/.../allmeeting(x_meeting_building) 补齐
-      s(api.get(`/api/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}/all`)),
-      s(api.get('/api/meeting/assemble/control/building/list/start/1/completed/0/allmeeting')),
+      s(api.get(`/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}/all`)),
+      s(api.get('/meeting/assemble/control/building/list/start/1/completed/0/allmeeting')),
       // rev300：meeting/list/forward/monthcount/{monthCount}/all（另一段序，x_meeting 未来N月）补齐
-      s(api.get('/api/meeting/assemble/control/meeting/list/forward/monthcount/6/all')),
+      s(api.get('/meeting/assemble/control/meeting/list/forward/monthcount/6/all')),
       // rev313：会议详情/即将(按月+计数)/邀请分页/游标/按年月日+房间 5 条纯 SELECT
-      s(api.get(`/api/meeting/${mid}`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/coming/${mo}/20`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/invite/1/${sz}/${sz}`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/${mid}/0/20`)),
-      s(api.get(`/api/meeting/assemble/control/meeting/list/${y}/${y}/${mo}/${mo}/${d}/${d}/${rid}`)),
+      s(api.get(`/meeting/${mid}`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/coming/${mo}/20`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/invite/1/${sz}/${sz}`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/${mid}/0/20`)),
+      s(api.get(`/meeting/assemble/control/meeting/list/${y}/${y}/${mo}/${mo}/${d}/${d}/${rid}`)),
       // rev374：楼栋按时间范围查询 GET building/list/start/{start}/completed/{completed}（真实注册路由，纠正陈旧 POST 死路径）
-      s(api.get('/api/meeting/assemble/control/building/list/start/1970-01-01/completed/2099-12-31')),
+      s(api.get('/meeting/assemble/control/building/list/start/1970-01-01/completed/2099-12-31')),
       // rev374：楼栋按时间范围(含全部会议) GET building/list/start/{start}/completed/{completed}/allmeeting
-      s(api.get('/api/meeting/assemble/control/building/list/start/1970-01-01/completed/2099-12-31/allmeeting')),
+      s(api.get('/meeting/assemble/control/building/list/start/1970-01-01/completed/2099-12-31/allmeeting')),
       // rev382：会议 游标清单(全变量填 {id}/{next}/{count}) + 管理分页 POST 真实读补消费（x_meeting 真 SELECT）
-      s(api.get(`/api/meeting/assemble/control/meeting/list/${mid}/${mo}/${sz}`)),
-      s(api.post(`/api/meeting/assemble/control/meeting/list/manage/1/${sz}/${sz}`, {})),
+      s(api.get(`/meeting/assemble/control/meeting/list/${mid}/${mo}/${sz}`)),
+      s(api.post(`/meeting/assemble/control/meeting/list/manage/1/${sz}/${sz}`, {})),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     appliedText.value = `楼栋(时间范围) ${n(building)} · 即将3月 ${n(coming)} · 本年月 ${n(byMonth)} · 本年月日 ${n(byDay)} · 全量会议 ${n(allList)} · 系统配置 ${(sysCfg as any)?.data ? '有' : '无'} · 未来6月 ${n(forward)}`
@@ -501,10 +501,10 @@ async function loadMeetingOpenRooms() {
     const mo = String(now.getMonth() + 1)
     const d = String(now.getDate())
     const [byRoom, buildingRoomMeeting, openRooms, openConfig] = await Promise.all([
-      s(api.get(`/api/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}/0`)),
-      s(api.get('/api/meeting/assemble/control/building/list/start/1/completed/0/room/0/meeting/0')),
-      s(api.get('/api/meeting/assemble/control/openmeeting/list/room')),
-      s(api.get('/api/meeting/assemble/control/openmeeting')),
+      s(api.get(`/meeting/assemble/control/meeting/list/year/${y}/month/${mo}/day/${d}/0`)),
+      s(api.get('/meeting/assemble/control/building/list/start/1/completed/0/room/0/meeting/0')),
+      s(api.get('/meeting/assemble/control/openmeeting/list/room')),
+      s(api.get('/meeting/assemble/control/openmeeting')),
     ])
     const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
     appliedText.value = `按房间日程 ${n(byRoom)} · 楼栋(房间/会议过滤) ${n(buildingRoomMeeting)} · 开放会议室 ${n(openRooms)} · 开放会议配置 ${n(openConfig)}`
@@ -516,9 +516,9 @@ async function loadMeetingSearch() {
   const key = searchKey.value?.trim() || '会'
   try {
     const [blds, rooms, forward] = await Promise.all([
-      api.get(`/api/meeting/assemble/control/building/list/like/${encodeURIComponent(key)}`).catch(() => null),
-      api.get(`/api/meeting/assemble/control/room/list/like/${encodeURIComponent(key)}`).catch(() => null),
-      api.get('/api/meeting/assemble/control/meeting/list/forward/monthcount/3').catch(() => null),
+      api.get(`/meeting/assemble/control/building/list/like/${encodeURIComponent(key)}`).catch(() => null),
+      api.get(`/meeting/assemble/control/room/list/like/${encodeURIComponent(key)}`).catch(() => null),
+      api.get('/meeting/assemble/control/meeting/list/forward/monthcount/3').catch(() => null),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     appliedText.value = `楼栋匹配 ${n(blds)} / 会议室匹配 ${n(rooms)} / 未来3月会议 ${n(forward)}`
@@ -533,9 +533,9 @@ async function loadMeetingMore() {
     const mth = now.getMonth() + 1
     // GET 待接受会议 + 本月会议 + 系统配置——三条 distinct 真实路由
     const [wait, month, cfg] = await Promise.all([
-      api.get('/api/meeting/assemble/control/meeting/list/wait/accept'),
-      api.get(`/api/meeting/assemble/control/meeting/list/year/${y}/month/${mth}`),
-      api.get('/api/meeting/assemble/control/config/system/config'),
+      api.get('/meeting/assemble/control/meeting/list/wait/accept'),
+      api.get(`/meeting/assemble/control/meeting/list/year/${y}/month/${mth}`),
+      api.get('/meeting/assemble/control/config/system/config'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : r?.data ? 1 : 0)
     appliedText.value = `待接受 ${n(wait)} / 本月 ${n(month)} / 系统配置项 ${n(cfg)}`
@@ -547,10 +547,10 @@ async function addBuilding() {
   const name = prompt('楼栋名称:')
   if (!name) return
   try {
-    // POST /api/meeting/assemble/control/building —— u2_building_create 读 name
-    await api.post('/api/meeting/assemble/control/building', { name })
+    // POST /meeting/assemble/control/building —— u2_building_create 读 name
+    await api.post('/meeting/assemble/control/building', { name })
     toast.success('已新建楼栋')
-    const r: any = await api.get('/api/meeting/assemble/control/building/list')
+    const r: any = await api.get('/meeting/assemble/control/building/list')
     buildings.value = (r.data ?? []) as Bldg[]
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -559,8 +559,8 @@ async function addBuilding() {
 async function removeBuilding(b: Bldg) {
   if (!(await confirmMsg(`确定删除楼栋「${b.name || b.id}」？`))) return
   try {
-    // DELETE /api/meeting/assemble/control/building/{id}
-    await api.delete(`/api/meeting/assemble/control/building/${encodeURIComponent(b.id)}`)
+    // DELETE /meeting/assemble/control/building/{id}
+    await api.delete(`/meeting/assemble/control/building/${encodeURIComponent(b.id)}`)
     buildings.value = buildings.value.filter((x) => x.id !== b.id)
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -579,7 +579,7 @@ async function loadRoomList() {
     return
   }
   try {
-    const r: any = await api.get(`/api/meeting/assemble/control/room/list?buildingId=${roomBuildingId.value}`)
+    const r: any = await api.get(`/meeting/assemble/control/room/list?buildingId=${roomBuildingId.value}`)
     if (!roomListGeneration.isCurrent(token)) return
     roomList.value = (r.data ?? []) as Room[]
   } catch (e) {
@@ -596,8 +596,8 @@ async function addRoom() {
   const name = prompt('会议室名称:')
   if (!name) return
   try {
-    // POST /api/meeting/assemble/control/room —— u2_room_create 读 name/buildingId
-    await api.post('/api/meeting/assemble/control/room', { name, buildingId: roomBuildingId.value })
+    // POST /meeting/assemble/control/room —— u2_room_create 读 name/buildingId
+    await api.post('/meeting/assemble/control/room', { name, buildingId: roomBuildingId.value })
     toast.success('已新建会议室')
     loadRoomList()
   } catch (e: any) {
@@ -607,8 +607,8 @@ async function addRoom() {
 async function removeRoom(rm: Room) {
   if (!(await confirmMsg(`确定删除会议室「${rm.name || rm.id}」？`))) return
   try {
-    // DELETE /api/meeting/assemble/control/room/{id}
-    await api.delete(`/api/meeting/assemble/control/room/${encodeURIComponent(rm.id)}`)
+    // DELETE /meeting/assemble/control/room/{id}
+    await api.delete(`/meeting/assemble/control/room/${encodeURIComponent(rm.id)}`)
     roomList.value = roomList.value.filter((x) => x.id !== rm.id)
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -621,7 +621,7 @@ async function updateMeeting(m: M) {
   if (!title) return
   try {
     // 后端为 RESTful PUT meeting/{id}（无 /meeting/update）。
-    await api.put(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`, { title })
+    await api.put(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`, { title })
     loadMeetings()
   } catch (e: any) {
     toast.error(`更新失败: ${e?.message ?? ''}`)
@@ -631,7 +631,7 @@ async function cancelMeeting(m: M) {
   if (!(await confirmMsg('确定取消该会议？'))) return
   try {
     // 后端无 /meeting/cancel；取消会议 = 删除该会议。
-    await api.delete(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`)
+    await api.delete(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}`)
     loadMeetings()
   } catch (e: any) {
     toast.error(`取消失败: ${e?.message ?? ''}`)
@@ -648,7 +648,7 @@ function meetingWriteSucceeded(resp: any, flagKey: string): boolean {
 async function approveMeeting(m: M) {
   try {
     // 审批通过 = confirm/allow。
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/confirm/allow`)
+    const r: any = await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/confirm/allow`)
     if (!meetingWriteSucceeded(r, 'confirmed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -662,7 +662,7 @@ async function approveMeeting(m: M) {
 async function joinMeeting(m: M) {
   try {
     // 加入会议 = accept（接受邀请）。
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/accept`)
+    const r: any = await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/accept`)
     if (!meetingWriteSucceeded(r, 'accepted')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -677,7 +677,7 @@ async function joinMeeting(m: M) {
 async function leaveMeeting(m: M) {
   try {
     // 后端无 /meeting/leave；退出/拒绝继续参与 = reject（最接近的真实语义，待产品确认）。
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/reject`)
+    const r: any = await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/reject`)
     if (!meetingWriteSucceeded(r, 'rejected')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -696,7 +696,7 @@ async function modifyMeetingTime(m: M) {
   try {
     // POST meeting/{id}/modify/starttime → UPDATE x_meeting start_time(+end_time?)
     const r: any = await api.post(
-      `/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/starttime`,
+      `/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/starttime`,
       {
         startTime,
         ...(endTime ? { endTime } : {}),
@@ -708,7 +708,7 @@ async function modifyMeetingTime(m: M) {
     }
     if (endTime) {
       // POST meeting/{id}/modify/completedtime → UPDATE x_meeting completed_time
-      await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/completedtime`, {
+      await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/modify/completedtime`, {
         completedTime: endTime,
       })
     }
@@ -723,7 +723,7 @@ async function markMeetingCompleted(m: M) {
   if (!(await confirmMsg('确定将该会议标记为已完成？'))) return
   try {
     // POST meeting/{id}/manual/completed → UPDATE x_meeting status='completed'（无 body）
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/manual/completed`)
+    const r: any = await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/manual/completed`)
     if (!meetingWriteSucceeded(r, 'completed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
@@ -739,7 +739,7 @@ async function markMeetingCompleted(m: M) {
 async function showCheckinCode(m: M) {
   try {
     // POST meeting/checkin/code/{id} → 读取最新签到码（x_meeting_checkin_code）
-    const r: any = await api.post(`/api/meeting/assemble/control/meeting/checkin/code/${encodeURIComponent(m.id)}`)
+    const r: any = await api.post(`/meeting/assemble/control/meeting/checkin/code/${encodeURIComponent(m.id)}`)
     const code = (r as any)?.data?.checkinCode
     toast.info(code ? `签到码：${code}` : '暂无签到码')
   } catch (e: any) {
@@ -753,11 +753,11 @@ async function manageInvitee(m: M) {
   try {
     if (remove) {
       // POST meeting/{id}/add/invite → INSERT x_meeting_invite {invitee}
-      await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/add/invite`, { invitee })
+      await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/add/invite`, { invitee })
       toast.success('已添加邀请')
     } else {
       // POST meeting/{id}/delete/invite → DELETE x_meeting_invite {invitee}
-      await api.post(`/api/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/delete/invite`, { invitee })
+      await api.post(`/meeting/assemble/control/meeting/${encodeURIComponent(m.id)}/delete/invite`, { invitee })
       toast.success('已移除邀请')
     }
     loadMeetings()
@@ -781,7 +781,7 @@ function meetingAttachmentUpload(): void {
     fd.append('fileName', file.name)
     try {
       await api.upload(
-        `/api/meeting/assemble/control/attachment/meeting/${encodeURIComponent(mid)}/upload/${summary === 'true'}`,
+        `/meeting/assemble/control/attachment/meeting/${encodeURIComponent(mid)}/upload/${summary === 'true'}`,
         fd,
       )
       toast.success('会议附件已上传')
@@ -809,7 +809,7 @@ function meetingAttachmentUploadCallback(): void {
     fd.append('fileName', file.name)
     try {
       await api.upload(
-        `/api/meeting/assemble/control/attachment/meeting/${encodeURIComponent(mid)}/upload/${summary === 'true'}/callback/${encodeURIComponent(callback)}`,
+        `/meeting/assemble/control/attachment/meeting/${encodeURIComponent(mid)}/upload/${summary === 'true'}/callback/${encodeURIComponent(callback)}`,
         fd,
       )
       toast.success('会议附件已上传（回调）')
@@ -833,7 +833,7 @@ function meetingAttachmentUpdate(): void {
     fd.append('file', file, file.name)
     fd.append('fileName', file.name)
     try {
-      await api.upload(`/api/meeting/assemble/control/attachment/${encodeURIComponent(aid)}/update/callback/done`, fd)
+      await api.upload(`/meeting/assemble/control/attachment/${encodeURIComponent(aid)}/update/callback/done`, fd)
       toast.success('会议附件已更新')
     } catch (e: any) {
       toast.error(`会议附件更新失败: ${e?.message ?? ''}`)
@@ -846,51 +846,51 @@ async function meetingWrite(op: string) {
   const id = prompt('目标 ID:', '') || ''
   const e = encodeURIComponent(id)
   try {
-    if (op === 'accept') await api.post(`/api/meeting/assemble/control/meeting/${e}/accept`, {})
-    else if (op === 'reject') await api.post(`/api/meeting/assemble/control/meeting/${e}/reject`, {})
-    else if (op === 'confirmAllow') await api.post(`/api/meeting/assemble/control/meeting/${e}/confirm/allow`, {})
-    else if (op === 'confirmDeny') await api.post(`/api/meeting/assemble/control/meeting/${e}/confirm/deny`, {})
-    else if (op === 'checkin') await api.post(`/api/meeting/assemble/control/meeting/${e}/checkin`, {})
+    if (op === 'accept') await api.post(`/meeting/assemble/control/meeting/${e}/accept`, {})
+    else if (op === 'reject') await api.post(`/meeting/assemble/control/meeting/${e}/reject`, {})
+    else if (op === 'confirmAllow') await api.post(`/meeting/assemble/control/meeting/${e}/confirm/allow`, {})
+    else if (op === 'confirmDeny') await api.post(`/meeting/assemble/control/meeting/${e}/confirm/deny`, {})
+    else if (op === 'checkin') await api.post(`/meeting/assemble/control/meeting/${e}/checkin`, {})
     else if (op === 'delete') {
       if (!(await confirmMsg('确定删除该会议？'))) return
-      await api.delete(`/api/meeting/assemble/control/meeting/delete/${e}`)
-    } else if (op === 'buildingEdit') await api.put(`/api/meeting/assemble/control/building/${e}`, { name: '更新楼栋' })
+      await api.delete(`/meeting/assemble/control/meeting/delete/${e}`)
+    } else if (op === 'buildingEdit') await api.put(`/meeting/assemble/control/building/${e}`, { name: '更新楼栋' })
     else if (op === 'buildingDelete') {
       if (!(await confirmMsg('确定删除该楼栋？'))) return
-      await api.delete(`/api/meeting/assemble/control/building/${e}`)
-    } else if (op === 'roomEdit') await api.put(`/api/meeting/assemble/control/room/${e}`, { name: '更新会议室' })
+      await api.delete(`/meeting/assemble/control/building/${e}`)
+    } else if (op === 'roomEdit') await api.put(`/meeting/assemble/control/room/${e}`, { name: '更新会议室' })
     else if (op === 'roomDelete') {
       if (!(await confirmMsg('确定删除该会议室？'))) return
-      await api.delete(`/api/meeting/assemble/control/room/${e}`)
-    } else if (op === 'roomPhoto') await api.post(`/api/meeting/assemble/control/room/${e}/photo`, {})
-    else if (op === 'config') await api.post('/api/meeting/assemble/control/config', {})
-    else if (op === 'coreRoomCreate') await api.post('/api/meeting/core/entity/room/create', { name: '新会议室' })
-    else if (op === 'coreRoomSave') await api.post(`/api/meeting/core/entity/room/save/${e}`, { name: '更新会议室' })
+      await api.delete(`/meeting/assemble/control/room/${e}`)
+    } else if (op === 'roomPhoto') await api.post(`/meeting/assemble/control/room/${e}/photo`, {})
+    else if (op === 'config') await api.post('/meeting/assemble/control/config', {})
+    else if (op === 'coreRoomCreate') await api.post('/meeting/core/entity/room/create', { name: '新会议室' })
+    else if (op === 'coreRoomSave') await api.post(`/meeting/core/entity/room/save/${e}`, { name: '更新会议室' })
     else if (op === 'attDelete') {
       if (!(await confirmMsg('确定删除该附件？'))) return
-      await api.delete(`/api/meeting/assemble/control/attachment/${e}`)
+      await api.delete(`/meeting/assemble/control/attachment/${e}`)
     } else if (op === 'mtgCreate') {
       const title = prompt('会议主题:', '') || ''
       const startTime = prompt('开始时间(YYYY-MM-DD HH:mm):', '') || ''
       const endTime = prompt('结束时间(YYYY-MM-DD HH:mm):', '') || ''
       const roomId = prompt('会议室 ID(必填):', '') || ''
-      await api.post('/api/meeting/create', { title, startTime, endTime, roomId })
+      await api.post('/meeting/create', { title, startTime, endTime, roomId })
     } else if (op === 'mtgCtrlCreate') {
       const meetingId = prompt('会议 ID:', '') || ''
       const controlType = prompt('控制类型(如 checkin/record):', '') || ''
-      await api.post('/api/meeting/assemble/control/create', { meetingId, controlType, enabled: true })
+      await api.post('/meeting/assemble/control/create', { meetingId, controlType, enabled: true })
     } else if (op === 'sysCfgManage') {
       const configKey = prompt('配置项 key:', '') || ''
       const configValue = prompt('配置值:', '') || ''
-      await api.post('/api/meeting/assemble/control/config/system/config/manage', { configKey, configValue })
+      await api.post('/meeting/assemble/control/config/system/config/manage', { configKey, configValue })
     } else if (op === 'attFromPp') {
       const meetingId = prompt('会议 ID:', '') || ''
       const fileName = prompt('附件文件名:', '') || ''
-      await api.post('/api/meeting/assemble/control/attachment/create/from/processplatform', {
+      await api.post('/meeting/assemble/control/attachment/create/from/processplatform', {
         meetingId,
         title: fileName,
       })
-    } else await api.put(`/api/meeting/assemble/control/attachment/${e}/update`, {})
+    } else await api.put(`/meeting/assemble/control/attachment/${e}/update`, {})
     toast.success('会议操作已提交')
   } catch (err: any) {
     toast.error(`会议操作失败: ${err?.message ?? ''}`)
@@ -903,23 +903,23 @@ async function meetingMore(op: string) {
   try {
     if (op === 'addInvite') {
       const invitee = prompt('邀请人员:', '') || ''
-      await api.put(`/api/meeting/assemble/control/meeting/${e}/add/invite`, { invitee })
+      await api.put(`/meeting/assemble/control/meeting/${e}/add/invite`, { invitee })
     } else if (op === 'delInvite') {
       const invitee = prompt('移除邀请人员:', '') || ''
-      await api.put(`/api/meeting/assemble/control/meeting/${e}/delete/invite`, { invitee })
+      await api.put(`/meeting/assemble/control/meeting/${e}/delete/invite`, { invitee })
     } else if (op === 'modifyStart') {
       const startTime = prompt('开始时间:', '') || ''
-      await api.put(`/api/meeting/assemble/control/meeting/${e}/modify/starttime`, { startTime })
+      await api.put(`/meeting/assemble/control/meeting/${e}/modify/starttime`, { startTime })
     } else if (op === 'modifyComplete') {
       const completedTime = prompt('结束时间:', '') || ''
-      await api.put(`/api/meeting/assemble/control/meeting/${e}/modify/completedtime`, { completedTime })
+      await api.put(`/meeting/assemble/control/meeting/${e}/modify/completedtime`, { completedTime })
     } else if (op === 'manualComplete') {
-      await api.get(`/api/meeting/assemble/control/meeting/${e}/manual/completed`)
+      await api.get(`/meeting/assemble/control/meeting/${e}/manual/completed`)
     } else if (op === 'coreSave') {
-      await api.post(`/api/meeting/core/entity/meeting/save/${e}`, {})
+      await api.post(`/meeting/core/entity/meeting/save/${e}`, {})
     } else {
       if (!(await confirmMsg('确定删除该核心会议？'))) return
-      await api.post(`/api/meeting/core/entity/meeting/delete/${e}`, {})
+      await api.post(`/meeting/core/entity/meeting/delete/${e}`, {})
     }
     toast.success('会议操作已提交')
   } catch (err: any) {
@@ -933,16 +933,16 @@ async function meetingMore2(op: string) {
   try {
     if (op === 'ctrlDelete') {
       if (!(await confirmMsg('确定删除该会议（控制级）？'))) return
-      await api.delete(`/api/meeting/assemble/control/delete/${id}`)
+      await api.delete(`/meeting/assemble/control/delete/${id}`)
     } else if (op === 'meetingDelete') {
       if (!(await confirmMsg('确定删除该会议？'))) return
-      await api.post(`/api/meeting/assemble/control/meeting/delete/${id}`, {})
+      await api.post(`/meeting/assemble/control/meeting/delete/${id}`, {})
     } else if (op === 'roomDelete') {
       if (!(await confirmMsg('确定删除该会议室？'))) return
-      await api.post(`/api/meeting/core/entity/room/delete/${id}`, {})
+      await api.post(`/meeting/core/entity/room/delete/${id}`, {})
     } else {
       const stream = encodeURIComponent(prompt('流标识(如 false):', 'false') || 'false')
-      await api.get(`/api/meeting/assemble/control/attachment/${id}/download/${stream}`)
+      await api.get(`/meeting/assemble/control/attachment/${id}/download/${stream}`)
     }
     toast.success('会议操作已提交')
   } catch (err: any) {
@@ -954,12 +954,12 @@ async function meetingLists() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.post('/api/meeting/assemble/control/meeting/list/1/size/20', {})),
-      s(api.post('/api/meeting/assemble/control/meeting/list/1/size/20/manage', {})),
-      s(api.post('/api/meeting/assemble/control/meeting/list/invite/1/size/20', {})),
-      s(api.post('/api/meeting/assemble/control/meeting/list/apply/1/size/20', {})),
-      s(api.get('/api/meeting/assemble/control/list/meeting/controls')),
-      s(api.get('/api/meeting/openmeeting/list/room')),
+      s(api.post('/meeting/assemble/control/meeting/list/1/size/20', {})),
+      s(api.post('/meeting/assemble/control/meeting/list/1/size/20/manage', {})),
+      s(api.post('/meeting/assemble/control/meeting/list/invite/1/size/20', {})),
+      s(api.post('/meeting/assemble/control/meeting/list/apply/1/size/20', {})),
+      s(api.get('/meeting/assemble/control/list/meeting/controls')),
+      s(api.get('/meeting/openmeeting/list/room')),
     ])
     const hit = rs.filter((r) => (r as any)?.data != null).length
     toast.success(`会议清单读 ${rs.length} 条命中 ${hit}`)
@@ -971,7 +971,7 @@ async function meetingLists() {
 async function loadReservations() {
   try {
     // 后端真实路由为 meeting/list/apply/{page}/size/{size}（reservation 旧面未注册）。
-    const r = await api.get('/api/meeting/assemble/control/meeting/list/apply/1/size/50')
+    const r = await api.get('/meeting/assemble/control/meeting/list/apply/1/size/50')
     reservations.value = r.data ?? []
   } catch {
     reservations.value = []
@@ -1035,16 +1035,16 @@ async function loadMeetingTwin() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const rs = await Promise.all([
-      s(api.delete('/api/meeting/assemble/control/meeting/0/delete/invite')),
-      s(api.put('/api/meeting/assemble/control/meeting/save/0', {})),
-      s(api.post('/api/meeting/assemble/control/meeting', {})),
-      s(api.post('/api/meeting/assemble/control/meeting/0', {})),
-      s(api.get('/api/meeting/assemble/control/meeting/0/accept')),
-      s(api.get('/api/meeting/assemble/control/meeting/0/checkin')),
-      s(api.get('/api/meeting/assemble/control/meeting/0/confirm/allow')),
-      s(api.get('/api/meeting/assemble/control/meeting/0/confirm/deny')),
-      s(api.get('/api/meeting/assemble/control/meeting/0/reject')),
-      s(api.post('/api/calendar/core/entity/calendar/remove', {})),
+      s(api.delete('/meeting/assemble/control/meeting/0/delete/invite')),
+      s(api.put('/meeting/assemble/control/meeting/save/0', {})),
+      s(api.post('/meeting/assemble/control/meeting', {})),
+      s(api.post('/meeting/assemble/control/meeting/0', {})),
+      s(api.get('/meeting/assemble/control/meeting/0/accept')),
+      s(api.get('/meeting/assemble/control/meeting/0/checkin')),
+      s(api.get('/meeting/assemble/control/meeting/0/confirm/allow')),
+      s(api.get('/meeting/assemble/control/meeting/0/confirm/deny')),
+      s(api.get('/meeting/assemble/control/meeting/0/reject')),
+      s(api.post('/calendar/core/entity/calendar/remove', {})),
     ])
     toast.success(`会议孪生端点 ${rs.length} 条已提交`)
   } catch (e: any) {

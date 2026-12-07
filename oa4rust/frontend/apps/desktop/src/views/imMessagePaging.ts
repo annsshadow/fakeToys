@@ -28,7 +28,7 @@ export interface ImPagingPage {
 export function buildImPagingPath(page: number, size = IM_PAGING_PAGE_SIZE): string {
   const safePage = Math.max(1, Math.floor(page))
   const safeSize = Math.max(1, Math.floor(size))
-  return `/api/message/assemble/communicate/message/list/paging/${safePage}/size/${safeSize}`
+  return `/message/assemble/communicate/message/list/paging/${safePage}/size/${safeSize}`
 }
 
 type UnknownRecord = Record<string, unknown>

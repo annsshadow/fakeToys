@@ -212,6 +212,6 @@ describe('surfaceOps 只读GET与confirm守卫保持', () => {
     const c = makeCtx('create', { type: 'success' })
     await runSurface(c, makeHelper())
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/portal/assemble/surface/create')
+    expect(c._writes[0].url).toBe('/portal/assemble/surface/create')
   })
 })

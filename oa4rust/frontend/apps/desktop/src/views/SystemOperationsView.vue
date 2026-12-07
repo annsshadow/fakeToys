@@ -4,7 +4,7 @@
   <div class="system-operations ai-page" data-testid="system-operations-view">
     <header class="soa-hero ai-panel glass-card">
       <h1>系统运行概览</h1>
-      <p>只读汇总服务状态、应用部署与日志通知；数据来自领域门面，缺失以 — 占位并标注数据源。</p>
+      <p>只读汇总服务状态与应用部署；数据来自领域门面，缺失以 — 占位并标注数据源。</p>
     </header>
 
     <section class="glass-card soa-status" role="region" aria-label="运行状态">
@@ -33,21 +33,7 @@
           <span class="soa-meta">创建时间 {{ String(app.createTime ?? '—') }}</span>
         </li>
       </ul>
-      <router-link to="/app/admin/program">前往程序中心 →</router-link>
-    </section>
-
-    <section class="glass-card soa-logs" role="region" aria-label="日志与通知摘要">
-      <h2>日志与通知摘要</h2>
-      <p v-if="logsQuery.isLoading.value" class="state">加载中...</p>
-      <p v-else-if="logs.length === 0" role="status" class="state">暂无日志与通知（数据源：日志中心）——</p>
-      <ul v-else class="soa-list">
-        <li v-for="log in logs" :key="String(log.id ?? '—')">
-          <span class="soa-name">{{ String(log.operation_type ?? '—') }}</span>
-          <span class="soa-meta">{{ String(log.create_time ?? '—') }}</span>
-        </li>
-      </ul>
-      <router-link to="/app/admin/log-viewer">查看全部日志 →</router-link>
-      <p class="soa-source">数据源：日志中心 log/list（只读）；如需完整日志请使用日志查看器。</p>
+      <router-link to="/admin/program">前往程序中心 →</router-link>
     </section>
   </div>
 </template>
@@ -57,7 +43,7 @@ import { systemAdminService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
-/** R39 P5-01：系统运行概览 = 运行状态 + 应用与部署 + 日志通知摘要，一页只读。 */
+/** R39 P5-01：系统运行概览 = 运行状态 + 应用与部署，一页只读。 */
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] {
   const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
@@ -68,12 +54,7 @@ const appsQuery = useQuery({
   queryKey: ['r39', 'system-admin', 'applications'],
   queryFn: async () => asRows(await systemAdminService.listApplications()),
 })
-const logsQuery = useQuery({
-  queryKey: ['r39', 'system-admin', 'logs'],
-  queryFn: async () => asRows(await systemAdminService.listLogs()),
-})
 const applications = computed(() => appsQuery.data.value ?? [])
-const logs = computed(() => logsQuery.data.value ?? [])
 const appsLoadError = computed(() => {
   const e = appsQuery.error.value
   return e instanceof Error ? e.message : ''

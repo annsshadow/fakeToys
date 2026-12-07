@@ -107,9 +107,9 @@ describe('R300 B4 业务工作域 AI 风格契约', () => {
     expect(template(taskCenter)).not.toContain('{{ item.work||')
   })
 
-  it('业务页不直接暴露 /api/ 路径', () => {
+  it('业务页不直接暴露 / 路径', () => {
     for (const [label, src] of pages) {
-      expect(template(src), `${label} 模板含 /api/`).not.toMatch(/\/api\//)
+      expect(template(src), `${label} 模板含 /`).not.toMatch(/\/api\//)
     }
   })
 })

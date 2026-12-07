@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/** R296 P2：IM 默认视图必须是任务导向的三栏业务界面（会话列表 / 消息区 / 消息输入框），而非 /api/* 端点调试面板。 */
+/** R296 P2：IM 默认视图必须是任务导向的三栏业务界面（会话列表 / 消息区 / 消息输入框），而非 /* 端点调试面板。 */
 describe('IMChat 业务视图契约（R296 P2）', () => {
   const source = readFileSync(resolve(import.meta.dirname, 'IMChat.vue'), 'utf8')
   const template = source.slice(source.indexOf('<template>'), source.indexOf('</template>'))
@@ -42,7 +42,7 @@ describe('IMChat 业务视图契约（R296 P2）', () => {
     expect(composer).toMatch(/<button[^>]*type="submit"[^>]*data-testid="im-message-send"/)
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮，副标题不暴露 API 路径', () => {
+  it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
     expect(template).not.toMatch(
       /@click="[^"]*(?:loadImStats|loadImMeta|loadImInstant|loadImArchive|loadMsgByType|loadMassMessages|imConvAction|imMsgAction|imMore)/,

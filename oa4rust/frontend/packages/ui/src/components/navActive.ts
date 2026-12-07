@@ -8,10 +8,10 @@
  */
 export function isNavActive(currentPath: string, navPath: string): boolean {
   if (!navPath) return false
-  // 归一化导航项尾部斜杠：'/app/process/' 与 '/app/process' 视为同一路由。
+  // 归一化导航项尾部斜杠：'/process/' 与 '/process' 视为同一路由。
   const base = navPath.replace(/\/+$/, '')
   if (!base) return false
   // 只允许两种命中：完全相等，或当前路径位于该导航项的「子段」下。
-  // 关键是不能再用朴素 startsWith：/app/fileinfo 与 /app/file 前缀相同却是兄弟路由。
+  // 关键是不能再用朴素 startsWith：/fileinfo 与 /file 前缀相同却是兄弟路由。
   return currentPath === base || currentPath.startsWith(`${base}/`)
 }

@@ -91,17 +91,17 @@ const periodText = ref('')
 // 消费 BAM 定义族 3 条真实 distinct 路由：按类别列表→定义详情+运行状态（x_bam_config / x_bam_status）
 async function loadBamConfigs() {
   try {
-    const listResp: any = await api.get('/api/processplatform/assemble/bam/list/default')
+    const listResp: any = await api.get('/processplatform/assemble/bam/list/default')
     const rows = (Array.isArray(listResp?.data) ? listResp.data : (listResp?.data?.data ?? [])) as Array<
       Record<string, unknown>
     >
     const id = rows[0] ? String(rows[0].id ?? '') : ''
     const [config, status] = await Promise.all([
       id
-        ? api.get(`/api/processplatform/assemble/bam/get/${encodeURIComponent(id)}`).catch(() => null)
+        ? api.get(`/processplatform/assemble/bam/get/${encodeURIComponent(id)}`).catch(() => null)
         : Promise.resolve(null),
       id
-        ? api.get(`/api/processplatform/assemble/bam/status/${encodeURIComponent(id)}`).catch(() => null)
+        ? api.get(`/processplatform/assemble/bam/status/${encodeURIComponent(id)}`).catch(() => null)
         : Promise.resolve(null),
     ])
     const name = (config as any)?.data?.name ?? (id || '—')
@@ -116,8 +116,8 @@ async function loadBamConfigs() {
 async function loadDimensionStats() {
   try {
     const [unitResp, bamResp]: any[] = await Promise.all([
-      api.get('/api/organization/assemble/control/unit/list/top').catch(() => null),
-      api.get('/api/processplatform/assemble/bam/list/default').catch(() => null),
+      api.get('/organization/assemble/control/unit/list/top').catch(() => null),
+      api.get('/processplatform/assemble/bam/list/default').catch(() => null),
     ])
     const units = (Array.isArray(unitResp?.data) ? unitResp.data : []) as Array<Record<string, unknown>>
     const bams = (Array.isArray(bamResp?.data) ? bamResp.data : (bamResp?.data?.data ?? [])) as Array<
@@ -127,13 +127,13 @@ async function loadDimensionStats() {
     const application = bams[0] ? String(bams[0].application ?? bams[0].id ?? 'default') : 'default'
     const [doneTask, doneWork, expiredTask] = await Promise.all([
       api
-        .get(`/api/processplatform/assemble/bam/period/list/completed/task/${encodeURIComponent(unit)}`)
+        .get(`/processplatform/assemble/bam/period/list/completed/task/${encodeURIComponent(unit)}`)
         .catch(() => null),
       api
-        .get(`/api/processplatform/assemble/bam/period/list/completed/application/${encodeURIComponent(application)}`)
+        .get(`/processplatform/assemble/bam/period/list/completed/application/${encodeURIComponent(application)}`)
         .catch(() => null),
       api
-        .get(`/api/processplatform/assemble/bam/period/list/expired/task/${encodeURIComponent(unit)}`)
+        .get(`/processplatform/assemble/bam/period/list/expired/task/${encodeURIComponent(unit)}`)
         .catch(() => null),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
@@ -147,7 +147,7 @@ async function loadDimensionStats() {
 async function loadCountStats() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
-    const unitResp: any = await api.get('/api/organization/assemble/control/unit/list/top').catch(() => null)
+    const unitResp: any = await api.get('/organization/assemble/control/unit/list/top').catch(() => null)
     const units = (Array.isArray(unitResp?.data) ? unitResp.data : []) as Array<Record<string, unknown>>
     const unit = units[0] ? String(units[0].id ?? '0') : '0'
     const person = '0'
@@ -155,37 +155,37 @@ async function loadCountStats() {
     const [ctA, cwA, ctP, etA, ewA, stA, swA] = await Promise.all([
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/completed/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/completed/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/task/application/${encodeURIComponent(app)}/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/completed/task/application/${encodeURIComponent(app)}/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/expired/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/expired/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/start/task/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
+          `/processplatform/assemble/bam/period/list/count/start/work/unit/${encodeURIComponent(unit)}/person/${encodeURIComponent(person)}/by/application`,
         ),
       ),
     ])
@@ -199,8 +199,8 @@ async function loadPeriodStats() {
   try {
     // GET bam/period/list/completed/task/application + expired/task/application —— 已办/超期任务周期统计
     const [done, expired] = await Promise.all([
-      api.get('/api/processplatform/assemble/bam/period/list/completed/task/application'),
-      api.get('/api/processplatform/assemble/bam/period/list/expired/task/application'),
+      api.get('/processplatform/assemble/bam/period/list/completed/task/application'),
+      api.get('/processplatform/assemble/bam/period/list/expired/task/application'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     periodText.value = `已办任务周期 ${n(done)} / 超期任务周期 ${n(expired)}`
@@ -212,9 +212,9 @@ async function loadUnitStubs() {
   try {
     // 消费 bam 三条无参真实路由：已办工作按单位/超期工作按应用/超期任务按单位 周期存根
     const [workUnit, expWorkApp, expTaskUnit] = await Promise.all([
-      api.get('/api/processplatform/assemble/bam/period/list/completed/work/unitstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/expired/work/applicationstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/expired/task/unitstubs'),
+      api.get('/processplatform/assemble/bam/period/list/completed/work/unitstubs'),
+      api.get('/processplatform/assemble/bam/period/list/expired/work/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/expired/task/unitstubs'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     periodText.value = `已办工作(单位) ${n(workUnit)} / 超期工作(应用) ${n(expWorkApp)} / 超期任务(单位) ${n(expTaskUnit)}`
@@ -226,9 +226,9 @@ async function loadCompletedStubs() {
   try {
     // 消费 bam 三条无参真实路由：已办任务按应用/已办工作按应用/超期任务按应用 周期存根
     const [taskApp, workApp, expTask] = await Promise.all([
-      api.get('/api/processplatform/assemble/bam/period/list/completed/task/applicationstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/completed/work/applicationstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/expired/task/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/completed/task/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/completed/work/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/expired/task/applicationstubs'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     periodText.value = `已办任务(应用) ${n(taskApp)} / 已办工作(应用) ${n(workApp)} / 超期任务(应用) ${n(expTask)}`
@@ -240,9 +240,9 @@ async function loadStartStubs() {
   try {
     // 消费 bam 三条无参真实路由：起始 任务按应用/工作按应用/任务按单位 周期存根
     const [taskApp, workApp, taskUnit] = await Promise.all([
-      api.get('/api/processplatform/assemble/bam/period/list/start/task/applicationstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/start/work/applicationstubs'),
-      api.get('/api/processplatform/assemble/bam/period/list/start/task/unitstubs'),
+      api.get('/processplatform/assemble/bam/period/list/start/task/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/start/work/applicationstubs'),
+      api.get('/processplatform/assemble/bam/period/list/start/task/unitstubs'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     periodText.value = `起始任务(应用) ${n(taskApp)} / 起始工作(应用) ${n(workApp)} / 起始任务(单位) ${n(taskUnit)}`
@@ -254,9 +254,9 @@ async function loadStateStats() {
   try {
     // 消费 bam 三条无参真实路由：运行中状态 / 状态分类 / 组织维度状态
     const [running, category, org] = await Promise.all([
-      api.get('/api/processplatform/assemble/bam/state/running'),
-      api.get('/api/processplatform/assemble/bam/state/category'),
-      api.get('/api/processplatform/assemble/bam/state/organization'),
+      api.get('/processplatform/assemble/bam/state/running'),
+      api.get('/processplatform/assemble/bam/state/category'),
+      api.get('/processplatform/assemble/bam/state/organization'),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     periodText.value = `运行中 ${n(running)} / 分类 ${n(category)} / 组织 ${n(org)}`
@@ -279,125 +279,125 @@ async function loadPeriodMatrix() {
     const rs = await Promise.all([
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/completed/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/expired/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/start/work/application/${app}/process/${proc}/unit/${unit}/person/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/completed/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/expired/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
+          `/processplatform/assemble/bam/period/list/count/start/task/application/${app}/process/${proc}/activity/${act}/unit/${unit}/person/${person}`,
         ),
       ),
-      s(api.get(`/api/processplatform/assemble/bam/period/list/expired/application/${work}`)),
-      s(api.get(`/api/processplatform/assemble/bam/period/list/completed/${work}/${unit}`)),
-      s(api.get(`/api/processplatform/assemble/bam/period/list/expired/${work}/${unit}`)),
+      s(api.get(`/processplatform/assemble/bam/period/list/expired/application/${work}`)),
+      s(api.get(`/processplatform/assemble/bam/period/list/completed/${work}/${unit}`)),
+      s(api.get(`/processplatform/assemble/bam/period/list/expired/${work}/${unit}`)),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/task/by/application/${cnt}/${unit}/${unit}/${person}/${person}`,
-        ),
-      ),
-      s(
-        api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/by/application/${cnt}/${work}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/task/by/application/${cnt}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/by/application/${cnt}/${work}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/by/application/${cnt}/${work}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/${cnt}/${app}/${proc}/${act}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/by/application/${cnt}/${work}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/application/process/by/${cnt}/${work}/${app}/${proc}/${unit}`,
+          `/processplatform/assemble/bam/period/list/expired/task/application/process/activity/${cnt}/${app}/${proc}/${act}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/task/by/application/${cnt}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/application/process/by/${cnt}/${work}/${app}/${proc}/${unit}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/application/process/by/${cnt}/${work}/${app}/${proc}/${unit}`,
+          `/processplatform/assemble/bam/period/list/completed/task/by/application/${cnt}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/task/application/by/process/${cnt}/${app}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/application/process/by/${cnt}/${work}/${app}/${proc}/${unit}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/application/by/process/${cnt}/${work}/${app}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/task/application/by/process/${cnt}/${app}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/application/by/process/${cnt}/${work}/${app}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/application/by/process/${cnt}/${work}/${app}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/${cnt}/${app}/${proc}/${act}/${unit}`,
+          `/processplatform/assemble/bam/period/list/expired/application/by/process/${cnt}/${work}/${app}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/${cnt}/${app}/${proc}/${act}/${unit}`,
+          `/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/${cnt}/${app}/${proc}/${act}/${unit}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/task/application/by/process/${cnt}/${app}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/${cnt}/${app}/${proc}/${act}/${unit}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/${cnt}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/task/application/by/process/${cnt}/${app}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/application/process/${cnt}/${work}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/${cnt}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/expired/application/process/${cnt}/${work}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/application/process/${cnt}/${work}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/${cnt}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/expired/application/process/${cnt}/${work}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/${cnt}/${app}/${proc}/${act}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/${cnt}/${app}/${proc}/${unit}/${unit}/${person}/${person}`,
+        ),
+      ),
+      s(
+        api.get(
+          `/processplatform/assemble/bam/period/list/completed/task/application/process/activity/${cnt}/${app}/${proc}/${act}/${unit}/${unit}/${person}/${person}`,
         ),
       ),
     ])
@@ -422,114 +422,114 @@ async function loadPeriodMatrix2() {
     const rs = await Promise.all([
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/work/application/${applicationId}/process/${processId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/completed/work/application/${applicationId}/process/${processId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/work/application/${applicationId}/process/${processId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/expired/work/application/${applicationId}/process/${processId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/work/application/${applicationId}/process/${processId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/start/work/application/${applicationId}/process/${processId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/completed/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/completed/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/expired/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
+          `/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/process/${processId}/activity/${activityId}/by/unit`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
+          `/processplatform/assemble/bam/period/list/count/start/work/application/${applicationId}/unit/${unit}/person/${person}/by/process`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/completed/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
+          `/processplatform/assemble/bam/period/list/count/completed/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
+          `/processplatform/assemble/bam/period/list/count/expired/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
         ),
       ),
       s(
         api.get(
-          `/api/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
+          `/processplatform/assemble/bam/period/list/count/start/task/application/${applicationId}/process/${processId}/unit/${unit}/person/${person}/by/activity`,
         ),
       ),
       // rev380：BAM period/list POST 多维统计 非破坏性真实读补消费（x_work/x_task GROUP BY 真 SELECT；body 空即可）
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/application/by/process/${count}/${start}/${work}/${applicationId}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/application/by/process/${count}/${start}/${work}/${applicationId}/${unit}/${unit}/${person}/${person}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/application/process/by/${count}/${start}/${work}/${applicationId}/${processId}/${unit}`,
+          `/processplatform/assemble/bam/period/list/application/process/by/${count}/${start}/${work}/${applicationId}/${processId}/${unit}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/application/process/${count}/${start}/${work}/${applicationId}/${processId}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/application/process/${count}/${start}/${work}/${applicationId}/${processId}/${unit}/${unit}/${person}/${person}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/task/application/by/process/${count}/${start}/${applicationId}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/task/application/by/process/${count}/${start}/${applicationId}/${unit}/${unit}/${person}/${person}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/task/application/process/activity/by/${count}/${start}/${applicationId}/${processId}/${activityId}/${unit}`,
+          `/processplatform/assemble/bam/period/list/task/application/process/activity/by/${count}/${start}/${applicationId}/${processId}/${activityId}/${unit}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/task/application/process/activity/${count}/${start}/${applicationId}/${processId}/${activityId}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/task/application/process/activity/${count}/${start}/${applicationId}/${processId}/${activityId}/${unit}/${unit}/${person}/${person}`,
           {},
         ),
       ),
       s(
         api.post(
-          `/api/processplatform/assemble/bam/period/list/task/application/process/by/activity/${count}/${start}/${applicationId}/${processId}/${unit}/${unit}/${person}/${person}`,
+          `/processplatform/assemble/bam/period/list/task/application/process/by/activity/${count}/${start}/${applicationId}/${processId}/${unit}/${unit}/${person}/${person}`,
           {},
         ),
       ),
@@ -545,22 +545,22 @@ async function bamWrite(op: string) {
   try {
     if (op === 'create') {
       const name = prompt('BAM 名称:', '') || ''
-      await api.post('/api/processplatform/assemble/bam/create', { name })
+      await api.post('/processplatform/assemble/bam/create', { name })
     } else if (op === 'delete') {
       const id = prompt('要删除的 BAM ID:', '') || ''
       if (!(await confirmMsg('确定删除该 BAM 定义？'))) return
-      await api.delete(`/api/processplatform/assemble/bam/delete/${encodeURIComponent(id)}`)
+      await api.delete(`/processplatform/assemble/bam/delete/${encodeURIComponent(id)}`)
     } else if (op === 'trigger') {
       const cat = prompt('触发类别:', 'default') || 'default'
-      await api.post(`/api/processplatform/assemble/bam/state/trigger/${encodeURIComponent(cat)}`, {})
+      await api.post(`/processplatform/assemble/bam/state/trigger/${encodeURIComponent(cat)}`, {})
     } else if (op === 'periodTaskApp') {
-      await api.post('/api/processplatform/assemble/bam/period/list/task/application/0', {})
+      await api.post('/processplatform/assemble/bam/period/list/task/application/0', {})
     } else if (op === 'periodTaskUnit') {
-      await api.post('/api/processplatform/assemble/bam/period/list/task/0/0', {})
+      await api.post('/processplatform/assemble/bam/period/list/task/0/0', {})
     } else if (op === 'periodAppWork') {
-      await api.post('/api/processplatform/assemble/bam/period/list/application/0/0', {})
+      await api.post('/processplatform/assemble/bam/period/list/application/0/0', {})
     } else {
-      await api.post('/api/processplatform/assemble/bam/period/list/0/0/0', {})
+      await api.post('/processplatform/assemble/bam/period/list/0/0/0', {})
     }
     toast.success('BAM 操作已提交')
   } catch (e: any) {
@@ -573,23 +573,23 @@ async function bamMore(op: string) {
     if (op === 'delete') {
       const id = prompt('BAM 定义 ID:', '') || ''
       if (!(await confirmMsg('确定删除该 BAM 定义？'))) return
-      await api.post(`/api/processplatform/assemble/bam/delete/${encodeURIComponent(id)}`, {})
+      await api.post(`/processplatform/assemble/bam/delete/${encodeURIComponent(id)}`, {})
     } else if (op === 'completedStubs')
-      await api.get('/api/processplatform/assemble/bam/period/list/completed/task/unitstubs')
+      await api.get('/processplatform/assemble/bam/period/list/completed/task/unitstubs')
     else if (op === 'expiredStubs')
-      await api.get('/api/processplatform/assemble/bam/period/list/expired/work/unitstubs')
-    else if (op === 'startStubs') await api.get('/api/processplatform/assemble/bam/period/list/start/work/unitstubs')
-    else if (op === 'appTrigger') await api.get('/api/processplatform/assemble/bam/state/applicationtstubs/trigger')
-    else if (op === 'catTrigger') await api.get('/api/processplatform/assemble/bam/state/category/trigger')
+      await api.get('/processplatform/assemble/bam/period/list/expired/work/unitstubs')
+    else if (op === 'startStubs') await api.get('/processplatform/assemble/bam/period/list/start/work/unitstubs')
+    else if (op === 'appTrigger') await api.get('/processplatform/assemble/bam/state/applicationtstubs/trigger')
+    else if (op === 'catTrigger') await api.get('/processplatform/assemble/bam/state/category/trigger')
     else if (op === 'periodTaskByApp') {
       const u = encodeURIComponent(prompt('单位:', '') || '')
       const p = encodeURIComponent(prompt('人员:', '') || '')
-      await api.post(`/api/processplatform/assemble/bam/period/list/task/by/application/20/0/${u}/${u}/${p}/${p}`, {})
+      await api.post(`/processplatform/assemble/bam/period/list/task/by/application/20/0/${u}/${u}/${p}/${p}`, {})
     } else {
       const u = encodeURIComponent(prompt('单位:', '') || '')
       const p = encodeURIComponent(prompt('人员:', '') || '')
       const w = encodeURIComponent(prompt('工作:', '') || '')
-      await api.post(`/api/processplatform/assemble/bam/period/list/by/application/20/0/${w}/${u}/${u}/${p}/${p}`, {})
+      await api.post(`/processplatform/assemble/bam/period/list/by/application/20/0/${w}/${u}/${u}/${p}/${p}`, {})
     }
     toast.success('BAM 操作已提交')
   } catch (e: any) {
@@ -603,7 +603,7 @@ const { isError, error } = useQuery({
     loading.value = true
     try {
       // 后端已注册 bam/state/summary（真实 x_work/x_task 统计）；无事件列表端点，events 保持空态。
-      const r = await api.get('/api/processplatform/assemble/bam/state/summary')
+      const r = await api.get('/processplatform/assemble/bam/state/summary')
       const d = ((r as any)?.data ?? {}) as Record<string, number>
       const totalWork = d.totalWork ?? 0
       const totalTask = d.totalTask ?? 0

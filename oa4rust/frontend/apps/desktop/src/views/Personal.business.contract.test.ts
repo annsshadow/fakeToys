@@ -49,7 +49,7 @@ describe('Personal 业务视图契约', () => {
     expect(template).toMatch(/<ul[^>]*class="[^"]*\bemp-list\b/)
   })
 
-  it('默认视图不渲染 /api/* 端点调试按钮，副标题不暴露 API 路径', () => {
+  it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
     for (const handler of [
       'uploadSignatureImage',
@@ -215,8 +215,8 @@ describe('Personal R328 D1/D2 修复契约', () => {
   })
 
   it('D2 签名保存与列表端点写读链未回退', () => {
-    expect(source).toContain('/api/person/signature/list')
-    expect(source).toContain('/api/person/signature/save')
+    expect(source).toContain('/person/signature/list')
+    expect(source).toContain('/person/signature/save')
   })
 
   it('D2 签名数据返回后响应式同步到 textarea（禁止 setup 期一次性快照）', () => {

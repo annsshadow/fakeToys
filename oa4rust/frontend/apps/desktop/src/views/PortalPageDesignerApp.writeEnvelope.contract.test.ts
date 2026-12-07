@@ -193,7 +193,7 @@ describe('layoutOp 删除分支写链守卫', () => {
     const ctx = await runLayoutOp('deleteDel', { __id: 'R408-FAKE-LAYOUT', __resp: { type: 'success' } })
     const del = ctx.calls.find((c) => c.m === 'delete')
     expect(del).toBeDefined()
-    expect(del.args[0]).toBe('/api/portal/assemble/surface/delete/layout')
+    expect(del.args[0]).toBe('/portal/assemble/surface/delete/layout')
     expect(del.args[1].body.id).toBe('R408-FAKE-LAYOUT')
   })
 })

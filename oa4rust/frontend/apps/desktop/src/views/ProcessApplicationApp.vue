@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view modern-page ai-page-b5 ai-panel">
-    <AdminPageHeader title="流程应用管理" subtitle="/api/program_center/application/* — 流程应用 CRUD 与设计器读取" />
+    <AdminPageHeader title="流程应用管理" subtitle="/program/application/* — 流程应用 CRUD 与设计器读取" />
     <AdminFormSection title="业务列表" description="原有操作入口与能力完整保留">
       <AdminToolbar v-model="search" search-placeholder="搜索名称 / 应用 ID..." :error="loadError" />
       <AdminTable :columns="adminColumns" :rows="items as unknown as Record<string, unknown>[]" :loading="loading" :error="loadError" @retry="reload" />
@@ -122,8 +122,8 @@ interface AppForm {
   disable?: boolean
 }
 
-const listEp = '/api/program_center/application/list'
-const createEp = '/api/program_center/application/create'
+const listEp = '/program/application/list'
+const createEp = '/program/application/create'
 const qk = ['ProcessApplication', 'list']
 
 const search = ref(''),
@@ -196,7 +196,7 @@ const saveM = useMutation({
     }
     if (editingId.value) {
       payload.disable = Boolean(form.value.disable)
-      return api.post(`/api/program_center/application/save/${editingId.value}`, payload)
+      return api.post(`/program/application/save/${editingId.value}`, payload)
     }
     return api.post(createEp, payload)
   },
@@ -214,7 +214,7 @@ function saveItem() {
 const deletingId = ref('')
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: async (id: string) => api.post(`/api/program_center/application/delete/${id}`),
+  mutationFn: async (id: string) => api.post(`/program/application/delete/${id}`),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: qk })
   },
@@ -236,12 +236,12 @@ async function readWithFlag() {
   const e = encodeURIComponent
   try {
     const [app, proc, edition] = await Promise.all([
-      api.post(`/api/processplatform/assemble/designer/application/${e(appId)}/${flag}`, {}),
+      api.post(`/processplatform/assemble/designer/application/${e(appId)}/${flag}`, {}),
       procId
-        ? api.post(`/api/processplatform/assemble/designer/process/${e(procId)}/${flag}`, {})
+        ? api.post(`/processplatform/assemble/designer/process/${e(procId)}/${flag}`, {})
         : Promise.resolve(null),
       procId
-        ? api.post(`/api/processplatform/assemble/designer/process/edition/${e(procId)}/${flag}`, {})
+        ? api.post(`/processplatform/assemble/designer/process/edition/${e(procId)}/${flag}`, {})
         : Promise.resolve(null),
     ])
     const name = (r: any) => (r as any)?.data?.name || (r as any)?.data?.xname || '—'
@@ -254,7 +254,7 @@ async function readWithFlag() {
 async function loadCategories() {
   try {
     // GET processplatform/assemble/designer/applicationcategory/list —— 流程应用分类
-    const r: any = await api.get('/api/processplatform/assemble/designer/applicationcategory/list')
+    const r: any = await api.get('/processplatform/assemble/designer/applicationcategory/list')
     categories.value = (r.data ?? []) as Array<{ id?: string; name?: string }>
     if (categories.value.length === 0) toast.success('暂无分类')
   } catch (e: any) {
@@ -270,12 +270,12 @@ function loadData() {
 const designerText = ref('')
 async function loadDesignerApp() {
   try {
-    const catResp: any = await api.get('/api/processplatform/assemble/designer/applicationcategory/list')
+    const catResp: any = await api.get('/processplatform/assemble/designer/applicationcategory/list')
     const cats = (Array.isArray(catResp?.data) ? catResp.data : []) as Array<Record<string, unknown>>
     const cat = cats[0] ? String(cats[0].id ?? cats[0].name ?? '') : ''
     const appResp: any = cat
       ? await api
-          .get(`/api/processplatform/assemble/designer/application/list/applicationcategory/${encodeURIComponent(cat)}`)
+          .get(`/processplatform/assemble/designer/application/list/applicationcategory/${encodeURIComponent(cat)}`)
           .catch(() => null)
       : null
     const apps = (Array.isArray(appResp?.data?.data) ? appResp.data.data : (appResp?.data ?? [])) as Array<
@@ -284,11 +284,11 @@ async function loadDesignerApp() {
     const appId = apps[0] ? String(apps[0].id ?? '') : ''
     const [detail, perm] = await Promise.all([
       appId
-        ? api.get(`/api/processplatform/assemble/designer/application/${encodeURIComponent(appId)}`).catch(() => null)
+        ? api.get(`/processplatform/assemble/designer/application/${encodeURIComponent(appId)}`).catch(() => null)
         : Promise.resolve(null),
       appId
         ? api
-            .get(`/api/processplatform/assemble/designer/application/permission/${encodeURIComponent(appId)}`)
+            .get(`/processplatform/assemble/designer/application/permission/${encodeURIComponent(appId)}`)
             .catch(() => null)
         : Promise.resolve(null),
     ])
@@ -305,12 +305,12 @@ async function loadDesignerApp() {
 const surfaceText = ref('')
 async function loadSurfaceApp() {
   try {
-    const catResp: any = await api.get('/api/processplatform/assemble/designer/applicationcategory/list')
+    const catResp: any = await api.get('/processplatform/assemble/designer/applicationcategory/list')
     const cats = (Array.isArray(catResp?.data) ? catResp.data : []) as Array<Record<string, unknown>>
     const cat = cats[0] ? String(cats[0].id ?? cats[0].name ?? '') : ''
     const appResp: any = cat
       ? await api
-          .get(`/api/processplatform/assemble/designer/application/list/applicationcategory/${encodeURIComponent(cat)}`)
+          .get(`/processplatform/assemble/designer/application/list/applicationcategory/${encodeURIComponent(cat)}`)
           .catch(() => null)
       : null
     const apps = (Array.isArray(appResp?.data?.data) ? appResp.data.data : (appResp?.data ?? [])) as Array<
@@ -323,11 +323,11 @@ async function loadSurfaceApp() {
     }
     const [mgr, icon, dict] = await Promise.all([
       api
-        .get(`/api/processplatform/assemble/surface/application/${encodeURIComponent(appId)}/is/manager`)
+        .get(`/processplatform/assemble/surface/application/${encodeURIComponent(appId)}/is/manager`)
         .catch(() => null),
-      api.get(`/api/processplatform/assemble/surface/application/${encodeURIComponent(appId)}/icon`).catch(() => null),
+      api.get(`/processplatform/assemble/surface/application/${encodeURIComponent(appId)}/icon`).catch(() => null),
       api
-        .get(`/api/processplatform/assemble/surface/applicationdict/list/application/${encodeURIComponent(appId)}`)
+        .get(`/processplatform/assemble/surface/applicationdict/list/application/${encodeURIComponent(appId)}`)
         .catch(() => null),
     ])
     const isMgr = (mgr as any)?.data?.id ? '有权' : '未命中'

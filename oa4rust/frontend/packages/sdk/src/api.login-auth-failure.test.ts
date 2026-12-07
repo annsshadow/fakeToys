@@ -4,7 +4,7 @@
 /**
  * BUG-B 回归：登录失败的错误语义。
  *
- * 后端 POST /api/authentication/login 对「用户不存在」返回 401（AppError::Unauthorized）。
+ * 后端 POST /authentication/login 对「用户不存在」返回 401（AppError::Unauthorized）。
  * 这是一次**凭据认证失败**，用户仍停留在 /login 页，并没有任何会话过期。
  * 但 ApiClient 此前把 401 无条件映射成 "Session expired, please login again"，
  * 误导用户以为会话失效。本文件钉住两类 401 语义必须区分：
@@ -35,7 +35,7 @@ describe('login 401 must mean invalid credentials, not session expiry', () => {
 
     const error = await new ApiClient()
       .post(
-        '/api/authentication/login',
+        '/authentication/login',
         { credential: 'no-such-user', password: 'wrong' },
         { requireAuth: false, discardResponse: true },
       )
@@ -67,6 +67,6 @@ describe('login 401 must mean invalid credentials, not session expiry', () => {
     expect(error).toBeInstanceOf(AuthenticationError)
     expect((error as Error).message).toContain('Session expired')
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(fetchMock.mock.calls[1][0]).toContain('/api/authentication/refresh')
+    expect(fetchMock.mock.calls[1][0]).toContain('/authentication/refresh')
   })
 })

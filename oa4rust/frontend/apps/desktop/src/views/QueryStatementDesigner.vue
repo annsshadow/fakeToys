@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>  <div class="mod-view">
-    <AdminPageHeader title="SQL语句设计器" subtitle="/api/query/assemble/designer/* — 语句编辑与执行（原操作入口完整保留）" />
+    <AdminPageHeader title="SQL语句设计器" subtitle="/query/assemble/designer/* — 语句编辑与执行（原操作入口完整保留）" />
     <AdminFormSection title="业务工作台" description="原有操作入口与能力完整保留">
 
   <div class="smd">
@@ -497,16 +497,8 @@
         <div class="modal-header"><span>🐛 调试控制台</span><button class="btn-close" @click="showDebugConsole=false">✕</button></div>
         <div class="debug-body">
           <div class="debug-tabs">
-            <button :class="['dbg-tab',{active:dbgTab==='logs'}]" @click="dbgTab='logs'">日志</button>
             <button :class="['dbg-tab',{active:dbgTab==='vars'}]" @click="dbgTab='vars'">变量</button>
             <button :class="['dbg-tab',{active:dbgTab==='perf'}]" @click="dbgTab='perf'">性能</button>
-          </div>
-          <div v-if="dbgTab==='logs'" class="dbg-logs">
-            <div v-for="(log,li) in debugLogs" :key="li" :class="['dbg-log','dbg-'+log.type]">
-              <span class="dbg-time">{{log.time}}</span>
-              <span class="dbg-msg">{{log.msg}}</span>
-            </div>
-            <div v-if="debugLogs.length===0" class="dbg-empty">暂无日志</div>
           </div>
           <div v-if="dbgTab==='vars'" class="dbg-vars">
             <div v-for="(v,ki) in dbgVarList" :key="ki" class="dbg-var-row">
@@ -523,7 +515,6 @@
           </div>
         </div>
         <div class="dbg-footer">
-          <button class="btn-sm" @click="debugLogs=[]">清除日志</button>
           <button class="btn-sm" @click="showDebugConsole=false">关闭</button>
         </div>
       </div>
@@ -967,7 +958,7 @@ const {
   queryFn: async () => {
     loading.value = true
     try {
-      const r: any = await api.get('/api/query/assemble/designer/query/list/all')
+      const r: any = await api.get('/query/assemble/designer/query/list/all')
       return r?.data ?? []
     } finally {
       loading.value = false
@@ -1054,8 +1045,8 @@ const saveM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   mutationFn: async (data: any) => {
     if (editing.value && currentStatement.value?.id)
-      return api.put(`/api/query/assemble/designer/save/${currentStatement.value!.id}`, data)
-    return api.post('/api/query/assemble/designer/create', data)
+      return api.put(`/query/assemble/designer/save/${currentStatement.value!.id}`, data)
+    return api.post('/query/assemble/designer/create', data)
   },
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['stmt', 'list'] })
@@ -1075,7 +1066,7 @@ async function saveStatement() {
   const item = currentStatement.value
   if (!item?.id) return
   try {
-    const resp: any = await api.put(`/api/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
+    const resp: any = await api.put(`/query/assemble/designer/save/${encodeURIComponent(item.id)}`, {
       ...item,
       sql: sql.value,
     })
@@ -1095,7 +1086,7 @@ async function saveByFlag() {
   if (!flag) return
   try {
     // 后端 statement_edit 读 alias/data/countingData（flag 走 path）
-    const lastResp: any = await api.put(`/api/query/assemble/designer/statement/${encodeURIComponent(flag)}`, {
+    const lastResp: any = await api.put(`/query/assemble/designer/statement/${encodeURIComponent(flag)}`, {
       alias: currentStatement.value?.name || flag,
       data: currentStatement.value?.sql ?? '',
     })
@@ -1123,7 +1114,7 @@ function modalSave() {
 }
 const delM = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
-  mutationFn: (id: string) => api.delete(`/api/query/assemble/designer/delete/${id}`),
+  mutationFn: (id: string) => api.delete(`/query/assemble/designer/delete/${id}`),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['stmt', 'list'] })
     if (currentStatement.value?.id) currentStatement.value = null
@@ -1141,7 +1132,7 @@ async function executeSQL() {
   execError.value = ''
   const t0 = Date.now()
   try {
-    const r: any = await api.post('/api/query/assemble/designer/execute', {
+    const r: any = await api.post('/query/assemble/designer/execute', {
       sql: sql.value,
       id: currentStatement.value?.id,
     })
@@ -1309,7 +1300,7 @@ function toggleFav(s: Stmt | null) {
 
 async function loadSchema() {
   try {
-    const r: any = await api.get('/api/query/assemble/designer/table/list/manage')
+    const r: any = await api.get('/query/assemble/designer/table/list/manage')
     allTables.value = (r?.data ?? []).map((t: any) => ({ name: t.tableFlag || t.name, rowCount: t.rowCount }))
   } catch {
     allTables.value = [
@@ -1328,7 +1319,7 @@ async function loadTableFields() {
   }
   try {
     const r: any = await api.get(
-      `/api/query/assemble/designer/entity/entity/properties/${selectedTableForFields.value}/default/default`,
+      `/query/assemble/designer/entity/entity/properties/${selectedTableForFields.value}/default/default`,
     )
     tableFields.value = (r?.data ?? []).map((f: any) => ({
       name: f.fieldName || f.name,
@@ -1400,7 +1391,7 @@ async function runBatch() {
     if (!batchRunning.value) break
     const t0 = Date.now()
     try {
-      await api.post('/api/query/assemble/designer/execute', { sql: stmt.trim() })
+      await api.post('/query/assemble/designer/execute', { sql: stmt.trim() })
       batchResults.value.push({ success: true, message: '执行成功', duration: Date.now() - t0 })
     } catch (e: any) {
       batchResults.value.push({ success: false, message: e?.message ?? '执行失败', duration: Date.now() - t0 })
@@ -1673,8 +1664,7 @@ function saveAdvancedTemplate(t: any) {
 
 // --- Debug Console ---
 const showDebugConsole = ref(false)
-const dbgTab = ref('logs')
-const debugLogs = ref<Array<{ type: 'info' | 'warn' | 'error'; msg: string; time: string }>>([])
+const dbgTab = ref('vars')
 const dbgVarList = computed(() => ({
   sqlLength: sql.value.length,
   rowCount: resultData.value.length,
@@ -1682,10 +1672,6 @@ const dbgVarList = computed(() => ({
   hasResults: hasResults.value,
   loading: loading.value,
 }))
-function dbgLog(type: 'info' | 'warn' | 'error', msg: string) {
-  const now = new Date().toLocaleTimeString('zh-CN')
-  debugLogs.value.unshift({ type, msg, time: now })
-}
 
 // --- SQL Formatter ---
 const showSqlFormatter = ref(false)
@@ -1780,7 +1766,6 @@ function runValidation() {
   valResult.value = { status: hasErr ? 'error' : 'valid', message: hasErr ? '存在语法问题' : '语法验证通过' }
   valChecks.value = checks
   valSuggestions.value = sug
-  dbgLog(hasErr ? 'error' : 'info', `验证结果: ${hasErr ? '失败' : '通过'}`)
 }
 
 // --- Result Visualization ---
@@ -1814,7 +1799,6 @@ function renderChart() {
     avg: Math.round(nums.reduce((a: number, b: number) => a + b, 0) / nums.length),
   }
   vizRendered.value = true
-  dbgLog('info', `图表已渲染: ${entries.length} 个数据点`)
 }
 function exportVizData() {
   if (!vizBars.value.length) return
@@ -1936,7 +1920,6 @@ function insertSnippet(s: any) {
 }
 function copySnip(code: string) {
   navigator.clipboard.writeText(code)
-  dbgLog('info', '片段已复制')
 }
 
 // --- Execution Plan ---
@@ -1966,7 +1949,6 @@ function generatePlan() {
   if (steps.length === 0) steps.push({ type: '默认', desc: '完整SQL解析', detail: '请执行SQL后查看实际执行计划' })
   planSteps.value = steps
   activeStep.value = 0
-  dbgLog('info', `执行计划已生成: ${steps.length} 个步骤`)
 }
 
 // --- SQL Diff ---
@@ -2038,7 +2020,7 @@ async function doImport() {
     let fail = 0
     for (const stmt of data) {
       try {
-        await api.post('/api/query/assemble/designer/create', stmt)
+        await api.post('/query/assemble/designer/create', stmt)
         ok++
       } catch {
         fail++
@@ -2079,7 +2061,7 @@ async function executeBulkDelete() {
   let fail = 0
   for (const id of bulkIds.value) {
     try {
-      await api.delete(`/api/query/assemble/designer/delete/${id}`)
+      await api.delete(`/query/assemble/designer/delete/${id}`)
       deleted++
     } catch {
       fail++
@@ -2269,7 +2251,6 @@ function insertHint(text: string) {
 function copySqlWithTimestamp() {
   const ts = new Date().toLocaleString('zh-CN')
   navigator.clipboard.writeText(`-- ${ts}\n${sql.value}`)
-  dbgLog('success', 'SQL已复制（含时间戳）')
 }
 </script>
 

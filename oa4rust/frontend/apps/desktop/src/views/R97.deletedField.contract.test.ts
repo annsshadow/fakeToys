@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R97 回收站 deleted 布尔字段错配修复契约。
- * 后端 GET /api/recycle/list 只返 deletedAt 字符串（lib.rs:3997-4047），DDL 008 FILE_FILE 无 deleted 布尔列。
+ * 后端 GET /recycle/list 只返 deletedAt 字符串（lib.rs:3997-4047），DDL 008 FILE_FILE 无 deleted 布尔列。
  * 活断言：new Function 真执行统计谓词、itemType 与类型筛选，旧 item.deleted 实现必红。
  * STRICT=false 仅用于双向反证软化，默认 true 为硬契约。
  */

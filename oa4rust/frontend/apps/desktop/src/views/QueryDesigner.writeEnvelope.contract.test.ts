@@ -197,7 +197,7 @@ describe('saveQuery 更新分支 (PUT)', () => {
     const c = makeCtx({ type: 'success' }, 'edit')
     await runSave(c, makeHelper())
     expect(c._writes[0].method).toBe('PUT')
-    expect(c._writes[0].url).toBe('/api/query/assemble/designer/save/R431-FAKE')
+    expect(c._writes[0].url).toBe('/query/assemble/designer/save/R431-FAKE')
     expect(c._writes[0].payload.name).toBe('测试查询')
     expect(c._writes[0].payload.query).toBe('select 1')
   })
@@ -217,7 +217,7 @@ describe('saveQuery 创建分支 (POST)', () => {
     expect(c.showModal.value).toBe(false)
     expect(c._loads.length).toBe(1)
     expect(c._writes[0].method).toBe('POST')
-    expect(c._writes[0].url).toBe('/api/query/assemble/designer/create')
+    expect(c._writes[0].url).toBe('/query/assemble/designer/create')
   })
 })
 

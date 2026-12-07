@@ -52,7 +52,7 @@ describe('OrgDirectoryApp 组织通讯录业务视图契约', () => {
     expect(section).toContain('personCount')
   })
 
-  it('页面副标题与区块标题为业务语义，不含 /api/ 路径', () => {
+  it('页面副标题与区块标题为业务语义，不含 / 路径', () => {
     expect(template).not.toContain('/api/')
     expect(template).toContain('<h1>组织通讯录</h1>')
     expect((template.match(/<h2>/g) ?? []).length).toBeGreaterThanOrEqual(3)

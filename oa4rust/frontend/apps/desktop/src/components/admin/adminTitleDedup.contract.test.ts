@@ -72,7 +72,7 @@ describe('R302 系统管理区标题去重', () => {
   it('topbar currentTitle 在管理区路径下隐藏，员工页保留', () => {
     expect(shell).toMatch(/<(div|nav)[^>]*v-if="!isAdminArea"[^>]*class="breadcrumb"/)
     expect(shell).toMatch(/isAdminArea/)
-    expect(shell).toMatch(/route\.path\.startsWith\('\/app\/admin'\)/)
+    expect(shell).toMatch(/route\.path\.startsWith\('\/admin'\)/)
   })
 
   it('AdminLayout 面包屑只到分组，不再重复末级页名', () => {

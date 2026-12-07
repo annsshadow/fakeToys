@@ -52,7 +52,7 @@
     <section class="todo-section glass-card" data-testid="dashboard-todo-section">
       <div class="panel-header">
         <h2>我的待办</h2>
-        <router-link to="/app/approval/todo" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
+        <router-link to="/approval/todo" class="panel-more" data-testid="dashboard-todo-more">查看全部</router-link>
       </div>
       <div v-if="pendingLoading" class="loading-state">
         <div v-for="i in 3" :key="i" class="skeleton-row"></div>
@@ -63,7 +63,7 @@
       </div>
       <div v-else-if="pendingItems.length === 0" class="empty-state">
         <p>暂无待办，去流程中心发起</p>
-        <router-link to="/app/process" class="empty-cta" data-testid="dashboard-todo-empty-cta">去发起流程</router-link>
+        <router-link to="/process" class="empty-cta" data-testid="dashboard-todo-empty-cta">去发起流程</router-link>
       </div>
       <ul v-else class="item-list" data-testid="dashboard-todo-list">
         <li v-for="item in pendingItems" :key="item.id" class="pending-item">
@@ -72,7 +72,7 @@
             <div class="pending-title">{{ displayTodoTitle(item.title, item.processName) }}</div>
             <div class="pending-meta"><span v-if="foldRawKeySubtext(item.title)" class="raw-key-subtext">{{ foldRawKeySubtext(item.title) }}</span>{{ item.appName || '' }}{{ item.appName && item.createTime ? ' · ' : '' }}{{ fmtTime(item.createTime) }}</div>
           </div>
-          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/app/approval/detail/'+item.id)">去处理</button>
+          <button type="button" class="handle-btn" data-testid="dashboard-todo-handle" @click="navigateTo('/approval/detail/'+item.id)">去处理</button>
         </li>
       </ul>
     </section>
@@ -80,14 +80,14 @@
     <section class="schedule-section glass-card" data-testid="dashboard-schedule-section">
       <div class="panel-header">
         <h2>今日日程</h2>
-        <router-link to="/app/calendar" class="panel-more" data-testid="dashboard-schedule-more">打开日历</router-link>
+        <router-link to="/calendar" class="panel-more" data-testid="dashboard-schedule-more">打开日历</router-link>
       </div>
       <p class="section-subtitle">{{ currentDate }} · 今日时间安排</p>
       <div class="schedule-grid" data-testid="dashboard-schedule-grid">
         <div v-if="scheduleLoading" class="empty-state">日程加载中…</div>
         <div v-else-if="scheduleItems.length === 0" class="empty-state">
           <p>暂无日程安排</p>
-          <router-link to="/app/calendar" class="empty-cta">去日历添加</router-link>
+          <router-link to="/calendar" class="empty-cta">去日历添加</router-link>
         </div>
         <div v-else class="schedule-slots">
           <div v-for="item in scheduleItems" :key="item.id" class="schedule-slot">
@@ -103,7 +103,7 @@
         <h2>通知公告</h2>
         <div class="notice-actions">
           <button type="button" class="panel-more" data-testid="dashboard-notice-refresh" @click="loadRecent">刷新通知</button>
-          <router-link to="/app/bbs" class="panel-more" data-testid="dashboard-notice-more">查看全部</router-link>
+          <router-link to="/bbs" class="panel-more" data-testid="dashboard-notice-more">查看全部</router-link>
         </div>
       </div>
       <div v-if="recentLoading" class="loading-state"><div class="skeleton-row"></div></div>
@@ -168,14 +168,14 @@ const iconPaths: Record<string, string[]> = {
 }
 
 const quickApps = [
-  { id: 'org', label: '组织架构', icon: 'building', path: '/app/org' },
-  { id: 'process', label: '工作审批', icon: 'clipboard', path: '/app/process' },
-  { id: 'im', label: '即时通讯', icon: 'message', path: '/app/im' },
-  { id: 'calendar', label: '日历', icon: 'calendar', path: '/app/calendar' },
-  { id: 'meeting', label: '会议', icon: 'users', path: '/app/meeting' },
-  { id: 'file', label: '文件', icon: 'folder', path: '/app/file' },
-  { id: 'bbs', label: '论坛', icon: 'chat', path: '/app/bbs' },
-  { id: 'ai', label: 'AI助手', icon: 'sparkles', path: '/app/admin' },
+  { id: 'org', label: '组织架构', icon: 'building', path: '/org' },
+  { id: 'process', label: '工作审批', icon: 'clipboard', path: '/process' },
+  { id: 'im', label: '即时通讯', icon: 'message', path: '/im' },
+  { id: 'calendar', label: '日历', icon: 'calendar', path: '/calendar' },
+  { id: 'meeting', label: '会议', icon: 'users', path: '/meeting' },
+  { id: 'file', label: '文件', icon: 'folder', path: '/file' },
+  { id: 'bbs', label: '论坛', icon: 'chat', path: '/bbs' },
+  { id: 'ai', label: 'AI助手', icon: 'sparkles', path: '/admin' },
 ]
 
 // 今日日程：先取本人可见日历，再按日历拉事件；无日历/无事件均走真实空态，不展示硬编码安排。
@@ -201,7 +201,7 @@ function eventMatchesToday(raw: unknown, todayKey: string): boolean {
 async function loadTodaySchedule(): Promise<void> {
   scheduleLoading.value = true
   try {
-    const calendarsResp = (await api.get('/api/calendar/calendar/list/my')) as any
+    const calendarsResp = (await api.get('/calendar/calendar/list/my')) as any
     const calendars: any[] = [
       ...(calendarsResp?.data?.my_calendars ?? []),
       ...(calendarsResp?.data?.unit_calendars ?? []),
@@ -216,7 +216,7 @@ async function loadTodaySchedule(): Promise<void> {
       calendars
         .slice(0, 3)
         .map((cal) =>
-          api.get(`/api/calendar/event/list/${encodeURIComponent(String(cal.id))}`).catch(() => ({ data: [] })),
+          api.get(`/calendar/event/list/${encodeURIComponent(String(cal.id))}`).catch(() => ({ data: [] })),
         ),
     )
     const now = new Date()
