@@ -159,15 +159,13 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(errBranch, '错误分支不得先写成功文案').not.toMatch(/reviewMessage\.value\s*=\s*action/)
   })
 
-  it('/content/review 真改 component；旧 redirect/58 别名/login 兜底零改；ContentDocuments/Files 未改', () => {
+  it('/content/review 权威 component；旧别名彻底删除；login 兜底保留；ContentDocuments/Files 未改', () => {
     expect(MAIN_TS).toMatch(/path: '\/content\/review',\s*name: 'ContentReviewView',\s*component: \(\) => import\('\.\/views\/ContentReviewView\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/content\/review',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // documents(R7)/files(R8)/detail(R21) 均已改 component，原 5 条 file redirect 现剩 1 条（channels）；不删断言，仅随合法路由演进同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect(MAIN_TS, '旧 /file redirect 已裁撤').not.toContain("redirect: '/file'")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")
   })

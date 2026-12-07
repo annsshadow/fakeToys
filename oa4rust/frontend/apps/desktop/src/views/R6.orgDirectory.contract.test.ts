@@ -92,14 +92,11 @@ describe('R6 路由切换与保护性零回归', () => {
     expect(MAIN_TS).not.toMatch(/path: '\/org\/directory',\s*redirect:/)
   })
 
-  it('旧 /directory、58 别名、/login 兜底与 5 条 process redirect 零回归', () => {
-    expect(MAIN_TS).toContain("{ path: 'directory', redirect: '/org/directory' }")
+  it('旧 /directory 别名与 58 旧别名彻底删除，login 兜底保留', () => {
+    expect(MAIN_TS, '旧 /directory 别名已删除').not.toContain("path: 'directory'")
     expect(MAIN_TS).toContain("name: 'OrgDirectoryView'")
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
   })
 })

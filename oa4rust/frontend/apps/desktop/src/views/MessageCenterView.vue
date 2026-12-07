@@ -5,7 +5,7 @@
   <div class="message-center ai-page" data-testid="message-center-view">
     <header class="mc-hero ai-panel glass-card">
       <h1>消息中心</h1>
-      <p>未读消息与近期通知集中在这一屏，完整会话请到即时通讯。</p>
+      <p>未读消息与近期通知集中在这一屏。</p>
     </header>
 
     <div v-if="loadError" class="mc-error-banner" role="alert">
@@ -38,12 +38,6 @@
       <ul v-else class="message-rows">
         <li v-for="(row, i) in rows" :key="i">{{ noticeText(row) }}</li>
       </ul>
-    </section>
-
-    <section class="glass-card im-section" role="region" aria-label="去即时通讯">
-      <h2>去即时通讯</h2>
-      <p>需要回复或查看完整会话时，前往即时通讯。</p>
-      <router-link to="/im">打开即时通讯 →</router-link>
     </section>
   </div>
 </template>
