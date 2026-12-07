@@ -4,7 +4,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { messageApi, orgApi } from '@/services'
+import { orgApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError, listState, loadList } from '@/utils/loadList'
@@ -14,7 +14,6 @@ const rows = ref<Record<string, unknown>[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 const loadError = ref('')
-const busyId = ref('')
 const personDetailGate = createLatestGate()
 const unitPeopleGate = createLatestGate()
 const listView = computed(() =>
@@ -167,26 +166,6 @@ function closeUnitPeople(): void {
   unitPeopleTarget.value = null
 }
 
-/** 发起单聊：创建一条 type=single 会话（名字取对方姓名），随即进入聊天页。 */
-async function startChat(row: Record<string, unknown>): Promise<void> {
-  const flag = typeof row.flag === 'string' ? row.flag : (typeof row.id === 'string' ? row.id : '')
-  if (!flag || busyId.value) return
-  const name = nameOf(row)
-  busyId.value = flag
-  uni.showLoading({ title: '发起会话…' })
-  try {
-    const resp = await messageApi.startConversation(name)
-    const id = String(resp.data?.id ?? '')
-    if (!id) throw new Error('后端未返回会话 ID')
-    uni.hideLoading()
-    uni.navigateTo({ url: `/pages/chat/chat?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}` })
-  } catch (e) {
-    uni.hideLoading()
-    uni.showToast({ title: e instanceof Error ? e.message : '发起会话失败', icon: 'none' })
-  } finally {
-    busyId.value = ''
-  }
-}
 </script>
 
 <template>
@@ -234,9 +213,6 @@ async function startChat(row: Record<string, unknown>): Promise<void> {
             <view class="title">{{ nameOf(row) }}</view>
             <view class="meta">{{ subOf(row) || ' ' }}</view>
           </view>
-          <button class="chat-btn" size="mini" type="primary" :disabled="busyId !== ''" @tap="startChat(row)">
-            聊天
-          </button>
         </view>
       </view>
     </template>

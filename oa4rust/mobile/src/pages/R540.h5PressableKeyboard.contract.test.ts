@@ -28,15 +28,12 @@ function lineWith(source: string, needle: string): string {
 }
 
 const CELL_LABELS = [
-  '消息',
   '审批',
   '文档',
   '通讯录',
   '考勤',
   '发起流程',
-  '会议',
   '日程',
-  '论坛',
   '浏览',
   '搜索',
   '回收站',
@@ -57,9 +54,9 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
     })
   })
 
-  it('12 宫格 role=button/tabindex/aria-label/keydown 且复用 goTab/goPage', () => {
+  it('9 宫格 role=button/tabindex/aria-label/keydown 且复用 goTab/goPage', () => {
     const cells = linesWith(index, 'class="cell ai-pressable"')
-    expect(cells.length).toBe(12)
+    expect(cells.length).toBe(9)
     cells.forEach((l, i) => {
       expect(l, `宫格[${i}] aria-label`).toContain(`aria-label="${CELL_LABELS[i]}"`)
       expect(l).toContain('role="button"')

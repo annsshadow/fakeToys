@@ -84,7 +84,7 @@ describe('t104 R28 搜索页三分区行为契约', () => {
     expect(statusSlice).toContain('class="retry-btn"')
   })
 
-  it('检索结果区真消费：error-banner + retry + v-for card @tap=openRow(r) + 论坛 card-go', () => {
+  it('检索结果区真消费：error-banner + retry + v-for card @tap=openRow(r) + 全局展开详情', () => {
     expect(resultSlice).toContain('class="error-banner"')
     expect(resultSlice).toContain('{{ searchError }}')
     expect(resultSlice).toContain('class="retry-btn"')
@@ -94,17 +94,16 @@ describe('t104 R28 搜索页三分区行为契约', () => {
     expect(resultSlice).toContain('@tap="openRow(r)"')
     expect(resultSlice).toContain('{{ titleOf(r) }}')
     expect(resultSlice).toContain('{{ descOf(r) }}')
-    expect(resultSlice).toContain("r._from === '论坛' && r.id")
+    expect(resultSlice).toContain("r._from === '全局'")
     expect(resultSlice).toContain('class="card-go"')
-    expect(script).toContain('/pages/bbs/topic?id=')
   })
 
   it('script/style 逐字零改：sha256 与 HEAD 基线一致，业务锚点保留', () => {
-    expect(sha256(script), 'script 段被篡改').toBe('75448cd30080837740e7281ac4df9ade710d3868a0da8acbf8038fa19ec87db6')
+    expect(sha256(script), 'script 段被篡改').toBe('3e2f6dd3a73c009b7b67024b4d9f38d5472f8d3835514bfe073b20bc55ee112e')
     expect(sha256(style), 'style 段被篡改').toBe('379ded5910494be89404a9fc0a78b2712751b34599ead54c46283899301cba8a')
-    expect(script).toContain('searchApi.global(')
-    expect(script).toContain('searchApi.bbsSubject(')
-    expect(script).toContain('if (!failed.length || out.length > 0) rows.value = out')
+    expect(script).toContain('searchApi.global(kw)')
+    expect(script).toContain('env.designList')
+    expect(script).toContain("\n    ].map((r) => ({ ...r, _from: '全局' }))")
     expect(script).not.toContain('role="region"')
   })
 

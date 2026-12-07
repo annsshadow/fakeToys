@@ -9,13 +9,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getApiBase, setApiBase } from './http'
 import {
-  bbsApi,
   collectApi,
   fileApi,
-  messageApi,
-  messageConversationId,
   processApi,
-  searchApi,
   statisticsApi,
 } from './index'
 
@@ -62,27 +58,6 @@ describe('processApi approval bodies (真实审批引擎 /task/{id}/complete|rej
   })
 })
 
-describe('messageApi.send (IM 会话归属)', () => {
-  it('sends the plain conversationId key only', async () => {
-    // 后端已修复「键名带引号」缺陷（docs/plans/2026-09-20-001 §6.7），
-    // 只发普通键即可，不再需要双键兼容。
-    const calls = installRequestCapture()
-    await messageApi.send('conv-9', 'hi', 'alice')
-    expect(calls[0].url).toBe('/message/assemble/communicate/im/msg')
-    expect(calls[0].data).toMatchObject({
-      conversationId: 'conv-9',
-      content: 'hi',
-      sender: 'alice',
-      type: 'text',
-    })
-    expect(Object.keys(calls[0].data as Record<string, unknown>)).not.toContain('"conversationId"')
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-})
-
 describe('fileApi download URLs (原生 App / 小程序绝对地址)', () => {
   it('joins the configured apiBase so offline targets reach the backend', () => {
     setApiBase('http://10.0.0.8:5432/')
@@ -91,46 +66,6 @@ describe('fileApi download URLs (原生 App / 小程序绝对地址)', () => {
     setApiBase('')
     expect(fileApi.fileDownloadUrl('f-2')).toBe('/file/assemble/control/file/f-2/download')
     expect(getApiBase()).toBe('')
-  })
-})
-
-describe('bbsApi 主题详情/回帖/发帖（bbs_assemble_control 既有业务路由）', () => {
-  it('subjectView/replyList 走 GET 且路径段与后端注册一致', async () => {
-    const calls = installRequestCapture()
-    await bbsApi.subjectView('t-1')
-    await bbsApi.replyList('t-1')
-    expect(calls[0]).toEqual({ method: 'GET', url: '/bbs/assemble/control/subject/view/t-1' })
-    expect(calls[1]).toEqual({ method: 'GET', url: '/bbs/assemble/control/reply/list/sub/t-1' })
-  })
-
-  it('replyCreate 以 topicId 提交（后端 subjectId/topicId 同义归一）', async () => {
-    const calls = installRequestCapture()
-    await bbsApi.replyCreate({ topicId: 't-2', content: '赞' })
-    expect(calls[0]).toEqual({
-      method: 'POST',
-      url: '/bbs/assemble/control/reply/create',
-      data: { topicId: 't-2', content: '赞' },
-    })
-  })
-
-  it('topicCreate 携带版块/标题/内容/创建人（author/section 由后端缺省回退）', async () => {
-    const calls = installRequestCapture()
-    await bbsApi.topicCreate({ forumId: 'f-1', title: '标题', content: '正文', creator: 'u-1' })
-    expect(calls[0]).toEqual({
-      method: 'POST',
-      url: '/bbs/assemble/control/topic/create',
-      data: { forumId: 'f-1', title: '标题', content: '正文', creator: 'u-1' },
-    })
-  })
-
-  it('forumList 走 o2 契约 forum/view/all', async () => {
-    const calls = installRequestCapture()
-    await bbsApi.forumList()
-    expect(calls[0]).toEqual({ method: 'GET', url: '/bbs/assemble/control/forum/view/all' })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
   })
 })
 
@@ -151,22 +86,6 @@ describe('collectApi 我的收藏（program collect 族）', () => {
   })
 })
 
-describe('searchApi 论坛主题检索（x_bbs_topic 现役表）', () => {
-  it('bbsSubject 打 u2 搜索端点（原打遗留 bbs_subject_info 表恒空）', async () => {
-    const calls = installRequestCapture()
-    await searchApi.bbsSubject('会议')
-    expect(calls[0]).toEqual({
-      method: 'PUT',
-      url: '/bbs/assemble/control/subject/search/list/page/1/count/20',
-      data: { keyword: '会议' },
-    })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-})
-
 describe('statisticsApi 个人月度统计（用户可读读端点）', () => {
   it('attendancePersonMonth 打 dingdingstatistic 读端点（原错指 require_admin 触发端点必 403）', async () => {
     const calls = installRequestCapture()
@@ -179,28 +98,5 @@ describe('statisticsApi 个人月度统计（用户可读读端点）', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
-  })
-})
-
-describe('messageConversationId (IM 会话键解析)', () => {
-  it('reads the plain conversationId key', () => {
-    // 后端已修复「键名带引号」缺陷（见 docs/plans/2026-09-20-001 §6.7），
-    // 现在统一按普通键 conversationId 归属消息。
-    expect(messageConversationId({ conversationId: 'c-2' })).toBe('c-2')
-  })
-
-  it('ignores a legacy quoted key and still resolves the plain key', () => {
-    expect(messageConversationId({ '"conversationId"': 'c-1', conversationId: 'c-2' })).toBe('c-2')
-    expect(messageConversationId({ '"conversationId"': '', conversationId: 'c-2' })).toBe('c-2')
-  })
-
-  it('non-string values are ignored', () => {
-    expect(messageConversationId({ '"conversationId"': 42, conversationId: 'ok' })).toBe('ok')
-    expect(messageConversationId({ conversationId: 7 })).toBe('')
-  })
-
-  it('a row with no conversation attribution resolves to empty string', () => {
-    expect(messageConversationId({ id: 'm-1', content: 'hi' })).toBe('')
-    expect(messageConversationId({})).toBe('')
   })
 })

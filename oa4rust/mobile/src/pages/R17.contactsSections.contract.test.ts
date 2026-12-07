@@ -64,7 +64,7 @@ describe('R17 通讯录三分区 IA 契约', () => {
     for (const needle of [
       "listView === 'loading'", "listView === 'error'", "listView === 'empty'",
       "orgView === 'loading'", "orgView === 'error'", "orgView === 'empty'",
-      '@tap="openPerson(row)"', '@tap="startChat(row)"', 'openUnit(o)',
+      '@tap="openPerson(row)"', 'openUnit(o)',
       '@tap="loadOrg()"', '@tap="search()"',
       'v-for="(row, i) in rows"',
       "v-for=\"(o, i) in mode === 'unit' ? units : groups\"",
@@ -99,7 +99,6 @@ describe('R17 通讯录三分区 IA 契约', () => {
       'orgApi.personByUnitNested([unit])',
       'if (!unitPeopleGate.isLatest(token)) return',
       'if (!personDetailGate.isLatest(token)) return',
-      'messageApi.startConversation(name)',
       'function closeUnitPeople(): void',
     ]) expect(src, needle).toContain(needle)
   })

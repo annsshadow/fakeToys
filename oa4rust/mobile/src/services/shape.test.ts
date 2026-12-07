@@ -42,7 +42,7 @@ vi.mock('./http', () => ({
   setApiBase: () => {},
 }))
 
-import { annApi, apis, attendanceApi, authApi, fileApi, generalApi, messageApi, orgApi, processApi } from './index'
+import { annApi, apis, attendanceApi, authApi, fileApi, generalApi, orgApi, processApi } from './index'
 
 beforeEach(() => {
   calls.length = 0
@@ -147,32 +147,6 @@ describe('processApi request shapes', () => {
   })
 })
 
-describe('messageApi request shapes', () => {
-  it('conversation/history/markRead/startConversation pin the IM communicate routes', async () => {
-    await messageApi.conversationList()
-    expect(last()).toMatchObject({
-      verb: 'get',
-      path: '/message/assemble/communicate/im/conversation/list/my',
-    })
-    await messageApi.msgHistory('c-1', 1, 30)
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/msg/list/1/size/30',
-    })
-    await messageApi.markRead('c-1')
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/conversation/c-1/read',
-    })
-    await messageApi.startConversation('张三')
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/conversation',
-      body: { name: '张三', type: 'single' },
-    })
-  })
-})
-
 describe('fileApi + attachment request shapes', () => {
   it('fileList/attachmentList pin control+FILE_FILE list routes', async () => {
     await fileApi.fileList('folder-1')
@@ -241,7 +215,6 @@ describe('apis facade re-exports every domain', () => {
     expect(apis).toMatchObject({
       auth: authApi,
       process: processApi,
-      message: messageApi,
       file: fileApi,
       attendance: attendanceApi,
       org: orgApi,

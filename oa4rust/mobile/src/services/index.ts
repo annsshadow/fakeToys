@@ -142,67 +142,7 @@ export const processApi = {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 消息（IM 会话 / 收发）
 // ─────────────────────────────────────────────────────────────
-export interface ConversationRow {
-  id: string
-  name?: string
-  type?: string
-  lastMessage?: string
-  [key: string]: unknown
-}
-export interface MessageRow {
-  id: string
-  conversationId?: string
-  content?: string
-  sender?: string
-  type?: string
-  createTime?: string
-  [key: string]: unknown
-}
-
-/**
- * 取消息行所属会话 ID。返回空串表示无会话归属。
- */
-export function messageConversationId(row: Record<string, unknown>): string {
-  const plain = row.conversationId
-  return typeof plain === 'string' ? plain : ''
-}
-
-export const messageApi = {
-  conversationList: () =>
-    list(mapi.get<ConversationRow[]>('/message/assemble/communicate/im/conversation/list/my')),
-  /** 会话内消息历史（后端按 body.conversationId 过滤）。 */
-  msgHistory: (conversationId: string, page: number, size: number) =>
-    list(
-      mapi.post<MessageRow[]>(`/message/assemble/communicate/im/msg/list/${page}/size/${size}`, {
-        conversationId,
-      }),
-    ),
-  /** 真实写入 x_message（sent=true 表示落库成功）。 */
-  send: (conversationId: string, content: string, sender: string) =>
-    mapi.post<{ sent?: boolean }>('/message/assemble/communicate/im/msg', {
-      conversationId,
-      content,
-      sender,
-      type: 'text',
-    }),
-  markRead: (conversationId: string) =>
-    mapi.post(`/message/assemble/communicate/im/conversation/${conversationId}/read`, undefined),
-  /**
-   * 发起单聊：后端 im_conversation 创建一条 type=single 会话并返回新会话 id。
-   * 传对方姓名作为会话名；随后用 send() 在该会话内发消息即可。
-   */
-  startConversation: (name: string) =>
-    mapi.post<{ id?: string; name?: string; type?: string; created?: boolean }>(
-      '/message/assemble/communicate/im/conversation',
-      {
-        name,
-        type: 'single',
-      },
-    ),
-}
-
 // ─────────────────────────────────────────────────────────────
 // 文件 / 文档
 // ─────────────────────────────────────────────────────────────
@@ -370,49 +310,6 @@ export const annApi = {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 会议（阶段 G / F2：我的会议 + 接受/拒绝/确认/签到）
-//
-// 全部对齐 meeting_assemble_control 已注册路由（见 routes.rs）。
-// ─────────────────────────────────────────────────────────────
-export interface MeetingRow {
-  id: string
-  title?: string
-  name?: string
-  startTime?: string
-  endTime?: string
-  status?: string
-  buildingId?: string
-  roomId?: string
-  [key: string]: unknown
-}
-
-export const meetingApi = {
-  /** 我申请/参与的会议（分页）。 */
-  applied: (page: number, size: number) =>
-    list(mapi.get<MeetingRow[]>(`/meeting/assemble/control/meeting/list/apply/${page}/size/${size}`)),
-  /** 待我接受的邀请。 */
-  invitedWait: () => list(mapi.get<MeetingRow[]>('/meeting/assemble/control/meeting/list/invited/wait')),
-  /** 待我确认（已接受、待确认）。 */
-  waitConfirm: () => list(mapi.get<MeetingRow[]>('/meeting/assemble/control/meeting/list/wait/confirm')),
-  /** 未来 N 天会议。 */
-  comingDay: (count: number) =>
-    list(mapi.get<MeetingRow[]>(`/meeting/assemble/control/meeting/list/coming/day/${count}`)),
-  detail: (id: string) => mapi.get<MeetingRow>(`/meeting/assemble/control/meeting/${id}`),
-  /** 接受邀请。 */
-  accept: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/accept`, null),
-  /** 拒绝邀请。 */
-  reject: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/reject`, null),
-  /** 确认出席。 */
-  confirmAllow: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/confirm/allow`, null),
-  /** 确认缺席。 */
-  confirmDeny: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/confirm/deny`, null),
-  /** 签到。 */
-  checkin: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/checkin`, null),
-  /** 签到码（二维码内容）。 */
-  checkinCode: (id: string) => mapi.get<{ code?: string }>(`/meeting/assemble/control/meeting/${id}/checkin/code`),
-}
-
-// ─────────────────────────────────────────────────────────────
 // 日历（阶段 G / F3：我的日历 + 日程事件）
 // ─────────────────────────────────────────────────────────────
 export interface CalendarRow {
@@ -515,32 +412,9 @@ export const recycleApi = {
   empty: () => mapi.delete<never>('/recycle/empty', { discardResponse: true }),
 }
 
-export const bbsApi = {
-  /** 移动端论坛首页：最新 20 条主题（o2 移动契约 mobile/view/all）。 */
-  mobileViewAll: () => list(mapi.get<Record<string, unknown>[]>('/bbs/assemble/control/mobile/view/all')),
-  /** 主题详情（bbs routes.rs subject_view_id；data 为空 = 主题不存在/已删）。 */
-  subjectView: (id: string) => mapi.get<Record<string, unknown>>(`/bbs/assemble/control/subject/view/${id}`),
-  /** 主题回帖列表（reply_list_sub_id，create_time ASC）。 */
-  replyList: (topicId: string) =>
-    list(mapi.get<Record<string, unknown>[]>(`/bbs/assemble/control/reply/list/sub/${topicId}`)),
-  /** 发表回帖（create_reply：topicId/subjectId 同义，作者缺省取登录人）。 */
-  replyCreate: (data: { topicId: string; content: string }) =>
-    mapi.post<{ id: string }>('/bbs/assemble/control/reply/create', data),
-  /** 发表主题（create_topic：author 缺省回退 creator，section 缺省回退 forumId）。 */
-  topicCreate: (data: { forumId: string; title: string; content: string; creator: string }) =>
-    mapi.post<{ id: string }>('/bbs/assemble/control/topic/create', data),
-  /** 版块清单（forum_view_all，发帖选版块用）。 */
-  forumList: () => list(mapi.get<Record<string, unknown>[]>('/bbs/assemble/control/forum/view/all')),
-}
-
 export const searchApi = {
   /** 全局检索（queryview，后端仅注册 POST，读取键为 key）。 */
   global: (keyword: string) => list(mapi.post<Record<string, unknown>[]>('/queryview/search', { key: keyword })),
-  /** 论坛主题检索（x_bbs_topic 现役表；原打遗留 bbs_subject_info 表——当前无写入路径恒空）。 */
-  bbsSubject: (keyword: string) =>
-    list(
-      mapi.put<Record<string, unknown>[]>('/bbs/assemble/control/subject/search/list/page/1/count/20', { keyword }),
-    ),
 }
 
 export const statisticsApi = {
@@ -647,20 +521,17 @@ export const contentCenter = {
 export const apis = {
   auth: authApi,
   process: processApi,
-  message: messageApi,
   file: fileApi,
   attendance: attendanceApi,
   org: orgApi,
   ann: annApi,
   general: generalApi,
-  meeting: meetingApi,
   calendar: calendarApi,
   portal: portalApi,
   queryview: queryviewApi,
   cms: cmsApi,
   recycle: recycleApi,
   search: searchApi,
-  bbs: bbsApi,
   statistics: statisticsApi,
   push: pushApi,
   collect: collectApi,

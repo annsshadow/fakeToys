@@ -57,12 +57,12 @@ describe('R1 移动端 IA 契约', () => {
     expect(mineSource).toContain('groups.value')
   })
 
-  it('MOB-TAB-1 兼容：12 宫格不得用 switchTab 跳非 tabBar 页', () => {
+  it('MOB-TAB-1 兼容：9 宫格不得用 switchTab 跳非 tabBar 页', () => {
     const cells = read('pages/index/index.vue')
       .split('\n')
       .filter((l) => l.includes('class="cell ai-pressable"'))
-    expect(cells.length).toBe(12)
-    for (const leaf of ['/pages/message/message', '/pages/attendance/attendance']) {
+    expect(cells.length).toBe(9)
+    for (const leaf of ['/pages/attendance/attendance', '/pages/calendar/calendar', '/pages/browse/browse', '/pages/search/search', '/pages/recycle/recycle']) {
       expect(cells.some((l) => l.includes("goTab('" + leaf + "')")), leaf + ' 已移出 tabBar，宫格不得走 switchTab').toBe(false)
     }
   })

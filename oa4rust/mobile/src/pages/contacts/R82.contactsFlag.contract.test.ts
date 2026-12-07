@@ -9,7 +9,7 @@ const VIEW = resolve(import.meta.dirname, 'contacts.vue')
 const SRC = readFileSync(VIEW, 'utf8')
 const SHA = (s: string): string => createHash('sha256').update(s).digest('hex')
 const FLAG_RE = /^\s*const flag = typeof row\.flag === 'string' \? row\.flag :.*$/;
-const NORM_SHA = '802bf284e8c678f106e6ec54b3dd215bcf41274542d6dc67d8337d2ac1ec51d8'
+const NORM_SHA = '7f3d03d89b966942664684274633cfc2310113b02fb3f913caa5a5b6b070b280'
 const ROOT = resolve(import.meta.dirname, '../../../..')
 
 function flagLines(): Array<[number, string]> {
@@ -33,7 +33,6 @@ async function runFn(name: string, row: Record<string, unknown>): Promise<Call[]
     personIdentities: (flag: string) => { calls.push({ kind: 'identities', flag }); return Promise.resolve({ data: [] }) },
     personRoles: (flag: string) => { calls.push({ kind: 'roles', flag }); return Promise.resolve({ data: [] }) },
   }
-  const messageApi = { startConversation: (arg: any) => { calls.push({ kind: 'startConversation', arg }); return Promise.resolve({ data: { id: 'chat-1' } }) } }
   const uni = {
     showLoading: () => {}, hideLoading: () => {}, showToast: () => {},
     navigateTo: (arg: any) => { calls.push({ kind: 'navigateTo', arg }) },
@@ -45,10 +44,11 @@ async function runFn(name: string, row: Record<string, unknown>): Promise<Call[]
     + '\nconst detailLoading = { value: false }; const busyId = { value: "" };'
     + '\nfunction nameOf(row){ return String(row.name ?? "未知成员") }'
     + '\nfunction describeLoadError(msg, e){ return msg }'
+    + '\nfunction loadList(fn){ return fn() }'
     + '\nasync function ' + name + '(row) {' + rawBody + '\n}'
     + '\nreturn ' + name + '(row)'
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
-  const exec = new Function('orgApi', 'messageApi', 'uni', 'row', ctx)(orgApi, messageApi, uni, row) as Promise<void>
+  const exec = new Function('orgApi', 'uni', 'row', ctx)(orgApi, uni, row) as Promise<void>
   await exec
   return calls
 }
@@ -67,9 +67,9 @@ describe('R82 contacts.vue 人员标识 id 兜底修复（行为级活契约）'
     expect(j).not.toMatch(/\bflag\b/)
   })
 
-  it('②contacts.vue 两处 flag 行加 id 兜底，其余 script/template/style 逐字零改', () => {
+  it('②contacts.vue 唯一 flag 行加 id 兜底，其余 script/template/style 逐字零改', () => {
     const fl = flagLines()
-    expect(fl.map(([n]) => n)).toEqual([106, 172])
+    expect(fl.map(([n]) => n)).toEqual([105])
     for (const [, l] of fl) {
       expect(l).toContain("typeof row.flag === 'string' ? row.flag : (typeof row.id === 'string' ? row.id : '')")
     }
@@ -77,7 +77,7 @@ describe('R82 contacts.vue 人员标识 id 兜底修复（行为级活契约）'
   })
 
   it('③【决定性】真实 personSearch 形状（含 id 无 flag）openPerson 向身份/角色发请求且 flag 用 id 优先', async () => {
-    const row = { id: 'p-007', name: '测试成员甲', mobile: '13900001234' }
+    const row = { id: 'p-007', name: '测试成员甲', mobile: 'TEST_MOBILE_PLACEHOLDER' }
     expect(Object.prototype.hasOwnProperty.call(row, 'flag')).toBe(false)
     const calls = await runFn('openPerson', row)
     expect(calls.filter(c => c.kind === 'identities').map(c => c.flag)).toEqual(['p-007'])
@@ -86,15 +86,13 @@ describe('R82 contacts.vue 人员标识 id 兜底修复（行为级活契约）'
     expect(fl).toContain('fn person_row_json')
   })
 
-  it('④【决定性】startChat 无 flag 有 id 真发起会话；flag 优先用 flag；皆缺才 return（行为级）', async () => {
-    const byId = await runFn('startChat', { id: 'p-008', name: '测试成员乙' })
-    expect(byId.some(c => c.kind === 'startConversation' && c.arg === '测试成员乙')).toBe(true)
-    expect(byId.some(c => c.kind === 'navigateTo' && String(c.arg.url).includes('chat-1'))).toBe(true)
-    const byFlag = await runFn('startChat', { id: 'p-008', flag: 'real-flag', name: '测试成员乙' })
-    expect(byFlag.some(c => c.kind === 'startConversation')).toBe(true)
-    for (const c of byFlag) expect(c.flag).toBeUndefined()
-    const none = await runFn('startChat', { name: '测试成员乙' })
-    expect(none.some(c => c.kind === 'startConversation' || c.kind === 'navigateTo')).toBe(false)
+  it('④【决定性】flag 优先用 flag；无 flag 无 id 时 early return（行为级，IM 已裁撤）', async () => {
+    const byFlag = await runFn('openPerson', { id: 'p-008', flag: 'real-flag', name: '测试成员乙' })
+    expect(byFlag.some(c => c.kind === 'identities' && c.flag === 'real-flag')).toBe(true)
+    const none = await runFn('openPerson', { name: '测试成员乙' })
+    expect(none.some(c => c.kind === 'identities' || c.kind === 'roles')).toBe(false)
+    expect(SRC).not.toContain('startChat')
+    expect(SRC).not.toContain('messageApi')
   })
 
   it('⑤守卫零回归锚点：detailRace begin/isLatest + shape personSearch PATH', () => {
@@ -108,7 +106,6 @@ describe('R82 contacts.vue 人员标识 id 兜底修复（行为级活契约）'
 
   it('⑥三点实证非N/A：id 域 resolve_generic_id 与 orgNameOf 同口径复用 person.id', () => {
     expect(fnBody('openPerson')).toContain('row.id')
-    expect(fnBody('startChat')).toContain('row.id')
     expect(SRC).toContain('return String(row.name ?? row.id ??')
     const helpers = readFileSync(resolve(ROOT, 'backend/crates/organization_assemble_control/src/u2_helpers.rs'), 'utf8')
     expect(helpers).toContain('pub async fn resolve_generic_id')

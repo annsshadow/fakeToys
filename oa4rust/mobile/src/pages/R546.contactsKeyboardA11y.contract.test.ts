@@ -99,7 +99,6 @@ describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
     expect(contacts).toContain('async function openPerson(row: Record<string, unknown>): Promise<void> {')
     expect(contacts).toContain('async function openUnit(row: Record<string, unknown>): Promise<void> {')
     expect(contacts).toContain('function closeUnitPeople(): void {')
-    expect(contacts).toContain('async function startChat(row: Record<string, unknown>): Promise<void> {')
   })
 
   it('守卫：业务 API 调用与 gate 逻辑零改', () => {
@@ -116,8 +115,6 @@ describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
     expect(contacts).toContain(
       'class="go ai-brand-fill" size="mini" type="primary" :disabled="loading" @tap="doSearch"',
     )
-    expect(contacts).toContain('class="chat-btn" size="mini" type="primary" :disabled=')
-    expect(contacts).toContain('@tap="startChat(row)"')
   })
 
   it('守卫：搜索 input aria-label/v-model 与所有原 @tap 保留', () => {

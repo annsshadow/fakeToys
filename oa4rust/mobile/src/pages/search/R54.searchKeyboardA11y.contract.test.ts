@@ -139,7 +139,6 @@ describe('R54 H5 搜索页伪按钮键盘可达契约', () => {
     const scriptPart = src.slice(src.indexOf('<script'), src.indexOf('</script>'))
     const stylePart = src.slice(src.indexOf('<style'))
     expect(scriptPart).toContain('searchApi.global(kw)')
-    expect(scriptPart).toContain('searchApi.bbsSubject(kw)')
     expect(scriptPart).toContain('env.designList')
     expect(scriptPart).toContain('env.viewList')
     expect(stylePart).not.toContain('role="button"')
