@@ -102,6 +102,12 @@ DELETE FROM x_org_role WHERE id IN ('role-gate-v', 'role-gate-a');
 INSERT INTO x_org_role (id, name) VALUES
   ('role-gate-v', 'GATE-V-ROLE'),
   ('role-gate-a', 'rev-GATE-V-ROLE');
+-- R107：person/list/role 改为 JOIN auth_role 取真值链，gate 角色必须同步种入 auth_role，
+-- 否则 own 正控制拿到空集退化为 UNVERIFIED（门禁 NEW-FAIL）。
+DELETE FROM auth_role WHERE id IN ('role-gate-v', 'role-gate-a');
+INSERT INTO auth_role (id, name, description) VALUES
+  ('role-gate-v', 'GATE-V-ROLE', 'gate fixture'),
+  ('role-gate-a', 'rev-GATE-V-ROLE', 'gate fixture');
 INSERT INTO x_org_group_member (group_id, person_id, role_id) VALUES
   ('grp-gate-b', 'gate-victim', 'role-gate-v'),
   ('grp-gate-b', 'audit-user',  'role-gate-a'),
