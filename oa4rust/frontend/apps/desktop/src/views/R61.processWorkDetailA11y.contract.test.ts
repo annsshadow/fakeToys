@@ -13,7 +13,7 @@ const SRC = readFileSync(fileURLToPath(new URL('./ProcessWork.vue', import.meta.
 const LINES = SRC.split('\n')
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex')
 
-const HEAD_SCRIPT_SHA = '5b89504f8ecdd8073f60e1276fcaf7c5b3cc716213bb63382af769cfc8af8544'
+const HEAD_SCRIPT_SHA = '6bec452cee4affd3fd348b8e90ab8f3a84f38e0341e6e97a2d125539b51ab4f7'
 const STYLE_SHA = '0a48fa053a0c59a4b8dadb0de5565394831c686a897e22ceca0defcfbbdafe13'
 
 function attr(line: string, name: string): string | null {
