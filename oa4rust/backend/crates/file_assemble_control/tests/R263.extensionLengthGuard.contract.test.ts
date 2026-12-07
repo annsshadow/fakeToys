@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// R263 A 类：附件上传端点 POST /api/attachment/upload/folder/{folderId}
+// R263 A 类：附件上传端点 POST /attachment/upload/folder/{folderId}
 // （attachment_upload_folder_folderId）对 ext 无长度校验：mime 白名单之外由用户可控
 // 文件名后缀决定 ext，>50 字符撞 FILE_FILE.extension VARCHAR(50) 触发 PG 22001，
 // 而 shared::db::classify_query_error 不把 22001 列为可重试 → AppError::Internal → HTTP 500。
@@ -69,8 +69,8 @@ describe('R263: 附件上传 extension 超长无守卫（>50 → PG 22001 → 50
       'control person 须有 unique_id/name 255 上限守卫').toBe(true)
   })
 
-  it('CAS1: 路由 /api/attachment/upload/folder/{folderId} -> post(attachment_upload_folder_folderId) 保留', () => {
-    expect(/\.route\s*\(\s*"\/api\/attachment\/upload\/folder\/\{folderId\}"\s*,\s*post\s*\(\s*crate::attachment_upload_folder_folderId\s*\)\s*\)/.test(routes),
+  it('CAS1: 路由 /attachment/upload/folder/{folderId} -> post(attachment_upload_folder_folderId) 保留', () => {
+    expect(/\.route\s*\(\s*"\/attachment\/upload\/folder\/\{folderId\}"\s*,\s*post\s*\(\s*crate::attachment_upload_folder_folderId\s*\)\s*\)/.test(routes),
       'routes.rs 须保留上传路由').toBe(true)
   })
 

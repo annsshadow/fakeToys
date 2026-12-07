@@ -67,7 +67,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/authentication/refresh")
+                    .uri("/authentication/refresh")
                     .header("cookie", "oa4rust_session=old")
                     .body(Body::empty())
                     .unwrap(),
@@ -87,7 +87,7 @@ mod tests {
                 .oneshot(
                     Request::builder()
                         .method("DELETE")
-                        .uri("/api/authentication")
+                        .uri("/authentication")
                         .body(Body::empty())
                         .unwrap(),
                 )
@@ -121,7 +121,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/authentication/refresh")
+                    .uri("/authentication/refresh")
                     .header("authorization", "Bearer good")
                     .body(Body::empty())
                     .unwrap(),
@@ -142,7 +142,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/authentication/refresh")
+                    .uri("/authentication/refresh")
                     .header("cookie", "oa4rust_session=good")
                     .header("authorization", "Bearer good")
                     .body(Body::empty())
@@ -170,7 +170,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/authentication/who")
+                    .uri("/authentication/who")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -194,7 +194,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/authentication/who")
+                    .uri("/authentication/who")
                     .header("cookie", "oa4rust_session=bogus")
                     .body(Body::empty())
                     .unwrap(),
@@ -218,7 +218,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/authentication/who")
+                    .uri("/authentication/who")
                     .header("cookie", "oa4rust_session=bogus")
                     .header("authorization", "Bearer good")
                     .body(Body::empty())
@@ -484,7 +484,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oidc/authorize?client_id=test&redirect_uri=http://localhost&response_type=code&scope=openid&state=abc")
+                    .uri("/authentication/oidc/authorize?client_id=test&redirect_uri=http://localhost&response_type=code&scope=openid&state=abc")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -506,7 +506,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/oidc/callback?code=testcode&state=abc")
+                    .uri("/authentication/oidc/callback?code=testcode&state=abc")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -940,7 +940,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/unit/list")
+                    .uri("/authentication/unit/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -969,7 +969,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/role/list")
+                    .uri("/authentication/role/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -998,7 +998,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/code/credential/admin")
+                    .uri("/authentication/code/credential/admin")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1069,7 +1069,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/login")
+                    .uri("/authentication/login")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))
@@ -1151,7 +1151,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/login")
+                    .uri("/authentication/login")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))
@@ -1211,7 +1211,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/two_factor")
+                    .uri("/authentication/two_factor")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))
@@ -1279,7 +1279,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/two_factor")
+                    .uri("/authentication/two_factor")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))
@@ -1300,7 +1300,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/code/credential/2fa-full-user")
+                    .uri("/authentication/code/credential/2fa-full-user")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1321,7 +1321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/code")
+                    .uri("/authentication/code")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))
@@ -1362,7 +1362,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/authentication/code")
+                    .uri("/authentication/code")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(serde_json::to_vec(&body).unwrap()))

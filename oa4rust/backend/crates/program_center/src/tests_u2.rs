@@ -52,11 +52,11 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_applications_and_storagemappings_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/applications").await,
+            status_of("GET", "/program/applications").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/storagemappings").await,
+            status_of("GET", "/program/storagemappings").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -64,40 +64,40 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_authentication_who_anonymous_returns_ok_json() {
         // o2server AuthenticationAction GET = who；无会话时返回 error ActionResult 而非 500
-        let response_status = status_of("GET", "/api/program_center/authentication").await;
+        let response_status = status_of("GET", "/program/authentication").await;
         assert_eq!(response_status, StatusCode::OK);
     }
 
     #[tokio::test]
     async fn u2_warnlog_family_reachable() {
         assert_ne!(
-            status_of("POST", "/api/program_center/warnlog").await,
+            status_of("POST", "/program/warnlog").await,
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/warnlog/w-1").await,
+            status_of("GET", "/program/warnlog/w-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/warnlog/list/w-1/next/10").await,
+            status_of("GET", "/program/warnlog/list/w-1/next/10").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/warnlog/list/w-1/next/10/date/2026-08-22"
+                "/program/warnlog/list/w-1/next/10/date/2026-08-22"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/warnlog/list/w-1/prev/5").await,
+            status_of("GET", "/program/warnlog/list/w-1/prev/5").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/warnlog/list/w-1/prev/5/date/2026-08-22"
+                "/program/warnlog/list/w-1/prev/5/date/2026-08-22"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -105,7 +105,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/warnlog/view/system/log/tag/sync"
+                "/program/warnlog/view/system/log/tag/sync"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -115,11 +115,11 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_agent_root_list_and_flag_delete_reachable() {
         assert_eq!(
-            status_of("GET", "/api/program_center/agent").await,
+            status_of("GET", "/program/agent").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("DELETE", "/api/program_center/agent/a-flag").await,
+            status_of("DELETE", "/program/agent/a-flag").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -127,12 +127,12 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_apppack_family_reachable() {
         for uri in [
-            "/api/program_center/apppack/pack/info",
-            "/api/program_center/apppack/pack/info/file/last",
-            "/api/program_center/apppack/pack/info/file/download/pk-1",
-            "/api/program_center/apppack/pack/info/logo",
-            "/api/program_center/apppack/pack/info/android/repack",
-            "/api/program_center/apppack/server/connect",
+            "/program/apppack/pack/info",
+            "/program/apppack/pack/info/file/last",
+            "/program/apppack/pack/info/file/download/pk-1",
+            "/program/apppack/pack/info/logo",
+            "/program/apppack/pack/info/android/repack",
+            "/program/apppack/server/connect",
         ] {
             // O2：死池下 503 与 500（缺会话扩展）均证明路由可达
             assert!(
@@ -144,8 +144,8 @@ mod u2_tests {
             );
         }
         for uri in [
-            "/api/program_center/apppack/pack/info/android/start",
-            "/api/program_center/apppack/pack/info/file/publish",
+            "/program/apppack/pack/info/android/start",
+            "/program/apppack/pack/info/file/publish",
         ] {
             assert_ne!(
                 status_of("POST", uri).await,
@@ -157,7 +157,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/apppackanony/pack/info/file/last"
+                "/program/apppackanony/pack/info/file/last"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -165,7 +165,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/program_center/apppackanony/pack/info/file/download/pk-1"
+                "/program/apppackanony/pack/info/file/download/pk-1"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -175,20 +175,20 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_dict_write_routes_reachable() {
         assert_ne!(
-            status_of("POST", "/api/program_center/dict").await,
+            status_of("POST", "/program/dict").await,
             StatusCode::NOT_FOUND
         );
         // 参数化 data 路径：PUT/POST 需 body（415），DELETE 直达 DB 查询（500），均非 404/405。
         // 段值不能叫 dictFlag/path——那会命中同形的旧字面量路由（静态优先，仅注册了 GET）
-        let put_status = status_of("PUT", "/api/program_center/dict/my-flag/my-path/data").await;
+        let put_status = status_of("PUT", "/program/dict/my-flag/my-path/data").await;
         assert_ne!(put_status, StatusCode::NOT_FOUND);
         assert_ne!(put_status, StatusCode::METHOD_NOT_ALLOWED);
         assert_eq!(
-            status_of("DELETE", "/api/program_center/dict/my-flag/my-path/data").await,
+            status_of("DELETE", "/program/dict/my-flag/my-path/data").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_ne!(
-            status_of("DELETE", "/api/program_center/dict/d-id").await,
+            status_of("DELETE", "/program/dict/d-id").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -196,16 +196,16 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_script_write_routes_reachable() {
         assert_ne!(
-            status_of("POST", "/api/program_center/script").await,
+            status_of("POST", "/program/script").await,
             StatusCode::NOT_FOUND
         );
-        let flag_status = status_of("POST", "/api/program_center/script/sc-flag").await;
+        let flag_status = status_of("POST", "/program/script/sc-flag").await;
         assert_ne!(flag_status, StatusCode::NOT_FOUND);
         assert_ne!(flag_status, StatusCode::METHOD_NOT_ALLOWED);
-        let id_put = status_of("PUT", "/api/program_center/script/sc-id").await;
+        let id_put = status_of("PUT", "/program/script/sc-id").await;
         assert_ne!(id_put, StatusCode::NOT_FOUND);
         assert_ne!(id_put, StatusCode::METHOD_NOT_ALLOWED);
-        let del = status_of("DELETE", "/api/program_center/script/sc-id").await;
+        let del = status_of("DELETE", "/program/script/sc-id").await;
         assert_ne!(del, StatusCode::NOT_FOUND);
         assert_ne!(del, StatusCode::METHOD_NOT_ALLOWED);
     }
@@ -213,15 +213,15 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_dead_code_handlers_now_routed() {
         assert_eq!(
-            status_of("GET", "/api/program_center/mpweixin/menu/list/weixin").await,
+            status_of("GET", "/program/mpweixin/menu/list/weixin").await,
             StatusCode::OK
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/module/output/list/structure").await,
+            status_of("GET", "/program/module/output/list/structure").await,
             StatusCode::OK
         );
         assert_eq!(
-            status_of("GET", "/api/program_center/jest/center/list").await,
+            status_of("GET", "/program/jest/center/list").await,
             StatusCode::OK
         );
     }
@@ -230,40 +230,40 @@ mod u2_tests {
     async fn u2_method_chains_accept_new_verbs() {
         // o2server 侧 PUT 动词承载的查询端点：链式注册后可达（不再 405）
         assert_ne!(
-            status_of("PUT", "/api/program_center/input/compare").await,
+            status_of("PUT", "/program/input/compare").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("PUT", "/api/program_center/input/create").await,
+            status_of("PUT", "/program/input/create").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("PUT", "/api/program_center/collect/validate/password").await,
+            status_of("PUT", "/program/collect/validate/password").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("PUT", "/api/program_center/module/write/flag").await,
+            status_of("PUT", "/program/module/write/flag").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         // o2server GET /output/list 与 GET /market/{flag}/install/or/update
         assert_ne!(
-            status_of("GET", "/api/program_center/output/list").await,
+            status_of("GET", "/program/output/list").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("GET", "/api/program_center/market/flag/install/or/update").await,
+            status_of("GET", "/program/market/flag/install/or/update").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("PUT", "/api/program_center/market/flag/install/or/update").await,
+            status_of("PUT", "/program/market/flag/install/or/update").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/command/execute").await,
+            status_of("POST", "/program/command/execute").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         assert_ne!(
-            status_of("POST", "/api/program_center/designer/search").await,
+            status_of("POST", "/program/designer/search").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
     }
@@ -271,7 +271,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_cachedispatch_admin_only_route_registered() {
         assert_ne!(
-            status_of("PUT", "/api/program_center/cachedispatch").await,
+            status_of("PUT", "/program/cachedispatch").await,
             StatusCode::NOT_FOUND
         );
     }
@@ -360,7 +360,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/program_center/collect/create")
+                    .uri("/program/collect/create")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         r#"{"personId":"u-collect-roundtrip","title":"collect roundtrip","url":"https://internal.example/x"}"#,
@@ -385,7 +385,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/program_center/collect/list")
+                    .uri("/program/collect/list")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -412,7 +412,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("DELETE")
-                    .uri(format!("/api/program_center/collect/delete/{}", id))
+                    .uri(format!("/program/collect/delete/{}", id))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -423,7 +423,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/program_center/collect/list")
+                    .uri("/program/collect/list")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -469,7 +469,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/program_center/collect/create")
+                    .uri("/program/collect/create")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         r#"{"personId":"u-collect-alice","title":"owner guard","url":"https://internal.example/y"}"#,
@@ -495,7 +495,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("DELETE")
-                    .uri(format!("/api/program_center/collect/delete/{}", id))
+                    .uri(format!("/program/collect/delete/{}", id))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -534,7 +534,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("DELETE")
-                    .uri(format!("/api/program_center/collect/delete/{}", id))
+                    .uri(format!("/program/collect/delete/{}", id))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -600,7 +600,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/program_center/collect/create")
+                    .uri("/program/collect/create")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         r#"{"personId":"u-collect-save-alice","title":"save 前标题","url":"https://internal.example/z"}"#,
@@ -625,7 +625,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("PUT")
-                    .uri(format!("/api/program_center/collect/save/{}", id))
+                    .uri(format!("/program/collect/save/{}", id))
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"title":"save 后标题"}"#))
                     .unwrap(),
@@ -663,7 +663,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("PUT")
-                    .uri(format!("/api/program_center/collect/save/{}", id))
+                    .uri(format!("/program/collect/save/{}", id))
                     .header("content-type", "application/json")
                     .body(Body::from(
                         r#"{"personId":"u-collect-save-mallory","url":"https://internal.example/z2"}"#,
@@ -701,7 +701,7 @@ mod u2_tests {
             .oneshot(
                 Request::builder()
                     .method("PUT")
-                    .uri(format!("/api/program_center/collect/save/{}", id))
+                    .uri(format!("/program/collect/save/{}", id))
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"title":"bob 改的"}"#))
                     .unwrap(),

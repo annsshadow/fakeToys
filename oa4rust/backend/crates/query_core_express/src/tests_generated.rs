@@ -17,7 +17,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/core/express/history/test-id")
+                    .uri("/query/core/express/history/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -46,7 +46,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/core/express/cache/status/test-id")
+                    .uri("/query/core/express/cache/status/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

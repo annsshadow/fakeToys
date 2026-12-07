@@ -129,8 +129,8 @@ mod tests {
         seed_admin(&client).await;
 
         let uris = [
-            "/api/general/assemble/control/office",
-            "/api/general/assemble/control/office/html/to/word",
+            "/general/assemble/control/office",
+            "/general/assemble/control/office/html/to/word",
         ];
 
         // 非管理员冒名 → 403，且不落库。

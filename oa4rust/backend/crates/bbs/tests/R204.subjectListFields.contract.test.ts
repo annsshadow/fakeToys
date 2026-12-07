@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R204 BBS版块筛选列表卡字段错配修复契约（test-first）。
- * 前端 BBSForum.vue:503 版块筛选 GET /api/bbs/subject/list/{sectionId}；卡片:85 creamed/:92 sectionName 用户可见，无兜底；
+ * 前端 BBSForum.vue:503 版块筛选 GET /bbs/subject/list/{sectionId}；卡片:85 creamed/:92 sectionName 用户可见，无兜底；
  * 后端 subject.rs::list SELECT(:116-120)有 section_name 无 is_cream；Map(:129-165)仅8键缺 sectionName/creamed，
  * 故精华标签与版块名恒不显示。DDL 067:9 is_cream/:20 section_name 真列；同项目 R194/R200/R201 已修齐。
  * STRICT=false 仅用于双向反证软化；默认 true 为硬契约；前端/守卫/路由零改恒硬不软化。
@@ -56,7 +56,7 @@ describe('R204 BBS版块筛选列表卡字段错配修复', () => {
     expect(d67, '067 缺 is_cream 真列').toContain('"is_cream" BOOLEAN NOT NULL DEFAULT false')
     expect(d67, '067 缺 section_name 真列').toContain('"section_name" VARCHAR(255)')
     const vue = readFileSync(VUE, 'utf8')
-    expect(vue, '版块筛选须走 GET subject/list').toContain('/api/bbs/subject/list/${selectedSection.value.id}')
+    expect(vue, '版块筛选须走 GET subject/list').toContain('/bbs/subject/list/${selectedSection.value.id}')
     expect(vue, '卡片须读 creamed').toContain('topic.creamed')
     expect(vue, '卡片须读 sectionName').toContain('topic.sectionName')
   })

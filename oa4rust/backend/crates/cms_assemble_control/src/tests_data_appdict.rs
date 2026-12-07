@@ -70,29 +70,29 @@ mod data_appdict_tests {
     async fn data_wildcard_routes_reachable() {
         // 通配读：深度 0 与深度 3/7 各抽一档；字面 path0 URL 也应被通配捕获
         assert!(reachable(
-            status_of("GET", "/api/data/document/d-1/anything", None).await
+            status_of("GET", "/data/document/d-1/anything", None).await
         ));
         assert!(reachable(
-            status_of("GET", "/api/data/document/d-1/a/b/c", None).await
+            status_of("GET", "/data/document/d-1/a/b/c", None).await
         ));
         assert!(reachable(
-            status_of("GET", "/api/data/document/d-1/a/b/c/d/e/f/g/h", None).await
+            status_of("GET", "/data/document/d-1/a/b/c/d/e/f/g/h", None).await
         ));
         // 字面段名 URL 同样命中通配路由（path0 作为参数值）
         assert!(reachable(
-            status_of("GET", "/api/data/document/d-1/path0", None).await
+            status_of("GET", "/data/document/d-1/path0", None).await
         ));
         // 动词别名：mockdeletetoget(GET) / mockputtopost(POST)，静态段优先于参数段
         assert_eq!(
-            status_of("GET", "/api/data/document/d-1/x/mockdeletetoget", None).await,
+            status_of("GET", "/data/document/d-1/x/mockdeletetoget", None).await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_ne!(
-            status_of("POST", "/api/data/document/d-1/x/mockputtopost", None).await,
+            status_of("POST", "/data/document/d-1/x/mockputtopost", None).await,
             StatusCode::NOT_FOUND
         );
         assert!(reachable(
-            status_of("POST", "/api/data/document/d-1/array/data", None).await
+            status_of("POST", "/data/document/d-1/array/data", None).await
         ));
     }
 
@@ -100,13 +100,13 @@ mod data_appdict_tests {
     async fn data_write_methods_aligned() {
         // 基座全动词（o2server ActionUpdate/Create/DeleteWithDocument）
         for method in ["PUT", "POST", "DELETE"] {
-            let st = status_of(method, "/api/data/document/d-1", Some(json!({"k": "v"}))).await;
-            assert!(reachable(st), "{method} /api/data/document/d-1 -> {st}");
+            let st = status_of(method, "/data/document/d-1", Some(json!({"k": "v"}))).await;
+            assert!(reachable(st), "{method} /data/document/d-1 -> {st}");
         }
         // 路径级全动词（深度 0 与深度 2 抽样）
         for uri in [
-            "/api/data/document/d-1/field",
-            "/api/data/document/d-1/a/b/c",
+            "/data/document/d-1/field",
+            "/data/document/d-1/a/b/c",
         ] {
             for method in ["PUT", "POST", "DELETE"] {
                 let st = status_of(method, uri, Some(json!({"k": "v"}))).await;
@@ -121,7 +121,7 @@ mod data_appdict_tests {
         assert_eq!(
             status_of(
                 "GET",
-                &format!("/api/surface/appdict/{DICT}/appInfo/{APP}"),
+                &format!("/surface/appdict/{DICT}/appInfo/{APP}"),
                 None
             )
             .await,
@@ -130,16 +130,16 @@ mod data_appdict_tests {
         assert_eq!(
             status_of(
                 "GET",
-                &format!("/api/surface/appdict/{DICT}/appInfo/{APP}/data"),
+                &format!("/surface/appdict/{DICT}/appInfo/{APP}/data"),
                 None
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         for depth_uri in [
-            format!("/api/surface/appdict/{DICT}/appInfo/{APP}/p0/data"),
-            format!("/api/surface/appdict/{DICT}/appInfo/{APP}/p0/p1/p2/p3/data"),
-            format!("/api/surface/appdict/{DICT}/appInfo/{APP}/p0/p1/p2/p3/p4/p5/p6/p7/data"),
+            format!("/surface/appdict/{DICT}/appInfo/{APP}/p0/data"),
+            format!("/surface/appdict/{DICT}/appInfo/{APP}/p0/p1/p2/p3/data"),
+            format!("/surface/appdict/{DICT}/appInfo/{APP}/p0/p1/p2/p3/p4/p5/p6/p7/data"),
         ] {
             assert_eq!(
                 status_of("GET", &depth_uri, None).await,
@@ -151,7 +151,7 @@ mod data_appdict_tests {
         assert_eq!(
             status_of(
                 "GET",
-                &format!("/api/anonymous/surface/appdict/{DICT}/appInfo/{APP}/p0/data"),
+                &format!("/anonymous/surface/appdict/{DICT}/appInfo/{APP}/p0/data"),
                 None
             )
             .await,
@@ -160,7 +160,7 @@ mod data_appdict_tests {
         assert!(reachable(
             status_of(
                 "GET",
-                &format!("/api/anonymous/surface/appdict/list/appInfo/{APP}"),
+                &format!("/anonymous/surface/appdict/list/appInfo/{APP}"),
                 None
             )
             .await
@@ -169,7 +169,7 @@ mod data_appdict_tests {
 
     #[tokio::test]
     async fn appdict_write_routes_reachable() {
-        let base = format!("/api/surface/appdict/{DICT}/appInfo/{APP}");
+        let base = format!("/surface/appdict/{DICT}/appInfo/{APP}");
         // 基座 PUT + mockputtopost 别名
         assert!(reachable(
             status_of("PUT", &base, Some(json!({"dataValue": "v"}))).await
@@ -330,7 +330,7 @@ mod data_appdict_tests {
         // PUT 基座：顶层 key 全量 upsert（owner 会话）
         let (status, json) = call(
             "PUT",
-            &format!("/api/data/document/{DOC}"),
+            &format!("/data/document/{DOC}"),
             Some(json!({"title": "hello", "count": 42})),
             Some(session(OWNER)),
         )
@@ -342,7 +342,7 @@ mod data_appdict_tests {
         // GET 一级路径：精确字段匹配
         let (status, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC}/title"),
+            &format!("/data/document/{DOC}/title"),
             None,
             None,
         )
@@ -354,7 +354,7 @@ mod data_appdict_tests {
         // POST 多级路径：组合键 title.deep.body 插入
         let (status, json) = call(
             "POST",
-            &format!("/api/data/document/{DOC}/title/deep/body"),
+            &format!("/data/document/{DOC}/title/deep/body"),
             Some(json!({"v": 1})),
             Some(session(OWNER)),
         )
@@ -364,7 +364,7 @@ mod data_appdict_tests {
 
         let (_, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC}/title/deep/body"),
+            &format!("/data/document/{DOC}/title/deep/body"),
             None,
             None,
         )
@@ -387,10 +387,10 @@ mod data_appdict_tests {
 
         // IDOR：非所有者不能写文档数据
         for (method, uri) in [
-            ("PUT", format!("/api/data/document/{DOC}/title")),
+            ("PUT", format!("/data/document/{DOC}/title")),
             (
                 "DELETE",
-                format!("/api/data/document/{DOC}/title/deep/body"),
+                format!("/data/document/{DOC}/title/deep/body"),
             ),
         ] {
             let (status, _) =
@@ -401,7 +401,7 @@ mod data_appdict_tests {
         // 所有者删除深层路径后不可再读（读端点语义：无匹配行返回空数组）
         let (status, json) = call(
             "DELETE",
-            &format!("/api/data/document/{DOC}/title/deep/body"),
+            &format!("/data/document/{DOC}/title/deep/body"),
             None,
             Some(session(OWNER)),
         )
@@ -411,7 +411,7 @@ mod data_appdict_tests {
 
         let (status, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC}/title/deep/body"),
+            &format!("/data/document/{DOC}/title/deep/body"),
             None,
             None,
         )
@@ -449,7 +449,7 @@ mod data_appdict_tests {
         // 该用例同时验证旧实现对无唯一约束列使用 ON CONFLICT 的运行期错误已被修复。
         let (status, json) = call(
             "POST",
-            &format!("/api/data/document/{DOC_MOCK}/mockputtopost"),
+            &format!("/data/document/{DOC_MOCK}/mockputtopost"),
             Some(json!({"k1": "v1"})),
             Some(session(OWNER)),
         )
@@ -459,7 +459,7 @@ mod data_appdict_tests {
 
         let (_, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC_MOCK}/k1"),
+            &format!("/data/document/{DOC_MOCK}/k1"),
             None,
             None,
         )
@@ -469,7 +469,7 @@ mod data_appdict_tests {
         // 路径级 mockputtopost：沿用 fieldValue 契约更新同一字段
         let (status, json) = call(
             "POST",
-            &format!("/api/data/document/{DOC_MOCK}/k1/mockputtopost"),
+            &format!("/data/document/{DOC_MOCK}/k1/mockputtopost"),
             Some(json!({"fieldValue": "v2"})),
             Some(session(OWNER)),
         )
@@ -479,7 +479,7 @@ mod data_appdict_tests {
 
         let (_, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC_MOCK}/k1"),
+            &format!("/data/document/{DOC_MOCK}/k1"),
             None,
             None,
         )
@@ -489,7 +489,7 @@ mod data_appdict_tests {
         // 基座 mockdeletetoget：删除的是文档数据（字段行），而非文档实体
         let (status, json) = call(
             "GET",
-            &format!("/api/data/document/{DOC_MOCK}/mockdeletetoget"),
+            &format!("/data/document/{DOC_MOCK}/mockdeletetoget"),
             None,
             Some(session(OWNER)),
         )
@@ -542,7 +542,7 @@ mod data_appdict_tests {
             return;
         }
         clean_dict().await;
-        let base = format!("/api/surface/appdict/{DICT}/appInfo/{APP}");
+        let base = format!("/surface/appdict/{DICT}/appInfo/{APP}");
 
         // 空字典允许创建：owner PUT 根行
         let (status, json) = call(

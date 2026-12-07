@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/applications")
+                    .uri("/program/applications")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program/appstyle/current/style")
+                    .uri("/program/appstyle/current/style")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program/datastructure/modules/all")
+                    .uri("/program/datastructure/modules/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -95,7 +95,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect")
+                    .uri("/program/collect")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -120,7 +120,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/create")
+                    .uri("/program/collect/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -148,7 +148,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/save/test-id")
+                    .uri("/program/collect/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -173,7 +173,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/delete/test-id")
+                    .uri("/program/collect/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -201,7 +201,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent/flag/file")
+                    .uri("/program/agent/flag/file")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -229,7 +229,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/andfx/pull/sync")
+                    .uri("/program/andfx/pull/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -251,41 +251,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_appstyle_current_style() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/api/program_center/appstyle/current/style")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "appstyle_current_style route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn test_appstyle_current_update() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/current/update")
+                    .uri("/program/appstyle/current/update")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -313,7 +285,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/application/top")
+                    .uri("/program/appstyle/image/application/top")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -341,7 +313,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/application/top/erase")
+                    .uri("/program/appstyle/image/application/top/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -369,7 +341,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/launch/logo")
+                    .uri("/program/appstyle/image/launch/logo")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -397,7 +369,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/launch/logo/erase")
+                    .uri("/program/appstyle/image/launch/logo/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -425,7 +397,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/login/avatar")
+                    .uri("/program/appstyle/image/login/avatar")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -453,7 +425,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/login/avatar/erase")
+                    .uri("/program/appstyle/image/login/avatar/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -481,7 +453,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/menu/logo/blur")
+                    .uri("/program/appstyle/image/menu/logo/blur")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -509,7 +481,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/menu/logo/blur/erase")
+                    .uri("/program/appstyle/image/menu/logo/blur/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -537,7 +509,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/menu/logo/focus")
+                    .uri("/program/appstyle/image/menu/logo/focus")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -565,7 +537,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/menu/logo/focus/erase")
+                    .uri("/program/appstyle/image/menu/logo/focus/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -593,7 +565,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/process/default")
+                    .uri("/program/appstyle/image/process/default")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -621,7 +593,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/process/default/erase")
+                    .uri("/program/appstyle/image/process/default/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -649,7 +621,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/setup/about/logo")
+                    .uri("/program/appstyle/image/setup/about/logo")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -677,7 +649,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/image/setup/about/logo/erase")
+                    .uri("/program/appstyle/image/setup/about/logo/erase")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -705,7 +677,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/index/portal")
+                    .uri("/program/appstyle/index/portal")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -733,7 +705,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/create/mass/from/count")
+                    .uri("/program/bar/create/mass/from/count")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -761,7 +733,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/select1/field/field/value/value/count/count")
+                    .uri("/program/bar/select1/field/field/value/value/count/count")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -789,7 +761,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/select2/count/count")
+                    .uri("/program/bar/select2/count/count")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -817,7 +789,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/select3/field/field/value/value/count/count")
+                    .uri("/program/bar/select3/field/field/value/value/count/count")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -845,7 +817,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/select4/field/field/value/value/count/count")
+                    .uri("/program/bar/select4/field/field/value/value/count/count")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -873,7 +845,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/captcha/list")
+                    .uri("/program/captcha/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -898,7 +870,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/captcha/v2/create/width/test-id/height/test-id")
+                    .uri("/program/captcha/v2/create/width/test-id/height/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -926,7 +898,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/captcha/test-id/validate/answer/test-id")
+                    .uri("/program/captcha/test-id/validate/answer/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -954,7 +926,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/center/applications")
+                    .uri("/program/center/applications")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -982,7 +954,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/center/regist/applications")
+                    .uri("/program/center/regist/applications")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1010,7 +982,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/center/version")
+                    .uri("/program/center/version")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1038,7 +1010,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/code/create/mobile/test-id")
+                    .uri("/program/code/create/mobile/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1066,7 +1038,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/code/list")
+                    .uri("/program/code/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1091,7 +1063,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/code/list/paging/test-id/size/test-id")
+                    .uri("/program/code/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1119,7 +1091,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/code/validate/mobile/test-id/answer/test-id")
+                    .uri("/program/code/validate/mobile/test-id/answer/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1147,7 +1119,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/code/validate/mobile/test-id/answer/test-id/cascade")
+                    .uri("/program/code/validate/mobile/test-id/answer/test-id/cascade")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1175,7 +1147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/code/mobile/test-id")
+                    .uri("/program/collect/code/mobile/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1203,7 +1175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/connect")
+                    .uri("/program/collect/connect")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1231,7 +1203,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/controllebbs")
+                    .uri("/program/collect/controllebbs")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1259,7 +1231,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/disconnect")
+                    .uri("/program/collect/disconnect")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1287,7 +1259,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/login")
+                    .uri("/program/collect/login")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1315,7 +1287,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/mobile/check/connect")
+                    .uri("/program/collect/mobile/check/connect")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1343,7 +1315,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/name/test-id/exist")
+                    .uri("/program/collect/name/test-id/exist")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1371,7 +1343,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/person")
+                    .uri("/program/collect/person")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1399,7 +1371,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/resetpassword")
+                    .uri("/program/collect/resetpassword")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1427,7 +1399,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/sync/area")
+                    .uri("/program/collect/sync/area")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1455,7 +1427,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/updateUnit")
+                    .uri("/program/collect/updateUnit")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1483,7 +1455,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/urlMapping")
+                    .uri("/program/collect/urlMapping")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1511,7 +1483,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/validate")
+                    .uri("/program/collect/validate")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1539,7 +1511,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/validate/codeanswer")
+                    .uri("/program/collect/validate/codeanswer")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1567,7 +1539,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/validate/direct")
+                    .uri("/program/collect/validate/direct")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1595,7 +1567,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/validate/password")
+                    .uri("/program/collect/validate/password")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -1623,7 +1595,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/command/execute")
+                    .uri("/program/command/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -1651,7 +1623,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/command/list/node")
+                    .uri("/program/command/list/node")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1679,7 +1651,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config-open/get/disable/export/enable")
+                    .uri("/program/config-open/get/disable/export/enable")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1707,7 +1679,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/centerserver")
+                    .uri("/program/config/centerserver")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1735,7 +1707,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/change/password")
+                    .uri("/program/config/change/password")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1763,7 +1735,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/collect")
+                    .uri("/program/config/collect")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1791,7 +1763,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/license")
+                    .uri("/program/config/license")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1819,7 +1791,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/list")
+                    .uri("/program/config/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1844,7 +1816,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/list/application")
+                    .uri("/program/config/list/application")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1872,7 +1844,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/list/dump/data")
+                    .uri("/program/config/list/dump/data")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1900,7 +1872,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/list/dump/data/current/node")
+                    .uri("/program/config/list/dump/data/current/node")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1928,7 +1900,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/list/entity")
+                    .uri("/program/config/list/entity")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1956,7 +1928,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/open")
+                    .uri("/program/config/open")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -1981,7 +1953,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/open/run/time/config")
+                    .uri("/program/config/open/run/time/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2009,7 +1981,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/person")
+                    .uri("/program/config/person")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2037,7 +2009,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/portal")
+                    .uri("/program/config/portal")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2065,7 +2037,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/proxy")
+                    .uri("/program/config/proxy")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2091,7 +2063,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/ternary/management")
+                    .uri("/program/config/ternary/management")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2120,7 +2092,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/datastructure/fileds/all")
+                    .uri("/program/datastructure/fileds/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2142,41 +2114,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_datastructure_modules_all() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/api/program_center/datastructure/modules/all")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "datastructure_modules_all route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn test_datastructure_tables_all() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/datastructure/tables/all")
+                    .uri("/program/datastructure/tables/all")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2204,7 +2148,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/deploy/list/paging/test-id/size/test-id")
+                    .uri("/program/deploy/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2232,7 +2176,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/deploy/server/o2")
+                    .uri("/program/deploy/server/o2")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2260,7 +2204,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/deploy/server/resource")
+                    .uri("/program/deploy/server/resource")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2289,7 +2233,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/deploy/test-id")
+                    .uri("/program/deploy/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2314,7 +2258,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/designer/search")
+                    .uri("/program/designer/search")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2342,7 +2286,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/list")
+                    .uri("/program/dict/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2367,7 +2311,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/list/paging/test-id/size/test-id")
+                    .uri("/program/dict/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2395,7 +2339,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/test-id/data")
+                    .uri("/program/dict/test-id/data")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2423,7 +2367,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/test-id/test-id/data")
+                    .uri("/program/dict/test-id/test-id/data")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2451,7 +2395,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/test-id/test-id/data/mockdeletetoget")
+                    .uri("/program/dict/test-id/test-id/data/mockdeletetoget")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2481,7 +2425,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict/test-id")
+                    .uri("/program/dict/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2506,7 +2450,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dingding/get/callback/aes")
+                    .uri("/program/dingding/get/callback/aes")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2534,7 +2478,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dingding/pull/sync")
+                    .uri("/program/dingding/pull/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2562,7 +2506,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dingding/request/pull/sync")
+                    .uri("/program/dingding/request/pull/sync")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2590,7 +2534,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dingding/sync/organization/callback")
+                    .uri("/program/dingding/sync/organization/callback")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2618,7 +2562,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dingding/sync/organization/register/callback/test-id")
+                    .uri("/program/dingding/sync/organization/register/callback/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2646,7 +2590,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/distribute/assemble/source/source")
+                    .uri("/program/distribute/assemble/source/source")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2674,7 +2618,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/distribute/webserver/assemble/source/source")
+                    .uri("/program/distribute/webserver/assemble/source/source")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2702,7 +2646,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/foo/create/mass/from/count")
+                    .uri("/program/foo/create/mass/from/count")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2730,7 +2674,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/input/compare")
+                    .uri("/program/input/compare")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2758,7 +2702,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/input/cover")
+                    .uri("/program/input/cover")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2783,7 +2727,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/input/create")
+                    .uri("/program/input/create")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2808,7 +2752,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/input/prepare/cover")
+                    .uri("/program/input/prepare/cover")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2836,7 +2780,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/input/prepare/create")
+                    .uri("/program/input/prepare/create")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -2864,7 +2808,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/list/category")
+                    .uri("/program/invoke/list/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2892,7 +2836,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/list/with/category/category")
+                    .uri("/program/invoke/list/with/category/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2920,7 +2864,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/token")
+                    .uri("/program/invoke/token")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -2945,7 +2889,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/flag")
+                    .uri("/program/invoke/flag")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2970,7 +2914,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/flag/execute")
+                    .uri("/program/invoke/flag/execute")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -2998,7 +2942,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/test-id/execute/get")
+                    .uri("/program/invoke/test-id/execute/get")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3026,7 +2970,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/flag/file")
+                    .uri("/program/invoke/flag/file")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3054,7 +2998,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/jest/center/list")
+                    .uri("/program/jest/center/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3082,7 +3026,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/jest/clear/cache/source")
+                    .uri("/program/jest/clear/cache/source")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3110,7 +3054,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/jest/list")
+                    .uri("/program/jest/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3135,7 +3079,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/jest/version")
+                    .uri("/program/jest/version")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3160,7 +3104,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/cloud/unit/is/vip")
+                    .uri("/program/market/cloud/unit/is/vip")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3188,7 +3132,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/install/offline")
+                    .uri("/program/market/install/offline")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3216,7 +3160,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/category")
+                    .uri("/program/market/list/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3244,7 +3188,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/install/log/paging/page/size/size")
+                    .uri("/program/market/list/install/log/paging/page/size/size")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3272,7 +3216,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/paging/page/size/size")
+                    .uri("/program/market/list/paging/page/size/size")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3300,7 +3244,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/paging/page/size/size/category/category")
+                    .uri("/program/market/list/paging/page/size/size/category/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3328,7 +3272,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/top/three")
+                    .uri("/program/market/list/top/three")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3356,7 +3300,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/flag")
+                    .uri("/program/market/flag")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3381,7 +3325,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/flag/cover/pic")
+                    .uri("/program/market/flag/cover/pic")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3409,7 +3353,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/flag/install/log")
+                    .uri("/program/market/flag/install/log")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3437,7 +3381,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/install/or/update")
+                    .uri("/program/market/test-id/install/or/update")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3465,7 +3409,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/installed/version")
+                    .uri("/program/market/test-id/installed/version")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3493,7 +3437,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/uninstall")
+                    .uri("/program/market/test-id/uninstall")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3521,7 +3465,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/download")
+                    .uri("/program/market/test-id/download")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3549,7 +3493,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/compare/upload")
+                    .uri("/program/module/compare/upload")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3577,7 +3521,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/list")
+                    .uri("/program/module/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3602,7 +3546,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/list/category")
+                    .uri("/program/module/list/category")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3630,7 +3574,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output")
+                    .uri("/program/module/output")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3658,7 +3602,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output/list/structure")
+                    .uri("/program/module/output/list/structure")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3686,7 +3630,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output/structure")
+                    .uri("/program/module/output/structure")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3714,7 +3658,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output/test-id/file")
+                    .uri("/program/module/output/test-id/file")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3742,7 +3686,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/remove/structure/test-id")
+                    .uri("/program/module/remove/structure/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -3770,7 +3714,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/write/test-id")
+                    .uri("/program/module/write/test-id")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -3798,7 +3742,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/test-id/compare")
+                    .uri("/program/module/test-id/compare")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3826,7 +3770,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/check")
+                    .uri("/program/mpweixin/check")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3854,7 +3798,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/media/add/forever")
+                    .uri("/program/mpweixin/media/add/forever")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3882,7 +3826,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/add")
+                    .uri("/program/mpweixin/menu/add")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3910,7 +3854,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/create/to/weixin")
+                    .uri("/program/mpweixin/menu/create/to/weixin")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -3938,7 +3882,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/delete/test-id")
+                    .uri("/program/mpweixin/menu/delete/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -3966,7 +3910,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/list/weixin")
+                    .uri("/program/mpweixin/menu/list/weixin")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -3994,7 +3938,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/subscribe")
+                    .uri("/program/mpweixin/menu/subscribe")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4022,7 +3966,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/update/test-id")
+                    .uri("/program/mpweixin/menu/update/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -4050,7 +3994,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/message/template/send")
+                    .uri("/program/mpweixin/message/template/send")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4078,7 +4022,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/output/list")
+                    .uri("/program/output/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4103,7 +4047,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/output/test-id/select/file")
+                    .uri("/program/output/test-id/select/file")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4131,7 +4075,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/count/exceptionclass")
+                    .uri("/program/prompterrorlog/count/exceptionclass")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4159,7 +4103,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/count/loggername")
+                    .uri("/program/prompterrorlog/count/loggername")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4187,7 +4131,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/next/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4215,9 +4159,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/program_center/prompterrorlog/list/test-id/next/test-id/date/test-id",
-                    )
+                    .uri("/program/prompterrorlog/list/test-id/next/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4245,7 +4187,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/next/test-id/exceptionclass/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/next/test-id/exceptionclass/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4271,7 +4213,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/next/test-id/loggername/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/next/test-id/loggername/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4297,7 +4239,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/prev/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4325,9 +4267,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/program_center/prompterrorlog/list/test-id/prev/test-id/date/test-id",
-                    )
+                    .uri("/program/prompterrorlog/list/test-id/prev/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4355,7 +4295,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/prev/test-id/exceptionclass/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/prev/test-id/exceptionclass/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4381,7 +4321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/list/test-id/prev/test-id/loggername/test-id")
+                    .uri("/program/prompterrorlog/list/test-id/prev/test-id/loggername/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4407,7 +4347,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog/test-id")
+                    .uri("/program/prompterrorlog/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4435,7 +4375,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/qiyeweixin")
+                    .uri("/program/qiyeweixin")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4463,7 +4403,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/qiyeweixin/pull/sync")
+                    .uri("/program/qiyeweixin/pull/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4491,7 +4431,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/qiyeweixin/send/getprivateinfo/message")
+                    .uri("/program/qiyeweixin/send/getprivateinfo/message")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -4520,7 +4460,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/test-id")
+                    .uri("/program/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4550,7 +4490,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/list")
+                    .uri("/program/application/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4580,7 +4520,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/schedule/list/schedule")
+                    .uri("/program/schedule/list/schedule")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4608,7 +4548,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/schedule/list/schedulelocal")
+                    .uri("/program/schedule/list/schedulelocal")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4636,7 +4576,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/schedule/list/schedulelog/application/test-id")
+                    .uri("/program/schedule/list/schedulelog/application/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4664,7 +4604,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/schedule/report")
+                    .uri("/program/schedule/report")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -4693,7 +4633,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script/list")
+                    .uri("/program/script/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4718,7 +4658,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script/list/paging/test-id/size/test-id")
+                    .uri("/program/script/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -4746,7 +4686,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script/test-id")
+                    .uri("/program/script/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4772,7 +4712,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog/list/test-id/next/test-id")
+                    .uri("/program/unexpectederrorlog/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4800,7 +4740,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog/list/test-id/next/test-id/date/test-id")
+                    .uri("/program/unexpectederrorlog/list/test-id/next/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4828,7 +4768,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog/list/test-id/prev/test-id")
+                    .uri("/program/unexpectederrorlog/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4856,7 +4796,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog/list/test-id/prev/test-id/date/test-id")
+                    .uri("/program/unexpectederrorlog/list/test-id/prev/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4884,7 +4824,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog/test-id")
+                    .uri("/program/unexpectederrorlog/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4912,7 +4852,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/validation/meta")
+                    .uri("/program/validation/meta")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4940,7 +4880,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/validation/scripting/benchmark")
+                    .uri("/program/validation/scripting/benchmark")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4968,7 +4908,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/validation/timeout/test-id")
+                    .uri("/program/validation/timeout/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -4996,7 +4936,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/zhengwudingding/pull/sync")
+                    .uri("/program/zhengwudingding/pull/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5024,7 +4964,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/zhengwudingding/regist/callback")
+                    .uri("/program/zhengwudingding/regist/callback")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5052,7 +4992,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/zhengwudingding/sync/organization/callback")
+                    .uri("/program/zhengwudingding/sync/organization/callback")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -5080,7 +5020,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog")
+                    .uri("/program/warnlog")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -5108,7 +5048,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/test-id")
+                    .uri("/program/warnlog/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5133,7 +5073,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/list/test-id/next/test-id")
+                    .uri("/program/warnlog/list/test-id/next/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5161,7 +5101,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/list/test-id/next/test-id/date/test-id")
+                    .uri("/program/warnlog/list/test-id/next/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5189,7 +5129,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/list/test-id/prev/test-id")
+                    .uri("/program/warnlog/list/test-id/prev/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5217,7 +5157,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/list/test-id/prev/test-id/date/test-id")
+                    .uri("/program/warnlog/list/test-id/prev/test-id/date/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5245,7 +5185,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/warnlog/view/system/log/tag/test-id")
+                    .uri("/program/warnlog/view/system/log/tag/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5273,7 +5213,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/storagemappings")
+                    .uri("/program/storagemappings")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5302,7 +5242,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/authentication")
+                    .uri("/program/authentication")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5336,7 +5276,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/test-id")
+                    .uri("/program/invoke/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5368,7 +5308,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent")
+                    .uri("/program/agent")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5397,7 +5337,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent/test-id")
+                    .uri("/program/agent/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5430,7 +5370,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/appstyle/current/update")
+                    .uri("/program/appstyle/current/update")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5471,7 +5411,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/create/mass/test-id/test-id")
+                    .uri("/program/bar/create/mass/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5499,7 +5439,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/foo/create/mass/test-id/test-id")
+                    .uri("/program/foo/create/mass/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5527,9 +5467,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/program_center/bar/select1/field/test-id/value/test-id/count/test-id",
-                    )
+                    .uri("/program/bar/select1/field/test-id/value/test-id/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5557,7 +5495,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/bar/select2/count/test-id")
+                    .uri("/program/bar/select2/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5585,9 +5523,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/program_center/bar/select3/field/test-id/value/test-id/count/test-id",
-                    )
+                    .uri("/program/bar/select3/field/test-id/value/test-id/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5615,9 +5551,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri(
-                        "/api/program_center/bar/select4/field/test-id/value/test-id/count/test-id",
-                    )
+                    .uri("/program/bar/select4/field/test-id/value/test-id/count/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5647,7 +5581,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/collect/controllermobile/name/test-id/mobile/test-id")
+                    .uri("/program/collect/controllermobile/name/test-id/mobile/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5677,7 +5611,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config")
+                    .uri("/program/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5705,7 +5639,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/config/change/password")
+                    .uri("/program/config/change/password")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -5741,7 +5675,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/distribute/assemble/source/test-id")
+                    .uri("/program/distribute/assemble/source/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5769,7 +5703,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/distribute/webserver/assemble/source/test-id")
+                    .uri("/program/distribute/webserver/assemble/source/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5797,7 +5731,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke")
+                    .uri("/program/invoke")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5825,7 +5759,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/list/with/category/test-id")
+                    .uri("/program/invoke/list/with/category/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5853,7 +5787,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/list")
+                    .uri("/program/invoke/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5881,7 +5815,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/test-id/execute")
+                    .uri("/program/invoke/test-id/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -5909,7 +5843,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/invoke/test-id/client/test-id/token/test-id/execute")
+                    .uri("/program/invoke/test-id/client/test-id/token/test-id/execute")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -5938,7 +5872,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/jest/clear/cache/test-id")
+                    .uri("/program/jest/clear/cache/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5966,7 +5900,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id")
+                    .uri("/program/market/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -5994,7 +5928,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/cover/pic")
+                    .uri("/program/market/test-id/cover/pic")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6022,7 +5956,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/test-id/install/log")
+                    .uri("/program/market/test-id/install/log")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6050,7 +5984,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/paging/test-id/size/test-id")
+                    .uri("/program/market/list/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6078,7 +6012,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/paging/test-id/size/test-id/category/test-id")
+                    .uri("/program/market/list/paging/test-id/size/test-id/category/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6106,7 +6040,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/market/list/install/log/paging/test-id/size/test-id")
+                    .uri("/program/market/list/install/log/paging/test-id/size/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6134,7 +6068,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output/structure")
+                    .uri("/program/module/output/structure")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6162,7 +6096,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/output")
+                    .uri("/program/module/output")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -6190,7 +6124,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/list")
+                    .uri("/program/module/list")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -6218,7 +6152,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/module/compare/upload")
+                    .uri("/program/module/compare/upload")
                     .method("PUT")
                     .body(Body::empty())
                     .unwrap(),
@@ -6246,7 +6180,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/menu/create/to/weixin")
+                    .uri("/program/mpweixin/menu/create/to/weixin")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6274,7 +6208,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/check")
+                    .uri("/program/mpweixin/check")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6302,7 +6236,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/mpweixin/message/template/send")
+                    .uri("/program/mpweixin/message/template/send")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6331,7 +6265,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/prompterrorlog")
+                    .uri("/program/prompterrorlog")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6359,7 +6293,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/unexpectederrorlog")
+                    .uri("/program/unexpectederrorlog")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6387,7 +6321,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/qiyeweixin")
+                    .uri("/program/qiyeweixin")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6415,7 +6349,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/qiyeweixin/request/pull/sync")
+                    .uri("/program/qiyeweixin/request/pull/sync")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6445,7 +6379,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script/name/test-id/imported")
+                    .uri("/program/script/name/test-id/imported")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6473,7 +6407,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/welink/pull/sync")
+                    .uri("/program/welink/pull/sync")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6501,7 +6435,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/welink/request/pull/sync")
+                    .uri("/program/welink/request/pull/sync")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6529,7 +6463,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/apppack/pack/info")
+                    .uri("/program/apppack/pack/info")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6557,7 +6491,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/apppackanony/pack/info/file/last")
+                    .uri("/program/apppackanony/pack/info/file/last")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6585,7 +6519,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/apppackanony/pack/info/file/download/test-id")
+                    .uri("/program/apppackanony/pack/info/file/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6613,7 +6547,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/apppack/pack/info/logo")
+                    .uri("/program/apppack/pack/info/logo")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6644,7 +6578,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/apppack/server/connect")
+                    .uri("/program/apppack/server/connect")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -6672,7 +6606,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/dict")
+                    .uri("/program/dict")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6700,7 +6634,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/script")
+                    .uri("/program/script")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -6729,8 +6663,10 @@ mod tests {
     // SKIPPED: agent_flag_disable not accessible
     // SKIPPED: agent_flag_enable not accessible
     // SKIPPED: agent_flag_execute not accessible
+    // SKIPPED: appstyle_current_style not accessible
     // SKIPPED: collect_controllermobile_name_name_mobile_mobile not accessible
     // SKIPPED: collect_name_name_mobile_mobile_code_code not accessible
+    // SKIPPED: datastructure_modules_all not accessible
     // SKIPPED: invoke_flag_client_client_token_token_execute not accessible
     // SKIPPED: output_appInfoFlag_select not accessible
     // SKIPPED: qiyeweixin_request_pull_sync not accessible

@@ -192,7 +192,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::PUT,
-                &format!("/api/organization/definition/{target}"),
+                &format!("/organization/definition/{target}"),
                 Some(json!({ "name": "r6w2-hacked" })),
             )
             .await;
@@ -217,7 +217,7 @@ mod tests {
             &db,
             Some(A),
             Method::PUT,
-            &format!("/api/organization/definition/{fa}"),
+            &format!("/organization/definition/{fa}"),
             Some(json!({ "name": "r6w2-owned" })),
         )
         .await;
@@ -254,7 +254,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::DELETE,
-                &format!("/api/organization/definition/{target}"),
+                &format!("/organization/definition/{target}"),
                 None,
             )
             .await;
@@ -271,7 +271,7 @@ mod tests {
             &db,
             Some(A),
             Method::DELETE,
-            &format!("/api/organization/definition/{fa}"),
+            &format!("/organization/definition/{fa}"),
             None,
         )
         .await;
@@ -305,7 +305,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::PUT,
-                &format!("/api/organization/identity/{target}"),
+                &format!("/organization/identity/{target}"),
                 Some(json!({ "name": "r6w2-hacked" })),
             )
             .await;
@@ -322,7 +322,7 @@ mod tests {
             &db,
             Some(A),
             Method::PUT,
-            &format!("/api/organization/identity/{ia}"),
+            &format!("/organization/identity/{ia}"),
             Some(json!({ "name": "r6w2-owned" })),
         )
         .await;
@@ -356,7 +356,7 @@ mod tests {
                 &db,
                 Some(who),
                 Method::DELETE,
-                &format!("/api/organization/identity/{target}"),
+                &format!("/organization/identity/{target}"),
                 None,
             )
             .await;
@@ -373,7 +373,7 @@ mod tests {
             &db,
             Some(A),
             Method::DELETE,
-            &format!("/api/organization/identity/{ia}"),
+            &format!("/organization/identity/{ia}"),
             None,
         )
         .await;
@@ -408,7 +408,7 @@ mod tests {
             &db,
             Some(&admin),
             Method::PUT,
-            &format!("/api/organization/definition/{fd}"),
+            &format!("/organization/definition/{fd}"),
             Some(json!({ "name": "r6w2-admin-ok" })),
         )
         .await;
@@ -422,7 +422,7 @@ mod tests {
             &db,
             Some(&admin),
             Method::PUT,
-            &format!("/api/organization/identity/{fi}"),
+            &format!("/organization/identity/{fi}"),
             Some(json!({ "name": "r6w2-admin-ok" })),
         )
         .await;
@@ -457,7 +457,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/organization/definition",
+            "/organization/definition",
             Some(json!({
                 "name": format!("r6w2-create-{uniq}"),
                 "category": format!("r6w2-create-{uniq}"),
@@ -478,7 +478,7 @@ mod tests {
             &db,
             Some(B),
             Method::PUT,
-            &format!("/api/organization/definition/{id}"),
+            &format!("/organization/definition/{id}"),
             Some(json!({ "name": "r6w2-hacked" })),
         )
         .await;
@@ -488,7 +488,7 @@ mod tests {
             &db,
             Some(A),
             Method::POST,
-            "/api/organization/identity",
+            "/organization/identity",
             // 字段名照结构体：`IdentityCreateRequest { person_id, name, type_ }`。
             // 归属收口后只能为本人创建身份，person_id 必须是会话主体 A。
             Some(json!({
@@ -510,7 +510,7 @@ mod tests {
             &db,
             Some(B),
             Method::PUT,
-            &format!("/api/organization/identity/{iid}"),
+            &format!("/organization/identity/{iid}"),
             Some(json!({ "name": "r6w2-hacked" })),
         )
         .await;

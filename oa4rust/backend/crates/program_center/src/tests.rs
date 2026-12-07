@@ -66,7 +66,7 @@ mod tests {
             let response = app
                 .oneshot(
                     Request::builder()
-                        .uri("/api/program/applications")
+                        .uri("/program/applications")
                         .body(Body::empty())
                         .unwrap(),
                 )
@@ -76,7 +76,7 @@ mod tests {
             assert_ne!(
                 response.status(),
                 StatusCode::NOT_FOUND,
-                "route /api/program/applications should be registered"
+                "route /program/applications should be registered"
             );
         });
     }
@@ -106,7 +106,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program/applications")
+                    .uri("/program/applications")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -123,7 +123,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program/appstyle/current/style")
+                    .uri("/program/appstyle/current/style")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -140,7 +140,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program/datastructure/modules/all")
+                    .uri("/program/datastructure/modules/all")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -157,7 +157,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent/create")
+                    .uri("/program/agent/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -174,7 +174,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/agent/save/test-id")
+                    .uri("/program/agent/save/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -191,7 +191,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/create")
+                    .uri("/program/application/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -208,7 +208,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/program_center/application/save/test-id")
+                    .uri("/program/application/save/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),

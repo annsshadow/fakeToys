@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms_control/get/control/config")
+                    .uri("/cms_control/get/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/cms_control/list/control/sections")
+                    .uri("/cms_control/list/control/sections")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

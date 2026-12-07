@@ -213,7 +213,7 @@ async fn r622b_bare_session_middleware_401() {
     };
     let app = axum::Router::new()
         .route(
-            "/api/bbs_assemble_control/user/reply/accept",
+            "/bbs_assemble_control/user/reply/accept",
             axum::routing::put(|| async { "ok" }),
         )
         .layer(axum::middleware::from_fn_with_state(
@@ -224,7 +224,7 @@ async fn r622b_bare_session_middleware_401() {
         .oneshot(
             axum::http::Request::builder()
                 .method("PUT")
-                .uri("/api/bbs_assemble_control/user/reply/accept")
+                .uri("/bbs_assemble_control/user/reply/accept")
                 .body(axum::body::Body::empty())
                 .unwrap(),
         )

@@ -18,7 +18,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/rule/list")
+                    .uri("/attendance/assemble/control/rule/list")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -35,7 +35,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/rule/test-id/toggle")
+                    .uri("/attendance/assemble/control/rule/test-id/toggle")
                     .method("POST")
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"enabled":true}"#))
@@ -93,7 +93,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/attendanceadmin/list/all")
+                    .uri("/attendance/assemble/control/attendanceadmin/list/all")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -111,7 +111,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/rule/list")
+                    .uri("/attendance/assemble/control/rule/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -129,7 +129,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/selfholidaysimple/docId/test-id")
+                    .uri("/attendance/assemble/control/selfholidaysimple/docId/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -147,7 +147,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/next/test-id")
+                    .uri("/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/next/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -165,7 +165,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/uuid/random")
+                    .uri("/attendance/assemble/control/uuid/random")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -183,7 +183,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/workplace/list/all")
+                    .uri("/attendance/assemble/control/workplace/list/all")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -201,7 +201,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/attendanceappealInfo/appeal/test-id")
+                    .uri("/attendance/assemble/control/attendanceappealInfo/appeal/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -219,7 +219,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/rule/test-id/toggle")
+                    .uri("/attendance/assemble/control/rule/test-id/toggle")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -237,7 +237,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/statistic/do")
+                    .uri("/attendance/assemble/control/statistic/do")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -255,7 +255,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/rule/create")
+                    .uri("/attendance/assemble/control/rule/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -273,7 +273,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/attendance/assemble/control/statistics/list")
+                    .uri("/attendance/assemble/control/statistics/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),

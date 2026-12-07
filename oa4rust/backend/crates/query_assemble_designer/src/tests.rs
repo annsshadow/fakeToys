@@ -142,7 +142,7 @@ async fn test_create_designer_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/create")
+                .uri("/query/assemble/designer/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -163,7 +163,7 @@ async fn test_get_designer_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/get/designer-1")
+                .uri("/query/assemble/designer/get/designer-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -183,7 +183,7 @@ async fn test_list_designers_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/list/default")
+                .uri("/query/assemble/designer/list/default")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -208,7 +208,7 @@ async fn test_save_designer_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/save/designer-1")
+                .uri("/query/assemble/designer/save/designer-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -229,7 +229,7 @@ async fn test_delete_designer_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/delete/designer-1")
+                .uri("/query/assemble/designer/delete/designer-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -252,7 +252,7 @@ async fn test_u2_designer_search_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/search")
+                .uri("/query/assemble/designer/search")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -270,7 +270,7 @@ async fn test_u2_input_compare_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/input/compare")
+                .uri("/query/assemble/designer/input/compare")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -288,7 +288,7 @@ async fn test_u2_neural_model_create_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/neural/model")
+                .uri("/query/assemble/designer/neural/model")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -307,7 +307,7 @@ async fn test_u2_output_list_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/output/list")
+                .uri("/query/assemble/designer/output/list")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -324,7 +324,7 @@ async fn test_u2_query_list_all_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/list/all")
+                .uri("/query/assemble/designer/list/all")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -341,7 +341,7 @@ async fn test_u2_table_list_manage_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/table/list/manage")
+                .uri("/query/assemble/designer/table/list/manage")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -358,7 +358,7 @@ async fn test_u2_view_get_by_id_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/view/view-1")
+                .uri("/query/assemble/designer/view/view-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -375,7 +375,7 @@ async fn test_u2_statement_get_flag_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/statement/st-1")
+                .uri("/query/assemble/designer/statement/st-1")
                 .method(Method::GET)
                 .extension(shared::testing::test_session("route-probe"))
                 .body(Body::empty())
@@ -393,7 +393,7 @@ async fn test_u2_statement_execute_v2_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/statement/execute/st-1/page/1/size/20")
+                .uri("/query/assemble/designer/statement/execute/st-1/page/1/size/20")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .extension(shared::testing::test_session("route-probe"))
@@ -413,7 +413,7 @@ async fn test_u2_statement_execute_mode_v2_route_exists() {
         .oneshot(
             Request::builder()
                 .uri(
-                    "/api/query/assemble/designer/statement/execute/st-1/mode/count/page/1/size/20",
+                    "/query/assemble/designer/statement/execute/st-1/mode/count/page/1/size/20",
                 )
                 .method(Method::POST)
                 .header("content-type", "application/json")
@@ -546,7 +546,7 @@ async fn test_v9_designer_search_legacy_path_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/designer/search")
+                .uri("/query/assemble/designer/designer/search")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"key":"test"}"#))
@@ -564,7 +564,7 @@ async fn test_v9_importmodel_flag_crud_routes_exist() {
     let get = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/importmodel/im-flag-1")
+                .uri("/query/assemble/designer/importmodel/im-flag-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -580,7 +580,7 @@ async fn test_v9_importmodel_flag_crud_routes_exist() {
     let put = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/importmodel/im-flag-1")
+                .uri("/query/assemble/designer/importmodel/im-flag-1")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"name":"n1"}"#))
@@ -597,7 +597,7 @@ async fn test_v9_importmodel_flag_crud_routes_exist() {
     let del = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/importmodel/im-flag-1")
+                .uri("/query/assemble/designer/importmodel/im-flag-1")
                 .method(Method::DELETE)
                 .body(Body::empty())
                 .unwrap(),
@@ -617,7 +617,7 @@ async fn test_v9_importmodel_permission_legacy_path_route_exists() {
     let response = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/importmodel/im-flag-1/permission")
+                .uri("/query/assemble/designer/importmodel/im-flag-1/permission")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"permissionList":[]}"#))
@@ -634,7 +634,7 @@ async fn test_v9_neural_model_reset_status_legacy_path_route_exists() {
     let response = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/neural/model/m1/reset/status")
+                .uri("/query/assemble/designer/neural/model/m1/reset/status")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -654,7 +654,7 @@ async fn test_v9_query_put_delete_legacy_verb_routes_exist() {
     let put = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/query/q-flag-1")
+                .uri("/query/assemble/designer/query/q-flag-1")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"name":"q1"}"#))
@@ -671,7 +671,7 @@ async fn test_v9_query_put_delete_legacy_verb_routes_exist() {
     let del = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/query/q-flag-1")
+                .uri("/query/assemble/designer/query/q-flag-1")
                 .method(Method::DELETE)
                 .body(Body::empty())
                 .unwrap(),
@@ -691,7 +691,7 @@ async fn test_v9_query_list_all_legacy_path_route_exists() {
     let response = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/query/list/all")
+                .uri("/query/assemble/designer/query/list/all")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -707,7 +707,7 @@ async fn test_v9_stat_simulate_legacy_verb_route_exists() {
     let response = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/stat/s1/simulate")
+                .uri("/query/assemble/designer/stat/s1/simulate")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -726,7 +726,7 @@ async fn test_v9_statement_execute_legacy_path_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/statement/st-1/execute/page/1/size/20")
+                .uri("/query/assemble/designer/statement/st-1/execute/page/1/size/20")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .extension(shared::testing::test_session("route-probe"))
@@ -741,7 +741,7 @@ async fn test_v9_statement_execute_legacy_path_route_exists() {
         .oneshot(
             Request::builder()
                 .uri(
-                    "/api/query/assemble/designer/statement/st-1/execute/mode/count/page/1/size/20",
+                    "/query/assemble/designer/statement/st-1/execute/mode/count/page/1/size/20",
                 )
                 .method(Method::POST)
                 .header("content-type", "application/json")
@@ -761,7 +761,7 @@ async fn test_v9_table_row_legacy_paths_route_exists() {
     let get_row = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/table/tf-1/row/r-1")
+                .uri("/query/assemble/designer/table/tf-1/row/r-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -773,7 +773,7 @@ async fn test_v9_table_row_legacy_paths_route_exists() {
     let insert = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/table/tf-1/row")
+                .uri("/query/assemble/designer/table/tf-1/row")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"k":"v"}"#))
@@ -787,7 +787,7 @@ async fn test_v9_table_row_legacy_paths_route_exists() {
     let count_where = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/table/tf-1/row/count/where/name='x'")
+                .uri("/query/assemble/designer/table/tf-1/row/count/where/name='x'")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -804,7 +804,7 @@ async fn test_v9_view_bundle_simulate_legacy_verb_routes_exist() {
     let bundle = crate::router(pool.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/view/v-1/bundle")
+                .uri("/query/assemble/designer/view/v-1/bundle")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"grid":[]}"#))
@@ -821,7 +821,7 @@ async fn test_v9_view_bundle_simulate_legacy_verb_routes_exist() {
     let simulate = crate::router(pool)
         .oneshot(
             Request::builder()
-                .uri("/api/query/assemble/designer/view/v-1/simulate")
+                .uri("/query/assemble/designer/view/v-1/simulate")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -1750,7 +1750,7 @@ fn test_importer_and_stat_save_specs_exclude_creator() {
 }
 
 // ── 批1：`u2_closures::table_create` 会话门 ──
-// 该 handler 未挂路由（线上 `POST /api/query/assemble/designer/table` 走
+// 该 handler 未挂路由（线上 `POST /query/assemble/designer/table` 走
 // `create_table_definition` 的 admin 门），但作为 pub 写入口仍不得对匿名开放：
 // 无会话必须在任何 DB 访问之前 401，而不是落库或 503。
 #[tokio::test]

@@ -3,8 +3,8 @@
 //! 安全审计回归（round4 第七十二批·hotpic_core_entity）：hotpic 2 把
 //! sea_orm CRUD 真写收会话门。
 //!
-//! `create`（POST `/api/hotpic/core/entity/create`，sea_orm insert `hotpic`）
-//! 与 `delete_by_id`（DELETE `/api/hotpic/core/entity/delete/{id}`，find 后
+//! `create`（POST `/hotpic/core/entity/create`，sea_orm insert `hotpic`）
+//! 与 `delete_by_id`（DELETE `/hotpic/core/entity/delete/{id}`，find 后
 //! update `deleted_at` 软删）此前无会话门禁：任何匿名调用方即可创建/删除
 //! 热图。本批加"会话存在档"门禁（`require_session`，无会话 401，门在首个
 //! DB 访问之前）。

@@ -131,7 +131,7 @@ describe('R126 BBS主列表计数键结构错配修复', () => {
     expect(cs3, 'CAS3 须命中前端消费点注入点').not.toBe(expr)
     expect(new Function('topic', 'return ' + cs3)({ replyCount: 7 }), 'CAS3 去真值源后须失守').toBe(0)
     const routes = compact(readFileSync(ROUTES, 'utf8'))
-    expect(routes, '主列表路由路径注册零回归').toContain(compact('"/api/bbs/assemble/control/topic/filter/listsubjectinfo"'))
+    expect(routes, '主列表路由路径注册零回归').toContain(compact('"/bbs/assemble/control/topic/filter/listsubjectinfo"'))
     expect(routes, '主列表路由handler零回归').toContain('post(crate::topic_filter_listsubjectinfo)')
   })
 })

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! 安全审计回归（round4 第七十六批）：personal 密码重置 mock 别名收会话门。
 //!
-//! `POST /api/reset/mockputtopost` 是 PUT `/api/reset`（自服务密码重置流程，
+//! `POST /reset/mockputtopost` 是 PUT `/reset`（自服务密码重置流程，
 //! `AUTH_EXEMPT_PATHS` 在册、匿名可用）的 mock 别名。别名本身不在豁免表内 ⇒
 //! 中间件要求会话可达，但 handler（`reset_password` → `apply_reset` →
 //! UPDATE auth_person password_hash）体内无门禁。本批给别名加 wrapper 收
@@ -63,7 +63,7 @@ mod security_gate_tests_b76 {
         .await;
         assert!(
             matches!(res, Err(AppError::Unauthorized)),
-            "无会话调用 /api/reset/mockputtopost 必须 401（门在验证码校验与 DB 之前）"
+            "无会话调用 /reset/mockputtopost 必须 401（门在验证码校验与 DB 之前）"
         );
     }
 
@@ -103,7 +103,7 @@ mod security_gate_tests_b76 {
         assert_eq!(sess.person_unique, "b76-unit");
     }
 
-    /// PUT /api/reset（匿名流）不经过 wrapper：仍然无会话可用（回归护栏）——
+    /// PUT /reset（匿名流）不经过 wrapper：仍然无会话可用（回归护栏）——
     /// 死池 + 无会话 + 已签发验证码 → 过密码与验证码后落死池 → Unavailable(503)（而非 401）。
     #[tokio::test]
     async fn b76_put_canonical_route_stays_anonymous_capable() {
@@ -114,7 +114,7 @@ mod security_gate_tests_b76 {
         let res = reset::reset_password(Extension(pool), store, reset_req("b76-put", &code)).await;
         assert!(
             matches!(res, Err(AppError::Unavailable(_))),
-            "PUT /api/reset 规范路径必须保持匿名可用（死池 → Unavailable(503)，而非 401）"
+            "PUT /reset 规范路径必须保持匿名可用（死池 → Unavailable(503)，而非 401）"
         );
     }
 }

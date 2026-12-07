@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/list")
+                    .uri("/query/view/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -41,7 +41,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/test-id")
+                    .uri("/query/view/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -66,7 +66,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/view/create")
+                    .uri("/query/view/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -91,7 +91,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/item/list")
+                    .uri("/query/item/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -116,7 +116,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/query/import/list")
+                    .uri("/query/import/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),

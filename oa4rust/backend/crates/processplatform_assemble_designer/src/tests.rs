@@ -103,7 +103,7 @@ async fn test_create_flow_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/create")
+                .uri("/processplatform/assemble/designer/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -123,7 +123,7 @@ async fn test_get_flow_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/get/flow-1")
+                .uri("/processplatform/assemble/designer/get/flow-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -143,7 +143,7 @@ async fn test_list_flows_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/list/processplatform")
+                .uri("/processplatform/assemble/designer/list/processplatform")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -168,7 +168,7 @@ async fn test_save_flow_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/save/flow-1")
+                .uri("/processplatform/assemble/designer/save/flow-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -189,7 +189,7 @@ async fn test_delete_flow_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/delete/flow-1")
+                .uri("/processplatform/assemble/designer/delete/flow-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -209,7 +209,7 @@ async fn test_preview_flow_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/designer/preview/flow-1")
+                .uri("/processplatform/assemble/designer/preview/flow-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -272,7 +272,7 @@ async fn test_designer_put_application_registered() {
     // o2server PUT /application/{id}：此前仅有 GET，PUT 属主门禁端点必须可达
     let status = designer_u2_status(
         Method::PUT,
-        "/api/processplatform/assemble/designer/application/app-1",
+        "/processplatform/assemble/designer/application/app-1",
         Some("{\"name\":\"x\"}".into()),
     )
     .await;
@@ -288,7 +288,7 @@ async fn test_designer_put_application_icon_exact_shape() {
     // o2server 精确路径 /application/{id}/icon（区别于遗留 /application/icon/{id}）
     let status = designer_u2_status(
         Method::PUT,
-        "/api/processplatform/assemble/designer/application/app-1/icon",
+        "/processplatform/assemble/designer/application/app-1/icon",
         Some("{\"icon\":\"mood\"}".into()),
     )
     .await;
@@ -299,7 +299,7 @@ async fn test_designer_put_application_icon_exact_shape() {
 async fn test_designer_post_application_permission_registered() {
     let status = designer_u2_status(
         Method::POST,
-        "/api/processplatform/assemble/designer/application/app-1/permission",
+        "/processplatform/assemble/designer/application/app-1/permission",
         Some("{\"view\":[\"xadmin\"]}".into()),
     )
     .await;
@@ -310,7 +310,7 @@ async fn test_designer_post_application_permission_registered() {
 async fn test_designer_applicationcategory_list_registered() {
     let status = designer_u2_status(
         Method::GET,
-        "/api/processplatform/assemble/designer/applicationcategory/list",
+        "/processplatform/assemble/designer/applicationcategory/list",
         None,
     )
     .await;
@@ -323,7 +323,7 @@ async fn test_designer_applicationcategory_list_registered() {
 
 #[tokio::test]
 async fn test_designer_item_access_family_registered() {
-    let base = "/api/processplatform/assemble/designer/item-access";
+    let base = "/processplatform/assemble/designer/item-access";
     for (method, uri) in [
         (Method::POST, base.to_string()),
         (Method::POST, format!("{}/bach/save", base)),
@@ -358,7 +358,7 @@ async fn test_designer_item_access_family_registered() {
 async fn test_designer_mapping_verbs_registered() {
     let status_get = designer_u2_status(
         Method::GET,
-        "/api/processplatform/assemble/designer/mapping/m-1/execute",
+        "/processplatform/assemble/designer/mapping/m-1/execute",
         None,
     )
     .await;
@@ -369,7 +369,7 @@ async fn test_designer_mapping_verbs_registered() {
     );
     let status_delete = designer_u2_status(
         Method::DELETE,
-        "/api/processplatform/assemble/designer/mapping/m-1",
+        "/processplatform/assemble/designer/mapping/m-1",
         None,
     )
     .await;
@@ -382,7 +382,7 @@ async fn test_designer_mapping_verbs_registered() {
 
 #[tokio::test]
 async fn test_designer_mergeitemplan_verbs_and_paging() {
-    let base = "/api/processplatform/assemble/designer";
+    let base = "/processplatform/assemble/designer";
     assert_ne!(
         designer_u2_status(Method::GET, &format!("{}/mergeitemplan/mp-1", base), None).await,
         StatusCode::NOT_FOUND
@@ -413,7 +413,7 @@ async fn test_designer_mergeitemplan_verbs_and_paging() {
 
 #[tokio::test]
 async fn test_designer_process_edition_family_registered() {
-    let base = "/api/processplatform/assemble/designer";
+    let base = "/processplatform/assemble/designer";
     for (method, uri) in [
         (
             Method::GET,
@@ -447,7 +447,7 @@ async fn test_designer_process_edition_family_registered() {
 
 #[tokio::test]
 async fn test_designer_script_by_name_and_workcompleted_merge_registered() {
-    let base = "/api/processplatform/assemble/designer";
+    let base = "/processplatform/assemble/designer";
     assert_ne!(
         designer_u2_status(
             Method::GET,

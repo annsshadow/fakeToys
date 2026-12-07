@@ -18,7 +18,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/msg/download/test-id")
+                    .uri("/message/assemble/communicate/im/msg/download/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -108,7 +108,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/message/custom/create")
+                    .uri("/message/assemble/communicate/message/custom/create")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -135,7 +135,7 @@ mod tests {
         let list_resp = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/message/list/paging/1/size/50")
+                    .uri("/message/assemble/communicate/message/list/paging/1/size/50")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -229,7 +229,7 @@ mod tests {
         let resp = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/message/custom/create")
+                    .uri("/message/assemble/communicate/message/custom/create")
                     .method(axum::http::Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(

@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/config")
+                    .uri("/jpush/assemble/control/config")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/list/control/apps")
+                    .uri("/jpush/assemble/control/list/control/apps")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -72,7 +72,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/update/control/config")
+                    .uri("/jpush/assemble/control/update/control/config")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -100,7 +100,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/list")
+                    .uri("/jpush/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/get/test-id")
+                    .uri("/jpush/get/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -150,7 +150,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/create")
+                    .uri("/jpush/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -175,7 +175,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/save/test-id")
+                    .uri("/jpush/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -200,7 +200,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/delete/test-id")
+                    .uri("/jpush/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -225,7 +225,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/device/admin/unbind/all/person")
+                    .uri("/jpush/assemble/control/device/admin/unbind/all/person")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -253,7 +253,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/device/bind")
+                    .uri("/jpush/assemble/control/device/bind")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -278,7 +278,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush_assemble_control/device/check/test-id/test-id/test-id")
+                    .uri("/jpush_assemble_control/device/check/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -306,7 +306,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/device/config/push/type")
+                    .uri("/jpush/assemble/control/device/config/push/type")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -334,7 +334,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush/assemble/control/device/list/test-id")
+                    .uri("/jpush/assemble/control/device/list/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -362,7 +362,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush_assemble_control/device/unbind/new/test-id/test-id/test-id")
+                    .uri("/jpush_assemble_control/device/unbind/new/test-id/test-id/test-id")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -390,7 +390,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush_assemble_control/device/unbind/test-id/test-id")
+                    .uri("/jpush_assemble_control/device/unbind/test-id/test-id")
                     .method("DELETE")
                     .body(Body::empty())
                     .unwrap(),
@@ -418,7 +418,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush_assemble_control/message/test/send")
+                    .uri("/jpush_assemble_control/message/test/send")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -446,7 +446,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/jpush_assemble_control/message/send")
+                    .uri("/jpush_assemble_control/message/send")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

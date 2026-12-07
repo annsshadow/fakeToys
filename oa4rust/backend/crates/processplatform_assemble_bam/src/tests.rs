@@ -80,7 +80,7 @@ async fn test_get_bam_config_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/bam/get/bam-1")
+                .uri("/processplatform/assemble/bam/get/bam-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -105,7 +105,7 @@ async fn test_create_bam_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/bam/create")
+                .uri("/processplatform/assemble/bam/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -125,7 +125,7 @@ async fn test_list_bams_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/bam/list/processplatform")
+                .uri("/processplatform/assemble/bam/list/processplatform")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -144,7 +144,7 @@ async fn test_delete_bam_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/bam/delete/bam-1")
+                .uri("/processplatform/assemble/bam/delete/bam-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -163,7 +163,7 @@ async fn test_get_bam_status_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/processplatform/assemble/bam/status/bam-1")
+                .uri("/processplatform/assemble/bam/status/bam-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -236,7 +236,7 @@ async fn bam_u2_route_status(method: Method, uri: &str) -> axum::http::StatusCod
 async fn test_bam_stubs_completed_task_applicationstubs_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/period/list/completed/task/applicationstubs",
+        "/processplatform/assemble/bam/period/list/completed/task/applicationstubs",
     )
     .await;
     assert_ne!(
@@ -250,7 +250,7 @@ async fn test_bam_stubs_completed_task_applicationstubs_registered() {
 async fn test_bam_count_completed_task_by_unit_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/period/list/count/completed/task/application/app1/process/p1/activity/a1/by/unit",
+        "/processplatform/assemble/bam/period/list/count/completed/task/application/app1/process/p1/activity/a1/by/unit",
     )
     .await;
     assert_ne!(
@@ -264,7 +264,7 @@ async fn test_bam_count_completed_task_by_unit_registered() {
 async fn test_bam_count_start_work_total_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/period/list/count/start/work/application/app1/process/p1/unit/u1/person/per1",
+        "/processplatform/assemble/bam/period/list/count/start/work/application/app1/process/p1/unit/u1/person/per1",
     )
     .await;
     assert_ne!(
@@ -278,7 +278,7 @@ async fn test_bam_count_start_work_total_registered() {
 async fn test_bam_state_category_exact_path_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/state/category",
+        "/processplatform/assemble/bam/state/category",
     )
     .await;
     assert_ne!(status, StatusCode::NOT_FOUND);
@@ -288,7 +288,7 @@ async fn test_bam_state_category_exact_path_registered() {
 async fn test_bam_state_category_trigger_all_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/state/category/trigger",
+        "/processplatform/assemble/bam/state/category/trigger",
     )
     .await;
     assert_ne!(
@@ -302,7 +302,7 @@ async fn test_bam_state_category_trigger_all_registered() {
 async fn test_bam_state_applicationtstubs_trigger_registered() {
     let status = bam_u2_route_status(
         Method::GET,
-        "/api/processplatform/assemble/bam/state/applicationtstubs/trigger",
+        "/processplatform/assemble/bam/state/applicationtstubs/trigger",
     )
     .await;
     assert_ne!(status, StatusCode::NOT_FOUND);
@@ -313,7 +313,7 @@ async fn test_bam_count_endpoint_rejects_wrong_verb() {
     // o2server 清单中 count 切片是 GET；POST 不应命中同一路径（防止动词漂移回归）
     let status = bam_u2_route_status(
         Method::POST,
-        "/api/processplatform/assemble/bam/period/list/count/start/work/application/app1/process/p1/unit/u1/person/per1",
+        "/processplatform/assemble/bam/period/list/count/start/work/application/app1/process/p1/unit/u1/person/per1",
     )
     .await;
     assert_eq!(
@@ -341,97 +341,97 @@ fn test_period_count_grouped_envelope_format() {
 #[tokio::test]
 async fn route_path_arity_matches_handlers() {
     let cases: &[(&str, &str)] = &[
-        ("GET", "/api/processplatform/assemble/bam/get/x"),
-        ("POST", "/api/processplatform/assemble/bam/create"),
-        ("GET", "/api/processplatform/assemble/bam/list/x"),
-        ("POST", "/api/processplatform/assemble/bam/delete/x"),
-        ("GET", "/api/processplatform/assemble/bam/status/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/application/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/application/process/activity/x/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/application/by/process/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/by/application/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/application/process/by/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/application/process/x/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/application/by/process/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/by/application/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/application/process/activity/x/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/application/by/process/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/by/application/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/application/process/by/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/application/process/x/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/application/by/process/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/by/application/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/application/process/activity/by/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/application/process/activity/x/x/x/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/application/process/by/activity/x/x/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/application/by/process/x/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/by/application/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/application/process/by/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/application/process/x/x/x/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/application/by/process/x/x/x/x/x/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/by/application/x/x/x/x/x/x/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/application/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/application/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/task/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/application/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/period/list/x/x/x"),
-        ("POST", "/api/processplatform/assemble/bam/state/trigger/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/task/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/work/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/completed/work/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/task/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/work/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/expired/work/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/start/task/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/start/task/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/start/work/applicationstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/start/work/unitstubs"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/activity/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/activity/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/unit/x/person/x/by/activity"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/task/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/task/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/work/application/x/process/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/work/application/x/process/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/work/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/completed/work/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/activity/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/activity/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/unit/x/person/x/by/activity"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/task/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/task/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/work/application/x/process/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/work/application/x/process/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/work/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/expired/work/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/activity/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/activity/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/unit/x/person/x/by/activity"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/task/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/task/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/work/application/x/process/x/by/unit"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/work/application/x/process/x/unit/x/person/x"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/work/application/x/unit/x/person/x/by/process"),
-        ("GET", "/api/processplatform/assemble/bam/period/list/count/start/work/unit/x/person/x/by/application"),
-        ("GET", "/api/processplatform/assemble/bam/state/applicationtstubs/trigger"),
-        ("GET", "/api/processplatform/assemble/bam/state/category"),
-        ("GET", "/api/processplatform/assemble/bam/state/category/trigger"),
-        ("GET", "/api/processplatform/assemble/bam/state/summary"),
-        ("GET", "/api/processplatform/assemble/bam/state/running"),
-        ("GET", "/api/processplatform/assemble/bam/state/organization"),
-        ("DELETE", "/api/processplatform/assemble/bam/delete/x"),
+        ("GET", "/processplatform/assemble/bam/get/x"),
+        ("POST", "/processplatform/assemble/bam/create"),
+        ("GET", "/processplatform/assemble/bam/list/x"),
+        ("POST", "/processplatform/assemble/bam/delete/x"),
+        ("GET", "/processplatform/assemble/bam/status/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/application/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/application/process/activity/by/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/application/process/activity/x/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/application/process/by/activity/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/application/by/process/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/by/application/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/application/process/by/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/application/process/x/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/application/by/process/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/by/application/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/application/process/activity/by/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/application/process/activity/x/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/application/process/by/activity/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/application/by/process/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/by/application/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/application/process/by/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/application/process/x/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/application/by/process/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/by/application/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/application/process/activity/by/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/application/process/activity/x/x/x/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/application/process/by/activity/x/x/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/application/by/process/x/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/by/application/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/application/process/by/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/application/process/x/x/x/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/application/by/process/x/x/x/x/x/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/by/application/x/x/x/x/x/x/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/application/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/application/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/task/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/application/x/x"),
+        ("POST", "/processplatform/assemble/bam/period/list/x/x/x"),
+        ("POST", "/processplatform/assemble/bam/state/trigger/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/task/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/work/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/completed/work/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/task/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/work/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/expired/work/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/start/task/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/start/task/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/start/work/applicationstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/start/work/unitstubs"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/activity/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/activity/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/task/application/x/process/x/unit/x/person/x/by/activity"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/task/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/task/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/work/application/x/process/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/work/application/x/process/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/work/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/completed/work/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/activity/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/activity/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/task/application/x/process/x/unit/x/person/x/by/activity"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/task/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/task/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/work/application/x/process/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/work/application/x/process/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/work/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/expired/work/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/activity/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/activity/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/task/application/x/process/x/unit/x/person/x/by/activity"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/task/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/task/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/work/application/x/process/x/by/unit"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/work/application/x/process/x/unit/x/person/x"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/work/application/x/unit/x/person/x/by/process"),
+        ("GET", "/processplatform/assemble/bam/period/list/count/start/work/unit/x/person/x/by/application"),
+        ("GET", "/processplatform/assemble/bam/state/applicationtstubs/trigger"),
+        ("GET", "/processplatform/assemble/bam/state/category"),
+        ("GET", "/processplatform/assemble/bam/state/category/trigger"),
+        ("GET", "/processplatform/assemble/bam/state/summary"),
+        ("GET", "/processplatform/assemble/bam/state/running"),
+        ("GET", "/processplatform/assemble/bam/state/organization"),
+        ("DELETE", "/processplatform/assemble/bam/delete/x"),
     ];
     let mut bad = Vec::new();
     for (method, path) in cases {
@@ -510,7 +510,7 @@ async fn state_summary_filter_buckets_match_seeded_deltas() {
             .oneshot(
                 Request::builder()
                     .method(Method::GET)
-                    .uri("/api/processplatform/assemble/bam/state/summary")
+                    .uri("/processplatform/assemble/bam/state/summary")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -614,7 +614,7 @@ async fn state_running_filter_buckets_match_seeded_deltas() {
             .oneshot(
                 Request::builder()
                     .method(Method::GET)
-                    .uri("/api/processplatform/assemble/bam/state/running")
+                    .uri("/processplatform/assemble/bam/state/running")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -699,7 +699,7 @@ async fn state_organization_scalar_subqueries_match_seeded_deltas() {
             .oneshot(
                 Request::builder()
                     .method(Method::GET)
-                    .uri("/api/processplatform/assemble/bam/state/organization")
+                    .uri("/processplatform/assemble/bam/state/organization")
                     .body(Body::empty())
                     .unwrap(),
             )

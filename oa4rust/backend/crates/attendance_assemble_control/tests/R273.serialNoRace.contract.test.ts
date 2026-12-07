@@ -78,7 +78,7 @@ describe('R273 v2_shift_create 班次序号并发重复（MAX+1 无锁）', () =
   })
 
   it('CAS1: 路由保留', () => {
-    expect(read(ROUTES).includes('.route("/api/attendance/assemble/control/v2/shift/create", post(crate::v2_shift_create))'),
+    expect(read(ROUTES).includes('.route("/attendance/assemble/control/v2/shift/create", post(crate::v2_shift_create))'),
       'v2/shift/create 路由须保留').toBe(true)
   })
 

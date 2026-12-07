@@ -40,7 +40,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/bbs/assemble/control/section/create")
+                    .uri("/bbs/assemble/control/section/create")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         serde_json::json!({ "name": marker }).to_string(),
@@ -63,7 +63,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .uri("/bbs/assemble/control/forum/view/all")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -132,7 +132,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/bbs/assemble/control/section/create")
+                    .uri("/bbs/assemble/control/section/create")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         serde_json::json!({ "name": marker }).to_string(),
@@ -156,7 +156,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .uri("/bbs/assemble/control/forum/view/all")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -183,7 +183,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("DELETE")
-                    .uri(format!("/api/bbs/assemble/control/section/delete/{}", id))
+                    .uri(format!("/bbs/assemble/control/section/delete/{}", id))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -199,7 +199,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri("/api/bbs/assemble/control/forum/view/all")
+                    .uri("/bbs/assemble/control/forum/view/all")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -263,7 +263,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("PUT")
-                    .uri("/api/bbs/assemble/control/reply/filter/list/page/1/count/100")
+                    .uri("/bbs/assemble/control/reply/filter/list/page/1/count/100")
                     .header("content-type", "application/json")
                     .body(Body::from(
                         serde_json::json!({ "topicId": topic_id }).to_string(),
@@ -301,7 +301,7 @@ mod tests_manual {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri(format!("/api/bbs/assemble/control/reply/{}", reply_id))
+                    .uri(format!("/bbs/assemble/control/reply/{}", reply_id))
                     .body(Body::empty())
                     .unwrap(),
             )

@@ -196,7 +196,7 @@ mod u2_tests {
             .await
             .unwrap();
 
-        let path = format!("/api/meeting/assemble/control/attachment/meeting/{mid}/upload/false");
+        let path = format!("/meeting/assemble/control/attachment/meeting/{mid}/upload/false");
         let (status, json) =
             respond_db("POST", &path, MP, multipart_body("a.txt"), NON_ADMIN).await;
 
@@ -220,7 +220,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment_family_routes_reachable() {
-        let b = "/api/meeting/assemble/control/attachment";
+        let b = "/meeting/assemble/control/attachment";
         let cases: Vec<(&str, String)> = vec![
             ("GET", format!("{b}/list/meeting/m-1")),
             ("GET", format!("{b}/a-1")),
@@ -258,7 +258,7 @@ mod u2_tests {
     /// 必须接受 o2server 原生动词，同时旧错位动词不被误认为缺口已闭。
     #[tokio::test]
     async fn u2_verb_corrected_routes_accept_legacy_verbs() {
-        let b = "/api/meeting/assemble/control/meeting";
+        let b = "/meeting/assemble/control/meeting";
         let cases: Vec<(&str, String)> = vec![
             ("GET", format!("{b}/m-1/accept")),
             ("PUT", format!("{b}/m-1/add/invite")),
@@ -292,7 +292,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_building_config_room_openmeeting_new_routes_reachable() {
-        let b = "/api/meeting/assemble/control";
+        let b = "/meeting/assemble/control";
         let cases: Vec<(&str, String)> = vec![
             ("POST", format!("{b}/building")),
             ("PUT", format!("{b}/building/b-1")),
@@ -349,7 +349,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_idor_guarded_writes_reject_without_session() {
-        let b = "/api/meeting/assemble/control";
+        let b = "/meeting/assemble/control";
         let cases: Vec<(&str, String)> = vec![
             ("DELETE", format!("{b}/meeting/m-1")),
             ("POST", format!("{b}/meeting/m-1")),
@@ -408,7 +408,7 @@ mod u2_tests {
             .unwrap();
 
         let _app = crate::router(pool.clone());
-        let path = format!("/api/meeting/assemble/control/meeting/{mid}");
+        let path = format!("/meeting/assemble/control/meeting/{mid}");
         // 非 owner（且非管理员）→ 403
         let (st, _) = respond_db("DELETE", &path, &[], Body::empty(), NON_ADMIN).await;
         assert_eq!(st, StatusCode::FORBIDDEN, "non-owner delete must be 403");
@@ -432,7 +432,7 @@ mod u2_tests {
         let pool = shared::testing::test_pool();
         let client = pool.get().await.unwrap();
         let name = format!("U2 Room {}", &uuid::Uuid::new_v4().to_string()[..8]);
-        let path = "/api/meeting/assemble/control/room";
+        let path = "/meeting/assemble/control/room";
 
         // 非 admin → 403（o2server buildingEditAvailable ≈ manager/MeetingManager ≈ is_admin）
         let (st, _) = respond_db(
@@ -493,7 +493,7 @@ mod u2_tests {
         let pool = shared::testing::test_pool();
         let client = pool.get().await.unwrap();
         let key = format!("u2.test.{}", &uuid::Uuid::new_v4().to_string()[..8]);
-        let path = "/api/meeting/assemble/control/config";
+        let path = "/meeting/assemble/control/config";
 
         let (st, json) = respond_db(
             "POST",
@@ -576,7 +576,7 @@ mod u2_tests {
             .await
             .unwrap();
 
-        let path = format!("/api/meeting/assemble/control/room/{rid}/photo");
+        let path = format!("/meeting/assemble/control/room/{rid}/photo");
         let (st, json) = respond_db("POST", &path, MP, multipart_body("pic.png"), ADMIN).await;
         assert_eq!(st, StatusCode::OK, "photo upload should succeed: {json}");
 
@@ -633,7 +633,7 @@ mod u2_tests {
             .await
             .unwrap();
 
-        let b = "/api/meeting/assemble/control/attachment";
+        let b = "/meeting/assemble/control/attachment";
         let (st, json) = respond_db(
             "POST",
             &format!("{b}/create/from/processplatform"),
@@ -696,7 +696,7 @@ mod u2_tests {
 
         let (st, json) = respond_db(
             "POST",
-            "/api/meeting/assemble/control/meeting/create",
+            "/meeting/assemble/control/meeting/create",
             JSON,
             Body::from(format!(
                 r#"{{"title":"{title}","startTime":"{start}","endTime":"{end}"}}"#
@@ -752,7 +752,7 @@ mod u2_tests {
 
         let (st, json) = respond_db(
             "POST",
-            "/api/meeting/assemble/control/meeting/create",
+            "/meeting/assemble/control/meeting/create",
             JSON,
             Body::from(format!(
                 r#"{{"title":"{title}","startTime":"{start}","endTime":"{end}"}}"#
@@ -775,7 +775,7 @@ mod u2_tests {
 
         let (list_st, list_json) = respond_db(
             "GET",
-            "/api/meeting/assemble/control/meeting/list/apply/1/size/50",
+            "/meeting/assemble/control/meeting/list/apply/1/size/50",
             &[],
             Body::empty(),
             NON_ADMIN,
@@ -800,7 +800,7 @@ mod u2_tests {
         // 可达且 HTTP200，不强制新会议出现在其中（「我的会议」主列表 list/apply 才是回显口径）。
         let (wait_st, wait_json) = respond_db(
             "GET",
-            "/api/meeting/assemble/control/meeting/list/applied/wait",
+            "/meeting/assemble/control/meeting/list/applied/wait",
             &[],
             Body::empty(),
             NON_ADMIN,

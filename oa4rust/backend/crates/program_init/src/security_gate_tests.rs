@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! 安全审计回归（2026-10 四轮 A3-N6 / §二.7）：系统恢复与进程控制写族
-//! （`/api/restore/upload*`、`/api/server/execute|stop`、`/api/external_datasources*`）
+//! （`/restore/upload*`、`/server/execute|stop`、`/external_datasources*`）
 //! 此前只要求「有会话」，任一登录用户即可写外部数据源 host/port/账密、触发 restore 落盘、
-//! 直接停服；`/api/server/execute|stop` 还注册为 GET（csrf 与 requires_admin 都不覆盖 GET）。
-//! `/api/secret/set(+cancel)` 保持匿名豁免设计（未初始化引导流程），但「已初始化」判定
+//! 直接停服；`/server/execute|stop` 还注册为 GET（csrf 与 requires_admin 都不覆盖 GET）。
+//! `/secret/set(+cancel)` 保持匿名豁免设计（未初始化引导流程），但「已初始化」判定
 //! 原本在查询出错时 `.unwrap_or(false)` fail-open，即 DB 抖动时匿名可重写密钥——已改 fail-closed。
 //! 修复后写族仅 admin（无 DB 时 `is_admin` fail-closed → 403）。
 #[cfg(test)]

@@ -68,7 +68,7 @@ async fn test_create_design_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/designer/create")
+                .uri("/portal/assemble/designer/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -93,7 +93,7 @@ async fn test_get_design_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/designer/get/design-1")
+                .uri("/portal/assemble/designer/get/design-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -117,7 +117,7 @@ async fn test_list_designs_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/designer/list")
+                .uri("/portal/assemble/designer/list")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -147,7 +147,7 @@ async fn test_save_design_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/assemble/designer/save/design-1")
+                .uri("/portal/assemble/designer/save/design-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -172,7 +172,7 @@ async fn test_design_list_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/design/list")
+                .uri("/portal/design/list")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -196,7 +196,7 @@ async fn test_design_get_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/design/design-1")
+                .uri("/portal/design/design-1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -226,7 +226,7 @@ async fn test_design_save_returns_error_without_db() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/portal/design/save")
+                .uri("/portal/design/save")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -248,41 +248,41 @@ async fn test_u2_designer_gap_routes_exist() {
     use axum::http::{Method, Request, StatusCode};
 
     let cases: Vec<(&str, &str)> = vec![
-        ("POST", "/api/portal/assemble/designer/page"),
-        ("GET", "/api/portal/assemble/designer/page/list/portal/p1"),
-        ("DELETE", "/api/portal/assemble/designer/page/id1"),
-        ("PUT", "/api/portal/assemble/designer/page/id1"),
+        ("POST", "/portal/assemble/designer/page"),
+        ("GET", "/portal/assemble/designer/page/list/portal/p1"),
+        ("DELETE", "/portal/assemble/designer/page/id1"),
+        ("PUT", "/portal/assemble/designer/page/id1"),
         (
             "GET",
-            "/api/portal/assemble/designer/pageversion/list/page/pid1",
+            "/portal/assemble/designer/pageversion/list/page/pid1",
         ),
-        ("POST", "/api/portal/assemble/designer/portal"),
-        ("GET", "/api/portal/assemble/designer/portal/list/summary"),
+        ("POST", "/portal/assemble/designer/portal"),
+        ("GET", "/portal/assemble/designer/portal/list/summary"),
         (
             "POST",
-            "/api/portal/assemble/designer/portal/list/summary/v2",
+            "/portal/assemble/designer/portal/list/summary/v2",
         ),
-        ("DELETE", "/api/portal/assemble/designer/portal/id1"),
-        ("PUT", "/api/portal/assemble/designer/portal/id1"),
-        ("PUT", "/api/portal/assemble/designer/portal/id1/icon"),
+        ("DELETE", "/portal/assemble/designer/portal/id1"),
+        ("PUT", "/portal/assemble/designer/portal/id1"),
+        ("PUT", "/portal/assemble/designer/portal/id1/icon"),
         (
             "POST",
-            "/api/portal/assemble/designer/portal/id1/permission",
+            "/portal/assemble/designer/portal/id1/permission",
         ),
-        ("POST", "/api/portal/assemble/designer/templatepage"),
-        ("GET", "/api/portal/assemble/designer/templatepage/list"),
+        ("POST", "/portal/assemble/designer/templatepage"),
+        ("GET", "/portal/assemble/designer/templatepage/list"),
         (
             "GET",
-            "/api/portal/assemble/designer/templatepage/list/category",
+            "/portal/assemble/designer/templatepage/list/category",
         ),
         (
             "PUT",
-            "/api/portal/assemble/designer/templatepage/list/category",
+            "/portal/assemble/designer/templatepage/list/category",
         ),
-        ("DELETE", "/api/portal/assemble/designer/templatepage/id1"),
-        ("POST", "/api/portal/assemble/designer/widget"),
-        ("DELETE", "/api/portal/assemble/designer/widget/id1"),
-        ("PUT", "/api/portal/assemble/designer/widget/id1"),
+        ("DELETE", "/portal/assemble/designer/templatepage/id1"),
+        ("POST", "/portal/assemble/designer/widget"),
+        ("DELETE", "/portal/assemble/designer/widget/id1"),
+        ("PUT", "/portal/assemble/designer/widget/id1"),
     ];
 
     for (m, uri) in cases {

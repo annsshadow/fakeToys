@@ -449,28 +449,28 @@ mod r6_gate_tests {
             (
                 "create_meeting",
                 json(
-                    "/api/meeting/assemble/control/meeting/create",
+                    "/meeting/assemble/control/meeting/create",
                     r#"{"title":"t","startTime":"2026-01-01 00:00:00","endTime":"2026-01-01 01:00:00"}"#,
                 ),
             ),
             (
                 "meeting_id_checkin",
                 json(
-                    "/api/meeting/assemble/control/meeting/m1/checkin",
+                    "/meeting/assemble/control/meeting/m1/checkin",
                     "{}",
                 ),
             ),
             (
                 "u2_attachment_create_from_processplatform",
                 json(
-                    "/api/meeting/assemble/control/attachment/create/from/processplatform",
+                    "/meeting/assemble/control/attachment/create/from/processplatform",
                     r#"{"meetingId":"m1"}"#,
                 ),
             ),
             (
                 "u2_attachment_upload",
                 Request::builder()
-                    .uri("/api/meeting/assemble/control/attachment/meeting/m1/upload/true")
+                    .uri("/meeting/assemble/control/attachment/meeting/m1/upload/true")
                     .method("POST")
                     .header("content-type", "multipart/form-data; boundary=xboundary")
                     .body(multipart_body())
@@ -479,7 +479,7 @@ mod r6_gate_tests {
             (
                 "u2_attachment_upload_callback",
                 Request::builder()
-                    .uri("/api/meeting/assemble/control/attachment/meeting/m1/upload/true/callback/cb1")
+                    .uri("/meeting/assemble/control/attachment/meeting/m1/upload/true/callback/cb1")
                     .method("POST")
                     .header("content-type", "multipart/form-data; boundary=xboundary")
                     .body(multipart_body())
@@ -488,7 +488,7 @@ mod r6_gate_tests {
             (
                 "u2_room_set_photo",
                 Request::builder()
-                    .uri("/api/meeting/assemble/control/room/r1/photo")
+                    .uri("/meeting/assemble/control/room/r1/photo")
                     .method("POST")
                     .header("content-type", "multipart/form-data; boundary=xboundary")
                     .body(multipart_body())

@@ -3,7 +3,7 @@
 //! 安全审计回归（round4 第八十四批 · ORM 盲区系统复查 · query_express）：
 //! 1 把 sea_orm 真写收会话门。
 //!
-//! `create_query`（POST `/api/query/create`，INSERT query_view）经 sea_orm 落笔，
+//! `create_query`（POST `/query/create`，INSERT query_view）经 sea_orm 落笔，
 //! 此前无会话门禁。这是 ORM 写，审计尺子"含写"指标不可见（ORM-blindness，
 //! §五 尺子缺陷 28）——R7 降 1 但"含写"不变属预期。
 //!

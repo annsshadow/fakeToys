@@ -1,8 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! 批次 66 安全门禁回归：meeting 的两把真写处理 `create_meeting`（POST `/api/meeting/create`，
-//! INSERT `x_meeting`）与 `add_participant`（POST `/api/meeting/{meetingId}/participant/add`，
+//! 批次 66 安全门禁回归：meeting 的两把真写处理 `create_meeting`（POST `/meeting/create`，
+//! INSERT `x_meeting`）与 `add_participant`（POST `/meeting/{meetingId}/participant/add`，
 //! INSERT `x_meeting_invite`）。两者原本不取会话、无门禁，属 R7 真写面。本批加 crate 内
 //! `require_session` 会话存在档：门置于 `pool.get()` 之前，无会话先 401，不到库。
 //!
@@ -83,7 +83,7 @@ mod tests {
     }
 }
 
-/// 分片 A 读越权（IDOR）回归：`get_meeting`（GET `/api/meeting/{id}`）原无会话、
+/// 分片 A 读越权（IDOR）回归：`get_meeting`（GET `/meeting/{id}`）原无会话、
 /// 无归属过滤，任一登录用户凭 id 可读他人会议。修复后归属谓词写在 SQL WHERE 内。
 #[cfg(test)]
 mod sec_read_a_tests {

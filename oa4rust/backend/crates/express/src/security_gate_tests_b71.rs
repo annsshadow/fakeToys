@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! 安全审计回归（round4 第七十一批）：express 快递订阅真写收会话门。
 //!
-//! `subscribe_express`（POST `/api/express/subscribe`，INSERT INTO
+//! `subscribe_express`（POST `/express/subscribe`，INSERT INTO
 //! x_express_subscribe）此前无会话门禁：任何匿名调用方即可登记快递订阅
 //! （含 body 带入的任意 callback 地址）。本批加"会话存在档"门禁
 //! （`require_session`，无会话 401，门在首个 DB 访问 `pool.get()` 之前）。

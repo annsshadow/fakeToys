@@ -88,7 +88,7 @@ mod tests {
             app = app.layer(Extension(shared::testing::test_session(person)));
         }
         let request = Request::builder()
-            .uri(format!("/api/hotpic/core/entity/delete/{id}"))
+            .uri(format!("/hotpic/core/entity/delete/{id}"))
             .method(Method::DELETE)
             .body(Body::empty())
             .unwrap();

@@ -62,9 +62,9 @@ describe('R280 attendance 控制规则 enabled 非 bool 静默翻转（create + 
 
   it('CAS1: routes.rs toggle(post/put) + create(post) 路由保留', () => {
     const r = read(ROUTES)
-    expect(r.includes('.route("/api/attendance/assemble/control/rule/{id}/toggle", post(crate::toggle_control_rule))'), 'toggle post 路由').toBe(true)
-    expect(r.includes('.route("/api/attendance/assemble/control/rule/{id}/toggle", put(crate::toggle_control_rule))'), 'toggle put 路由').toBe(true)
-    expect(r.includes('.route("/api/attendance/assemble/control/rule/create", post(crate::create_control_rule))'), 'create post 路由').toBe(true)
+    expect(r.includes('.route("/attendance/assemble/control/rule/{id}/toggle", post(crate::toggle_control_rule))'), 'toggle post 路由').toBe(true)
+    expect(r.includes('.route("/attendance/assemble/control/rule/{id}/toggle", put(crate::toggle_control_rule))'), 'toggle put 路由').toBe(true)
+    expect(r.includes('.route("/attendance/assemble/control/rule/create", post(crate::create_control_rule))'), 'create post 路由').toBe(true)
   })
 
   it('CAS2: 两函数 require_admin_opt/字段取值/INSERT 与 UPDATE SQL 绑定/Uuid/返回体保留', () => {

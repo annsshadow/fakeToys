@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! 安全审计回归（round4 第七十四批）：OAuth 授权码签发真写收会话门。
 //!
-//! `oauth_generate_code`（POST `/api/organization/assemble/authentication/oauth/generate/code`，
+//! `oauth_generate_code`（POST `/organization/assemble/authentication/oauth/generate/code`，
 //! 经 `oauth_code_store` INSERT `x_org_oauth_code`）此前无会话门禁：任何匿名
 //! 调用方即可签发 OAuth 授权码。本批加"会话存在档"门禁（`require_session`，
 //! 无会话 401，门在首个 DB 访问 `pool.get()` 之前）。

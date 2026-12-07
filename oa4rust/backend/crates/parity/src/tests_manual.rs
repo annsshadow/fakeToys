@@ -21,7 +21,7 @@ mod tests {
         let response = router
             .oneshot(
                 axum::http::Request::builder()
-                    .uri("/api/calendar/assemble/control/calendar/detail/test-id")
+                    .uri("/calendar/assemble/control/calendar/detail/test-id")
                     .method(axum::http::Method::GET)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
@@ -34,7 +34,7 @@ mod tests {
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on calendar_assemble_control: /api/calendar/assemble/control/calendar/detail/{{id}} (GET)"
+            "parity: route missing on calendar_assemble_control: /calendar/assemble/control/calendar/detail/{{id}} (GET)"
         );
     }
 }

@@ -31,7 +31,7 @@ async fn test_get_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/get/control/config")
+                .uri("/jpush_assemble_control/get/control/config")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -50,7 +50,7 @@ async fn test_list_control_apps_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/list/control/apps")
+                .uri("/jpush_assemble_control/list/control/apps")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -71,7 +71,7 @@ async fn test_update_control_config_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/update/control/config")
+                .uri("/jpush_assemble_control/update/control/config")
                 .method(Method::GET)
                 .header("content-type", "application/json")
                 .body(Body::from(req_body))
@@ -109,7 +109,7 @@ async fn test_jpush_get_by_id_legacy_path() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush/get/jpush-001")
+                .uri("/jpush/get/jpush-001")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -131,7 +131,7 @@ async fn test_jpush_create_legacy_path() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush/create")
+                .uri("/jpush/create")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -152,7 +152,7 @@ async fn test_jpush_control_config_legacy_path() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush/assemble/control/config")
+                .uri("/jpush/assemble/control/config")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -173,7 +173,7 @@ async fn test_device_bind_legacy_path() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush/assemble/control/device/bind")
+                .uri("/jpush/assemble/control/device/bind")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -195,7 +195,7 @@ async fn test_u2_post_message_send_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/message/send")
+                .uri("/jpush_assemble_control/message/send")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(body))
@@ -213,7 +213,7 @@ async fn test_u2_post_device_admin_unbind_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/device/admin/unbind/all/person")
+                .uri("/jpush_assemble_control/device/admin/unbind/all/person")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -230,7 +230,7 @@ async fn test_u2_delete_device_unbind_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/jpush_assemble_control/device/unbind/a/b")
+                .uri("/jpush_assemble_control/device/unbind/a/b")
                 .method(Method::DELETE)
                 .body(Body::empty())
                 .unwrap(),

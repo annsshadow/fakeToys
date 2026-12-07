@@ -16,7 +16,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/ftsearch/list")
+                    .uri("/ftsearch/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -44,7 +44,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/ai/assemble/control/ann/list")
+                    .uri("/ai/assemble/control/ann/list")
                     .method("GET")
                     .body(Body::empty())
                     .unwrap(),
@@ -69,7 +69,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/ftsearch/create")
+                    .uri("/ftsearch/create")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -97,7 +97,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/ftsearch/save/test-id")
+                    .uri("/ftsearch/save/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),
@@ -125,7 +125,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/ftsearch/delete/test-id")
+                    .uri("/ftsearch/delete/test-id")
                     .method("POST")
                     .body(Body::empty())
                     .unwrap(),

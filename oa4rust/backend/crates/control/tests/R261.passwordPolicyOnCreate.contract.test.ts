@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// R261 A 类：control 管理员创建账户端点 POST /api/person（person::create）对 password
+// R261 A 类：control 管理员创建账户端点 POST /person（person::create）对 password
 // 仅做 is_empty() 判空，1 字符弱密码即可创建账户；项目其它密码入口（personal 的
 // regist / password / reset）均强制 6..=64 且含字母与数字的强度规则，唯此遗漏。
 // 本测试编码 why：创建入口必须与其它入口同规——强度校验须独立于判空、在 hash_password
@@ -67,9 +67,9 @@ describe('R261: control 管理员创建账户 password 无强度校验（弱密�
     expect(rule(reset) || rule(pwd), '权威 6..=64 + 字母 + 数字规则须逐字存在').toBe(true)
   })
 
-  it('CAS1: 路由 /api/person -> post(person::create) 保留', () => {
-    expect(/\.route\s*\(\s*"\/api\/person"\s*,\s*post\s*\(\s*person::create\s*\)\s*\)/.test(routes),
-      'routes.rs 须保留 .route("/api/person", post(person::create))').toBe(true)
+  it('CAS1: 路由 /person -> post(person::create) 保留', () => {
+    expect(/\.route\s*\(\s*"\/person"\s*,\s*post\s*\(\s*person::create\s*\)\s*\)/.test(routes),
+      'routes.rs 须保留 .route("/person", post(person::create))').toBe(true)
   })
 
   it('CAS2: create 的判空/长度上限/查重/hash_password/INSERT 语义逐字保留', () => {

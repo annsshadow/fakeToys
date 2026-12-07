@@ -18,7 +18,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/list/public")
+                    .uri("/calendar/core/entity/calendar/list/public")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -38,7 +38,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/list/my")
+                    .uri("/calendar/core/entity/calendar/list/my")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -59,7 +59,7 @@ mod tests {
             .clone()
             .oneshot(
                 Request::builder()
-                    .uri("/api/calendar/core/entity/calendar/test-id")
+                    .uri("/calendar/core/entity/calendar/test-id")
                     .method(axum::http::Method::GET)
                     .body(Body::empty())
                     .unwrap(),

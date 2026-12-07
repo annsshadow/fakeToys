@@ -80,8 +80,8 @@ describe('R249 批量权限 personIds 去重', () => {
     expect(catGate).toContain('u2_require_admin(&pool, &session).await?;')
     expect(catGate).toContain('u2_write_permissions(&pool, "category_id", &id, &body).await')
     const routes = read(ROUTES)
-    expect(routes).toContain('.route("/api/appinfo/{id}/permission", post(permission_u2_app_info))')
-    expect(routes).toContain('.route("/api/categoryinfo/{id}/permission", post(permission_u2_category_info))')
+    expect(routes).toContain('.route("/appinfo/{id}/permission", post(permission_u2_app_info))')
+    expect(routes).toContain('.route("/categoryinfo/{id}/permission", post(permission_u2_category_info))')
   })
 
   it('CAS2: DELETE 删旧 + 事务 + 逐条 INSERT + granted 累加口径保留', () => {

@@ -64,7 +64,7 @@ async fn test_send_message_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/send")
+                .uri("/message/assemble/communicate/send")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(req))
@@ -84,7 +84,7 @@ async fn test_receive_list_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/receive/consumer1")
+                .uri("/message/assemble/communicate/receive/consumer1")
                 .method(Method::GET)
                 .body(Body::empty())
                 .unwrap(),
@@ -103,7 +103,7 @@ async fn test_mark_read_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/mark_read/msg-1")
+                .uri("/message/assemble/communicate/mark_read/msg-1")
                 .method(Method::POST)
                 .body(Body::empty())
                 .unwrap(),
@@ -127,7 +127,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/conversation/test-id/group/mockdeletetoget")
+                    .uri("/message/assemble/communicate/im/conversation/test-id/group/mockdeletetoget")
                     .method(Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),
@@ -144,7 +144,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/mass/test-id/mockdeletetoget")
+                    .uri("/message/assemble/communicate/mass/test-id/mockdeletetoget")
                     .method(Method::DELETE)
                     .body(Body::empty())
                     .unwrap(),
@@ -161,7 +161,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/consume/list/test-id/count/test-id")
+                    .uri("/message/assemble/communicate/consume/list/test-id/count/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -178,7 +178,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/conversation/business/test-id")
+                    .uri("/message/assemble/communicate/im/conversation/business/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -195,7 +195,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/manager/config")
+                    .uri("/message/assemble/communicate/im/manager/config")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -212,7 +212,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/msg/collection/list/test-id/size/test-id")
+                    .uri("/message/assemble/communicate/im/msg/collection/list/test-id/size/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -229,7 +229,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/instant/currentperson/consumed")
+                    .uri("/message/assemble/communicate/instant/currentperson/consumed")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -246,7 +246,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/mass/list/test-id/next/test-id")
+                    .uri("/message/assemble/communicate/mass/list/test-id/next/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -263,7 +263,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/message/list/paging/test-id/size/test-id")
+                    .uri("/message/assemble/communicate/message/list/paging/test-id/size/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -280,7 +280,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/receive/test-id")
+                    .uri("/message/assemble/communicate/receive/test-id")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -297,7 +297,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/consume/type/test-id/mockputtopost")
+                    .uri("/message/assemble/communicate/consume/type/test-id/mockputtopost")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -314,7 +314,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/conversation")
+                    .uri("/message/assemble/communicate/im/conversation")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -331,7 +331,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/msg")
+                    .uri("/message/assemble/communicate/im/msg")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -348,7 +348,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/instant/currentperson/consumed/mockputtopost")
+                    .uri("/message/assemble/communicate/instant/currentperson/consumed/mockputtopost")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -365,7 +365,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/mark_read/test-id")
+                    .uri("/message/assemble/communicate/mark_read/test-id")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -382,7 +382,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/mass/enable/type")
+                    .uri("/message/assemble/communicate/mass/enable/type")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -399,7 +399,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/message/custom/create")
+                    .uri("/message/assemble/communicate/message/custom/create")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -416,7 +416,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/send")
+                    .uri("/message/assemble/communicate/send")
                     .method(Method::POST)
                     .body(Body::empty())
                     .unwrap(),
@@ -434,7 +434,7 @@ async fn test_u2_put_im_conversation_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/im/conversation")
+                .uri("/message/assemble/communicate/im/conversation")
                 .method(Method::PUT)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -452,7 +452,7 @@ async fn test_u2_delete_im_conversation_group_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/im/conversation/test-id/group")
+                .uri("/message/assemble/communicate/im/conversation/test-id/group")
                 .method(Method::DELETE)
                 .body(Body::empty())
                 .unwrap(),
@@ -469,7 +469,7 @@ async fn test_u2_post_im_conversation_route() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/im/conversation")
+                .uri("/message/assemble/communicate/im/conversation")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
@@ -557,7 +557,7 @@ async fn test_send_message_row_and_conversation_touch_are_atomic() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/send")
+                .uri("/message/assemble/communicate/send")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(
@@ -789,7 +789,7 @@ async fn test_im_conversation_creator_becomes_member() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/im/conversation")
+                .uri("/message/assemble/communicate/im/conversation")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(
@@ -826,7 +826,7 @@ async fn test_im_conversation_creator_becomes_member() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/api/message/assemble/communicate/im/msg")
+                .uri("/message/assemble/communicate/im/msg")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(

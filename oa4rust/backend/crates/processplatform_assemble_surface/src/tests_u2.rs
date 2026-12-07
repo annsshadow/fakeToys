@@ -35,7 +35,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_snap_get_reachable() {
         assert_eq!(
-            status_of("GET", "/api/processplatform/assemble/surface/snap/snap-1").await,
+            status_of("GET", "/processplatform/assemble/surface/snap/snap-1").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -45,7 +45,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "DELETE",
-                "/api/processplatform/assemble/surface/snap/snap-1"
+                "/processplatform/assemble/surface/snap/snap-1"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -57,7 +57,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/processplatform/assemble/surface/snap/snap-1/restore"
+                "/processplatform/assemble/surface/snap/snap-1/restore"
             )
             .await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -66,7 +66,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_snap_cursor_lists_reachable() {
-        let base = "/api/processplatform/assemble/surface/snap/list";
+        let base = "/processplatform/assemble/surface/snap/list";
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/next/20", base)).await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -83,7 +83,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_snap_work_type_routes_reachable() {
-        let base = "/api/processplatform/assemble/surface/snap";
+        let base = "/processplatform/assemble/surface/snap";
         assert_eq!(
             status_of("GET", &format!("{}/work/work-1/type/snap", base)).await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -102,7 +102,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment_list_routes_reachable() {
-        let base = "/api/processplatform/assemble/surface/attachment/list";
+        let base = "/processplatform/assemble/surface/attachment/list";
         for suffix in [
             "/job/job-1",
             "/work/work-1",
@@ -120,7 +120,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment_by_work_verbs_chained_on_same_path() {
-        let uri = "/api/processplatform/assemble/surface/attachment/att-1/work/work-1";
+        let uri = "/processplatform/assemble/surface/attachment/att-1/work/work-1";
         assert_eq!(status_of("GET", uri).await, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(
             status_of("DELETE", uri).await,
@@ -133,7 +133,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/processplatform/assemble/surface/attachment/att-1/work/work-1/text"
+                "/processplatform/assemble/surface/attachment/att-1/work/work-1/text"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -141,7 +141,7 @@ mod u2_tests {
         assert_eq!(
             status_of(
                 "GET",
-                "/api/processplatform/assemble/surface/attachment/att-1/available"
+                "/processplatform/assemble/surface/attachment/att-1/available"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -152,7 +152,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_unrouted_handlers_now_wired() {
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             ("GET", "/application/list"),
             ("GET", "/application/list/complex"),
@@ -185,7 +185,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_legacy_exact_paths_take_priority_over_drifted_params() {
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             ("GET", "/anonymous/task/count/user@x"),
             ("GET", "/anonymous/read/count/user@x"),
@@ -285,7 +285,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_phase_c_snap_routes_reachable() {
-        let base = "/api/processplatform/assemble/surface/snap";
+        let base = "/processplatform/assemble/surface/snap";
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/mockdeletetoget", base)).await,
             StatusCode::SERVICE_UNAVAILABLE
@@ -326,7 +326,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_phase_c_attachment_routes_reachable() {
-        let base = "/api/processplatform/assemble/surface/attachment";
+        let base = "/processplatform/assemble/surface/attachment";
         assert_eq!(
             status_of("DELETE", &format!("{}/att-1", base)).await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -356,7 +356,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2r_tuple_extraction_contract_paging_routes() {
         // 鑻?Path<(i64,i64)> 涓庤矾鐢?{page}/size/{size} 涓嶅尮閰嶏紝axum 浼氬洖 400 鑰岄潪 500
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             ("GET", "/task/list/my/paging/3/size/20"),
             ("POST", "/task/list/my/filter/3/size/20"),
@@ -380,7 +380,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_tuple_extraction_contract_cursor_with_filter() {
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for path in [
             "/read/list/r-1/next/20/application/app-1",
             "/read/list/r-1/prev/20/application/app-1",
@@ -399,7 +399,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2r_deep_pathn_extraction_contract() {
         // applicationdict 10 鍙傚厓缁勩€乨ata 璺緞瀵艰埅鏃忥細璇佹槑闀垮厓缁勬彁鍙栧櫒涓?o2server 褰㈢姸涓€鑷?
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             (
                 "GET",
@@ -426,7 +426,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2r_same_path_multi_method_merging() {
         // 鍚屼竴 o2server 璺緞鐨?GET/PUT/POST 澶嶇敤鍚屼竴 handler锛屾柟娉曡矾鐢卞簲鍚堝苟涓斾簰涓嶈鐩?
-        let uri = "/api/processplatform/assemble/surface/applicationdict/d1/application/a1/p0/data";
+        let uri = "/processplatform/assemble/surface/applicationdict/d1/application/a1/p0/data";
         for method in ["GET", "PUT", "POST"] {
             assert_eq!(
                 status_of(method, uri).await,
@@ -439,7 +439,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_drifted_legacy_paths_now_registered_spot_checks() {
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             ("DELETE", "/application/app-1/false"),
             ("GET", "/application/app-1/icon"),
@@ -466,7 +466,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_snap_cursor_prev_filtered_routes_reachable() {
-        let base = "/api/processplatform/assemble/surface/snap/list";
+        let base = "/processplatform/assemble/surface/snap/list";
         for path in [
             "/snap-1/prev/20/application/app-1",
             "/snap-1/prev/20/process/pr-1",
@@ -485,7 +485,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2r_data_job_pathn_extraction_contract() {
         // data/job 璺緞瀵艰埅鏃忥細鍏冪粍鎻愬彇鍣ㄤ笌 o2server {job}/{pathN} 褰㈢姸涓€鑷达紙鍚﹀垯 axum 鍥?400锛?
-        let base = "/api/processplatform/assemble/surface/data/job";
+        let base = "/processplatform/assemble/surface/data/job";
         for (method, path) in [
             ("GET", "/j-1/p0"),
             ("GET", "/j-1/p0/p1/p2"),
@@ -529,7 +529,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_review_v2_and_task_v2_tuple_routes() {
-        let base = "/api/processplatform/assemble/surface";
+        let base = "/processplatform/assemble/surface";
         for (method, path) in [
             ("POST", "/review/v2/list/paging/0/size/20"),
             ("POST", "/task/v2/list/paging/1/size/50"),
@@ -616,7 +616,7 @@ mod u2b_tests {
         let response = router(mock_pool())
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/attachment/upload/with/url")
+                    .uri("/processplatform/assemble/surface/attachment/upload/with/url")
                     .method("POST")
                     .header("content-type", "application/json")
                     .extension(test_session())
@@ -633,7 +633,7 @@ mod u2b_tests {
         let response = router(mock_pool())
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/attachment/upload/with/url")
+                    .uri("/processplatform/assemble/surface/attachment/upload/with/url")
                     .method("POST")
                     .header("content-type", "application/json")
                     .extension(test_session())
@@ -669,7 +669,7 @@ mod u2b_tests {
     // （无 DB/session 时为 500，但绝不能退回 404）。
     #[tokio::test]
     async fn u2b_invoice_endpoints_are_real_routes_not_stubs() {
-        let b = "/api/processplatform/assemble/surface/attachment";
+        let b = "/processplatform/assemble/surface/attachment";
         let cases: Vec<(&str, String)> = vec![
             (
                 "GET",
@@ -695,7 +695,7 @@ mod u2b_tests {
         let response = router(mock_pool())
             .oneshot(
                 Request::builder()
-                    .uri("/api/processplatform/assemble/surface/attachment/doc/to/word/work/w-1")
+                    .uri("/processplatform/assemble/surface/attachment/doc/to/word/work/w-1")
                     .method("POST")
                     .header("content-type", "application/json")
                     .extension(test_session())
@@ -712,7 +712,7 @@ mod u2b_tests {
     async fn u2b_preview_pdf_is_real_route_not_stub() {
         let (status, _) = respond(
             "GET",
-            "/api/processplatform/assemble/surface/attachment/att-1/preview/pdf",
+            "/processplatform/assemble/surface/attachment/att-1/preview/pdf",
             &[],
             Body::empty(),
         )
@@ -725,7 +725,7 @@ mod u2b_tests {
     async fn u2b_html_to_image_is_real_route_not_stub() {
         let (status, _) = respond(
             "POST",
-            "/api/processplatform/assemble/surface/attachment/html/to/image",
+            "/processplatform/assemble/surface/attachment/html/to/image",
             &[],
             Body::empty(),
         )
@@ -737,7 +737,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2b_multipart_upload_routes_reachable() {
-        let b = "/api/processplatform/assemble/surface/attachment";
+        let b = "/processplatform/assemble/surface/attachment";
         // 上传族写面已收会话门：无会话在 pool.get() 之前即 401（不再 500）。
         // batch/upload/manage 仍走 admin 门但 handler 在门后才触库，离线仍 500。
         for (method, path, want) in [
@@ -787,7 +787,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2b_base64_upload_route_reachable() {
-        let path = "/api/processplatform/assemble/surface/attachment/v2/upload/workorworkcompleted/either-1/base64";
+        let path = "/processplatform/assemble/surface/attachment/v2/upload/workorworkcompleted/either-1/base64";
         let (status, _) = respond(
             "POST",
             path,
@@ -806,7 +806,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2b_download_routes_reachable() {
-        let b = "/api/processplatform/assemble/surface/attachment";
+        let b = "/processplatform/assemble/surface/attachment";
         for path in [
             format!("{b}/download/att-1"),
             format!("{b}/download/att-1/stream"),
@@ -834,7 +834,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2b_metadata_write_routes_reachable() {
-        let b = "/api/processplatform/assemble/surface/attachment";
+        let b = "/processplatform/assemble/surface/attachment";
         for (method, path) in [
             ("DELETE", &format!("{b}/att-1/workcompleted/wc-1")),
             ("PUT", &format!("{b}/update/att-1/work/w-1")),
@@ -878,7 +878,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2b_online_info_and_mockdelete_routes_reachable() {
-        let b = "/api/processplatform/assemble/surface/attachment";
+        let b = "/processplatform/assemble/surface/attachment";
         for path in [
             format!("{b}/att-1/online/info"),
             format!("{b}/att-1/work/w-1/mockdeletetoget"),
@@ -953,7 +953,7 @@ mod u2b_tests {
         // 门在 Path 提取之后、`pool.get()` 之前，所以「形状契约」仍成立，只是读数
         // 从 500（无库时触库失败）换成 401（无会话被门拦）——两者都排除 400/404。
         // 逐格点名期望码：别名格必须 401，只读格必须仍是 500。
-        let base = "/api/processplatform/assemble/surface/data/work";
+        let base = "/processplatform/assemble/surface/data/work";
         for (method, path, expect) in [
             (
                 "GET",
@@ -1002,7 +1002,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2r_data_workcompleted_pathn_legacy_shape_extraction_contract() {
-        let base = "/api/processplatform/assemble/surface/data/workcompleted";
+        let base = "/processplatform/assemble/surface/data/workcompleted";
         for (method, path) in [
             ("GET", &format!("{base}/wc-1/p0")),
             ("GET", &format!("{base}/wc-1/p0/p1/p2/p3/p4/p5/p6/p7")),
@@ -1033,7 +1033,7 @@ mod u2b_tests {
     #[tokio::test]
     async fn u2r_data_pathn_legacy_literal_routes_still_guarded() {
         // 鍥炲綊淇濇姢锛氭棫瀛楅潰閲忛鏍?URI 涓嶅洜鏂板 o2server 褰㈢姸璺敱鑰屾秷澶憋紙tests_generated 鍙ｅ緞 !=404锛?
-        let base = "/api/processplatform/assemble/surface/data";
+        let base = "/processplatform/assemble/surface/data";
         for (method, path) in [
             ("GET", &format!("{base}/work/path0/test-id")),
             ("GET", &format!("{base}/work/path0/path1/test-id")),
@@ -1085,7 +1085,7 @@ mod u2c_tests {
             .status()
     }
 
-    const BASE: &str = "/api/processplatform/assemble/surface";
+    const BASE: &str = "/processplatform/assemble/surface";
 
     // ── 路由可达性：500 = 路由存在 + 提取器匹配（session 缺失先于 DB 失败） ──
 

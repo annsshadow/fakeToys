@@ -118,11 +118,11 @@ async fn drop_scratch() {
 }
 
 fn job_uri(job: &str) -> String {
-    format!("/api/processplatform/assemble/surface/attachment/batch/download/job/{job}/site/{SITE}")
+    format!("/processplatform/assemble/surface/attachment/batch/download/job/{job}/site/{SITE}")
 }
 fn work_uri(work: &str) -> String {
     format!(
-        "/api/processplatform/assemble/surface/attachment/batch/download/work/{work}/site/{SITE}"
+        "/processplatform/assemble/surface/attachment/batch/download/work/{work}/site/{SITE}"
     )
 }
 

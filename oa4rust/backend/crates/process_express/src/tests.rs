@@ -51,7 +51,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/task/count/test_user")
+                    .uri("/process/task/count/test_user")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -80,7 +80,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/read/count/test_user")
+                    .uri("/process/read/count/test_user")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),
@@ -109,7 +109,7 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/process/application/list")
+                    .uri("/process/application/list")
                     .method(Method::GET)
                     .body(Body::empty())
                     .unwrap(),

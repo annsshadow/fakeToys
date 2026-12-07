@@ -72,7 +72,7 @@ mod u2_tests {
     async fn u2_connector_route_reachable() {
         let status = status_of_json(
             "POST",
-            "/api/message/assemble/communicate/connector",
+            "/message/assemble/communicate/connector",
             json!({"type": "taskCreate", "person": "u1", "title": "t", "body": {"k": 1}})
                 .to_string(),
         )
@@ -85,26 +85,26 @@ mod u2_tests {
         assert_eq!(
             status_of_json(
                 "POST",
-                "/api/message/assemble/communicate/ws",
+                "/message/assemble/communicate/ws",
                 r#"{"person":"u1"}"#.to_string()
             )
             .await,
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(
-            status_of("GET", "/api/message/assemble/communicate/ws/count/person").await,
+            status_of("GET", "/message/assemble/communicate/ws/count/person").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
             status_of(
                 "GET",
-                "/api/message/assemble/communicate/ws/list/person/current/node"
+                "/message/assemble/communicate/ws/list/person/current/node"
             )
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
         assert_eq!(
-            status_of("GET", "/api/message/assemble/communicate/ws/list/person").await,
+            status_of("GET", "/message/assemble/communicate/ws/list/person").await,
             StatusCode::SERVICE_UNAVAILABLE
         );
     }
@@ -114,17 +114,17 @@ mod u2_tests {
         // POST /mass 与 DELETE /mass/{id}、GET enable/type、GET mockdeletetoget
         // 均带 Session 提取器：router 未注入会话 → 500（而非 404/405）
         assert_eq!(
-            status_of("POST", "/api/message/assemble/communicate/mass").await,
+            status_of("POST", "/message/assemble/communicate/mass").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of("DELETE", "/api/message/assemble/communicate/mass/m-1").await,
+            status_of("DELETE", "/message/assemble/communicate/mass/m-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_ne!(
             status_of(
                 "GET",
-                "/api/message/assemble/communicate/mass/m-1/mockdeletetoget"
+                "/message/assemble/communicate/mass/m-1/mockdeletetoget"
             )
             .await,
             StatusCode::NOT_FOUND
@@ -132,7 +132,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "GET",
-                "/api/message/assemble/communicate/mass/m-1/mockdeletetoget"
+                "/message/assemble/communicate/mass/m-1/mockdeletetoget"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -147,7 +147,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "GET",
-                "/api/message/assemble/communicate/consume/c-1/type/ticket"
+                "/message/assemble/communicate/consume/c-1/type/ticket"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -156,7 +156,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "PUT",
-                "/api/message/assemble/communicate/consume/type/ticket"
+                "/message/assemble/communicate/consume/type/ticket"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -165,7 +165,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "POST",
-                "/api/message/assemble/communicate/im/conversation/list/with/person"
+                "/message/assemble/communicate/im/conversation/list/with/person"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -174,21 +174,21 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "GET",
-                "/api/message/assemble/communicate/im/conversation/c-1/group/quit/self"
+                "/message/assemble/communicate/im/conversation/c-1/group/quit/self"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         // o2server GET /im/msg/revoke/{id}
         assert_ne!(
-            status_of("GET", "/api/message/assemble/communicate/im/msg/revoke/m-1").await,
+            status_of("GET", "/message/assemble/communicate/im/msg/revoke/m-1").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         // o2server POST /im/msg/list/{page}/size/{size} 与 /im/msg/list/object
         assert_ne!(
             status_of(
                 "POST",
-                "/api/message/assemble/communicate/im/msg/list/1/size/20"
+                "/message/assemble/communicate/im/msg/list/1/size/20"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -196,7 +196,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "POST",
-                "/api/message/assemble/communicate/im/msg/list/object"
+                "/message/assemble/communicate/im/msg/list/object"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -205,7 +205,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "PUT",
-                "/api/message/assemble/communicate/instant/currentperson/consumed"
+                "/message/assemble/communicate/instant/currentperson/consumed"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -214,21 +214,21 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "POST",
-                "/api/message/assemble/communicate/message/list/paging/1/size/20"
+                "/message/assemble/communicate/message/list/paging/1/size/20"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         // o2server GET /mass/enable/type
         assert_ne!(
-            status_of("GET", "/api/message/assemble/communicate/mass/enable/type").await,
+            status_of("GET", "/message/assemble/communicate/mass/enable/type").await,
             StatusCode::METHOD_NOT_ALLOWED
         );
         // o2server PUT 主动词：im read / top set
         assert_ne!(
             status_of(
                 "PUT",
-                "/api/message/assemble/communicate/im/conversation/c-1/read"
+                "/message/assemble/communicate/im/conversation/c-1/read"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -236,7 +236,7 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "PUT",
-                "/api/message/assemble/communicate/im/conversation/c-1/top/set"
+                "/message/assemble/communicate/im/conversation/c-1/top/set"
             )
             .await,
             StatusCode::METHOD_NOT_ALLOWED
@@ -249,14 +249,14 @@ mod u2_tests {
         assert_ne!(
             status_of(
                 "DELETE",
-                "/api/message/assemble/communicate/im/conversation/c-1/single"
+                "/message/assemble/communicate/im/conversation/c-1/single"
             )
             .await,
             StatusCode::NOT_FOUND
         );
         let get_status = status_of(
             "GET",
-            "/api/message/assemble/communicate/im/conversation/c-1/single/mockdeletetoget",
+            "/message/assemble/communicate/im/conversation/c-1/single/mockdeletetoget",
         )
         .await;
         assert_ne!(get_status, StatusCode::NOT_FOUND);
@@ -274,7 +274,7 @@ mod u2_tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/msg/upload/conv-1/type/image")
+                    .uri("/message/assemble/communicate/im/msg/upload/conv-1/type/image")
                     .method("POST")
                     .header(
                         "content-type",
@@ -324,7 +324,7 @@ mod u2_tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/api/message/assemble/communicate/im/msg/download/file-1")
+                    .uri("/message/assemble/communicate/im/msg/download/file-1")
                     .body(Body::empty())
                     .unwrap(),
             )
