@@ -8,9 +8,9 @@ use crate::{get_by_id, list_by_application_and_info_id};
 
 pub fn hotpic_router(pool: Pool) -> Router {
     Router::new()
-        .route("/api/hotpic/user/hotpic/{id}", get(get_by_id))
+        .route("/hotpic/user/hotpic/{id}", get(get_by_id))
         .route(
-            "/api/hotpic/user/hotpic/{application}/{infoId}",
+            "/hotpic/user/hotpic/{application}/{infoId}",
             get(list_by_application_and_info_id),
         )
         .layer(Extension(pool))

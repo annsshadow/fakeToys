@@ -25485,7 +25485,7 @@ pub async fn attachment_u2_get_by_workcompleted(
 }
 
 // ════════════ plan002 U2 批量第二注册：缺失端点补齐（snap / attachment 域） ════════════
-// o2server 对齐缺口：GET /api/snap/{id}/mockdeletetoget、snap 列表族（application/process 过滤）、
+// o2server 对齐缺口：GET /snap/{id}/mockdeletetoget、snap 列表族（application/process 过滤）、
 // attachment 元数据读取与删除族。复用 U2 门禁与列映射基建（u2_check_owner/u2_snap_json/u2_att_json）。
 // 分页约定与既有 sibling handler 一致：page 为 1 基，LIMIT=size，OFFSET=(page-1)*size。
 
@@ -25689,7 +25689,7 @@ pub async fn attachment_id(
     session: Extension<shared::session::Session>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // DELETE /api/attachment/{id}：资源级 IDOR 门禁（creator 或 admin），模式同 snap_u2_delete
+    // DELETE /attachment/{id}：资源级 IDOR 门禁（creator 或 admin），模式同 snap_u2_delete
     match u2_check_owner(
         &pool,
         "pp_c_attachment",

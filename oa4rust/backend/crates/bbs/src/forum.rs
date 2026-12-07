@@ -9,7 +9,7 @@ use shared::{error::AppError, response::ActionResult};
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/forum/view/all",
+    path = "/bbs/forum/view/all",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -58,7 +58,7 @@ pub async fn view_all(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/forum/view/{id}",
+    path = "/bbs/forum/view/{id}",
     params(
         ("id" = String, Path, description = "Forum ID")
     ),

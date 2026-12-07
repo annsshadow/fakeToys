@@ -186,10 +186,10 @@ pub fn test_app_with(state: SecurityState, pool: Pool) -> Router {
     use axum::routing::{get, post};
     Router::new()
         .route("/health", get(|| async { "ok" }))
-        .route("/api/unit/list", get(|| async { "ok" }))
-        .route("/api/authentication/login", post(|| async { "ok" }))
-        .route("/api/reset", post(|| async { "ok" }))
-        .route("/api/person", post(|| async { "ok" }))
+        .route("/unit/list", get(|| async { "ok" }))
+        .route("/authentication/login", post(|| async { "ok" }))
+        .route("/reset", post(|| async { "ok" }))
+        .route("/person", post(|| async { "ok" }))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::authorize_middleware,
@@ -326,7 +326,7 @@ mod e2e_chain_tests {
         );
         // ② 受保护路由无凭据 → 401（auth_middleware 的 extract 失败臂）
         assert_eq!(
-            send(&app, axum::http::Method::GET, "/api/unit/list", None, None).await,
+            send(&app, axum::http::Method::GET, "/unit/list", None, None).await,
             axum::http::StatusCode::UNAUTHORIZED
         );
         // ③ 空白 Bearer → 401（空 token 臂）
@@ -334,7 +334,7 @@ mod e2e_chain_tests {
             send(
                 &app,
                 axum::http::Method::GET,
-                "/api/unit/list",
+                "/unit/list",
                 Some(""),
                 None
             )
@@ -346,7 +346,7 @@ mod e2e_chain_tests {
             send(
                 &app,
                 axum::http::Method::GET,
-                "/api/unit/list",
+                "/unit/list",
                 Some("forged"),
                 None
             )
@@ -358,7 +358,7 @@ mod e2e_chain_tests {
             send(
                 &app,
                 axum::http::Method::GET,
-                "/api/unit/list",
+                "/unit/list",
                 Some("cov-e2e-tok"),
                 Some("203.0.113.9")
             )
@@ -370,7 +370,7 @@ mod e2e_chain_tests {
             send(
                 &app,
                 axum::http::Method::POST,
-                "/api/authentication/login",
+                "/authentication/login",
                 None,
                 None
             )
@@ -398,7 +398,7 @@ mod e2e_chain_tests {
             let status = send(
                 &app,
                 axum::http::Method::POST,
-                "/api/authentication/login",
+                "/authentication/login",
                 None,
                 None,
             )

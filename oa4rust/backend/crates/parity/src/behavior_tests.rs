@@ -13,7 +13,7 @@ use tower::util::ServiceExt;
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication",
+    route: "/authentication",
     method: POST,
     handler: login,
     test_name: parity_behavior__auth__login,
@@ -25,7 +25,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/check/token",
+    route: "/authentication/check/token",
     method: POST,
     handler: check_token,
     test_name: parity_behavior__auth__check_token,
@@ -37,7 +37,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/login",
+    route: "/authentication/login",
     method: POST,
     handler: login_1,
     test_name: parity_behavior__auth__login_1,
@@ -49,7 +49,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/bind/name/test-id/code/test-id/redirecturi/test-id",
+    route: "/authentication/oauth/bind/name/test-id/code/test-id/redirecturi/test-id",
     method: GET,
     handler: oauth,
     test_name: parity_behavior__auth__oauth,
@@ -61,7 +61,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/dingding/config",
+    route: "/authentication/oauth/dingding/config",
     method: GET,
     handler: oauth_1,
     test_name: parity_behavior__auth__oauth_1,
@@ -73,7 +73,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/list",
+    route: "/authentication/oauth/list",
     method: GET,
     handler: oauth_2,
     test_name: parity_behavior__auth__oauth_2,
@@ -85,7 +85,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/login/dingding/code/test-id",
+    route: "/authentication/oauth/login/dingding/code/test-id",
     method: GET,
     handler: oauth_3,
     test_name: parity_behavior__auth__oauth_3,
@@ -97,7 +97,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/login/name/test-id/code/test-id/redirecturi/test-id",
+    route: "/authentication/oauth/login/name/test-id/code/test-id/redirecturi/test-id",
     method: GET,
     handler: oauth_4,
     test_name: parity_behavior__auth__oauth_4,
@@ -109,7 +109,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/login/qywx/code/test-id",
+    route: "/authentication/oauth/login/qywx/code/test-id",
     method: GET,
     handler: oauth_5,
     test_name: parity_behavior__auth__oauth_5,
@@ -124,7 +124,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/name/test-id",
+    route: "/authentication/oauth/name/test-id",
     method: GET,
     handler: oauth_6,
     test_name: parity_behavior__auth__oauth_6,
@@ -136,7 +136,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/authentication/oauth/qywx/config",
+    route: "/authentication/oauth/qywx/config",
     method: GET,
     handler: oauth_7,
     test_name: parity_behavior__auth__oauth_7,
@@ -148,7 +148,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/mpweixin/login/code/test-id",
+    route: "/mpweixin/login/code/test-id",
     method: GET,
     handler: mpweixin_login,
     test_name: parity_behavior__auth__mpweixin_login,
@@ -160,7 +160,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/qiyeweixin/code/test-id",
+    route: "/qiyeweixin/code/test-id",
     method: GET,
     handler: qiyeweixin_login,
     test_name: parity_behavior__auth__qiyeweixin_login,
@@ -172,7 +172,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/welink/code/test-id",
+    route: "/welink/code/test-id",
     method: GET,
     handler: welink_login,
     test_name: parity_behavior__auth__welink_login,
@@ -184,7 +184,7 @@ parity_test!(
 parity_test!(
     crate: auth,
     router_fn: router,
-    route: "/api/zhengwudingding/code/test-id",
+    route: "/zhengwudingding/code/test-id",
     method: GET,
     handler: zwdingding_login,
     test_name: parity_behavior__auth__zwdingding_login,
@@ -196,7 +196,7 @@ parity_test!(
 parity_test!(
     crate: bbs_assemble_control,
     router_fn: router,
-    route: "/api/bbs/assemble/control/forum/list",
+    route: "/bbs/assemble/control/forum/list",
     method: GET,
     handler: list_forums,
     test_name: parity_behavior__bbs_assemble_control__list_forums,
@@ -208,7 +208,7 @@ parity_test!(
 parity_test!(
     crate: bbs_assemble_control,
     router_fn: router,
-    route: "/api/bbs/assemble/control/reply/list/sub/test-id",
+    route: "/bbs/assemble/control/reply/list/sub/test-id",
     method: GET,
     handler: reply_list_sub_id,
     test_name: parity_behavior__bbs_assemble_control__reply_list_sub_id,
@@ -220,7 +220,7 @@ parity_test!(
 parity_test!(
     crate: bbs_assemble_control,
     router_fn: router,
-    route: "/api/bbs/assemble/control/section/list",
+    route: "/bbs/assemble/control/section/list",
     method: GET,
     handler: list_control_sections,
     test_name: parity_behavior__bbs_assemble_control__list_control_sections,
@@ -232,7 +232,7 @@ parity_test!(
 parity_test!(
     crate: bbs_assemble_control,
     router_fn: router,
-    route: "/api/bbs/assemble/control/topic/list/forum/test-id",
+    route: "/bbs/assemble/control/topic/list/forum/test-id",
     method: GET,
     handler: list_topics_by_forum,
     test_name: parity_behavior__bbs_assemble_control__list_topics_by_forum,
@@ -244,7 +244,7 @@ parity_test!(
 parity_test!(
     crate: calendar_assemble_control,
     router_fn: router,
-    route: "/api/calendar_assemble_control/list/control/calendars",
+    route: "/calendar_assemble_control/list/control/calendars",
     method: GET,
     handler: list_control_calendars,
     test_name: parity_behavior__calendar_assemble_control__list_control_calendars,
@@ -256,7 +256,7 @@ parity_test!(
 parity_test!(
     crate: calendar,
     router_fn: router,
-    route: "/api/calendar/calendar/list/my",
+    route: "/calendar/calendar/list/my",
     method: GET,
     handler: calendar_list_my,
     test_name: parity_behavior__calendar__calendar_list_my,
@@ -269,7 +269,7 @@ parity_test!(
 parity_test!(
     crate: calendar,
     router_fn: router,
-    route: "/api/calendar/calendar/list/public",
+    route: "/calendar/calendar/list/public",
     method: GET,
     handler: calendar_list_public,
     test_name: parity_behavior__calendar__calendar_list_public,
@@ -281,7 +281,7 @@ parity_test!(
 parity_test!(
     crate: calendar,
     router_fn: router,
-    route: "/api/calendar/event/list/test-id",
+    route: "/calendar/event/list/test-id",
     method: GET,
     handler: event_list,
     test_name: parity_behavior__calendar__event_list,
@@ -293,7 +293,7 @@ parity_test!(
 parity_test!(
     crate: cms_assemble_control,
     router_fn: router,
-    route: "/api/cms_assemble_control/list/control/sections",
+    route: "/cms_assemble_control/list/control/sections",
     method: GET,
     handler: list_control_sections,
     test_name: parity_behavior__cms_assemble_control__list_control_sections,
@@ -305,7 +305,7 @@ parity_test!(
 parity_test!(
     crate: cms_assemble_control,
     router_fn: router,
-    route: "/api/commend/list/paging/1?doc_id=1",
+    route: "/commend/list/paging/1?doc_id=1",
     method: GET,
     handler: commend_list_paging,
     test_name: parity_behavior__cms_assemble_control__commend_list_paging,
@@ -317,7 +317,7 @@ parity_test!(
 parity_test!(
     crate: cms_core_entity,
     router_fn: router,
-    route: "/api/cms/article/list",
+    route: "/cms/article/list",
     method: GET,
     handler: article_list,
     test_name: parity_behavior__cms_core_entity__article_list,
@@ -329,7 +329,7 @@ parity_test!(
 parity_test!(
     crate: cms_core_entity,
     router_fn: router,
-    route: "/api/cms/category/list",
+    route: "/cms/category/list",
     method: GET,
     handler: category_list,
     test_name: parity_behavior__cms_core_entity__category_list,
@@ -341,7 +341,7 @@ parity_test!(
 parity_test!(
     crate: cms_core_express,
     router_fn: router,
-    route: "/api/cms/core/express/content/list",
+    route: "/cms/core/express/content/list",
     method: GET,
     handler: content_list,
     test_name: parity_behavior__cms_core_express__content_list,
@@ -353,7 +353,7 @@ parity_test!(
 parity_test!(
     crate: component_assemble_control,
     router_fn: router,
-    route: "/api/component/assemble/control/status/list",
+    route: "/component/assemble/control/status/list",
     method: GET,
     handler: status_list,
     test_name: parity_behavior__component_assemble_control__status_list,
@@ -365,7 +365,7 @@ parity_test!(
 parity_test!(
     crate: component_assemble_control,
     router_fn: router,
-    route: "/api/component_assemble_control/list/components",
+    route: "/component_assemble_control/list/components",
     method: GET,
     handler: list_components,
     test_name: parity_behavior__component_assemble_control__list_components,
@@ -377,7 +377,7 @@ parity_test!(
 parity_test!(
     crate: component_assemble_control,
     router_fn: router,
-    route: "/api/component_assemble_control/list/control/categories",
+    route: "/component_assemble_control/list/control/categories",
     method: GET,
     handler: list_control_categories,
     test_name: parity_behavior__component_assemble_control__list_control_categories,
@@ -389,7 +389,7 @@ parity_test!(
 parity_test!(
     crate: component,
     router_fn: router,
-    route: "/api/component/list/all",
+    route: "/component/list/all",
     method: GET,
     handler: list_all,
     test_name: parity_behavior__component__list_all,
@@ -401,7 +401,7 @@ parity_test!(
 parity_test!(
     crate: correlation,
     router_fn: router,
-    route: "/api/correlation/type/cms/list",
+    route: "/correlation/type/cms/list",
     method: GET,
     handler: list_cms_correlations,
     test_name: parity_behavior__correlation__list_cms_correlations,
@@ -413,7 +413,7 @@ parity_test!(
 parity_test!(
     crate: correlation,
     router_fn: router,
-    route: "/api/correlation/type/processplatform/list",
+    route: "/correlation/type/processplatform/list",
     method: GET,
     handler: list_process_platform_correlations,
     test_name: parity_behavior__correlation__list_process_platform_correlations,
@@ -425,7 +425,7 @@ parity_test!(
 parity_test!(
     crate: correlation_service_processing,
     router_fn: router,
-    route: "/api/correlation/service/processing/correlation/list/type/cms/document/test-id",
+    route: "/correlation/service/processing/correlation/list/type/cms/document/test-id",
     method: GET,
     handler: correlation_list_type_cms_document_document,
     test_name: parity_behavior__correlation_service_processing__correlation_list_type_cms_document_document,
@@ -437,7 +437,7 @@ parity_test!(
 parity_test!(
     crate: correlation_service_processing,
     router_fn: router,
-    route: "/api/correlation/service/processing/correlation/list/type/cms/document/test-id/site/test-id",
+    route: "/correlation/service/processing/correlation/list/type/cms/document/test-id/site/test-id",
     method: GET,
     handler: correlation_list_type_cms_document_document_site_site,
     test_name: parity_behavior__correlation_service_processing__correlation_list_type_cms_document_document_site_site,
@@ -449,7 +449,7 @@ parity_test!(
 parity_test!(
     crate: correlation_service_processing,
     router_fn: router,
-    route: "/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id",
+    route: "/correlation/service/processing/correlation/list/type/processplatform/job/test-id",
     method: GET,
     handler: correlation_list_type_processplatform_job_job,
     test_name: parity_behavior__correlation_service_processing__correlation_list_type_processplatform_job_job,
@@ -461,7 +461,7 @@ parity_test!(
 parity_test!(
     crate: correlation_service_processing,
     router_fn: router,
-    route: "/api/correlation/service/processing/correlation/list/type/processplatform/job/test-id/site/test-id",
+    route: "/correlation/service/processing/correlation/list/type/processplatform/job/test-id/site/test-id",
     method: GET,
     handler: correlation_list_type_processplatform_job_job_site_site,
     test_name: parity_behavior__correlation_service_processing__correlation_list_type_processplatform_job_job_site_site,
@@ -473,7 +473,7 @@ parity_test!(
 parity_test!(
     crate: correlation_service_processing,
     router_fn: router,
-    route: "/api/correlation/service/processing/list/test-id",
+    route: "/correlation/service/processing/list/test-id",
     method: GET,
     handler: list_correlations,
     test_name: parity_behavior__correlation_service_processing__list_correlations,
@@ -486,7 +486,7 @@ parity_test!(
 parity_test!(
     crate: file_assemble_control,
     router_fn: router,
-    route: "/api/file/assemble/control/file/list/test-id",
+    route: "/file/assemble/control/file/list/test-id",
     method: GET,
     handler: list_files,
     test_name: parity_behavior__file_assemble_control__list_files,
@@ -499,7 +499,7 @@ parity_test!(
 parity_test!(
     crate: file,
     router_fn: router,
-    route: "/api/file/folder/list/top",
+    route: "/file/folder/list/top",
     method: GET,
     handler: folder_list_top,
     test_name: parity_behavior__file__folder_list_top,
@@ -511,7 +511,7 @@ parity_test!(
 parity_test!(
     crate: file,
     router_fn: router,
-    route: "/api/file/folder/list/test-id",
+    route: "/file/folder/list/test-id",
     method: GET,
     handler: folder_list_with_folder,
     test_name: parity_behavior__file__folder_list_with_folder,
@@ -523,7 +523,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/1",
+    route: "/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/1",
     method: GET,
     handler: cipher_hotpic_filter_list_page_page_count_count,
     test_name: parity_behavior__hotpic_assemble_control__cipher_hotpic_filter_list_page_page_count_count,
@@ -535,7 +535,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/assemble/control/list/control/applications",
+    route: "/hotpic/assemble/control/list/control/applications",
     method: GET,
     handler: list_control_applications,
     test_name: parity_behavior__hotpic_assemble_control__list_control_applications,
@@ -547,7 +547,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/assemble/control/list/control/panels",
+    route: "/hotpic/assemble/control/list/control/panels",
     method: GET,
     handler: list_control_panels,
     test_name: parity_behavior__hotpic_assemble_control__list_control_panels,
@@ -559,7 +559,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/1",
+    route: "/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/1",
     method: GET,
     handler: user_hotpic_filter_list_page_page_count_count,
     test_name: parity_behavior__hotpic_assemble_control__user_hotpic_filter_list_page_page_count_count,
@@ -572,7 +572,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/list/hotpics",
+    route: "/hotpic/list/hotpics",
     method: GET,
     handler: list_hotpics,
     test_name: parity_behavior__hotpic_assemble_control__list_hotpics,
@@ -584,7 +584,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/10",
+    route: "/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/10",
     method: GET,
     handler: cipher_hotpic_filter_list_page_page_count_count,
     test_name: parity_behavior__hotpic_assemble_control__cipher_hotpic_filter_list_page_page_count_count_1,
@@ -596,7 +596,7 @@ parity_test!(
 parity_test!(
     crate: hotpic_assemble_control,
     router_fn: router,
-    route: "/api/hotpic_assemble_control/list/control/applications",
+    route: "/hotpic_assemble_control/list/control/applications",
     method: GET,
     handler: list_control_applications_1,
     test_name: parity_behavior__hotpic_assemble_control__list_control_applications_1,

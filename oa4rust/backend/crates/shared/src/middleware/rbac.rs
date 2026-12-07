@@ -169,283 +169,283 @@ impl PermissionRegistry {
         let mut registry = Self::new();
         // 公开端点
         registry.register_exact("/health", PermissionLevel::Public);
-        registry.register_prefix("/api/authentication", PermissionLevel::Public);
-        registry.register_prefix("/api/authentication/captcha", PermissionLevel::Public);
-        registry.register_prefix("/api/authentication/oauth", PermissionLevel::Public);
-        registry.register_prefix("/api/authentication/code", PermissionLevel::Public);
-        registry.register_prefix("/api/authentication/refresh", PermissionLevel::Public);
-        // 新增认证端点：显式覆盖，避免继承 /api/authentication 的 Public 权限
+        registry.register_prefix("/authentication", PermissionLevel::Public);
+        registry.register_prefix("/authentication/captcha", PermissionLevel::Public);
+        registry.register_prefix("/authentication/oauth", PermissionLevel::Public);
+        registry.register_prefix("/authentication/code", PermissionLevel::Public);
+        registry.register_prefix("/authentication/refresh", PermissionLevel::Public);
+        // 新增认证端点：显式覆盖，避免继承 /authentication 的 Public 权限
         registry.register_prefix(
-            "/api/authentication/two_factor",
+            "/authentication/two_factor",
             PermissionLevel::Authenticated,
         );
         registry.register_exact(
-            "/api/authentication/safe/logout",
+            "/authentication/safe/logout",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/authentication/check/token",
+            "/authentication/check/token",
             PermissionLevel::Authenticated,
         );
-        registry.register_exact("/api/authentication/switchuser", PermissionLevel::Admin);
+        registry.register_exact("/authentication/switchuser", PermissionLevel::Admin);
         registry.register_exact(
-            "/api/authentication/switchuser/mockputtopost",
+            "/authentication/switchuser/mockputtopost",
             PermissionLevel::Admin,
         );
-        registry.register_prefix("/api/authentication/sso", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/reset", PermissionLevel::Public);
-        registry.register_prefix("/api/secret/check", PermissionLevel::Public);
-        registry.register_prefix("/api/secret/set", PermissionLevel::Public);
+        registry.register_prefix("/authentication/sso", PermissionLevel::Authenticated);
+        registry.register_prefix("/reset", PermissionLevel::Public);
+        registry.register_prefix("/secret/check", PermissionLevel::Public);
+        registry.register_prefix("/secret/set", PermissionLevel::Public);
         // 四轮 §三.7 双锁一致性修复：这两条已在 `AUTH_EXEMPT_PATHS` 里显式列为匿名前置
         // 端点（登录验证码校验、注册），但注册表没有对应 Public 条目，被兜底的
         // `/api`→Authenticated 判成需会话，而 auth 层豁免又不插 Session ⇒ 实测对任何人
         // 都 401（`tests/exempt_authorize_parity.rs` 匿名臂）。注册表补齐设计意图。
-        registry.register_exact("/api/secret/captcha/verify", PermissionLevel::Public);
-        registry.register_exact("/api/person/regist", PermissionLevel::Public);
+        registry.register_exact("/secret/captcha/verify", PermissionLevel::Public);
+        registry.register_exact("/person/regist", PermissionLevel::Public);
         // organization_assemble_authentication: 认证前置端点（登录模式、验证码密钥、登出）
         registry.register_prefix(
-            "/api/organization/assemble/authentication/authentication",
+            "/organization/assemble/authentication/authentication",
             PermissionLevel::Public,
         );
         // program_center: 认证查询
         registry.register_prefix(
-            "/api/program_center/authentication",
+            "/program/authentication",
             PermissionLevel::Public,
         );
         // 自服务端点：改密和头像，登录用户即可操作
-        registry.register_prefix("/api/person/password", PermissionLevel::Authenticated);
+        registry.register_prefix("/person/password", PermissionLevel::Authenticated);
         // R656: 头像读收敛为需认证（匿名读由 handler 身份门 + 此锁双层关闭）。
-        registry.register_prefix("/api/person/icon", PermissionLevel::Authenticated);
+        registry.register_prefix("/person/icon", PermissionLevel::Authenticated);
         // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 与 AUTH_EXEMPT_PATHS 的别名镜像严格配对（双锁一致性：豁免 ⟺ Public）。
         // 旧路径公开/自服务的形态，别名必须同权——少一条就是「豁免了但
         // 注册表不 Public」的 401 死态，多一条（如把 empower 族标 Public）
         // 就是匿名可写。
         registry.register_prefix(
-            "/api/organization/assemble/personal/reset",
+            "/organization/assemble/personal/reset",
             PermissionLevel::Public,
         );
         registry.register_exact(
-            "/api/organization/assemble/personal/regist",
+            "/organization/assemble/personal/regist",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/organization/assemble/personal/custom",
+            "/organization/assemble/personal/custom",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/organization/assemble/personal/definition",
+            "/organization/assemble/personal/definition",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/organization/assemble/personal/icon",
+            "/organization/assemble/personal/icon",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/organization/assemble/personal/person/icon",
+            "/organization/assemble/personal/person/icon",
             PermissionLevel::Public,
         );
-        // 契约别名的兜底档位（2026-10-24 R1）：镜像旧径 /api/person 的 catch-all
+        // 契约别名的兜底档位（2026-10-24 R1）：镜像旧径 /person 的 catch-all
         // （下方 line ~390 同款）。**不能省**：check_permission 对注册表未命中的
         // 路径（None）早退 Authenticated 且**不 consult requires_admin**——少了这条，
         // 别名下的 empower/person/signature 等写操作就绕过了 admin 门禁
-        // （旧径命中 /api/person 兜底，写要 admin；别名不要 = 安全弱化）。
+        // （旧径命中 /person 兜底，写要 admin；别名不要 = 安全弱化）。
         // 上面的 Public 条目均长于本前缀，最长前缀优先下不受影响。
         registry.register_prefix(
-            "/api/organization/assemble/personal",
+            "/organization/assemble/personal",
             PermissionLevel::Authenticated,
         );
         // 新注册的管理后台端点（AI、CMS、file 等扩展模块）：Authenticated 级别，
         // 写操作保护由 requires_admin 函数独立处理（仅 person/unit/role/group 需要 admin）
-        registry.register_prefix("/api/ai", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/cms", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/correlation", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/file", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/program_center", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/query", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/bbs", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/meeting", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/message", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/processplatform", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/portal", PermissionLevel::Authenticated);
+        registry.register_prefix("/ai", PermissionLevel::Authenticated);
+        registry.register_prefix("/cms", PermissionLevel::Authenticated);
+        registry.register_prefix("/correlation", PermissionLevel::Authenticated);
+        registry.register_prefix("/file", PermissionLevel::Authenticated);
+        registry.register_prefix("/program", PermissionLevel::Authenticated);
+        registry.register_prefix("/query", PermissionLevel::Authenticated);
+        registry.register_prefix("/bbs", PermissionLevel::Authenticated);
+        registry.register_prefix("/meeting", PermissionLevel::Authenticated);
+        registry.register_prefix("/message", PermissionLevel::Authenticated);
+        registry.register_prefix("/processplatform", PermissionLevel::Authenticated);
+        registry.register_prefix("/portal", PermissionLevel::Authenticated);
         // express batch query endpoints: no authentication required (R24)
-        registry.register_prefix("/api/express/person", PermissionLevel::Public);
-        registry.register_prefix("/api/express/unit", PermissionLevel::Public);
-        registry.register_prefix("/api/express/identity", PermissionLevel::Public);
-        registry.register_prefix("/api/express/group", PermissionLevel::Public);
-        registry.register_prefix("/api/express/role", PermissionLevel::Public);
+        registry.register_prefix("/express/person", PermissionLevel::Public);
+        registry.register_prefix("/express/unit", PermissionLevel::Public);
+        registry.register_prefix("/express/identity", PermissionLevel::Public);
+        registry.register_prefix("/express/group", PermissionLevel::Public);
+        registry.register_prefix("/express/role", PermissionLevel::Public);
         // 与 AUTH_EXEMPT_PATHS 对齐：列表查询端点无需认证（R401J200 消除）
         // 注意：带 {param} 的路径段需逐项注册前缀，以覆盖 get_permission 的 prefix 匹配
-        registry.register_prefix("/api/person/list", PermissionLevel::Public);
-        registry.register_prefix("/api/person/detail", PermissionLevel::Public);
-        registry.register_prefix("/api/person/has/role", PermissionLevel::Public);
-        registry.register_prefix("/api/person/custom", PermissionLevel::Public);
-        registry.register_prefix("/api/person/definition", PermissionLevel::Public);
-        registry.register_prefix("/api/group/list", PermissionLevel::Public);
-        registry.register_prefix("/api/group/has/role", PermissionLevel::Public);
-        registry.register_prefix("/api/role/list", PermissionLevel::Public);
-        registry.register_prefix("/api/unit/list", PermissionLevel::Public);
-        registry.register_prefix("/api/unit/check", PermissionLevel::Public);
-        registry.register_prefix("/api/unit/identity", PermissionLevel::Public);
+        registry.register_prefix("/person/list", PermissionLevel::Public);
+        registry.register_prefix("/person/detail", PermissionLevel::Public);
+        registry.register_prefix("/person/has/role", PermissionLevel::Public);
+        registry.register_prefix("/person/custom", PermissionLevel::Public);
+        registry.register_prefix("/person/definition", PermissionLevel::Public);
+        registry.register_prefix("/group/list", PermissionLevel::Public);
+        registry.register_prefix("/group/has/role", PermissionLevel::Public);
+        registry.register_prefix("/role/list", PermissionLevel::Public);
+        registry.register_prefix("/unit/list", PermissionLevel::Public);
+        registry.register_prefix("/unit/check", PermissionLevel::Public);
+        registry.register_prefix("/unit/identity", PermissionLevel::Public);
         // 批量查询 / 汇总端点：o2server 侧无需认证（R401J200 消除）
-        registry.register_prefix("/api/document/batch", PermissionLevel::Public);
+        registry.register_prefix("/document/batch", PermissionLevel::Public);
         registry.register_prefix(
-            "/api/file/assemble/control/file/referencetype",
+            "/file/assemble/control/file/referencetype",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/meeting/assemble/control/config",
+            "/meeting/assemble/control/config",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/attendance/assemble/control/dingding",
+            "/attendance/assemble/control/dingding",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/attendance/assemble/control/qywx",
+            "/attendance/assemble/control/qywx",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/attendance/assemble/control/statistic",
+            "/attendance/assemble/control/statistic",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/attendance/assemble/control/attendancestatisticalcycle",
+            "/attendance/assemble/control/attendancestatisticalcycle",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/application/list",
+            "/processplatform/assemble/surface/application/list",
             PermissionLevel::Public,
         );
         // 破坏性写（batch delete attachments）：o2server 对齐虽列 Public，但 Rust 侧
         // handler 以 require_admin 门禁，故降为 Authenticated（登录用户 + admin 校验）。
         registry.register_prefix(
-            "/api/program_center/adminlogin",
+            "/program/adminlogin",
             PermissionLevel::Authenticated,
         );
-        registry.register_prefix("/api/program_center/applications", PermissionLevel::Public);
+        registry.register_prefix("/program/applications", PermissionLevel::Public);
         registry.register_prefix(
-            "/api/program_center/center/applications",
+            "/program/center/applications",
             PermissionLevel::Public,
         );
-        registry.register_prefix("/api/queryview/morelikethis", PermissionLevel::Public);
-        registry.register_prefix("/api/queryview/search", PermissionLevel::Public);
-        registry.register_prefix("/api/script/list/manager", PermissionLevel::Public);
+        registry.register_prefix("/queryview/morelikethis", PermissionLevel::Public);
+        registry.register_prefix("/queryview/search", PermissionLevel::Public);
+        registry.register_prefix("/script/list/manager", PermissionLevel::Public);
         // 企微扫码登录回调（B6）：一次性 code 由企微 OAuth 侧验证，必须先于认证可达。
         // 豁免表已含该路径，这里补 Public 注册，消除「豁免 ∧ ¬Public」的惰性死态。
         registry.register_exact(
-            "/api/qiyeweixin/update/person/detail/{code}",
+            "/qiyeweixin/update/person/detail/{code}",
             PermissionLevel::Public,
         );
         // processplatform assemble/surface 查询端点：o2server 侧无需认证（消除 R401/R500）
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/application/list",
+            "/processplatform/assemble/surface/application/list",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/control/workorworkcompleted",
+            "/processplatform/assemble/surface/control/workorworkcompleted",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/readrecord/list",
+            "/processplatform/assemble/surface/readrecord/list",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/record/list",
+            "/processplatform/assemble/surface/record/list",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/sign/list",
+            "/processplatform/assemble/surface/sign/list",
             PermissionLevel::Public,
         );
         // surface touch/*（超期/超期通过/催办 控制表时间戳写）：handler 要求登录会话，
         // 故从 Public 降为 Authenticated。
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/touch/expire",
+            "/processplatform/assemble/surface/touch/expire",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/touch/passexpired",
+            "/processplatform/assemble/surface/touch/passexpired",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/touch/touchdetained",
+            "/processplatform/assemble/surface/touch/touchdetained",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/processplatform/assemble/surface/work/count",
+            "/processplatform/assemble/surface/work/count",
             PermissionLevel::Public,
         );
         // service/processing touch/mergeitem（去重删 x_attachment 破坏性批作业）：
         // handler 以 require_admin 门禁，降为 Authenticated。
         registry.register_prefix(
-            "/api/processplatform/service/processing/touch/mergeitem",
+            "/processplatform/service/processing/touch/mergeitem",
             PermissionLevel::Authenticated,
         );
         // program_center 查询端点
-        registry.register_prefix("/api/program_center/datastructure", PermissionLevel::Public);
+        registry.register_prefix("/program/datastructure", PermissionLevel::Public);
         registry.register_prefix(
-            "/api/program_center/dingding/get/callback",
+            "/program/dingding/get/callback",
             PermissionLevel::Public,
         );
         // jest clear cache（写 x_program_sync_log）：handler 以 require_admin 门禁。
         registry.register_prefix(
-            "/api/program_center/jest/clear/cache",
+            "/program/jest/clear/cache",
             PermissionLevel::Authenticated,
         );
         registry.register_prefix(
-            "/api/program_center/market/cloud/unit/is/vip",
+            "/program/market/cloud/unit/is/vip",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/program_center/market/installed/version",
+            "/program/market/installed/version",
             PermissionLevel::Public,
         );
         // 剩余 program_center 查询/管理端点
         // appstyle：图片读/擦除/上传全部仅管理控制台消费（无未认证读），
         // 移出豁免后由 auth 层要求会话，写操作在 handler 内 require_admin。
         registry.register_prefix(
-            "/api/program_center/appstyle",
+            "/program/appstyle",
             PermissionLevel::Authenticated,
         );
         // cachedispatch / ai chat delete：破坏性写，handler 已 require_admin / require_owner，
         // 降为 Authenticated（需登录会话）。
         registry.register_prefix(
-            "/api/program_center/cachedispatch",
+            "/program/cachedispatch",
             PermissionLevel::Authenticated,
         );
-        registry.register_prefix("/api/ai/chat/delete", PermissionLevel::Authenticated);
+        registry.register_prefix("/ai/chat/delete", PermissionLevel::Authenticated);
         registry.register_prefix(
-            "/api/calendar/assemble/control/calendar/follow",
+            "/calendar/assemble/control/calendar/follow",
             PermissionLevel::Public,
         );
-        registry.register_prefix("/api/person/nick/name", PermissionLevel::Public);
-        registry.register_prefix("/api/unit/list/all", PermissionLevel::Public);
-        registry.register_prefix("/api/person/list/all", PermissionLevel::Public);
+        registry.register_prefix("/person/nick/name", PermissionLevel::Public);
+        registry.register_prefix("/unit/list/all", PermissionLevel::Public);
+        registry.register_prefix("/person/list/all", PermissionLevel::Public);
         // attendance statistic 端点
         registry.register_prefix(
-            "/api/attendance/assemble/control/dingdingstatistic",
+            "/attendance/assemble/control/dingdingstatistic",
             PermissionLevel::Public,
         );
         registry.register_prefix(
-            "/api/attendance/assemble/control/qywxstatistic",
+            "/attendance/assemble/control/qywxstatistic",
             PermissionLevel::Public,
         );
         // 现有管理端点（person/unit/role/group）：注册 Authenticated 保持向后兼容
-        registry.register_prefix("/api/person", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/unit", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/role", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/group", PermissionLevel::Authenticated);
+        registry.register_prefix("/person", PermissionLevel::Authenticated);
+        registry.register_prefix("/unit", PermissionLevel::Authenticated);
+        registry.register_prefix("/role", PermissionLevel::Authenticated);
+        registry.register_prefix("/group", PermissionLevel::Authenticated);
         // 组织核心实体写操作端点
-        registry.register_prefix("/api/organization/person", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/organization/group", PermissionLevel::Authenticated);
+        registry.register_prefix("/organization/person", PermissionLevel::Authenticated);
+        registry.register_prefix("/organization/group", PermissionLevel::Authenticated);
         registry.register_prefix(
-            "/api/organization/definition",
+            "/organization/definition",
             PermissionLevel::Authenticated,
         );
-        registry.register_prefix("/api/organization/identity", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/organization/custom", PermissionLevel::Authenticated);
-        registry.register_prefix("/api/organization/bind", PermissionLevel::Authenticated);
+        registry.register_prefix("/organization/identity", PermissionLevel::Authenticated);
+        registry.register_prefix("/organization/custom", PermissionLevel::Authenticated);
+        registry.register_prefix("/organization/bind", PermissionLevel::Authenticated);
         // 通用 o2server 端点兜底
         registry.register_prefix("/api", PermissionLevel::Authenticated);
         registry
@@ -686,11 +686,11 @@ mod tests {
         // `Default` 委托 `with_defaults()`（与单例 permission_registry 同源）。
         let d = PermissionRegistry::default();
         assert_eq!(
-            d.get_permission("/api/authentication"),
+            d.get_permission("/authentication"),
             Some(PermissionLevel::Public)
         );
         assert_eq!(
-            d.get_permission("/api/person"),
+            d.get_permission("/person"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -698,12 +698,12 @@ mod tests {
     #[test]
     fn registry_matches_exact_before_prefix() {
         let mut reg = PermissionRegistry::new();
-        reg.register_prefix("/api/x", PermissionLevel::Authenticated);
-        reg.register_exact("/api/x/y", PermissionLevel::Admin);
+        reg.register_prefix("/x", PermissionLevel::Authenticated);
+        reg.register_exact("/x/y", PermissionLevel::Admin);
         // 精确注册必须压过任何前缀（switchuser 类端点的权限覆盖依赖此规则）。
-        assert_eq!(reg.get_permission("/api/x/y"), Some(PermissionLevel::Admin));
+        assert_eq!(reg.get_permission("/x/y"), Some(PermissionLevel::Admin));
         assert_eq!(
-            reg.get_permission("/api/x/z"),
+            reg.get_permission("/x/z"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -712,13 +712,13 @@ mod tests {
     fn registry_picks_longest_prefix() {
         let mut reg = PermissionRegistry::new();
         reg.register_prefix("/api", PermissionLevel::Authenticated);
-        reg.register_prefix("/api/deep", PermissionLevel::Public);
+        reg.register_prefix("/deep", PermissionLevel::Public);
         assert_eq!(
-            reg.get_permission("/api/deep/r"),
+            reg.get_permission("/deep/r"),
             Some(PermissionLevel::Public)
         );
         assert_eq!(
-            reg.get_permission("/api/other"),
+            reg.get_permission("/other"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -726,12 +726,12 @@ mod tests {
     #[test]
     fn registry_string_prefix_semantics() {
         // get_permission 用字符串 starts_with（非段边界匹配）：
-        // 前缀 "/api/person" 也命中 "/api/persons"。测试钉死该语义，
+        // 前缀 "/person" 也命中 "/persons"。测试钉死该语义，
         // 注册端点时必须注册到段边界，避免短段被长段意外放行。
         let mut reg = PermissionRegistry::new();
-        reg.register_prefix("/api/person", PermissionLevel::Authenticated);
+        reg.register_prefix("/person", PermissionLevel::Authenticated);
         assert_eq!(
-            reg.get_permission("/api/persons"),
+            reg.get_permission("/persons"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -747,7 +747,7 @@ mod tests {
         let reg = PermissionRegistry::with_defaults();
         assert_eq!(reg.get_permission("/health"), Some(PermissionLevel::Public));
         assert_eq!(
-            reg.get_permission("/api/authentication/login"),
+            reg.get_permission("/authentication/login"),
             Some(PermissionLevel::Public)
         );
     }
@@ -755,14 +755,14 @@ mod tests {
     #[test]
     fn defaults_longer_prefix_overrides_authentication_public() {
         let reg = PermissionRegistry::with_defaults();
-        // /api/authentication 是 Public，但 two_factor 段被更长前缀提升为需登录。
+        // /authentication 是 Public，但 two_factor 段被更长前缀提升为需登录。
         assert_eq!(
-            reg.get_permission("/api/authentication/two_factor/status"),
+            reg.get_permission("/authentication/two_factor/status"),
             Some(PermissionLevel::Authenticated)
         );
-        // switchuser 精确注册为 Admin，压过 /api/authentication 的 Public 前缀。
+        // switchuser 精确注册为 Admin，压过 /authentication 的 Public 前缀。
         assert_eq!(
-            reg.get_permission("/api/authentication/switchuser"),
+            reg.get_permission("/authentication/switchuser"),
             Some(PermissionLevel::Admin)
         );
     }
@@ -771,12 +771,12 @@ mod tests {
     fn defaults_person_password_and_icon_require_auth() {
         let reg = PermissionRegistry::with_defaults();
         assert_eq!(
-            reg.get_permission("/api/person/password/change"),
+            reg.get_permission("/person/password/change"),
             Some(PermissionLevel::Authenticated)
         );
         // R656：头像端点收敛为需认证（匿名读头像已关闭）。
         assert_eq!(
-            reg.get_permission("/api/person/icon/u-1"),
+            reg.get_permission("/person/icon/u-1"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -785,10 +785,10 @@ mod tests {
     fn defaults_module_prefixes_are_authenticated_with_api_fallback() {
         let reg = PermissionRegistry::with_defaults();
         for path in [
-            "/api/ai/chat",
-            "/api/cms/article/list",
-            "/api/message/assemble/communicate/im/msg",
-            "/api/processplatform/assemble/surface/task/list",
+            "/ai/chat",
+            "/cms/article/list",
+            "/message/assemble/communicate/im/msg",
+            "/processplatform/assemble/surface/task/list",
         ] {
             assert_eq!(
                 reg.get_permission(path),
@@ -798,7 +798,7 @@ mod tests {
         }
         // 未注册任何前缀的模块路径落到 /api 兜底（需登录）。
         assert_eq!(
-            reg.get_permission("/api/unknown-module/x"),
+            reg.get_permission("/unknown-module/x"),
             Some(PermissionLevel::Authenticated)
         );
     }
@@ -807,11 +807,11 @@ mod tests {
     fn defaults_express_and_batch_query_prefixes_are_public() {
         let reg = PermissionRegistry::with_defaults();
         assert_eq!(
-            reg.get_permission("/api/express/person/list"),
+            reg.get_permission("/express/person/list"),
             Some(PermissionLevel::Public)
         );
         assert_eq!(
-            reg.get_permission("/api/document/batch"),
+            reg.get_permission("/document/batch"),
             Some(PermissionLevel::Public)
         );
     }
@@ -839,16 +839,16 @@ mod security_audit_registry_tests {
     fn destructive_write_paths_are_not_public() {
         let reg = PermissionRegistry::with_defaults();
         let paths = [
-            "/api/processplatform/service/processing/touch/mergeitem",
-            "/api/processplatform/assemble/surface/touch/expire",
-            "/api/processplatform/assemble/surface/touch/passexpired",
-            "/api/processplatform/assemble/surface/touch/touchdetained",
-            "/api/program_center/jest/clear/cache/source",
-            "/api/program_center/cachedispatch",
-            "/api/program_center/appstyle/image/application/top/erase",
-            "/api/program_center/adminlogin",
-            "/api/processplatform/assemble/surface/attachment/batch/delete/manage",
-            "/api/ai/chat/delete/some-clue",
+            "/processplatform/service/processing/touch/mergeitem",
+            "/processplatform/assemble/surface/touch/expire",
+            "/processplatform/assemble/surface/touch/passexpired",
+            "/processplatform/assemble/surface/touch/touchdetained",
+            "/program/jest/clear/cache/source",
+            "/program/cachedispatch",
+            "/program/appstyle/image/application/top/erase",
+            "/program/adminlogin",
+            "/processplatform/assemble/surface/attachment/batch/delete/manage",
+            "/ai/chat/delete/some-clue",
         ];
         for path in paths {
             assert_ne!(
@@ -864,8 +864,8 @@ mod security_audit_registry_tests {
     fn readonly_paths_remain_public() {
         let reg = PermissionRegistry::with_defaults();
         for path in [
-            "/api/person/list/all",
-            "/api/program_center/datastructure",
+            "/person/list/all",
+            "/program/datastructure",
             "/health",
         ] {
             assert_eq!(

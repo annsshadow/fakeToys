@@ -15,7 +15,7 @@ pub struct SubjectSearchQuery {
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/subject/top/{sectionId}",
+    path = "/bbs/subject/top/{sectionId}",
     params(
         ("sectionId" = String, Path, description = "Section ID")
     ),
@@ -91,7 +91,7 @@ pub async fn top(
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/subject/list/{sectionId}",
+    path = "/bbs/subject/list/{sectionId}",
     params(
         ("sectionId" = String, Path, description = "Section ID")
     ),
@@ -184,7 +184,7 @@ pub async fn list(
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/subject/view/{id}",
+    path = "/bbs/subject/view/{id}",
     params(
         ("id" = String, Path, description = "Subject ID")
     ),
@@ -264,7 +264,7 @@ pub async fn view(
 
 #[utoipa::path(
     post,
-    path = "/api/bbs/subject/create",
+    path = "/bbs/subject/create",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -349,7 +349,7 @@ pub async fn create(
 
 #[utoipa::path(
     get,
-    path = "/api/bbs/subject/search",
+    path = "/bbs/subject/search",
     params(
         ("keyword" = Option<String>, Query, description = "Search keyword")
     ),

@@ -250,20 +250,20 @@ pub async fn delete_by_id(
 
 /// 创建关联核心实体路由
 /// 注册以下路由：
-/// - /api/correlation/core/entity/list - 关联列表
-/// - /api/correlation/core/entity/list/by/{sourceType}/{sourceId} - 按类型查询关联
-/// - /api/correlation/core/entity/create - 创建关联
-/// - /api/correlation/core/entity/delete/{id} - 删除关联
+/// - /correlation/core/entity/list - 关联列表
+/// - /correlation/core/entity/list/by/{sourceType}/{sourceId} - 按类型查询关联
+/// - /correlation/core/entity/create - 创建关联
+/// - /correlation/core/entity/delete/{id} - 删除关联
 pub fn correlation_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
-        .route("/api/correlation/core/entity/list", get(list))
+        .route("/correlation/core/entity/list", get(list))
         .route(
-            "/api/correlation/core/entity/list/by/{sourceType}/{sourceId}",
+            "/correlation/core/entity/list/by/{sourceType}/{sourceId}",
             get(list_by_source),
         )
-        .route("/api/correlation/core/entity/create", post(create))
+        .route("/correlation/core/entity/create", post(create))
         .route(
-            "/api/correlation/core/entity/delete/{id}",
+            "/correlation/core/entity/delete/{id}",
             delete(delete_by_id),
         )
         .layer(Extension(db))

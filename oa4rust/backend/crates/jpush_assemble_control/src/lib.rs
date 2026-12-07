@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use thiserror::Error;
 use uuid::Uuid;
 
-pub const API_BASE: &str = "/api/jpush_assemble_control";
+pub const API_BASE: &str = "/jpush_assemble_control";
 pub mod routes;
 
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。

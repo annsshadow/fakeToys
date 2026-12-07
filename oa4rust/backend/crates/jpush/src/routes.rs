@@ -9,10 +9,10 @@ use crate::{device_create, device_get, device_list, hello, template_get, templat
 pub fn jpush_router(pool: Pool) -> Router {
     Router::new()
         .route("/hello/world", get(hello))
-        .route("/api/jpush/device/list", get(device_list))
-        .route("/api/jpush/device/{id}", get(device_get))
-        .route("/api/jpush/device/create", post(device_create))
-        .route("/api/jpush/template/list", get(template_list))
-        .route("/api/jpush/template/{id}", get(template_get))
+        .route("/jpush/device/list", get(device_list))
+        .route("/jpush/device/{id}", get(device_get))
+        .route("/jpush/device/create", post(device_create))
+        .route("/jpush/template/list", get(template_list))
+        .route("/jpush/template/{id}", get(template_get))
         .layer(Extension(pool))
 }

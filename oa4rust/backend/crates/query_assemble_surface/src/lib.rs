@@ -357,478 +357,478 @@ pub async fn preview_surface(
 pub fn query_assemble_surface_router() -> Router {
     use u2_closures as u2;
     Router::new()
-        .route("/api/query/assemble/surface/get/{id}", get(get_surface))
-        .route("/api/query/assemble/surface/create", post(create_surface))
+        .route("/query/assemble/surface/get/{id}", get(get_surface))
+        .route("/query/assemble/surface/create", post(create_surface))
         .route(
-            "/api/query/assemble/surface/list/{category}",
+            "/query/assemble/surface/list/{category}",
             get(list_surfaces),
         )
         .route(
-            "/api/query/assemble/surface/explorer/list",
+            "/query/assemble/surface/explorer/list",
             get(explorer_list),
         )
-        .route("/api/query/assemble/surface/save/{id}", post(save_surface))
+        .route("/query/assemble/surface/save/{id}", post(save_surface))
         .route(
-            "/api/query/assemble/surface/delete/{id}",
+            "/query/assemble/surface/delete/{id}",
             post(delete_surface),
         )
         .route(
-            "/api/query/assemble/surface/preview/{id}",
+            "/query/assemble/surface/preview/{id}",
             get(preview_surface),
         )
         .route(
-            "/api/queryview/{view}/application/{app}/execute",
+            "/queryview/{view}/application/{app}/execute",
             get(view_flag_flag_query_queryFlag_execute),
         )
         .route(
-            "/api/queryview/{view}/application/{app}/execute/page/{page}/size/{size}",
+            "/queryview/{view}/application/{app}/execute/page/{page}/size/{size}",
             get(view_flag_flag_query_queryFlag_execute_v2_page_page_size_size),
         )
         .route(
-            "/api/importmodel/id/{id}/execute",
+            "/importmodel/id/{id}/execute",
             post(importmodel_id_execute),
         )
         .route(
-            "/api/queryview/importmodel/execute/record/{recordId}",
+            "/queryview/importmodel/execute/record/{recordId}",
             post(crate::importmodel_execute_record_recordId),
         )
         .route(
-            "/api/queryview/importmodel/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/importmodel/{flag}/{flag}/{query}/{queryFlag}",
             post(crate::importmodel_flag_flag_query_queryFlag_p4),
         )
         .route(
-            "/api/queryview/importmodel/{id}",
+            "/queryview/importmodel/{id}",
             post(crate::importmodel_id),
         )
         .route(
-            "/api/queryview/importmodel/list/{query}/{queryFlag}",
+            "/queryview/importmodel/list/{query}/{queryFlag}",
             post(crate::importmodel_list_query_queryFlag_p2),
         )
         .route(
-            "/api/queryview/importmodel/list/record/item/paging/{page}/{size}/{size}",
+            "/queryview/importmodel/list/record/item/paging/{page}/{size}/{size}",
             post(crate::importmodel_list_record_item_paging_page_size_size_p3),
         )
         .route(
-            "/api/queryview/importmodel/list/record/paging/{page}/{size}/{size}",
+            "/queryview/importmodel/list/record/paging/{page}/{size}/{size}",
             post(crate::importmodel_list_record_paging_page_size_size_p3),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}",
+            "/queryview/importmodel/record/{recordId}",
             post(crate::importmodel_record_recordId),
         )
         .route(
-            "/api/queryview/importmodel/record/mockdeletetoget/{recordId}",
+            "/queryview/importmodel/record/mockdeletetoget/{recordId}",
             post(crate::importmodel_record_recordId_mockdeletetoget),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}/{status}",
+            "/queryview/importmodel/record/{recordId}/{status}",
             post(crate::importmodel_record_recordId_status_p2),
         )
         .route(
-            "/api/queryview/neural/list/calculate/model/{modelFlag}/{work}/{workId}",
+            "/queryview/neural/list/calculate/model/{modelFlag}/{work}/{workId}",
             get(crate::neural_list_calculate_model_modelFlag_work_workId_p3),
         )
-        .route("/api/queryview/{query}/{flag}", get(crate::query_flag_p2))
+        .route("/queryview/{query}/{flag}", get(crate::query_flag_p2))
         .route(
-            "/api/queryview/list/{query}/{key}/{key}",
+            "/queryview/list/{query}/{key}/{key}",
             get(crate::query_list_key_key_p3),
         )
-        .route("/api/queryview/table/{flag}", get(crate::table_flag))
+        .route("/queryview/table/{flag}", get(crate::table_flag))
         .route(
-            "/api/queryview/table/list/{id}/{next}/{count}",
+            "/queryview/table/list/{id}/{next}/{count}",
             get(crate::table_list_id_next_count_p3),
         )
         .route(
-            "/api/queryview/table/list/paging/{page}/{size}/{size}",
+            "/queryview/table/list/paging/{page}/{size}/{size}",
             get(crate::table_list_paging_page_size_size_p3),
         )
         .route(
-            "/api/queryview/table/list/row/{tableFlag}/{id}/{next}/{count}",
+            "/queryview/table/list/row/{tableFlag}/{id}/{next}/{count}",
             get(crate::table_list_tableFlag_row_id_next_count_p4),
         )
         .route(
-            "/api/queryview/table/list/row/select/{tableFlag}",
+            "/queryview/table/list/row/select/{tableFlag}",
             get(crate::table_list_tableFlag_row_select),
         )
         .route(
-            "/api/queryview/table/list/table/row/paging/{tableFlag}/{page}/{size}/{size}",
+            "/queryview/table/list/table/row/paging/{tableFlag}/{page}/{size}/{size}",
             get(crate::table_list_table_tableFlag_row_paging_page_size_size_p4),
         )
         .route(
-            "/api/queryview/table/row/{tableFlag}",
+            "/queryview/table/row/{tableFlag}",
             get(crate::table_tableFlag_row),
         )
         .route(
-            "/api/queryview/table/row/where/where/{tableFlag}/{count}",
+            "/queryview/table/row/where/where/{tableFlag}/{count}",
             get(crate::table_tableFlag_row_count_where_where),
         )
         .route(
-            "/api/queryview/table/row/delete/all/{tableFlag}",
+            "/queryview/table/row/delete/all/{tableFlag}",
             post(crate::table_tableFlag_row_delete_all),
         )
         .route(
-            "/api/queryview/table/row/delete/all/mockdeletetoget/{tableFlag}",
+            "/queryview/table/row/delete/all/mockdeletetoget/{tableFlag}",
             post(crate::table_tableFlag_row_delete_all_mockdeletetoget),
         )
         .route(
-            "/api/queryview/table/row/{tableFlag}/{id}",
+            "/queryview/table/row/{tableFlag}/{id}",
             get(crate::table_tableFlag_row_id),
         )
         .route(
-            "/api/queryview/table/row/mockdeletetoget/{tableFlag}/{id}",
+            "/queryview/table/row/mockdeletetoget/{tableFlag}/{id}",
             post(crate::table_tableFlag_row_id_mockdeletetoget),
         )
         .route(
-            "/api/queryview/table/row/mockputtopost/{tableFlag}/{id}",
+            "/queryview/table/row/mockputtopost/{tableFlag}/{id}",
             post(crate::table_tableFlag_row_id_mockputtopost),
         )
         .route(
-            "/api/queryview/table/row/part/update/{tableFlag}/{id}",
+            "/queryview/table/row/part/update/{tableFlag}/{id}",
             post(crate::table_tableFlag_row_id_part_update),
         )
         .route(
-            "/api/queryview/table/row/one/{tableFlag}",
+            "/queryview/table/row/one/{tableFlag}",
             get(crate::table_tableFlag_row_one),
         )
         .route(
-            "/api/queryview/excel/result/{view}/{flag}",
+            "/queryview/excel/result/{view}/{flag}",
             get(crate::view_excel_result_flag_p2),
         )
         .route(
-            "/api/queryview/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/{view}/{flag}/{flag}/{query}/{queryFlag}",
             get(crate::view_flag_flag_query_queryFlag_p5),
         )
         .route(
-            "/api/queryview/bundle/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/bundle/{view}/{flag}/{flag}/{query}/{queryFlag}",
             get(crate::view_flag_flag_query_queryFlag_bundle),
         )
         .route(
-            "/api/queryview/bundle/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/bundle/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
             post(crate::view_flag_flag_query_queryFlag_bundle_mockputtopost),
         )
         .route(
-            "/api/queryview/excel/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/excel/{view}/{flag}/{flag}/{query}/{queryFlag}",
             get(crate::view_flag_flag_query_queryFlag_excel),
         )
         .route(
-            "/api/queryview/excel/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/excel/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
             post(crate::view_flag_flag_query_queryFlag_excel_mockputtopost),
         )
         .route(
-            "/api/queryview/execute/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
+            "/queryview/execute/mockputtopost/{view}/{flag}/{flag}/{query}/{queryFlag}",
             post(crate::view_flag_flag_query_queryFlag_execute_mockputtopost),
         )
         .route(
-            "/api/queryview/bundle/{view}/{id}",
+            "/queryview/bundle/{view}/{id}",
             get(crate::view_id_bundle),
         )
         .route(
-            "/api/queryview/bundle/mockputtopost/{view}/{id}",
+            "/queryview/bundle/mockputtopost/{view}/{id}",
             post(crate::view_id_bundle_mockputtopost),
         )
         .route(
-            "/api/queryview/bundle/v2/{view}/{id}",
+            "/queryview/bundle/v2/{view}/{id}",
             get(crate::view_id_bundle_v2),
         )
         .route(
-            "/api/queryview/excel/{view}/{id}",
+            "/queryview/excel/{view}/{id}",
             get(crate::view_id_excel),
         )
         .route(
-            "/api/queryview/excel/mockputtopost/{view}/{id}",
+            "/queryview/excel/mockputtopost/{view}/{id}",
             post(crate::view_id_excel_mockputtopost),
         )
         .route(
-            "/api/queryview/execute/{view}/{id}",
+            "/queryview/execute/{view}/{id}",
             get(crate::view_id_execute),
         )
         .route(
-            "/api/queryview/execute/mockputtopost/{view}/{id}",
+            "/queryview/execute/mockputtopost/{view}/{id}",
             post(crate::view_id_execute_mockputtopost),
         )
         .route(
-            "/api/queryview/execute/v2/{view}/{id}/{page}/{size}",
+            "/queryview/execute/v2/{view}/{id}/{page}/{size}",
             get(crate::view_id_execute_v2_page_page_size_size),
         )
         // ── plan002 U2：已实现未注册 handler 补挂 ──
-        .route("/api/queryview/importmodel/uuid", get(importmodel_uuid))
+        .route("/queryview/importmodel/uuid", get(importmodel_uuid))
         .route(
-            "/api/queryview/importmodel/record/delete/{recordId}",
+            "/queryview/importmodel/record/delete/{recordId}",
             delete(u2::importmodel_record_delete),
         )
         .route(
-            "/api/queryview/importmodel/execute/record/{recordId}",
+            "/queryview/importmodel/execute/record/{recordId}",
             get(u2::importmodel_reexecute_record),
         )
-        .route("/api/queryview/list", get(query_list))
+        .route("/queryview/list", get(query_list))
         .route(
-            "/api/queryview/table/list/{id}/prev/{count}",
+            "/queryview/table/list/{id}/prev/{count}",
             get(table_list_id_prev_count),
         )
         .route(
-            "/api/queryview/table/list/row/{tableFlag}/{id}/prev/{count}",
+            "/queryview/table/list/row/{tableFlag}/{id}/prev/{count}",
             get(table_list_tableFlag_row_id_prev_count),
         )
         .route(
-            "/api/queryview/table/reload/dynamic",
+            "/queryview/table/reload/dynamic",
             get(table_reload_dynamic),
         )
-        .route("/api/queryview/view/{id}", get(view_id))
+        .route("/queryview/view/{id}", get(view_id))
         .route(
-            "/api/queryview/view/list/query/{queryFlag}",
+            "/queryview/view/list/query/{queryFlag}",
             get(view_list_query_queryFlag),
         )
         // ── plan002 U2：statement / stat / search / morelikethis 缺口 ──
         .route(
-            "/api/queryview/statement/{id}/format",
+            "/queryview/statement/{id}/format",
             get(u2::statement_get_format),
         )
-        .route("/api/queryview/statement/{id}", get(u2::statement_get_id))
+        .route("/queryview/statement/{id}", get(u2::statement_get_id))
         .route(
-            "/api/queryview/statement/execute/{flag}/mode/{mode}/page/{page}/size/{size}",
+            "/queryview/statement/execute/{flag}/mode/{mode}/page/{page}/size/{size}",
             post(u2::statement_execute_mode_v2),
         )
         .route(
-            "/api/queryview/statement/execute/{flag}/page/{page}/size/{size}",
+            "/queryview/statement/execute/{flag}/page/{page}/size/{size}",
             post(u2::statement_execute),
         )
         .route(
-            "/api/queryview/statement/list/query/{queryFlag}",
+            "/queryview/statement/list/query/{queryFlag}",
             post(u2::statement_list_with_query),
         )
         .route(
-            "/api/queryview/stat/flag/{flag}/query/{queryFlag}",
+            "/queryview/stat/flag/{flag}/query/{queryFlag}",
             get(u2::stat_get_with_query),
         )
         .route(
-            "/api/queryview/stat/list/query/{queryFlag}",
+            "/queryview/stat/list/query/{queryFlag}",
             get(u2::stat_list_with_query),
         )
-        .route("/api/queryview/stat/{id}", get(u2::stat_get_id))
-        .route("/api/queryview/stat/{id}/execute", put(u2::stat_execute))
+        .route("/queryview/stat/{id}", get(u2::stat_get_id))
+        .route("/queryview/stat/{id}/execute", put(u2::stat_execute))
         .route(
-            "/api/queryview/stat/{id}/execute/mockputtopost",
+            "/queryview/stat/{id}/execute/mockputtopost",
             post(u2::stat_execute),
         )
         .route(
-            "/api/queryview/stat/execute/mockputtopost/{id}",
+            "/queryview/stat/execute/mockputtopost/{id}",
             post(u2::stat_execute),
         )
-        .route("/api/queryview/search", post(u2::search_post))
-        .route("/api/queryview/morelikethis", post(u2::morelikethis_post))
+        .route("/queryview/search", post(u2::search_post))
+        .route("/queryview/morelikethis", post(u2::morelikethis_post))
         // ── plan002 U2：table 行级 + view bundle v2 缺口 ──
         .route(
-            "/api/queryview/table/row/delete/{tableFlag}/{id}",
+            "/queryview/table/row/delete/{tableFlag}/{id}",
             delete(u2::table_row_delete),
         )
         .route(
-            "/api/queryview/table/row/insert/{tableFlag}",
+            "/queryview/table/row/insert/{tableFlag}",
             post(u2::table_row_insert),
         )
         .route(
-            "/api/queryview/table/row/one/insert/{tableFlag}",
+            "/queryview/table/row/one/insert/{tableFlag}",
             post(u2::table_row_insert_one),
         )
         .route(
-            "/api/queryview/bundle/v2/post/{id}",
+            "/queryview/bundle/v2/post/{id}",
             post(u2::view_bundle_v2_post),
         )
         // ── plan002 U2 v9：o2server 精确路径/动词闭合（权威清单 docs/audits/o2server-endpoint-inventory.json）──
         .route(
-            "/api/queryview/importmodel/flag/{flag}/query/{queryFlag}",
+            "/queryview/importmodel/flag/{flag}/query/{queryFlag}",
             get(crate::importmodel_flag_flag_query_queryFlag),
         )
         .route(
-            "/api/queryview/importmodel/list/query/{queryFlag}",
+            "/queryview/importmodel/list/query/{queryFlag}",
             get(crate::importmodel_list_query_queryFlag),
         )
         .route(
-            "/api/queryview/importmodel/list/record/item/paging/{page}/size/{size}",
+            "/queryview/importmodel/list/record/item/paging/{page}/size/{size}",
             post(crate::importmodel_list_record_item_paging_page_size_size),
         )
         .route(
-            "/api/queryview/importmodel/list/record/paging/{page}/size/{size}",
+            "/queryview/importmodel/list/record/paging/{page}/size/{size}",
             post(crate::importmodel_list_record_paging_page_size_size),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}",
+            "/queryview/importmodel/record/{recordId}",
             get(crate::importmodel_record_recordId),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}/mockdeletetoget",
+            "/queryview/importmodel/record/{recordId}/mockdeletetoget",
             get(crate::importmodel_record_recordId_mockdeletetoget),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}/status",
+            "/queryview/importmodel/record/{recordId}/status",
             get(crate::importmodel_record_recordId_status),
         )
         .route(
-            "/api/queryview/importmodel/record/{recordId}",
+            "/queryview/importmodel/record/{recordId}",
             delete(u2::importmodel_record_delete),
         )
         .route(
-            "/api/queryview/importmodel/{id}",
+            "/queryview/importmodel/{id}",
             get(crate::importmodel_id),
         )
         .route(
-            "/api/queryview/importmodel/{id}/execute",
+            "/queryview/importmodel/{id}/execute",
             post(crate::importmodel_id_execute),
         )
         .route(
-            "/api/queryview/neural/list/calculate/model/{modelFlag}/work/{workId}",
+            "/queryview/neural/list/calculate/model/{modelFlag}/work/{workId}",
             get(crate::neural_list_calculate_model_modelFlag_work_workId),
         )
-        .route("/api/queryview/query/list", get(query_list))
+        .route("/queryview/query/list", get(query_list))
         .route(
-            "/api/queryview/query/list/key/{key}",
+            "/queryview/query/list/key/{key}",
             get(crate::query_list_key_key),
         )
-        .route("/api/queryview/query/{flag}", get(crate::query_flag))
+        .route("/queryview/query/{flag}", get(crate::query_flag))
         .route(
-            "/api/queryview/stat/flag/{flag}/query/{queryFlag}/execute",
+            "/queryview/stat/flag/{flag}/query/{queryFlag}/execute",
             put(u2::stat_execute_with_query_put),
         )
         .route(
-            "/api/queryview/stat/flag/{flag}/query/{queryFlag}/execute/mockputtopost",
+            "/queryview/stat/flag/{flag}/query/{queryFlag}/execute/mockputtopost",
             post(u2::stat_execute_with_query_mock),
         )
         .route(
-            "/api/queryview/statement/{flag}/execute/mode/{mode}/page/{page}/size/{size}",
+            "/queryview/statement/{flag}/execute/mode/{mode}/page/{page}/size/{size}",
             post(u2::statement_execute_mode_v2),
         )
         .route(
-            "/api/queryview/statement/{flag}/execute/page/{page}/size/{size}",
+            "/queryview/statement/{flag}/execute/page/{page}/size/{size}",
             post(u2::statement_execute),
         )
         .route(
-            "/api/queryview/table/list/paging/{page}/size/{size}",
+            "/queryview/table/list/paging/{page}/size/{size}",
             post(crate::table_list_paging_page_size_size),
         )
         .route(
-            "/api/queryview/table/list/table/{tableFlag}/row/paging/{page}/size/{size}",
+            "/queryview/table/list/table/{tableFlag}/row/paging/{page}/size/{size}",
             post(crate::table_list_table_tableFlag_row_paging_page_size_size),
         )
         .route(
-            "/api/queryview/table/list/{id}/next/{count}",
+            "/queryview/table/list/{id}/next/{count}",
             get(crate::table_list_id_next_count),
         )
         .route(
-            "/api/queryview/table/list/{id}/row/select",
+            "/queryview/table/list/{id}/row/select",
             post(u2::table_row_select_post),
         )
         .route(
-            "/api/queryview/table/list/{id}/row/select/where/{where}",
+            "/queryview/table/list/{id}/row/select/where/{where}",
             get(crate::table_list_tableFlag_row_select_where_where),
         )
         .route(
-            "/api/queryview/table/list/{id}/row/{rid}/next/{count}",
+            "/queryview/table/list/{id}/row/{rid}/next/{count}",
             get(crate::table_list_tableFlag_row_id_next_count),
         )
         .route(
-            "/api/queryview/table/list/{id}/row/{rid}/prev/{count}",
+            "/queryview/table/list/{id}/row/{rid}/prev/{count}",
             get(crate::table_list_tableFlag_row_id_prev_count),
         )
         .route(
-            "/api/queryview/table/{flag}/row",
+            "/queryview/table/{flag}/row",
             post(u2::table_row_insert),
         )
         .route(
-            "/api/queryview/table/{flag}/row/count/where/{where}",
+            "/queryview/table/{flag}/row/count/where/{where}",
             get(crate::table_tableFlag_row_count_where_where),
         )
         .route(
-            "/api/queryview/table/{flag}/row/delete/all",
+            "/queryview/table/{flag}/row/delete/all",
             delete(crate::table_tableFlag_row_delete_all),
         )
         .route(
-            "/api/queryview/table/{flag}/row/delete/all/mockdeletetoget",
+            "/queryview/table/{flag}/row/delete/all/mockdeletetoget",
             get(crate::table_tableFlag_row_delete_all_mockdeletetoget),
         )
         .route(
-            "/api/queryview/table/{flag}/row/one",
+            "/queryview/table/{flag}/row/one",
             post(u2::table_row_insert_one),
         )
         .route(
-            "/api/queryview/table/{flag}/row/{rid}",
+            "/queryview/table/{flag}/row/{rid}",
             get(crate::table_tableFlag_row_id)
                 .put(crate::table_tableFlag_row_id_mockputtopost)
                 .delete(u2::table_row_delete),
         )
         .route(
-            "/api/queryview/table/{flag}/row/{rid}/mockdeletetoget",
+            "/queryview/table/{flag}/row/{rid}/mockdeletetoget",
             get(crate::table_tableFlag_row_id_mockdeletetoget),
         )
         .route(
-            "/api/queryview/table/{flag}/row/{rid}/mockputtopost",
+            "/queryview/table/{flag}/row/{rid}/mockputtopost",
             post(crate::table_tableFlag_row_id_mockputtopost),
         )
         .route(
-            "/api/queryview/table/{flag}/row/{rid}/part/update",
+            "/queryview/table/{flag}/row/{rid}/part/update",
             post(crate::table_tableFlag_row_id_part_update),
         )
         .route(
-            "/api/queryview/view/excel/result/{flag}",
+            "/queryview/view/excel/result/{flag}",
             get(crate::view_excel_result_flag),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}",
+            "/queryview/view/flag/{flag}/query/{queryFlag}",
             get(crate::view_flag_flag_query_queryFlag),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/bundle",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/bundle",
             put(u2::view_flag_query_bundle_put),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/bundle/mockputtopost",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/bundle/mockputtopost",
             post(u2::view_flag_query_bundle_mock),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/excel",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/excel",
             put(u2::view_flag_query_excel_put),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/excel/mockputtopost",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/excel/mockputtopost",
             post(u2::view_flag_query_excel_mock),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/execute",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/execute",
             put(u2::view_flag_query_execute_put),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/execute/mockputtopost",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/execute/mockputtopost",
             post(u2::view_flag_query_execute_mock),
         )
         .route(
-            "/api/queryview/view/flag/{flag}/query/{queryFlag}/execute/v2/page/{page}/size/{size}",
+            "/queryview/view/flag/{flag}/query/{queryFlag}/execute/v2/page/{page}/size/{size}",
             post(u2::view_execute_v2_flag_query),
         )
         .route(
-            "/api/queryview/view/{id}/bundle",
+            "/queryview/view/{id}/bundle",
             put(u2::view_id_bundle_put),
         )
         .route(
-            "/api/queryview/view/{id}/bundle/mockputtopost",
+            "/queryview/view/{id}/bundle/mockputtopost",
             post(u2::view_id_bundle_mock),
         )
         .route(
-            "/api/queryview/view/{id}/bundle/v2",
+            "/queryview/view/{id}/bundle/v2",
             post(u2::view_bundle_v2_post),
         )
-        .route("/api/queryview/view/{id}/excel", put(u2::view_id_excel_put))
+        .route("/queryview/view/{id}/excel", put(u2::view_id_excel_put))
         .route(
-            "/api/queryview/view/{id}/excel/mockputtopost",
+            "/queryview/view/{id}/excel/mockputtopost",
             post(crate::view_id_excel_mockputtopost),
         )
         .route(
-            "/api/queryview/view/{id}/execute",
+            "/queryview/view/{id}/execute",
             put(u2::view_id_execute_put),
         )
         .route(
-            "/api/queryview/view/{id}/execute/mockputtopost",
+            "/queryview/view/{id}/execute/mockputtopost",
             post(crate::view_id_execute_mockputtopost),
         )
         .route(
-            "/api/queryview/view/{id}/execute/v2/page/{page}/size/{size}",
+            "/queryview/view/{id}/execute/v2/page/{page}/size/{size}",
             post(u2::view_execute_v2_id),
         )
 }

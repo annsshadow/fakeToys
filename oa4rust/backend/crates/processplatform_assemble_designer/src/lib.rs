@@ -250,7 +250,7 @@ pub async fn list_flows(
     ))))
 }
 
-/// GET /api/processplatform/assemble/designer（裸根，桌面 ProcessDesigner 配置串引用）：
+/// GET /processplatform/assemble/designer（裸根，桌面 ProcessDesigner 配置串引用）：
 /// 返回全部流程定义（等价 category=all，取前 100 条）。
 #[allow(non_snake_case)]
 pub async fn designer_bare_list(
@@ -441,7 +441,7 @@ pub async fn preview_flow(
 }
 
 /// 流程平台设计器组装路由
-/// 路由前缀: /api/processplatform/assemble/designer/*
+/// 路由前缀: /processplatform/assemble/designer/*
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     routes::router(pool)
 }

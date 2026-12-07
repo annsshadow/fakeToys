@@ -471,20 +471,20 @@ pub fn file_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
         // folder
         .route(
-            "/api/file/core/entity/folder/list/top",
+            "/file/core/entity/folder/list/top",
             get(folder_list_top),
         )
         .route(
-            "/api/file/core/entity/folder/list/{id}",
+            "/file/core/entity/folder/list/{id}",
             get(folder_list_with_folder),
         )
-        .route("/api/file/core/entity/folder", post(folder_create))
-        .route("/api/file/core/entity/folder/{id}", delete(folder_delete))
+        .route("/file/core/entity/folder", post(folder_create))
+        .route("/file/core/entity/folder/{id}", delete(folder_delete))
         // file
-        .route("/api/file/core/entity/file/list", get(file_list))
-        .route("/api/file/core/entity/file", post(file_create))
+        .route("/file/core/entity/file/list", get(file_list))
+        .route("/file/core/entity/file", post(file_create))
         // complex
-        .route("/api/file/core/entity/complex/top", get(complex_top))
+        .route("/file/core/entity/complex/top", get(complex_top))
         // B3：handler 需要 Extension<DatabaseConnection>，此前 router 忽略 pool 参数
         // 且不挂该 extension，任何请求都在提取期 500（门禁永远执行不到）。
         .layer(Extension(db))

@@ -378,7 +378,7 @@ mod o23_tests {
         let err = AppError::internal_with_source("unit:9", "marker-source");
         let ctx = RequestContext {
             method: "GET".to_string(),
-            path: "/api/demo".to_string(),
+            path: "/demo".to_string(),
             trace_id: Some("trace-123".to_string()),
         };
         let _resp = REQUEST_CONTEXT
@@ -388,7 +388,7 @@ mod o23_tests {
         let logged = String::from_utf8(buffer.0.lock().unwrap().clone()).expect("utf8 log");
         assert!(logged.contains("ERROR"), "必须是 ERROR 级别: {logged}");
         assert!(logged.contains("GET"), "日志缺 method: {logged}");
-        assert!(logged.contains("/api/demo"), "日志缺 path: {logged}");
+        assert!(logged.contains("/demo"), "日志缺 path: {logged}");
         assert!(logged.contains("trace-123"), "日志缺 trace id: {logged}");
         assert!(
             logged.contains("marker-source"),

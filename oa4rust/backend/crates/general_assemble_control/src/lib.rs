@@ -11,7 +11,7 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
-pub const API_BASE: &str = "/api/general_assemble_control";
+pub const API_BASE: &str = "/general_assemble_control";
 pub mod routes;
 
 #[cfg(test)]

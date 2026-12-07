@@ -461,27 +461,27 @@ pub async fn rule_delete(
 pub fn attendance_core_entity_router(db: DatabaseConnection) -> Router {
     // 尝试创建数据库连接，测试环境中可能没有活跃的tokio runtime
     Router::new()
-        .route("/api/attendance/core/entity/record/list", get(record_list))
+        .route("/attendance/core/entity/record/list", get(record_list))
         .route(
-            "/api/attendance/core/entity/record/create",
+            "/attendance/core/entity/record/create",
             post(record_create),
         )
         .route(
-            "/api/attendance/core/entity/record/{id}/update",
+            "/attendance/core/entity/record/{id}/update",
             post(record_update),
         )
         .route(
-            "/api/attendance/core/entity/record/{id}/delete",
+            "/attendance/core/entity/record/{id}/delete",
             post(record_delete),
         )
-        .route("/api/attendance/core/entity/rule/list", get(rule_list))
-        .route("/api/attendance/core/entity/rule/create", post(rule_create))
+        .route("/attendance/core/entity/rule/list", get(rule_list))
+        .route("/attendance/core/entity/rule/create", post(rule_create))
         .route(
-            "/api/attendance/core/entity/rule/{id}/update",
+            "/attendance/core/entity/rule/{id}/update",
             post(rule_update),
         )
         .route(
-            "/api/attendance/core/entity/rule/{id}/delete",
+            "/attendance/core/entity/rule/{id}/delete",
             post(rule_delete),
         )
         .layer(Extension(db))

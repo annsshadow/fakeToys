@@ -60,7 +60,7 @@ struct ComplexTopResponse {
 
 #[utoipa::path(
     get,
-    path = "/api/file/folder/list/top",
+    path = "/file/folder/list/top",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -119,7 +119,7 @@ pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<
 
 #[utoipa::path(
     get,
-    path = "/api/file/folder/list/{id}",
+    path = "/file/folder/list/{id}",
     params(
         ("id" = String, Path, description = "Folder ID")
     ),
@@ -184,7 +184,7 @@ pub async fn folder_list_with_folder(
 
 #[utoipa::path(
     get,
-    path = "/api/file/complex/top",
+    path = "/file/complex/top",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -288,7 +288,7 @@ pub async fn complex_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
 #[utoipa::path(
     post,
-    path = "/api/file/upload",
+    path = "/file/upload",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -491,7 +491,7 @@ pub(crate) async fn upload_file_record(
 
 #[utoipa::path(
     get,
-    path = "/api/file/download/{id}",
+    path = "/file/download/{id}",
     params(
         ("id" = String, Path, description = "File ID")
     ),
@@ -573,7 +573,7 @@ pub async fn file_download(
 
 #[utoipa::path(
     post,
-    path = "/api/file/folder/create",
+    path = "/file/folder/create",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -635,7 +635,7 @@ pub async fn folder_create(
 
 #[utoipa::path(
     post,
-    path = "/api/file/folder/update",
+    path = "/file/folder/update",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -710,7 +710,7 @@ pub async fn folder_update(
 
 #[utoipa::path(
     post,
-    path = "/api/file/folder/remove",
+    path = "/file/folder/remove",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
@@ -776,7 +776,7 @@ pub async fn folder_remove(
 
 #[utoipa::path(
     post,
-    path = "/api/file/permission/set",
+    path = "/file/permission/set",
     request_body = serde_json::Value,
     responses(
         (status = 200, description = "Success", body = serde_json::Value),

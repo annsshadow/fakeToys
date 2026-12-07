@@ -23,9 +23,9 @@ use crate::password::{legacy_compat_from_env, sso_decrypt_payload, sso_encrypt_p
 // 有效期：5 分钟（防止重放攻击）
 //
 // 端点：
-//   GET  /api/authentication/sso/client/{client}/token/{token}  — 解密 token 并登录
-//   POST /api/authentication/sso                                 — 从请求体解密 token
-//   POST /api/authentication/sso/encrypt                         — 加密辅助
+//   GET  /authentication/sso/client/{client}/token/{token}  — 解密 token 并登录
+//   POST /authentication/sso                                 — 从请求体解密 token
+//   POST /authentication/sso/encrypt                         — 加密辅助
 // ──────────────────────────────────────────────────────────────────────────────
 
 const SSO_TOKEN_TTL_MINUTES: i64 = 5;
@@ -54,7 +54,7 @@ pub struct SsoPersonInfo {
     pub name: String,
 }
 
-/// POST /api/authentication/sso
+/// POST /authentication/sso
 pub async fn sso_post_login(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
@@ -73,7 +73,7 @@ pub async fn sso_post_login(
     create_sso_session(&pool, &session_manager, &credential).await
 }
 
-/// GET /api/authentication/sso/client/{client}/token/{token}
+/// GET /authentication/sso/client/{client}/token/{token}
 ///
 /// SSO 浏览器重定向登录：从 URL path 参数提取 client 和 token，
 /// 解密后与 POST 端点流程完全一致。
@@ -95,7 +95,7 @@ pub async fn sso_get_login(
     create_sso_session(&pool, &session_manager, &credential).await
 }
 
-/// POST /api/authentication/sso/encrypt
+/// POST /authentication/sso/encrypt
 pub async fn sso_encrypt(
     Json(req): Json<SsoEncryptRequest>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {

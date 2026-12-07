@@ -16,7 +16,7 @@ use shared::{
     response::ActionResult,
 };
 
-pub const API_BASE: &str = "/api/attendance_assemble_control";
+pub const API_BASE: &str = "/attendance_assemble_control";
 pub mod routes;
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -300,7 +300,7 @@ pub async fn list_statistics(pool: Extension<Pool>) -> Result<Json<ActionResult<
 }
 
 #[axum::debug_handler]
-/// DELETE /api/attendance/assemble/control/rule/{id} — 删除考勤规则
+/// DELETE /attendance/assemble/control/rule/{id} — 删除考勤规则
 #[allow(non_snake_case)]
 pub async fn delete_control_rule(
     pool: Extension<Pool>,
@@ -375,7 +375,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     crate::routes::attendance_assemble_control_routes(pool)
 }
 
-/// GET /api/attendance/assemble/control/attendanceadmin/list/all
+/// GET /attendance/assemble/control/attendanceadmin/list/all
 pub async fn attendanceadmin_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -431,7 +431,7 @@ pub async fn attendanceadmin_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceadmin/{id}
+/// GET /attendance/assemble/control/attendanceadmin/{id}
 pub async fn attendanceadmin_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -492,7 +492,7 @@ pub async fn attendanceadmin_id(
     }
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/appeal/{id}
+/// POST /attendance/assemble/control/attendanceappealInfo/appeal/{id}
 pub async fn attendanceappealInfo_appeal_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -556,7 +556,7 @@ pub async fn attendanceappealInfo_appeal_id(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendanceconfig/list
+/// GET /attendance/assemble/control/attendanceconfig/list
 pub async fn attendanceconfig_list(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -613,7 +613,7 @@ pub async fn attendanceconfig_list(
     )))
 }
 
-/// POST /api/attendance/assemble/control/attendanceconfig/save
+/// POST /attendance/assemble/control/attendanceconfig/save
 pub async fn attendanceconfig_save(
     pool: Extension<Pool>,
     axum::extract::Json(payload): axum::extract::Json<Value>,
@@ -683,7 +683,7 @@ pub async fn attendanceconfig_save(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/archive/{id}
+/// POST /attendance/assemble/control/attendanceappealInfo/archive/{id}
 pub async fn attendanceappealInfo_archive_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -716,7 +716,7 @@ pub async fn attendanceappealInfo_archive_id(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/audit
+/// POST /attendance/assemble/control/attendanceappealInfo/audit
 pub async fn attendanceappealInfo_audit(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -758,7 +758,7 @@ pub async fn attendanceappealInfo_audit(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/check
+/// POST /attendance/assemble/control/attendanceappealInfo/check
 pub async fn attendanceappealInfo_check(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -797,7 +797,7 @@ pub async fn attendanceappealInfo_check(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/next/{count}
+/// GET /attendance/assemble/control/attendanceappealInfo/filter/list/{id}/next/{count}
 pub async fn attendanceappealInfo_filter_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -851,7 +851,7 @@ pub async fn attendanceappealInfo_filter_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/attendanceappealInfo/filter/list/{id}/prev/{count}
 pub async fn attendanceappealInfo_filter_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -905,7 +905,7 @@ pub async fn attendanceappealInfo_filter_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceappealInfo/manager/list/{id}/next/{count}
+/// GET /attendance/assemble/control/attendanceappealInfo/manager/list/{id}/next/{count}
 pub async fn attendanceappealInfo_manager_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -959,7 +959,7 @@ pub async fn attendanceappealInfo_manager_list_id_next_count(
     )))
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/workflow/appeal/{id}
+/// POST /attendance/assemble/control/attendanceappealInfo/workflow/appeal/{id}
 pub async fn attendanceappealInfo_workflow_appeal_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -993,7 +993,7 @@ pub async fn attendanceappealInfo_workflow_appeal_id(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceappealInfo/workflow/sync
+/// POST /attendance/assemble/control/attendanceappealInfo/workflow/sync
 pub async fn attendanceappealInfo_workflow_sync(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -1028,7 +1028,7 @@ pub async fn attendanceappealInfo_workflow_sync(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendanceappealInfo/{id}
+/// GET /attendance/assemble/control/attendanceappealInfo/{id}
 pub async fn attendanceappealInfo_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1085,7 +1085,7 @@ pub async fn attendanceappealInfo_id(
     }
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/analyse
+/// POST /attendance/assemble/control/attendancedetail/analyse
 pub async fn attendancedetail_analyse(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1128,7 +1128,7 @@ pub async fn attendancedetail_analyse(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/analyse/id/{id}
+/// POST /attendance/assemble/control/attendancedetail/analyse/id/{id}
 pub async fn attendancedetail_analyse_id_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1158,7 +1158,7 @@ pub async fn attendancedetail_analyse_id_id(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/analyse/redo
+/// POST /attendance/assemble/control/attendancedetail/analyse/redo
 pub async fn attendancedetail_analyse_redo(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -1189,7 +1189,7 @@ pub async fn attendancedetail_analyse_redo(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/analyse/{startDate}/{endDate}
+/// POST /attendance/assemble/control/attendancedetail/analyse/{startDate}/{endDate}
 pub async fn attendancedetail_analyse_startDate_endDate(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1215,7 +1215,7 @@ pub async fn attendancedetail_analyse_startDate_endDate(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/archive/{id}
+/// POST /attendance/assemble/control/attendancedetail/archive/{id}
 pub async fn attendancedetail_archive_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1249,7 +1249,7 @@ pub async fn attendancedetail_archive_id(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/{cycleYear}/{cycleMonth}
+/// POST /attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/{cycleYear}/{cycleMonth}
 ///
 /// `cycle_year` / `cycle_month` 在真库为 INTEGER（迁移 101 加列），早期 handler 把路径字符串
 /// 直接绑进 `WHERE cycle_year = $1` 会触发 42883（integer = text 无隐式转换）。这里按真实类型
@@ -1296,7 +1296,7 @@ pub async fn attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list
+/// GET /attendance/assemble/control/attendancedetail/filter/list
 pub async fn attendancedetail_filter_list(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1349,7 +1349,7 @@ pub async fn attendancedetail_filter_list(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list/topUnit
+/// GET /attendance/assemble/control/attendancedetail/filter/list/topUnit
 pub async fn attendancedetail_filter_list_topUnit(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -1398,7 +1398,7 @@ pub async fn attendancedetail_filter_list_topUnit(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list/unit
+/// GET /attendance/assemble/control/attendancedetail/filter/list/unit
 pub async fn attendancedetail_filter_list_unit(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -1451,7 +1451,7 @@ pub async fn attendancedetail_filter_list_unit(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list/user
+/// GET /attendance/assemble/control/attendancedetail/filter/list/user
 pub async fn attendancedetail_filter_list_user(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -1500,7 +1500,7 @@ pub async fn attendancedetail_filter_list_user(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list/{id}/next/{count}
+/// GET /attendance/assemble/control/attendancedetail/filter/list/{id}/next/{count}
 pub async fn attendancedetail_filter_list_id_next_count(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1558,7 +1558,7 @@ pub async fn attendancedetail_filter_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/filter/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/attendancedetail/filter/list/{id}/prev/{count}
 pub async fn attendancedetail_filter_list_id_prev_count(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1616,7 +1616,7 @@ pub async fn attendancedetail_filter_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/list/persons/nonesign
+/// GET /attendance/assemble/control/attendancedetail/list/persons/nonesign
 pub async fn attendancedetail_list_persons_nonesign(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -1665,7 +1665,7 @@ pub async fn attendancedetail_list_persons_nonesign(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/list/{file_id}
+/// GET /attendance/assemble/control/attendancedetail/list/{file_id}
 pub async fn attendancedetail_list_file_id(
     pool: Extension<Pool>,
     Path(file_id): Path<String>,
@@ -1715,7 +1715,7 @@ pub async fn attendancedetail_list_file_id(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/mobile/filter/list/page/{page}/count/{count}
+/// GET /attendance/assemble/control/attendancedetail/mobile/filter/list/page/{page}/count/{count}
 pub async fn attendancedetail_mobile_filter_list_page_page_count_count(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1771,7 +1771,7 @@ pub async fn attendancedetail_mobile_filter_list_page_page_count_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/mobile/mobilepreview
+/// GET /attendance/assemble/control/attendancedetail/mobile/mobilepreview
 pub async fn attendancedetail_mobile_mobilepreview(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1834,7 +1834,7 @@ pub async fn attendancedetail_mobile_mobilepreview(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/mobile/my
+/// GET /attendance/assemble/control/attendancedetail/mobile/my
 pub async fn attendancedetail_mobile_my(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1896,7 +1896,7 @@ pub async fn attendancedetail_mobile_my(
     )))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/mobile/recive
+/// POST /attendance/assemble/control/attendancedetail/mobile/recive
 pub async fn attendancedetail_mobile_recive(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1938,7 +1938,7 @@ pub async fn attendancedetail_mobile_recive(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/mobile/{id}
+/// GET /attendance/assemble/control/attendancedetail/mobile/{id}
 pub async fn attendancedetail_mobile_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -1992,7 +1992,7 @@ pub async fn attendancedetail_mobile_id(
     }
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/recive
+/// POST /attendance/assemble/control/attendancedetail/recive
 pub async fn attendancedetail_recive(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2036,7 +2036,7 @@ pub async fn attendancedetail_recive(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail/reciveSingle
+/// POST /attendance/assemble/control/attendancedetail/reciveSingle
 pub async fn attendancedetail_reciveSingle(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2080,7 +2080,7 @@ pub async fn attendancedetail_reciveSingle(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendancedetail/{id}
+/// GET /attendance/assemble/control/attendancedetail/{id}
 pub async fn attendancedetail_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2134,7 +2134,7 @@ pub async fn attendancedetail_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendanceemployeeconfig/list/all
+/// GET /attendance/assemble/control/attendanceemployeeconfig/list/all
 pub async fn attendanceemployeeconfig_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -2182,7 +2182,7 @@ pub async fn attendanceemployeeconfig_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceemployeeconfig/{id}
+/// GET /attendance/assemble/control/attendanceemployeeconfig/{id}
 pub async fn attendanceemployeeconfig_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2235,7 +2235,7 @@ pub async fn attendanceemployeeconfig_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendanceimportfileinfo/list/all
+/// GET /attendance/assemble/control/attendanceimportfileinfo/list/all
 pub async fn attendanceimportfileinfo_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -2282,7 +2282,7 @@ pub async fn attendanceimportfileinfo_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceimportfileinfo/{id}
+/// GET /attendance/assemble/control/attendanceimportfileinfo/{id}
 pub async fn attendanceimportfileinfo_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2334,7 +2334,7 @@ pub async fn attendanceimportfileinfo_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendanceschedulesetting/list/all
+/// GET /attendance/assemble/control/attendanceschedulesetting/list/all
 pub async fn attendanceschedulesetting_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -2379,7 +2379,7 @@ pub async fn attendanceschedulesetting_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceschedulesetting/list/topUnit/{name}
+/// GET /attendance/assemble/control/attendanceschedulesetting/list/topUnit/{name}
 pub async fn attendanceschedulesetting_list_topUnit_name(
     pool: Extension<Pool>,
     Path(_name): Path<String>,
@@ -2425,7 +2425,7 @@ pub async fn attendanceschedulesetting_list_topUnit_name(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceschedulesetting/list/unit/{name}
+/// GET /attendance/assemble/control/attendanceschedulesetting/list/unit/{name}
 pub async fn attendanceschedulesetting_list_unit_name(
     pool: Extension<Pool>,
     Path(name): Path<String>,
@@ -2475,7 +2475,7 @@ pub async fn attendanceschedulesetting_list_unit_name(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceschedulesetting/{id}
+/// GET /attendance/assemble/control/attendanceschedulesetting/{id}
 pub async fn attendanceschedulesetting_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2525,7 +2525,7 @@ pub async fn attendanceschedulesetting_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/next/{count}
+/// GET /attendance/assemble/control/attendanceselfholiday/filter/list/{id}/next/{count}
 pub async fn attendanceselfholiday_filter_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -2576,7 +2576,7 @@ pub async fn attendanceselfholiday_filter_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/attendanceselfholiday/filter/list/{id}/prev/{count}
 pub async fn attendanceselfholiday_filter_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -2627,7 +2627,7 @@ pub async fn attendanceselfholiday_filter_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceselfholiday/list/all
+/// GET /attendance/assemble/control/attendanceselfholiday/list/all
 pub async fn attendanceselfholiday_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -2679,7 +2679,7 @@ pub async fn attendanceselfholiday_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceselfholiday/{id}
+/// GET /attendance/assemble/control/attendanceselfholiday/{id}
 pub async fn attendanceselfholiday_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2736,7 +2736,7 @@ pub async fn attendanceselfholiday_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendancesetting/code/{code}
+/// GET /attendance/assemble/control/attendancesetting/code/{code}
 pub async fn attendancesetting_code_code(
     pool: Extension<Pool>,
     Path(code): Path<String>,
@@ -2777,7 +2777,7 @@ pub async fn attendancesetting_code_code(
     }
 }
 
-/// POST /api/attendance/assemble/control/attendancesetting/enable/type
+/// POST /attendance/assemble/control/attendancesetting/enable/type
 pub async fn attendancesetting_enable_type(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2823,7 +2823,7 @@ pub async fn attendancesetting_enable_type(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/attendancesetting/list/all
+/// GET /attendance/assemble/control/attendancesetting/list/all
 pub async fn attendancesetting_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -2869,7 +2869,7 @@ pub async fn attendancesetting_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancesetting/{id}
+/// GET /attendance/assemble/control/attendancesetting/{id}
 pub async fn attendancesetting_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -2920,7 +2920,7 @@ pub async fn attendancesetting_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}
+/// GET /attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}
 pub async fn attendancestatisticalcycle_cycleDetail_year_month(
     pool: Extension<Pool>,
     Path((year, month)): Path<(String, String)>,
@@ -2966,7 +2966,7 @@ pub async fn attendancestatisticalcycle_cycleDetail_year_month(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendancestatisticalcycle/list/all
+/// GET /attendance/assemble/control/attendancestatisticalcycle/list/all
 pub async fn attendancestatisticalcycle_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -3019,7 +3019,7 @@ pub async fn attendancestatisticalcycle_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancestatisticalcycle/{id}
+/// GET /attendance/assemble/control/attendancestatisticalcycle/{id}
 pub async fn attendancestatisticalcycle_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -3074,7 +3074,7 @@ pub async fn attendancestatisticalcycle_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendancestatisticrequirelog/list/all
+/// GET /attendance/assemble/control/attendancestatisticrequirelog/list/all
 pub async fn attendancestatisticrequirelog_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -3119,7 +3119,7 @@ pub async fn attendancestatisticrequirelog_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendancestatisticrequirelog/{id}
+/// GET /attendance/assemble/control/attendancestatisticrequirelog/{id}
 pub async fn attendancestatisticrequirelog_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -3169,7 +3169,7 @@ pub async fn attendancestatisticrequirelog_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/attendanceworkdayconfig/filter
+/// GET /attendance/assemble/control/attendanceworkdayconfig/filter
 pub async fn attendanceworkdayconfig_filter(
     pool: Extension<Pool>,
     Json(payload): Json<Value>,
@@ -3226,7 +3226,7 @@ pub async fn attendanceworkdayconfig_filter(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceworkdayconfig/list/all
+/// GET /attendance/assemble/control/attendanceworkdayconfig/list/all
 pub async fn attendanceworkdayconfig_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -3271,7 +3271,7 @@ pub async fn attendanceworkdayconfig_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/attendanceworkdayconfig/{id}
+/// GET /attendance/assemble/control/attendanceworkdayconfig/{id}
 pub async fn attendanceworkdayconfig_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -3321,7 +3321,7 @@ pub async fn attendanceworkdayconfig_id(
     }
 }
 
-/// GET /api/attendance/assemble/control/selfholidaysimple/docId/{docId}
+/// GET /attendance/assemble/control/selfholidaysimple/docId/{docId}
 pub async fn selfholidaysimple_docId_docId(
     pool: Extension<Pool>,
     Path(doc_id): Path<String>,
@@ -3368,7 +3368,7 @@ pub async fn selfholidaysimple_docId_docId(
     }
 }
 
-/// POST /api/attendance/assemble/control/statistic/do
+/// POST /attendance/assemble/control/statistic/do
 pub async fn statistic_do(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -3418,7 +3418,7 @@ pub async fn statistic_do(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_personMonth_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3470,7 +3470,7 @@ pub async fn statisticshow_filter_personMonth_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_personMonth_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3525,7 +3525,7 @@ pub async fn statisticshow_filter_personMonth_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/next/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/next/{count}
 pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3573,7 +3573,7 @@ pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/prev/{count}
 pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3621,7 +3621,7 @@ pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/next/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_topUnitMonth_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3670,7 +3670,7 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_topUnitMonth_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3722,7 +3722,7 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/next/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/next/{count}
 pub async fn statisticshow_filter_unitDay_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3774,7 +3774,7 @@ pub async fn statisticshow_filter_unitDay_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/prev/{count}
 pub async fn statisticshow_filter_unitDay_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3826,7 +3826,7 @@ pub async fn statisticshow_filter_unitDay_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/next/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_unitMonth_list_id_next_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3879,7 +3879,7 @@ pub async fn statisticshow_filter_unitMonth_list_id_next_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/prev/{count}
+/// GET /attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_unitMonth_list_id_prev_count(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -3935,7 +3935,7 @@ pub async fn statisticshow_filter_unitMonth_list_id_prev_count(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/person/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/person/{name}/{year}/{month}
 pub async fn statisticshow_person_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -3983,7 +3983,7 @@ pub async fn statisticshow_person_name_year_month(
     }
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/persons/unit/subnested/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/persons/unit/subnested/{name}/{year}/{month}
 pub async fn statisticshow_persons_unit_subnested_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4029,7 +4029,7 @@ pub async fn statisticshow_persons_unit_subnested_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/persons/unit/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/persons/unit/{name}/{year}/{month}
 pub async fn statisticshow_persons_unit_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4075,7 +4075,7 @@ pub async fn statisticshow_persons_unit_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/topUnit/day/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/topUnit/day/{name}/{year}/{month}
 pub async fn statisticshow_topUnit_day_name_year_month(
     pool: Extension<Pool>,
     Path((_name, year, month)): Path<(String, String, String)>,
@@ -4121,7 +4121,7 @@ pub async fn statisticshow_topUnit_day_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/topUnit/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/topUnit/{name}/{year}/{month}
 pub async fn statisticshow_topUnit_name_year_month(
     pool: Extension<Pool>,
     Path((_name, year, month)): Path<(String, String, String)>,
@@ -4168,7 +4168,7 @@ pub async fn statisticshow_topUnit_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/day/topUnit/{name}/{date}
+/// GET /attendance/assemble/control/statisticshow/unit/day/topUnit/{name}/{date}
 pub async fn statisticshow_unit_day_topUnit_name_date(
     pool: Extension<Pool>,
     Path((name, date)): Path<(String, String)>,
@@ -4214,7 +4214,7 @@ pub async fn statisticshow_unit_day_topUnit_name_date(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/day/{name}/{date}
+/// GET /attendance/assemble/control/statisticshow/unit/day/{name}/{date}
 pub async fn statisticshow_unit_day_name_date(
     pool: Extension<Pool>,
     Path((name, date)): Path<(String, String)>,
@@ -4264,7 +4264,7 @@ pub async fn statisticshow_unit_day_name_date(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/day/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/unit/day/{name}/{year}/{month}
 pub async fn statisticshow_unit_day_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4310,7 +4310,7 @@ pub async fn statisticshow_unit_day_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/subnested/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/unit/subnested/{name}/{year}/{month}
 pub async fn statisticshow_unit_subnested_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4356,7 +4356,7 @@ pub async fn statisticshow_unit_subnested_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/sum/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/unit/sum/{name}/{year}/{month}
 pub async fn statisticshow_unit_sum_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4408,7 +4408,7 @@ pub async fn statisticshow_unit_sum_name_year_month(
     }
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/topUnit/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/unit/topUnit/{name}/{year}/{month}
 pub async fn statisticshow_unit_topUnit_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4459,7 +4459,7 @@ pub async fn statisticshow_unit_topUnit_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/statisticshow/unit/{name}/{year}/{month}
+/// GET /attendance/assemble/control/statisticshow/unit/{name}/{year}/{month}
 pub async fn statisticshow_unit_name_year_month(
     pool: Extension<Pool>,
     Path((name, year, month)): Path<(String, String, String)>,
@@ -4510,14 +4510,14 @@ pub async fn statisticshow_unit_name_year_month(
     )))
 }
 
-/// GET /api/attendance/assemble/control/uuid/random
+/// GET /attendance/assemble/control/uuid/random
 pub async fn uuid_random() -> Result<Json<ActionResult<Value>>, AppError> {
     Ok(Json(ActionResult::success(Value::Array(vec![
         Value::String(uuid::Uuid::new_v4().to_string()),
     ]))))
 }
 
-/// GET /api/attendance/assemble/control/workplace/list/all
+/// GET /attendance/assemble/control/workplace/list/all
 pub async fn workplace_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -4559,7 +4559,7 @@ pub async fn workplace_list_all(
     )))
 }
 
-/// GET /api/attendance/assemble/control/workplace/{id}
+/// GET /attendance/assemble/control/workplace/{id}
 pub async fn workplace_id(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -4748,7 +4748,7 @@ async fn delete_owned_record(
 
 // ── legacy POST 创建（9 个，全部真实 INSERT 现有表） ─────────────────
 
-/// POST /api/attendance/assemble/control/attendanceadmin
+/// POST /attendance/assemble/control/attendanceadmin
 pub async fn attendanceadmin_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -4793,7 +4793,7 @@ pub async fn attendanceadmin_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceemployeeconfig
+/// POST /attendance/assemble/control/attendanceemployeeconfig
 pub async fn attendanceemployeeconfig_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -4832,7 +4832,7 @@ pub async fn attendanceemployeeconfig_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceschedulesetting
+/// POST /attendance/assemble/control/attendanceschedulesetting
 pub async fn attendanceschedulesetting_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -4871,7 +4871,7 @@ pub async fn attendanceschedulesetting_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceselfholiday
+/// POST /attendance/assemble/control/attendanceselfholiday
 pub async fn attendanceselfholiday_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -4915,7 +4915,7 @@ pub async fn attendanceselfholiday_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancedetail
+/// POST /attendance/assemble/control/attendancedetail
 pub async fn attendancedetail_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -4963,7 +4963,7 @@ pub async fn attendancedetail_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/selfholidaysimple
+/// POST /attendance/assemble/control/selfholidaysimple
 pub async fn selfholidaysimple_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5007,7 +5007,7 @@ pub async fn selfholidaysimple_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancesetting
+/// POST /attendance/assemble/control/attendancesetting
 pub async fn attendancesetting_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5043,7 +5043,7 @@ pub async fn attendancesetting_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancestatisticalcycle
+/// POST /attendance/assemble/control/attendancestatisticalcycle
 pub async fn attendancestatisticalcycle_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5082,7 +5082,7 @@ pub async fn attendancestatisticalcycle_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendancestatisticrequirelog
+/// POST /attendance/assemble/control/attendancestatisticrequirelog
 pub async fn attendancestatisticrequirelog_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5121,7 +5121,7 @@ pub async fn attendancestatisticrequirelog_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/attendanceworkdayconfig
+/// POST /attendance/assemble/control/attendanceworkdayconfig
 pub async fn attendanceworkdayconfig_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5160,7 +5160,7 @@ pub async fn attendanceworkdayconfig_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/workplace
+/// POST /attendance/assemble/control/workplace
 pub async fn workplace_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5197,7 +5197,7 @@ pub async fn workplace_create(
 
 // ── legacy DELETE（13 个，链式注册到既有路径；真实 DELETE + 权限校验） ──
 
-/// DELETE /api/attendance/assemble/control/attendanceadmin/{id}
+/// DELETE /attendance/assemble/control/attendanceadmin/{id}
 pub async fn attendanceadmin_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5213,7 +5213,7 @@ pub async fn attendanceadmin_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceappealInfo/{id}
+/// DELETE /attendance/assemble/control/attendanceappealInfo/{id}
 pub async fn attendanceappealInfo_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5222,7 +5222,7 @@ pub async fn attendanceappealInfo_delete(
     delete_owned_record(&pool, "x_attendance_appeal_info", &id, &session).await
 }
 
-/// DELETE /api/attendance/assemble/control/attendancedetail/{id}
+/// DELETE /attendance/assemble/control/attendancedetail/{id}
 pub async fn attendancedetail_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5231,7 +5231,7 @@ pub async fn attendancedetail_delete(
     delete_owned_record(&pool, "x_attendance_detail", &id, &session).await
 }
 
-/// DELETE /api/attendance/assemble/control/attendancedetail/mobile/{id}
+/// DELETE /attendance/assemble/control/attendancedetail/mobile/{id}
 pub async fn attendancedetail_mobile_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5240,7 +5240,7 @@ pub async fn attendancedetail_mobile_delete(
     delete_owned_record(&pool, "x_attendance_detail", &id, &session).await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceemployeeconfig/{id}
+/// DELETE /attendance/assemble/control/attendanceemployeeconfig/{id}
 pub async fn attendanceemployeeconfig_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5256,7 +5256,7 @@ pub async fn attendanceemployeeconfig_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceimportfileinfo/{id}
+/// DELETE /attendance/assemble/control/attendanceimportfileinfo/{id}
 pub async fn attendanceimportfileinfo_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5272,7 +5272,7 @@ pub async fn attendanceimportfileinfo_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceschedulesetting/{id}
+/// DELETE /attendance/assemble/control/attendanceschedulesetting/{id}
 pub async fn attendanceschedulesetting_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5288,7 +5288,7 @@ pub async fn attendanceschedulesetting_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceselfholiday/{id}
+/// DELETE /attendance/assemble/control/attendanceselfholiday/{id}
 pub async fn attendanceselfholiday_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5297,7 +5297,7 @@ pub async fn attendanceselfholiday_delete(
     delete_owned_record(&pool, "x_attendance_selfholiday", &id, &session).await
 }
 
-/// DELETE /api/attendance/assemble/control/attendancesetting/{id}
+/// DELETE /attendance/assemble/control/attendancesetting/{id}
 pub async fn attendancesetting_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5313,7 +5313,7 @@ pub async fn attendancesetting_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendancestatisticalcycle/{id}
+/// DELETE /attendance/assemble/control/attendancestatisticalcycle/{id}
 pub async fn attendancestatisticalcycle_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5329,7 +5329,7 @@ pub async fn attendancestatisticalcycle_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendancestatisticrequirelog/{id}
+/// DELETE /attendance/assemble/control/attendancestatisticrequirelog/{id}
 pub async fn attendancestatisticrequirelog_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5345,7 +5345,7 @@ pub async fn attendancestatisticrequirelog_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/attendanceworkdayconfig/{id}
+/// DELETE /attendance/assemble/control/attendanceworkdayconfig/{id}
 pub async fn attendanceworkdayconfig_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5361,7 +5361,7 @@ pub async fn attendanceworkdayconfig_delete(
     .await
 }
 
-/// DELETE /api/attendance/assemble/control/workplace/{id}
+/// DELETE /attendance/assemble/control/workplace/{id}
 pub async fn workplace_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5370,7 +5370,7 @@ pub async fn workplace_delete(
     delete_admin_record(&pool, "x_attendance_workplace", &id, &session, "workplace").await
 }
 
-/// DELETE /api/attendance/assemble/control/selfholidaysimple/docId/{docId}
+/// DELETE /attendance/assemble/control/selfholidaysimple/docId/{docId}
 pub async fn selfholidaysimple_docId_docId_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5381,7 +5381,7 @@ pub async fn selfholidaysimple_docId_docId_delete(
 
 // ── v2 group（6 个） ────────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/group/{id}
+/// GET /attendance/assemble/control/v2/group/{id}
 pub async fn v2_group_get(
     pool: Extension<Pool>,
     Path(id): Path<String>,
@@ -5457,7 +5457,7 @@ pub async fn v2_group_get(
     }
 }
 
-/// GET /api/attendance/assemble/control/v2/group/{id}/delete
+/// GET /attendance/assemble/control/v2/group/{id}/delete
 pub async fn v2_group_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5466,7 +5466,7 @@ pub async fn v2_group_delete(
     delete_owned_record(&pool, "x_attendance_v2_group", &id, &session).await
 }
 
-/// GET /api/attendance/assemble/control/v2/group/{id}/refresh/participate
+/// GET /attendance/assemble/control/v2/group/{id}/refresh/participate
 pub async fn v2_group_refresh_participate(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -5513,7 +5513,7 @@ pub async fn v2_group_refresh_participate(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/group/person/{person}/date/{date}
+/// GET /attendance/assemble/control/v2/group/person/{person}/date/{date}
 pub async fn v2_group_person_date(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5581,7 +5581,7 @@ pub async fn v2_group_person_date(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/group
+/// POST /attendance/assemble/control/v2/group
 pub async fn v2_group_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5626,7 +5626,7 @@ pub async fn v2_group_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/group/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/group/list/{page}/size/{size}
 pub async fn v2_group_list_page_size(
     pool: Extension<Pool>,
     Path((page, size)): Path<(i64, i64)>,
@@ -5724,7 +5724,7 @@ pub async fn v2_group_list_page_size(
 
 // ── v2 shift（5 个） ───────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/shift/{id}
+/// GET /attendance/assemble/control/v2/shift/{id}
 pub async fn v2_shift_get(
     pool: Extension<Pool>,
     Path(id): Path<String>,
@@ -5784,7 +5784,7 @@ pub async fn v2_shift_get(
     }
 }
 
-/// GET /api/attendance/assemble/control/v2/shift/delete/{id}
+/// GET /attendance/assemble/control/v2/shift/delete/{id}
 pub async fn v2_shift_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5793,7 +5793,7 @@ pub async fn v2_shift_delete(
     delete_owned_record(&pool, "x_attendance_v2_shift", &id, &session).await
 }
 
-/// POST /api/attendance/assemble/control/v2/shift/create
+/// POST /attendance/assemble/control/v2/shift/create
 pub async fn v2_shift_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -5854,7 +5854,7 @@ pub async fn v2_shift_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/shift/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/shift/list/{page}/size/{size}
 pub async fn v2_shift_list_page_size(
     pool: Extension<Pool>,
     Path((page, size)): Path<(i64, i64)>,
@@ -5946,7 +5946,7 @@ pub async fn v2_shift_list_page_size(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/shift/update
+/// POST /attendance/assemble/control/v2/shift/update
 pub async fn v2_shift_update(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6025,7 +6025,7 @@ pub async fn v2_shift_update(
 
 // ── v2 leave（5 个） ───────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/leave/delete/{id}
+/// GET /attendance/assemble/control/v2/leave/delete/{id}
 pub async fn v2_leave_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6034,7 +6034,7 @@ pub async fn v2_leave_delete(
     delete_owned_record(&pool, "x_attendance_v2_leave", &id, &session).await
 }
 
-/// GET /api/attendance/assemble/control/v2/leave/import/result/flag/{flag}
+/// GET /attendance/assemble/control/v2/leave/import/result/flag/{flag}
 pub async fn v2_leave_import_result_flag(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
@@ -6061,7 +6061,7 @@ pub async fn v2_leave_import_result_flag(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/leave
+/// POST /attendance/assemble/control/v2/leave
 pub async fn v2_leave_create(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6108,7 +6108,7 @@ pub async fn v2_leave_create(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/leave/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/leave/list/{page}/size/{size}
 pub async fn v2_leave_list_page_size(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6207,7 +6207,7 @@ pub async fn v2_leave_list_page_size(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/leave/import
+/// POST /attendance/assemble/control/v2/leave/import
 pub async fn v2_leave_import(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6296,7 +6296,7 @@ pub async fn v2_leave_import(
 
 // ── v2 config（4 个，复用 x_attendance_config 分类存储） ────────────
 
-/// GET /api/attendance/assemble/control/v2/config
+/// GET /attendance/assemble/control/v2/config
 pub async fn v2_config_get(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
@@ -6318,7 +6318,7 @@ pub async fn v2_config_get(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
     Ok(Json(ActionResult::success(Value::Object(result))))
 }
 
-/// POST /api/attendance/assemble/control/v2/config
+/// POST /attendance/assemble/control/v2/config
 pub async fn v2_config_post(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6377,7 +6377,7 @@ pub async fn v2_config_post(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/config/person
+/// GET /attendance/assemble/control/v2/config/person
 pub async fn v2_config_person_get(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6402,7 +6402,7 @@ pub async fn v2_config_person_get(
     Ok(Json(ActionResult::success(Value::Object(result))))
 }
 
-/// POST /api/attendance/assemble/control/v2/config/person
+/// POST /attendance/assemble/control/v2/config/person
 pub async fn v2_config_person_post(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -6463,7 +6463,7 @@ pub async fn v2_config_person_post(
 
 // ── v2 record / detail / my（4 个） ────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/record/{id}
+/// GET /attendance/assemble/control/v2/record/{id}
 pub async fn v2_record_get(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -6519,7 +6519,7 @@ pub async fn v2_record_get(
     }
 }
 
-/// POST /api/attendance/assemble/control/v2/record/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/record/list/{page}/size/{size}
 pub async fn v2_record_list_page_size(
     pool: Extension<Pool>,
     Path((page, size)): Path<(i64, i64)>,
@@ -6596,7 +6596,7 @@ pub async fn v2_record_list_page_size(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/detail/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/detail/list/{page}/size/{size}
 pub async fn v2_detail_list_page_size(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -6698,7 +6698,7 @@ pub async fn v2_detail_list_page_size(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/my/statistic
+/// POST /attendance/assemble/control/v2/my/statistic
 pub async fn v2_my_statistic(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7284,7 +7284,7 @@ fn stat_row_to_value(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
 
 // ── dingding 端点（8 个） ──────────────────────────────────────────
 
-/// DELETE /api/attendance/assemble/control/dingding/all
+/// DELETE /attendance/assemble/control/dingding/all
 pub async fn dingding_delete_all(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7292,7 +7292,7 @@ pub async fn dingding_delete_all(
     ddqy_delete_all(&pool, "x_attendance_dingding_detail", "dingding", &session).await
 }
 
-/// GET /api/attendance/assemble/control/dingding/sync/from/{from}/to/{to}/start
+/// GET /attendance/assemble/control/dingding/sync/from/{from}/to/{to}/start
 pub async fn dingding_sync_start(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -7305,14 +7305,14 @@ pub async fn dingding_sync_start(
     ddqy_sync_start(&pool, "dingding", &from, &to).await
 }
 
-/// GET /api/attendance/assemble/control/dingding/sync/list
+/// GET /attendance/assemble/control/dingding/sync/list
 pub async fn dingding_sync_list(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     ddqy_sync_list(&pool, "dingding").await
 }
 
-/// PUT /api/attendance/assemble/control/dingding/attendance/list/{id}/next/{count}
+/// PUT /attendance/assemble/control/dingding/attendance/list/{id}/next/{count}
 pub async fn dingding_attendance_list_next(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -7321,7 +7321,7 @@ pub async fn dingding_attendance_list_next(
     ddqy_attendance_list_next(&pool, "x_attendance_dingding_detail", &id, count, body).await
 }
 
-/// GET /api/attendance/assemble/control/dingding/statistic/person/year/{year}/month/{month}
+/// GET /attendance/assemble/control/dingding/statistic/person/year/{year}/month/{month}
 pub async fn dingding_statistic_person_trigger(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7338,7 +7338,7 @@ pub async fn dingding_statistic_person_trigger(
     .await
 }
 
-/// GET /api/attendance/assemble/control/dingding/statistic/unit/year/{year}/month/{month}/day/{day}
+/// GET /attendance/assemble/control/dingding/statistic/unit/year/{year}/month/{month}/day/{day}
 pub async fn dingding_statistic_unit_day_trigger(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7356,7 +7356,7 @@ pub async fn dingding_statistic_unit_day_trigger(
     .await
 }
 
-/// GET /api/attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}
+/// GET /attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}
 pub async fn dingdingstatistic_person(
     pool: Extension<Pool>,
     Path((person, year, month)): Path<(String, String, String)>,
@@ -7372,7 +7372,7 @@ pub async fn dingdingstatistic_person(
     .await
 }
 
-/// GET /api/attendance/assemble/control/dingdingstatistic/person/unit/{unit}/{year}/{month}
+/// GET /attendance/assemble/control/dingdingstatistic/person/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_person_unit(
     pool: Extension<Pool>,
     Path((unit, year, month)): Path<(String, String, String)>,
@@ -7389,7 +7389,7 @@ pub async fn dingdingstatistic_person_unit(
     .await
 }
 
-/// GET /api/attendance/assemble/control/dingdingstatistic/unit/{unit}/{year}/{month}
+/// GET /attendance/assemble/control/dingdingstatistic/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_unit(
     pool: Extension<Pool>,
     Path((unit, year, month)): Path<(String, String, String)>,
@@ -7428,7 +7428,7 @@ pub async fn dingdingstatistic_unit(
 
 // ── qywx 端点（8 个，与 dingding 同构） ────────────────────────────
 
-/// DELETE /api/attendance/assemble/control/qywx/all
+/// DELETE /attendance/assemble/control/qywx/all
 pub async fn qywx_delete_all(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7436,7 +7436,7 @@ pub async fn qywx_delete_all(
     ddqy_delete_all(&pool, "x_attendance_qywx_detail", "qywx", &session).await
 }
 
-/// GET /api/attendance/assemble/control/qywx/sync/from/{from}/to/{to}/start
+/// GET /attendance/assemble/control/qywx/sync/from/{from}/to/{to}/start
 pub async fn qywx_sync_start(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -7447,12 +7447,12 @@ pub async fn qywx_sync_start(
     ddqy_sync_start(&pool, "qywx", &from, &to).await
 }
 
-/// GET /api/attendance/assemble/control/qywx/sync/list
+/// GET /attendance/assemble/control/qywx/sync/list
 pub async fn qywx_sync_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     ddqy_sync_list(&pool, "qywx").await
 }
 
-/// PUT /api/attendance/assemble/control/qywx/attendance/list/{id}/next/{count}
+/// PUT /attendance/assemble/control/qywx/attendance/list/{id}/next/{count}
 pub async fn qywx_attendance_list_next(
     pool: Extension<Pool>,
     Path((id, count)): Path<(String, i64)>,
@@ -7461,7 +7461,7 @@ pub async fn qywx_attendance_list_next(
     ddqy_attendance_list_next(&pool, "x_attendance_qywx_detail", &id, count, body).await
 }
 
-/// GET /api/attendance/assemble/control/qywx/statistic/person/year/{year}/month/{month}
+/// GET /attendance/assemble/control/qywx/statistic/person/year/{year}/month/{month}
 pub async fn qywx_statistic_person_trigger(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7478,7 +7478,7 @@ pub async fn qywx_statistic_person_trigger(
     .await
 }
 
-/// GET /api/attendance/assemble/control/qywx/statistic/unit/year/{year}/month/{month}/day/{day}
+/// GET /attendance/assemble/control/qywx/statistic/unit/year/{year}/month/{month}/day/{day}
 pub async fn qywx_statistic_unit_day_trigger(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7496,7 +7496,7 @@ pub async fn qywx_statistic_unit_day_trigger(
     .await
 }
 
-/// GET /api/attendance/assemble/control/qywxstatistic/person/{person}/{year}/{month}
+/// GET /attendance/assemble/control/qywxstatistic/person/{person}/{year}/{month}
 pub async fn qywxstatistic_person(
     pool: Extension<Pool>,
     Path((person, year, month)): Path<(String, String, String)>,
@@ -7512,7 +7512,7 @@ pub async fn qywxstatistic_person(
     .await
 }
 
-/// GET /api/attendance/assemble/control/qywxstatistic/person/unit/{unit}/{year}/{month}
+/// GET /attendance/assemble/control/qywxstatistic/person/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_person_unit(
     pool: Extension<Pool>,
     Path((unit, year, month)): Path<(String, String, String)>,
@@ -7528,7 +7528,7 @@ pub async fn qywxstatistic_person_unit(
     .await
 }
 
-/// GET /api/attendance/assemble/control/qywxstatistic/unit/{unit}/{year}/{month}
+/// GET /attendance/assemble/control/qywxstatistic/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_unit(
     pool: Extension<Pool>,
     Path((unit, year, month)): Path<(String, String, String)>,
@@ -7547,7 +7547,7 @@ pub async fn qywxstatistic_unit(
 // 状态常量对齐 AttendanceV2AppealInfo：0 待处理 / 1 审批中 / 2 通过 /
 // 3 不通过 / 4 管理员已处理。
 
-/// POST /api/attendance/assemble/control/v2/appeal/list/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/appeal/list/{page}/size/{size}
 pub async fn v2_appeal_list_page_size(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7661,7 +7661,7 @@ fn v2_appeal_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     ]))
 }
 
-/// POST /api/attendance/assemble/control/v2/appeal/list/manager/{page}/size/{size}
+/// POST /attendance/assemble/control/v2/appeal/list/manager/{page}/size/{size}
 pub async fn v2_appeal_manager_list_page_size(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7719,7 +7719,7 @@ pub async fn v2_appeal_manager_list_page_size(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/appeal/{id}
+/// GET /attendance/assemble/control/v2/appeal/{id}
 pub async fn v2_appeal_get(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -7775,7 +7775,7 @@ async fn appeal_owner_gate(
     Ok(Some(row))
 }
 
-/// GET /api/attendance/assemble/control/v2/appeal/{id}/manager/status
+/// GET /attendance/assemble/control/v2/appeal/{id}/manager/status
 pub async fn v2_appeal_manager_status(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7808,7 +7808,7 @@ pub async fn v2_appeal_manager_status(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/appeal/{id}/start/check
+/// GET /attendance/assemble/control/v2/appeal/{id}/start/check
 pub async fn v2_appeal_start_check(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7851,7 +7851,7 @@ pub async fn v2_appeal_start_check(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/appeal/{id}/start/process
+/// POST /attendance/assemble/control/v2/appeal/{id}/start/process
 pub async fn v2_appeal_start_process(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7893,7 +7893,7 @@ pub async fn v2_appeal_start_process(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/appeal/{id}/reset/status
+/// GET /attendance/assemble/control/v2/appeal/{id}/reset/status
 pub async fn v2_appeal_reset_status(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7928,7 +7928,7 @@ pub async fn v2_appeal_reset_status(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/appeal/{id}/end/process
+/// POST /attendance/assemble/control/v2/appeal/{id}/end/process
 pub async fn v2_appeal_end_process(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -7974,7 +7974,7 @@ pub async fn v2_appeal_end_process(
 
 // ── v2 detail（4 个） ──────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/detail/rebuild/person/{person}/date/{date}
+/// GET /attendance/assemble/control/v2/detail/rebuild/person/{person}/date/{date}
 pub async fn v2_detail_rebuild_person_date(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8021,7 +8021,7 @@ pub async fn v2_detail_rebuild_person_date(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/detail/statistic/{detailId}/list/record
+/// GET /attendance/assemble/control/v2/detail/statistic/{detailId}/list/record
 pub async fn v2_detail_statistic_record_list(
     pool: Extension<Pool>,
     Path(detail_id): Path<String>,
@@ -8132,7 +8132,7 @@ async fn detail_statistic_aggregate(
         .collect())
 }
 
-/// POST /api/attendance/assemble/control/v2/detail/statistic/filter
+/// POST /attendance/assemble/control/v2/detail/statistic/filter
 pub async fn v2_detail_statistic_filter(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8157,7 +8157,7 @@ pub async fn v2_detail_statistic_filter(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/detail/statistic/export/filter
+/// POST /attendance/assemble/control/v2/detail/statistic/export/filter
 pub async fn v2_detail_statistic_export_filter(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8201,7 +8201,7 @@ fn extract_stat_filter(body: Option<&Json<Value>>, empty: &String) -> (String, S
 
 // ── v2 group rebuild（1 个）+ groupschedule（4 个） ────────────────
 
-/// GET /api/attendance/assemble/control/v2/group/rebuild/detail/group/{groupId}/date/{date}
+/// GET /attendance/assemble/control/v2/group/rebuild/detail/group/{groupId}/date/{date}
 pub async fn v2_group_rebuild_detail_group_date(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8322,7 +8322,7 @@ pub async fn v2_group_rebuild_detail_group_date(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/groupschedule
+/// POST /attendance/assemble/control/v2/groupschedule
 pub async fn v2_groupschedule_post(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8401,7 +8401,7 @@ pub async fn v2_groupschedule_post(
     }
 }
 
-/// GET /api/attendance/assemble/control/v2/groupschedule/config/group/{groupId}
+/// GET /attendance/assemble/control/v2/groupschedule/config/group/{groupId}
 pub async fn v2_groupschedule_config_get(
     pool: Extension<Pool>,
     Path(group_id): Path<String>,
@@ -8445,7 +8445,7 @@ pub async fn v2_groupschedule_config_get(
     }
 }
 
-/// GET /api/attendance/assemble/control/v2/groupschedule/list/group/{groupId}/month/{month}
+/// GET /attendance/assemble/control/v2/groupschedule/list/group/{groupId}/month/{month}
 pub async fn v2_groupschedule_list_group_month(
     pool: Extension<Pool>,
     Path((group_id, month)): Path<(String, String)>,
@@ -8499,7 +8499,7 @@ pub async fn v2_groupschedule_list_group_month(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/groupschedule/list/filter
+/// POST /attendance/assemble/control/v2/groupschedule/list/filter
 pub async fn v2_groupschedule_list_filter(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -8582,7 +8582,7 @@ pub async fn v2_groupschedule_list_filter(
 
 // ── v2 leave template（1 个） ──────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/leave/template
+/// GET /attendance/assemble/control/v2/leave/template
 pub async fn v2_leave_template() -> Result<Json<ActionResult<Value>>, AppError> {
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -8625,7 +8625,7 @@ fn business_today() -> String {
     business_today_from_unix(now_unix_secs())
 }
 
-/// GET /api/attendance/assemble/control/v2/mobile/check/pre
+/// GET /attendance/assemble/control/v2/mobile/check/pre
 pub async fn v2_mobile_pre_check(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8808,7 +8808,7 @@ async fn mobile_check_impl(
     Ok((id, false))
 }
 
-/// POST /api/attendance/assemble/control/v2/mobile/check
+/// POST /attendance/assemble/control/v2/mobile/check
 pub async fn v2_mobile_check(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8825,7 +8825,7 @@ pub async fn v2_mobile_check(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/mobile/check/ from/out
+/// POST /attendance/assemble/control/v2/mobile/check/ from/out
 pub async fn v2_mobile_check_from_out(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8852,14 +8852,14 @@ pub async fn v2_mobile_check_from_out(
 
 // ── v2 my（4 个） ──────────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/my/version
+/// GET /attendance/assemble/control/v2/my/version
 pub async fn v2_my_version() -> Result<Json<ActionResult<Value>>, AppError> {
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("version".to_string(), Value::String("2".to_string()))]),
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/my/controls
+/// GET /attendance/assemble/control/v2/my/controls
 pub async fn v2_my_controls(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8889,7 +8889,7 @@ pub async fn v2_my_controls(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/my/detail/list
+/// POST /attendance/assemble/control/v2/my/detail/list
 pub async fn v2_my_detail_list(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8970,7 +8970,7 @@ pub async fn v2_my_detail_list(
     )))
 }
 
-/// POST /api/attendance/assemble/control/v2/my/rest/date/check
+/// POST /attendance/assemble/control/v2/my/rest/date/check
 pub async fn v2_my_rest_date_check(
     pool: Extension<Pool>,
     body: Option<Json<Value>>,
@@ -9017,7 +9017,7 @@ pub async fn v2_my_rest_date_check(
 
 // ── v2 record（4 个） ──────────────────────────────────────────────
 
-/// GET /api/attendance/assemble/control/v2/record/delete/people/{people}/date/{date}
+/// GET /attendance/assemble/control/v2/record/delete/people/{people}/date/{date}
 pub async fn v2_record_delete_people_date(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -9069,7 +9069,7 @@ pub async fn v2_record_delete_people_date(
     ))))
 }
 
-/// GET /api/attendance/assemble/control/v2/record/template
+/// GET /attendance/assemble/control/v2/record/template
 pub async fn v2_record_template() -> Result<Json<ActionResult<Value>>, AppError> {
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -9246,7 +9246,7 @@ async fn import_checkin_rows(
     Ok((inserted, ids))
 }
 
-/// POST /api/attendance/assemble/control/v2/record/import
+/// POST /attendance/assemble/control/v2/record/import
 pub async fn v2_record_import(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -9280,7 +9280,7 @@ pub async fn v2_record_import(
     ))))
 }
 
-/// POST /api/attendance/assemble/control/v2/record/import/daily
+/// POST /attendance/assemble/control/v2/record/import/daily
 pub async fn v2_record_import_daily(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -9338,7 +9338,7 @@ pub async fn v2_record_import_daily(
 
 // ── v2 workplace（4 个，复用 x_attendance_workplace 表） ───────────
 
-/// POST /api/attendance/assemble/control/v2/workplace
+/// POST /attendance/assemble/control/v2/workplace
 pub async fn v2_workplace_post(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -9415,7 +9415,7 @@ pub async fn v2_workplace_post(
     }
 }
 
-/// DELETE /api/attendance/assemble/control/v2/workplace/{id}
+/// DELETE /attendance/assemble/control/v2/workplace/{id}
 pub async fn v2_workplace_delete(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -9424,7 +9424,7 @@ pub async fn v2_workplace_delete(
     delete_admin_record(&pool, "x_attendance_workplace", &id, &session, "workplace").await
 }
 
-/// GET /api/attendance/assemble/control/v2/workplace/list/all
+/// GET /attendance/assemble/control/v2/workplace/list/all
 pub async fn v2_workplace_list_all(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
@@ -9472,7 +9472,7 @@ fn workplace_row_value(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     ]))
 }
 
-/// POST /api/attendance/assemble/control/v2/workplace/list/ids
+/// POST /attendance/assemble/control/v2/workplace/list/ids
 pub async fn v2_workplace_list_ids(
     pool: Extension<Pool>,
     Json(payload): Json<Value>,

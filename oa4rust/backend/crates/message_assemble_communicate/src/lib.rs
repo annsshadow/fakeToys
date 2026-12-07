@@ -1990,7 +1990,7 @@ pub async fn im_msg_upload_conversationId_type_type(
     let id = Uuid::new_v4().to_string();
     let content_b64 = base64::engine::general_purpose::STANDARD.encode(&data);
     let file_size = data.len().to_string();
-    let file_url = format!("/api/message/assemble/communicate/im/msg/download/{id}");
+    let file_url = format!("/message/assemble/communicate/im/msg/download/{id}");
     let file_mime = file_mime.unwrap_or_else(|| "application/octet-stream".to_string());
 
     let result = client
