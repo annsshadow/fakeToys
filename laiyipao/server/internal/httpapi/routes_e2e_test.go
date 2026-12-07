@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
@@ -116,7 +116,7 @@ func newE2EWith(t *testing.T, mutate func(*config.Config)) *e2e {
 	t.Cleanup(db.Close)
 
 	svc := service.New(db, cfg)
-	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	srv := New(svc)
 	srv.Register(app)
 	return &e2e{app: app, svc: svc, pool: db.Pool.Raw(), srv: srv}
@@ -140,7 +140,7 @@ func (e *e2e) do(t *testing.T, method, url, token string, body any) (int, map[st
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("%s %s 执行失败：%v", method, url, err)
 	}
@@ -161,7 +161,7 @@ func (e *e2e) getRaw(t *testing.T, url, token string) (int, []byte) {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("GET %s 执行失败：%v", url, err)
 	}
@@ -248,7 +248,7 @@ func TestE2EHealthAndCORS(t *testing.T) {
 
 	// Register 挂的全局中间件必须在真实路由上生效
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
-	resp, err := e.app.Test(req, 5000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -274,7 +274,7 @@ func TestE2EGuestLoginAndRefreshChain(t *testing.T) {
 	// 坏 JSON → 400（直接构造非 JSON 字节流，绕过结构化 body）
 	rawReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/guest", strings.NewReader("{invalid"))
 	rawReq.Header.Set("Content-Type", "application/json")
-	resp, err := e.app.Test(rawReq, 5000)
+	resp, err := e.app.Test(rawReq, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

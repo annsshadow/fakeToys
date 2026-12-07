@@ -208,7 +208,7 @@ type SettleInput struct {
 	// 缺了它第三方无法复现原局，验真会把正常对局判成伪造。
 	CardPicks []int `json:"card_picks"`
 	// ReactionTimeline 逐次反应归因仅用于战报展示；服务端归一化后落库，不参与结算裁决/score/loot/replay_hash。
-	ReactionTimeline []ReactionTimelineEvent `json:"reaction_timeline,omitempty"`
+	ReactionTimeline ReactionTimeline `json:"reaction_timeline,omitempty"`
 }
 
 // SettleLimits 是校验阈值。

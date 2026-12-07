@@ -2,7 +2,9 @@
 # 安装：pip install -r requirements-torch.txt
 # 注意：torch 需与你的 Python / CUDA 版本匹配，具体版本见 https://pytorch.org/get-started/locally/
 # Python 3.14 可直接 `pip install torch`（自 torch 2.14 起提供 cp314 轮子）；
-# 代码使用 torch 2.4+ 的统一 AMP API（torch.amp.GradScaler），故下限为 2.4。
-torch>=2.4
-numpy>=1.24
-pytest>=9.1.1
+# 代码使用 torch 2.4+ 的统一 AMP API（torch.amp.GradScaler），故历史下限为 2.4。
+# 2026-11-29：下限抬到 PyPI 最新稳定版 2.15.0（CPU/CUDA 轮子齐备，含 cp312/cp314）。
+# 如用非默认 CUDA 版本，请按 pytorch.org 的索引覆盖安装，pip 只需满足此下限。
+torch>=2.15.0
+numpy>=2.5.5
+pytest>=9.2.0

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // r86Key 生成**本次测试唯一**的幂等键：e2e 共享 dev 库，
@@ -45,7 +45,7 @@ func postIdem(t *testing.T, e *e2e, path, adminTok, key string, body any) idemRe
 	if key != "" {
 		req.Header.Set("Idempotency-Key", key)
 	}
-	resp, err := e.app.Test(req, 30000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(30000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("POST %s 失败：%v", path, err)
 	}

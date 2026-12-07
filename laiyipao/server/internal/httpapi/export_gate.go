@@ -20,7 +20,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -90,8 +90,8 @@ func (s *Server) exportGate() *exportGate {
 // 在路由层统一套用，避免「新增导出忘记加闸」——导出清单在 routes.go，
 // 与其它读路由同处一处，漏加会在评审时直接可见。
 func (s *Server) withExportSlot(h fiber.Handler) fiber.Handler {
-	return func(c *fiber.Ctx) error {
-		release, err := s.exportGate().acquire(c.UserContext())
+	return func(c fiber.Ctx) error {
+		release, err := s.exportGate().acquire(c.Context())
 		if err != nil {
 			return err
 		}

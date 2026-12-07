@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -41,11 +41,8 @@ import (
 // renderOnce 把错误交给真实的 httperr.Render，返回对外可见的三元组。
 func renderOnce(t *testing.T, err error) (status int, code, retryAfter string) {
 	t.Helper()
-	app := fiber.New(fiber.Config{
-		ErrorHandler:          httperr.Render,
-		DisableStartupMessage: true,
-	})
-	app.Get("/x", func(c *fiber.Ctx) error { return err })
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+	app.Get("/x", func(c fiber.Ctx) error { return err })
 	resp, testErr := app.Test(httptest.NewRequest("GET", "/x", nil))
 	if testErr != nil {
 		t.Fatalf("请求执行失败：%v", testErr)

@@ -13,8 +13,9 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EMyPurchasesRequiresAuth(t *testing.T) {
@@ -22,7 +23,7 @@ func TestE2EMyPurchasesRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("GET", "/api/v1/me/purchases", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -51,7 +52,7 @@ func TestE2EMyPurchasesSucceeds(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/me/purchases", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -88,7 +89,7 @@ func TestE2EMyPurchasesEmpty(t *testing.T) {
 	_, tok := e.newPlayer(t, "purchases_empty")
 	req, _ := testReq("GET", "/api/v1/me/purchases", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

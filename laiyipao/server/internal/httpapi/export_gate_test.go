@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/config"
 )
@@ -107,7 +107,7 @@ func TestE2EExportBusyReturns503(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/orders/export", nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -120,7 +120,7 @@ func TestE2EExportBusyReturns503(t *testing.T) {
 
 	req2, _ := testReq("GET", "/api/v1/admin/orders/export", nil)
 	req2.Header.Set("Authorization", "Bearer "+adminTok)
-	resp2, err := e.app.Test(req2, 10000)
+	resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("第二次请求失败：%v", err)
 	}

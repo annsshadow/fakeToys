@@ -14,8 +14,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
 
@@ -26,17 +27,17 @@ func TestAccessIdentityClassification(t *testing.T) {
 	app.Use(traceMiddleware())
 	app.Use(requestLogger())
 	// 模拟认证后路由：Locals 写入 user_id（requireUser 的效果）。
-	app.Get("/authed", func(c *fiber.Ctx) error {
+	app.Get("/authed", func(c fiber.Ctx) error {
 		c.Locals("user_id", int64(42))
 		return c.SendString("ok")
 	})
 	// 模拟管理端路由：Locals 写入 admin_id（requireAdmin 的效果）。
-	app.Get("/admined", func(c *fiber.Ctx) error {
+	app.Get("/admined", func(c fiber.Ctx) error {
 		c.Locals("admin_id", int64(7))
 		return c.SendString("ok")
 	})
-	app.Get("/pub", func(c *fiber.Ctx) error { return c.SendString("ok") })
-	app.Get("/nf", func(c *fiber.Ctx) error {
+	app.Get("/pub", func(c fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/nf", func(c fiber.Ctx) error {
 		return httperr.New(fiber.StatusNotFound, httperr.CodeNotFound, "没有")
 	})
 	read := captureAccessLog(t)
@@ -46,7 +47,7 @@ func TestAccessIdentityClassification(t *testing.T) {
 		if auth != "" {
 			req.Header.Set("Authorization", auth)
 		}
-		resp, err := app.Test(req, 10000)
+		resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("请求失败：%v", err)
 		}
@@ -101,7 +102,7 @@ func TestAccessLogPrivacyBoundary(t *testing.T) {
 	badTok := "r85-badtoken-secret"
 	req, _ := testReq(http.MethodGet, "/api/v1/me", nil)
 	req.Header.Set("Authorization", "Bearer "+badTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("坏 token 请求失败：%v", err)
 	}

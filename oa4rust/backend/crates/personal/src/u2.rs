@@ -1200,7 +1200,7 @@ fn verify_callback_signature(q: &CallbackQuery, encrypt_text: Option<&str>) -> R
 /// msg_len(4, network order) + msg + receiveid，PKCS7 填充。
 /// receive_id 为空时跳过尾部匹配校验。
 fn decrypt_echostr(encode_aes_key: &str, text: &str, receive_id: &str) -> Result<String, String> {
-    use aes::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
+    use aes::cipher::{block_padding::Pkcs7, BlockModeDecrypt, KeyIvInit};
 
     type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
     const BLOCK: usize = 16;
@@ -1230,7 +1230,7 @@ fn decrypt_echostr(encode_aes_key: &str, text: &str, receive_id: &str) -> Result
     let iv_bytes: &[u8; 16] = iv.try_into().expect("iv length checked above");
 
     let plain = Aes128CbcDec::new(key_bytes.into(), iv_bytes.into())
-        .decrypt_padded_vec_mut::<Pkcs7>(body)
+        .decrypt_padded_vec::<Pkcs7>(body)
         .map_err(|e| format!("aes-cbc decrypt error: {e}"))?;
     if plain.len() < 2 * BLOCK + 4 {
         return Err("decrypted payload too short".to_string());
@@ -1341,7 +1341,7 @@ pub async fn signature_list_person(
 #[cfg(test)]
 mod exmail_decrypt_tests {
     use super::decrypt_echostr;
-    use aes::cipher::{block_padding::Pkcs7, BlockEncryptMut, KeyIvInit};
+    use aes::cipher::{block_padding::Pkcs7, BlockModeEncrypt, KeyIvInit};
     use base64::Engine;
 
     type Aes128CbcEnc = cbc::Encryptor<aes::Aes128>;
@@ -1355,7 +1355,7 @@ mod exmail_decrypt_tests {
         plain.extend_from_slice(receive_id.as_bytes());
         let iv = [0x77u8; 16];
         let ct = Aes128CbcEnc::new(key_bytes.into(), (&iv).into())
-            .encrypt_padded_vec_mut::<Pkcs7>(&plain);
+            .encrypt_padded_vec::<Pkcs7>(&plain);
         let mut full = iv.to_vec();
         full.extend_from_slice(&ct);
         base64::engine::general_purpose::STANDARD.encode(full)

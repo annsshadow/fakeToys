@@ -330,7 +330,10 @@ pub async fn execute_command(
 
 #[allow(non_snake_case)]
 pub async fn get_system_info() -> Result<Json<ActionResult<Value>>, AppError> {
-    let mut sys = sysinfo::System::new_all();
+    let mut sys = match sysinfo::System::new_with_specifics(sysinfo::RefreshKind::nothing()) {
+        Ok(s) => s,
+        Err(e) => return Err(shared::error::AppError::internal_with_source(concat!(file!(), ":", line!()), e)),
+    };
     sys.refresh_all();
 
     let os_name = std::env::consts::OS;

@@ -12,8 +12,9 @@ package httpapi
 import (
 	"context"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EDeleteMyDefenseRequiresAuth(t *testing.T) {
@@ -21,7 +22,7 @@ func TestE2EDeleteMyDefenseRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("DELETE", "/api/v1/defenses", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -46,7 +47,7 @@ func TestE2EDeleteMyDefenseSucceeds(t *testing.T) {
 
 	req, _ := testReq("DELETE", "/api/v1/defenses", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -72,7 +73,7 @@ func TestE2EDeleteMyDefenseNotFound(t *testing.T) {
 	_, tok := e.newPlayer(t, "mydel_none")
 	req, _ := testReq("DELETE", "/api/v1/defenses", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

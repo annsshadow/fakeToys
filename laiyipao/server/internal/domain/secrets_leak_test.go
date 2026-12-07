@@ -52,6 +52,7 @@ package domain
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -105,31 +106,27 @@ func isProbablyText(path string) bool {
 	return !strings.ContainsRune(string(buf[:n]), 0)
 }
 
-// walkTracked 遍历仓库里的文件，跳过依赖树/产物/密钥来源。
+// walkTracked 只遍历 git 跟踪/待提交的文件（git ls-files -z），
+// 而不是整个工作树 —— 被 .gitignore 忽略的本地产物（.agent-teams/、
+// .playwright-cli/、Temp/ 等）从来不会进公开仓库，扫它们只会制造假警报。
+// 文件名按 NUL 分隔读取，天然支持含空格/换行的路径。
 func walkTracked(t *testing.T, root string, visit func(rel string, path string)) {
 	t.Helper()
-	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil
-		}
-		rel, rerr := filepath.Rel(root, path)
-		if rerr != nil {
-			return nil
-		}
-		if info.IsDir() {
-			if skipDirs[info.Name()] {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if skipFiles[rel] {
-			return nil
-		}
-		visit(rel, path)
-		return nil
-	})
+	cmd := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	cmd.Dir = root
+	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("遍历仓库失败：%v", err)
+		t.Fatalf("枚举 git 跟踪文件失败（需要 git 在 PATH 上）：%v", err)
+	}
+	for _, rel := range strings.Split(string(out), "\x00") {
+		if rel == "" {
+			continue
+		}
+		rel = filepath.FromSlash(rel)
+		if skipFiles[rel] {
+			continue
+		}
+		visit(rel, filepath.Join(root, rel))
 	}
 }
 

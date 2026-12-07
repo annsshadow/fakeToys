@@ -110,7 +110,7 @@ func TestReactionTimelineUnmarshalCompatibility(t *testing.T) {
 
 func TestReactionTimelineDoesNotEnterSettleInputJSON(t *testing.T) {
 	// 客户端上报的 timeline 只供展示落库，绝不参与结算裁决。
-	in := SettleInput{Reactions: 3, Score: 100, ReactionTimeline: []ReactionTimelineEvent{validTimelineEvent("overheat")}}
+	in := SettleInput{Reactions: 3, Score: 100, ReactionTimeline: ReactionTimeline{Events: []ReactionTimelineEvent{validTimelineEvent("overheat")}}}
 	raw, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestReactionTimelineDoesNotEnterSettleInputJSON(t *testing.T) {
 		t.Fatal("SettleInput 必须能接收上报字段")
 	}
 	// 裁决字段保持原值，归一化不改变它们。
-	tl, err := NormalizeReactionTimeline(in.ReactionTimeline)
+	tl, err := NormalizeReactionTimeline(in.ReactionTimeline.Events)
 	if err != nil || len(tl.Events) != 1 {
 		t.Fatalf("归一化失败：%v %+v", err, tl)
 	}

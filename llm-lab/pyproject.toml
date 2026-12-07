@@ -20,3 +20,5 @@ line-length = 100
 [tool.ruff.lint]
 # E/F 必开（语法/未用名），W 空白，I import 排序 —— 最小但有意义的一组。
 select = ["E", "F", "W", "I"]
+# 本文件无依赖声明，torch/numpy/pytest 版本统一在 requirements*.txt 维护。
+# 2026-11-29 依赖升级核查：无需改配置。

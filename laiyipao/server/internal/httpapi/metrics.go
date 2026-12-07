@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/service"
 )
@@ -77,7 +77,7 @@ func renderMetrics(st service.CacheStats, ps service.PoolStats, ss service.Settl
 //
 // 仅在 `METRICS_ENABLED=true` 时注册（见 Register）。内容是非敏感的
 // 计数与池容量，但默认不公开，见 config.MetricsEnabled 的理由。
-func (s *Server) metrics(c *fiber.Ctx) error {
+func (s *Server) metrics(c fiber.Ctx) error {
 	c.Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	return c.SendString(renderMetrics(s.Svc.CacheStats(), s.Svc.PoolStats(), s.Svc.SettleStats(), accessMetrics.snapshot()))
 }

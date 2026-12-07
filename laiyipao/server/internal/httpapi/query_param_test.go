@@ -11,8 +11,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -380,7 +381,7 @@ func stripHTTPComments(src string) string {
 
 // queryIntVia 跑一次真实请求，返回 queryInt 的 (值, 错误信息)。
 //
-// ⚠️ 为什么用真的 fiber app 而不是手搓一个 `*fiber.Ctx`：
+// ⚠️ 为什么用真的 fiber app 而不是手搓一个 `fiber.Ctx`：
 // `c.Query()` 读的是 fasthttp 的 URI 状态，手搓 ctx 需要
 // `acquireCtx()` 之类的内部 API，那是 fasthttp 的实现细节。
 // 而**判据踩在自己的测试装置上**正是本项目最贵的一类错误
@@ -391,14 +392,14 @@ func stripHTTPComments(src string) string {
 func queryIntVia(t *testing.T, query string) (int, string) {
 	t.Helper()
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Get("/q", func(c *fiber.Ctx) error {
+	app.Get("/q", func(c fiber.Ctx) error {
 		v, err := queryInt(c, "k", 7)
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"err": err.Error()})
 		}
 		return c.JSON(fiber.Map{"v": v})
 	})
-	resp, err := app.Test(get("/q"+query), 5000)
+	resp, err := app.Test(get("/q"+query), fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求 %s 执行失败：%v", "/q"+query, err)
 	}

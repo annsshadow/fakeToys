@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestEveryAdminWriteRouteRequiresWritable 是上面那条 e2e 的**结构守卫**。

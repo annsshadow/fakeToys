@@ -31,7 +31,7 @@ import (
 	"errors"
 	"log"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/service"
 )
@@ -93,7 +93,7 @@ func SetLoggers(warn, errFn func(format string, args ...any)) {
 //	结算拒绝                   → 422 + settle_rejected
 //	依赖瞬时故障               → 503 + service_unavailable + Retry-After
 //	其余                       → 500 + internal_error（真实原因进日志）
-func Render(c *fiber.Ctx, err error) error {
+func Render(c fiber.Ctx, err error) error {
 	if err == nil {
 		return nil
 	}
@@ -185,7 +185,7 @@ func classify(err error) (status int, code, message string, logAs int) {
 }
 
 // write 按契约写响应。Retry-After 由契约表统一决定，调用方不再手写。
-func write(c *fiber.Ctx, status int, code, message string) error {
+func write(c fiber.Ctx, status int, code, message string) error {
 	if contract, ok := contractOf(code); ok && contract.RetryAfter != "" {
 		c.Set(fiber.HeaderRetryAfter, contract.RetryAfter)
 	}

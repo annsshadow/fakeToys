@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // grantAuditCount 数指定目标的发币审计行（与 idempotency_r86_test.go 同口径）。

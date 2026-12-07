@@ -6,13 +6,13 @@ package httpapi
 // id/replace 只能由服务端从已拥有目录里裁决后写进响应，不能由 query 注入。
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/service"
 )
 
-func adviceOptionalQuery(c *fiber.Ctx, key string) (string, error) {
-	vals := c.Context().QueryArgs().PeekMulti(key)
+func adviceOptionalQuery(c fiber.Ctx, key string) (string, error) {
+	vals := c.RequestCtx().QueryArgs().PeekMulti(key)
 	if len(vals) == 0 {
 		return "", nil
 	}
@@ -22,7 +22,7 @@ func adviceOptionalQuery(c *fiber.Ctx, key string) (string, error) {
 	return string(vals[0]), nil
 }
 
-func (s *Server) meAdviceAction(c *fiber.Ctx) error {
+func (s *Server) meAdviceAction(c fiber.Ctx) error {
 	element, err := adviceOptionalQuery(c, "element")
 	if err != nil {
 		return err
@@ -35,7 +35,7 @@ func (s *Server) meAdviceAction(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	resp, err := s.Svc.AdviceAction(c.Context(), userIDFrom(c), element, reaction, source)
+	resp, err := s.Svc.AdviceAction(c.RequestCtx(), userIDFrom(c), element, reaction, source)
 	if err != nil {
 		return err
 	}

@@ -17,8 +17,9 @@ import (
 	"net/http"
 	"strconv"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // annPut 构造带 JSON body 的 PUT 请求（公告更新）。
@@ -35,7 +36,7 @@ func TestE2EAdminUpdateAnnouncementRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("PUT", "/api/v1/admin/announcements/1", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -52,7 +53,7 @@ func TestE2EAdminUpdateAnnouncementReadonlyForbidden(t *testing.T) {
 	_, roTok := e.newAdminRole(t, "annro", "readonly")
 	req, _ := testReq("PUT", "/api/v1/admin/announcements/1", nil)
 	req.Header.Set("Authorization", "Bearer "+roTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -78,7 +79,7 @@ func TestE2EAdminUpdateAnnouncementSucceeds(t *testing.T) {
 	req := annPut("/api/v1/admin/announcements/"+strconv.FormatInt(id, 10), adminTok, map[string]any{
 		"title": "新标题", "body": "新正文", "published": true,
 	})
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -117,7 +118,7 @@ func TestE2EAdminDeleteAnnouncementSucceeds(t *testing.T) {
 
 	req, _ := testReq("DELETE", "/api/v1/admin/announcements/"+strconv.FormatInt(id, 10), nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -146,7 +147,7 @@ func TestE2EAdminUpdateDeleteNotFound(t *testing.T) {
 	req := annPut("/api/v1/admin/announcements/999999", adminTok, map[string]any{
 		"title": "标题", "body": "正文", "published": false,
 	})
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -158,7 +159,7 @@ func TestE2EAdminUpdateDeleteNotFound(t *testing.T) {
 	// 删除不存在 → 404
 	req2, _ := testReq("DELETE", "/api/v1/admin/announcements/999999", nil)
 	req2.Header.Set("Authorization", "Bearer "+adminTok)
-	resp2, err := e.app.Test(req2, 10000)
+	resp2, err := e.app.Test(req2, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

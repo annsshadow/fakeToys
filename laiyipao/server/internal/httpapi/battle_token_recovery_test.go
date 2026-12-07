@@ -5,7 +5,7 @@ package httpapi
 import (
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestE2EBattleTokenLostRetrySettlesOnce 是 R151 的破坏实验：

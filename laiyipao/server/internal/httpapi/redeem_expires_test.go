@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // 第 110 轮：兑换码的过期时间必须**真的进库、真的被兑换路径消费**。

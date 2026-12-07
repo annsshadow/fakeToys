@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 
@@ -61,7 +61,7 @@ func callAs(t *testing.T, app *fiber.App, method, path, body string) int {
 	} else {
 		req = httptest.NewRequest(method, path, nil)
 	}
-	resp, err := app.Test(req, 5000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(5000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("%s %s 执行失败：%v", method, path, err)
 	}
@@ -90,7 +90,7 @@ func TestHandlerErrorBranchesOnBrokenPool(t *testing.T) {
 		body   string
 		hasID  bool
 		want   int
-		run    func(c *fiber.Ctx) error
+		run    func(c fiber.Ctx) error
 	}{
 		{"guestLogin", "POST", "/x", `{"guest_token":"g","nickname":"n"}`, false, 0, s.guestLogin},
 		{"refresh", "POST", "/x", `{"refresh_token":"r"}`, false, 0, s.refresh},
@@ -162,8 +162,8 @@ func TestHandlerErrorBranchesOnBrokenPool(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			sub := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
-			sub.Use(func(c *fiber.Ctx) error {
+			sub := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+			sub.Use(func(c fiber.Ctx) error {
 				// 身份注入：值不必真实（池已关，查询必失败），
 				// 但必须是 int64 以通过 userIDFrom/adminIDFrom 的类型断言。
 				c.Locals("user_id", int64(1))
@@ -196,7 +196,7 @@ func TestHandlerErrorBranchesOnBrokenPool(t *testing.T) {
 	}
 
 	// readyz 在真实 app 上的故障分支（healthz 不碰库，无需故障态）
-	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
 	New(svc).Register(app)
 	if got := callAs(t, app, "GET", "/readyz", ""); got != fiber.StatusServiceUnavailable {
 		t.Errorf("池关闭时 readyz 应 503，实际 %d", got)

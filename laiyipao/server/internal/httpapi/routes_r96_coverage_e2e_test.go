@@ -17,7 +17,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // findItem 在读模型响应里按某个整型字段找一项。

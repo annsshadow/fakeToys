@@ -11,6 +11,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
 )
 
 // TestSecurityHeadersAreSentOnEveryResponse 是点击劫持那条的守卫。
@@ -38,7 +41,7 @@ import (
 func TestSecurityHeadersAreSentOnEveryResponse(t *testing.T) {
 	e := newE2E(t)
 	for _, path := range []string{"/healthz", "/readyz", "/api/v1/config", "/api/v1/leaderboard"} {
-		resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, path, nil), 10000)
+		resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, path, nil), fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 		if err != nil {
 			t.Fatalf("%s 请求失败：%v", path, err)
 		}
@@ -63,7 +66,7 @@ func TestSecurityHeadersAreSentOnEveryResponse(t *testing.T) {
 // 而那样恰好是最危险的形态 —— 出错时页面最容易被 iframe 套。
 func TestSecurityHeadersAreSentOnErrorResponses(t *testing.T) {
 	e := newE2E(t)
-	resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/nope", nil), 10000)
+	resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/nope", nil), fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -89,7 +92,7 @@ func TestSecurityHeadersOnPreflight(t *testing.T) {
 	req := httptest.NewRequest(http.MethodOptions, "/api/v1/config", nil)
 	req.Header.Set("Origin", "https://admin.example.com")
 	req.Header.Set("Access-Control-Request-Method", "GET")
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("预检失败：%v", err)
 	}
@@ -155,11 +158,11 @@ func TestRateLimitedAuthEndpointsAreActuallyLimited(t *testing.T) {
 
 // postOnce 打一个 POST 并返回状态码。
 func postOnce(app interface {
-	Test(*http.Request, ...int) (*http.Response, error)
+	Test(*http.Request, ...fiber.TestConfig) (*http.Response, error)
 }, path, body string) int {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := app.Test(req, 10000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		return 0
 	}
@@ -177,7 +180,7 @@ func TestRateLimiterDoesNotBlockPublicReads(t *testing.T) {
 	e := newE2E(t)
 	for _, path := range []string{"/api/v1/config", "/api/v1/leaderboard", "/healthz"} {
 		for i := 0; i < 80; i++ {
-			resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, path, nil), 10000)
+			resp, err := e.app.Test(httptest.NewRequest(http.MethodGet, path, nil), fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 			if err != nil {
 				t.Fatalf("%s 第 %d 次请求失败：%v", path, i+1, err)
 			}

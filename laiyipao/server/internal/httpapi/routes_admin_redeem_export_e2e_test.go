@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestE2EAdminExportRedeemCodesRequiresAuth(t *testing.T) {
@@ -26,7 +26,7 @@ func TestE2EAdminExportRedeemCodesRequiresAuth(t *testing.T) {
 	e := newE2E(t)
 
 	req, _ := testReq("GET", "/api/v1/admin/redeem-codes/export", nil)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -43,7 +43,7 @@ func TestE2EAdminExportRedeemCodesReadonlyAllowed(t *testing.T) {
 	_, roTok := e.newAdminRole(t, "redeemro", "readonly")
 	req, _ := testReq("GET", "/api/v1/admin/redeem-codes/export", nil)
 	req.Header.Set("Authorization", "Bearer "+roTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
@@ -70,7 +70,7 @@ func TestE2EAdminExportRedeemCodesContent(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/redeem-codes/export", nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}

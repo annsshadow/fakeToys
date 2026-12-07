@@ -10,13 +10,13 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/service"
 )
 
-func impactSingleQuery(c *fiber.Ctx, key string) (string, error) {
-	vals := c.Context().QueryArgs().PeekMulti(key)
+func impactSingleQuery(c fiber.Ctx, key string) (string, error) {
+	vals := c.RequestCtx().QueryArgs().PeekMulti(key)
 	if len(vals) == 0 {
 		return "", service.ImpactParamError{Msg: "缺少参数 " + key}
 	}
@@ -26,7 +26,7 @@ func impactSingleQuery(c *fiber.Ctx, key string) (string, error) {
 	return string(vals[0]), nil
 }
 
-func (s *Server) meRecommendationImpact(c *fiber.Ctx) error {
+func (s *Server) meRecommendationImpact(c fiber.Ctx) error {
 	kind, err := impactSingleQuery(c, "kind")
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
@@ -47,7 +47,7 @@ func (s *Server) meRecommendationImpact(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "replace 必须是整数")
 	}
-	resp, err := s.Svc.RecommendationImpact(c.Context(), userIDFrom(c), kind, candidateID, replacedID)
+	resp, err := s.Svc.RecommendationImpact(c.RequestCtx(), userIDFrom(c), kind, candidateID, replacedID)
 	if err != nil {
 		var pe service.ImpactParamError
 		if errors.As(err, &pe) {

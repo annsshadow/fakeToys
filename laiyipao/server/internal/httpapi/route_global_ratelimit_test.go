@@ -23,8 +23,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 )
@@ -69,7 +70,7 @@ func hitRaw(t *testing.T, app *fiber.App, method, url, token string, body any) (
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := app.Test(req, 10000)
+	resp, err := app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("%s %s 执行失败：%v", method, url, err)
 	}
@@ -97,8 +98,8 @@ func assertRateLimited(t *testing.T, where string, st int, ra string, body map[s
 
 // TestGlobalLimiterMechanism：机制本身——常量 key 即全局桶，超限 429 + 契约头。
 func TestGlobalLimiterMechanism(t *testing.T) {
-	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
-	app.Get("/x", globalLimiter("probe", 3), func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+	app.Get("/x", globalLimiter("probe", 3), func(c fiber.Ctx) error { return c.SendString("ok") })
 
 	for i := 1; i <= 5; i++ {
 		st, ra, _ := hitRaw(t, app, http.MethodGet, "/x", "", nil)
@@ -122,8 +123,8 @@ func TestRateLimitScaleApplies(t *testing.T) {
 	SetRateLimitScale(3)
 	t.Cleanup(func() { SetRateLimitScale(1) })
 
-	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render, DisableStartupMessage: true})
-	app.Get("/x", globalLimiter("probe_scale", 3), func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+	app.Get("/x", globalLimiter("probe_scale", 3), func(c fiber.Ctx) error { return c.SendString("ok") })
 
 	// 3 × scale(3) = 9 次放行，第 10 次 429。
 	for i := 1; i <= 10; i++ {

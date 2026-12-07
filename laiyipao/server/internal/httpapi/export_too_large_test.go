@@ -8,8 +8,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 
@@ -22,7 +23,7 @@ import (
 // 而真正要做的是缩小筛选范围。
 func TestFailErrMapsExportTooLargeTo413(t *testing.T) {
 	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
-	app.Get("/export", func(c *fiber.Ctx) error {
+	app.Get("/export", func(c fiber.Ctx) error {
 		return service.ErrExportTooLarge
 	})
 
@@ -61,7 +62,7 @@ func TestE2EExportByteBudgetReturns413(t *testing.T) {
 
 	req, _ := testReq("GET", "/api/v1/admin/announcements/export", nil)
 	req.Header.Set("Authorization", "Bearer "+adminTok)
-	resp, err := e.app.Test(req, 10000)
+	resp, err := e.app.Test(req, fiber.TestConfig{Timeout: time.Duration(10000) * time.Millisecond})
 	if err != nil {
 		t.Fatalf("请求失败：%v", err)
 	}
