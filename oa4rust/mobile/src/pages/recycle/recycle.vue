@@ -85,6 +85,35 @@ async function remove(r: Row): Promise<void> {
   }
 }
 
+/** 恢复回收站条目：POST /api/recycle/resume/{id}，二次确认后刷新列表，不复用彻底删除语义。 */
+async function resume(r: Row): Promise<void> {
+  const id = String(r.id ?? '')
+  if (!id || busy.value) return
+  busy.value = true
+  try {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '恢复条目',
+        content: `恢复「${nameOf(r)}」到原位置？`,
+        success: (m) => resolve(Boolean(m.confirm)),
+        fail: () => resolve(false),
+      })
+    })
+    if (!confirmed) return
+    const res: any = await recycleApi.resume(id)
+    if (res?.type === 'error' || res?.success === false) {
+      uni.showToast({ title: res?.message || '恢复失败，请刷新后重试', icon: 'none' })
+      return
+    }
+    uni.showToast({ title: '已恢复', icon: 'success' })
+    await load()
+  } catch (e) {
+    uni.showToast({ title: e instanceof Error ? e.message : '恢复失败', icon: 'none' })
+  } finally {
+    busy.value = false
+  }
+}
+
 // 单条详情（recycle/{id}）
 const detail = ref<Row | null>(null)
 const detailGate = createLatestGate()
@@ -169,7 +198,10 @@ function goDoc() {
     <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card">
       <view class="card-title" @tap="showDetail(r)" role="button" tabindex="0" :aria-label="'查看' + nameOf(r) + '详情'" @keydown.enter="showDetail(r)" @keydown.space.prevent="showDetail(r)">{{ nameOf(r) }}</view>
       <view v-if="metaOf(r)" class="card-meta">{{ metaOf(r) }}</view>
-      <button class="btn danger" :disabled="busy" @tap="remove(r)">彻底删除</button>
+      <view class="btn-row">
+        <button class="btn restore" :disabled="busy" @tap="resume(r)">恢复</button>
+        <button class="btn danger" :disabled="busy" @tap="remove(r)">彻底删除</button>
+      </view>
     </view>
     </view>
 
@@ -267,6 +299,15 @@ function goDoc() {
   background: var(--color-surface);
   color: var(--color-text-body);
   border: 1px solid var(--color-border-strong);
+}
+.btn-row {
+  display: flex;
+  flex-direction: row;
+  gap: 16rpx;
+}
+.btn.restore {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 .btn.danger {
   color: var(--color-error);
