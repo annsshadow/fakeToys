@@ -25,7 +25,7 @@ function nonStyleSha(src: string): string {
 
 // 按行首精确提取某个选择器的规则块，避免命中 .admin-table--compact .admin-table-td 之类前缀选择器
 function ruleBlock(src: string, selector: string): string {
-  const esc = selector.replace(/\./g, '\\.')
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const m = src.match(new RegExp('^' + esc + '\\s*\\{([\\s\\S]*?)\\}', 'm'))
   return m ? m[1] : ''
 }
