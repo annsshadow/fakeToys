@@ -32,7 +32,7 @@ function nonScriptSha(t: string): string {
   return createHash('sha256').update(tpl + '\n' + style).digest('hex')
 }
 // 基线更新原因：t12 共享组件迁移仅替换模板外壳与 o2 令牌样式；cellExpr/STRICT/CAS/后端断言保留。
-const BASE_NON_SCRIPT_SHA = '4424e0a2788c8227f122a0a3fbc41df28bbde5b35a95807259a68a78e4ad5934'
+const BASE_NON_SCRIPT_SHA = '8ff82f6fe2da146ef205d2cc3d0dd5225ba0384c26e22e2febd22eb270218441'
 
 function cellExpr(): string {
   const src = vue()

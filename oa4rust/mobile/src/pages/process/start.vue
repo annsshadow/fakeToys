@@ -266,8 +266,14 @@ function removeAttachment(field: MobileFormField, id: string): void {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">发起</view>
+      <view class="o2-title">发起流程</view>
+      <view class="o2-subtitle">选择真实流程并按绑定表单填报</view>
+    </view>
     <view class="start-section" role="region" aria-label="流程选择">
       <view class="card">
         <view class="card-title">选择流程</view>
@@ -275,21 +281,21 @@ function removeAttachment(field: MobileFormField, id: string): void {
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
         </view>
-        <view v-else-if="processes.length === 0 && processError" class="tip tip-error">
-          <view class="error-text">{{ processError }}</view>
-          <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
+        <view v-else-if="processes.length === 0 && processError" class="o2-error-banner">
+          <view class="o2-error-text">{{ processError }}</view>
+          <view class="o2-retry" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
         </view>
-        <view v-else-if="processes.length === 0" class="tip">暂无可发起的流程</view>
+        <view v-else-if="processes.length === 0" class="o2-empty-guide">暂无可发起的流程</view>
         <view v-else class="proc-list">
-          <view v-if="processError" class="error-banner">
-            <text class="error-text">{{ processError }}</text>
-            <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
+          <view v-if="processError" class="o2-error-banner">
+            <text class="o2-error-text">{{ processError }}</text>
+            <view class="o2-retry" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
           </view>
           <view
             v-for="p in processes"
             :key="p.id"
-            class="proc-item"
-            :class="{ on: selectedProcessId === p.id }"
+            class="o2-list-row"
+            :class="{ 'is-active': selectedProcessId === p.id }"
             data-testid="h5-start-process-item"
             @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + (p.name || p.id)" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
           >
@@ -303,14 +309,14 @@ function removeAttachment(field: MobileFormField, id: string): void {
       <view class="card">
         <view class="field">
           <text class="label">标题</text>
-          <input v-model="title" class="input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
+          <input v-model="title" class="o2-search-input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
         </view>
       </view>
 
       <view v-if="!showForm && !formLoading && formError" class="card">
-        <view class="tip-error">
-          <view class="error-text">{{ formError }}</view>
-          <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
+        <view class="o2-error-banner">
+          <view class="o2-error-text">{{ formError }}</view>
+          <view class="o2-retry" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
         </view>
       </view>
       <view v-if="showForm" class="card">
@@ -329,7 +335,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 文本 / 多行 / 富文本（移动端降级为多行文本） -->
               <input
                 v-if="f.type === 'text'"
-                class="input"
+                class="o2-search-input"
                 type="text"
                 :placeholder="f.placeholder || '请输入'"
                 :value="values[f.key]"
@@ -347,7 +353,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 数字 -->
               <input
                 v-else-if="f.type === 'number'"
-                class="input"
+                class="o2-search-input"
                 type="digit"
                 :placeholder="f.placeholder || '请输入数字'"
                 :value="values[f.key]"
@@ -357,7 +363,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 日期 -->
               <input
                 v-else-if="f.type === 'date'"
-                class="input"
+                class="o2-search-input"
                 type="text"
                 placeholder="YYYY-MM-DD"
                 :value="values[f.key]"

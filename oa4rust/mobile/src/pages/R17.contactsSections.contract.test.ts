@@ -50,11 +50,12 @@ describe('R17 通讯录三分区 IA 契约', () => {
     for (const needle of [
       'v-model="keyword"', '@confirm="doSearch"', '@tap="doSearch"',
       'aria-label="通讯录搜索关键词"',
-      ":class=\"{ on: mode === 'person' }\"",
-      ":class=\"{ on: mode === 'unit' }\"",
-      ":class=\"{ on: mode === 'group' }\"",
+      ":class=\"{ 'is-active': mode === 'person' }\"",
+      ":class=\"{ 'is-active': mode === 'unit' }\"",
+      ":class=\"{ 'is-active': mode === 'group' }\"",
+      'role="tablist"',
       "switchMode('person')", "switchMode('unit')", "switchMode('group')",
-      'role="button"', 'tabindex="0"',
+      'role="tab"', 'tabindex="0"',
       'aria-label="人员"', 'aria-label="单位"', 'aria-label="群组"',
     ]) expect(s, needle).toContain(needle)
   })
@@ -68,14 +69,15 @@ describe('R17 通讯录三分区 IA 契约', () => {
       '@tap="loadOrg()"', '@tap="search()"',
       'v-for="(row, i) in rows"',
       "v-for=\"(o, i) in mode === 'unit' ? units : groups\"",
-      'o2-empty', 'o2-skeleton',
+      'o2-empty-guide', 'ai-skeleton-list',
+      'class="o2-list-row is-actionable"',
     ]) expect(s, needle).toContain(needle)
   })
 
   it('详情区消费单位/人员详情且字段按名取值（禁位置拆分死数据）', () => {
     const s = detailRegion()
     for (const needle of [
-      'v-if="unitPeopleName"', '@tap="closeUnitPeople"',
+      'v-if="unitPeopleName && !detail"', '@tap="closeUnitPeople"',
       'v-for="(p, i) in unitPeople"', '@tap="openPerson(p)"',
       'v-if="detail"', '@tap="detail = null"',
       'nameOf(detail)', 'subOf(detail)',
@@ -104,8 +106,8 @@ describe('R17 通讯录三分区 IA 契约', () => {
   })
 
   it('守卫锚点保留：o2 组件类 / ai 品牌锚点 / 语义色令牌无硬编码', () => {
-    expect(src).toContain('class="item o2-list-item"')
-    expect(src).toContain('o2-empty-icon')
+    expect(src).toContain('class="o2-list-row is-actionable"')
+    expect(src).toContain('class="o2-empty-guide"')
     expect(src).toMatch(/class="[^"]*\bai-[a-z-]+\b[^"]*"/)
     expect(src).toContain('aria-label="通讯录搜索关键词"')
     expect(src).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)

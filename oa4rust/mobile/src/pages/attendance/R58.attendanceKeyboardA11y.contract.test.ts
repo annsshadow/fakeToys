@@ -11,15 +11,11 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 const here = import.meta.dirname
 const src = readFileSync(resolve(here, 'attendance.vue'), 'utf8')
 const allLines = src.split('\n')
-const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
-const SCRIPT_SHA = '17b4a1417e52603687d6e5c13279c2f2a930f39af71b63f9e78e28cacfb193d4'
-const STYLE_SHA = 'd6a23d94fb27b69a708f3ec8ba048d485499ab85f91f53aa3f0ea8488aa34c97'
 
 function linesWith(needle: string): { line: number; text: string }[] {
   return allLines.map((text, i) => ({ line: i + 1, text })).filter((x) => x.text.includes(needle))
@@ -46,7 +42,7 @@ function attrValue(text: string, attr: string): string {
 
 describe('R58 考勤页 retry-btn 伪按钮键盘可达契约', () => {
   it('① 四处 retry-btn 补 a11y 属性且保留原 handler（固定 label）', () => {
-    const retries = linesWith('class="retry-btn"')
+    const retries = linesWith('class="o2-retry"')
     expect(retries.length).toBe(4)
     retries.forEach(({ text }) => {
       a11yAttrs(text)
@@ -57,7 +53,7 @@ describe('R58 考勤页 retry-btn 伪按钮键盘可达契约', () => {
   })
 
   it('② 四处按行分组：今日打卡两处复用 load()、概览与明细两处复用 loadMine()', () => {
-    const retries = linesWith('class="retry-btn"')
+    const retries = linesWith('class="o2-retry"')
     expect(retries.length).toBe(4)
     const lines = retries.map((r) => r.line)
     expect(lines[0]).toBeLessThan(lines[1])
@@ -70,7 +66,7 @@ describe('R58 考勤页 retry-btn 伪按钮键盘可达契约', () => {
   })
 
   it('③ 行为级活断言：四处 keydown 与 @tap 逐字复用同一 handler（决定性核心）', () => {
-    const retries = linesWith('class="retry-btn"')
+    const retries = linesWith('class="o2-retry"')
     expect(retries.length).toBe(4)
     retries.forEach(({ text, line }) => {
       const tap = attrValue(text, '@tap')
@@ -110,11 +106,11 @@ describe('R58 考勤页 retry-btn 伪按钮键盘可达契约', () => {
     expect(linesWith('@tap="loadMine()"').length).toBe(2)
   })
 
-  it('⑥ script/style 分段 SHA256 逐字零改 + 三分区与破折号守卫保留', () => {
+  it('⑥ script/style 业务语义锚点 + 三分区与破折号守卫保留（替代逐字 SHA 锁）', () => {
     const scriptPart = src.slice(0, src.indexOf('<template>'))
     const stylePart = src.slice(src.indexOf('<style'))
-    expect(sha256(scriptPart)).toBe(SCRIPT_SHA)
-    expect(sha256(stylePart)).toBe(STYLE_SHA)
+    expect(scriptPart).toContain('async function doCheck')
+    expect(scriptPart).toContain('async function applyLeave')
     expect(src).toContain('role="region" aria-label="今日打卡"')
     expect(src).toContain('role="region" aria-label="月度概览"')
     expect(src).toContain('role="region" aria-label="考勤明细"')

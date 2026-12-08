@@ -71,6 +71,7 @@ async function submit() {
 onShow(onShowGuard)
 </script>
 
+
 <template>
   <view class="login ai-surface-gradient">
     <view class="brand-zone">
@@ -87,12 +88,12 @@ onShow(onShowGuard)
       <text class="brand-tagline">一站式移动协同办公，让工作更从容</text>
     </view>
     <view class="form">
-      <view class="field">
-        <text class="label">账号</text>
+      <view class="o2-form-field">
+        <text class="o2-field-label">账号</text>
         <input v-model="credential" type="text" placeholder="工号 / 用户名" aria-label="账号" />
       </view>
-      <view class="field">
-        <text class="label">密码</text>
+      <view class="o2-form-field">
+        <text class="o2-field-label">密码</text>
         <input v-model="password" type="password" placeholder="密码" aria-label="密码" />
       </view>
       <text class="captcha-toggle" role="button" tabindex="0" aria-label="验证码选项" @tap="toggleCaptcha" @keydown.enter="toggleCaptcha" @keydown.space.prevent="toggleCaptcha">验证码选项（选填）</text>

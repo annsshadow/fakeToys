@@ -170,30 +170,36 @@ function goDoc() {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">内容</view>
+      <view class="o2-title">回收站</view>
+      <view class="o2-subtitle">已删除条目 · 可恢复或彻底清除</view>
+    </view>
     <view class="list-section" role="region" aria-label="回收站列表">
     <view v-if="listView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
-    <view v-else-if="listView === 'error'" class="tip tip-error">
-      <view class="error-text">{{ loadError }}</view>
-      <view class="retry-btn" @tap="load()" role="button" tabindex="0" aria-label="重试" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+    <view v-else-if="listView === 'error'" class="o2-error-banner">
+      <view class="o2-error-text">{{ loadError }}</view>
+      <view class="o2-retry" @tap="load()" role="button" tabindex="0" aria-label="重试" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
     </view>
-    <view v-else-if="listView === 'empty'" class="empty-guide ai-brand-fill">
+    <view v-else-if="listView === 'empty'" class="o2-empty-guide">
       <view class="empty-guide-emoji" aria-hidden="true">🗑️</view>
-      <text class="empty-guide-text">回收站为空</text>
-      <text class="empty-guide-hint">删除的内容会出现在这里，便于查看或彻底清除</text>
+      <text class="o2-empty-text">回收站为空</text>
+      <text class="o2-empty-hint">删除的内容会出现在这里，便于查看或彻底清除</text>
       <view class="empty-guide-actions">
-        <view class="empty-guide-link ai-pressable" @tap="load()" role="button" tabindex="0" aria-label="刷新" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
-        <view class="empty-guide-link ai-pressable primary" @tap="goDoc" role="button" tabindex="0" aria-label="去文档" @keydown.enter="goDoc" @keydown.space.prevent="goDoc">去文档</view>
+        <view class="o2-cta-link" @tap="load()" role="button" tabindex="0" aria-label="刷新" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
+        <view class="o2-cta-link" @tap="goDoc" role="button" tabindex="0" aria-label="去文档" @keydown.enter="goDoc" @keydown.space.prevent="goDoc">去文档</view>
       </view>
     </view>
 
-    <view v-if="loadError && rows.length > 0" class="tip-error error-banner">
-      <text class="error-text">{{ loadError }}</text>
-      <view class="retry-btn" @tap="load()" role="button" tabindex="0" aria-label="重试" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+    <view v-if="loadError && rows.length > 0" class="o2-error-banner">
+      <text class="o2-error-text">{{ loadError }}</text>
+      <view class="o2-retry" @tap="load()" role="button" tabindex="0" aria-label="重试" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
     </view>
     <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card">
       <view class="card-title" @tap="showDetail(r)" role="button" tabindex="0" :aria-label="'查看' + nameOf(r) + '详情'" @keydown.enter="showDetail(r)" @keydown.space.prevent="showDetail(r)">{{ nameOf(r) }}</view>
@@ -211,7 +217,7 @@ function goDoc() {
         <text class="card-title">{{ nameOf(detail) }}</text>
         <text class="detail-close" @tap="detail = null" role="button" tabindex="0" aria-label="关闭详情" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
-      <text class="detail-body">{{ detailText() }}</text>
+      <text class="o2-kv">{{ detailText() }}</text>
     </view>
     </view>
 

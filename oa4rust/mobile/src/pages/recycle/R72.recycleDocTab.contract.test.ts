@@ -63,7 +63,7 @@ describe('R72 回收站去文档入口 navigateTo→switchTab', () => {
   })
 
   it('⑥ 空态去文档入口 a11y 三属性保留（R554 锁）', () => {
-    const b = blockWith(src, 'class="empty-guide-link ai-pressable primary"', '@tap="goDoc"')
+    const b = blockWith(src, '@tap="goDoc"', '@keydown.enter="goDoc"')
     expect(b).toContain('@tap="goDoc"')
     expect(b).toContain('@keydown.enter="goDoc"')
     expect(b).toContain('@keydown.space.prevent="goDoc"')

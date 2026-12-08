@@ -50,6 +50,6 @@ describe('R311 H5 建日历入口契约', () => {
   it('不回退 t25 信封归一化与 t51 品牌锚点', () => {
     expect(page).toContain("import { normalizeCalendarRows } from './calendarEnvelope'")
     expect(page).toContain('calendars.value = normalizeCalendarRows(cals.data)')
-    expect(page).toContain('class="tabs ai-brand-fill"')
+    expect(page).toContain('class="o2-tabs"')
   })
 })

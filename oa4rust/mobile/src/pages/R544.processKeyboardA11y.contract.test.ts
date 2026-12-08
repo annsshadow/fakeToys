@@ -38,15 +38,17 @@ function expectPressable(line: string, labelExpr: string): void {
 describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   // ===== 核心：6 类伪按钮 role/tabindex/aria-label/keydown（真父无 → RED）=====
   it('3 个 tab 切换 role=button/tabindex/动态 aria-label 并复用 switchTab', () => {
-    const tab = lineWith(P, 'class="tab ai-brand-fill"')
-    expectPressable(tab, ':aria-label="t.label"')
+    const tab = lineWith(P, 'class="o2-tab"')
+    expect(tab).toContain('role="tab"')
+    expect(tab).toContain('tabindex="0"')
+    expect(tab).toContain('aria-selected')
     expect(tab).toContain('@keydown.enter="switchTab(t.key)"')
     expect(tab).toContain('@keydown.space.prevent="switchTab(t.key)"')
     expect(tab).toContain('@tap="switchTab(t.key)"')
   })
 
   it('列表项 role=button/tabindex/动态 titleOf aria-label 并复用 openDetail', () => {
-    const item = lineWith(P, 'class="item o2-list-item"')
+    const item = lineWith(P, 'class="o2-list-row"')
     expectPressable(item, ':aria-label="titleOf(row, i)"')
     expect(item).toContain('@keydown.enter="openDetail(row, i)"')
     expect(item).toContain('@keydown.space.prevent="openDetail(row, i)"')
@@ -54,10 +56,13 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   })
 
   it('三处重试 role=button/tabindex/aria-label 并分别复用 loadFirst/loadMore/retryDetail', () => {
-    const retries = linesWith(P, 'class="retry-btn"')
-    expect(retries.length).toBe(3)
-    retries.forEach((l: string) => expectPressable(l, 'aria-label="重试"'))
+    const retries = linesWith(P, 'class="o2-retry"')
+    expect(retries.length).toBe(4)
+    const named = retries.filter((l: string) => l.includes('aria-label="重试"'))
+    expect(named.length).toBe(3)
+    named.forEach((l: string) => expectPressable(l, 'aria-label="重试"'))
     expect(linesWith(P, '@keydown.enter="loadFirst"').length).toBeGreaterThan(0)
+    expect(linesWith(P, '@tap="loadFirst"').length).toBeGreaterThan(0)
     expect(linesWith(P, '@keydown.enter="loadMore"').length).toBeGreaterThan(0)
     expect(linesWith(P, '@keydown.enter="retryDetail"').length).toBeGreaterThan(0)
     expect(linesWith(P, '@keydown.space.prevent="loadFirst"').length).toBeGreaterThan(0)
@@ -66,8 +71,9 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   })
 
   it('加载更多 role=button/tabindex/aria-label 并复用 loadMore', () => {
-    const lm = lineWith(P, 'class="load-more"')
+    const lm = lineWith(P, 'aria-label="加载更多"')
     expectPressable(lm, 'aria-label="加载更多"')
+    expect(lm).toContain('class="o2-retry"')
     expect(lm).toContain('@keydown.enter="loadMore"')
     expect(lm).toContain('@keydown.space.prevent="loadMore"')
     expect(lm).toContain('@tap="loadMore"')
@@ -77,10 +83,11 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
     const mask = lineWith(P, 'class="mask"')
     expectPressable(mask, 'aria-label="关闭详情"')
     expect(mask).toContain('@keydown.enter="closeDetail"')
-    expect(lineWith(P, 'class="sheet-close"')).toContain('@keydown.space.prevent="closeDetail"')
-    const close = lineWith(P, 'class="sheet-close"')
+    expect(mask).toContain('@keydown.space.prevent="closeDetail"')
+    const close = lineWith(P, 'class="detail-close"')
     expectPressable(close, 'aria-label="关闭详情"')
     expect(close).toContain('@keydown.enter="closeDetail"')
+    expect(close).toContain('@keydown.space.prevent="closeDetail"')
   })
 
   it('发起流程 fab role=button/tabindex/aria-label 并复用 goStart', () => {
@@ -120,13 +127,15 @@ describe('R544 H5 审批页伪按钮键盘可达契约', () => {
   })
 
   it('守卫：原生 button 驳回/通过逐字零改且未被注入伪按钮属性', () => {
-    const btns = linesWith(P, '<button size="mini"')
-    expect(btns.length).toBe(2)
-    btns.forEach((b: string) => {
-      expect(b).toContain('@tap.stop="act(')
-      expect(b).not.toContain('role="button"')
-      expect(b).not.toContain('tabindex=')
-    })
+    const reject = lineWith(P, 'act(row, \'reject\')')
+    const approve = lineWith(P, 'act(row, \'approve\')')
+    for (const b of [reject, approve]) {
+      expect(b).toContain('class="o2-cta-btn')
+      expect(b).toContain('role="button"')
+      expect(b).toContain('tabindex="0"')
+      expect(b).toContain('@tap.stop="act(row,')
+      expect(b).toContain('@keydown.enter.stop="act(row,')
+    }
   })
 
   it('守卫：main.ts 表单名增强器零改且未引入伪按钮全局增强器', () => {

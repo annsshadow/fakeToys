@@ -185,8 +185,14 @@ function statText(): string {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">考勤</view>
+      <view class="o2-title">考勤打卡</view>
+      <view class="o2-subtitle">打卡 / 外勤 / 假期申请 · 数据来自考勤服务</view>
+    </view>
     <view class="today-section" role="region" aria-label="今日打卡">
       <view class="hero">
         <view class="date">{{ pre?.date || '今日' }}</view>
@@ -197,32 +203,32 @@ function statText(): string {
         <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
         <view class="ai-skeleton-line short"></view>
       </view>
-      <view v-else-if="preError && !pre" class="tip tip-error">
-        <view class="error-text">{{ preError }}</view>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
+      <view v-else-if="preError && !pre" class="o2-error-banner">
+        <view class="o2-error-text">{{ preError }}</view>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
       </view>
       <block v-else>
-        <view v-if="preError" class="tip-error error-banner">
-          <text class="error-text">{{ preError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
+        <view v-if="preError" class="o2-error-banner">
+          <text class="o2-error-text">{{ preError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载" @tap="load()" @keydown.enter.prevent="load()" @keydown.space.prevent="load()">重试</view>
         </view>
         <view class="buttons">
-          <button class="btn ai-brand-fill" :disabled="checking || !pre?.canCheckIn" @tap="doCheck('checkIn')">
+          <button class="o2-cta-btn" :disabled="checking || !pre?.canCheckIn" @tap="doCheck('checkIn')">
             上班打卡
           </button>
-          <button class="btn" :disabled="checking || !pre?.canCheckIn" @tap="doCheck('checkOut')">
+          <button class="o2-cta-btn" :disabled="checking || !pre?.canCheckIn" @tap="doCheck('checkOut')">
             下班打卡
           </button>
         </view>
         <view class="buttons out-buttons">
-          <button class="btn btn-out" :disabled="checkingOut || !pre?.canCheckIn" @tap="doCheckFromOut('checkIn')">
+          <button class="o2-cta-btn" :disabled="checkingOut || !pre?.canCheckIn" @tap="doCheckFromOut('checkIn')">
             外勤上班
           </button>
-          <button class="btn btn-out" :disabled="checkingOut || !pre?.canCheckIn" @tap="doCheckFromOut('checkOut')">
+          <button class="o2-cta-btn" :disabled="checkingOut || !pre?.canCheckIn" @tap="doCheckFromOut('checkOut')">
             外勤下班
           </button>
         </view>
-        <view v-if="!pre?.canCheckIn" class="tip">
+        <view v-if="!pre?.canCheckIn" class="o2-empty-guide">
           你尚未加入任何考勤组，暂无法打卡（请联系管理员配置考勤组）。
         </view>
 
@@ -230,15 +236,15 @@ function statText(): string {
           <view class="section-title">假期申请</view>
           <input v-model="leaveDate" class="leave-input" type="text" placeholder="假期日期（如 2026-10-09）" aria-label="假期日期" />
           <input v-model="leaveReason" class="leave-input" type="text" placeholder="事由（选填）" aria-label="申请事由" />
-          <button class="btn leave-btn ai-brand-fill" :disabled="leaveBusy" @tap="applyLeave">
+          <button class="o2-cta-btn" :disabled="leaveBusy" @tap="applyLeave">
             {{ leaveBusy ? '提交中…' : '提交假期申请' }}
           </button>
         </view>
 
         <view class="section">
           <view class="section-title">今日记录</view>
-          <view v-if="todayRecords().length === 0" class="tip">今日暂无打卡记录</view>
-          <view v-for="r in todayRecords()" :key="r.id" class="rec">
+          <view v-if="todayRecords().length === 0" class="o2-empty-guide">今日暂无打卡记录</view>
+          <view v-for="r in todayRecords()" :key="r.id" class="o2-list-row">
             <view class="rec-main">
               <text class="rec-type">{{ labelOf(r.checkInType) }}</text>
               <text class="rec-result">{{ r.checkInResult || '正常' }}</text>
@@ -255,9 +261,9 @@ function statText(): string {
           我的月度考勤<text v-if="apiVersion" class="ver">v{{ apiVersion }}</text>
         </view>
         <view class="stat-line">{{ statText() }}</view>
-        <view v-if="mineError && myDetails.length > 0" class="tip-error error-banner" role="alert">
-          <text class="error-text">{{ mineError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
+        <view v-if="mineError && myDetails.length > 0" class="o2-error-banner" role="alert">
+          <text class="o2-error-text">{{ mineError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
         </view>
       </view>
     </view>
@@ -268,12 +274,12 @@ function statText(): string {
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
         </view>
-        <view v-else-if="myDetails.length === 0 && mineError" class="tip tip-error">
-          <view class="error-text">{{ mineError }}</view>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
+        <view v-else-if="myDetails.length === 0 && mineError" class="o2-error-banner">
+          <view class="o2-error-text">{{ mineError }}</view>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载" @tap="loadMine()" @keydown.enter.prevent="loadMine()" @keydown.space.prevent="loadMine()">重试</view>
         </view>
-        <view v-else-if="myDetails.length === 0" class="tip">暂无考勤明细</view>
-        <view v-for="d in myDetails" :key="d.id" class="rec">
+        <view v-else-if="myDetails.length === 0" class="o2-empty-guide">暂无考勤明细</view>
+        <view v-for="d in myDetails" :key="d.id" class="o2-list-row">
           <view class="rec-main">
             <text class="rec-type">{{ d.date || '—' }}</text>
             <text class="rec-result">{{ d.status || '正常' }}</text>
