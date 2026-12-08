@@ -3,8 +3,45 @@
 > ⛔ **本文档已归档（2026-10-29）**：oa4rust 已是**独立系统**，不再与 Java(o2server)
 > 双栈并行，也没有"灰度切流"这个阶段了。文中「影子流量比对 / mirror backend /
 > toggle_module 切回 Java / 与 Java 基线相当」等判据**全部不再适用**。
-> 保留它是为了留存当时的迁移决策与回滚设计；新部署请直接按 `README` +
-> `docs/performance-baseline.md` 的绝对指标验收，不要照本文操作。
+> 保留它是为了留存当时的迁移决策与回滚设计；**当前有效的部署实录见下一节**，
+> 本文其余灰度内容仅作历史存档，不要照本文操作。
+
+---
+
+## 当前有效部署实录（2026-12-08 三端裁剪后，本文唯一有效章节）
+
+> 本节覆盖上面已归档内容。部署=精确提交，真值只从 `.env` / 环境变量注入，禁止入库。
+
+**① 提交与构建**：`git add -u` 精确暂存（排除未跟踪临时文件）后提交，HEAD `6dd4113b5`
+「refactor(oa4rust): 核心基础OA功能裁剪与审计整改（三端）」；前端 `pnpm build` 产出 web，
+`pnpm --filter @oa4rust/mobile build:h5` 产出 h5。
+
+**② 后端交叉编译（踩坑记录）**：测试服为 glibc 2.34 / OpenSSL 3，须用 `rust:1.85`
+（bookworm/Debian 12）编出 ELF，切换前在远端 `ldd` + `readelf` 验证 GLIBC<=2.34、
+链接 `libssl.so.3`；`rust:1.98.1` 编出要求 GLIBC_2.38 的 ELF 导致启动失败（已回滚），
+`rust:1.85-bullseye` 编出依赖 OpenSSL1.1 的 ELF 同样不可用。离线编译需挂载宿主
+cargo registry，脚本用绝对路径调用 cargo（bash -lc 会重置 PATH）。
+
+**③ 切换流程**：时间戳备份旧二进制/web/h5 → `systemctl stop oa4rust` → 替换二进制
+→ `chmod 755` → `systemctl start` → 冒烟（openapi + login/who）。失败立即回滚备份。
+
+**④ 验收结果**：服务 active；openapi 2770 路径（裁剪前 4052）；被裁路由抽样 404；
+三端经 HTTPS 全 200；远端 web bundle 哈希与本地逐字一致；裁撤关键字零残留；
+login/who 200；新 run.log 无 ERROR/panic；真值守卫通过。
+
+**⑤ 数据库补测实录（2026-12-08，已执行）**：测试服具备 DB 条件；本地经 SSH 隧道
+（`15432:127.0.0.1:5432`）把测试服 `.env` 的 `DATABASE_URL` 注入进程，真跑
+`cargo test --test security_regression security_regression_gate`，不再是 SKIP。实测
+**313 条 NEW-FAIL / LEAK=0 / UNVERIFIED=312 / INTEGRITY=1 / PASS=13**，整轮 133.78s。
+根因：`security_regression_baseline.txt` 在裁剪前（`66fc02c28`）与裁剪后（`6dd4113b5`）
+**有效基线均为 0 行**（全为注释），空基线 + 用例集未同步裁剪 ⇒ 结构性失效，**非裁剪
+引入的越权回归**（0 条 LEAK 可证）。唯一 INTEGRITY 为 `portal-owner-write-roundtrip`，
+裁撤的门户搭建接口返回 404 而用例仍期望写入往返成功，属用例集与裁剪不同步。
+**严禁** `SECURITY_GATE_UPDATE_BASELINE=1` 把 313 条一次性写进基线伪绿（等于给安全用例
+开绿灯）；正确修复是独立任务：按裁撤清单删/改失效用例 + 重建有效基线（逐条带判据），
+再由有 DB 的环境复跑至真绿。补测日志：`Temp/security-gate-20261208.log`（未入库）。
+
+**⑥ 其他 DB 依赖守卫**：R* owner 守卫同样需在有 `DATABASE_URL` 的环境补测。
 
 
 > **目标**：将 attendance / control / express / meeting 四个模块从 Java（o2server）逐步迁移到 Rust（oa4rust），通过模块级灰度 + 影子流量比对，确保 ≥ 2 周观察期无差异后全量切流。
