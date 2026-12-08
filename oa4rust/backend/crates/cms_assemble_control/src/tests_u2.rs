@@ -238,35 +238,6 @@ mod u2_tests {
         );
     }
 
-    #[tokio::test]
-    async fn u2_appinfo_categoryinfo_permission_appconfig_designer_reachable() {
-        for uri in [
-            "/appinfo",
-            "/categoryinfo",
-            "/appinfo/a-1/permission",
-            "/categoryinfo/c-1/permission",
-            "/appconfig/app-1",
-            "/designer/search",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-        assert_eq!(
-            status_of("DELETE", "/appinfo/a-1").await,
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-        assert_eq!(
-            status_of("DELETE", "/categoryinfo/c-1").await,
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-        assert_eq!(
-            status_of("GET", "/appconfig/a-1").await,
-            StatusCode::SERVICE_UNAVAILABLE
-        );
-    }
 
     // ── 2. 门禁单元测试（mock pool，fail-closed） ──────────────
 
@@ -755,50 +726,6 @@ mod u2_tests {
             .unwrap();
     }
 
-    #[tokio::test]
-    async fn u2_designer_search_real_db() {
-        if !is_db_available().await {
-            eprintln!("skipping u2_designer_search_real_db: db not reachable");
-            return;
-        }
-        {
-            let client = test_pool().get().await.unwrap();
-            client
-                .execute(
-                    "DELETE FROM x_cms_form WHERE id = 'u2test-form-searchprobe'",
-                    &[],
-                )
-                .await
-                .unwrap();
-            client
-                .execute(
-                    "INSERT INTO x_cms_form (id, app_id, name, creator) VALUES ('u2test-form-searchprobe', 'probe-app', 'U2SearchProbeForm', 'system')",
-                    &[],
-                )
-                .await
-                .unwrap();
-        }
-        let (status, json) = call(
-            "POST",
-            "/designer/search",
-            Some(json!({"keyword": "U2SearchProbe"})),
-            None,
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "search: {json}");
-        assert!(json["data"]["count"].as_i64().unwrap() >= 1);
-        assert_eq!(json["data"]["data"][0]["kind"], "form");
-
-        let _ = test_pool()
-            .get()
-            .await
-            .unwrap()
-            .execute(
-                "DELETE FROM x_cms_form WHERE id = 'u2test-form-searchprobe'",
-                &[],
-            )
-            .await;
-    }
 
     #[tokio::test]
     async fn u2_appconfig_roundtrip_real_db() {

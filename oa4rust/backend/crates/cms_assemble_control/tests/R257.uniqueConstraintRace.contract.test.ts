@@ -58,8 +58,8 @@ describe('R257: design_appdict_create_u3 业务键无 UNIQUE，SELECT 查重 + �
     expect(lib.includes('ON CONFLICT (id) DO UPDATE SET data_value = $2')).toBe(true)
   })
 
-  it('CAS1: POST /design/appdict 生产路由仍在（修法不得删路由）', () => {
-    expect(routes.includes('.route("/design/appdict", post(design_appdict_create_u3))')).toBe(true)
+  it('CAS1: POST /design/appdict 已随设计器裁撤：生产路由零残留', () => {
+    expect(routes.includes('.route("/design/appdict", post(design_appdict_create_u3))')).toBe(false)
   })
 
   it('CAS2: 业务字段与绑定语义保留（五个字段 + person_unique + 管理门禁）', () => {

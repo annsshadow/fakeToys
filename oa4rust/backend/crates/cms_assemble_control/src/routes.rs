@@ -101,10 +101,7 @@ use crate::{
     data_document_id_path0_path1_path2_path3_path4_update,
     data_document_id_path0_path1_path2_path3_update, data_document_id_path0_path1_path2_update,
     data_document_id_path0_path1_update, data_document_id_path0_update, data_document_id_update,
-    design_appdict_create_u3, design_appdict_delete_u3, design_appdict_id,
-    design_appdict_id_mockdeletetoget, design_appdict_id_mockputtopost,
-    design_appdict_list_appInfo_appId, design_appdict_list_paging_page_size_size,
-    design_appdict_update_u3, designer_u2_search, dict_create, dict_delete, dict_save,
+    dict_create, dict_delete, dict_save,
     document_achive_u3, document_batch_delete_mock_u3, document_batch_delete_u3,
     document_batch_modify_mock_u3, document_batch_modify_u3, document_batch_name_status_u3,
     document_batch_status_u3, document_cipher_filter_list_page_size_size,
@@ -149,9 +146,9 @@ use crate::{
     input_compare_mockputtopost, input_cover, input_cover_mockputtopost, input_create,
     input_create_mockputtopost, input_prepare_cover, input_prepare_cover_mockputtopost,
     input_prepare_create, input_prepare_create_mockputtopost, list_control_sections,
-    log_filter_list_id_next_count, log_filter_list_id_prev_count, log_id, log_list,
+    log_id, log_list,
     log_list_app_appId, log_list_category_categoryId, log_list_document_documentId,
-    log_list_filter_page_size_size, log_list_level_operationLevel, output_appInfoFlag_select,
+    log_list_level_operationLevel, output_appInfoFlag_select,
     output_appInfoFlag_select_mockputtopost, output_list, permission_appInfo_id_manageable,
     permission_appInfo_id_managers, permission_appInfo_id_publishers,
     permission_appInfo_id_viewers, permission_categoryInfo_id_manageable,
@@ -445,9 +442,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/correlation/doc/{docId}", get(correlation_doc_docId).post(correlation_create_u3))
         .route("/correlation/list/doc/{docId}", get(correlation_list_doc_docId))
         .route("/correlation/list/doc/{docId}/site/{site}", get(correlation_list_doc_docId_site_site))
-        .route("/design/appdict/list/appInfo/{appId}", get(design_appdict_list_appInfo_appId))
-        .route("/design/appdict/list/paging/{page}/size/{size}", post(design_appdict_list_paging_page_size_size))
-        .route("/design/appdict/{id}", get(design_appdict_id))
         .route("/file/list/appInfo/{appInfoFlag}", get(file_list_appInfo_appInfoFlag))
         .route("/file/flag", get(file_flag))
         .route("/file/{id}", get(file_id))
@@ -577,7 +571,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/categoryinfo/{id}/permission", post(permission_u2_category_info))
         .route("/appconfig/{appId}", post(appconfig_u2_update))
         .route("/appconfig/{appId}", get(appconfig_u2_get))
-        .route("/designer/search", post(designer_u2_search))
         // ── plan002 U2 收尾重试批次（U3）：o2server canonical 对齐缺口 ──
         .route("/appinfo/erase/app/{id}", delete(appinfo_erase_app_id))
         .route("/appinfo/erase/app/{id}/mockdeletetoget", get(appinfo_erase_app_id_mockdeletetoget))
@@ -614,11 +607,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/comment/{id}/uncommend", get(comment_uncommend_u3))
         .route("/comment/{id}/mockdeletetoget", get(comment_id_mockdeletetoget))
         .route("/correlation/update/doc/{docId}", post(correlation_update_u3))
-        .route("/design/appdict", post(design_appdict_create_u3))
-        .route("/design/appdict/{id}", put(design_appdict_update_u3))
-        .route("/design/appdict/{id}", delete(design_appdict_delete_u3))
-        .route("/design/appdict/{id}/mockdeletetoget", get(design_appdict_id_mockdeletetoget))
-        .route("/design/appdict/{id}/mockputtopost", post(design_appdict_id_mockputtopost))
         .route("/docpermission", post(permission_management_refresh_all))
         .route("/review/v2/search", post(review_v2_search_u3))
         .route("/document/achive/{id}", get(document_achive_u3))
@@ -693,9 +681,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/formversion/list/form/{formId}", get(formversion_list_form_formId))
         .route("/scriptversion/{id}", get(scriptversion_id))
         .route("/scriptversion/list/script/{scriptId}", get(scriptversion_list_script_scriptId))
-        .route("/log/filter/list/{id}/next/{count}", post(log_filter_list_id_next_count))
-        .route("/log/filter/list/{id}/prev/{count}", post(log_filter_list_id_prev_count))
-        .route("/log/list/filter/{page}/size/{size}", post(log_list_filter_page_size_size))
         .route("/output/{appInfoFlag}/select", put(output_appInfoFlag_select))
         .route("/output/{appInfoFlag}/select/mockputtopost", post(output_appInfoFlag_select_mockputtopost))
         .route("/permission/management/refresh/category/{categoryId}", get(permission_management_refresh_category_categoryId))

@@ -8,7 +8,7 @@
 // 本测试编码 why：入口须在写库前对 ext 施加长度守卫（与 program_init secret / control
 // unique_id 同范式），把内部 500 变成可控错误；白名单、SQL、绑定参数与既往修复不得回退。
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const LIB = resolve(import.meta.dirname, '../src/lib.rs')
@@ -59,12 +59,9 @@ describe('R263: 附件上传 extension 超长无守卫（>50 → PG 22001 → 50
   })
 
   it('C: 同范式长度守卫权威参照存在（program_init secret / control unique_id）', () => {
-    const proginit = read(PROGINIT)
+    // program_init 已裁撤，其 secret 长度守卫参照不复存在。
+    expect(existsSync(PROGINIT), 'program_init/src/lib.rs 须已删除').toBe(false)
     const person = read(PERSON)
-    expect(/req\.secret\.len\(\)\s*>\s*1024/.test(proginit),
-      'program_init 须有 secret.len() > 1024 守卫').toBe(true)
-    expect(/secret too long \(max 1024 chars\)/.test(proginit),
-      'program_init 须返回 secret too long 错误').toBe(true)
     expect(/req\.unique_id\.len\(\)\s*>\s*255\s*\|\|\s*req\.name\.len\(\)\s*>\s*255/.test(person),
       'control person 须有 unique_id/name 255 上限守卫').toBe(true)
   })

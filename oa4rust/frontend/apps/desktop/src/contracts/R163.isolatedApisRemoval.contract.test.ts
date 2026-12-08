@@ -56,10 +56,11 @@ describe('R163 三个孤立零消费 Api 对象删除且基线只降不升', () 
     const rt = read(ROUTE)
     const api = apiBaseline(rt)
     expect(api, '须读到 API_UNREGISTERED_BASELINE').toBeGreaterThanOrEqual(0)
-    expect(api, 'API 未注册基线须从 178 合法下调').toBeLessThan(178)
-    expect(api, 'API 未注册基线不得为负或过小').toBeGreaterThan(100)
+    // 裁撤非 OA 功能后 apis 未注册调用实测 215（原 178），按实测上调冻结基线；此后只降不升。
+    expect(api, 'API 未注册基线须为裁撤后实测 215').toBe(215)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'legacy 基线 859 不得改动').toBe(859)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'fixture 路径下限 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(4052)
+    // 裁撤后 fixture 唯一路径数实测 2774（原 4052），按实测下调。
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'fixture 路径下限随裁剪下调至实测 2774').toBe(2774)
   })
 
   it('④ 双向反证 3 组 CAS 注入必被 detector 捕获', () => {
@@ -72,7 +73,7 @@ describe('R163 三个孤立零消费 Api 对象删除且基线只降不升', () 
     expect(hasApiDecl(clean + '\nexport const cmsApi = {')).toBe(true)
     // 组2：旧 describe 注入须被 describe 检测器捕获
     expect(hasDescribe(clean + "\ndescribe('fileControlApi', () => {")).toBe(true)
-    // 组3：旧基线 178 注入须被基线检测器判为未下调
+    // 组3：旧基线 178 注入须被基线检测器捕获（与裁撤后基线 215 不等）
     expect(apiBaseline(clean + '\nconst API_UNREGISTERED_BASELINE = 178')).toBe(178)
   })
 

@@ -30,11 +30,6 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   // 流程引擎审批（processplatform_service_processing/routes.rs，桌面 E2E 实跑通过）
   '/task/{id}/complete',
   '/task/{id}/reject',
-  // IM 会话（message_assemble_communicate/routes.rs）
-  '/message/assemble/communicate/im/conversation/list/my',
-  '/message/assemble/communicate/im/msg/list/{page}/size/{size}',
-  '/message/assemble/communicate/im/msg',
-  '/message/assemble/communicate/im/conversation/{id}/read',
   // 文件（file_assemble_control/routes.rs）
   '/file/assemble/control/file/list/{id}',
   '/file/assemble/control/file/{id}/download',
@@ -43,19 +38,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/organization/assemble/control/person/{flag}',
   // 通用（general crate）
   '/general/dict/list',
-  // 论坛（bbs_assemble_control/routes.rs，o2 移动契约）
-  '/bbs/assemble/control/mobile/view/all',
-  // 论坛主题详情/回帖/发帖（bbs_assemble_control/routes.rs + lib.rs 既有业务路由）
-  '/bbs/assemble/control/subject/view/{id}',
-  '/bbs/assemble/control/reply/list/sub/{id}',
-  '/bbs/assemble/control/reply/create',
-  '/bbs/assemble/control/topic/create',
-  '/bbs/assemble/control/forum/view/all',
   // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删）
   '/program/collect/list',
   '/program/collect/delete/{id}',
-  // IM 发起单聊（message_assemble_communicate，创建 single 会话）
-  '/message/assemble/communicate/im/conversation',
   // 流程发起（processplatform designer + service_processing，桌面 ProcessWork 同源端点）
   '/processplatform/assemble/designer/list/{category}',
   '/processplatform/assemble/designer/get/{id}',
@@ -78,18 +63,7 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   // 公告（ai crate 已实装 x_ai_ann 家族，工作台公告区）
   '/ai/assemble/control/ann/list',
   // ── 阶段 G（移动端能力扩展）：会议 / 日历 / 组织增强 / 只读浏览 / 回收站 / 搜索 / 统计 / 推送 ──
-  // 会议（meeting_assemble_control/routes.rs）——F2
-  '/meeting/assemble/control/meeting/list/apply/{page}/size/{size}',
-  '/meeting/assemble/control/meeting/list/invited/wait',
-  '/meeting/assemble/control/meeting/list/wait/confirm',
-  '/meeting/assemble/control/meeting/list/coming/day/{count}',
-  '/meeting/assemble/control/meeting/{id}',
-  '/meeting/assemble/control/meeting/{id}/accept',
-  '/meeting/assemble/control/meeting/{id}/reject',
-  '/meeting/assemble/control/meeting/{id}/confirm/allow',
-  '/meeting/assemble/control/meeting/{id}/confirm/deny',
-  '/meeting/assemble/control/meeting/{id}/checkin',
-  '/meeting/assemble/control/meeting/{id}/checkin/code',
+  // 会议模块已随非 OA 功能裁撤，相关白名单条目同步移除。
   // 日历（calendar_assemble_control/routes.rs）——F3
   // 建日历 POST（t71 H5 入口同源端点，routes.rs:29-30 真实注册，真浏览器 200）
   '/calendar_assemble_control/calendar',
@@ -132,7 +106,6 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/recycle/delete/{id}',
   '/recycle/empty',
   '/queryview/search',
-  '/bbs/assemble/control/subject/search/list/page/{page}/count/{count}',
   '/attendance/assemble/control/statistics/list',
   '/attendance/assemble/control/attendancestatisticalcycle/list/all',
   '/attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}',
@@ -231,7 +204,6 @@ describe('mobile endpoints are all registered in the oa4rust backend', () => {
       'authentication',
       'processplatform/assemble/surface',
       '/task/',
-      'message/assemble/communicate/im',
       'file/assemble/control',
       'organization/assemble/control',
       'general/dict',
