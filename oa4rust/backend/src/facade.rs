@@ -10,9 +10,9 @@
 //!   * gen_mcp_tools.py / gen_openapi_paths.py 只扫描 crates/ 目录，根 crate 的
 //!     路由不进 OpenAPI / MCP 生成物 → tool_name→path 映射零漂移（基线 4739/32）。
 //!   * mount_coverage_guard 只扫描 crates/* 下的公开 router()，根 crate 模块不受其约束。
-//! - 绝不新增任何写端点；绝不新增 x_cms_log 写入路径；/log/list 六变体与
-//!   /log/{id}、/console/logs/{type} 字面全部保留不动。
-//! - 旧端点零删除：本层只做加法。
+//! - 绝不新增任何写端点；绝不新增 x_cms_log 写入路径。日志审计统一收敛到
+//!   /api/log/list 权威变体、/api/log/{id} 与 /audit/logs；非权威日志端点已删除。
+//! - 裁撤功能的旧端点与门面别名一并删除，不保留新旧两套并存。
 //! - 每个 canonical 路由复用既有 pub handler 且其提取器与 GET 语义兼容，避免
 //!   把需要 Path/Json 的 handler 错挂到无参 GET 上导致运行时 400/500。
 
@@ -42,8 +42,6 @@ pub fn router(pool: Pool) -> Router {
         // 日志审计：只读门面（沿用 cms 的 x_cms_log 只读 log_list handler；
         // 字段真名 operation_type/create_time 原样保留，绝不新增写端点）。
         .route("/audit/logs", get(cms_assemble_control::log_list))
-        // 系统运维：运行概览（沿用 console 的只读 get_status handler）。
-        .route("/admin/operations", get(console::get_status))
         // 统一注入 Pool，与原 handler 期望的 Extension<Pool> 对齐。
         .layer(axum::extract::Extension(pool))
 }

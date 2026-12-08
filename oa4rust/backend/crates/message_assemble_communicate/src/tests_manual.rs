@@ -11,32 +11,6 @@ mod tests {
 
     use tower::util::ServiceExt;
 
-    #[tokio::test]
-    async fn test_im_msg_download_id() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/message/assemble/communicate/im/msg/download/test-id")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        // Route-presence probe: an unregistered path hits the axum fallback
-        // (empty 404 body); this handler may legitimately answer 404 for a
-        // missing x_message_file row but always with a body, so assert the
-        // body is non-empty instead of the status.
-        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .unwrap_or_default();
-        assert!(
-            !bytes.is_empty(),
-            "im_msg_download_id route should be registered"
-        );
-    }
 
     /// R318 M1 行为回归：非 admin 会话人创建不带 sender 的消息后，本人分页列表必须可见。
     /// 写读同源：缺省 sender 应落会话人 person_unique；修复前落 "system" 不匹配读谓词。

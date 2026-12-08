@@ -6,7 +6,7 @@
 //! 锁定三件事：
 //! 1. 五个 canonical 只读路径已注册；
 //! 2. 门面层零写端点（只导入 axum::routing::get）；
-//! 3. 第三方审计依赖的旧日志/控制台端点字面零删除（旧端点零删除红线）。
+//! 3. 权威日志端点字面保留，非权威日志/控制台旧端点按裁剪清单删除（不保留新旧两套）。
 
 fn repo_src(rel: &str) -> String {
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -22,7 +22,6 @@ fn facade_registers_five_canonical_read_only_routes() {
         "/org/directory",
         "/content/reviews",
         "/audit/logs",
-        "/admin/operations",
     ];
     for path in canonical {
         assert!(
@@ -62,7 +61,7 @@ fn facade_has_no_write_endpoints() {
 }
 
 #[test]
-fn legacy_log_and_console_endpoints_are_not_deleted() {
+fn authoritative_log_endpoints_are_preserved() {
     let cms = repo_src("crates/cms_assemble_control/src/routes.rs");
     // /log/list 六变体 + /log/{id} 字面必须保留（第三方审计只读家族）。
     for path in [
@@ -79,9 +78,6 @@ fn legacy_log_and_console_endpoints_are_not_deleted() {
             path
         );
     }
-    let console = repo_src("crates/console/src/routes.rs");
-    assert!(
-        console.contains("\"/console/logs/{type}\""),
-        "旧控制台日志端点被删除: /console/logs/{{type}}"
-    );
+    // 非权威日志端点（/log/list/filter、/console/logs/{type}）随裁剪删除，
+    // 由上方 /log/list 权威变体 + /audit/logs 门面承担审计读取。
 }

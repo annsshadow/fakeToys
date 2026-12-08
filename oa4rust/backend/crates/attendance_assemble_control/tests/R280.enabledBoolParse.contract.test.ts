@@ -7,13 +7,14 @@
 // 本测试编码 why：字段存在但非 bool 必须显式 400，不得静默吞掉类型错配；
 // 与 file R265 同型但保留 attendance 原默认 false；真值不得入库。
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const read = (p: string): string => readFileSync(p, 'utf8')
 const LIB = resolve(import.meta.dirname, '../src/lib.rs')
 const ROUTES = resolve(import.meta.dirname, '../src/routes.rs')
 const FILE_LIB = resolve(import.meta.dirname, '../../file_assemble_control/src/lib.rs')
+const BBS_U2 = resolve(import.meta.dirname, '../../bbs_assemble_control/src/u2.rs')
 
 // 从 pub async fn <name>( 起切到下一 pub async fn / pub fn / #[，避免全文件计数恒真。
 function fnBody(src: string, name: string): string {
@@ -86,9 +87,8 @@ describe('R280 attendance 控制规则 enabled 非 bool 静默翻转（create + 
   it('CAS3: 既往 A 类修复不回退', () => {
     const att = read(LIB)
     expect(att.includes('pg_advisory_xact_lock'), 'R273 advisory lock 序号串行化').toBe(true)
-    const bbs = read(resolve(import.meta.dirname, '../../bbs_assemble_control/src/u2.rs'))
-    expect(bbs.includes('ON CONFLICT (topic_id, person) DO NOTHING'), 'R269 投票幂等').toBe(true)
-    expect((bbs.match(/r\.get::<_, Option<String>>\("create_time"\)/g) ?? []).length >= 2, 'R271 Option create_time 容错').toBe(true)
+    // bbs 论坛已裁撤，投票幂等与 create_time 容错参照不复存在。
+    expect(existsSync(BBS_U2), 'bbs u2.rs 须已删除').toBe(false)
     const cal = read(resolve(import.meta.dirname, '../../calendar_assemble_control/src/u2.rs'))
     expect(cal.includes('ON CONFLICT (code) DO NOTHING'), 'R268 code 幂等').toBe(true)
     const cms = read(resolve(import.meta.dirname, '../../cms_assemble_control/src/lib.rs'))

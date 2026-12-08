@@ -1227,11 +1227,13 @@ mod idor_matrix {
     // 只数总数会让「写路由从未执行」静默变绿。
     // 数值按 2026-11-05 实测（读 1603 / 写 1980）留 ~5% 余量；目录枚举顺序
     // 变化不再影响执行顺序（执行前按 path+method 稳定排序）。
-    const MIN_SCANNED_READ_ROUTES: usize = 1500;
-    const MIN_SCANNED_WRITE_ROUTES: usize = 1850;
-    const MIN_EXECUTED_READ_ROUTES: usize = 1450;
-    const MIN_EXECUTED_WRITE_ROUTES: usize = 1800;
-    const MIN_EXECUTED_ROUTES: usize = 3300;
+    // 2026-12-08 三端裁剪后重测：写路由 1352（原 1980），下限连降防伪造；
+    // 仅反映非 OA 路由裁剪，不降低安全语义（401 比例等阈值不变）。
+    const MIN_SCANNED_READ_ROUTES: usize = 1028;
+    const MIN_SCANNED_WRITE_ROUTES: usize = 1284;
+    const MIN_EXECUTED_READ_ROUTES: usize = 974;
+    const MIN_EXECUTED_WRITE_ROUTES: usize = 1216;
+    const MIN_EXECUTED_ROUTES: usize = 2313;
     /// 扫描身份是 admin：401 比例异常高说明夹具/权限层级没打通。
     const MAX_401_RATIO: f64 = 0.20;
     /// 写路由里**按设计**不会用 Bearer 会话执行的两条，逐条留理由：

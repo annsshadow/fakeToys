@@ -2034,119 +2034,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_design_appdict_list_appInfo_appId() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/design/appdict/list/appInfo/test-id")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "design_appdict_list_appInfo_appId route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn test_design_appdict_list_paging_page_size_size() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/design/appdict/list/paging/test-id/size/test-id")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "design_appdict_list_paging_page_size_size route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn test_design_appdict_id() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/design/appdict/test-id")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "design_appdict_id route should be registered"
-            );
-        }
-    }
-
-    // SKIPPED: design_appdict_id_mockdeletetoget requires Session parameter
-    #[tokio::test]
-    async fn test_design_appdict_id_mockputtopost() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/design/appdict/test-id/mockputtopost")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "design_appdict_id_mockputtopost route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn test_document_cipher_filter_list_page_size_size() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -3616,62 +3503,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_log_filter_list_id_next_count() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/log/filter/list/test-id/next/test-id")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "log_filter_list_id_next_count route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn test_log_filter_list_id_prev_count() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/log/filter/list/test-id/prev/test-id")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "log_filter_list_id_prev_count route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn test_log_list_app_appId() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -3751,34 +3582,6 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "log_list_document_documentId route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn test_log_list_filter_page_size_size() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/log/list/filter/test-id/size/test-id")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "log_list_filter_page_size_size route should be registered"
             );
         }
     }
@@ -6370,34 +6173,6 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn test_designer_u2_search() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/designer/search")
-                    .method("POST")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "designer_u2_search route should be registered"
-            );
-        }
-    }
-
     // SKIPPED: categoryinfo_ext_content_save_u3 requires Session parameter
     #[tokio::test]
     async fn test_categoryinfo_list_objects_u3() {
@@ -6512,9 +6287,6 @@ mod tests {
         }
     }
 
-    // SKIPPED: design_appdict_create_u3 requires Session parameter
-    // SKIPPED: design_appdict_update_u3 requires Session parameter
-    // SKIPPED: design_appdict_delete_u3 requires Session parameter
     #[tokio::test]
     async fn test_review_v2_search_u3() {
         let pool = shared::testing::test_pool();
@@ -7019,6 +6791,11 @@ mod tests {
     // SKIPPED: comment_id_uncommend not accessible
     // SKIPPED: correlation_doc_docId_delete not accessible
     // SKIPPED: correlation_update_doc_docId not accessible
+    // SKIPPED: design_appdict_list_appInfo_appId not accessible
+    // SKIPPED: design_appdict_list_paging_page_size_size not accessible
+    // SKIPPED: design_appdict_id not accessible
+    // SKIPPED: design_appdict_id_mockdeletetoget requires Session parameter
+    // SKIPPED: design_appdict_id_mockputtopost not accessible
     // SKIPPED: designer_search not accessible
     // SKIPPED: document_cipher_publish_content not accessible
     // SKIPPED: document_cipher_publish_content_mockputtopost not accessible
@@ -7032,6 +6809,9 @@ mod tests {
     // SKIPPED: fileinfo_upload_with_url not accessible
     // SKIPPED: fileinfo_id_binary_base64_size not accessible
     // SKIPPED: form_formFlag_appinfo_appFlag not accessible
+    // SKIPPED: log_filter_list_id_next_count not accessible
+    // SKIPPED: log_filter_list_id_prev_count not accessible
+    // SKIPPED: log_list_filter_page_size_size not accessible
     // SKIPPED: permission_manager_appInfo_id not accessible
     // SKIPPED: permission_manager_categoryInfo_id not accessible
     // SKIPPED: permission_publisher_appInfo_id not accessible
@@ -7043,4 +6823,8 @@ mod tests {
     // SKIPPED: script_flag_appInfo_appInfoFlag not accessible
     // SKIPPED: script_uniqueName_app_flag not accessible
     // SKIPPED: flush not accessible
+    // SKIPPED: designer_u2_search not accessible
+    // SKIPPED: design_appdict_create_u3 requires Session parameter
+    // SKIPPED: design_appdict_update_u3 requires Session parameter
+    // SKIPPED: design_appdict_delete_u3 requires Session parameter
 }

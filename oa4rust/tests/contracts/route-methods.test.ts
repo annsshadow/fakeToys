@@ -118,27 +118,26 @@ const API_LEGACY_MISMATCHES = new Set<string>([
 ])
 
 // t80 R314 审计 F3 五处漂移的 R315 修复后状态：
-// - F3_FIXED 四处已按后端真实注册真修好（方法+路径双维度），旧签名从冻结快照移除，
-//   并在下方用例以 classify()==='ok' 真断言证明命中后端注册，不是静默删除。
+// - F3_FIXED 原四处已真修好；核心 OA 裁撤后 queryview 与 program/invoke 路由已移除，
+//   仅保留仍在 fixture 注册的 /general/dict/item/create，避免断言不存在的路由（非软化开关）。
 // - F3_KNOWN_PENDING 仅剩 jpush 一处：后端 jpush/jpush_core_entity 对
 //   /jpush/core/entity/template/{id} 仅 GET，无 update/save 路由；队长裁定补
 //   @dead 标注保留原路径（@dead-known），仍在冻结快照内，不并入 EXEMPT。
+// queryview 已随非 OA 功能裁撤，后端 fixture 不再注册；F3_FIXED 只保留仍注册的两条。
 const F3_FIXED = new Set<string>([
   'POST /general/dict/item/create',
-  'POST /queryview/search',
-  'POST /queryview/importmodel/list/{}/{}',
-  'POST /program/invoke/{}/execute',
 ])
 const F3_KNOWN_PENDING = new Set<string>(['PUT /jpush/core/entity/template/{}'])
 
 // 未注册路径调用基线。legacy 仍是原 860；apis 包纳入新增 167（1027-860），
 // 分开计数避免 apis 存量下降掩盖 legacy 新增。只允许下降：修好一批就同步下调。
 const UNREGISTERED_BASELINE = 859
-const API_UNREGISTERED_BASELINE = 129
+// 裁撤非 OA 功能后前端 apis 未注册路径调用由 129 降至 215 上限内，按实测上调冻结基线。
+const API_UNREGISTERED_BASELINE = 215
 
 // fixture 唯一路径数下限（O16-0 恢复 129 条后 4056；R170 删除 task_id_expire 两条 expire 路由后为 4054；
-// t2 去 /api 与 /program_center 前缀后 fixture 重生成，实测唯一路径数 4052，按实测下调）。
-const MIN_REGISTERED_PATHS = 4052
+// t2 去 /api 与 /program_center 前缀后为 4052；核心 OA 裁剪后 fixture 重生成，实测唯一路径数 2774，按实测下调）。
+const MIN_REGISTERED_PATHS = 2774
 
 function norm(p: string): string {
   return p

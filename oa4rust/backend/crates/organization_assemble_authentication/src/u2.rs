@@ -20,7 +20,6 @@
 //!   PUT/POST switchuser(/mockputtopost)               管理员切换用户（auth crate 复用）
 //!   GET  safe/logout                                  安全注销（注销本人全部会话）
 //!   GET  sso/encrypt/client/{c}/key/{k}/credential/{cred} SSO 加密（query 版）
-//!   POST dingding/info                                钉钉 jsapi 配置签名（SHA1）
 
 use axum::{
     extract::{Extension, Path},
@@ -293,71 +292,4 @@ pub async fn bind_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
         total_items as i64,
         0,
     )))
-}
-
-// ── dingding/info ───────────────────────────────────────────────────────────
-
-#[derive(Debug, Deserialize)]
-pub struct DingdingInfoWi {
-    #[serde(default)]
-    pub url: Option<String>,
-}
-
-/// POST dingding/info —— 钉钉 jsapi 免登配置签名
-///
-/// 对齐 o2server DingdingAction.info：signature = SHA1(jsapi_ticket=..&noncestr=..&timestamp=..&url=..)。
-/// 未配置 DINGDING_CORP_ID/DINGDING_AGENT_ID/DINGDING_JSAPI_TICKET 时显式报错（与 o2server 配置缺失行为一致）。
-#[allow(non_snake_case)]
-pub async fn dingding_info(
-    Json(wi): Json<DingdingInfoWi>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let corp_id = std::env::var("DINGDING_CORP_ID")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let agent_id = std::env::var("DINGDING_AGENT_ID")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let jsticket = std::env::var("DINGDING_JSAPI_TICKET")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let (Some(corp_id), Some(agent_id), Some(jsticket)) = (corp_id, agent_id, jsticket) else {
-        return Ok(Json(ActionResult::error("dingding not configured")));
-    };
-    let Some(url) = wi.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
-        return Ok(Json(ActionResult::error("url is required")));
-    };
-
-    let nonce_str = "o2oa";
-    let timestamp = chrono::Utc::now().timestamp();
-    let plain =
-        format!("jsapi_ticket={jsticket}&noncestr={nonce_str}&timestamp={timestamp}&url={url}");
-    let signature = {
-        use sha1::{Digest, Sha1};
-        let mut hasher = Sha1::new();
-        hasher.update(plain.as_bytes());
-        hex::encode(hasher.finalize())
-    };
-
-    Ok(Json(ActionResult::success(json!({
-        "jsticket": jsticket,
-        "agentid": agent_id,
-        "corpId": corp_id,
-        "nonceStr": nonce_str,
-        "signature": signature,
-        "timeStamp": timestamp,
-    }))))
-}
-
-// ── zhengwudingding/info（POST 契约路径）────────────────────────────────────
-
-/// POST zhengwudingding/info —— 政务钉钉配置状态（o2server 为 POST；GET 已由 auth crate 提供）
-#[allow(non_snake_case)]
-pub async fn zhengwudingding_info_post() -> Result<Json<ActionResult<Value>>, AppError> {
-    match std::env::var("ZWDINGDING_API_BASE") {
-        Ok(api_base) if !api_base.is_empty() => Ok(Json(ActionResult::success(json!({
-            "enabled": true,
-            "apiBase": api_base,
-        })))),
-        _ => Ok(Json(ActionResult::success(json!({ "enabled": false })))),
-    }
 }

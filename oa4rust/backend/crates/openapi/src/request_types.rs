@@ -15,5 +15,5 @@ pub use empower::EmpowerCreateRequest;
 pub use file_core_entity::FileCreateRequest;
 pub use file_core_entity::FolderCreateRequest;
 pub use organization_core_entity::IdentityCreateRequest;
-pub use program_center::ScriptCreateRequest;
+pub use program_center_core_entity::handlers::script::ScriptCreateRequest;
 pub use program_center_core_entity::handlers::script::ScriptUpdateRequest;

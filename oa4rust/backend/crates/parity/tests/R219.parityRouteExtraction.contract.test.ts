@@ -100,8 +100,8 @@ describe('R219 契约面：parity 生成器 crate:: 截断与 &fmt 漏提取须�
   it('B generated_tests.rs 截断测试名须清零且补真实 parity probe', () => {
     const g = read(GEN_TESTS)
     expect(g.includes('async fn parity__bbs_assemble_control__crate()'), '截断测试名须清零').toBe(false)
-    expect(g.includes('async fn parity__bbs_assemble_control__delete_forum_body('), 'delete_forum_body probe 须生成').toBe(true)
-    expect(g.includes('async fn parity__bbs_assemble_control__u2_attachment_get('), 'u2_attachment_get probe 须生成').toBe(true)
+    expect(g.includes('async fn parity__bbs_assemble_control__delete_forum_body('), 'bbs forum probe 须零残留').toBe(false)
+    expect(g.includes('async fn parity__bbs_assemble_control__u2_attachment_get('), 'bbs attachment probe 须零残留').toBe(false)
   })
   it('C check 守卫须含 parity 生成器判据而非仅字节快照', () => {
     const c = read(CHECK_SCRIPT)
