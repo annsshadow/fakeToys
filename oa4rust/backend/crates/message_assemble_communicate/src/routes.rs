@@ -9,20 +9,9 @@ use axum::{
 use deadpool_postgres::Pool;
 
 use crate::{
-    connector_create, consume_id_type_type, consume_list_consume_count_count,
+    connector_create, consume_id_type_type, consume_type_type, consume_type_type_mockputtopost,
+    consume_list_consume_count_count,
     consume_list_consume_currentperson_count_count, consume_list_consume_person_person_count_count,
-    consume_type_type, consume_type_type_mockputtopost, im_conversation,
-    im_conversation_business_businessId, im_conversation_id, im_conversation_id_group,
-    im_conversation_id_group_mockdeletetoget, im_conversation_id_group_quit_self,
-    im_conversation_id_icon, im_conversation_id_read, im_conversation_id_read_mockputtopost,
-    im_conversation_id_single, im_conversation_id_single_delete_virtual,
-    im_conversation_id_top_cancel, im_conversation_id_top_cancel_mockputtopost,
-    im_conversation_id_top_set, im_conversation_id_top_set_mockputtopost, im_conversation_list_my,
-    im_conversation_list_with_person, im_conversation_mockputtopost, im_conversation_update,
-    im_manager_config, im_manager_config_post, im_msg, im_msg_clear, im_msg_collection,
-    im_msg_collection_list_page_size_size, im_msg_collection_remove, im_msg_download_id,
-    im_msg_download_id_image_width_width_height_height, im_msg_list_object,
-    im_msg_list_page_size_size, im_msg_revoke_id, im_msg_upload_conversationId_type_type,
     instant_currentperson_consumed, instant_currentperson_consumed_all,
     instant_currentperson_consumed_mockputtopost, instant_currentperson_consumed_put,
     instant_list_currentperson_consumed_count_count_asc,
@@ -60,56 +49,6 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/consume/type/{type}/mockputtopost", post(consume_type_type_mockputtopost))
         .route("/message/assemble/communicate/consume/{id}/type/{type}", post(consume_id_type_type))
         .route("/message/assemble/communicate/consume/{id}/type/{type}", get(consume_id_type_type))
-        // im conversation
-        .route("/message/assemble/communicate/im/conversation", post(im_conversation))
-.route("/message/assemble/communicate/im/conversation", put(im_conversation))
-        .route("/message/assemble/communicate/im/conversation/business/{businessId}", get(im_conversation_business_businessId))
-        .route("/message/assemble/communicate/im/conversation/list/my", get(im_conversation_list_my))
-        .route("/message/assemble/communicate/im/conversation/list/with/person", get(im_conversation_list_with_person))
-        .route("/message/assemble/communicate/im/conversation/list/with/person", post(im_conversation_list_with_person))
-        .route("/message/assemble/communicate/im/conversation/mockputtopost", post(im_conversation_mockputtopost))
-        .route("/message/assemble/communicate/im/conversation/{id}", get(im_conversation_id))
-        .route("/message/assemble/communicate/im/conversation/{id}/group", get(im_conversation_id_group))
-.route("/message/assemble/communicate/im/conversation/{id}/group", delete(im_conversation_id_group))
-        .route("/message/assemble/communicate/im/conversation/{id}/group/mockdeletetoget", delete(im_conversation_id_group_mockdeletetoget))
-        .route("/message/assemble/communicate/im/conversation/{id}/group/mockdeletetoget", get(im_conversation_id_group_mockdeletetoget))
-        .route("/message/assemble/communicate/im/conversation/{id}/group/quit/self", post(im_conversation_id_group_quit_self))
-        .route("/message/assemble/communicate/im/conversation/{id}/group/quit/self", get(im_conversation_id_group_quit_self))
-        .route("/message/assemble/communicate/im/conversation/{id}/icon", get(im_conversation_id_icon))
-        .route("/message/assemble/communicate/im/conversation/{id}/read", post(im_conversation_id_read))
-        .route("/message/assemble/communicate/im/conversation/{id}/read", put(im_conversation_id_read))
-        .route("/message/assemble/communicate/im/conversation/{id}/read/mockputtopost", post(im_conversation_id_read_mockputtopost))
-        .route("/message/assemble/communicate/im/conversation/{id}/single", get(im_conversation_id_single))
-        .route("/message/assemble/communicate/im/conversation/{id}/single", delete(im_conversation_id_single_delete_virtual))
-        .route("/message/assemble/communicate/im/conversation/{id}/single/mockdeletetoget", delete(im_conversation_id_single_delete_virtual))
-        .route("/message/assemble/communicate/im/conversation/{id}/single/mockdeletetoget", get(im_conversation_id_single_delete_virtual))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/cancel", post(im_conversation_id_top_cancel))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/cancel", put(im_conversation_id_top_cancel))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/cancel/mockputtopost", post(im_conversation_id_top_cancel_mockputtopost))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/cancel/mockputtopost", put(im_conversation_id_top_cancel_mockputtopost))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/set", post(im_conversation_id_top_set))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/set", put(im_conversation_id_top_set))
-        .route("/message/assemble/communicate/im/conversation/{id}/top/set/mockputtopost", post(im_conversation_id_top_set_mockputtopost))
-        .route("/message/assemble/communicate/im/conversation/{id}", put(im_conversation_update))
-        .route("/message/assemble/communicate/im/manager/config", get(im_manager_config))
-        .route("/message/assemble/communicate/im/manager/config", post(im_manager_config_post))
-        // im msg
-        .route("/message/assemble/communicate/im/msg", post(im_msg))
-        .route("/message/assemble/communicate/im/msg/clear", post(im_msg_clear))
-        .route("/message/assemble/communicate/im/msg/collection", post(im_msg_collection))
-        .route("/message/assemble/communicate/im/msg/collection/list/{page}/size/{size}", get(im_msg_collection_list_page_size_size))
-        .route("/message/assemble/communicate/im/msg/collection/list/{page}/size/{size}", post(im_msg_collection_list_page_size_size))
-        .route("/message/assemble/communicate/im/msg/collection/remove", post(im_msg_collection_remove))
-        .route("/message/assemble/communicate/im/msg/collection/remove", delete(im_msg_collection_remove))
-        .route("/message/assemble/communicate/im/msg/download/{id}", get(im_msg_download_id))
-        .route("/message/assemble/communicate/im/msg/download/{id}/image/width/{width}/height/{height}", get(im_msg_download_id_image_width_width_height_height))
-        .route("/message/assemble/communicate/im/msg/list/object", get(im_msg_list_object))
-        .route("/message/assemble/communicate/im/msg/list/object", post(im_msg_list_object))
-        .route("/message/assemble/communicate/im/msg/list/{page}/size/{size}", get(im_msg_list_page_size_size))
-        .route("/message/assemble/communicate/im/msg/list/{page}/size/{size}", post(im_msg_list_page_size_size))
-        .route("/message/assemble/communicate/im/msg/revoke/{id}", post(im_msg_revoke_id))
-        .route("/message/assemble/communicate/im/msg/revoke/{id}", get(im_msg_revoke_id))
-        .route("/message/assemble/communicate/im/msg/upload/{conversationId}/type/{type}", post(im_msg_upload_conversationId_type_type))
         // instant（PUT currentperson/consumed 为 o2server 主动词）
         .route("/message/assemble/communicate/instant/currentperson/consumed", get(instant_currentperson_consumed))
         .route("/message/assemble/communicate/instant/currentperson/consumed", put(instant_currentperson_consumed_put))

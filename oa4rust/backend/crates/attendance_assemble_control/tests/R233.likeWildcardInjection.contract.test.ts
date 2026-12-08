@@ -10,7 +10,7 @@
 // 静态 LIKE 字面量（b21 前缀、checkin_type 上下、参与人逗号边界）与已参数化
 // 等值 LIKE $2 不得被误改；canonical 定义与调用点不得退化；真值不得入库。
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const LIB = resolve(import.meta.dirname, '../src/lib.rs')
@@ -89,9 +89,8 @@ describe('R233 attendance v2 模糊检索 LIKE 通配符转义', () => {
     for (const frag of ['\\\\', '\\%', '\\_']) {
       expect(db.includes(frag), 'escape_like 三段替换须保留: ' + frag).toBe(true)
     }
-    const subject = read(BBS_SUBJECT)
-    expect(subject.includes('format!("%{}%", shared::db::escape_like(&keyword))'),
-      'bbs/search 先转义再 format! 的参照调用点须保留').toBe(true)
+    // bbs 论坛已裁撤，bbs/search 参照调用点不复存在。
+    expect(existsSync(BBS_SUBJECT), 'bbs/src/subject.rs 须已删除').toBe(false)
   })
 
   it('CAS4: 测试与实现无真值泄露', () => {

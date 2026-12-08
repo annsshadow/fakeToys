@@ -18,7 +18,7 @@ mod u2_tests {
         parse_im_message, router as message_router, sanitize_filename, ws_count_person,
         MAX_IM_FILE_SIZE,
     };
-    use axum::body::{to_bytes, Body};
+    use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::Json;
     use serde_json::json;
@@ -141,152 +141,8 @@ mod u2_tests {
 
     // ── 路由可达性：o2server 动词链式补齐（405 = 动词仍缺失）───────
 
-    #[tokio::test]
-    async fn u2_legacy_verb_chains_accept_new_verbs() {
-        // o2server GET /consume/{id}/type/{type}
-        assert_ne!(
-            status_of(
-                "GET",
-                "/message/assemble/communicate/consume/c-1/type/ticket"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server PUT /consume/type/{type}
-        assert_ne!(
-            status_of(
-                "PUT",
-                "/message/assemble/communicate/consume/type/ticket"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server POST /im/conversation/list/with/person
-        assert_ne!(
-            status_of(
-                "POST",
-                "/message/assemble/communicate/im/conversation/list/with/person"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server GET /im/conversation/{id}/group/quit/self
-        assert_ne!(
-            status_of(
-                "GET",
-                "/message/assemble/communicate/im/conversation/c-1/group/quit/self"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server GET /im/msg/revoke/{id}
-        assert_ne!(
-            status_of("GET", "/message/assemble/communicate/im/msg/revoke/m-1").await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server POST /im/msg/list/{page}/size/{size} 与 /im/msg/list/object
-        assert_ne!(
-            status_of(
-                "POST",
-                "/message/assemble/communicate/im/msg/list/1/size/20"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        assert_ne!(
-            status_of(
-                "POST",
-                "/message/assemble/communicate/im/msg/list/object"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server PUT /instant/currentperson/consumed
-        assert_ne!(
-            status_of(
-                "PUT",
-                "/message/assemble/communicate/instant/currentperson/consumed"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server POST /message/list/paging/{page}/size/{size}
-        assert_ne!(
-            status_of(
-                "POST",
-                "/message/assemble/communicate/message/list/paging/1/size/20"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server GET /mass/enable/type
-        assert_ne!(
-            status_of("GET", "/message/assemble/communicate/mass/enable/type").await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        // o2server PUT 主动词：im read / top set
-        assert_ne!(
-            status_of(
-                "PUT",
-                "/message/assemble/communicate/im/conversation/c-1/read"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-        assert_ne!(
-            status_of(
-                "PUT",
-                "/message/assemble/communicate/im/conversation/c-1/top/set"
-            )
-            .await,
-            StatusCode::METHOD_NOT_ALLOWED
-        );
-    }
 
-    #[tokio::test]
-    async fn u2_im_single_virtual_delete_routes_registered() {
-        // o2server DELETE /im/conversation/{id}/single + GET single/mockdeletetoget
-        assert_ne!(
-            status_of(
-                "DELETE",
-                "/message/assemble/communicate/im/conversation/c-1/single"
-            )
-            .await,
-            StatusCode::NOT_FOUND
-        );
-        let get_status = status_of(
-            "GET",
-            "/message/assemble/communicate/im/conversation/c-1/single/mockdeletetoget",
-        )
-        .await;
-        assert_ne!(get_status, StatusCode::NOT_FOUND);
-        assert_ne!(get_status, StatusCode::METHOD_NOT_ALLOWED);
-    }
 
-    #[tokio::test]
-    async fn u2_upload_path_normalized_reachable() {
-        // IM 富媒体必须使用真实 multipart；JSON 元数据不能冒充文件上传。
-        let boundary = "im-upload-test";
-        let body = format!(
-            "--{boundary}\r\nContent-Disposition: form-data; name=\"fileName\"\r\n\r\nf.png\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"f.png\"\r\nContent-Type: image/png\r\n\r\nPNG\r\n--{boundary}--\r\n"
-        );
-        let app = message_router(mock_pool()).layer(axum::Extension(test_session()));
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/message/assemble/communicate/im/msg/upload/conv-1/type/image")
-                    .method("POST")
-                    .header(
-                        "content-type",
-                        format!("multipart/form-data; boundary={boundary}"),
-                    )
-                    .body(Body::from(body))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-    }
 
     #[test]
     fn w10_im_message_parser_preserves_body_quote_and_file_reference() {
@@ -318,21 +174,6 @@ mod u2_tests {
         assert_eq!(MAX_IM_FILE_SIZE, 50 * 1024 * 1024);
     }
 
-    #[tokio::test]
-    async fn w10_download_route_is_binary_not_json_metadata() {
-        let app = message_router(mock_pool()).layer(axum::Extension(test_session()));
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/message/assemble/communicate/im/msg/download/file-1")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-        let _ = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    }
 
     // ── IDOR 门禁：fail-closed 直接调用验证 ────────────────────
 

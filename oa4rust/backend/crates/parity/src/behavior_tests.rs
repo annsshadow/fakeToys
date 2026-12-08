@@ -194,54 +194,6 @@ parity_test!(
 );
 
 parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/forum/list",
-    method: GET,
-    handler: list_forums,
-    test_name: parity_behavior__bbs_assemble_control__list_forums,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/reply/list/sub/test-id",
-    method: GET,
-    handler: reply_list_sub_id,
-    test_name: parity_behavior__bbs_assemble_control__reply_list_sub_id,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/section/list",
-    method: GET,
-    handler: list_control_sections,
-    test_name: parity_behavior__bbs_assemble_control__list_control_sections,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/topic/list/forum/test-id",
-    method: GET,
-    handler: list_topics_by_forum,
-    test_name: parity_behavior__bbs_assemble_control__list_topics_by_forum,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
     crate: calendar_assemble_control,
     router_fn: router,
     route: "/calendar_assemble_control/list/control/calendars",

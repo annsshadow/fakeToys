@@ -97,7 +97,8 @@ describe('R166 mind 彻底删除且生成物与源同步', () => {
     expect(m, '须能读到 MIN_REGISTERED_PATHS').toBeTruthy()
     const min = Number((m as any)[1])
     expect(min, '基线须从 4170 合法下调').toBeLessThan(4170)
-    expect(min, '基线不得过低').toBeGreaterThan(3900)
+    // 裁撤非 OA 功能后 fixture 由 4052 降至 2774，下限连降防伪造。
+    expect(min, '基线不得过低').toBeGreaterThan(2500)
     const fx = read(resolve(TESTS, 'backend-route-methods.fixture.ts'))
     const keys = (fx.match(/^\s{2}'\//gm) || []).length
     expect(keys, 'fixture 路径数须 >= 下调后基线').toBeGreaterThanOrEqual(min)

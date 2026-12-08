@@ -8,7 +8,7 @@
 //!      证明 canonical 路由已注册且动词正确；Router 构建本身校验路径唯一性。
 //!   2. 门禁单元测试：写路径 IDOR 门禁在 DB 不可用时 fail-closed
 //!      （require_admin → Forbidden；所有者门禁 → Internal）。
-//!   3. 真库端到端（is_db_available 守卫）：batch 生命周期、design/appdict
+//!   3. 真库端到端（is_db_available 守卫）：batch 生命周期
 //!      归一化查重、comment commend 往返、correlation upsert、review 搜索。
 
 #[cfg(test)]
@@ -170,131 +170,7 @@ mod u3_tests {
         );
     }
 
-    #[tokio::test]
-    async fn u3_design_permission_review_routes_reachable() {
-        for uri in [
-            "/design/appdict",
-            "/design/appdict/da-1/mockputtopost",
-            "/design/appdict/list/paging/1/size/10",
-            "/review/v2/search",
-            "/docpermission",
-            "/comment/c-1/commend",
-            "/comment/c-1/uncommend",
-            "/correlation/doc/d-1",
-            "/correlation/update/doc/d-1",
-            "/categoryinfo/extContent",
-            "/categoryinfo/list/objects",
-            "/categoryinfo/c-1/execute/projection",
-            "/script/s-1/app/app-1",
-            "/script/s-1/appInfo/app-1",
-            "/view/viewdata/list/v-1/next/10",
-            "/viewrecord/unread/mockputtopost",
-            "/output/o-1/select/mockputtopost",
-            "/log/list/filter/1/size/10",
-            "/image/encode/base64",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-        for (method, uri) in [
-            ("PUT", "/design/appdict/da-1"),
-            ("DELETE", "/design/appdict/da-1"),
-            ("PUT", "/viewrecord/unread"),
-            ("PUT", "/output/o-1/select"),
-            ("PUT", "/templateform/list/category"),
-            ("PUT", "/categoryinfo/bind/c-1/view"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        // permission save 家族 ×6
-        for uri in [
-            "/permission/manager/appInfo/a-1",
-            "/permission/publisher/appInfo/a-1",
-            "/permission/viewer/appInfo/a-1",
-            "/permission/manager/categoryInfo/c-1",
-            "/permission/publisher/categoryInfo/c-1",
-            "/permission/viewer/categoryInfo/c-1",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-    }
 
-    #[tokio::test]
-    async fn u3_anonymous_and_designer_readonly_routes_reachable() {
-        for (method, uri) in [
-            ("GET", "/anonymous/form/f-1"),
-            ("GET", "/anonymous/form/v2/f-1"),
-            ("GET", "/anonymous/form/v2/f-1/mobile"),
-            ("GET", "/anonymous/form/v2/lookup/document/d-1"),
-            ("GET", "/anonymous/form/v2/lookup/document/d-1/mobile"),
-            ("GET", "/anonymous/fileinfo/list/document/d-1"),
-            ("GET", "/anonymous/fileinfo/fi-1/document/d-1"),
-            (
-                "GET",
-                "/anonymous/fileinfo/download/document/d-1/stream",
-            ),
-            ("GET", "/formversion/fv-1"),
-            ("GET", "/formversion/list/form/f-1"),
-            ("GET", "/scriptversion/sv-1"),
-            ("GET", "/scriptversion/list/script/s-1"),
-            ("GET", "/templateform/tf-1"),
-            ("GET", "/templateform/tf-1/mockdeletetoget"),
-            ("GET", "/view/v-1/mockdeletetoget"),
-            ("GET", "/viewcategory/vc-1/mockdeletetoget"),
-            ("GET", "/viewfieldconfig/vfc-1/mockdeletetoget"),
-            ("GET", "/script/s-1/app/app-1/imported"),
-            ("GET", "/script/list/i-1/next/10"),
-            ("GET", "/viewrecord/person/p-1"),
-            ("GET", "/viewrecord/document/d-1/has/view"),
-            ("GET", "/appinfo/a-1/control"),
-            ("GET", "/appinfo/a-1/mockdeletetoget"),
-            ("GET", "/appinfo/get/user/publish/app-1"),
-            ("GET", "/appinfo/alias/alpha"),
-            ("GET", "/categoryinfo/c-1/control"),
-            ("GET", "/categoryinfo/alias/alpha"),
-            ("GET", "/form/f-1/appinfo/app-1"),
-            ("GET", "/form/f-1/mockdeletetoget"),
-            ("GET", "/form/v2/f-1/mobile"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        for (method, uri) in [
-            ("PUT", "/comment/list/i-1/next/10"),
-            ("PUT", "/comment/list/i-1/prev/10"),
-            ("PUT", "/anonymous/document/filter/list/i-1/next/10"),
-            ("PUT", "/anonymous/document/filter/list/p-1/size/10"),
-            ("PUT", "/appinfo/filter/list/i-1/next/10"),
-            ("PUT", "/categoryinfo/filter/list/p-1/size/10"),
-            ("PUT", "/document/cipher/filter/list/p-1/size/10"),
-            ("PUT", "/document/draft/list/i-1/next/10"),
-            ("POST", "/log/filter/list/i-1/next/10"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        assert_ne!(
-            status_of("POST", "/appinfo/a-1/icon/size/64").await,
-            StatusCode::NOT_FOUND
-        );
-    }
 
     // ── 2. 门禁单元测试（mock pool，fail-closed） ────────────────
 
@@ -541,69 +417,6 @@ mod u3_tests {
             .await;
     }
 
-    #[tokio::test]
-    async fn u3_design_appdict_normalized_dedupe_real_db() {
-        if !is_db_available().await {
-            return;
-        }
-        let pool = test_pool();
-        if !shared::middleware::is_admin(&pool, "__admin__").await {
-            return; // 无管理员种子时跳过真库段
-        }
-        let admin = Session {
-            token: "u3-admin".to_string(),
-            person_unique: "__admin__".to_string(),
-            ..session(STRANGER)
-        };
-        let _ = call(
-            "DELETE",
-            "/design/appdict/u3-dedup-target",
-            None,
-            Some(admin.clone()),
-        )
-        .await;
-
-        let payload = json!({
-            "appInfoFlag": "app-u3",
-            "appDictFlag": "dict-u3",
-            "pathLevels": ["b", "a"],
-            "dataValue": {"v": 1}
-        });
-        let (status, body) = call(
-            "POST",
-            "/design/appdict",
-            Some(payload),
-            Some(admin.clone()),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        let created_id = body["data"]["id"].as_str().unwrap_or_default().to_string();
-
-        // 相同归一化 pathLevels（顺序不同）→ 查重拒绝
-        let dup_payload = json!({
-            "appInfoFlag": "app-u3",
-            "appDictFlag": "dict-u3",
-            "pathLevels": ["a", "b"],
-            "dataValue": {"v": 2}
-        });
-        let (status, body) = call(
-            "POST",
-            "/design/appdict",
-            Some(dup_payload),
-            Some(admin),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(body["type"], serde_json::json!("error"), "{body}");
-
-        let client = pool.get().await.unwrap();
-        let _ = client
-            .execute(
-                "DELETE FROM x_cms_surface_appdict WHERE id = $1 OR (app_info_flag='app-u3' AND app_dict_flag='dict-u3')",
-                &[&created_id],
-            )
-            .await;
-    }
 
     #[tokio::test]
     async fn u3_comment_commend_roundtrip_real_db() {
