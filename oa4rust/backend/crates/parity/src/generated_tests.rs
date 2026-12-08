@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2771   Tests: 2770
+// Crates: 51   Routes: 2773   Tests: 2772
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -6473,7 +6473,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_cms_assemble_control → cms_assemble_control (469 routes) ──
+    // ── x_cms_assemble_control → cms_assemble_control (471 routes) ──
     #[tokio::test]
     async fn parity__cms_assemble_control__anonymous_document_filter_list_id_next_count() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
@@ -11513,6 +11513,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__cms_assemble_control__document_u2_publish_cancel_review() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/document/publish/test-id/cancel/review")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /document/publish/{{id}}/cancel/review (PUT)"
+        );
+    }
+    #[tokio::test]
     async fn parity__cms_assemble_control__document_u2_publish_1() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -11532,6 +11554,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on cms_assemble_control: /document/publish/{{id}}/mockputtopost (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__document_u2_publish_review() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/document/publish/test-id/review")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /document/publish/{{id}}/review (PUT)"
         );
     }
     #[tokio::test]
@@ -61030,5 +61074,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2770 > 0, "no parity tests generated — check the Python script output");
+    assert!(2772 > 0, "no parity tests generated — check the Python script output");
 }
