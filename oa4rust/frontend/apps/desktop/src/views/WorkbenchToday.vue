@@ -27,6 +27,7 @@
 
     <section v-if="noticeItems.length" class="notice-digest o2-card" aria-label="近期消息">
       <h2>近期消息</h2>
+      <NoticeBar tone="info" text="消息来自即时消息只读端点，正文与发送人按真实字段展示" />
       <ul class="o2-list" data-testid="workbench-today-notices">
         <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row">
           <div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div>
@@ -39,6 +40,7 @@
 
 <script setup lang="ts">
 import { useSession } from '@oa4rust/sdk'
+import { NoticeBar } from '@oa4rust/ui'
 import { workbenchService, contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'

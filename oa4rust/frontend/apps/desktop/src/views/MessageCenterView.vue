@@ -7,6 +7,7 @@
       <template #actions><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></template>
     </PageHeader>
     <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
+    <NoticeBar tone="info" text="消息来自即时消息只读端点，正文与发送人按真实字段展示" />
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
       <p class="unread-value">{{ unreadValue ?? '—' }}</p>
@@ -31,7 +32,7 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader } from '@oa4rust/ui'
+import { PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { describeListError } from './listQuery'
 const size = ref(20)
