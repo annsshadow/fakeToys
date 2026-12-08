@@ -36,3 +36,15 @@ export function installO2Ui(app: App): void {
   app.component('O2OAuthCallback', OAuthCallback)
   app.component('O2OrganizationSelector', OrganizationSelector)
 }
+// PC 页面共享组件（o2 令牌单一来源）
+export { default as PageHeader } from './components/PageHeader.vue'
+export { default as NoticeBar } from './components/NoticeBar.vue'
+export { default as SearchForm } from './components/SearchForm.vue'
+export { default as EmptyState } from './components/EmptyState.vue'
+export { default as DataTable } from './components/DataTable.vue'
+export { default as ConfirmDialog } from './components/ConfirmDialog.vue'
+export { default as FormDialog } from './components/FormDialog.vue'
+export { default as Pagination } from './components/Pagination.vue'
+export { default as AsyncState } from './components/AsyncState.vue'
+export { default as StatusTag } from './components/StatusTag.vue'
+export type { SearchField, TableColumn, FormField } from './components/sharedTypes'

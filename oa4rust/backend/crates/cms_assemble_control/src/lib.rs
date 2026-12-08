@@ -10,6 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 use shared::{error::AppError, response::row_to_json, response::ActionResult};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 pub mod routes;
 
@@ -8942,6 +8943,80 @@ pub async fn document_u2_publish(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
+
+/// PUT /document/publish/{id}/review — 带审核意见的发布（按现有 u2 门禁写审计，意见不落文档正文）。
+#[allow(non_snake_case)]
+pub async fn document_u2_publish_review(
+    pool: Extension<Pool>,
+    session: Extension<shared::session::Session>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    axum::extract::Json(body): axum::extract::Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let allowed = match u2_check_owner(&pool, "x_cms_data_document", "creator", &id, &session.person_unique).await? {
+        U2Gate::NotFound => false,
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => true,
+    };
+    let opinion = u2_body_str(&body, "opinion")
+        .or_else(|| u2_body_str(&body, "comment"))
+        .or_else(|| u2_body_str(&body, "reviewOpinion"))
+        .unwrap_or_default();
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    tx.execute(
+        "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[
+            &Uuid::new_v4().to_string(),
+            &id,
+            &"publish",
+            &opinion,
+            &session.person_unique,
+        ],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
+    document_u2_set_status(&pool, &id, "published").await?;
+    document_u2_status_response(allowed, id, "published").await
+}
+
+/// PUT /document/publish/{id}/cancel/review — 带审核意见的撤回（按现有 u2 门禁写审计）。
+#[allow(non_snake_case)]
+pub async fn document_u2_publish_cancel_review(
+    pool: Extension<Pool>,
+    session: Extension<shared::session::Session>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    axum::extract::Json(body): axum::extract::Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    match u2_check_owner(&pool, "x_cms_data_document", "creator", &id, &session.person_unique).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    let opinion = u2_body_str(&body, "opinion")
+        .or_else(|| u2_body_str(&body, "comment"))
+        .or_else(|| u2_body_str(&body, "reviewOpinion"))
+        .unwrap_or_default();
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    tx.execute(
+        "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[
+            &Uuid::new_v4().to_string(),
+            &id,
+            &"cancel",
+            &opinion,
+            &session.person_unique,
+        ],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
+    document_u2_publish_cancel(pool, session, axum::extract::Path(id)).await
+}
+
 pub async fn document_u2_publish_cancel(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,

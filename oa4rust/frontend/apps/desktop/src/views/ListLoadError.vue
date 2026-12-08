@@ -28,7 +28,7 @@ const emit = defineEmits<{ retry: [] }>()
 .list-error-empty {
   padding: 40px;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 .list-error-icon {
   font-size: 32px;
@@ -55,7 +55,7 @@ const emit = defineEmits<{ retry: [] }>()
   gap: 12px;
   padding: 10px 14px;
   margin-bottom: 12px;
-  background: var(--bg-elevated);
+  background: var(--surface-2);
   border: 1px solid var(--color-error, #c0392b);
   border-radius: var(--radius-md);
 }

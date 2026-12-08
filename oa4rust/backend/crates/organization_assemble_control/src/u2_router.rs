@@ -7,6 +7,7 @@ use axum::Router;
 pub fn router() -> Router {
     Router::new()
         .route("/users/list", axum::routing::get(u2_org::users_list))
+        .route("/org/team/members", axum::routing::get(u2_org::team_members))
         .route("/organization/assemble/control/person", axum::routing::post(u2_person::person_create))
         .route(
             "/organization/assemble/control/person/{flag}",

@@ -26,9 +26,9 @@ const src = readFileSync(V, 'utf8')
 const main = readFileSync(M, 'utf8')
 const facade = readFileSync(F, 'utf8')
 
-const A_OPEN = '<section class="glass-card am-overview" role="region" aria-label="账号概览">'
-const B_OPEN = '<section class="glass-card am-accounts" role="region" aria-label="账号列表">'
-const C_OPEN = '<section class="glass-card am-back" role="region" aria-label="返回通讯录">'
+const A_OPEN = '<section class="o2-card am-overview" role="region" aria-label="账号概览">'
+const B_OPEN = '<section class="o2-card am-accounts" role="region" aria-label="账号列表">'
+const C_OPEN = '<section class="o2-card am-back" role="region" aria-label="返回通讯录">'
 function between(start: string, end: string): string {
   const a = src.indexOf(start)
   if (a < 0) throw new Error('missing start anchor: ' + start)
@@ -101,12 +101,12 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
 
   it('③账号列表四态链 loading→error→empty→normal 严格相邻', () => {
     const listSlice = between(B_OPEN, C_OPEN)
-    const opens = listSlice.split('\n').filter((l) => /^ {6}<(p|div|ul)\b/.test(l))
-    const i = opens.findIndex((l) => l.includes('accountsQuery.isLoading.value'))
-    expect(i, '缺 loading 态').toBeGreaterThanOrEqual(0)
-    expect(opens[i + 1], 'error 未紧随 loading').toContain('accountsLoadError')
-    expect(opens[i + 2], 'empty 未紧随 error').toContain('accounts.length === 0')
-    expect(opens[i + 3], 'normal 未紧随 empty').toContain('am-list')
+    const opens = listSlice.split('\n').filter((l) => /^\s*<(AsyncState|EmptyState|ul)\b/.test(l))
+    const i = opens.findIndex((l) => l.includes('<AsyncState'))
+    expect(i, '缺 AsyncState 统一异步态').toBeGreaterThanOrEqual(0)
+    expect(opens[i + 1], 'empty 未紧随异步态').toContain('accounts.length === 0')
+    expect(opens[i + 2], 'normal 未紧随 empty').toContain('am-list')
+    expect(listSlice, 'AsyncState 必须消费 loading/error/retry').toMatch(/<AsyncState[^>]*accountsQuery\.isLoading\.value[^>]*accountsLoadError[^>]*@retry="reloadAccounts"/s)
   })
 
   it('④字段按真实列按名取值禁位置拆分；门面复用+真端点', () => {
@@ -136,8 +136,12 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
   it('⑥诚实占位与真链接，真消费无死控件', () => {
     expect(src).toContain('—')
     expect(src).toContain('数据源')
+    // 异步错误由 AsyncState 的 role="alert" 提供；空态/说明由 EmptyState/NoticeBar 的 role="note" 提供。
+    expect(src, '统一异步组件须消费 AsyncState 错误态').toContain('<AsyncState')
     expect(src).toContain('role="alert"')
-    expect(src).toContain('role="status"')
+    // role=note 由共享组件提供；视图须消费 NoticeBar/EmptyState 而非内联写死。
+    expect(src, '说明须用 NoticeBar（内含 role=note）').toContain('<NoticeBar')
+    expect(src, '空态须用 EmptyState（内含 role=note）').toContain('<EmptyState')
     expect(src).toContain('@click="reloadAccounts"')
     expect(src).toContain('to="/org/directory"')
     expect(src).toContain('data-testid="account-management-view"')

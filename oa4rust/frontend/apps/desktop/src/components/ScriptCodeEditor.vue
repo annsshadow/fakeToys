@@ -61,16 +61,16 @@ function extensions(readonly: boolean) {
       if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
     }),
     EditorView.theme({
-      '&': { height: '100%', background: 'var(--bg-terminal)', color: 'var(--text-primary)' },
+      '&': { height: '100%', background: 'var(--surface-2)', color: 'var(--ink)' },
       '.cm-scroller': { fontFamily: "'JetBrains Mono', 'Fira Code', monospace", fontSize: '13px' },
-      '.cm-content': { caretColor: 'var(--color-primary)' },
+      '.cm-content': { caretColor: 'var(--brand)' },
       '.cm-activeLine': { background: 'rgba(0, 212, 255, 0.08)' },
       '.cm-gutters': {
-        background: 'var(--bg-elevated)',
-        color: 'var(--text-muted)',
-        borderRight: '1px solid var(--border-color)',
+        background: 'var(--surface-2)',
+        color: 'var(--ink-muted)',
+        borderRight: '1px solid var(--hairline)',
       },
-      '.cm-tooltip': { background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' },
+      '.cm-tooltip': { background: 'var(--surface-2)', border: '1px solid var(--hairline)' },
     }),
   ]
 }

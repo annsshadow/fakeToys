@@ -41,6 +41,7 @@ describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
     expect(tpl, '缺少名册 tab 入口').toMatch(/<router-link[^>]*\?view=directory/)
     expect(tpl, '缺少部门树 tab 入口').toMatch(/<router-link[^>]*\?view=orgchart/)
     expect(tpl, '缺少 ?view=detail 详情入口').toMatch(/\?view=detail/)
+    expect(tpl, '详情入口必须由 view 状态驱动').toContain("view === 'detail'")
     // 基于 view 的面板显隐/高亮：至少两处 v-bind 类或 v-if/v-show 消费 view。
     const viewConsumers = tpl.match(/:(?:class|aria-current)="[^"]*\bview\b[^"]*"|v-(?:if|show)="[^"]*\bview\b[^"]*"/g) ?? []
     expect(viewConsumers.length, 'template 必须至少两处基于 view 的显隐/高亮消费点').toBeGreaterThanOrEqual(2)

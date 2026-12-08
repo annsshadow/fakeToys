@@ -3,7 +3,7 @@
 
 <template>
   <div class="workbench">
-    <aside class="side glass-card">
+    <aside class="side o2-card">
       <div class="side-head">
         <h2>{{ title }}</h2>
         <button class="link" @click="createNew">+ 新建</button>
@@ -25,9 +25,9 @@
       </div>
     </aside>
     <main class="editor-pane">
-      <section v-if="!activeId && !creating" class="empty glass-card"><p>选择或新建一个脚本</p></section>
+      <section v-if="!activeId && !creating" class="empty o2-card"><p>选择或新建一个脚本</p></section>
       <template v-else>
-        <header class="meta glass-card">
+        <header class="meta o2-card">
           <label>名称<input v-model="form.name" placeholder="脚本名称" /></label>
           <label v-if="withCategory">分类<input v-model="form.category" placeholder="分类（可选）" /></label>
           <div class="actions">
@@ -37,10 +37,10 @@
             <button v-if="activeId" class="btn danger" :disabled="deleting" @click="remove">删除</button>
           </div>
         </header>
-        <div class="code glass-card">
+        <div class="code o2-card">
           <ScriptCodeEditor v-model="form.code" />
         </div>
-        <section v-if="versions.length" class="versions glass-card">
+        <section v-if="versions.length" class="versions o2-card">
           <h3>版本历史（点击版本恢复内容）</h3>
           <button v-for="(v, index) in versions" :key="index" class="version" @click="restore(v)">
             <strong>v{{ v.version ?? index + 1 }}</strong>
@@ -198,27 +198,27 @@ refresh()
 .workbench{display:grid;grid-template-columns:260px 1fr;gap:14px;height:100%;min-height:0}
 .side,.editor-pane{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
 .side-head{display:flex;align-items:center;justify-content:space-between}
-.side-head h2{margin:0;font-size:15px;color:var(--color-primary)}
-.link{border:0;background:transparent;color:var(--color-primary);cursor:pointer}
-.search{padding:8px 10px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary)}
-.item{display:flex;flex-direction:column;gap:2px;width:100%;padding:10px;margin-top:8px;text-align:left;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-elevated);color:var(--text-primary);cursor:pointer}
-.item.active{border-color:var(--color-primary)}
-.item span{font-size:11px;color:var(--text-muted)}
+.side-head h2{margin:0;font-size:15px;color:var(--brand)}
+.link{border:0;background:transparent;color:var(--brand);cursor:pointer}
+.search{padding:8px 10px;border-radius:8px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink)}
+.item{display:flex;flex-direction:column;gap:2px;width:100%;padding:10px;margin-top:8px;text-align:left;border:1px solid var(--hairline);border-radius:8px;background:var(--surface-2);color:var(--ink);cursor:pointer}
+.item.active{border-color:var(--brand)}
+.item span{font-size:11px;color:var(--ink-muted)}
 .meta{display:flex;gap:12px;align-items:end;padding:12px 14px}
-.meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-muted);flex:1}
-.meta input{padding:8px 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary)}
+.meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-muted);flex:1}
+.meta input{padding:8px 10px;border-radius:6px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink)}
 .actions{display:flex;gap:8px}
-.btn{padding:8px 14px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer}
-.btn.primary{border-color:var(--color-primary);background:var(--color-primary);color:#fff}
+.btn{padding:8px 14px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn.primary{border-color:var(--brand);background:var(--brand);color:#fff}
 .btn.danger{border-color:var(--color-danger);color:var(--color-danger)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .code{flex:1;min-height:280px;padding:8px;display:flex}
 .code :deep(.script-code-editor){flex:1;height:100%}
 .versions{padding:12px 14px}
-.versions h3{margin:0 0 8px;font-size:13px;color:var(--color-secondary)}
-.version{display:flex;gap:10px;align-items:baseline;width:100%;padding:6px 8px;margin-top:4px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;text-align:left}
-.version span{font-size:11px;color:var(--text-muted)}
-.empty{display:grid;place-items:center;flex:1;color:var(--text-muted)}
-.muted{color:var(--text-muted);font-size:12px;padding:8px 0}
+.versions h3{margin:0 0 8px;font-size:13px;color:var(--ink-secondary)}
+.version{display:flex;gap:10px;align-items:baseline;width:100%;padding:6px 8px;margin-top:4px;border:1px solid var(--hairline);border-radius:6px;background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left}
+.version span{font-size:11px;color:var(--ink-muted)}
+.empty{display:grid;place-items:center;flex:1;color:var(--ink-muted)}
+.muted{color:var(--ink-muted);font-size:12px;padding:8px 0}
 @media(max-width:900px){.workbench{grid-template-columns:1fr}}
 </style>

@@ -18,9 +18,9 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 const tpl = () => { const t = src(); return t.slice(t.indexOf('<template>'), t.lastIndexOf('</template>')) }
 
-const A_OPEN = '<section class="glass-card overview-section" role="region" aria-label="栏目概览">'
-const B_OPEN = '<section class="glass-card list-section" role="region" aria-label="栏目列表">'
-const C_OPEN = '<section class="glass-card back-section" role="region" aria-label="返回内容中心">'
+const A_OPEN = '<section class="o2-card overview-section" role="region" aria-label="栏目概览">'
+const B_OPEN = '<section class="o2-card list-section" role="region" aria-label="栏目列表">'
+const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回内容中心">'
 function between(start: string, end: string): string {
   const text = tpl()
   const i = text.indexOf(start)

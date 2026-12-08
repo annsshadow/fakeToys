@@ -50,15 +50,16 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     const text = src()
     expect(text).toContain('workbenchService.getMyTodos(')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(text, '空态 role=alert').toMatch(/role="alert"/)
+    expect(text, '空态/异步错误均有 role=alert 无障碍提示').toMatch(/role="alert"/)
     expect(text, '无造假占位').toMatch(/暂无|—/)
     expect(text, '列表行标识').toContain('workbench-todo-row')
   })
 
   it('筛选真消费：keyword→onSearch→appliedKeyword，matchKw 谓词由 appliedKeyword 参与（非死控件）', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '筛选输入未绑定 keyword').toMatch(/v-model="keyword"/)
+    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
+    expect(tpl, '筛选输入未绑定 keyword').toMatch(/id="workbench-todo-keyword"[^>]*v-model="keyword"/)
+    expect(text, '共享组件仅负责布局，筛选控件仍由视图真实绑定').toContain('workbench-todo-filter')
     expect(tpl, '筛选提交未绑定 onSearch').toMatch(/@submit\.prevent="onSearch"|@click="onSearch"/)
     const filterBody = text.match(/const visibleTodos = computed\(\(\) => \{[\s\S]*?\n\}\)/)?.[0] ?? ''
     expect(filterBody, 'visibleTodos computed 未找到').not.toBe('')
@@ -69,8 +70,9 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
 
   it('排序真消费：sortBy→computed 排序，模板消费 sortedTodos（非死控件）', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '排序控件未绑定 sortBy').toMatch(/v-model="sortBy"/)
+    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
+    expect(tpl, '排序控件未绑定 sortBy').toMatch(/id="workbench-todo-sort-select"[^>]*v-model="sortBy"/)
+    expect(tpl, '排序区块仍由视图消费').toContain('workbench-todo-sort')
     expect(text, '排序未由 computed 实现').toMatch(/const sortedTodos = computed\(\(\) => \{/)
     // R14b/R14-F1：旧断言 /const sortedTodos[\s\S]*?sortBy\.value/ 会跨函数误匹配到 sortLabel 的 sortBy.value，
     // 删掉 sortedTodos 排序逻辑仍 GREEN。改为锚点切片限定在 sortedTodos 计算块内，块内校验 sortBy.value 与排序调用。
@@ -80,13 +82,13 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(sortBlock, 'sortedTodos 计算块未找到').not.toBe('')
     expect(sortBlock, 'sortedTodos 块内未引用 sortBy').toMatch(/sortBy\.value/)
     expect(sortBlock, 'sortedTodos 块内未执行排序（.sort( 或等价 sort 调用）').toMatch(/\.sort\(/)
-    expect(tpl, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
+    expect(text, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
   })
 
   it('点开真消费：router-link 指向 /approval/detail/:id，行 id 按名读取', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="[^"]*\/approval\/detail\/' \+ row\.id/)
+    const tpl = text.slice(text.indexOf('<ul v-else class="workbench-todo-list"'), text.indexOf('</ul>'))
+    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="'\/approval\/detail\/' \+ row\.id"/)
     expect(text, '行 id 未按名读取').toContain('row.id')
   })
 

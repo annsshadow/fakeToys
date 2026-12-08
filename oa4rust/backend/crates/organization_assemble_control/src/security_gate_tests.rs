@@ -26,6 +26,13 @@ mod security_gate_tests {
         shared::testing::test_session(person_unique)
     }
 
+
+    #[tokio::test]
+    async fn team_members_requires_session() {
+        let result = crate::u2_org::team_members(Extension(shared::testing::mock_pool()), None).await;
+        assert!(matches!(result, Err(AppError::Unauthorized)));
+    }
+
     #[tokio::test]
     async fn org_structure_writes_forbidden_for_non_admin() {
         let pool = shared::testing::test_pool();
