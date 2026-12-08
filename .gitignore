@@ -254,6 +254,14 @@ Temp
 battle-t*.png
 b0.yaml
 
+# oa4rust 三端裁剪/部署过程中的临时探针产物（2026-12-08 追加）。
+# 这些是审计日志与生成物检查的本地草稿，不入仓；真要留证据先按上方规则脱敏。
+.dsh-ops/
+.tmp-oa4-proxy/
+oa4rust/.tmp-*.json
+oa4rust/backend/.tmp-*/
+oa4rust/frontend/apps/desktop/.tmp-*.json
+
 # 代理工具的工作记忆目录：只留在本机，不入库。
 #
 # ⚠️ 这些目录里**已跟踪**的文件必须用 `git rm --cached` 取消跟踪 ——
