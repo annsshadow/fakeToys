@@ -40,9 +40,10 @@
 </template>
 <script setup lang="ts">
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog } from '@oa4rust/ui'
+import { requireSuccess, describeFailure } from './envelopeGuard'
 const keyword = ref('')
 const appliedKeyword = ref('')
 const urgeStatus = ref('')
@@ -50,10 +51,10 @@ const confirmOpen = ref(false)
 const pendingWork = ref<StartedRow | null>(null)
 type StartedRow = Record<string, unknown>
 function asRows(value: unknown): StartedRow[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as StartedRow[]) : [] }
-const worksQuery = useQuery({ queryKey: ['r9', 'approval', 'started'], queryFn: async () => { const response: any = await approvalTaskService.listStarted(); return asRows(response) } })
-const works = computed(() => worksQuery.data.value ?? [])
+const worksQuery = useQuery({ queryKey: ['r9', 'approval', 'started'], queryFn: async () => requireSuccess(await approvalTaskService.listStarted()) })
+const works = computed(() => asRows(worksQuery.data.value))
 const filteredWorks = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return works.value.filter((w) => { const matchKw = !appliedKeyword.value || String(w.title ?? w.name ?? w.processName ?? '').toLowerCase().includes(kw); return matchKw }) })
-const loadError = computed(() => { const e = worksQuery.error.value; return e instanceof Error ? e.message : '' })
+const loadError = computed(() => { const e: any = worksQuery.error.value; return e instanceof Error ? e.message : '' })
 const confirmMessage = computed(() => '将向「' + String(pendingWork.value?.title ?? pendingWork.value?.name ?? '该事项') + '」发起催办；服务端响应未确认前不计为成功。')
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
 function urge(work: StartedRow): void { pendingWork.value = work; confirmOpen.value = true; urgeStatus.value = '催办待确认（服务端未确认）' }
@@ -63,15 +64,18 @@ async function doUrge(): Promise<void> {
   if (!work) return
   const id = String(work.id ?? work.workId ?? '')
   if (!id) { urgeStatus.value = '该事项缺少可催办标识（服务端未确认）'; return }
+  const qc = useQueryClient()
   try {
     urgeStatus.value = '解析任务中（服务端未确认）...'
-    const tasks = asRows(await approvalTaskService.listTaskByWork(id))
+    const tasks = asRows(requireSuccess(await approvalTaskService.listTaskByWork(id)))
     const taskId = String(tasks[0]?.id ?? '')
     if (!taskId) { urgeStatus.value = '未找到可催办的当前任务节点（服务端未确认）'; return }
     urgeStatus.value = '催办请求已发出，等待服务端确认...'
-    await approvalTaskService.urgeTask(taskId)
+    requireSuccess(await approvalTaskService.urgeTask(taskId))
+    void qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
+    void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     urgeStatus.value = '服务端已确认催办：' + String(work.title ?? work.name ?? id)
-  } catch { urgeStatus.value = '催办失败，请重试（服务端未确认）' }
+  } catch (error) { urgeStatus.value = describeFailure('催办失败', error) }
 }
 function reload(): void { void worksQuery.refetch() }
 </script>

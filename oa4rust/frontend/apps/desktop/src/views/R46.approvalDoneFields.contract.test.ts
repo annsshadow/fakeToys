@@ -70,7 +70,8 @@ describe('R46 已办字段吞噬回归：真字段进 DOM + 空洞注入可转�
   beforeEach(() => { calls.length = 0; doneResponse = REAL_DONE })
 
   it('①门面 listDone 仍是原端点原动词，顶层 Object.assign 五键零破', () => {
-    expect(facade).toMatch(/listDone:\s*\(\s*page\s*=\s*0,\s*size\s*=\s*20\s*\)\s*=>\s*api\.get\(`\$\{SURFACE\}\/taskcompleted\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
+    expect(facade).toMatch(/listDone:\s*\(\s*page\s*=\s*0,\s*size\s*=\s*20\s*\)\s*=>/)
+    expect(facade, 'listDone 原端点/动词被改').toMatch(/api\.get\(`\$\{SURFACE\}\/taskcompleted\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length).toBe(1)
     for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService', 'systemAdmin: systemAdminService']) {
       expect(facade, '顶层键被改 ' + key).toContain(key)

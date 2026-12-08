@@ -4,7 +4,7 @@
 <template>
   <div class="workbench-todo page-shell" data-testid="workbench-todo-view">
     <PageHeader title="我的待办" subtitle="一页聚合所有需要我处理的事：待我审批、待阅、抄送。筛选、排序、点开详情。">
-      <template #notice><div data-testid="todo-data-note"><NoticeBar tone="info" text="数据源暂不提供截止时间；应用名称、活动名称若提供则按真实投影显示，缺失以 — 显示；当前仅审批类待办提供详情入口。" /></div></template>
+      <template #notice><div data-testid="todo-data-note"><NoticeBar tone="info" text="数据源暂不提供截止时间；应用名称、活动名称若提供则按真实投影显示，缺失以 — 显示；列表行提供审批详情入口。" /></div></template>
       <template #actions><router-link class="o2-cta-link" to="/approval/todo">前往待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></template>
     </PageHeader>
     <form class="workbench-todo-filter o2-card" data-testid="workbench-todo-filter" @submit.prevent="onSearch">
@@ -23,9 +23,9 @@
     <ul v-else class="workbench-todo-list" data-testid="workbench-todo-list">
       <li v-for="row in sortedTodos" :key="row.id" class="workbench-todo-row o2-list-row o2-card" data-testid="workbench-todo-row">
         <div class="o2-row-main">
-          <router-link v-if="detailPath(row)" class="o2-row-title" :to="'/approval/detail/' + row.id">{{ row.title }}</router-link>
-          <span v-else class="o2-row-title" :data-testid="'todo-no-detail-' + row.id">{{ row.title }}（暂无详情入口）</span>
-          <StatusTag :status="row.status ?? ''" />
+          <router-link v-if="detailPath(row)" class="o2-row-title" :to="detailPath(row)">{{ row.title }}</router-link>
+          <span v-else class="o2-row-title" :data-testid="'todo-no-detail-' + row.id">{{ row.title }}</span>
+          <StatusTag :status="row.status ?? ''" :toneMap="TODO_STATUS_TONES" />
         </div>
         <div class="o2-row-sub">
           <span>来源：{{ sourceLabel(row.source) }}</span>
@@ -37,7 +37,7 @@
           <span>状态：{{ row.status }}</span><span>创建：{{ row.createTime || '—' }}</span><span>任务：{{ row.taskStatus || '—' }}</span><span>流程标识：{{ row.jobId || '—' }}</span><span>当前节点：{{ row.currentNode || '—' }}</span>
         </div>
         <div class="o2-row-actions">
-          <router-link v-if="detailPath(row)" class="o2-cta-link" :to="'/approval/detail/' + row.id">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+          <router-link v-if="detailPath(row)" class="o2-cta-link" :to="detailPath(row)">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
         </div>
       </li>
     </ul>
@@ -50,13 +50,15 @@ import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, Pagination, StatusTag } from '@oa4rust/ui'
+import { requireSuccess } from './envelopeGuard'
 interface TodoRow { id: string; title?: string; source?: string; dueTime?: string; status?: string; work?: string; processName?: string; taskStatus?: string; createTime?: string; applicationName?: string; activityName?: string; jobId?: string; currentNode?: string }
+const TODO_STATUS_TONES: Record<string, string> = { '待处理': 'warning', '已审批': 'success', '已退回': 'danger' }
 const QUERY_KEY = ['r14', 'workbench', 'todo']
 const keyword = ref(''); const appliedKeyword = ref(''); const sortBy = ref<'createTime' | 'title' | 'status'>('createTime'); const page = ref(1); const pageSize = ref(20)
 const query = useQuery({
   queryKey: computed(() => [...QUERY_KEY, page.value, pageSize.value]),
   queryFn: async () => {
-    const response: any = await workbenchService.getMyTodos(page.value, pageSize.value)
+    const response: any = requireSuccess(await workbenchService.getMyTodos(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as TodoRow[]
     const rawTotal = response?.data?.total ?? response?.total
@@ -85,10 +87,8 @@ function sourceLabel(source?: string): string {
   return source
 }
 function detailPath(row: TodoRow): string {
-  const source = String(row.source ?? '')
-  const isRead = /read|阅/i.test(source); const isCc = /cc|copy|抄送/i.test(source); const isApproval = /approve|approval|审批/i.test(source)
-  if (!isRead && !isCc && isApproval) return '/approval/detail/' + encodeURIComponent(row.id)
-  return ''
+  if (!row.id) return ''
+  return '/approval/detail/' + encodeURIComponent(row.id)
 }
 </script>
 <style scoped>

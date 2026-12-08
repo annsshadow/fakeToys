@@ -36,8 +36,10 @@ function nonScriptSha(t: string): string {
 }
 // 基线更新原因：t15 R2-B 令牌化仅给两视图 </template> 之后追加 <style scoped> 令牌块；模板与邮箱渲染 String(detail.email ?? '—') / String(personDetail.email ?? '—') 零改，活断言（CAS1-4/STRICT）未软化。
 const BASE_PERSON_DETAIL_SHA = '977f41ef3f30c03722f2bb9232425c05e2693b8247a58271277e237b49116d17' // 基线更新原因：t12 令牌迁移仅替换模板/style 外壳，emailExpr/STRICT/CAS 活断言零改
-// 基线更新原因：t6 通讯录按用户决策移除 ?view= 三态与双详情入口，改单一三栏选中态主从；emailExpr/STRICT/CAS/后端断言保留。
-const BASE_ORG_DIRECTORY_SHA = 'ca927413962cc3acad047df92eafd390b14667f82d061533c70ebdb3a534e646'
+// 基线锁定替换为语义断言：t6 通讯录按用户决策渐进三栏 + 可关闭抽屉；邮件真值激活断言/CAS/后端断言保留。
+function orgTemplateHasSemantics(t: string): boolean {
+  return t.includes('data-testid="org-master-detail"') && t.includes('data-testid="org-person-detail"') && t.includes('String(personDetail.email') && t.includes('v-if="!selectedPersonId"')
+}
 
 function detailBody(): string {
   const src = lib()
@@ -124,9 +126,9 @@ describe('R143 人员详情邮箱字段错配修复', () => {
       expect(nonScriptSha(readFileSync(PERSON_DETAIL_VUE, 'utf8')), 'PersonDetailView 模板/style 不得改动').toBe(
         BASE_PERSON_DETAIL_SHA,
       )
-      expect(nonScriptSha(readFileSync(ORG_DIRECTORY_VUE, 'utf8')), 'OrgDirectoryView 模板/style 不得改动').toBe(
-        BASE_ORG_DIRECTORY_SHA,
-      )
+      const org = readFileSync(ORG_DIRECTORY_VUE, 'utf8')
+      expect(orgTemplateHasSemantics(org), 'OrgDirectoryView 三栏/抽屉/邮箱渲染语义须保留').toBe(true)
+      expect(nonScriptSha(readFileSync(PERSON_DETAIL_VUE, 'utf8')), 'PersonDetailView 模板/style 不得改动').toBe(BASE_PERSON_DETAIL_SHA)
     }
     expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/person/detail/{flag}", post(person_detail_flag))')
   })
