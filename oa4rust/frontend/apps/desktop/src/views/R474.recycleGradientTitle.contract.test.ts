@@ -23,10 +23,10 @@ function ruleBody(src: string, selector: string): string {
 
 describe('R474 RecycleApp 页标题渐变渲染契约', () => {
   const titleBody = ruleBody(source, '.view-header h1')
-  const gradientBody = ruleBody(source, '.ai-gradient-text')
+  const gradientBody = ruleBody(source, '.o2-brand')
 
   it('标题 h1 模板仍携带 ai-gradient-text 类与 data-testid 零改', () => {
-    expect(source).toMatch(/<h1[^>]*class="[^"]*ai-gradient-text[^"]*"/)
+    expect(source).toMatch(/<h1[^>]*class="[^"]*o2-brand[^"]*"/)
     expect(source).toContain('回收站')
     expect(source).toContain('data-testid="recycle-business-view"')
     expect(source).toContain('data-testid="recycle-header"')
@@ -38,8 +38,8 @@ describe('R474 RecycleApp 页标题渐变渲染契约', () => {
   })
 
   it('渐变声明块保留 background 与 background-clip:text', () => {
-    expect(gradientBody, '必须保留 .ai-gradient-text 规则块').not.toBe('')
-    expect(gradientBody).toMatch(/background:\s*var\(--ai-gradient-text\)/)
+    expect(gradientBody, '必须保留 .o2-brand 规则块').not.toBe('')
+    expect(gradientBody).toMatch(/background:\s*var\(--brand\)/)
     expect(gradientBody).toMatch(/background-clip:\s*text/)
     expect(gradientBody).toMatch(/color:\s*transparent/)
   })
@@ -48,13 +48,13 @@ describe('R474 RecycleApp 页标题渐变渲染契约', () => {
     expect(titleBody).toContain('font-family')
     expect(titleBody).toMatch(/font-size:\s*20px/)
     expect(titleBody).toMatch(/margin:\s*0 0 4px/)
-    expect(titleBody).toMatch(/text-shadow:\s*0 0 15px var\(--color-primary-glow\)/)
+    expect(titleBody).toMatch(/text-shadow:\s*0 0 15px var\(--brand-soft\)/)
   })
 
   it('按钮样式零改：品牌渐变与原色值/危险色声明保留', () => {
     const btnBrand = ruleBody(source, '.btn-primary')
-    expect(btnBrand).toMatch(/background:\s*var\(--ai-gradient-brand\)/)
-    expect(source).toContain('.btn-primary{padding:8px 20px;background:var(--color-primary)')
+    expect(btnBrand).toMatch(/background:\s*var\(--brand\)/)
+    expect(source).toContain('.btn-primary{padding:8px 20px;background:var(--brand)')
     expect(source).toContain('.btn-danger{padding:8px 20px;background:var(--color-error)')
   })
 })

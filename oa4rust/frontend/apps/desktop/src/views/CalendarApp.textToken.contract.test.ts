@@ -32,9 +32,9 @@ const ruleFor = (selector: string): string => {
 
 describe('R449 CalendarApp 新建日历表单文本令牌修复', () => {
   const cases = [
-    ['.cal-create-label', '--text-secondary'],
-    ['.cal-create-color', '--text-primary'],
-    ['.cal-create-cancel', '--text-secondary'],
+    ['.cal-create-label', '--ink-secondary'],
+    ['.cal-create-color', '--ink'],
+    ['.cal-create-cancel', '--ink-secondary'],
   ] as const
 
   for (const [selector, expected] of cases) {
@@ -52,8 +52,8 @@ describe('R449 CalendarApp 新建日历表单文本令牌修复', () => {
   }
 
   it('scoped 块三处令牌全部改为已定义令牌且无 ai-text 残留', () => {
-    expect(styleText).toContain('color: var(--text-secondary)')
-    expect(styleText).toContain('color: var(--text-primary)')
+    expect(styleText).toContain('color: var(--ink-secondary)')
+    expect(styleText).toContain('color: var(--ink)')
     expect(styleText).not.toMatch(/--ai-text-(primary|secondary)/)
   })
 })

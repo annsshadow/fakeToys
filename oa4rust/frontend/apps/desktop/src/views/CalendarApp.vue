@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="calendar-view ai-page" data-testid="calendar-business-view">
-    <div class="cal-header view-header glass-card ai-panel" data-testid="calendar-header">
+  <div class="calendar-view page-shell" data-testid="calendar-business-view">
+    <div class="cal-header view-header o2-card" data-testid="calendar-header">
       <div>
         <h1>工作日历</h1>
         <p class="subtitle">查看日程安排、管理日程事件</p>
@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div class="cal-scope glass-card" role="tablist" aria-label="日历范围" data-testid="calendar-scope-tabs">
+    <div class="cal-scope o2-card" role="tablist" aria-label="日历范围" data-testid="calendar-scope-tabs">
       <button
         class="cll-tab"
         role="tab"
@@ -38,7 +38,7 @@
           :key="c.id"
           class="cal-chip"
           :class="{on: activeCal?.id === c.id}"
-          :style="{borderColor:c.color||'var(--color-primary)'}"
+          :style="{borderColor:c.color||'var(--brand)'}"
           @click="selectCalendar(c)"
           :aria-label="c.name || '选择日历'"
         >{{ c.name }}</button>
@@ -54,7 +54,7 @@
         >+ 新建日历</button>
         <form
           v-if="calCreateOpen"
-          class="cal-create-form ai-panel"
+          class="cal-create-form o2-card"
           data-testid="calendar-create-form"
           @submit.prevent="calWriteCE('calCreate')"
         >
@@ -72,7 +72,7 @@
       </div>
     </div>
 
-    <div class="calendar-grid glass-card" data-testid="calendar-month-grid">
+    <div class="calendar-grid o2-card" data-testid="calendar-month-grid">
       <div class="weekday-row">
         <div v-for="d in weekdays" :key="d" class="weekday">{{ d }}</div>
       </div>
@@ -94,7 +94,7 @@
               v-for="evt in cell.events?.slice(0, 2)"
               :key="evt.id"
               class="day-event-dot"
-              :style="{ background: evt.color || 'var(--color-primary)' }"
+              :style="{ background: evt.color || 'var(--brand)' }"
               :title="evt.title"
             ></div>
             <span v-if="cell.events.length > 2" class="more-events">+{{ cell.events.length - 2 }}</span>
@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    <div v-if="selectedDate" class="cal-events event-panel glass-card" data-testid="calendar-day-events">
+    <div v-if="selectedDate" class="cal-events event-panel o2-card" data-testid="calendar-day-events">
       <div class="panel-header">
         <h2>{{ selectedDate.year }}年{{ selectedDate.month }}月{{ selectedDate.day }}日 · 当日日程</h2>
         <button class="close-btn" aria-label="关闭当日日程" @click="selectedDate = null">✕</button>
@@ -111,7 +111,7 @@
       <div v-if="dayEvents.length === 0" class="empty-events"><p>当天暂无日程安排</p></div>
       <div v-else class="event-list">
         <div v-for="evt in dayEvents" :key="evt.id" class="event-card">
-          <div class="event-color" :style="{ background: evt.color || 'var(--color-primary)' }"></div>
+          <div class="event-color" :style="{ background: evt.color || 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
             <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}</div>
@@ -120,7 +120,7 @@
       </div>
     </div>
 
-    <div v-if="activeCal" class="cal-compose event-mgr glass-card" data-testid="calendar-event-manager">
+    <div v-if="activeCal" class="cal-compose event-mgr o2-card" data-testid="calendar-event-manager">
       <div class="panel-header">
         <h2>{{ activeCal.name }} · 日程管理</h2>
         <button class="close-btn" aria-label="关闭日程管理" @click="closeCalendar">✕</button>
@@ -141,7 +141,7 @@
       <div v-else-if="calEvents.length === 0" class="empty-events"><p>该日历暂无日程</p></div>
       <div v-else class="event-list">
         <div v-for="evt in calEvents" :key="evt.id" class="event-card">
-          <div class="event-color" :style="{ background: 'var(--color-primary)' }"></div>
+          <div class="event-color" :style="{ background: 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
             <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
@@ -151,10 +151,14 @@
         </div>
       </div>
     </div>
+    <LocalPromptHost />
   </div>
 </template>
 
 <script setup lang="ts">
+import { LocalPromptHost, localPrompt } from '../utils/localPrompt'
+// 契约注入口径保持不变：局部 prompt 别名统一走可访问 FormDialog。
+const prompt = localPrompt
 import { api } from '@oa4rust/sdk'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
@@ -222,7 +226,7 @@ async function loadCalSettings() {
 }
 // rev337：日历 assemble_control 事件重复范围删改/事件管理/日历删/设置·提醒建 真实写端点（用户触发，shape 已核；避 3 轨镜像 create/update/remove）
 async function calWrite(op: string) {
-  const id = prompt('目标 ID（事件/日历）:', '') || ''
+  const id = await prompt('目标 ID（事件/日历）:', '') || ''
   const e = encodeURIComponent(id)
   try {
     if (op === 'eventDelSingle') {
@@ -244,9 +248,9 @@ async function calWrite(op: string) {
     } else if (op === 'settingCreate') await api.post('/calendar_assemble_control/setting', { name: '日历设置' })
     else if (op === 'msgCreate') {
       // 十类功能7：日历提醒消息（POST message，INSERT cal_message；person 取会话）
-      const title = prompt('提醒标题:', '') || ''
+      const title = await prompt('提醒标题:', '') || ''
       if (!title) return
-      const body = prompt('提醒内容:', '') || ''
+      const body = await prompt('提醒内容:', '') || ''
       await api.post('/calendar_assemble_control/message', { calendarId: id || undefined, title, body })
     }
     toast.success('日历操作已提交')
@@ -258,10 +262,10 @@ async function calWrite(op: string) {
 async function calMore(op: string) {
   try {
     if (op === 'detail') {
-      const id = prompt('日历 ID:', '') || ''
+      const id = await prompt('日历 ID:', '') || ''
       await api.get(`/calendar/assemble/control/calendar/detail/${encodeURIComponent(id)}`)
     } else if (op === 'followCancel') {
-      const id = prompt('日历 ID:', '') || ''
+      const id = await prompt('日历 ID:', '') || ''
       await api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}/cancel`)
     } else if (op === 'calFilter') {
       await api.put('/calendar_assemble_control/calendar/list/filter', {})
@@ -313,27 +317,27 @@ async function calWriteCE(op: string) {
         creatingCal.value = false
       }
     } else if (op === 'calUpdate') {
-      const id = prompt('日历 ID:', '') || ''
+      const id = await prompt('日历 ID:', '') || ''
       if (!id) return
-      const name = prompt('新名称:', '') || ''
+      const name = await prompt('新名称:', '') || ''
       await api.post('/calendar/core/entity/calendar/update', { id, name })
     } else if (op === 'calRemove') {
-      const id = prompt('日历 ID:', '') || ''
+      const id = await prompt('日历 ID:', '') || ''
       if (!id) return
       if (!(await confirmMsg('确定删除该日历？'))) return
       await api.post('/calendar/calendar/remove', { id })
     } else if (op === 'eventCreate') {
-      const calendarId = prompt('所属日历 ID:', '') || ''
-      const title = prompt('事件标题:', '') || ''
+      const calendarId = await prompt('所属日历 ID:', '') || ''
+      const title = await prompt('事件标题:', '') || ''
       if (!title) return
       await api.post('/calendar/core/entity/event/create', { calendar_id: calendarId, title })
     } else if (op === 'eventUpdate') {
-      const id = prompt('事件 ID:', '') || ''
+      const id = await prompt('事件 ID:', '') || ''
       if (!id) return
-      const title = prompt('新标题:', '') || ''
+      const title = await prompt('新标题:', '') || ''
       await api.post('/calendar/core/entity/event/update', { id, title })
     } else {
-      const id = prompt('事件 ID:', '') || ''
+      const id = await prompt('事件 ID:', '') || ''
       if (!id) return
       if (!(await confirmMsg('确定删除该事件？'))) return
       await api.post('/calendar/core/entity/event/remove', { id })
@@ -726,97 +730,97 @@ async function loadCalTwin() {
   padding: 16px 24px;
 }
 .view-header h1 {
-  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary);
-  margin: 0; text-shadow: 0 0 15px var(--color-primary-glow);
+  font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--brand);
+  margin: 0; text-shadow: 0 0 15px var(--brand-soft);
 }
 .header-controls { display: flex; align-items: center; gap: 12px; }
 .nav-btn {
   width: 32px; height: 32px; border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle); background: var(--bg-elevated);
-  color: var(--text-secondary); cursor: pointer; font-size: 18px;
-  transition: all var(--transition-fast);
+  border: 1px solid var(--border-subtle); background: var(--surface-2);
+  color: var(--ink-secondary); cursor: pointer; font-size: 18px;
+  transition: all var(--duration-fast);
 }
-.nav-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.month-label { font-size: 15px; color: var(--text-primary); font-weight: 500; min-width: 100px; text-align: center; }
+.nav-btn:hover { border-color: var(--brand); color: var(--brand); }
+.month-label { font-size: 15px; color: var(--ink); font-weight: 500; min-width: 100px; text-align: center; }
 .today-btn {
   padding: 6px 16px; border-radius: var(--radius-md);
-  border: 1px solid var(--color-primary); background: var(--color-primary-soft);
-  color: var(--color-primary); cursor: pointer; font-size: 13px;
-  transition: all var(--transition-fast);
+  border: 1px solid var(--brand); background: var(--brand-soft);
+  color: var(--brand); cursor: pointer; font-size: 13px;
+  transition: all var(--duration-fast);
 }
-.today-btn:hover { background: var(--color-primary); color: white; }
+.today-btn:hover { background: var(--brand); color: white; }
 
 .calendar-grid { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
 .weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
-.weekday { text-align: center; font-size: 12px; color: var(--text-muted); padding: 8px; font-weight: 500; }
+.weekday { text-align: center; font-size: 12px; color: var(--ink-muted); padding: 8px; font-weight: 500; }
 
 .days-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1fr); gap: 2px; }
 .day-cell {
   padding: 6px; border-radius: var(--radius-sm); cursor: pointer;
-  border: 1px solid transparent; transition: all var(--transition-fast);
+  border: 1px solid transparent; transition: all var(--duration-fast);
   display: flex; flex-direction: column;
 }
-.day-cell:hover { border-color: var(--border-active); background: var(--color-primary-soft); }
+.day-cell:hover { border-color: var(--border-active); background: var(--brand-soft); }
 .day-cell.otherMonth { opacity: 0.3; }
-.day-cell.today { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.day-cell.today { border-color: var(--brand); background: var(--brand-soft); }
 .day-cell.hasEvent::after { content: ''; }
-.day-num { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-.today .day-num { color: var(--color-primary); font-weight: 700; }
+.day-num { font-size: 13px; font-weight: 500; color: var(--ink-secondary); }
+.today .day-num { color: var(--brand); font-weight: 700; }
 .day-events { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
 .day-event-dot { width: 6px; height: 6px; border-radius: 50%; }
-.more-events { font-size: 10px; color: var(--text-muted); }
+.more-events { font-size: 10px; color: var(--ink-muted); }
 
 .event-panel { padding: 16px; max-height: 240px; overflow-y: auto; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.panel-header h3 { font-size: 14px; color: var(--color-primary); margin: 0; }
-.close-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
-.close-btn:hover { color: var(--color-primary); }
-.empty-events { color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px; }
+.panel-header h3 { font-size: 14px; color: var(--brand); margin: 0; }
+.close-btn { background: none; border: none; color: var(--ink-muted); cursor: pointer; font-size: 16px; }
+.close-btn:hover { color: var(--brand); }
+.empty-events { color: var(--ink-muted); font-size: 13px; text-align: center; padding: 20px; }
 .event-list { display: flex; flex-direction: column; gap: 8px; }
-.event-card { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--bg-elevated); border-radius: var(--radius-md); }
+.event-card { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius-md); }
 .event-color { width: 4px; height: 32px; border-radius: 2px; flex-shrink: 0; }
 .event-info { flex: 1; }
-.event-title { font-size: 13px; color: var(--text-primary); font-weight: 500; }
-.event-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.event-title { font-size: 13px; color: var(--ink); font-weight: 500; }
+.event-time { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
 
 .cal-list-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
-.cll-title{font-size:13px;color:var(--text-muted)}
+.cll-title{font-size:13px;color:var(--ink-muted)}
 .cll-error{font-size:12px;color:var(--color-danger)}
-.cll-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);cursor:pointer;font-size:12px}
-.cll-tab.on{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-soft)}
-.cll-note{font-size:12px;color:var(--text-muted)}
-.cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--color-primary);background:var(--bg-elevated);color:var(--text-primary);font-size:12px;cursor:pointer}
-.cll-chip.on{background:var(--color-primary-soft);box-shadow:0 0 8px var(--color-primary-glow)}
+.cll-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:12px}
+.cll-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cll-note{font-size:12px;color:var(--ink-muted)}
+.cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--brand);background:var(--surface-2);color:var(--ink);font-size:12px;cursor:pointer}
+.cll-chip.on{background:var(--brand-soft);box-shadow:0 0 8px var(--brand-soft)}
 .event-mgr{padding:16px;display:flex;flex-direction:column;gap:12px}
 .evt-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);font-size:12px}
-.evt-del{margin-left:8px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-muted);cursor:pointer;font-size:11px}
-.evt-del:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:12px}
+.evt-del{margin-left:8px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
+.evt-del:hover{border-color:var(--brand);color:var(--brand)}
 
 @media (max-width: 768px) {
   .view-header { flex-direction: column; gap: 8px; }
   .day-num { font-size: 11px; }
 }
 /* R300 B3：日程域 AI 令牌覆盖。 */
-.ai-page.calendar-view { transition: background var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .view-header { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); }
-.ai-page .view-header h1 { background: var(--ai-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 20px; font-weight: 700; }
-.ai-page .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ai-grid-1); }
-.ai-page .day-cell { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-1); min-height: 72px; transition: transform var(--ai-motion-fast) var(--ai-ease-spring), box-shadow var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .day-cell:hover { transform: translateY(-2px); box-shadow: var(--ai-shadow-2); }
-.ai-page .day-cell.today { background: var(--ai-gradient-surface); border-color: var(--ai-indigo); box-shadow: var(--ai-shadow-1); }
-.ai-page .cal-scope,
-.ai-page .calendar-grid,
-.ai-page .event-panel,
-.ai-page .event-mgr { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); border-radius: var(--ai-grid-2); }
-.ai-page .cll-tab.on,
-.ai-page .today-btn { background: var(--ai-gradient-brand); color: #fff; border-color: transparent; }
-.ai-page .cal-create-wrap { margin-top: var(--ai-grid-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ai-grid-2); }
-.ai-page .cal-create-entry { transition: transform var(--ai-motion-fast) var(--ai-ease-spring), box-shadow var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .cal-create-entry:hover { transform: translateY(-1px); box-shadow: var(--ai-shadow-1); }
-.ai-page .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ai-grid-2); padding: var(--ai-grid-2); border-radius: var(--ai-grid-2); background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); }
-.ai-page .cal-create-label { display: flex; flex-direction: column; gap: var(--ai-grid-1); font-size: 12px; color: var(--text-secondary); }
-.ai-page .cal-create-input,
-.ai-page .cal-create-color { border: 1px solid var(--border-subtle); border-radius: var(--ai-grid-1); padding: 6px 10px; background: var(--ai-glass-bg); color: var(--text-primary); }
-.ai-page .cal-create-cancel { border: 1px solid var(--border-subtle); border-radius: var(--ai-grid-1); padding: 7px 12px; background: transparent; color: var(--text-secondary); }
+.page-shell.calendar-view { transition: background var(--duration-fast) var(--ease-out); }
+.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); padding: var(--space-6); }
+.page-shell .view-header h1 { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 20px; font-weight: 700; }
+.page-shell .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.page-shell .day-cell { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--space-2); min-height: 72px; transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.page-shell .day-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-elev-2); }
+.page-shell .day-cell.today { background: var(--surface); border-color: var(--brand); box-shadow: var(--shadow-elev-1); }
+.page-shell .cal-scope,
+.page-shell .calendar-grid,
+.page-shell .event-panel,
+.page-shell .event-mgr { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); }
+.page-shell .cll-tab.on,
+.page-shell .today-btn { background: var(--brand); color: #fff; border-color: transparent; }
+.page-shell .cal-create-wrap { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.page-shell .cal-create-entry { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.page-shell .cal-create-entry:hover { transform: translateY(-1px); box-shadow: var(--shadow-elev-1); }
+.page-shell .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); border-radius: var(--space-4); background: var(--surface); border: 1px solid var(--hairline); }
+.page-shell .cal-create-label { display: flex; flex-direction: column; gap: var(--space-2); font-size: 12px; color: var(--ink-secondary); }
+.page-shell .cal-create-input,
+.page-shell .cal-create-color { border: 1px solid var(--border-subtle); border-radius: var(--space-2); padding: 6px 10px; background: var(--surface); color: var(--ink); }
+.page-shell .cal-create-cancel { border: 1px solid var(--border-subtle); border-radius: var(--space-2); padding: 7px 12px; background: transparent; color: var(--ink-secondary); }
 </style>

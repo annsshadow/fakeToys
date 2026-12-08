@@ -39,8 +39,8 @@ function reload(): void { void detailQuery.refetch() }
 </script>
 
 <template>
-  <div class="content-detail ai-page" data-testid="content-detail-view">
-    <header class="detail-hero ai-panel glass-card">
+  <div class="content-detail page-shell" data-testid="content-detail-view">
+    <header class="detail-hero o2-card">
       <div>
         <h1>内容中心 · 文档详情</h1>
         <p>文档概要 / 正文数据 / 可用操作</p>
@@ -60,7 +60,7 @@ function reload(): void { void detailQuery.refetch() }
     <p v-else-if="isEmpty" class="state" role="status">暂无内容（—）</p>
 
     <div v-else class="content-detail-body">
-      <section class="glass-card summary-section" role="region" aria-label="文档概要">
+      <section class="o2-card summary-section" role="region" aria-label="文档概要">
         <h2>文档概要</h2>
         <dl class="kv">
           <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '—') }}</dd>
@@ -70,12 +70,12 @@ function reload(): void { void detailQuery.refetch() }
         </dl>
       </section>
 
-      <section class="glass-card body-section" role="region" aria-label="正文/数据">
+      <section class="o2-card body-section" role="region" aria-label="正文/数据">
         <h2>正文/数据</h2>
         <div class="detail-content">{{ String(detail.content ?? detail.body ?? '—') }}</div>
       </section>
 
-      <section class="glass-card actions-section" role="region" aria-label="操作">
+      <section class="o2-card actions-section" role="region" aria-label="操作">
         <h2>操作</h2>
         <button type="button" class="btn-sm" @click="reload">刷新</button>
         <router-link class="btn-sm" :to="'/content/documents'">返回文档列表</router-link>

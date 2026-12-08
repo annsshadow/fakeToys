@@ -3,7 +3,7 @@
 
 <!-- R298 标准列表表格：表头/数据行/骨架加载/空态；错误态复用 ListLoadError 并转发 retry -->
 <template>
-  <div class="admin-table glass-card ai-page-b5" :class="densityClass">
+  <div class="admin-table o2-card page-shell" :class="densityClass">
     <div class="admin-table-density-bar">
       <span>表格密度</span>
       <button type="button" data-testid="admin-table-density" :class="['density-btn', { active: density === 'standard' }]" @click="density = 'standard'">标准</button>
@@ -95,31 +95,31 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
   gap: var(--space-2);
   padding: 0 0 var(--space-2);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 .density-btn {
   padding: 2px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
   cursor: pointer;
   font-size: 12px;
 }
 .density-btn.active {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 .admin-table--compact .admin-table-th,
 .admin-table--compact .admin-table-td {
   padding: calc(var(--space-1, 4px)) var(--space-2);
   font-size: 12px;
 }
-.admin-table.ai-page-b5 {
-  background: var(--ai-glass-bg);
-  border: 1px solid var(--ai-glass-border);
-  border-radius: var(--ai-radius-lg, 12px);
+.admin-table.page-shell {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   padding: var(--space-3);
   overflow-x: auto;
 }
@@ -134,7 +134,7 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
   padding: var(--space-2) var(--space-3);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--ink-muted);
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -142,16 +142,16 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
 .admin-table-td {
   white-space: nowrap;
   padding: var(--space-2) var(--space-3);
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .admin-table-row:hover .admin-table-td {
-  background: var(--color-primary-soft);
+  background: var(--brand-soft);
 }
 
 .admin-table-td .skeleton {
-  background: var(--ai-skeleton-base);
+  background: var(--surface-2);
   height: 16px;
   border-radius: var(--radius-sm);
 }
@@ -159,6 +159,6 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
 .admin-table-empty {
   padding: var(--space-8);
   text-align: center;
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 </style>

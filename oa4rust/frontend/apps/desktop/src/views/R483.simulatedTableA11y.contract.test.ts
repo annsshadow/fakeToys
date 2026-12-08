@@ -43,7 +43,7 @@ describe('R483 考勤模拟表格 ARIA 语义补齐契约', () => {
   })
 
   it('表格 wrapper（考勤记录 section）带 role=table', () => {
-    expect(source).toMatch(/<section[^>]*class="modern-section glass-card content-panel"[^>]*role="table"/)
+    expect(source).toMatch(/<section[^>]*class="modern-section o2-card content-panel"[^>]*role="table"/)
   })
 
   it('数据行 div.tr（v-for records）带 role=row', () => {

@@ -150,18 +150,18 @@ function createCompletionSource() {
 }
 
 const theme = computed(() => ({
-  '.cm-editor': { background: 'var(--bg-terminal)', color: '#7fdbca', height: '100%' },
+  '.cm-editor': { background: 'var(--surface-2)', color: '#7fdbca', height: '100%' },
   'cm-scroller': { fontFamily: "'JetBrains Mono', 'Fira Code', monospace", fontSize: '13px' },
   '.cm-content': { caretColor: '#7fdbca' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: '#7fdbca' },
   '.cm-activeLine': { background: 'rgba(0,212,255,0.08)' },
   '.cm-selectionMatch': { background: 'rgba(0,212,255,0.2)' },
   '.cm-gutters': {
-    background: 'var(--bg-elevated)',
-    color: 'var(--text-muted)',
-    borderRight: '1px solid var(--border-color)',
+    background: 'var(--surface-2)',
+    color: 'var(--ink-muted)',
+    borderRight: '1px solid var(--hairline)',
   },
-  '.cm-tooltip': { background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' },
+  '.cm-tooltip': { background: 'var(--surface-2)', border: '1px solid var(--hairline)' },
   '.cm-tooltip-autocomplete': { minWidth: '200px' },
   '.cm-completionInfo': { background: 'var(--bg-surface)' },
 }))

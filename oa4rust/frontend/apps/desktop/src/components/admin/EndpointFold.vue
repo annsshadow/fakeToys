@@ -70,7 +70,7 @@ const open = ref(props.defaultOpen)
   margin: 10px 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  background: var(--surface-2);
   overflow: hidden;
 }
 
@@ -82,17 +82,17 @@ const open = ref(props.defaultOpen)
   padding: 10px 14px;
   border: 0;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
 
 .endpoint-fold-trigger:hover {
-  background: var(--color-primary-soft, rgba(127, 127, 255, 0.08));
+  background: var(--brand-soft, rgba(127, 127, 255, 0.08));
 }
 
 .endpoint-fold-icon {
-  color: var(--color-primary);
+  color: var(--brand);
   font-size: 15px;
 }
 
@@ -105,20 +105,20 @@ const open = ref(props.defaultOpen)
   min-width: 20px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--color-primary-soft, rgba(127, 127, 255, 0.12));
-  color: var(--color-primary);
+  background: var(--brand-soft, rgba(127, 127, 255, 0.12));
+  color: var(--brand);
   font-size: 11px;
   text-align: center;
 }
 
 .endpoint-fold-hint {
-  color: var(--text-muted);
+  color: var(--ink-muted);
   font-size: 11px;
 }
 
 .endpoint-fold-chevron {
   margin-left: auto;
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
 }
 
 .endpoint-fold-panel {
@@ -132,7 +132,7 @@ const open = ref(props.defaultOpen)
 
 .endpoint-fold-group-title {
   margin: 0 0 8px;
-  color: var(--color-secondary, var(--text-secondary));
+  color: var(--ink-secondary, var(--ink-secondary));
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;

@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="workbench-today ai-page" data-testid="workbench-today-view">
-    <header class="today-hero ai-panel glass-card">
+  <div class="workbench-today page-shell" data-testid="workbench-today-view">
+    <header class="today-hero o2-card">
       <div>
         <h1 data-testid="workbench-today-h1">今日概览</h1>
         <p class="today-subtitle">早上好，{{ user?.name ?? '用户' }}。这一屏只回答「我今天要做什么」。</p>
@@ -20,7 +20,7 @@
       <article
         v-for="card in cards"
         :key="card.key"
-        class="today-card glass-card"
+        class="today-card o2-card"
         :data-testid="'today-card-' + card.key"
       >
         <h2>{{ card.title }}</h2>
@@ -30,7 +30,7 @@
       </article>
     </section>
 
-    <section v-if="noticeItems.length" class="notice-digest glass-card" aria-label="通知摘要">
+    <section v-if="noticeItems.length" class="notice-digest o2-card" aria-label="通知摘要">
       <h2>通知摘要</h2>
       <ul data-testid="workbench-today-notices">
         <li v-for="(item, i) in noticeItems" :key="i">{{ item }}</li>

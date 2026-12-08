@@ -3,7 +3,7 @@
 
 <!-- R298 标准列表工具条：搜索框(v-model) + 筛选插槽 + 刷新/新建 -->
 <template>
-  <div class="admin-toolbar glass-card ai-page-b5">
+  <div class="admin-toolbar o2-card page-shell">
     <input
       :value="modelValue"
       class="admin-toolbar-search"
@@ -49,10 +49,10 @@ const emit = defineEmits<{
 </script>
 
 <style scoped>
-.admin-toolbar.ai-page-b5 {
-  background: var(--ai-glass-bg);
-  border: 1px solid var(--ai-glass-border);
-  border-radius: var(--ai-radius-lg, 12px);
+.admin-toolbar.page-shell {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -69,7 +69,7 @@ const emit = defineEmits<{
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .admin-toolbar-search:focus {
@@ -99,19 +99,19 @@ const emit = defineEmits<{
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background var(--duration-fast), color var(--duration-fast);
 }
 
 .admin-toolbar-btn:hover {
-  background: var(--color-primary-soft);
-  color: var(--text-primary);
+  background: var(--brand-soft);
+  color: var(--ink);
 }
 
 .admin-toolbar-btn.primary {
-  background: var(--ai-gradient-brand);
-  border-color: var(--color-primary);
+  background: var(--brand);
+  border-color: var(--brand);
   color: var(--bg-base);
 }
 </style>

@@ -8,7 +8,7 @@ use axum::{
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
-use shared::error::AppError;
+use shared::{error::AppError, response::ActionResult};
 
 fn unit_row_json(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     entity_row_json(row, UNIT_EXTRA)
@@ -1247,6 +1247,46 @@ pub async fn users_list(pool: Extension<Pool>) -> HandlerResult {
         })
         .collect();
     list_ok(data)
+}
+
+/// GET /org/team/members — 当前用户的团队归属成员（严格按 leader_id/team_name 过滤）。
+/// 无会话回 401；未配置归属返回空数组（绝不回退全量名册冒充团队）。
+/// 出勤异常无可靠真实数据源时返回空数组，由前端明确空态，不造数字。
+#[allow(non_snake_case)]
+pub async fn team_members(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> HandlerResult {
+    let session = require_session_opt(session)?;
+    let client = client_of(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, name, mobile, email, unit_id, leader_id, team_name \
+             FROM x_org_person \
+             WHERE deleted_at IS NULL AND (leader_id = $1 OR (team_name IS NOT NULL AND team_name <> '' AND team_name = $2)) \
+             ORDER BY name",
+            &[&session.person_unique, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                ("name".to_string(), Value::String(row.get::<_, String>("name"))),
+                ("mobile".to_string(), Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default())),
+                ("email".to_string(), Value::String(row.get::<_, Option<String>>("email").unwrap_or_default())),
+                ("unitId".to_string(), Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default())),
+                ("leaderId".to_string(), Value::String(row.get::<_, Option<String>>("leader_id").unwrap_or_default())),
+                ("teamName".to_string(), Value::String(row.get::<_, Option<String>>("team_name").unwrap_or_default())),
+            ]))
+        })
+        .collect();
+    let mut result = serde_json::Map::new();
+    result.insert("members".to_string(), Value::Array(data));
+    result.insert("attendanceExceptions".to_string(), Value::Array(Vec::new()));
+    Ok(Json(ActionResult::success(Value::Object(result))))
 }
 
 /// GET /departments/tree — 部门树（未删行，按 parent_id 组装 children，

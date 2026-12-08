@@ -6494,6 +6494,22 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_cms_assemble_control_document_publish_id_cancel_review",
+        method: HttpMethod::Put,
+        path: "/document/publish/{id}/cancel/review",
+        description: "document_u2_publish_cancel_review handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_cms_assemble_control_document_publish_id_review",
+        method: HttpMethod::Put,
+        path: "/document/publish/{id}/review",
+        description: "document_u2_publish_review handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_cms_assemble_control_file_id",
         method: HttpMethod::Put,
         path: "/file/{id}",
@@ -11931,6 +11947,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         path: "/identity/{id}",
         description: "identity_id handler",
         path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_organization_assemble_control_org_team_members",
+        method: HttpMethod::Get,
+        path: "/org/team/members",
+        description: "u2_org::team_members handler",
+        path_params: &[],
         body_params: &[],
     },
     RouteDef {
@@ -25944,4 +25968,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3242;
+pub const GENERATED_TOOL_COUNT: usize = 3245;

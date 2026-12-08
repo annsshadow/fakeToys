@@ -297,6 +297,27 @@ mod u3_tests {
         }
     }
 
+
+    #[tokio::test]
+    async fn review_audit_endpoints_fail_closed_without_owner() {
+        let r = crate::document_u2_publish_review(
+            Extension(mock_pool()),
+            Extension(session(STRANGER)),
+            axum::extract::Path("d-1".to_string()),
+            axum::extract::Json(json!({"opinion": "ok"})),
+        )
+        .await;
+        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner review must not publish");
+        let r = crate::document_u2_publish_cancel_review(
+            Extension(mock_pool()),
+            Extension(session(STRANGER)),
+            axum::extract::Path("d-1".to_string()),
+            axum::extract::Json(json!({"opinion": "ok"})),
+        )
+        .await;
+        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner cancel review must not write");
+    }
+
     #[test]
     fn u3_normalize_path_levels_dedupes_shapes() {
         assert_eq!(u3_normalize_path_levels(&["b".into(), "a".into()]), "a/b");
