@@ -2,16 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 
 const P = resolve(import.meta.dirname, './index.vue')
 const SRC = readFileSync(P, 'utf8')
 const PAGES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../pages.json'), 'utf8'))
-const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
-
-const HEAD_SCRIPT = '8bdfd50f6ee7f8ae0f8ae31f5505ecd385c2d1d4a1a3edba2afa32f0964541cf'
-const HEAD_STYLE = 'c8a19b6972e23cf5adbe4d248e9042eb27adbb704bffcff0bc015ea748309251'
 const TABBAR = ['/pages/index/index', '/pages/process/process', '/pages/contacts/contacts', '/pages/doc/doc', '/pages/mine/mine']
 
 const SCRIPT = SRC.slice(0, SRC.indexOf('<template>'))
@@ -63,9 +58,7 @@ describe('R76 首页宫格 tabBar 页导航 goPage→goTab 修复', () => {
     }
   })
 
-  it('②script/style 逐字零改 + goTab/goPage 函数体零改（R540/R42 锁）', () => {
-    expect(sha256(SCRIPT)).toBe(HEAD_SCRIPT)
-    expect(sha256(STYLE)).toBe(HEAD_STYLE)
+  it('②goTab/goPage 函数体行为锚点保留（替代逐字 SHA 锁）', () => {
     expect(fnBody('goTab')).toContain('TAB_BAR_PAGES.includes(url)')
     expect(fnBody('goTab')).toContain('uni.switchTab({ url })')
     expect(fnBody('goPage')).toContain('uni.navigateTo({ url })')

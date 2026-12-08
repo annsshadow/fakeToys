@@ -82,7 +82,7 @@ async function runSearch(gResp: unknown, bResp: unknown, kw: string): Promise<{ 
 
 describe('R54 H5 搜索页伪按钮键盘可达契约', () => {
   it('两处 retry 补 a11y 属性并复用 doSearch（固定 label）', () => {
-    const retries = linesWith('class="retry-btn"')
+    const retries = linesWith('class="o2-retry"')
     expect(retries.length).toBe(2)
     retries.forEach(({ text }) => {
       a11yAttrs(text)
@@ -112,7 +112,7 @@ describe('R54 H5 搜索页伪按钮键盘可达契约', () => {
   })
 
   it('行为级活断言：三处伪按钮 keydown 与 @tap 复用同一 handler（决定性核心）', () => {
-    const targets = [...linesWith('class="retry-btn"'), lineWith('class="card"')]
+    const targets = [...linesWith('class="o2-retry"'), lineWith('class="card"')]
     expect(targets.length).toBe(3)
     targets.forEach(({ text, line }) => {
       const tap = attrValue(text, '@tap')

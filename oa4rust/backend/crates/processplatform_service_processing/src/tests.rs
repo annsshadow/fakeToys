@@ -1,6 +1,30 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// t8：投影列（application_name/activity_name/due_time）由迁移 119 提供；测试库首次
+// 运行需自举。多测试并发执行真实 DDL 会触发 PostgreSQL 锁/schema cache 竞争
+// （42703 列不存在 / 500），故用进程级 OnceCell 保证三列 DDL 全进程只执行一次。
+#[cfg(test)]
+static PROJECTION_DDL: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
+#[cfg(test)]
+async fn ensure_projection_columns(pool: &deadpool_postgres::Pool) {
+    PROJECTION_DDL
+        .get_or_try_init(|| async {
+            let c = pool.get().await.map_err(|e| e.to_string())?;
+            for ddl in [
+                "ALTER TABLE x_task ADD COLUMN IF NOT EXISTS application_name TEXT",
+                "ALTER TABLE x_task ADD COLUMN IF NOT EXISTS activity_name TEXT",
+                "ALTER TABLE x_task ADD COLUMN IF NOT EXISTS due_time TIMESTAMP",
+            ] {
+                c.execute(ddl, &[]).await.map_err(|e| e.to_string())?;
+            }
+            Ok::<(), String>(())
+        })
+        .await
+        .unwrap();
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -285,6 +309,9 @@ mod tests {
         }
 
         let pool = test_pool();
+        // t8：本用例直调 work_start（会写 application_name 列），不依赖其他测试的
+        // ensure_schema 调用顺序；并发跑测试时须自举 schema 才能稳定通过。
+        super::ensure_projection_columns(&pool).await;
         let work_id = "work-it-start-test";
         let client = pool.get().await.ok();
 
@@ -392,6 +419,8 @@ mod u2_contract {
         )
         .await
         .unwrap();
+        // t8：镜像迁移 119 的投影列，进程级只自举一次；并发 DDL 会造成 42703/500。
+        super::ensure_projection_columns(pool).await;
     }
 
     fn app() -> axum::Router {

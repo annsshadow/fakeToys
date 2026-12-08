@@ -122,11 +122,17 @@ function goSearch() {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">内容</view>
+      <view class="o2-title">浏览</view>
+      <view class="o2-subtitle">只读内容列表 · 来源真实数据</view>
+    </view>
     <view class="filter-section" role="region" aria-label="浏览筛选">
-    <view class="tabs ai-brand-fill">
-      <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: tab === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
+    <view class="o2-tabs">
+      <view v-for="t in tabs" :key="t.key" class="o2-tab" :class="{ 'is-active': tab === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
         {{ t.label }}
       </view>
     </view>
@@ -137,24 +143,24 @@ function goSearch() {
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
-    <view v-else-if="rows.length === 0 && loadError" class="tip tip-error">
-      <view class="error-text">{{ loadError }}</view>
-      <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+    <view v-else-if="rows.length === 0 && loadError" class="o2-error-banner">
+      <view class="o2-error-text">{{ loadError }}</view>
+      <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
     </view>
-    <view v-else-if="rows.length === 0" class="empty-guide">
+    <view v-else-if="rows.length === 0" class="o2-empty-guide">
       <view class="empty-guide-emoji" aria-hidden="true">🔎</view>
-      <text class="empty-guide-text">暂无数据</text>
-      <text class="empty-guide-hint">暂无浏览数据，换个页签或去搜索找找看</text>
+      <text class="o2-empty-text">暂无数据</text>
+      <text class="o2-empty-hint">暂无浏览数据，换个页签或去搜索找找看</text>
       <view class="empty-guide-actions">
-        <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
-        <view class="empty-guide-link ai-pressable primary" role="button" tabindex="0" aria-label="去搜索" @tap="goSearch" @keydown.enter="goSearch" @keydown.space.prevent="goSearch">去搜索</view>
+        <view class="o2-cta-link" role="button" tabindex="0" aria-label="刷新浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
+        <view class="o2-cta-link" role="button" tabindex="0" aria-label="去搜索" @tap="goSearch" @keydown.enter="goSearch" @keydown.space.prevent="goSearch">去搜索</view>
       </view>
     </view>
 
     <view v-else>
-      <view v-if="loadError" class="tip-error error-banner">
-        <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+      <view v-if="loadError" class="o2-error-banner">
+        <text class="o2-error-text">{{ loadError }}</text>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载浏览数据" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
       </view>
       <view v-for="(r, i) in rows" :key="String(r.id ?? i)" class="card" role="button" tabindex="0" :aria-label="'查看 ' + nameOf(r) + ' 详情'" @tap="open(r)" @keydown.enter="open(r)" @keydown.space.prevent="open(r)">
         <view class="card-title">{{ nameOf(r) }}</view>
@@ -168,12 +174,12 @@ function goSearch() {
       <view class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
-    <view v-else-if="detail" class="detail">
+    <view v-else-if="detail" class="o2-detail-sheet">
       <view class="detail-head">
         <text class="detail-title">详情</text>
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="detail = null" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
-      <text class="detail-body">{{ detailText() }}</text>
+      <text class="o2-kv">{{ detailText() }}</text>
     </view>
     </view>
   </view>

@@ -38,7 +38,7 @@ describe('R301 H5 骨架屏与微交互实质升级', () => {
       'doc/doc.vue',
       'recycle/recycle.vue',
     ]) {
-      expect(src(rel), `${rel} 空态入口应挂 ai-pressable`).toContain('empty-guide-link ai-pressable')
+      expect(src(rel), `${rel} 空态入口应挂 o2-cta-link`).toContain('class="o2-cta-link"')
     }
   })
 

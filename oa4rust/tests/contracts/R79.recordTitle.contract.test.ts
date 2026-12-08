@@ -140,8 +140,10 @@ describe('R79 流转记录 xtitle 真列映射（行为级活断言）', () => {
   })
 
   it('前端零改消费链 + 门面/路由/守卫零回归', () => {
-    expect(vueSrc).toContain("textOf(r, ['title', 'id'], '记录')")
-    expect(vueSrc).toContain("textOf(r, ['createTime'])")
+    // 流转记录消费链：仅锁定消费语义（字段键/回退值），不锁定循环变量名（r→rc 无害重命名）
+    const recordsLoop = between(vueSrc, 'in detailRecords"', '</view>')
+    expect(recordsLoop).toMatch(/textOf\(\s*\w+\s*,\s*\['title',\s*'id'\]\s*,\s*'记录'\s*\)/)
+    expect(recordsLoop).toMatch(/textOf\(\s*\w+\s*,\s*\['createTime'\]\s*\)/)
     expect(svcSrc).toContain('/processplatform/assemble/surface/record/list/workorworkcompleted/${workId}')
     expect(routesSrc).toContain('.route("/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}", get(record_list_workorworkcompleted_workOrWorkCompleted))')
     expect(libSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(')

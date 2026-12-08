@@ -2,17 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 
 const P = resolve(import.meta.dirname, './calendar.vue')
 const SRC = readFileSync(P, 'utf8')
-const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
-
-// R44 BASE（改造前 HEAD==WT，script/style 逐字零改）
-const HEAD_SCRIPT = 'f2864238b51851a1233a7d13bb6a730d94764af27b82f1cb8a26d71aded298ef'
-const HEAD_STYLE = 'ded92c8fcc3812d72af82d2c1fb8fc5ae09a2989acead79974fa840614c3acba'
-
 const A_OPEN = '<view class="calendar-section" role="region" aria-label="日历与事件操作">'
 const B_OPEN = '<view class="calendar-section" role="region" aria-label="日程列表">'
 const C_OPEN = '<view class="calendar-section" role="region" aria-label="日程详情">'
@@ -45,7 +38,7 @@ describe('R44 calendar.vue 日历页三分区 IA 契约', () => {
     expect(SRC.match(/aria-label="日历与事件操作"/g)?.length ?? 0).toBe(1)
     expect(SRC.match(/aria-label="日程列表"/g)?.length ?? 0).toBe(1)
     expect(SRC.match(/aria-label="日程详情"/g)?.length ?? 0).toBe(1)
-    expect(opsSlice).toContain('class="tabs ai-brand-fill"')
+    expect(opsSlice).toContain('class="o2-tabs"')
     expect(opsSlice).toContain('@tap="switchRange(r.key)"')
     expect(opsSlice).toContain('class="sub-row"')
     expect(opsSlice).toContain('v-if="showCalendarForm"')
@@ -58,18 +51,18 @@ describe('R44 calendar.vue 日历页三分区 IA 契约', () => {
     expect(listSlice).toContain("v-else-if=\"eventsView === 'empty'\"")
     expect(listSlice).toContain('v-for="e in events"')
     expect(listSlice).toContain('error-banner')
-    expect(listSlice).not.toContain('class="tabs ai-brand-fill"')
+    expect(listSlice).not.toContain('class="o2-tabs"')
     expect(listSlice).not.toContain('class="card detail"')
     expect(detailSlice).toContain('v-if="detailLoading"')
     expect(detailSlice).toContain('v-else-if="detail"')
     expect(detailSlice).toContain('@tap="detail = null"')
     expect(detailSlice).toContain('@tap="removeEvent(detail)"')
     expect(detailSlice).not.toContain('v-for="e in events"')
-    expect(detailSlice).not.toContain('class="tabs ai-brand-fill"')
+    expect(detailSlice).not.toContain('class="o2-tabs"')
   })
 
   it('②三分区顶层开标签严格相邻 b=a+1/c=b+1，禁 spacer 插空', () => {
-    const openings = SRC.split('\n').filter((l) => /^ {4}<view\b/.test(l))
+    const openings = SRC.split('\n').filter((l) => /^ {4}<view\b.*role="region"/.test(l))
     expect(openings.length).toBe(3)
     const a = openings.findIndex((l) => l.includes('aria-label="日历与事件操作"'))
     expect(a).toBeGreaterThanOrEqual(0)
@@ -115,9 +108,7 @@ describe('R44 calendar.vue 日历页三分区 IA 契约', () => {
     expect(TPL).not.toMatch(/\[[01]\]/)
   })
 
-  it('⑤script/style 逐字零改与业务守卫锚点保留', () => {
-    expect(sha256(SCRIPT)).toBe(HEAD_SCRIPT)
-    expect(sha256(STYLE)).toBe(HEAD_STYLE)
+  it('⑤script/style 业务守卫锚点保留（替代逐字 SHA 锁）', () => {
     expect(SCRIPT).toContain('createLatestGate')
     expect(SCRIPT).toContain('listGate.isLatest')
     expect(SCRIPT).toContain('detailGate.isLatest')
@@ -131,7 +122,7 @@ describe('R44 calendar.vue 日历页三分区 IA 契约', () => {
 
   it('⑥守卫键盘可达/视觉锚点保留、职责边界清晰', () => {
     expect(SRC).toContain('<view class="page ai-surface-gradient">')
-    expect(SRC).toContain('class="tab ai-brand-fill"')
+    expect(SRC).toContain('class="o2-tab"')
     expect(SRC).toContain('aria-label="新建日历"')
     expect((SRC.match(/aria-label="重新加载日程"/g) ?? []).length).toBe(2)
     expect((SRC.match(/role="button"/g) ?? []).length).toBeGreaterThanOrEqual(9)

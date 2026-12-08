@@ -1,0 +1,251 @@
+/* Copyright (C) 2026 annsshadow */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* 移动端共享展示层：与桌面端 pc-deep-ui-refactor-plan 同口径。
+ * 仅消费 App.vue page{} 既有令牌（间距/圆角/色彩语义/触控/elev），
+ * 不在此重定义色值，确保浅/暗主题切换一致。 */
+.o2-list-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: var(--touch-target-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1rpx solid var(--hairline);
+  box-shadow: var(--elev-1);
+  box-sizing: border-box;
+}
+.o2-list-row.is-actionable { cursor: pointer; }
+.o2-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.o2-row-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--ink);
+  line-height: var(--line-height-normal);
+  word-break: break-word;
+}
+.o2-row-meta {
+  font-size: var(--font-size-xs);
+  color: var(--ink-secondary);
+  line-height: var(--line-height-normal);
+  word-break: break-word;
+}
+.o2-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1rpx solid var(--hairline);
+}
+.o2-status-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--hairline);
+  background: var(--color-divider);
+  color: var(--ink-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.o2-status-tag.is-warn { background: var(--color-primary-soft); color: var(--color-primary); border-color: var(--color-primary); }
+.o2-status-tag.is-success { background: var(--color-primary-soft); color: var(--color-success); border-color: var(--color-success); }
+.o2-status-tag.is-danger { background: var(--color-error-bg); color: var(--color-error); border-color: var(--color-error); }
+.o2-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--brand), var(--brand-strong));
+  color: var(--surface);
+  border: 1rpx solid transparent;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  box-shadow: var(--elev-1);
+}
+.o2-cta-btn.is-ghost { background: transparent; color: var(--brand); border-color: var(--brand); box-shadow: none; }
+.o2-cta-btn.is-danger { background: transparent; color: var(--danger); border-color: var(--danger); box-shadow: none; }
+.o2-cta-btn.is-muted { background: var(--color-surface); color: var(--ink-secondary); border-color: var(--hairline); box-shadow: none; }
+.o2-cta-btn[disabled] { opacity: 0.5; }
+.o2-cta-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--brand);
+  background: transparent;
+  color: var(--brand);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+.o2-cta-link::after { content: "→"; font-size: var(--font-size-md); }
+.o2-kv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 420rpx;
+  overflow-y: auto;
+}
+.o2-kv-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  padding: var(--space-1) 0;
+  border-bottom: 1rpx solid var(--hairline);
+}
+.o2-kv-row:last-child { border-bottom: none; }
+.o2-kv-row .k { flex: 0 0 190rpx; color: var(--ink-muted); }
+.o2-kv-row .v { flex: 1; min-width: 0; color: var(--ink); word-break: break-all; }
+.o2-searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--hairline);
+  background: var(--surface);
+  margin-bottom: var(--space-4);
+}
+.o2-searchbar input { flex: 1; min-width: 0; font-size: var(--font-size-base); color: var(--ink); background: transparent; border: none; }
+.o2-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); overflow-x: auto; }
+.o2-tab {
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.o2-tab.is-active { background: var(--brand); border-color: var(--brand); color: var(--surface); font-weight: var(--font-weight-semibold); }
+.o2-empty-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--ink-secondary);
+  font-size: var(--font-size-base);
+}
+.o2-empty-guide .o2-empty-hint { font-size: var(--font-size-xs); color: var(--ink-muted); }
+.o2-error-banner {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--danger);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--space-3);
+}
+.o2-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--brand);
+  color: var(--brand);
+  background: transparent;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+.o2-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1rpx solid var(--hairline);
+  box-shadow: var(--elev-2);
+  margin-top: var(--space-4);
+}
+.o2-detail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.o2-detail-title { flex: 1; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--ink); }
+.o2-form-field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
+.o2-form-field label,
+.o2-form-field .field-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink-secondary); }
+.o2-form-field input,
+.o2-form-field textarea {
+  min-height: var(--control-height-lg);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1rpx solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-size-base);
+}
+.o2-action-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.o2-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  margin-top: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--ink-secondary);
+}
+
+/* H5 特异选择器：双类名提高特异性以压过 scoped 局部覆盖。 */
+/* #ifdef H5 */
+uni-page-body .o2-cta-btn.o2-cta-btn { background: linear-gradient(135deg, var(--brand), var(--brand-strong)); color: var(--surface); }
+uni-page-body .o2-cta-btn.is-ghost.is-ghost { background: transparent; color: var(--brand); border-color: var(--brand); }
+uni-page-body .o2-cta-btn.is-danger.is-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+uni-page-body .o2-cta-btn.is-muted.is-muted { background: var(--color-surface); color: var(--ink-secondary); border-color: var(--hairline); }
+uni-page-body .o2-status-tag.o2-status-tag { background: var(--color-divider); color: var(--ink-secondary); border-color: var(--hairline); }
+uni-page-body .o2-status-tag.is-warn.is-warn { background: var(--color-primary-soft); color: var(--color-primary); border-color: var(--color-primary); }
+uni-page-body .o2-status-tag.is-success.is-success { background: var(--color-primary-soft); color: var(--color-success); border-color: var(--color-success); }
+uni-page-body .o2-status-tag.is-danger.is-danger { background: var(--color-error-bg); color: var(--color-error); border-color: var(--color-error); }
+/* #endif */
+
+/* 逐页 IA 重做补充：页面标题 / 搜索输入 / 错误文案 / 表单标签。 */
+.o2-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.o2-eyebrow { font-size: var(--font-size-xs); color: var(--brand); font-weight: var(--font-weight-semibold); letter-spacing: 0.08em; }
+.o2-title { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); color: var(--ink); }
+.o2-subtitle { font-size: var(--font-size-xs); color: var(--ink-muted); line-height: var(--line-height-normal); }
+.o2-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1rpx solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-size-base);
+}
+.o2-error-text { display: block; font-size: var(--font-size-sm); color: var(--danger); line-height: var(--line-height-normal); }
+.o2-field-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink-secondary); }
+
