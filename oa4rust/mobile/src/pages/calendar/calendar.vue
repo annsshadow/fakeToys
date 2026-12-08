@@ -281,11 +281,17 @@ function fmtTime(e: EventRow): string {
 const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程' : '本周暂无日程'))
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">日程</view>
+      <view class="o2-title">日历</view>
+      <view class="o2-subtitle">我的日历与事件 · 时间按输入照实显示</view>
+    </view>
     <view class="calendar-section" role="region" aria-label="日历与事件操作">
-      <view class="tabs ai-brand-fill">
-        <view v-for="r in ranges" :key="r.key" class="tab ai-brand-fill" :class="{ on: range === r.key }" role="button" tabindex="0" :aria-label="r.label" @tap="switchRange(r.key)" @keydown.enter="switchRange(r.key)" @keydown.space.prevent="switchRange(r.key)">
+      <view class="o2-tabs">
+        <view v-for="r in ranges" :key="r.key" class="o2-tab" :class="{ 'is-active': range === r.key }" role="button" tabindex="0" :aria-label="r.label" @tap="switchRange(r.key)" @keydown.enter="switchRange(r.key)" @keydown.space.prevent="switchRange(r.key)">
           {{ r.label }}
         </view>
       </view>
@@ -325,14 +331,14 @@ const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程'
         <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
         <view class="ai-skeleton-line short"></view>
       </view>
-      <view v-else-if="eventsView === 'error'" class="tip tip-error">
-        <view class="error-text">{{ loadError }}</view>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+      <view v-else-if="eventsView === 'error'" class="o2-error-banner">
+        <view class="o2-error-text">{{ loadError }}</view>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
       </view>
-      <view v-else-if="eventsView === 'empty'" class="tip">{{ emptyText }}</view>
+      <view v-else-if="eventsView === 'empty'" class="o2-empty-guide">{{ emptyText }}</view>
       <view v-if="loadError && events.length > 0" class="tip tip-error error-banner">
-        <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <text class="o2-error-text">{{ loadError }}</text>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
       </view>
 
       <view v-for="e in events" :key="e.id" class="card" role="button" tabindex="0" :aria-label="'查看 ' + (e.title || '未命名日程') + ' 详情'" @tap="openEvent(e)" @keydown.enter="openEvent(e)" @keydown.space.prevent="openEvent(e)">

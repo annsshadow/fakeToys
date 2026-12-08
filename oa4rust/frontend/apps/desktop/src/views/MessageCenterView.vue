@@ -3,40 +3,26 @@
 
 <template>
   <div class="message-center page-shell" data-testid="message-center-view">
-    <header class="mc-hero o2-card">
-      <h1>消息中心</h1>
-      <p>未读消息与近期通知集中在这一屏。</p>
-    </header>
-
-    <div v-if="loadError" class="mc-error-banner" role="alert">
-      <span>{{ loadError }}</span>
-      <button type="button" class="btn-sm" @click="reload">重新加载</button>
-    </div>
-
+    <PageHeader title="消息中心" subtitle="未读消息与近期消息集中在这一屏。">
+      <template #actions><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></template>
+    </PageHeader>
+    <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
       <p class="unread-value">{{ unreadValue ?? '—' }}</p>
       <p class="unread-hint">未读消息条数</p>
-      <ul class="notice-digest" aria-label="通知摘要">
-        <li v-for="(item, i) in noticeItems" :key="i">{{ item }}</li>
+      <ul class="o2-list notice-digest" aria-label="近期消息">
+        <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ?? '—' }}</span></div></li>
       </ul>
     </section>
-
     <section class="o2-card list-section" role="region" aria-label="消息列表">
-      <h2>消息列表</h2>
-      <label class="size-label">
-        展示条数
-        <select v-model.number="size">
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-          <option :value="20">20</option>
-        </select>
-      </label>
+      <h2>近期消息</h2>
+      <label class="size-label">展示条数 <select v-model.number="size"><option :value="5">5</option><option :value="10">10</option><option :value="20">20</option></select></label>
       <p v-if="messages.isLoading.value" role="status" class="mc-state">加载中…</p>
-      <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="btn-sm" @click="reload">重新加载</button></div>
+      <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
       <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
-      <ul v-else class="message-rows">
-        <li v-for="(row, i) in rows" :key="i">{{ noticeText(row) }}</li>
+      <ul v-else class="o2-list message-rows">
+        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ row.createTime ?? '—' }}</span></div></li>
       </ul>
     </section>
   </div>
@@ -45,58 +31,25 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
+import { PageHeader } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { describeListError } from './listQuery'
-
 const size = ref(20)
-
-const unread = useQuery({
-  queryKey: ['r27', 'workbench', 'unread'],
-  queryFn: async () => {
-    const response: any = await workbenchService.unreadCount()
-    return typeof response?.data?.count === 'number' ? response.data.count : null
-  },
-  staleTime: 15_000,
-})
+const unread = useQuery({ queryKey: ['r27', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 const unreadValue = computed<number | null>(() => unread.data.value ?? null)
-
-const messages = useQuery({
-  queryKey: ['r27', 'workbench', 'messages', size],
-  queryFn: async () => {
-    const response: any = await workbenchService.listRecentMessages(size.value)
-    const list = response?.data?.data ?? response?.data ?? []
-    return Array.isArray(list) ? list : []
-  },
-})
-const rows = computed<unknown[]>(() => messages.data.value ?? [])
-
-function noticeText(item: unknown): string {
-  const row = item as Record<string, unknown>
-  return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? ''))
-}
-const noticeItems = computed(() => rows.value.slice(0, 3).map(noticeText))
-
-const loadError = computed(() => {
-  const failed = [unread, messages].find((query) => query.isError.value)
-  return failed ? describeListError('消息中心数据加载失败', failed.error.value) : ''
-})
+const messages = useQuery({ queryKey: ['r27', 'workbench', 'messages', size], queryFn: async () => { const r: any = await workbenchService.listRecentMessages(size.value); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
+const rows = computed<any[]>(() => messages.data.value ?? [])
+function noticeText(item: unknown): string { const row = item as Record<string, unknown>; return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? '')) }
+const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: row.createTime ?? null })))
+const loadError = computed(() => { const f = [unread, messages].find((q) => q.isError.value); return f ? describeListError('消息中心数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
-function reload(): void {
-  void qc.invalidateQueries({ queryKey: ['r27', 'workbench'] })
-}
+function reload(): void { void qc.invalidateQueries({ queryKey: ['r27', 'workbench'] }) }
 </script>
-
 <style scoped>
-.message-center { padding: 20px; max-width: 1180px; margin: 0 auto; }
-.mc-hero { padding: 20px 24px; margin-bottom: 18px; }
-.mc-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.mc-hero p { margin: 0; opacity: .8; }
-.mc-error-banner { display: flex; gap: 12px; padding: 10px 16px; margin-bottom: 16px; border: 1px solid var(--danger, #ef4444); border-radius: 8px; }
-.o2-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.o2-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
-.unread-value { font-size: 2rem; font-weight: 700; margin: 0; }
-.unread-hint, .size-label { opacity: .8; }
-.notice-digest, .message-rows { margin: 10px 0 0; padding-left: 20px; }
-.mc-state { padding: 12px; opacity: .8; }
-.message-rows li { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+.message-center { padding: var(--space-6); max-width: 1180px; margin: 0 auto; }
+.mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
+.unread-section, .list-section { padding: var(--space-4); margin-bottom: var(--space-4); }
+.unread-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); margin: 0; }
+.unread-hint, .size-label { color: var(--text-secondary); }
+.mc-state { padding: var(--space-3); color: var(--text-secondary); }
 </style>

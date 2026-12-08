@@ -241,10 +241,11 @@ pub async fn execute_process(
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let task_id = Uuid::new_v4().to_string();
+    let app_name = resolve_application_name(&tx, &id).await?;
     tx.execute(
-        "INSERT INTO x_task (id, title, work, activity, activity_token, person, start_time) \
-             VALUES ($1, $2, $3, $4, $5, $6, NOW())",
-        &[&task_id, &"Process Task", &id, &"start", &"", &""],
+        "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, start_time) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
+        &[&task_id, &"Process Task", &id, &"start", &"", &"", &app_name],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -465,6 +466,82 @@ async fn u4_require_work_owner(
             }
         }
     }
+}
+
+/// 解析任务 applicationName：优先 x_work.application（去空白非空），否则经 x_work.process
+/// 取 x_process_definition.name；两处皆空或无 work 行返回 None，由读侧投影 fallback 兜底，
+/// 绝不伪造名称。供本 crate 各建任务路径（含 u2 子模块）共用，保证三端投影一致。
+pub(crate) async fn resolve_application_name<C: deadpool_postgres::GenericClient>(
+    db: &C,
+    work_id: &str,
+) -> Result<Option<String>, AppError> {
+    let row = db
+        .query_opt("SELECT application, process FROM x_work WHERE id = $1", &[&work_id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let application = row
+        .get::<_, Option<String>>("application")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if application.is_some() {
+        return Ok(application);
+    }
+    let process = row.get::<_, Option<String>>("process");
+    let Some(process) = process else {
+        return Ok(None);
+    };
+    let name = db
+        .query_opt(
+            "SELECT name FROM x_process_definition WHERE id = $1 OR name = $1 LIMIT 1",
+            &[&process],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("name"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    Ok(name)
+}
+
+/// 从流程定义 JSON 中按 activity id 解析业务名：name 去空白非空则用之，否则回退 id；
+/// 定义 JSON 缺失/不可解析/找不到 activity 返回 None（由投影 fallback 兜底）。
+pub(crate) fn resolve_activity_name_from_definition(
+    definition_json: Option<&str>,
+    activity_id: &str,
+) -> Option<String> {
+    let value: Value = serde_json::from_str(definition_json?).ok()?;
+    let activities = value.get("activities")?.as_array()?;
+    let found = activities
+        .iter()
+        .find(|a| a.get("id").and_then(|v| v.as_str()) == Some(activity_id))?;
+    let name = found
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .filter(|s| !s.trim().is_empty());
+    Some(name.unwrap_or_else(|| activity_id.to_string()))
+}
+
+/// fork 用：经 work_id → x_work.process → x_process_definition.process_definition 解析 activity 业务名。
+pub(crate) async fn resolve_activity_name<C: deadpool_postgres::GenericClient>(
+    db: &C,
+    work_id: &str,
+    activity_id: &str,
+) -> Result<Option<String>, AppError> {
+    let definition = db
+        .query_opt(
+            "SELECT d.process_definition FROM x_process_definition d \
+             JOIN x_work w ON (w.process = d.id OR w.process = d.name) \
+             WHERE w.id = $1 LIMIT 1",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("process_definition"));
+    Ok(resolve_activity_name_from_definition(definition.as_deref(), activity_id))
 }
 
 /// 管理员判定（`$2` = 会话身份）。与写面 `u4_require_actor` 同一张表/同一口径。
@@ -1307,9 +1384,10 @@ pub async fn task_id_replace(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let new_id = Uuid::new_v4().to_string();
+    let app_name = resolve_application_name(&tx, &work).await?;
     tx.execute(
-            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
-            &[&new_id, &"Replaced Task", &work, &row.get::<_, String>("activity"), &row.get::<_, String>("activity_token"), &person, &"pending"],
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())",
+            &[&new_id, &"Replaced Task", &work, &row.get::<_, String>("activity"), &row.get::<_, String>("activity_token"), &person, &app_name, &"pending"],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1512,9 +1590,10 @@ pub async fn task_v3_id_add(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let new_task_id = Uuid::new_v4().to_string();
+    let app_name = resolve_application_name(&tx, &id).await?;
     tx.execute(
-            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
-            &[&new_task_id, &row.get::<_, String>("title"), &id, &"default", &"", &"", &"pending"],
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())",
+            &[&new_task_id, &row.get::<_, String>("title"), &id, &"default", &"", &"", &app_name, &"pending"],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3596,9 +3675,10 @@ pub async fn work_start(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let task_id = Uuid::new_v4().to_string();
+    let app_name = resolve_application_name(&tx, &id).await?;
     tx.execute(
-            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
-            &[&task_id, &"Start Event", &id, &"start", &"", &"system", &"active"],
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())",
+            &[&task_id, &"Start Event", &id, &"start", &"", &"system", &app_name, &"active"],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4176,11 +4256,13 @@ pub async fn gateway_fork(
         let task_id = Uuid::new_v4().to_string();
         let token_id = Uuid::new_v4().to_string();
         let title = format!("Fork Task: {}", to_activity);
+        let app_name = resolve_application_name(&client, &work_id).await?;
+        let activity_name = resolve_activity_name(&client, &work_id, &to_activity).await?;
         client
             .execute(
-                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-                &[&task_id, &title, &work_id, &to_activity, &token_id.to_string(), &"", &"pending"],
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, activity_name, task_status) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+                &[&task_id, &title, &work_id, &to_activity, &token_id.to_string(), &"", &app_name, &activity_name, &"pending"],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4522,3 +4604,5 @@ mod tests;
 mod tests_generated;
 #[cfg(test)]
 mod tests_manual;
+#[cfg(test)]
+mod tests_projection_backfill;

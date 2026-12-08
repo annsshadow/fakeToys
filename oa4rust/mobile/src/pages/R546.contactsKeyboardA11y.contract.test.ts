@@ -35,13 +35,17 @@ function a11yAttrs(l: string): void {
 
 describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
   it('3 个 mode tab 补 a11y 属性并复用 switchMode', () => {
-    const modes = linesWith(contacts, 'class="mode"')
+    const modes = linesWith(contacts, 'class="o2-tab"')
     expect(modes.length).toBe(3)
     expect(modes[0]).toContain('aria-label="人员"')
     expect(modes[1]).toContain('aria-label="单位"')
     expect(modes[2]).toContain('aria-label="群组"')
     modes.forEach((l: string) => {
-      a11yAttrs(l)
+      expect(l).toContain('role="tab"')
+      expect(l).toContain('tabindex="0"')
+      expect(l).toMatch(/aria-label=/)
+      expect(l).toContain('@keydown.enter=')
+      expect(l).toContain('@keydown.space.prevent=')
       expect(l).toContain('@tap="switchMode(')
       expect(l).toContain('@keydown.enter="switchMode(')
     })
@@ -113,7 +117,7 @@ describe('R546 H5 通讯录伪按钮键盘可达契约', () => {
 
   it('守卫：原生 uni-button :204/:234 逐字零改', () => {
     expect(contacts).toContain(
-      'class="go ai-brand-fill" size="mini" type="primary" :disabled="loading" @tap="doSearch"',
+      'class="o2-cta-btn" :disabled="loading" @tap="doSearch"',
     )
   })
 

@@ -285,98 +285,107 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">流程</view>
+      <view class="o2-title">审批中心</view>
+      <view class="o2-subtitle">待办 / 已办 / 我发起 · 数据来自流程服务</view>
+    </view>
+
     <view class="process-section" role="region" aria-label="流程筛选">
-      <view class="tabs">
-        <view v-for="t in tabs" :key="t.key" class="tab ai-brand-fill" :class="{ on: active === t.key }" role="button" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
+      <view class="o2-tabs" role="tablist" aria-label="流程状态">
+        <view v-for="t in tabs" :key="t.key" class="o2-tab" :class="{ 'is-active': active === t.key }" role="tab" :aria-selected="active === t.key" tabindex="0" :aria-label="t.label" @tap="switchTab(t.key)" @keydown.enter="switchTab(t.key)" @keydown.space.prevent="switchTab(t.key)">
           {{ t.label }}
         </view>
       </view>
     </view>
 
     <view class="process-section" role="region" aria-label="流程列表">
-      <view v-if="loading && rows.length === 0" class="skeleton" aria-hidden="true">
-        <view v-for="i in 4" :key="i" class="o2-skeleton skeleton-row"></view>
+      <view v-if="loading && rows.length === 0" class="ai-skeleton-list" aria-hidden="true">
+        <view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view>
       </view>
-      <view v-else-if="rows.length === 0 && loadError" class="tip tip-error">
-        <view class="error-text">{{ loadError }}</view>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadFirst" @keydown.enter="loadFirst" @keydown.space.prevent="loadFirst">重试</view>
+      <view v-else-if="rows.length === 0 && loadError" class="o2-empty-guide">
+        <text class="o2-error-banner">{{ loadError }}</text>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadFirst" @keydown.enter="loadFirst" @keydown.space.prevent="loadFirst">重试</view>
       </view>
-      <view v-else-if="rows.length === 0" class="o2-empty">
-        <view class="o2-empty-icon" aria-hidden="true"></view>
-        <text class="o2-empty-text">暂无{{ tabs.find((t) => t.key === active)?.label }}</text>
+      <view v-else-if="rows.length === 0" class="o2-empty-guide">
+        <text>暂无{{ tabs.find((t) => t.key === active)?.label }}</text>
+        <text class="o2-empty-hint">来源：流程服务 · 无数据或请求失败时会明确区分</text>
       </view>
-      <view v-else class="list">
-        <view v-for="(row, i) in rows" :key="i" class="item o2-list-item" role="button" tabindex="0" :aria-label="titleOf(row, i)" @tap="openDetail(row, i)" @keydown.enter="openDetail(row, i)" @keydown.space.prevent="openDetail(row, i)">
-          <view class="title" data-testid="h5-process-title"><text class="task-title">{{ titleOf(row, i) }}</text><text v-if="taskIdOf(row)" class="task-id">{{ taskIdOf(row) }}</text></view>
-          <view class="meta">{{ metaOf(row) || ' ' }}</view>
-          <view v-if="active === 'pending'" class="actions">
-            <button size="mini" type="default" :disabled="busy" @tap.stop="act(row, 'reject')">
-              驳回
-            </button>
-            <button size="mini" type="primary" :disabled="busy" @tap.stop="act(row, 'approve')">
-              通过
-            </button>
+      <view v-else class="o2-list">
+        <view v-for="(row, i) in rows" :key="i" class="o2-list-row" role="button" tabindex="0" :aria-label="titleOf(row, i)" @tap="openDetail(row, i)" @keydown.enter="openDetail(row, i)" @keydown.space.prevent="openDetail(row, i)">
+          <view class="o2-row-main" data-testid="h5-process-title">
+            <text class="o2-row-title">{{ titleOf(row, i) }}</text>
+            <text v-if="row.taskStatus || row.workStatus" class="o2-status-tag">{{ (row.taskStatus || row.workStatus) as string }}</text>
+          </view>
+          <text class="o2-row-meta">{{ metaOf(row) || '—' }}</text>
+          <text v-if="taskIdOf(row)" class="o2-row-meta">流程号 {{ taskIdOf(row) }}</text>
+          <view v-if="active === 'pending'" class="o2-inline-actions">
+            <view class="o2-cta-btn is-danger" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="act(row, 'reject')" @keydown.enter.stop="act(row, 'reject')">驳回</view>
+            <view class="o2-cta-btn" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="act(row, 'approve')" @keydown.enter.stop="act(row, 'approve')">通过</view>
           </view>
         </view>
       </view>
-      <view v-if="rows.length > 0" class="footer">
-        <view v-if="loadError" class="tip-error footer-error">
-          <text class="error-text">{{ loadError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试</view>
+      <view v-if="rows.length > 0" class="o2-load-more">
+        <view v-if="loadError" class="o2-error-banner">
+          {{ loadError }}
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试</view>
         </view>
         <view v-else-if="loadingMore">加载更多…</view>
-        <view v-else-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">加载更多</view>
+        <view v-else-if="hasMore" class="o2-retry" role="button" tabindex="0" aria-label="加载更多" @tap="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">加载更多</view>
         <view v-else>已加载 {{ rows.length }} 条</view>
       </view>
     </view>
 
     <view class="process-section" role="region" aria-label="流程详情">
       <view v-if="detailOpen" class="mask" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">
-        <view class="sheet" @tap.stop>
-          <view class="sheet-head">
-            <text class="sheet-title" data-testid="h5-process-detail-title">{{ detailTitle }}</text>
-            <text class="sheet-close" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">✕</text>
+        <view class="o2-detail-sheet" @tap.stop>
+          <view class="o2-detail-head">
+            <text class="o2-detail-title" data-testid="h5-process-detail-title">{{ detailTitle }}</text>
+            <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">✕</text>
           </view>
-          <view v-if="detailLoading" class="skeleton skeleton-compact" aria-hidden="true">
-            <view v-for="i in 3" :key="i" class="o2-skeleton skeleton-row"></view>
+          <view v-if="detailLoading" class="ai-skeleton-list" aria-hidden="true">
+            <view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view>
           </view>
           <scroll-view v-else scroll-y class="sheet-body">
-            <view v-if="detailError" class="tip-error error-banner">
-              <text class="error-text">{{ detailError }}</text>
-              <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
+            <view v-if="detailError" class="o2-error-banner">
+              {{ detailError }}
+              <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
             </view>
-            <view class="detail-summary">
-              <text class="detail-summary-title">{{ detailTitle }}</text>
-              <text class="detail-summary-meta">状态：{{ detailSummary.status || '未知' }}</text>
-              <text class="detail-summary-meta">应用名称：{{ detailSummary.applicant || '未知' }}</text>
-              <view v-if="!detailSummary.hasMeta" class="detail-summary-empty" role="alert">暂无可展示的关键字段</view>
+            <!-- 四段式：关键字段 / 人员组织 / 时间 / 流程信息；缺字段显式「—」 -->
+            <view class="o2-kv">
+              <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ detailSummary.status || '—' }}</text></view>
+              <view class="o2-kv-row"><text class="k">应用名称</text><text class="v">{{ detailSummary.applicant || '—' }}</text></view>
+              <view v-if="!detailSummary.hasMeta" class="o2-empty-hint">暂无可展示的关键字段</view>
             </view>
-            <view class="detail-form-attachments">
-              <view class="sec-title">表单 / 附件 ({{ detailAttachments.length }})</view>
-              <view v-if="detailAttachments.length === 0" class="sec-empty">无附件</view>
-              <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">
-                {{ textOf(a, ['name', 'id'], '附件') }}
-              </view>
+            <view class="detail-sec">
+              <view class="sec-title">人员 / 组织</view>
+              <view v-if="detailAttachments.length === 0" class="sec-empty">—</view>
+              <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">{{ textOf(a, ['name', 'id'], '附件') }}</view>
             </view>
-            <view class="detail-flow-records">
-              <view class="sec-title">流转记录 ({{ detailRecords.length }})</view>
+            <view class="detail-sec">
+              <view class="sec-title">时间</view>
+              <view class="o2-kv-row"><text class="k">流程号</text><text class="v">{{ detailTarget ? taskIdOf(detailTarget.row) : '—' }}</text></view>
+            </view>
+            <view class="detail-sec">
+              <view class="sec-title">流程信息</view>
               <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
-              <view v-for="(r, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
-                {{ textOf(r, ['title', 'id'], '记录') }}
-                <text class="sec-time">{{ textOf(r, ['createTime']) }}</text>
+              <view v-for="(rc, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
+                {{ textOf(rc, ['title', 'id'], '记录') }}
+                <text class="sec-time">{{ textOf(rc, ['createTime']) || '—' }}</text>
               </view>
-              <view class="sec-title">工作日志 ({{ detailWorklogs.length }})</view>
+              <view class="sec-title">工作日志</view>
               <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
               <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
                 {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
-                <text class="sec-time">{{ textOf(w, ['createTime']) }}</text>
+                <text class="sec-time">{{ textOf(w, ['createTime']) || '—' }}</text>
               </view>
             </view>
-            <view v-if="detailTarget && active === 'pending'" class="detail-actions">
-              <view class="detail-action detail-action-reject" role="button" tabindex="0" aria-label="驳回审批" :class="{ disabled: busy }" @tap="actDetail('reject')" @keydown.enter="actDetail('reject')" @keydown.space.prevent="actDetail('reject')">✕ 驳回</view>
-              <view class="detail-action detail-action-approve" role="button" tabindex="0" aria-label="通过审批" :class="{ disabled: busy }" @tap="actDetail('approve')" @keydown.enter="actDetail('approve')" @keydown.space.prevent="actDetail('approve')">✓ 通过</view>
+            <view v-if="detailTarget && active === 'pending'" class="o2-action-bar">
+              <view class="o2-cta-btn is-danger" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('reject')" @keydown.enter.stop="actDetail('reject')">驳回</view>
+              <view class="o2-cta-btn" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('approve')" @keydown.enter.stop="actDetail('approve')">通过</view>
             </view>
           </scroll-view>
         </view>
@@ -390,242 +399,42 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
 </template>
 
 <style scoped>
-.page {
-  min-height: 100vh;
-  background: var(--color-bg-page);
-}
-.tabs {
-  display: flex;
-  background: var(--color-surface);
-}
-.tab {
-  flex: 1;
-  text-align: center;
-  padding: 24rpx 0;
-  font-size: 30rpx;
-  color: var(--color-text-secondary);
-}
-.tab.on {
-  color: var(--color-primary);
-  font-weight: 700;
-  border-bottom: 4rpx solid var(--color-primary);
-}
-.tip {
-  padding: 120rpx 0;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 28rpx;
-}
-.tip-error {
-  color: var(--color-error);
-}
-.error-text {
-  display: block;
-  margin-bottom: 12rpx;
-  line-height: 1.5;
-}
-.retry-btn {
-  display: inline-block;
-  padding: 8rpx 28rpx;
-  border-radius: 24rpx;
-  border: 1rpx solid var(--color-error);
-  color: var(--color-error);
-  font-size: 26rpx;
-}
-.footer-error {
-  color: var(--color-error);
-}
-.error-banner {
-  padding: 20rpx 24rpx;
-  background: var(--color-error-tint);
-  border-radius: 12rpx;
-  margin-top: 16rpx;
-}
-.load-more {
-  color: var(--color-primary);
-}
-.list {
-  background: var(--color-surface);
-}
-.item {
-  padding: 28rpx 32rpx;
-  border-bottom: 1px solid var(--color-divider);
-}
-.task-title { font-weight: 600; }
-.task-id { display: block; margin-top: 6rpx; font-size: 22rpx; color: var(--color-text-muted); }
-.title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-.meta {
-  margin-top: 8rpx;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-}
-.actions {
-  margin-top: 16rpx;
-  display: flex;
-  gap: 16rpx;
-  justify-content: flex-end;
-}
-/* TOUCH-1：审批原生动作按钮满足 44×44px 最小触控目标。 */
-.actions button {
-  min-height: 44px;
-  min-width: 44px;
-  line-height: 44px;
-  padding: 0 24rpx;
-  margin: 0;
-}
-.footer {
-  padding: 24rpx;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 24rpx;
-}
+/* R14/R44：流程三项 IA 重做——共享列表行 / 胶囊审批 / 四段详情；交互与端点不变 */
+.page { min-height: 100vh; padding: var(--space-page-gutter); box-sizing: border-box; background: var(--color-bg-page); }
+.process-section { margin-bottom: var(--space-4); }
+.o2-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.o2-inline-actions { display: flex; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-2); }
+.o2-inline-actions .o2-cta-btn { min-height: var(--control-height-sm); }
 .fab {
   position: fixed;
-  right: 32rpx;
-  /* R293：全面屏安全区，避免浮动按钮被 Home Indicator 遮挡。 */
+  right: var(--space-4);
+  /* R293：全面屏安全区，浮动按钮不被 Home Indicator 遮挡 */
   bottom: calc(64rpx + constant(safe-area-inset-bottom));
   bottom: calc(64rpx + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  background: var(--color-primary);
-  color: var(--color-surface);
-  padding: 18rpx 28rpx;
-  border-radius: 44rpx;
-  box-shadow: 0 8rpx 24rpx rgba(45, 140, 240, 0.4);
+  gap: var(--space-1);
+  background: var(--brand);
+  color: var(--surface);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-elev-2);
 }
-.fab-plus {
-  font-size: 36rpx;
-  line-height: 1;
-}
-.fab-label {
-  font-size: 26rpx;
-}
+.fab-plus { font-size: var(--font-size-2xl); line-height: 1; }
+.fab-label { font-size: var(--font-size-sm); }
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 100;
+  background: var(--overlay);
+  z-index: var(--z-modal);
   display: flex;
   align-items: flex-end;
 }
-.sheet {
-  width: 100%;
-  max-height: 76vh;
-  background: var(--color-surface);
-  border-radius: 24rpx 24rpx 0 0;
-  display: flex;
-  flex-direction: column;
-  /* R293：全面屏底部安全区，避免内容被 Home Indicator 遮挡。 */
-  padding-bottom: constant(safe-area-inset-bottom);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.sheet-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 28rpx 32rpx;
-  border-bottom: 1px solid var(--color-divider);
-}
-.sheet-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-.sheet-close {
-  font-size: 32rpx;
-  color: var(--color-text-secondary);
-}
-.sheet-body {
-  padding: 16rpx 32rpx 40rpx;
-}
-.detail-summary {
-  padding: 20rpx 0 12rpx;
-  border-bottom: 1px solid var(--color-divider);
-}
-.detail-summary-title {
-  display: block;
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-.detail-summary-meta {
-  display: block;
-  margin-top: 8rpx;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-}
-.detail-summary-empty {
-  margin-top: 8rpx;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-}
-.detail-actions {
-  display: flex;
-  gap: 16rpx;
-  padding: 12rpx 32rpx 20rpx;
-  border-top: 1px solid var(--color-divider);
-}
-.detail-action {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* R11：拇指优先，详情动作大按钮满足 44×44px 最小触控目标。 */
-  min-height: 44px;
-  min-width: 44px;
-  border-radius: 12rpx;
-  font-size: 28rpx;
-  font-weight: 700;
-  color: var(--color-surface);
-  background: var(--color-text-secondary);
-}
-.detail-action-approve {
-  color: var(--color-surface);
-  background: var(--color-primary);
-}
-.detail-action.disabled {
-  opacity: 0.5;
-}
-.sec-title {
-  margin-top: 20rpx;
-  font-size: 26rpx;
-  font-weight: 700;
-  color: var(--color-primary);
-}
-.sec-empty {
-  padding: 12rpx 0;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-}
-.sec-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16rpx;
-  padding: 14rpx 0;
-  font-size: 26rpx;
-  color: var(--color-text-secondary);
-  border-bottom: 1px solid var(--color-divider);
-}
-.sec-time {
-  color: var(--color-text-secondary);
-  font-size: 22rpx;
-}
-/* R293：首屏加载用骨架屏替代文字提示。 */
-.skeleton {
-  padding: 24rpx 32rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
-.skeleton-compact {
-  padding: 12rpx 32rpx 24rpx;
-}
-.skeleton-row {
-  height: 96rpx;
-}
+.detail-close { min-height: var(--touch-target-min); display: inline-flex; align-items: center; padding: 0 var(--space-3); font-size: var(--font-size-sm); color: var(--ink-secondary); }
+.sheet-body { padding: var(--space-3) var(--space-4) var(--space-6); }
+.detail-sec { margin-top: var(--space-3); }
+.sec-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--brand); margin-top: var(--space-3); }
+.sec-empty { padding: var(--space-2) 0; font-size: var(--font-size-sm); color: var(--ink-tertiary); }
+.sec-row { display: flex; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--font-size-sm); color: var(--ink-secondary); border-bottom: 1px solid var(--hairline); }
+.sec-time { color: var(--ink-tertiary); font-size: var(--font-size-xs); }
 </style>

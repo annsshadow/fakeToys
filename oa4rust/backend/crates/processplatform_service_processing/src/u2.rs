@@ -2259,10 +2259,11 @@ async fn work_start_impl(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let task_id = Uuid::new_v4().to_string();
+    let app_name = crate::resolve_application_name(&tx, &id).await?;
     tx.execute(
-        "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time) \
-         VALUES ($1, $2, $3, 'start', '', $4, 'active', NOW())",
-        &[&task_id, &format!("start:{title}"), &id, &creator],
+        "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
+         VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
+        &[&task_id, &format!("start:{title}"), &id, &creator, &app_name],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2596,12 +2597,13 @@ pub async fn work_add_identity_matrix(
     let work_creator = opt_str(&row, "creator");
     u4_require_actor_of(&pool.0, &session, Some(&work_creator)).await?;
     let mut created = Vec::new();
+    let app_name = crate::resolve_application_name(&tx, &id).await?;
     for identity in identities {
         let task_id = Uuid::new_v4().to_string();
         tx.execute(
-            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time) \
-             VALUES ($1, $2, $3, 'manual', '', $4, 'active', NOW())",
-            &[&task_id, &format!("manual:{title}"), &id, &identity],
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
+             VALUES ($1, $2, $3, 'manual', '', $4, $5, 'active', NOW())",
+            &[&task_id, &format!("manual:{title}"), &id, &identity, &app_name],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;

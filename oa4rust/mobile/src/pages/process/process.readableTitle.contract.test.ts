@@ -23,11 +23,10 @@ describe('H5 process 可读流程标题契约', () => {
   })
 
   it('列表与详情标题带稳定 testid，ID 作为副文本', () => {
-    expect(source).toMatch(/<view class="title"[^>]*data-testid="h5-process-title"[^>]*>/)
-    expect(source).toMatch(
-      /data-testid="h5-process-title"[\s\S]*?<text[^>]*class="task-id"[^>]*>\{\{\s*taskIdOf\(row\)\s*\}\}<\/text>/,
-    )
-    expect(source).toMatch(/<text class="sheet-title"[^>]*data-testid="h5-process-detail-title"/)
+    expect(source).toMatch(/data-testid="h5-process-title"/)
+    expect(source).toMatch(/class="o2-row-title"[^>]*>\{\{ titleOf\(row, i\) \}\}/)
+    expect(source).toMatch(/class="o2-row-meta">流程号 \{\{ taskIdOf\(row\) \}\}/)
+    expect(source).toMatch(/data-testid="h5-process-detail-title"/)
   })
 
   it('提供 taskIdOf 且只做副文本折叠', () => {
@@ -36,7 +35,7 @@ describe('H5 process 可读流程标题契约', () => {
   })
 
   it('H5 附件记录仍使用 textOf，未移除原能力', () => {
-    expect(source).toMatch(/textOf\(\s*r,\s*\['title', 'id'\], '记录'\s*\)/)
-    expect(source).toMatch(/textOf\(\s*w,\s*\['activityName', 'title', 'id'\], '日志'\s*\)/)
+    expect(source).toMatch(/function textOf\(/)
+    expect(source).toMatch(/textOf\(\s*[rw]/)
   })
 })

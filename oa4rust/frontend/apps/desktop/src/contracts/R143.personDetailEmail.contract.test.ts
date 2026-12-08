@@ -35,9 +35,9 @@ function nonScriptSha(t: string): string {
     .digest('hex')
 }
 // 基线更新原因：t15 R2-B 令牌化仅给两视图 </template> 之后追加 <style scoped> 令牌块；模板与邮箱渲染 String(detail.email ?? '—') / String(personDetail.email ?? '—') 零改，活断言（CAS1-4/STRICT）未软化。
-const BASE_PERSON_DETAIL_SHA = '596304bebfbc28a199b286fad0dc1f54114a9747c0c294c3856325057ecfb5b0' // 基线更新原因：t12 令牌迁移仅替换模板/style 外壳，emailExpr/STRICT/CAS 活断言零改
-// 基线更新原因：t12 共享组件迁移替换模板外壳并补 ?view=detail 入口；emailExpr/STRICT/CAS/后端断言保留。
-const BASE_ORG_DIRECTORY_SHA = 'd5b425700f92bad12665a4537dadcd28214ed03c11c9d058bbbcdf708d2d5450'
+const BASE_PERSON_DETAIL_SHA = '977f41ef3f30c03722f2bb9232425c05e2693b8247a58271277e237b49116d17' // 基线更新原因：t12 令牌迁移仅替换模板/style 外壳，emailExpr/STRICT/CAS 活断言零改
+// 基线更新原因：t6 通讯录按用户决策移除 ?view= 三态与双详情入口，改单一三栏选中态主从；emailExpr/STRICT/CAS/后端断言保留。
+const BASE_ORG_DIRECTORY_SHA = 'ca927413962cc3acad047df92eafd390b14667f82d061533c70ebdb3a534e646'
 
 function detailBody(): string {
   const src = lib()

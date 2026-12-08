@@ -111,8 +111,14 @@ async function changePassword() {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient" :data-theme="themeDark ? 'dark' : 'light'">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">账户</view>
+      <view class="o2-title">我的</view>
+      <view class="o2-subtitle">档案 / 快捷入口 / 系统设置</view>
+    </view>
     <view class="profile-section" role="region" aria-label="我的档案">
       <view class="card ai-brand-fill">
         <view class="avatar">{{ (session.user?.name || 'U').slice(0, 1).toUpperCase() }}</view>

@@ -30,25 +30,20 @@ vi.mock('@oa4rust/sdk', () => ({
 beforeEach(() => { calls.length = 0 })
 
 describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
-  it('OrgDirectoryView.vue 存在且 ?view 三态在 template 真实生效（非死按钮）', () => {
+  it('OrgDirectoryView.vue 单一三栏主从，无 ?view= 切换与双详情入口（用户决策）', () => {
     expect(has(), '领域专属通讯录视图必须存在').toBe(true)
     const text = src()
     expect(text).toContain('data-testid="org-directory-view"')
-    expect(text, '读取 view query').toMatch(/route.query.view/)
-    // R6b F1/F2：字符串提及三态不够，必须是 template 基于 view 的真实消费点。
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    // 三态入口：名册/部门树 tab 与「查看详情」入口（?view=detail 可达）。
-    expect(tpl, '缺少名册 tab 入口').toMatch(/<router-link[^>]*\?view=directory/)
-    expect(tpl, '缺少部门树 tab 入口').toMatch(/<router-link[^>]*\?view=orgchart/)
-    expect(tpl, '缺少 ?view=detail 详情入口').toMatch(/\?view=detail/)
-    expect(tpl, '详情入口必须由 view 状态驱动').toContain("view === 'detail'")
-    // 基于 view 的面板显隐/高亮：至少两处 v-bind 类或 v-if/v-show 消费 view。
-    const viewConsumers = tpl.match(/:(?:class|aria-current)="[^"]*\bview\b[^"]*"|v-(?:if|show)="[^"]*\bview\b[^"]*"/g) ?? []
-    expect(viewConsumers.length, 'template 必须至少两处基于 view 的显隐/高亮消费点').toBeGreaterThanOrEqual(2)
-    // 三态语义字符串保留（原断言不删，作为补充）。
-    expect(text).toContain('directory')
-    expect(text).toContain('orgchart')
-    expect(text).toContain('detail')
+    const tpl = text.slice(text.indexOf('<template>'), text.lastIndexOf('</template>'))
+    expect(tpl, '不得残留 ?view= 切换锚点').not.toContain('?view=')
+    expect(text, '脚本不得再读取 view query').not.toContain('route.query.view')
+    expect(tpl, '不得残留查看详情第二入口').not.toContain('person-detail-link')
+    expect(tpl, '名册行须绑定 selectPerson').toContain('@click="selectPerson(person)"')
+    expect(tpl, '右栏详情须由选中态驱动').toContain('v-if="!selectedPersonId"')
+    expect(text, '选中态须按名赋值 selectedPersonId').toMatch(/selectedPersonId\.value\s*=\s*String\(person\.id/)
+    for (const anchor of ['org-dept-tree', 'org-person-list', 'org-person-detail', 'org-master-detail']) {
+      expect(tpl, '三栏结构缺 ' + anchor).toContain(anchor)
+    }
   })
 
   it('一页一职责：部门树 + 人员搜索/列表 + 人员详情同页主从布局', () => {

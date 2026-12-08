@@ -126,57 +126,74 @@ async function reject(row: Row) {
 
 <template>
   <view class="page ai-surface-gradient">
-    <view class="title">内容审核</view>
-    <view class="search-box">
-      <input v-model="keyword" class="search-input" type="text" placeholder="搜索文档标题 / ID" aria-label="搜索待审文档" />
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">内容中心</view>
+      <view class="o2-title">内容审核</view>
+      <view class="o2-subtitle">待审文档 · 通过或退回均记录真实操作</view>
     </view>
-    <text v-if="error" class="tip-error">{{ error }}</text>
-    <view v-if="loading" class="tip">加载中…</view>
-    <view v-else-if="error" class="tip">
-      <text>加载失败，请重试</text>
-      <view class="retry" role="button" tabindex="0" aria-label="重试加载待审列表" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
+    <view class="o2-searchbar">
+      <input v-model="keyword" type="text" placeholder="搜索文档标题 / ID" aria-label="搜索待审文档" />
     </view>
-    <view v-else-if="!rows.length" class="tip">暂无待审文档</view>
-    <view v-else-if="!filtered.length" class="tip">没有匹配的文档</view>
-    <view v-else class="list" role="region" aria-label="待审文档列表">
-      <view v-for="(r, i) in filtered" :key="idOf(r) || i" class="card" role="button" tabindex="0" :aria-label="'查看' + titleOf(r) + '详情'" @tap="openDetail(r)" @keydown.enter="openDetail(r)" @keydown.space.prevent="openDetail(r)">
-        <text class="card-title">{{ titleOf(r) }}</text>
-        <text class="card-meta">ID：{{ idOf(r) }}</text>
+    <text v-if="error" class="o2-error-banner">{{ error }}</text>
+    <view v-if="loading" class="ai-skeleton-list" aria-label="加载中">
+      <view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view>
+    </view>
+    <view v-else-if="error" class="o2-empty-guide">
+      <text>待审列表加载失败</text>
+      <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载待审列表" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
+    </view>
+    <view v-else-if="!rows.length" class="o2-empty-guide">
+      <text>暂无待审文档</text>
+      <text class="o2-empty-hint">来源：内容中心待审列表</text>
+    </view>
+    <view v-else-if="!filtered.length" class="o2-empty-guide">
+      <text>没有匹配的文档</text>
+      <view class="o2-retry" role="button" tabindex="0" aria-label="清除搜索" @tap="keyword = ''" @keydown.enter="keyword = ''" @keydown.space.prevent="keyword = ''">清除搜索</view>
+    </view>
+    <view v-else class="o2-list" role="region" aria-label="待审文档列表">
+      <view v-for="(r, i) in filtered" :key="idOf(r) || i" class="o2-list-row is-actionable" role="button" tabindex="0" :aria-label="'查看' + titleOf(r) + '详情'" @tap="openDetail(r)" @keydown.enter="openDetail(r)" @keydown.space.prevent="openDetail(r)">
+        <view class="o2-row-main">
+          <text class="o2-row-title">{{ titleOf(r) }}</text>
+          <text class="o2-status-tag is-warn">待审</text>
+        </view>
+        <text class="o2-row-meta">ID：{{ idOf(r) || '—' }}</text>
       </view>
     </view>
 
-    <view v-if="selected" class="detail" role="region" aria-label="审核详情">
-      <view class="detail-head">
-        <text class="detail-title">{{ titleOf(selected) }}</text>
+    <view v-if="selected" class="o2-detail-sheet" role="region" aria-label="审核详情">
+      <view class="o2-detail-head">
+        <text class="o2-detail-title">{{ titleOf(selected) }}</text>
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭审核详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">关闭</text>
       </view>
-      <text class="detail-body">{{ JSON.stringify(selected, null, 2) }}</text>
-      <input v-model="rejectReason" class="reason-input" type="text" placeholder="退回意见（退回时必填）" aria-label="退回意见" />
-      <button class="action approve" :disabled="busy" @tap="approve(selected)">通过</button>
-      <button class="action reject" :disabled="busy" @tap="reject(selected)">退回</button>
+      <view class="o2-kv" aria-label="文档真实字段">
+        <view class="o2-kv-row"><text class="k">文档 ID</text><text class="v">{{ idOf(selected) || '—' }}</text></view>
+        <view class="o2-kv-row"><text class="k">标题</text><text class="v">{{ String(selected.title ?? selected.name ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">作者</text><text class="v">{{ String(selected.author ?? selected.creatorPerson ?? selected.creator ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">栏目</text><text class="v">{{ String(selected.channelName ?? selected.categoryName ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ String(selected.status ?? selected.taskStatus ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ String(selected.updateTime ?? selected.createTime ?? '—') }}</text></view>
+      </view>
+      <view class="o2-form-field">
+        <text class="field-label">退回意见（退回时必填）</text>
+        <input v-model="rejectReason" type="text" placeholder="填写退回意见" aria-label="退回意见" />
+      </view>
+      <view class="o2-action-bar">
+        <button class="o2-cta-btn" :disabled="busy" @tap="approve(selected)">通过</button>
+        <button class="o2-cta-btn is-danger" :disabled="busy" @tap="reject(selected)">退回</button>
+      </view>
     </view>
   </view>
 </template>
 
 <style scoped>
-.page { min-height: 100vh; padding: 32rpx; box-sizing: border-box; background: var(--color-bg-page); }
-.title { font-size: 36rpx; font-weight: 700; color: var(--color-text-primary); margin-bottom: 24rpx; }
-.search-box { margin-bottom: 24rpx; }
-.search-input { min-height: 88rpx; border: 1rpx solid var(--color-border); border-radius: 16rpx; padding: 16rpx 24rpx; font-size: 28rpx; background: var(--color-surface); color: var(--color-text-primary); }
-.tip { padding: 48rpx 0; text-align: center; font-size: 28rpx; color: var(--color-text-secondary); }
-.tip-error { display: block; font-size: 26rpx; color: var(--color-error); margin-bottom: 12rpx; }
-.retry { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; min-width: 176rpx; margin-top: 16rpx; border-radius: 16rpx; border: 1rpx solid var(--color-primary); color: var(--color-primary); font-size: 28rpx; }
-.list { display: flex; flex-direction: column; gap: 16rpx; }
-.card { display: flex; flex-direction: column; gap: 8rpx; padding: 24rpx; border-radius: 16rpx; background: var(--color-surface); min-height: 112rpx; }
-.card-title { font-size: 30rpx; color: var(--color-text-primary); }
-.card-meta { font-size: 24rpx; color: var(--color-text-secondary); }
-.detail { margin-top: 32rpx; padding: 24rpx; border-radius: 16rpx; background: var(--color-surface); }
-.detail-head { display: flex; justify-content: space-between; align-items: center; }
-.detail-title { font-size: 32rpx; font-weight: 700; }
-.detail-close { min-height: 88rpx; line-height: 88rpx; min-width: 88rpx; text-align: right; font-size: 26rpx; color: var(--color-primary); }
-.detail-body { display: block; font-size: 24rpx; color: var(--color-text-secondary); white-space: pre-wrap; word-break: break-all; max-height: 400rpx; overflow-y: auto; }
-.reason-input { min-height: 88rpx; border: 1rpx solid var(--color-border); border-radius: 16rpx; padding: 16rpx 24rpx; font-size: 28rpx; margin-top: 16rpx; }
-.action { min-height: 88rpx; line-height: 88rpx; font-size: 28rpx; border-radius: 16rpx; margin-top: 16rpx; }
-.action.approve { background: var(--color-primary); color: var(--color-surface); }
-.action.reject { background: var(--color-surface); color: var(--color-error); border: 1rpx solid var(--color-error-tint); }
+.page { min-height: 100vh; padding: var(--space-page-gutter); box-sizing: border-box; background: var(--color-bg-page); }
+.o2-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.detail-close {
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--brand);
+}
 </style>

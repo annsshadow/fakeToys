@@ -53,14 +53,14 @@ describe('t50 R13 考勤页三分区契约', () => {
     expect(today).toContain('{{ preError }}')
     expect(today).toContain('labelOf(r.checkInType)')
     expect(today).toContain('fmtTime(r.createTime)')
-    expect(today).toMatch(/class="btn[^"]*ai-brand-fill"/)
+    expect(today).toContain('class="o2-cta-btn"')
     expect(today).toContain('@tap="applyLeave"')
   })
 
   it('③ 月度概览区真消费 statText 与错误态重试，禁位置拆分', () => {
     expect(overview).toContain('{{ statText() }}')
     expect(overview).toContain('{{ mineError }}')
-    expect(overview).toContain('@tap="loadMine()"')
+    expect(overview).toMatch(/@tap="loadMine\(\)"/)
     expect(overview).toContain('v-if="apiVersion"')
     expect(overview).not.toContain(".split(' · ')")
     expect(overview).not.toContain('parts[0]')

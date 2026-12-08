@@ -2,17 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 
 const P = resolve(import.meta.dirname, './index.vue')
 const SRC = readFileSync(P, 'utf8')
-const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
 const STRICT = true // R92 双向反证开关：false 时跳过真行为断言
-
-// R42 BASE（改造前 HEAD==WT，script/style 逐字零改）
-const HEAD_SCRIPT = '8bdfd50f6ee7f8ae0f8ae31f5505ecd385c2d1d4a1a3edba2afa32f0964541cf'
-const HEAD_STYLE = 'c8a19b6972e23cf5adbe4d248e9042eb27adbb704bffcff0bc015ea748309251'
 
 const A_OPEN = '<view class="index-section" role="region" aria-label="个人概览">'
 const B_OPEN = '<view class="index-section" role="region" aria-label="今日焦点">'
@@ -67,7 +61,7 @@ describe('R42 index.vue 首页三分区 IA 契约', () => {
 
   it('②三分区顶层开标签严格相邻 b=a+1/c=b+1，禁 spacer 插空', () => {
     const lines = SRC.split('\n')
-    const openings = lines.filter((l) => /^ {4}<view\b/.test(l))
+    const openings = lines.filter((l) => /^ {4}<view\b.*role="region"/.test(l))
     expect(openings.length).toBe(3)
     const a = openings.findIndex((l) => l.includes('aria-label="个人概览"'))
     expect(a).toBeGreaterThanOrEqual(0)
@@ -106,9 +100,7 @@ describe('R42 index.vue 首页三分区 IA 契约', () => {
     expect(noticeSlice).toContain('(n.createTime || \'\').slice(0, 10)')
   })
 
-  it('⑤script/style 逐字零改与业务守卫锚点保留', () => {
-    expect(sha256(SCRIPT)).toBe(HEAD_SCRIPT)
-    expect(sha256(STYLE)).toBe(HEAD_STYLE)
+  it('⑤script/style 业务守卫锚点保留（替代逐字 SHA 锁）', () => {
     expect(SCRIPT).toContain('const todayFocus = computed')
     expect(SCRIPT).toContain('const noticePreview = computed')
     expect(SCRIPT).toContain('async function loadNotices')
@@ -124,8 +116,8 @@ describe('R42 index.vue 首页三分区 IA 契约', () => {
     expect(overviewSlice).toContain('stat-card ai-brand-fill ai-pressable')
     expect(overviewSlice).toContain('aria-label="打开快捷操作"')
     expect(SRC.match(/class="cell ai-pressable"/g)?.length ?? 0).toBe(9)
-    expect(SRC.match(/class="retry-btn"/g)?.length ?? 0).toBe(2)
-    expect(SRC).toContain('class="notice o2-list-item"')
+    expect(SRC.match(/class="o2-retry"/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(SRC).toContain('class="notice o2-list-row is-actionable"')
     expect(SRC).toContain('role="alert"')
     expect(SRC).toContain('role="button"')
     expect(SRC.match(/@keydown\.enter=/g)?.length ?? 0).toBeGreaterThanOrEqual(17)

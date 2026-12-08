@@ -175,7 +175,7 @@ function onQuickActionSelect(event: { index: number }) {
             <text class="focus-fact">今日出勤 {{ todayFocus.attendance }}</text>
             <text class="focus-fact">最新公告 {{ todayFocus.notice }}</text>
           </view>
-          <view class="focus-cta">立即处理 →</view>
+          <view class="o2-cta-link focus-cta">立即处理</view>
         </view>
         <view class="focus-card focus-secondary ai-pressable" role="button" tabindex="0" aria-label="发起流程" @tap="goPage('/pages/process/start')" @keydown.enter="goPage('/pages/process/start')" @keydown.space.prevent="goPage('/pages/process/start')">
           <view class="focus-eyebrow">快捷动作</view>
@@ -183,9 +183,9 @@ function onQuickActionSelect(event: { index: number }) {
           <view class="focus-caption">用三步提交新的审批</view>
         </view>
         <view class="notice-preview">
-          <view class="notice-preview-head">公告速览</view>
+          <view class="notice-preview-head">公告速览 <text class="o2-status-tag">来源：公告</text></view>
           <view v-if="noticePreview.length === 0" class="notice-preview-empty" role="alert">{{ todayFocus.notice }}</view>
-          <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item ai-pressable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
+          <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item o2-list-row is-actionable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
             <text class="notice-preview-title">{{ n.title || '无标题' }}</text>
             <text class="notice-preview-meta">{{ n.createTime }}</text>
           </view>
@@ -196,21 +196,21 @@ function onQuickActionSelect(event: { index: number }) {
     </view>
     <view class="index-section" role="region" aria-label="公告与动态">
       <view class="section-card">
-        <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告</view>
-        <view v-if="notices.length === 0 && noticesError" class="sec-error">
-          <text class="error-text">{{ noticesError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
+        <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告 <text class="o2-status-tag">来源：公告</text></view>
+        <view v-if="notices.length === 0 && noticesError" class="o2-empty-guide">
+          <text class="o2-error-banner">{{ noticesError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
         </view>
-        <view v-else-if="notices.length === 0" class="sec-empty empty-guide">
-          <text class="empty-guide-text">暂无公告</text>
-          <text class="empty-guide-hint">刷新后再看看最新公告</text>
-          <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新公告" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">刷新公告</view>
+        <view v-else-if="notices.length === 0" class="o2-empty-guide">
+          <text>暂无公告</text>
+          <text class="o2-empty-hint">来源：公告 · 刷新后再看看最新公告</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="刷新公告" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">刷新公告</view>
         </view>
-        <view v-if="noticesError && notices.length > 0" class="sec-error">
-          <text class="error-text">{{ noticesError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
+        <view v-if="noticesError && notices.length > 0" class="o2-error-banner">
+          {{ noticesError }}
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
         </view>
-        <view v-for="n in notices" :key="n.id" class="notice o2-list-item" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
+        <view v-for="n in notices" :key="n.id" class="notice o2-list-row is-actionable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
           <view class="notice-title">{{ n.title || '无标题' }}</view>
           <view class="notice-meta">{{ (n.createTime || '').slice(0, 10) }}</view>
         </view>
@@ -266,7 +266,7 @@ function onQuickActionSelect(event: { index: number }) {
           <view class="nd-title">{{ viewNotice.title || '无标题' }}</view>
           <view v-if="viewNotice.createTime" class="nd-meta">{{ viewNotice.createTime }}</view>
           <view class="nd-body">{{ viewNotice.content || '（无正文）' }}</view>
-          <button class="nd-close" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
+          <button class="o2-cta-btn" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
         </view>
       </view>
 
@@ -361,9 +361,6 @@ function onQuickActionSelect(event: { index: number }) {
 .focus-cta {
   margin-top: var(--space-3);
   align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.2);
   font-size: var(--font-size-xs);
 }
 .hero {

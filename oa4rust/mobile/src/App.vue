@@ -8,6 +8,9 @@
 <template></template>
 
 <style>
+/* 移动端共享展示层（列表行/状态胶囊/CTA/详情KV 等），令牌取自本文件 page{}。 */
+@import './theme/mobile-components.css';
+
 /* 全局基础样式（uni-app）——与桌面端 packages/ui/src/theme/tokens.css 统一设计标准。
  * 分层原则：色彩令牌是本端唯一来源（浅色主题，值经 WCAG 契约测试守护）；
  * 间距/字号/圆角/阴影/动效/层级/触控等增补令牌与桌面 tokens.css 同名同值，
