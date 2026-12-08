@@ -74,6 +74,36 @@ function httpStatusError(status: number, statusText?: string): ApiError {
 }
 
 /**
+ * S0：后端 ActionResult 错误信封（type='error'、无 data）的真实原因提取。
+ * message 为业务原因，prompt 为异常类名；成功信封或非信封返回空串，避免误判为错误。
+ */
+export function extractErrorMessage(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return ''
+  const envelope = payload as { type?: unknown; message?: unknown; prompt?: unknown }
+  if (envelope.type !== 'error') return ''
+  if (typeof envelope.message === 'string' && envelope.message.trim()) return envelope.message
+  if (typeof envelope.prompt === 'string' && envelope.prompt.trim()) return envelope.prompt
+  return ''
+}
+
+/**
+ * 非 2xx 响应：读取错误信封并提取真实业务原因，构造带 payload 的 ApiError。
+ * 空 body / 非法 JSON / 非错误信封时回退到既有 HTTP 状态文案，不吞错。
+ */
+async function errorEnvelopeError(status: number, statusText?: string, resp?: Response): Promise<ApiError> {
+  let payload: unknown
+  if (resp) {
+    try {
+      payload = await resp.json()
+    } catch {
+      // 空 body 或非法 JSON：回退状态码文案
+    }
+  }
+  const realMessage = extractErrorMessage(payload)
+  return realMessage ? new ApiError(realMessage, status, payload) : httpStatusError(status, statusText)
+}
+
+/**
  * R282：2xx 响应体非法 JSON 的错误信封归一化。
  * 网关误插 HTML 错误页 / 代理截断 / 空 body 边缘都会让 2xx body 不是合法 JSON；
  * 原生 SyntaxError 会绕过所有 ApiError 判别分支，并把英文技术串突到页面/toast。
@@ -283,7 +313,7 @@ export class ApiClient {
       if (resp.status === 403) {
         throw new PermissionError(FORBIDDEN_MESSAGE)
       }
-      throw httpStatusError(resp.status, resp.statusText)
+      throw await errorEnvelopeError(resp.status, resp.statusText, resp)
     }
 
     if (options?.discardResponse || resp.status === 204) {
@@ -356,7 +386,7 @@ export class ApiClient {
       }
       if (resp.status === 401) throw this.authenticationFailed()
       if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
-      throw httpStatusError(resp.status)
+      throw await errorEnvelopeError(resp.status, undefined, resp)
     }
     return parseJsonEnvelope<T>(resp)
   }
@@ -433,7 +463,14 @@ export class ApiClient {
           return
         }
         if (xhr.status < 200 || xhr.status >= 300) {
-          settleReject(httpStatusError(xhr.status))
+          let errorPayload: unknown
+          try {
+            errorPayload = JSON.parse(xhr.responseText)
+          } catch {
+            // 空 body 或非法 JSON：回退状态码文案
+          }
+          const realMessage = extractErrorMessage(errorPayload)
+          settleReject(realMessage ? new ApiError(realMessage, xhr.status, errorPayload) : httpStatusError(xhr.status))
           return
         }
         try {
@@ -499,7 +536,7 @@ export class ApiClient {
       }
       if (resp.status === 401) throw this.authenticationFailed()
       if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
-      throw httpStatusError(resp.status)
+      throw await errorEnvelopeError(resp.status, undefined, resp)
     }
     return parseJsonEnvelope<T>(resp)
   }
@@ -560,7 +597,7 @@ export class ApiClient {
         }
         if (resp.status === 401) throw this.authenticationFailed()
         if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
-        throw httpStatusError(resp.status, resp.statusText)
+        throw await errorEnvelopeError(resp.status, resp.statusText, resp)
       }
       if (!resp.body) throw new ApiError('no response body stream', resp.status)
       const reader = resp.body.getReader()
@@ -618,6 +655,7 @@ export class ApiError extends Error {
   constructor(
     public message: string,
     public status: number,
+    public payload?: unknown,
   ) {
     super(message)
     this.name = 'ApiError'

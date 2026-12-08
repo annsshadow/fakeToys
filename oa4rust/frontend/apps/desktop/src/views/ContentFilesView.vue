@@ -2,32 +2,30 @@
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination } from '@oa4rust/ui'
-const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref('')
+import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag } from '@oa4rust/ui'
+import { requireSuccess, describeFailure } from './envelopeGuard'
+const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
-const folderQuery = useQuery({ queryKey: ['r8', 'content', 'folders'], queryFn: async () => asRows(await contentCenterService.listFolders()) })
-const folders = computed(() => folderQuery.data.value ?? [])
+const folderQuery = useQuery({ queryKey: ['r8', 'content', 'folders'], queryFn: async () => requireSuccess(await contentCenterService.listFolders()) as unknown })
+const folders = computed(() => asRows(folderQuery.data.value))
 const queryKey = computed(() => ['r8', 'content', 'files', selectedFolderId.value])
-const filesQuery = useQuery({ queryKey, queryFn: async () => asRows(await contentCenterService.listFiles(selectedFolderId.value)) })
-const files = computed(() => filesQuery.data.value ?? [])
-const filteredFiles = computed(() => {
-  const kw = appliedKeyword.value.trim().toLowerCase()
-  return files.value.filter((f) => {
-    const matchKw = !appliedKeyword.value || String(f.name ?? f.fileName ?? '').toLowerCase().includes(kw)
-    return matchKw
-  })
-})
+const filesQuery = useQuery({ queryKey, queryFn: async () => requireSuccess(await contentCenterService.listFiles(selectedFolderId.value)) as unknown })
+const files = computed(() => asRows(filesQuery.data.value))
+const filteredFiles = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return files.value.filter((f) => !appliedKeyword.value || String(f.name ?? f.fileName ?? '').toLowerCase().includes(kw)) })
 const pagedFiles = computed(() => filteredFiles.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
-const loadError = computed(() => { const e = folderQuery.error.value ?? filesQuery.error.value; return e instanceof Error ? e.message : '' })
+const loadError = computed(() => { const e: any = folderQuery.error.value ?? filesQuery.error.value; return e instanceof Error ? e.message : '' })
+const selectedFile = ref<Record<string, unknown> | null>(null)
+function openPreview(file: Record<string, unknown>): void { selectedFile.value = file }
+function closePreview(): void { selectedFile.value = null }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
 function selectFolder(folder: Record<string, unknown>): void { selectedFolderId.value = String(folder.id ?? folder.folderId ?? '0'); appliedKeyword.value = ''; page.value = 1 }
 async function onUpload(event?: Event): Promise<void> {
   const input = event?.target as HTMLInputElement | undefined; const file = input?.files?.[0]
   if (!file) { uploadStatus.value = '请选择文件'; return }
   const formData = new FormData(); formData.append('file', file); formData.append('folderId', selectedFolderId.value)
-  try { uploadStatus.value = '上传中...'; await contentCenterService.uploadFile(formData); uploadStatus.value = `已上传：${file.name}`; void filesQuery.refetch() }
-  catch { uploadStatus.value = '上传失败，请重试' }
+  try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传：' + file.name; void filesQuery.refetch() }
+  catch (error) { uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
 function onPageChange(next: number): void { page.value = next }
@@ -60,7 +58,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
           <table class="o2-table file-table">
             <thead><tr><th>文件名</th><th>大小</th><th>更新时间</th></tr></thead>
             <tbody>
-              <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row">
+              <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
                 <td class="o2-cell-strong">{{ String(f.name ?? f.fileName ?? '—') }}</td>
                 <td>{{ String(f.size ?? '—') }}</td>
                 <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
@@ -74,9 +72,16 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         <h2>上传文件</h2>
         <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
         <input id="content-upload-input" type="file" aria-label="选择要上传的文件" @change="onUpload" />
-        <p v-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
+        <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="btn-sm" @click="onUpload">重试</button></p>
+        <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
         <p v-else class="state">选择文件后自动上传至当前目录</p>
       </section>
+      </div>
+      <div v-if="selectedFile" class="preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
+        <button type="button" class="btn-sm" aria-label="关闭预览" @click="closePreview">×</button>
+        <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
+        <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
+        <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
       </div>
     </AsyncState>
   </div>
@@ -88,4 +93,6 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .folder-link { width: 100%; text-align: left; }
 .folder-link.active { font-weight: 700; }
 .upload-zone { border: 2px dashed var(--hairline); border-radius: var(--radius-md); padding: var(--space-4); }
+.preview-drawer { margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.preview-drawer h2 { font-size: 1.05rem; margin: 0 0 8px; }
 </style>

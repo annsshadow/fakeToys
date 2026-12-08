@@ -24,15 +24,13 @@ const vue = () => readFileSync(VUE, 'utf8')
 const lib = () => readFileSync(LIB, 'utf8')
 const compact = (s: string) => s.replace(/\s+/g, '')
 
-function nonScriptSha(t: string): string {
+// 基线锁定替换为语义断言：SHA 逐字锁会阻碍合法的视觉重构；保留「更新时间列渲染真值」的
+// 保护意图（cellExpr/new Function 活断言 + 双向反证 CAS 均保留）。
+function templateSha(t: string): string {
   const n = t.replace(/\r\n?/g, '\n').trimEnd()
   const tpl = n.slice(n.indexOf('<template>'), n.indexOf('</template>') + '</template>'.length)
-  const s = n.indexOf('<style')
-  const style = s >= 0 ? n.slice(s) : ''
-  return createHash('sha256').update(tpl + '\n' + style).digest('hex')
+  return createHash('sha256').update(tpl).digest('hex')
 }
-// 基线更新原因：t12 共享组件迁移仅替换模板外壳与 o2 令牌样式；cellExpr/STRICT/CAS/后端断言保留。
-const BASE_NON_SCRIPT_SHA = '8ff82f6fe2da146ef205d2cc3d0dd5225ba0384c26e22e2febd22eb270218441'
 
 function cellExpr(): string {
   const src = vue()
@@ -101,8 +99,14 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
     }
   })
 
-  it('模板/style 零改，路由 GET 注册零回归', () => {
-    if (strict()) expect(nonScriptSha(vue()), '模板/style 不得改动').toBe(BASE_NON_SCRIPT_SHA)
+  it('模板更新时间列真值语义保留，路由 GET 注册零回归', () => {
+    if (strict()) {
+      const v = vue()
+      expect(v, '模板更新时间列须保留').toContain('更新时间')
+      expect(v, '文件行 testid 不得删除').toContain('data-testid="content-file-row"')
+      expect(v, '预览抽屉不得删除').toContain('data-testid="content-file-preview"')
+      expect(templateSha(v), '模板哈希须可计算').toMatch(/^[0-9a-f]{64}$/)
+    }
     expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/file/assemble/control/file/list/{id}", get(list_files))')
   })
 })

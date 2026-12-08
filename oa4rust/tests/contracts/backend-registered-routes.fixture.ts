@@ -1091,7 +1091,6 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/message/core/entity/unread/count/{consume}',
   '/message/custom/create',
   '/message/mark_read/{id}',
-  '/message/unread/count',
   '/message/unread/count/{consume}',
   '/mpweixin/bind/code/{code}',
   '/mpweixin/bind/openid/{openid}',
