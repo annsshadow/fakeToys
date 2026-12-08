@@ -7,6 +7,7 @@
       <template #actions><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></template>
     </PageHeader>
     <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
+    <div v-if="markReadError" class="mc-error-banner" role="alert">{{ markReadError }}</div>
     <NoticeBar tone="info" text="消息来自即时消息只读端点，正文与发送人按真实字段展示" />
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
@@ -23,7 +24,7 @@
       <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
       <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
       <ul v-else class="o2-list message-rows">
-        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ row.createTime ?? '—' }}</span></div></li>
+        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="row.xread === false || row.xconsumed === false || row.consumed === false || row.isRead === false" class="o2-pill o2-pill--danger">●未读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ row.createTime ?? '—' }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ row.createTime ?? '—' }}</p></div></li>
       </ul>
     </section>
   </div>
@@ -35,16 +36,33 @@ import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { describeListError } from './listQuery'
+import { describeFailure, requireSuccess } from './envelopeGuard'
 const size = ref(20)
-const unread = useQuery({ queryKey: ['r27', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
+const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = requireSuccess(await workbenchService.unreadCount()); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 const unreadValue = computed<number | null>(() => unread.data.value ?? null)
-const messages = useQuery({ queryKey: ['r27', 'workbench', 'messages', size], queryFn: async () => { const r: any = await workbenchService.listRecentMessages(size.value); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
+const messages = useQuery({ queryKey: ['r4', 'workbench', 'messages', size], queryFn: async () => { const r: any = requireSuccess(await workbenchService.listRecentMessages(size.value)); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
 const rows = computed<any[]>(() => messages.data.value ?? [])
 function noticeText(item: unknown): string { const row = item as Record<string, unknown>; return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? '')) }
 const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: row.createTime ?? null })))
 const loadError = computed(() => { const f = [unread, messages].find((q) => q.isError.value); return f ? describeListError('消息中心数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
-function reload(): void { void qc.invalidateQueries({ queryKey: ['r27', 'workbench'] }) }
+function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
+const expandedRowId = ref('')
+const markReadError = ref('')
+function openDetail(row: any): void { const key = String(row.id ?? expandedRowId.value); expandedRowId.value = expandedRowId.value === key ? '' : key; void markRead(row) }
+async function markRead(row: any): Promise<void> {
+  const id = String(row.id ?? '')
+  if (!id) return
+  markReadError.value = ''
+  try {
+    requireSuccess(await workbenchService.markMessageRead(id))
+    row.xread = true; row.xconsumed = true; row.consumed = true; row.isRead = true
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'unread'] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'messages'] })
+  } catch (error) {
+    markReadError.value = describeFailure('标记已读失败', error)
+  }
+}
 </script>
 <style scoped>
 .message-center { padding: var(--space-6); max-width: 1180px; margin: 0 auto; }
@@ -53,4 +71,8 @@ function reload(): void { void qc.invalidateQueries({ queryKey: ['r27', 'workben
 .unread-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); margin: 0; }
 .unread-hint, .size-label { color: var(--text-secondary); }
 .mc-state { padding: var(--space-3); color: var(--text-secondary); }
+.mc-row-detail { margin-top: var(--space-2); padding: var(--space-3); border-left: 3px solid var(--text-secondary); }
+.mc-detail-content { margin: 0 0 var(--space-2); white-space: pre-wrap; }
+.mc-detail-meta { margin: 0; color: var(--text-secondary); }
+button.o2-cta-link { background: transparent; border: 0; padding: 0; cursor: pointer; }
 </style>

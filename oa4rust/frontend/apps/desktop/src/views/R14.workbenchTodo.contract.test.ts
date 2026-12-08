@@ -85,10 +85,12 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(text, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
   })
 
-  it('点开真消费：router-link 指向 /approval/detail/:id，行 id 按名读取', () => {
+  it('点开真消费：有 id 的行由 detailPath 给出 /approval/detail/:id，行 id 按名读取', () => {
     const text = src()
     const tpl = text.slice(text.indexOf('<ul v-else class="workbench-todo-list"'), text.indexOf('</ul>'))
-    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="'\/approval\/detail\/' \+ row\.id"/)
+    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="detailPath\(row\)"/)
+    const block = text.slice(text.indexOf('function detailPath('), text.indexOf('\n}', text.indexOf('function detailPath(')))
+    expect(block, 'detailPath 必须按行 id 生成审批详情入口').toMatch(/'\/approval\/detail\/' \+ encodeURIComponent\([^)]*row\.id[^)]*\)/)
     expect(text, '行 id 未按名读取').toContain('row.id')
   })
 

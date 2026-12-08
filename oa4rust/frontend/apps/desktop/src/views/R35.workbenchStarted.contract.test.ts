@@ -62,4 +62,16 @@ describe('R35 PC「我发起的」：唯一权威路径 + 复用真视图 + 裁�
     expect(MAIN_TS, '存在 started→process redirect 回退').not.toMatch(/path: '\/workbench\/started'[\s\S]{0,120}?redirect:/)
     expect(HISTORY.length, '历史契约清单锁定 9 份').toBe(9)
   })
+
+  it('6 F02 方案B：催办解析走 x_task 真源并按 work 前端过滤，失效快照端点零残留', () => {
+    const facade = readFileSync(resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
+    expect(facade, '催办解析未走 x_task 真源端点').toContain("'/processplatform/service/processing/task/list'")
+    expect(facade, '失效 PP_C_TASK 快照端点残留').not.toContain('/task/list/work/')
+    expect(facade, '未按 work 前端过滤').toMatch(/String\(\(row as Record<string, unknown>\)\.work \?\? ''\) === workId/)
+    expect(facade, '未优先 active/processing 节点').toMatch(/s === 'active' \|\| s === 'processing'/)
+    expect(facade, '未按 start_time 最新排序').toMatch(/startTime \?\? [^\n]*start_time/)
+    expect(facade, 'type=error 信封未拦截').toContain('requireSuccessList')
+    expect(STARTED, '催办视图消费 tasks[0].id 未保持').toContain('tasks[0]?.id')
+    expect(STARTED, '空结果诚实提示未保持').toContain('未找到可催办的当前任务节点')
+  })
 })

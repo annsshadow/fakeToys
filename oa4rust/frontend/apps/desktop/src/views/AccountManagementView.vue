@@ -26,14 +26,14 @@
             <span class="o2-cell">部门 {{ String(row.unitId ?? '—') }}</span>
           </li>
         </ul>
-        <Pagination :page="page" :page-size="pageSize" :total="filteredAccounts.length" @update:page="(n:number)=>page=n" />
+        <Pagination :page="page" :page-size="pageSize" :total="filteredAccounts.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
     </section>
 
     <section class="o2-card am-back" role="region" aria-label="返回通讯录">
       <h2>返回通讯录</h2>
       <p>完整组织与人员信息请在通讯录查看。</p>
-      <router-link class="o2-btn o2-btn--primary o2-btn--sm" to="/org/directory">返回通讯录 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+      <router-link class="o2-cta-link" to="/org/directory">返回通讯录 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
     </section>
   </div>
 </template>
@@ -53,6 +53,8 @@ const accountsQuery = useQuery({ queryKey: ['r41', 'org', 'accounts'], queryFn: 
 const accounts = computed(() => accountsQuery.data.value ?? [])
 const accountsLoadError = computed(() => { const e = accountsQuery.error.value; return e instanceof Error ? e.message : '' })
 function reloadAccounts(): void { void accountsQuery.refetch() }
+function onPageChange(next: number): void { page.value = next }
+function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 const keyword = ref('')
 const appliedKeyword = ref('')
 const page = ref(1)

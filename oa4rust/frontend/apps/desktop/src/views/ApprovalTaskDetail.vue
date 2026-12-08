@@ -81,6 +81,7 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { describeFailure, requireSuccess } from './envelopeGuard'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
 const route = useRoute()
@@ -95,7 +96,7 @@ const query = useQuery({
   queryKey: computed(() => ['r5', 'approval', 'detail', taskId.value]),
   enabled: computed(() => !!taskId.value),
   queryFn: async () => {
-    const response: any = await approvalTaskService.getTaskDetail(taskId.value)
+    const response: any = requireSuccess(await approvalTaskService.getTaskDetail(taskId.value))
     return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
   },
 })
@@ -126,12 +127,12 @@ const formError = computed(() => loadError.value)
 const attachmentsQuery = useQuery({
   queryKey: computed(() => ['r5', 'approval', 'attachments', workId.value]),
   enabled: computed(() => !!workId.value),
-  queryFn: () => approvalTaskService.listAttachments(workId.value),
+  queryFn: async () => requireSuccess(await approvalTaskService.listAttachments(workId.value)),
 })
 const flowQuery = useQuery({
   queryKey: computed(() => ['r5', 'approval', 'flow', workId.value]),
   enabled: computed(() => !!workId.value),
-  queryFn: () => approvalTaskService.listFlowLog(workId.value),
+  queryFn: async () => requireSuccess(await approvalTaskService.listFlowLog(workId.value)),
 })
 const attachments = computed(() => asRows(attachmentsQuery.data.value))
 const flowLogs = computed(() => asRows(flowQuery.data.value))
@@ -163,15 +164,15 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
   actionError.value = ''
   const payload = { opinion: opinion.value }
   try {
-    if (Object.keys(formValues).length) await approvalTaskService.saveFormData(workId.value, { ...formValues })
-    if (action === 'approve') await approvalTaskService.approveTask(taskId.value, payload)
-    else await approvalTaskService.rejectTask(taskId.value, payload)
+    if (action === 'approve') requireSuccess(await approvalTaskService.approveTask(taskId.value, payload))
+    else requireSuccess(await approvalTaskService.rejectTask(taskId.value, payload))
+    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     void router.push('/approval/todo')
   } catch (error: any) {
-    actionError.value = `提交失败: ${error?.message || ''}`
+    actionError.value = describeFailure('提交失败', error)
   } finally {
     submitting.value = false
   }
@@ -181,25 +182,3 @@ function reload(): void {
   void qc.invalidateQueries({ queryKey: ['r5', 'approval'] })
 }
 </script>
-
-<style scoped>
-.approval-detail { padding: 20px; max-width: 1080px; margin: 0 auto; }
-.detail-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; margin-bottom: 16px; }
-.detail-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.detail-hero p { margin: 0; opacity: .8; }
-.detail-section { padding: 16px 20px; margin-bottom: 14px; }
-.detail-section h2 { font-size: 1.05rem; margin: 0 0 12px; }
-.detail-section h3 { font-size: .9rem; margin: 14px 0 6px; }
-.kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0; }
-.kv dt { opacity: .7; }
-.kv dd { margin: 0; }
-.form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-.form-field input { padding: 6px 10px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; }
-.state { padding: 10px 0; opacity: .75; }
-.error-state { color: var(--danger, #ef4444); opacity: 1; }
-.detail-list, .flow-log { margin: 0; padding-left: 20px; }
-.no-link { opacity: .6; }
-.opinion-label { display: block; margin-bottom: 6px; }
-.opinion { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; }
-.action-bar { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-</style>

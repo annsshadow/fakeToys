@@ -10,7 +10,7 @@
  * 原生 / 小程序目标需经 setApiBase 指向后端绝对地址。
  */
 
-import type { ApiResponse } from '@oa4rust/sdk'
+import { extractErrorMessage, type ApiResponse } from '@oa4rust/sdk'
 
 export interface MobileRequestOptions {
   params?: Record<string, string>
@@ -25,7 +25,7 @@ export interface MobileRequestOptions {
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, public payload?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
@@ -73,6 +73,10 @@ function parseEnvelope<T>(data: unknown, status: number): ApiResponse<T> {
       throw new ApiError('malformed JSON response', status)
     }
   }
+  // S0：2xx + type=error 是后端业务失败信封，必须拦截并携带真实业务原因；
+  // 成功信封原样透传，页面 loadList 直接 role=alert 展示 err.message。
+  const failure = extractErrorMessage(value)
+  if (failure) throw new ApiError(failure, status, value)
   return value as ApiResponse<T>
 }
 

@@ -11422,14 +11422,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_unread_count",
-        method: HttpMethod::Get,
-        path: "/message/unread/count",
-        description: "unread_count handler",
-        path_params: &[],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_connector",
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/connector",
@@ -25968,4 +25960,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3245;
+pub const GENERATED_TOOL_COUNT: usize = 3244;

@@ -70,7 +70,8 @@ describe('R47 待办字段吞噬回归：真字段进 DOM + 空洞注入转红',
   beforeEach(() => { calls.length = 0; todoResponse = REAL_TODOS })
 
   it('①门面 getMyTodos 仍是原端点原动词，顶层 Object.assign 五键零破', () => {
-    expect(facade).toMatch(/getMyTodos:\s*\(\s*page:\s*number,\s*size:\s*number\s*\)\s*=>\s*api\.get\(`\$\{SURFACE\}\/task\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
+    expect(facade).toMatch(/getMyTodos:\s*\(\s*page:\s*number,\s*size:\s*number\s*\)\s*=>/)
+    expect(facade, 'getMyTodos 原端点/动词被改').toMatch(/api\.get\(`\$\{SURFACE\}\/task\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length).toBe(1)
     for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService', 'systemAdmin: systemAdminService']) {
       expect(facade, '顶层键被改 ' + key).toContain(key)

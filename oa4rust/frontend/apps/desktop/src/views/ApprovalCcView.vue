@@ -1,18 +1,14 @@
-<!-- Copyright (C) 2026 annsshadow -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
   <div class="approval-cc page-shell" data-testid="approval-cc-view">
     <header class="cc-hero o2-card">
       <h1>抄送我的</h1>
       <p>这里只列出抄送给我的待阅记录，审批办理请到待我审批。</p>
     </header>
-
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
       <p class="cc-count">{{ rows.length }}</p>
-      <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；仅列出抄送给我的待阅记录。</p>
+      <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；已读状态按记录 xread 显示；仅列出抄送给我的待阅记录。</p>
     </section>
-
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
       <h2>待阅列表</h2>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
@@ -24,54 +20,46 @@
           <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
           <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
           <span class="cc-id">记录号：{{ row.id }}</span>
-          <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime }}</span>
+          <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
+          <StatusTag :status="row.xread ? '已读' : '未读'" :labelMap="{ '已读': '已读', '未读': '未读' }" :toneMap="{ '已读': 'neutral', '未读': 'warning' }" />
+          <router-link class="o2-cta-link" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
         </li>
       </ul>
     </section>
-
+    <Pagination :page="page" :page-size="pageSize" :total="rows.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
     <section class="o2-card back-section" role="region" aria-label="返回审批">
       <h2>返回审批</h2>
       <p>需要处理审批任务时，前往待我审批。</p>
-      <router-link to="/approval/todo">前往待我审批 →</router-link>
+      <router-link class="o2-cta-link" to="/approval/todo">前往待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
     </section>
   </div>
 </template>
-
 <script setup lang="ts">
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { Pagination, StatusTag } from '@oa4rust/ui'
 import { describeListError } from './listQuery'
-
-interface CcRow {
-  id?: string
-  title?: string
-  applicationName?: string
-  processName?: string
-  createTime?: string
-  updateTime?: string
-}
-
+import { requireSuccess } from './envelopeGuard'
+interface CcRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; xread?: boolean }
+const page = ref(1)
+const pageSize = ref(20)
 const query = useQuery({
-  queryKey: ['r29', 'approval', 'cc'],
+  queryKey: ['r29', 'approval', 'cc', page.value, pageSize.value],
   queryFn: async () => {
-    const response: any = await approvalTaskService.listMyReads(1, 20)
+    const response: any = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     return (Array.isArray(list) ? list : []) as CcRow[]
   },
   staleTime: 30_000,
 })
 const rows = computed<CcRow[]>(() => query.data.value ?? [])
-const loadError = computed(() => {
-  const e = query.error.value
-  return e ? describeListError('待阅记录加载失败', e) : ''
-})
+const loadError = computed(() => { const e = query.error.value; return e ? describeListError('待阅记录加载失败', e) : '' })
 const qc = useQueryClient()
-function reload(): void {
-  void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })
-}
+function reload(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }) }
+function onPageChange(next: number): void { page.value = next }
+function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 </script>
-
 <style scoped>
 .approval-cc { padding: 20px; max-width: 1180px; margin: 0 auto; }
 .cc-hero { padding: 20px 24px; margin-bottom: 18px; }
@@ -83,5 +71,6 @@ function reload(): void {
 .cc-limit { opacity: .75; font-size: .9rem; }
 .cc-state { padding: 12px; opacity: .8; }
 .cc-error { display: flex; gap: 12px; align-items: center; }
-.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hairline); align-items: center; }
+@media (max-width: 720px) { .cc-row { flex-direction: column; align-items: flex-start; } }
 </style>

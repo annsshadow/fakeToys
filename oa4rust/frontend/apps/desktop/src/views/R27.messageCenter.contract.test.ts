@@ -141,4 +141,17 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(MAIN_TS, '今日概览卡片路由被破坏').toMatch(/path: '\/workbench\/today',\s*name: 'WorkbenchToday'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const workbenchService')
   })
+
+  it('7 F-01 已读闭环：门面走真实 mark_read 端点，查看就地展开且无坏路由 href', async () => {
+    expect(FACADE_SRC, '门面缺 markMessageRead').toMatch(/markMessageRead:\s*\(id:\s*string\)/)
+    expect(FACADE_SRC, 'mark_read 端点错').toContain("`/message/mark_read/${encodeURIComponent(id)}`")
+    const text = src()
+    expect(text, '未调用门面 markMessageRead').toMatch(/workbenchService\.markMessageRead\(/)
+    expect(text, '查看不得指向未注册详情路由').not.toMatch(/markReadPath|workbench\/messages\//)
+    expect(tpl(), '查看应为就地按钮').toMatch(/<button[^>]*@click="openDetail\(row\)"/)
+    expect(tpl(), '失败须 role=alert 真实错误').toMatch(/v-if="markReadError"[^>]*role="alert"/)
+    const facade = await import(FACADE)
+    await (facade.workbenchService as any).markMessageRead('m-7')
+    expect(calls[0]).toEqual({ verb: 'post', path: '/message/mark_read/m-7' })
+  })
 })

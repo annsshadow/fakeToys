@@ -3,15 +3,23 @@ import { contentCenterService } from '../../../../packages/apis/src/domainFacade
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, ConfirmDialog } from '@oa4rust/ui'
+import { requireSuccess, describeFailure } from './envelopeGuard'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedReviewId = ref(''); const selectedReviewTitle = ref('')
 const reviewMessage = ref(''); const reviewError = ref(''); const reviewComment = ref(''); const confirmOpen = ref(false)
+const drawerOpen = ref(false)
 const pendingAction = ref<'approve' | 'reject' | null>(null)
 const REVIEW_STATUSES = ['draft', 'pending', 'published', 'canceled'] as const
 const selectedStatus = ref<string>('draft')
+function envelopeType(value: unknown): string { return value && typeof value === 'object' ? String((value as Record<string, unknown>).type ?? '') : '' }
 function asRows(value: unknown): Record<string, unknown>[] { const v = value as any; const list = v?.data?.data ?? v?.data ?? v; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
-function envelopeType(value: unknown): string { const v = value as any; return String(v?.type ?? v?.data?.type ?? '').toLowerCase() }
-function envelopeMessage(value: unknown): string { const v = value as any; return String(v?.message ?? v?.data?.message ?? '') }
-const listQuery = useQuery({ queryKey: ['r15', 'content', 'review'], queryFn: async () => asRows(await contentCenterService.listForReview()) })
+const listQuery = useQuery({
+  queryKey: ['r15', 'content', 'review'],
+  queryFn: async () => {
+    const response: any = await contentCenterService.listForReview()
+    if (envelopeType(response) === 'error') throw new Error(describeFailure('待审列表加载失败', { message: response?.message ?? response?.prompt }))
+    return asRows(response)
+  },
+})
 const pendingReviews = computed(() => {
   const kw = appliedKeyword.value.trim().toLowerCase()
   return (listQuery.data.value ?? []).filter((row) => {
@@ -21,7 +29,7 @@ const pendingReviews = computed(() => {
     return matchKw && matchStatus
   })
 })
-const loadError = computed(() => { const e = listQuery.error.value; return e instanceof Error ? e.message : '' })
+const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
 function reload(): void { void listQuery.refetch() }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
 function statusLabel(row: Record<string, unknown>): string {
@@ -31,21 +39,24 @@ function statusLabel(row: Record<string, unknown>): string {
 }
 function selectReview(row: Record<string, unknown>): void {
   selectedReviewId.value = String(row.id ?? ''); selectedReviewTitle.value = String(row.title ?? row.name ?? '（未命名文档）')
-  reviewMessage.value = ''; reviewError.value = ''; reviewComment.value = ''
+  reviewMessage.value = ''; reviewError.value = ''; reviewComment.value = ''; drawerOpen.value = true
 }
+function closeDrawer(): void { drawerOpen.value = false }
 async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
   reviewMessage.value = ''; reviewError.value = ''
   if (!id) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
   const comment = reviewComment.value.trim()
   if (!comment) { reviewError.value = '请填写审核意见后再提交（审核意见必填）'; return }
   try {
-    const response: any = await contentCenterService.review(id, action)
-    const type = envelopeType(response); const msg = envelopeMessage(response)
-    if (type === 'error' || (msg && /not found|error|fail/i.test(msg))) { reviewError.value = msg || '审核失败：后端未确认该文档'; return }
+    // 审核意见随操作一次提交，由门面路由到既有 /review 端点写审计表；失败时停留本页。
+    const response: any = requireSuccess(await contentCenterService.review(id, action, comment))
+    const failure = envelopeType(response) === 'error' ? String(response?.message ?? response?.prompt ?? '') : ''
+    if (/not found|error|fail/i.test(failure)) { reviewError.value = describeFailure('审核失败', { message: failure }); return }
     reviewMessage.value = action === 'approve' ? '已发布该文档' : '已撤销发布该文档'
-    reviewMessage.value += `；审核意见：${comment}（本地留痕，门面 review 不承载意见字段）`
+    reviewMessage.value += '；审核意见：' + comment + '（已落库）'
+    reviewComment.value = ''
     await listQuery.refetch()
-  } catch (error) { reviewError.value = error instanceof Error ? error.message : '审核请求失败' }
+  } catch (error) { reviewError.value = describeFailure('审核失败', error) }
 }
 function doReview(action: 'approve' | 'reject'): void {
   if (!selectedReviewId.value) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
@@ -57,7 +68,7 @@ function confirmReview(): void { const action = pendingAction.value; confirmOpen
 function cancelReview(): void { confirmOpen.value = false; pendingAction.value = null }
 function confirmText(): string {
   const a = pendingAction.value === 'approve' ? '通过（发布）' : '退回（撤销发布）'
-  return `确认${a}文档「${selectedReviewTitle.value || selectedReviewId.value}」？\n审核意见：${reviewComment.value.trim()}\n此操作将变更文档发布状态且不可在本页撤销。`
+  return '确认' + a + '文档「' + (selectedReviewTitle.value || selectedReviewId.value) + '」？' + '\n审核意见：' + reviewComment.value.trim() + '\n此操作将变更文档发布状态且不可在本页撤销。'
 }
 const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审核中', published: '已发布', canceled: '已退回', rejected: '已退回' }
 </script>
@@ -65,9 +76,8 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
   <div class="page-shell content-review" data-testid="content-review-view">
     <PageHeader title="内容中心 · 内容审核" subtitle="集中审核待发布内容：通过 / 退回在列表上下文内闭环" />
     <NoticeBar tone="info" text="待审清单来自 document 维度，点选行 id 即发布/撤销发布入参；后端 error / not found 时如实提示。" />
-    <NoticeBar tone="warn" text="门面 review 不承载意见字段，审核意见仅本地留痕；后端无审计记录。" />
+    <NoticeBar tone="warn" text="审核意见随操作提交落库；若服务端未确认落库将显示真实失败原因，不伪造成功。" />
     <AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">
-      <div class="content-review-layout">
       <section class="o2-card list-panel" data-testid="content-review-list">
         <h2>待审列表</h2>
         <form class="search-form" @submit.prevent="onSearch">
@@ -88,18 +98,20 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
                 <td>{{ String(row.creatorName ?? row.submitter ?? row.creator ?? '—') }}</td>
                 <td>{{ String(row.create_time ?? '—') }}</td>
                 <td><StatusTag :status="String(row.status ?? '')" :labelMap="reviewLabelMap" /></td>
-                <td class="o2-cell-actions"><router-link class="o2-btn o2-btn--ghost o2-btn--sm" :to="'/content/detail/' + String(row.id ?? '') + '?source=document'">查看内容（文档）</router-link></td>
+                <td class="o2-cell-actions"><router-link class="detail-link o2-cta-link" :to="'/content/detail/' + String(row.id ?? '') + '?source=document'">查看内容（文档） <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
-      <section class="o2-card actions-panel" data-testid="content-review-actions">
+      <div v-if="drawerOpen" class="drawer-backdrop" @click="closeDrawer"></div>
+      <section v-if="drawerOpen" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
+        <button type="button" class="btn-sm drawer-close" aria-label="关闭审核抽屉" @click="closeDrawer">×</button>
         <h2>审核动作</h2>
         <EmptyState v-if="!selectedReviewId" title="请先点选一条待审内容" />
         <div v-else class="actions-body">
           <p>当前选中：{{ selectedReviewTitle || selectedReviewId }}（文档 ID：{{ selectedReviewId }}）</p>
-          <label class="comment-label" for="review-comment">审核意见（必填，将随本次操作留痕）</label>
+          <label class="comment-label" for="review-comment">审核意见（必填，将随本次操作提交落库）</label>
           <textarea id="review-comment" class="comment-input" v-model="reviewComment" rows="3" aria-label="审核意见" placeholder="请填写审核意见，例如通过理由或退回原因"></textarea>
           <div class="action-buttons">
             <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="doReview('approve')">通过</button>
@@ -109,19 +121,21 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
         <p v-if="reviewMessage" class="state success-state" role="status">{{ reviewMessage }}</p>
         <p v-if="reviewError" class="state error-state" role="alert">{{ reviewError }}</p>
       </section>
-      </div>
     </AsyncState>
     <ConfirmDialog :open="confirmOpen" title="确认审核操作" :message="confirmText()" confirm-text="确认执行" tone="warning" @confirm="confirmReview" @cancel="cancelReview" />
   </div>
 </template>
 <style scoped>
-.content-review-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-3); align-items: start; }
 .search-form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
 .review-table tbody tr { cursor: pointer; }
 .review-table tbody tr.selected { outline: 2px solid var(--brand); }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
+.actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; border-radius: 0; }
+.drawer-close { position: absolute; right: 12px; top: 12px; }
 .action-buttons { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .comment-label { display: block; margin-top: var(--space-2); font-size: 12px; color: var(--ink-muted); }
 .comment-input { width: 100%; box-sizing: border-box; margin-top: 4px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); padding: 6px 8px; font: inherit; resize: vertical; background: var(--surface); color: var(--ink); }
 .success-state { color: var(--success); }
 .error-state { color: var(--danger); }
+.detail-link { display: inline-block; }
 </style>

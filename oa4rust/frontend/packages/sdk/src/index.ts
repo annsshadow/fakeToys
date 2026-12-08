@@ -7,6 +7,7 @@ export {
   type ApiRequestOptions,
   type ApiResponse,
   AuthenticationError,
+  extractErrorMessage,
   api,
   isRequestCancelled,
   type PagedResponse,

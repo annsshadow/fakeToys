@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2773   Tests: 2772
+// Crates: 51   Routes: 2772   Tests: 2771
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -26435,7 +26435,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_message_assemble_communicate → message_assemble_communicate (42 routes) ──
+    // ── x_message_assemble_communicate → message_assemble_communicate (41 routes) ──
     #[tokio::test]
     async fn parity__message_assemble_communicate__connector_create() {
         let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
@@ -27336,28 +27336,6 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on message_assemble_communicate: /message/assemble/communicate/ws/list/person/current/node (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__message_assemble_communicate__unread_count() {
-        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/message/unread/count")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on message_assemble_communicate: /message/unread/count (GET)"
         );
     }
 
@@ -61074,5 +61052,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2772 > 0, "no parity tests generated — check the Python script output");
+    assert!(2771 > 0, "no parity tests generated — check the Python script output");
 }

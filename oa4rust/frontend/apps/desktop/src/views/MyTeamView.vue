@@ -33,7 +33,7 @@
           </table>
         </div>
         <EmptyState v-else title="没有匹配的名册成员" />
-        <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="(n:number)=>page=n" />
+        <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
     </section>
     <section class="o2-card mt-attendance" role="region" aria-label="出勤异常摘要">
@@ -76,6 +76,8 @@ const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.va
 watch(totalPages, (n) => { if (page.value > n) page.value = n })
 const membersLoadError = computed(() => { const e = membersQuery.error.value; return e instanceof Error ? e.message : '' })
 function reloadMembers(): void { void membersQuery.refetch(); void deptQuery.refetch() }
+function onPageChange(next: number): void { page.value = next }
+function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 </script>
 <style scoped>
 .my-team { max-width: 1180px; margin: 0 auto; }

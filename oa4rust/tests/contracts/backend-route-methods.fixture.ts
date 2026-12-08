@@ -1091,7 +1091,6 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/message/core/entity/unread/count/{}': ['GET'],
   '/message/custom/create': ['POST'],
   '/message/mark_read/{}': ['POST'],
-  '/message/unread/count': ['GET'],
   '/message/unread/count/{}': ['GET'],
   '/mpweixin/bind/code/{}': ['GET'],
   '/mpweixin/bind/openid/{}': ['GET'],

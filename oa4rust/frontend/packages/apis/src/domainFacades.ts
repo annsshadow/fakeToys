@@ -5,99 +5,160 @@
  * 五领域门面（阶段 1）：以 Object.assign 向 apis 追加 workbench/approval 等新键，
  * 只包裹既有 @oa4rust/sdk api 的字面端点，不改请求动词/路径/响应形状，
  * 不动 index.ts 的 62+ 平铺导出与 R313/R315 drift 锚点。
+ *
+ * S0：所有门面方法统一经 guardEnvelope 拦截 type=error 响应信封——
+ * 后端 2xx + error 信封不再被当成功数据渲染；成功信封原样透传，C1 双信封链不变。
  */
-import { api } from '@oa4rust/sdk'
+import { api, ApiError, extractErrorMessage } from '@oa4rust/sdk'
 import { apis } from './index'
+
+/**
+ * 门面统一错误信封拦截：type=error 时抛 ApiError（携带真实 message 与原始 payload），
+ * 使 mutation 进入 catch / query 进入 error 分支；成功响应原样返回。
+ */
+function guardEnvelope<T>(promise: Promise<T>): Promise<T> {
+  return promise.then((response) => {
+    if (response && typeof response === 'object' && (response as { type?: unknown }).type === 'error') {
+      throw new ApiError(extractErrorMessage(response) || '请求失败', 0, response)
+    }
+    return response
+  })
+}
+
+/** 与 guardEnvelope 同语义，供需先解包再过滤的门面方法显式拦截 type=error 信封。 */
+function requireSuccessList<T>(response: T): T {
+  if (response && typeof response === 'object' && (response as { type?: unknown }).type === 'error') {
+    throw new ApiError(extractErrorMessage(response) || '请求失败', 0, response)
+  }
+  return response
+}
+
+/**
+ * x_task 运行表按 work 过滤（PP_C_TASK 快照按 work 的端点已失效，故前端过滤）；
+ * 取已注册 GET /processplatform/service/processing/task/list（x_task 真源，start_time DESC LIMIT 200），
+ * 先按 work 精确匹配，再优先 active/processing 任务，最后按 start_time 最新排序。
+ * 返回兼容形状（原样任务行，至少含 id），催办视图消费 tasks[0].id 不变。
+ */
+function pickUrgeTask(rows: unknown, workId: string): unknown[] {
+  const list = Array.isArray(rows) ? rows : ((rows as { data?: unknown })?.data ?? [])
+  const array = Array.isArray(list) ? list : ((list as { data?: unknown })?.data ?? [])
+  if (!Array.isArray(array)) return []
+  return array
+    .filter((row) => !!row && typeof row === 'object' && String((row as Record<string, unknown>).work ?? '') === workId)
+    .sort((a, b) => {
+      const ra = a as Record<string, unknown>, rb = b as Record<string, unknown>
+      const rank = (r: Record<string, unknown>) => {
+        const s = String(r.taskStatus ?? r.task_status ?? '').toLowerCase()
+        return s === 'active' || s === 'processing' ? 1 : 0
+      }
+      const diff = rank(rb) - rank(ra)
+      if (diff !== 0) return diff
+      const ta = String(ra.startTime ?? ra.start_time ?? ''), tb = String(rb.startTime ?? rb.start_time ?? '')
+      return tb.localeCompare(ta)
+    })
+}
 
 const SURFACE = '/processplatform/assemble/surface'
 
 export const workbenchService = {
-  countStarted: () => api.get(`${SURFACE}/work/count/currentperson`),
-  countCompleted: () => api.get(`${SURFACE}/work/count/completedperson`),
+  countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
+  countCompleted: () => guardEnvelope(api.get(`${SURFACE}/work/count/completedperson`)),
   // R3 R2-F1：im 作为路径参数走已注册 /message/unread/count/{}（后端 fixture L1466 GET）。
-  unreadCount: (im = 'im') => api.get(`/message/unread/count/${im}`),
+  unreadCount: (im = 'im') => guardEnvelope(api.get(`/message/unread/count/${im}`)),
   listMyTodos: (page: number, size: number) =>
-    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R14 P1-02：跨类型聚合待办入口，复用已注册 GET /processplatform/assemble/surface/task/list/my/paging/{}/size/{}（fixture L2987），只追加不改既有。
   getMyTodos: (page: number, size: number) =>
-    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R3 R2-F1：count 作为路径参数走已注册 .../count/{}/desc（后端 fixture L1437 GET）。
   listRecentMessages: (count = 20) =>
-    api.get(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),
+    guardEnvelope(api.get(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`)),
+  // F-01：逐条已读闭环，后端 POST /message/mark_read/{id}（require_session + require_owner，
+  // UPDATE x_msg_message SET xconsumed=true WHERE xid=$1 AND xconsumer=$2），只包裹既有端点。
+  markMessageRead: (id: string) => guardEnvelope(api.post(`/message/mark_read/${encodeURIComponent(id)}`, {})),
 }
 
 export const approvalTaskService = {
-  listTodo: () => api.get(`${SURFACE}/task/list/my/paging/1/size/20`),
+  listTodo: () => guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/1/size/20`)),
   // R16/R46 P2-02：已办历史查询，page/size 作路径参数命中 fixture L2997/L3086 已注册 GET。
-  // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改 URL/动词/响应形状。
+  // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改接口形状。
   listDone: (page = 0, size = 20) =>
-    api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`)),
   // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
-  listStarted: () => api.post(`${SURFACE}/work/list/my/paging/1/size/20`),
+  listStarted: () => guardEnvelope(api.post(`${SURFACE}/work/list/my/paging/1/size/20`)),
   // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
   getTaskDetail: (taskId: string) =>
-    api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`),
+    guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`)),
   listAttachments: (workId: string) =>
-    api.get(`${SURFACE}/attachment/list/work/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`${SURFACE}/attachment/list/work/${encodeURIComponent(workId)}`)),
   listFlowLog: (workId: string) =>
-    api.get(`${SURFACE}/worklog/list/workorworkcompleted/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`${SURFACE}/worklog/list/workorworkcompleted/${encodeURIComponent(workId)}`)),
   saveFormData: (workId: string, data: unknown) =>
-    api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data),
+    guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
   approveTask: (taskId: string, payload: unknown) =>
-    api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload),
+    guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload)),
   rejectTask: (taskId: string, payload: unknown) =>
-    api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload),
+    guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload)),
   // R9 P2-03：我发起的审批催办，复用已注册 GET /processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
-    api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`),
-  // R86 P2-06：催办前按 work id 解析 task id，走已注册 GET .../task/list/work/{work}（work 域同域只读）。
-  listTaskByWork: (workId: string) =>
-    api.get(`${SURFACE}/task/list/work/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`)),
+  // F02 方案B：PP_C_TASK 快照按 work 的端点已失效；改走 x_task 真源 GET /processplatform/service/processing/task/list，
+  // 前端按 work 精确过滤 + 优先 active/processing + start_time 最新，命中已注册 fixture（L2507 GET），零后端改动。
+  listTaskByWork: async (workId: string) =>
+    pickUrgeTask(requireSuccessList(await api.get('/processplatform/service/processing/task/list')), workId),
   // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
   listMyReads: (page: number, size: number) =>
-    api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`)),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
 export const orgPersonService = {
-  getDepartmentTree: () => api.get('/departments/tree'),
-  searchPeople: (body: Record<string, unknown> = {}) => api.post('/express/person/list', body),
+  getDepartmentTree: () => guardEnvelope(api.get('/departments/tree')),
+  searchPeople: (body: Record<string, unknown> = {}) => guardEnvelope(api.post('/express/person/list', body)),
   // R41b 修复 R41-F1：账号管理走真实 GET /users/list（u2_org.rs users_list，fixture GET 已注册）。
-  listUsers: () => api.get('/users/list'),
+  listUsers: () => guardEnvelope(api.get('/users/list')),
   getPersonDetail: (personId: string) =>
-    api.post(`/person/detail/${encodeURIComponent(personId)}`, {}),
+    guardEnvelope(api.post(`/person/detail/${encodeURIComponent(personId)}`, {})),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
 // （/cms/article/list GET L638；/cms/article/{} GET L639）。
 export const contentCenterService = {
-  listDocuments: () => api.get('/cms/article/list'),
+  listDocuments: () => guardEnvelope(api.get('/cms/article/list')),
   getArticleDetail: (articleId: string) =>
-    api.get(`/cms/article/${encodeURIComponent(articleId)}`),
+    guardEnvelope(api.get(`/cms/article/${encodeURIComponent(articleId)}`)),
   // R8 P4-04：文件空间三端点均命中 backend-route-methods.fixture 已注册路由与动词
   // （/file/folder/list/top GET L944；/file/assemble/control/file/list/{} GET L891；
   //  /file/assemble/control/file/upload POST L899）。folderId 走路径参数，不动旧字面契约。
-  listFolders: () => api.get('/file/folder/list/top'),
+  listFolders: () => guardEnvelope(api.get('/file/folder/list/top')),
   listFiles: (folderId: string) =>
-    api.get(`/file/assemble/control/file/list/${encodeURIComponent(folderId)}`),
+    guardEnvelope(api.get(`/file/assemble/control/file/list/${encodeURIComponent(folderId)}`)),
   uploadFile: (formData: FormData) =>
-    api.upload('/file/assemble/control/file/upload', formData),
+    guardEnvelope(api.upload('/file/assemble/control/file/upload', formData)),
   // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /document/list/document
   // 返回 x_cms_data_document 的 id；审核 PUT /document/publish/{id} 或 /cancel 直接改同一
   // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。
-  listForReview: () => api.post(`/document/filter/list/${1}/size/${50}/manager`, {}),
-  review: (documentId: string, action: 'approve' | 'reject') =>
-    action === 'approve'
-      ? api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})
-      : api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
+  listForReview: () => guardEnvelope(api.post(`/document/filter/list/${1}/size/${50}/manager`, {})),
+  // 审核意见落库：有 opinion 时走后端既有 /review 端点（body { opinion } 写 x_cms_review_audit），
+  // 无 opinion 时保留旧路径向后兼容；动词、其余路径与响应形状不变。
+  review: (documentId: string, action: 'approve' | 'reject', opinion?: string) =>
+    guardEnvelope(
+      action === 'approve'
+        ? opinion
+          ? api.put(`/document/publish/${encodeURIComponent(documentId)}/review`, { opinion })
+          : api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})
+        : opinion
+          ? api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel/review`, { opinion })
+          : api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
+    ),
   // R31：内容栏目列表 GET /cms/core/entity/column/list（fixture L661、backend lib.rs:890）。
-  listColumns: () => api.get('/cms/core/entity/column/list'),
+  listColumns: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
 }
 
 // R39 P5-01：系统运行概览门面，只包裹已注册 GET 端点（generated_routes.rs:33339 / 6355）。
 export const systemAdminService = {
-  listApplications: () => api.get('/program/application/list'),
-  listLogs: () => api.get('/log/list'),
+  listApplications: () => guardEnvelope(api.get('/program/application/list')),
+  listLogs: () => guardEnvelope(api.get('/log/list')),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
