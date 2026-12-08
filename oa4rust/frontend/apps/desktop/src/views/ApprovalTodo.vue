@@ -2,13 +2,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="approval-todo ai-page" data-testid="approval-todo-view">
-    <header class="todo-hero ai-panel glass-card">
+  <div class="approval-todo page-shell" data-testid="approval-todo-view">
+    <header class="todo-hero o2-card">
       <h1>待我审批</h1>
       <p>只做一件事：筛选、批量选择、点开处理。表单与流转在详情页完成。</p>
     </header>
 
-    <form class="todo-filter glass-card" @submit.prevent>
+    <form class="todo-filter o2-card" @submit.prevent>
       <label for="approval-todo-filter-input">按标题筛选</label>
       <input
         id="approval-todo-filter-input"
@@ -32,7 +32,7 @@
         <button type="button" class="btn-sm" :disabled="selected.size === 0" @click="openFirstSelected">处理选中项</button>
       </p>
       <ul class="todo-list" data-testid="approval-todo-list">
-        <li v-for="item in visibleItems" :key="item.id" class="todo-item glass-card">
+        <li v-for="item in visibleItems" :key="item.id" class="todo-item o2-card">
           <label class="todo-select">
             <input type="checkbox" :checked="selected.has(item.id)" :aria-label="'选择 ' + displayTitle(item)" @change="toggle(item.id)" />
             <span class="sr-only">选择</span>

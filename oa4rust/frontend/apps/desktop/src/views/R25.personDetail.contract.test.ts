@@ -17,9 +17,9 @@ const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
-const A_OPEN = '<section class="glass-card basic-section" role="region" aria-label="基本信息">'
-const B_OPEN = '<section class="glass-card identity-section" role="region" aria-label="身份与角色">'
-const C_OPEN = '<section class="glass-card back-section" role="region" aria-label="返回通讯录">'
+const A_OPEN = '<section class="o2-card basic-section" role="region" aria-label="基本信息">'
+const B_OPEN = '<section class="o2-card identity-section" role="region" aria-label="身份与角色">'
+const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回通讯录">'
 
 function between(start: string, end: string): string {
   const text = src()

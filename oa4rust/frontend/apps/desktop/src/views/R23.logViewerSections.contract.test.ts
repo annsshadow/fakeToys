@@ -56,9 +56,9 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
     const html = tpl(src())
     const block = between(html, 'aria-label="页面标题与刷新"', 'aria-label="日志筛选"')
     expect(block).toContain('@click="loadData"')
-    expect(block).toContain('ai-gradient-text')
+    expect(block).toContain('o2-brand')
     expect(block).toContain('b5-title')
-    expect(html).toContain('class="crud-view ai-page-b5" data-testid="log-viewer-page"')
+    expect(html).toContain('class="crud-view page-shell" data-testid="log-viewer-page"')
   })
 
   it('日志筛选分区真消费：搜索框 v-model=search 在分区内（非死控件）', () => {
@@ -97,8 +97,8 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
       'const filtered = computed(() =>',
       'function loadData() {',
       '  reload()',
-      'var(--ai-gradient-surface)',
-      'var(--ai-gradient-text)',
+      'var(--surface)',
+      'var(--brand)',
       '.crud-view{display:flex;flex-direction:column;gap:16px;height:100%}',
       '.mono{font-family:',
     ]) {
@@ -106,11 +106,11 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
     }
   })
 
-  it('守卫锚点保留：ai-page-b5/crud-view/ai-gradient-text/data-testid 齐全（B5 与 R447 守卫依赖）', () => {
+  it('守卫锚点保留：page-shell/crud-view/o2-brand/data-testid 齐全（B5 与 R447 语义零回归）', () => {
     const html = tpl(src())
-    expect(html).toContain('ai-page-b5')
+    expect(html).toContain('page-shell')
     expect(html).toContain('crud-view')
-    expect(html).toContain('ai-gradient-text')
+    expect(html).toContain('o2-brand')
     expect(html).toContain('data-testid="log-viewer-page"')
     expect(html).not.toContain('/api/')
   })

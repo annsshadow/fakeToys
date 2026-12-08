@@ -21,8 +21,8 @@ const tpl = () => {
   return text.slice(text.indexOf('<template>'), text.lastIndexOf('</template>'))
 }
 
-const A_OPEN = '<section class="glass-card unread-section" role="region" aria-label="待阅概览">'
-const B_OPEN = '<section class="glass-card list-section" role="region" aria-label="消息列表">'
+const A_OPEN = '<section class="o2-card unread-section" role="region" aria-label="待阅概览">'
+const B_OPEN = '<section class="o2-card list-section" role="region" aria-label="消息列表">'
 
 function between(start: string, end: string): string {
   const text = tpl()

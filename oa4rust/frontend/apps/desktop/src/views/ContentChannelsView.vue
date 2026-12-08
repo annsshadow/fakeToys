@@ -1,19 +1,19 @@
 <!-- Copyright (C) 2026 annsshadow -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
-  <div class="content-channels ai-page" data-testid="content-channels-view">
-    <header class="channels-hero ai-panel glass-card">
+  <div class="content-channels page-shell" data-testid="content-channels-view">
+    <header class="channels-hero o2-card">
       <h1>内容中心 · 栏目</h1>
       <p>按栏目浏览内容中心的内容组织，此处只读，不做栏目维护。</p>
     </header>
 
-    <section class="glass-card overview-section" role="region" aria-label="栏目概览">
+    <section class="o2-card overview-section" role="region" aria-label="栏目概览">
       <h2>栏目概览</h2>
       <p class="cc-count">{{ rows.length }}</p>
       <p class="cc-limit">数据源暂不提供更详细的栏目摘要，列表按后端真实字段展示，缺省值以破折号占位。</p>
     </section>
 
-    <section class="glass-card list-section" role="region" aria-label="栏目列表">
+    <section class="o2-card list-section" role="region" aria-label="栏目列表">
       <h2>栏目列表</h2>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
       <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="btn-sm" @click="reload">重试</button></div>
@@ -30,7 +30,7 @@
       </ul>
     </section>
 
-    <section class="glass-card back-section" role="region" aria-label="返回内容中心">
+    <section class="o2-card back-section" role="region" aria-label="返回内容中心">
       <h2>返回内容中心</h2>
       <p>查看文档与内容请返回内容中心文档页。</p>
       <router-link to="/content/documents">返回内容中心 →</router-link>
@@ -80,11 +80,11 @@ function reload(): void {
 .channels-hero { padding: 20px 24px; margin-bottom: 18px; }
 .channels-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .channels-hero p { margin: 0; opacity: .8; }
-.glass-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.glass-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.o2-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
+.o2-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .cc-count { font-size: 2rem; font-weight: 700; margin: 0; }
 .cc-limit { opacity: .75; font-size: .9rem; }
 .cc-state { padding: 12px; opacity: .8; }
 .cc-error { display: flex; gap: 12px; align-items: center; }
-.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(127,127,127,.2); }
+.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
 </style>

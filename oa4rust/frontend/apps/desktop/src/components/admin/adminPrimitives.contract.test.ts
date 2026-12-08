@@ -51,7 +51,7 @@ describe('R298 共享管理原语契约', () => {
     expect(src).toMatch(/title: string/)
     expect(src).toMatch(/description\?: string/)
     expect(src).toMatch(/<slot\s*\/>/)
-    expect(src).toMatch(/glass-card/)
+    expect(src).toMatch(/o2-card/)
   })
 
   it('四个原语都消费设计令牌且不重复定义 glass-card / 裸 hex 颜色', () => {

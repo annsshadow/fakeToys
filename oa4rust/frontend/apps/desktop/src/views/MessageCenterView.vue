@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="message-center ai-page" data-testid="message-center-view">
-    <header class="mc-hero ai-panel glass-card">
+  <div class="message-center page-shell" data-testid="message-center-view">
+    <header class="mc-hero o2-card">
       <h1>消息中心</h1>
       <p>未读消息与近期通知集中在这一屏。</p>
     </header>
@@ -13,7 +13,7 @@
       <button type="button" class="btn-sm" @click="reload">重新加载</button>
     </div>
 
-    <section class="glass-card unread-section" role="region" aria-label="待阅概览">
+    <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <h2>待阅概览</h2>
       <p class="unread-value">{{ unreadValue ?? '—' }}</p>
       <p class="unread-hint">未读消息条数</p>
@@ -22,7 +22,7 @@
       </ul>
     </section>
 
-    <section class="glass-card list-section" role="region" aria-label="消息列表">
+    <section class="o2-card list-section" role="region" aria-label="消息列表">
       <h2>消息列表</h2>
       <label class="size-label">
         展示条数
@@ -92,11 +92,11 @@ function reload(): void {
 .mc-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .mc-hero p { margin: 0; opacity: .8; }
 .mc-error-banner { display: flex; gap: 12px; padding: 10px 16px; margin-bottom: 16px; border: 1px solid var(--danger, #ef4444); border-radius: 8px; }
-.glass-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.glass-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.o2-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
+.o2-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .unread-value { font-size: 2rem; font-weight: 700; margin: 0; }
 .unread-hint, .size-label { opacity: .8; }
 .notice-digest, .message-rows { margin: 10px 0 0; padding-left: 20px; }
 .mc-state { padding: 12px; opacity: .8; }
-.message-rows li { padding: 6px 0; border-bottom: 1px solid rgba(127,127,127,.2); }
+.message-rows li { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
 </style>

@@ -2,11 +2,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="search-view modern-page ai-page" data-testid="search-business-view">
-    <div class="view-header glass-card search-header ai-page ai-panel" data-testid="search-header">
+  <div class="search-view page-shell page-shell" data-testid="search-business-view">
+    <div class="view-header o2-card search-header page-shell o2-card" data-testid="search-header">
       <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索</p></div>
     </div>
-    <div class="search-panel glass-card" data-testid="search-panel">
+    <div class="search-panel o2-card" data-testid="search-panel">
       <form class="search-form" @submit.prevent="doSearch" data-testid="search-form">
         <input v-model="query" type="search" placeholder="搜索文档、流程、组织..." class="search-input-lg" aria-label="搜索关键词" />
         <button type="submit" class="btn-search">🔍 搜索</button>
@@ -49,7 +49,7 @@
           </details>
         </div>
       </div>
-      <div v-else class="empty-state ai-page"><p>输入关键词开始搜索</p><p class="empty-hint">试试“请假”、“文件”或同事姓名，快速定位业务上下文</p></div>
+      <div v-else class="empty-state page-shell"><p>输入关键词开始搜索</p><p class="empty-hint">试试“请假”、“文件”或同事姓名，快速定位业务上下文</p></div>
     </div>
   </div>
 </template>
@@ -110,22 +110,22 @@ async function loadSearchTwin() {
 }
 </script>
 <style scoped>
-.search-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%}
-.view-header{padding:16px 24px;background:var(--ai-gradient-surface);border:1px solid var(--ai-glass-border)}
-.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
-.search-panel{padding:24px;flex:1;background:var(--ai-glass-bg);border-color:var(--ai-glass-border);box-shadow:var(--ai-shadow-2)}
+.search-view{display:flex;flex-direction:column;gap:var(--space-4);height:100%}
+.view-header{padding:16px 24px;background:var(--surface);border:1px solid var(--hairline)}
+.view-header h1{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--brand);margin:0 0 4px;text-shadow:0 0 15px var(--brand-soft)}
+.search-panel{padding:24px;flex:1;background:var(--surface);border-color:var(--hairline);box-shadow:var(--shadow-elev-2)}
 .search-box{display:flex;gap:8px;margin-bottom:24px}
-.search-input-lg{flex:1;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);font-size:16px;outline:none;transition:border-color var(--ai-motion-fast) var(--ai-ease-spring)}
-.btn-search{padding:12px 20px;border-radius:var(--radius-md);border:none;background:var(--ai-gradient-brand);color:white;cursor:pointer;font-size:16px;transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
+.search-input-lg{flex:1;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);font-size:16px;outline:none;transition:border-color var(--duration-fast) var(--ease-out)}
+.btn-search{padding:12px 20px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;cursor:pointer;font-size:16px;transition:transform var(--duration-fast) var(--ease-out)}
 .btn-search:hover{transform:translateY(-1px)}
-.results{display:flex;flex-direction:column;gap:var(--ai-grid-1)}
-.result-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background:var(--bg-elevated);border:1px solid var(--ai-glass-border);cursor:pointer;transition:background var(--ai-motion-fast) var(--ai-ease-spring)}
-.result-item:hover{background:var(--color-primary-soft)}
+.results{display:flex;flex-direction:column;gap:var(--space-2)}
+.result-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--hairline);cursor:pointer;transition:background var(--duration-fast) var(--ease-out)}
+.result-item:hover{background:var(--brand-soft)}
 .ri-icon{font-size:24px}
 .ri-body{flex:1}
-.ri-title{font-size:14px;color:var(--text-primary)}
-.ri-desc{font-size:12px;color:var(--text-muted);margin-top:2px}
-.loading-state,.empty-state{padding:40px;text-align:center;color:var(--text-muted)}
-.loading-state .ai-skeleton-line{height:12px;border-radius:var(--radius-md);background:var(--ai-skeleton-base)}
-.empty-hint{margin:8px 0 0;color:var(--text-secondary);font-size:13px}
+.ri-title{font-size:14px;color:var(--ink)}
+.ri-desc{font-size:12px;color:var(--ink-muted);margin-top:2px}
+.loading-state,.empty-state{padding:40px;text-align:center;color:var(--ink-muted)}
+.loading-state .ai-skeleton-line{height:12px;border-radius:var(--radius-md);background:var(--surface-2)}
+.empty-hint{margin:8px 0 0;color:var(--ink-secondary);font-size:13px}
 </style>

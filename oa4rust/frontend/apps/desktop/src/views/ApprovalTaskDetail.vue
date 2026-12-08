@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="approval-detail ai-page" data-testid="approval-task-detail-view">
-    <header class="detail-hero ai-panel glass-card">
+  <div class="approval-detail page-shell" data-testid="approval-task-detail-view">
+    <header class="detail-hero o2-card">
       <div>
         <h1>审批任务详情</h1>
         <p>任务 {{ taskId || '—' }} · 基本信息 → 表单/附件 → 流转记录 → 办理</p>
@@ -17,7 +17,7 @@
     </div>
     <div v-else-if="query.isLoading.value" class="state">加载中...</div>
     <template v-else>
-      <section class="glass-card detail-section" data-testid="task-basic">
+      <section class="o2-card detail-section" data-testid="task-basic">
         <h2>任务基本信息</h2>
         <p class="data-note" data-testid="task-detail-data-note">数据源不提供应用名称、流程名称、创建时间，相关字段以—显示</p>
         <dl class="kv">
@@ -32,7 +32,7 @@
         </dl>
       </section>
 
-      <section class="glass-card detail-section" data-testid="task-form-attachments">
+      <section class="o2-card detail-section" data-testid="task-form-attachments">
         <h2>表单与附件</h2>
         <div v-if="formLoading" class="state">表单加载中...</div>
         <div v-else-if="formError" class="state error-state" role="alert">{{ formError }}</div>
@@ -54,7 +54,7 @@
         </ul>
       </section>
 
-      <section class="glass-card detail-section" data-testid="task-flow-log">
+      <section class="o2-card detail-section" data-testid="task-flow-log">
         <h2>流转记录</h2>
         <p v-if="flowLogs.length === 0" class="state">暂无流转记录</p>
         <ol v-else class="flow-log">
@@ -62,7 +62,7 @@
         </ol>
       </section>
 
-      <section class="glass-card detail-section" data-testid="task-approval-actions">
+      <section class="o2-card detail-section" data-testid="task-approval-actions">
         <h2>审批动作</h2>
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />

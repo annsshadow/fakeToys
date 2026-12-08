@@ -469,6 +469,8 @@ mod r46_taskcompleted_serialization_tests {
         ("activityUnique", "xactivityUnique"),
         ("createTime", "xcreateTime"),
         ("updateTime", "xupdateTime"),
+        ("taskStatus", "task_status"),
+        ("jobId", "job_id"),
     ];
 
     fn compact(s: &str) -> String {
@@ -488,8 +490,8 @@ mod r46_taskcompleted_serialization_tests {
             );
         }
         assert!(
-            !helper.contains("taskStatus"),
-            "禁止伪造 SELECT 不存在的 taskStatus 字段"
+            helper.contains("task_status"),
+            "taskStatus 必须来自 119 迁移真实列，不得伪造"
         );
         assert!(
             helper.contains("row.get::<_, Option<String>>"),

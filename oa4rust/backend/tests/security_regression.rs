@@ -771,8 +771,8 @@ mod security_regression {
         outcome
     }
 
-    /// 假绿正控制：portal 写侧 owner 必须来自会话，而不是常量。
-    /// 用 admin 会话调用 9 个真实写端点，按响应 data.id 回表断言 creator == gate-admin。
+    /// 已裁撤（6dd4113b5）：portal crate 已删除，此正控制不再调用，保留仅供追溯。
+    #[allow(dead_code)]
     async fn portal_owner_write_roundtrip(
         app: &axum::Router,
         pool: &deadpool_postgres::Pool,
@@ -1749,13 +1749,8 @@ mod security_regression {
         .await
         .unwrap_or_else(|_| Outcome::Unverified("TIMEOUT".into()));
         extras.push(("self-write-roundtrip".into(), sw));
-        let ow = tokio::time::timeout(
-            std::time::Duration::from_secs(case_timeout),
-            portal_owner_write_roundtrip(&app, &pool),
-        )
-        .await
-        .unwrap_or_else(|_| Outcome::Unverified("TIMEOUT".into()));
-        extras.push(("portal-owner-write-roundtrip".into(), ow));
+        // 门户搭建 crate 已按 6dd4113b5 裁撤清单删除，9 个 /portal/assemble/* 写端点
+        // 不再存在；portal-owner-write-roundtrip 正控制不再适用，故从用例集中移除。
         let cb = tokio::time::timeout(
             std::time::Duration::from_secs(30),
             cms_b_roundtrip(&app, &pool),

@@ -115,7 +115,8 @@ use crate::{
     document_publish_content_u3, document_publish_html_u3, document_search,
     document_u2_category_change, document_u2_commend, document_u2_create, document_u2_delete,
     document_u2_document_data, document_u2_fields, document_u2_filter_count, document_u2_get,
-    document_u2_list_document, document_u2_publish, document_u2_publish_cancel, document_u2_top,
+    document_u2_list_document, document_u2_publish, document_u2_publish_cancel,
+    document_u2_publish_cancel_review, document_u2_publish_review, document_u2_top,
     document_u2_un_top, document_u2_uncommend, document_u2_update, export_app_info_app_info_flag,
     file_copy_u3, file_delete_u3, file_download_with_app_u3, file_flag,
     file_flag_appInfo_appInfoFlag_content, file_flag_mockdeletetoget, file_id, file_id_content,
@@ -520,6 +521,14 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/document", post(document_u2_create))
         .route("/document/{id}/update", post(document_u2_update))
         .route("/document/publish/{id}", put(document_u2_publish))
+        .route(
+            "/document/publish/{id}/review",
+            put(document_u2_publish_review),
+        )
+        .route(
+            "/document/publish/{id}/cancel/review",
+            put(document_u2_publish_cancel_review),
+        )
         .route("/document/publish/{id}/mockputtopost", post(document_u2_publish))
         .route("/document/publish/{id}/cancel", put(document_u2_publish_cancel))
         .route("/document/publish/{id}/cancel/mockputtopost", post(document_u2_publish_cancel))

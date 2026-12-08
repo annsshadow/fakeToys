@@ -16432,11 +16432,16 @@ async fn task_list_my_paging_page_size_size_core(
     let (size, offset) = shared::response::page_window(page, size)?;
     let rows = client
         .query(
-            "SELECT id, work, title, process, \
-             to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time, task_status \
-             FROM x_task WHERE deleted_at IS NULL \
-             AND task_status IN ('active','pending','processing') \
-             ORDER BY create_time DESC LIMIT $1::bigint OFFSET $2::bigint",
+            "SELECT t.id, t.work, t.title, t.process, \
+             to_char(t.create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time, t.task_status, \
+             t.application_name AS \"applicationName\", t.activity_name AS \"activityName\", \
+             to_char(t.due_time, 'YYYY-MM-DD HH24:MI:SS') AS \"dueTime\", \
+             COALESCE((SELECT w.\"xapplicationName\" FROM pp_c_work w WHERE w.\"xjob\" = t.work ORDER BY w.\"xcreateTime\" DESC LIMIT 1), '') AS pp_application_name, \
+             COALESCE((SELECT w.\"xactivityName\" FROM pp_c_work w WHERE w.\"xjob\" = t.work ORDER BY w.\"xcreateTime\" DESC LIMIT 1), '') AS pp_activity_name, \
+             COALESCE((SELECT w.\"xactivityArrivedTime\" FROM pp_c_work w WHERE w.\"xjob\" = t.work ORDER BY w.\"xcreateTime\" DESC LIMIT 1), '')::text AS pp_due_time \
+             FROM x_task t WHERE t.deleted_at IS NULL \
+             AND t.task_status IN ('active','pending','processing') \
+             ORDER BY t.create_time DESC LIMIT $1::bigint OFFSET $2::bigint",
             &[&size, &offset],
         )
         .await
@@ -16470,6 +16475,33 @@ async fn task_list_my_paging_page_size_size_core(
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "applicationName".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("applicationName")
+                            .filter(|v| !v.is_empty())
+                            .or_else(|| row.get::<_, Option<String>>("pp_application_name"))
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "activityName".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("activityName")
+                            .filter(|v| !v.is_empty())
+                            .or_else(|| row.get::<_, Option<String>>("pp_activity_name"))
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "dueTime".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("dueTime")
+                            .filter(|v| !v.is_empty())
+                            .or_else(|| row.get::<_, Option<String>>("pp_due_time"))
                             .unwrap_or_default(),
                     ),
                 ),
@@ -18968,8 +19000,9 @@ pub async fn taskcompleted_list_job_job(
     }
 }
 
-// R46 T-01：taskcompleted 列表 SELECT 18 列按名映射，保留原三字段兼容。
-// 字段名来自真实 SELECT，不使用位置拆分；taskStatus 无真实列，禁止伪造。
+// R46 T-01：taskcompleted 列表 SELECT 真实列按名映射，保留原三字段兼容。
+// 字段名来自真实 SELECT，不使用位置拆分；taskStatus/jobId 来自 119 迁移新增列，
+// 历史行无值时返回空串，禁止伪造。
 #[rustfmt::skip]
 fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     Value::Object(serde_json::Map::from_iter([
@@ -18991,6 +19024,8 @@ fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Va
         ( "activityUnique".to_string() , Value::String(row.get::<_, Option<String>>("xactivityUnique").unwrap_or_default()) ) ,
         ( "createTime".to_string() , Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default()) ) ,
         ( "updateTime".to_string() , Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default()) ) ,
+        ( "taskStatus".to_string() , Value::String(row.get::<_, Option<String>>("task_status").unwrap_or_default()) ) ,
+        ( "jobId".to_string() , Value::String(row.get::<_, Option<String>>("job_id").unwrap_or_default()) ) ,
     ]))
 }
 
@@ -19005,7 +19040,7 @@ async fn taskcompleted_list_my_filter_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
             &[&size, &page],
         )
         .await
@@ -19050,7 +19085,7 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
             &[&size, &page],
         )
         .await
@@ -20912,7 +20947,9 @@ async fn work_list_my_paging_page_size_size_core(
     let rows = client
         .query(
             "SELECT id, title, process, application, \
-             to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time \
+             to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time, \
+             current_node AS \"currentNode\", \
+             COALESCE((SELECT t.activity FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL ORDER BY t.create_time DESC LIMIT 1), '') AS activity_name \
              FROM x_work WHERE deleted_at IS NULL ORDER BY create_time DESC \
              LIMIT $1::bigint OFFSET $2::bigint",
             &[&size, &offset],
@@ -20944,6 +20981,15 @@ async fn work_list_my_paging_page_size_size_core(
                     "createTime".to_string(),
                     Value::String(
                         row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "currentNode".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("currentNode")
+                            .filter(|v| !v.is_empty())
+                            .or_else(|| row.get::<_, Option<String>>("activity_name"))
                             .unwrap_or_default(),
                     ),
                 ),

@@ -163,9 +163,9 @@ pub async fn create_process(
 
     client
         .execute(
-            "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time) \
-             VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())",
-            &[&id, &title, &process, &application, &"pending", &"system"],
+            "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time, current_node) \
+             VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW(), $7)",
+            &[&id, &title, &process, &application, &"pending", &"system", &"Start Event"],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3866,8 +3866,8 @@ pub async fn task_complete(
         "INSERT INTO pp_c_taskcompleted \
          (xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \
           xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xserial, xperson, \
-          \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", id, create_time, update_time, creator, creator_person) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)",
+          \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", id, create_time, update_time, creator, creator_person, task_status, job_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)",
         &[
             &id.clone(),
             &work_id.to_string(),
@@ -3889,6 +3889,8 @@ pub async fn task_complete(
             &completed_time,
             &creator,
             &work_creator,
+            &"completed",
+            &work_id.to_string(),
         ],
     )
     .await

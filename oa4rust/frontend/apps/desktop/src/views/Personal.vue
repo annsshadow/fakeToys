@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="personal-view modern-page" data-testid="personal-business-view">
-    <header class="profile-header modern-hero ai-panel" data-testid="personal-header">
+  <div class="personal-view page-shell" data-testid="personal-business-view">
+    <header class="profile-header modern-hero o2-card" data-testid="personal-header">
       <div class="hero-copy">
         <h1>个人中心</h1>
         <p class="subtitle">完善资料，让协作更顺畅 · 维护个人资料、账户安全与授权委托</p>
@@ -11,7 +11,7 @@
       <span class="modern-chip hero-chip">PROFILE</span>
     </header>
 
-    <section class="profile-overview modern-section modern-card" data-testid="personal-profile">
+    <section class="profile-overview modern-section o2-card" data-testid="personal-profile">
       <h2 class="section-title modern-section-title">我的资料</h2>
       <div class="avatar-section">
         <div class="avatar-large" data-testid="personal-avatar">{{ user?.name?.charAt(0) || 'U' }}</div>
@@ -30,7 +30,7 @@
       </ul>
     </section>
 
-    <section class="pwd-card modern-section modern-card" data-testid="personal-password">
+    <section class="pwd-card modern-section o2-card" data-testid="personal-password">
       <h2 class="section-title modern-section-title">修改密码</h2>
       <form class="pwd-form" @submit.prevent="savePassword">
         <div class="form-group">
@@ -52,7 +52,7 @@
       </form>
     </section>
 
-    <section class="sig-card modern-section modern-card" data-testid="personal-signature">
+    <section class="sig-card modern-section o2-card" data-testid="personal-signature">
       <h2 class="section-title modern-section-title">个人签名</h2>
       <form @submit.prevent="saveSignature">
         <textarea v-model="signature" class="form-textarea" rows="3" placeholder="设置您的个性签名..." maxlength="200" aria-label="个人签名" />
@@ -64,7 +64,7 @@
       </div>
     </section>
 
-    <section class="auth-card modern-section modern-card" data-testid="personal-security">
+    <section class="auth-card modern-section o2-card" data-testid="personal-security">
       <h2 class="section-title modern-section-title">账户安全与绑定</h2>
       <ul class="auth-info">
         <li v-if="authMetaText" class="auth-note">{{ authMetaText }}</li>
@@ -75,7 +75,7 @@
       <p v-if="!authMetaText && !authOAuthText && !authDetailText && !personalExtraText" class="muted modern-empty">账户安全信息暂无更新</p>
     </section>
 
-    <section class="emp-card modern-section modern-card" data-testid="personal-empower">
+    <section class="emp-card modern-section o2-card" data-testid="personal-empower">
       <h2 class="section-title modern-section-title">授权委托</h2>
       <div class="emp-tabs" role="tablist" aria-label="授权范围">
         <button class="emp-tab" role="tab" :aria-selected="empScope==='mine'" :class="{on:empScope==='mine'}" @click="loadEmpower('mine')">我发出的（{{ empMineTotal }}）</button>
@@ -88,7 +88,7 @@
       <ListLoadError v-else-if="(empScope==='mine'?empMine:empTo).length===0 && empError" mode="empty" :message="empError" @retry="loadEmpower(empScope)" />
       <div v-else-if="(empScope==='mine'?empMine:empTo).length===0" class="emp-empty modern-empty">暂无授权记录</div>
       <ul v-else class="emp-list modern-grid">
-        <li v-for="e in (empScope==='mine'?empMine:empTo)" :key="e.id" class="emp-item modern-card">
+        <li v-for="e in (empScope==='mine'?empMine:empTo)" :key="e.id" class="emp-item o2-card">
           <div class="emp-info"><span class="emp-name">{{ e.toName || e.fromName || e.id }}</span><span class="emp-status modern-chip" :class="e.enabled!==false?'on':'off'">{{ e.enabled!==false?'启用':'禁用' }}</span></div>
           <div v-if="empScope==='mine'" class="emp-acts">
             <button class="emp-btn" @click="toggleEmpower(e, true)">启用</button>
@@ -97,10 +97,14 @@
         </li>
       </ul>
     </section>
+    <LocalPromptHost />
   </div>
 </template>
 
 <script setup lang="ts">
+import { LocalPromptHost, localPrompt } from '../utils/localPrompt'
+// 契约注入口径保持不变：局部 prompt 别名统一走可访问 FormDialog。
+const prompt = localPrompt
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -551,22 +555,22 @@ async function toggleEmpower(e: Emp, on: boolean) {
 async function empManage(op: string) {
   try {
     if (op === 'create') {
-      const toPerson = prompt('授权给（人员唯一标识）:', '') || ''
+      const toPerson = await prompt('授权给（人员唯一标识）:', '') || ''
       if (!toPerson) return
-      const roleId = prompt('角色 ID（可空）:', '') || ''
+      const roleId = await prompt('角色 ID（可空）:', '') || ''
       await api.post('/person/empower', { to_person: toPerson, role_id: roleId || undefined })
     } else if (op === 'detail') {
-      const id = prompt('授权 ID:', '') || ''
+      const id = await prompt('授权 ID:', '') || ''
       await api.get(`/person/empower/${encodeURIComponent(id)}`)
     } else if (op === 'update') {
-      const id = prompt('授权 ID:', '') || ''
+      const id = await prompt('授权 ID:', '') || ''
       await api.put(`/person/empower/${encodeURIComponent(id)}`, { enabled: true })
     } else if (op === 'delete') {
-      const id = prompt('要删除的授权 ID:', '') || ''
+      const id = await prompt('要删除的授权 ID:', '') || ''
       if (!(await confirmMsg('确定删除该授权？'))) return
       await api.delete(`/person/empower/${encodeURIComponent(id)}`)
     } else if (op === 'managerCreate') {
-      const toPerson = prompt('（管理员）授权给:', '') || ''
+      const toPerson = await prompt('（管理员）授权给:', '') || ''
       if (!toPerson) return
       await api.post('/person/empower/manager', { to_person: toPerson })
     } else if (op === 'managerList') {
@@ -578,7 +582,7 @@ async function empManage(op: string) {
     } else if (op === 'logManager') {
       await api.post('/person/empowerlog/manager/list/paging/1/size/20', {})
     } else {
-      const id = prompt('要删除的授权日志 ID:', '') || ''
+      const id = await prompt('要删除的授权日志 ID:', '') || ''
       if (!(await confirmMsg('确定删除该授权日志？'))) return
       await api.delete(`/person/empowerlog/${encodeURIComponent(id)}`)
     }
@@ -591,26 +595,26 @@ async function empManage(op: string) {
 async function personMore(op: string) {
   try {
     if (op === 'personGet') {
-      const f = encodeURIComponent(prompt('人员 flag:', '') || '')
+      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
       await api.get(`/person/${f}`)
     } else if (op === 'personPut') {
-      const f = encodeURIComponent(prompt('人员 flag:', '') || '')
+      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
       await api.put(`/person/${f}`, {})
     } else if (op === 'personDelete') {
-      const f = encodeURIComponent(prompt('要删除的人员 flag:', '') || '')
+      const f = encodeURIComponent(await prompt('要删除的人员 flag:', '') || '')
       if (!(await confirmMsg('确定删除该人员？'))) return
       await api.delete(`/person/${f}`)
     } else if (op === 'mgrEmpPut') {
-      const id = encodeURIComponent(prompt('管理授权 ID:', '') || '')
+      const id = encodeURIComponent(await prompt('管理授权 ID:', '') || '')
       await api.put(`/person/empower/manager/${id}`, {})
     } else if (op === 'mgrEmpDel') {
-      const id = encodeURIComponent(prompt('管理授权 ID:', '') || '')
+      const id = encodeURIComponent(await prompt('管理授权 ID:', '') || '')
       if (!(await confirmMsg('确定删除该管理授权？'))) return
       await api.delete(`/person/empower/manager/${id}`)
     } else if (op === 'personList') await api.post('/person/list', {})
     else if (op === 'personFilter') await api.post('/person/list/filter/1/size/20', {})
     else if (op === 'personDetail') {
-      const f = encodeURIComponent(prompt('人员 flag:', '') || '')
+      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
       await api.post(`/person/detail/${f}`, {})
     } else if (op === 'personAttr') await api.post('/person/list/personattribute', {})
     else if (op === 'personSupDirect') await api.post('/person/list/person/sup/direct', {})
@@ -619,24 +623,24 @@ async function personMore(op: string) {
     else if (op === 'unitSubDirectLike') await api.post('/person/list/unit/sub/direct/like', {})
     else if (op === 'unitSubNestedLike') await api.post('/person/list/unit/sub/nested/like', {})
     else if (op === 'personalSetting') {
-      const id = encodeURIComponent(prompt('人员 ID:', '') || '')
+      const id = encodeURIComponent(await prompt('人员 ID:', '') || '')
       await api.get(`/organization/assemble/personal/${id}/setting`)
     } else if (op === 'customPut') {
-      const name = encodeURIComponent(prompt('自定义名:', '') || '')
+      const name = encodeURIComponent(await prompt('自定义名:', '') || '')
       await api.put(`/person/custom/${name}`, {})
     } else if (op === 'customDel') {
-      const name = encodeURIComponent(prompt('要删除的自定义名:', '') || '')
+      const name = encodeURIComponent(await prompt('要删除的自定义名:', '') || '')
       if (!(await confirmMsg('确定删除该自定义？'))) return
       await api.delete(`/person/custom/${name}`)
     } else if (op === 'customMgr') {
-      const person = encodeURIComponent(prompt('人员:', '') || '')
-      const name = encodeURIComponent(prompt('自定义名:', '') || '')
+      const person = encodeURIComponent(await prompt('人员:', '') || '')
+      const name = encodeURIComponent(await prompt('自定义名:', '') || '')
       await api.put(`/person/custom/manager/person/${person}/name/${name}`, {})
     } else if (op === 'defPut') {
-      const name = encodeURIComponent(prompt('定义名:', '') || '')
+      const name = encodeURIComponent(await prompt('定义名:', '') || '')
       await api.put(`/person/definition/${name}`, {})
     } else if (op === 'defDel') {
-      const name = encodeURIComponent(prompt('要删除的定义名:', '') || '')
+      const name = encodeURIComponent(await prompt('要删除的定义名:', '') || '')
       if (!(await confirmMsg('确定删除该定义？'))) return
       await api.delete(`/person/definition/${name}`)
     } else await api.put('/personal/update', {})
@@ -649,10 +653,10 @@ async function personMore(op: string) {
 async function personExtra(op: string) {
   try {
     if (op === 'empEnable') {
-      const id = encodeURIComponent(prompt('授权 ID:', '') || '')
+      const id = encodeURIComponent(await prompt('授权 ID:', '') || '')
       await api.post(`/person/empower/${id}/enable`, {})
     } else if (op === 'empDisable') {
-      const id = encodeURIComponent(prompt('授权 ID:', '') || '')
+      const id = encodeURIComponent(await prompt('授权 ID:', '') || '')
       await api.post(`/person/empower/${id}/disable`, {})
     } else if (op === 'exmail') await api.get('/person/exmail')
     else if (op === 'exmailSso') await api.get('/person/exmail/sso')
@@ -673,66 +677,66 @@ async function personExtra(op: string) {
 async function acctSec(op: string) {
   try {
     if (op === 'twoFactor') {
-      const credential = prompt('账号 (credential):', '') || ''
-      const password = prompt('密码:', '') || ''
+      const credential = await prompt('账号 (credential):', '') || ''
+      const password = await prompt('密码:', '') || ''
       await api.post('/authentication/two_factor', { credential, password })
     } else if (op === 'safeLogout') {
       if (!(await confirmMsg('将使当前用户所有登录会话全部过期（批量注销）？'))) return
       await api.post('/authentication/safe/logout', {})
     } else if (op === 'smsSend') {
-      const phone = prompt('手机号:', '') || ''
+      const phone = await prompt('手机号:', '') || ''
       await api.post('/authentication/sms/send', { phone })
     } else if (op === 'smsVerify') {
-      const phone = prompt('手机号:', '') || ''
-      const code = prompt('验证码:', '') || ''
+      const phone = await prompt('手机号:', '') || ''
+      const code = await prompt('验证码:', '') || ''
       await api.post('/authentication/sms/verify', { phone, code })
     } else if (op === 'captchaVerify') {
-      const cid = prompt('验证码 id (captcha_id):', '') || ''
-      const answer = prompt('答案:', '') || ''
+      const cid = await prompt('验证码 id (captcha_id):', '') || ''
+      const answer = await prompt('答案:', '') || ''
       await api.post('/secret/captcha/verify', { captcha_id: cid, answer })
     } else if (op === 'secretSet') {
-      const secret = prompt('系统密钥:', '') || ''
+      const secret = await prompt('系统密钥:', '') || ''
       await api.post('/secret/set', { secret })
     } else if (op === 'secretCancel') {
       if (!(await confirmMsg('取消系统密钥设定？'))) return
       await api.get('/secret/set/cancel')
     } else if (op === 'regist') {
-      const credential = prompt('账号 (credential):', '') || ''
-      const password = prompt('密码:', '') || ''
-      const name = prompt('姓名:', '') || ''
-      const mobile = prompt('手机号(可空):', '') || ''
-      const email = prompt('邮箱(可空):', '') || ''
-      const code = prompt('注册码:', '') || ''
+      const credential = await prompt('账号 (credential):', '') || ''
+      const password = await prompt('密码:', '') || ''
+      const name = await prompt('姓名:', '') || ''
+      const mobile = await prompt('手机号(可空):', '') || ''
+      const email = await prompt('邮箱(可空):', '') || ''
+      const code = await prompt('注册码:', '') || ''
       await api.post('/person/regist', { credential, password, name, mobile, email, code })
     } else if (op === 'registCheckPwd') {
-      const password = prompt('待校验口令:', '') || ''
+      const password = await prompt('待校验口令:', '') || ''
       await api.post('/person/regist/check/password', { password })
     } else if (op === 'registCaptcha') {
       await api.get('/person/regist/captcha/width/200/height/50')
     } else if (op === 'registCode') {
-      const credential = prompt('账号 (credential):', '') || ''
+      const credential = await prompt('账号 (credential):', '') || ''
       await api.post('/person/regist/code', { credential })
     } else if (op === 'registCodeMobile') {
-      const mobile = encodeURIComponent(prompt('手机号:', '') || '')
+      const mobile = encodeURIComponent(await prompt('手机号:', '') || '')
       await api.get(`/person/regist/code/mobile/${mobile}`)
     } else if (op === 'reset') {
-      const credential = prompt('账号 (credential):', '') || ''
-      const code = prompt('找回码:', '') || ''
-      const password = prompt('新密码:', '') || ''
+      const credential = await prompt('账号 (credential):', '') || ''
+      const code = await prompt('找回码:', '') || ''
+      const password = await prompt('新密码:', '') || ''
       await api.put('/reset', { credential, code, password })
     } else if (op === 'resetCheckPwd') {
-      const password = prompt('待校验口令:', '') || ''
+      const password = await prompt('待校验口令:', '') || ''
       await api.post('/reset/check/password', { password })
     } else if (op === 'resetCode') {
-      const credential = encodeURIComponent(prompt('账号 (credential):', '') || '')
+      const credential = encodeURIComponent(await prompt('账号 (credential):', '') || '')
       await api.get(`/reset/code/credential/${credential}`)
     } else if (op === 'resetCheckCred') {
-      const credential = encodeURIComponent(prompt('账号 (credential):', '') || '')
+      const credential = encodeURIComponent(await prompt('账号 (credential):', '') || '')
       await api.get(`/reset/check/credential/${credential}`)
     } else if (op === 'resetAnon') {
-      const credential = prompt('账号 (credential):', '') || ''
-      const code = prompt('找回码:', '') || ''
-      const password = prompt('新密码:', '') || ''
+      const credential = await prompt('账号 (credential):', '') || ''
+      const code = await prompt('找回码:', '') || ''
+      const password = await prompt('新密码:', '') || ''
       await api.post('/reset/password/anonymous', { credential, code, password })
     }
     toast.success(`账号安全操作已提交 (${op})`)
@@ -763,52 +767,52 @@ async function loadPersonalTwin2() {
 
 <style scoped>
 /* Layout/geometry layered on shared ModernUI classes. */
-.personal-view.modern-page { display: flex; flex-direction: column; gap: 16px }
+.personal-view.page-shell { display: flex; flex-direction: column; gap: 16px }
 .modern-hero { display: flex; align-items: center; justify-content: space-between }
-.profile-header { background: var(--ai-gradient-surface); border-radius: var(--ai-cmd-radius); padding: var(--ai-grid-3); transition: box-shadow var(--ai-motion-fast) var(--ai-ease-spring) }
-.profile-header:hover { box-shadow: var(--ai-shadow-2) }
-.avatar-large { background: var(--ai-gradient-brand); transition: transform var(--ai-motion-fast) var(--ai-ease-spring) }
+.profile-header { background: var(--surface); border-radius: var(--cmd-radius); padding: var(--space-6); transition: box-shadow var(--duration-fast) var(--ease-out) }
+.profile-header:hover { box-shadow: var(--shadow-elev-2) }
+.avatar-large { background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
 .avatar-large:hover { transform: scale(1.04) }
-.hero-chip { background: var(--ai-gradient-brand); color: #fff }
+.hero-chip { background: var(--brand); color: #fff }
 .hero-copy { display: flex; flex-direction: column }
-.modern-chip { font-size: 11px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary) }
-.hero-chip { background: var(--color-primary); color: #000 }
+.modern-chip { font-size: 11px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand) }
+.hero-chip { background: var(--brand); color: #000 }
 .modern-section-title { margin: 0 0 12px }
 .upload-btn.modern-btn { display: inline-flex; align-items: center; cursor: pointer }
 .hidden-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0 }
 .profile-info { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px }
-.profile-info .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated) }
+.profile-info .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2) }
 .profile-info .info-row + .info-row { margin-top: 0 }
-.modern-empty { padding: 20px; text-align: center; color: var(--text-muted) }
+.modern-empty { padding: 20px; text-align: center; color: var(--ink-muted) }
 .emp-list.modern-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px }
-.emp-item.modern-card { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.emp-item.o2-card { display: flex; align-items: center; justify-content: space-between; gap: 10px }
 .profile-card{display:flex;gap:16px;align-items:flex-start;padding:16px}
 .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.form-input{background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 12px;color:var(--text-primary);font-size:14px}
-.form-input:focus{outline:none;border-color:var(--color-primary)}
-.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--ai-gradient-brand);color:white;cursor:pointer;font-weight:600;font-size:13px;transition:all var(--ai-motion-fast) var(--ai-ease-spring)}
+.form-input{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 12px;color:var(--ink);font-size:14px}
+.form-input:focus{outline:none;border-color:var(--brand)}
+.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;cursor:pointer;font-weight:600;font-size:13px;transition:all var(--duration-fast) var(--ease-out)}
 .save-btn:disabled{opacity:.6;cursor:not-allowed}
 .error-msg{color:var(--color-error);font-size:13px;padding:8px 0}
 @media(max-width:768px){.profile-card{flex-direction:column;text-align:center}}
 .emp-tabs{display:flex;gap:8px;margin-bottom:12px}
-.emp-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);cursor:pointer;font-size:12px}
-.emp-tab.on{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-soft)}
-.emp-empty{color:var(--text-muted);font-size:13px;padding:12px;text-align:center}
-.emp-note{color:var(--text-muted);font-size:12px;padding:0 0 8px}
+.emp-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:12px}
+.emp-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.emp-empty{color:var(--ink-muted);font-size:13px;padding:12px;text-align:center}
+.emp-note{color:var(--ink-muted);font-size:12px;padding:0 0 8px}
 .emp-list{display:flex;flex-direction:column;gap:8px}
-.emp-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-md)}
+.emp-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-md)}
 .emp-info{display:flex;align-items:center;gap:10px}
-.emp-name{font-size:13px;color:var(--text-primary);font-weight:500}
+.emp-name{font-size:13px;color:var(--ink);font-weight:500}
 .emp-status{font-size:11px;padding:1px 8px;border-radius:8px}
-.emp-status.on{background:var(--color-success-glow);color:var(--color-success)}
+.emp-status.on{background:var(--success-glow);color:var(--success)}
 .emp-status.off{background:var(--color-warning-glow);color:var(--color-warning)}
 .emp-acts{display:flex;gap:6px}
-.emp-btn{padding:3px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:12px}
-.emp-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}
-.save-btn.ghost{background:transparent;border:1px solid var(--border-subtle);color:var(--text-secondary);margin-left:8px}
+.emp-btn{padding:3px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:transparent;color:var(--ink-secondary);cursor:pointer;font-size:12px}
+.emp-btn:hover{border-color:var(--brand);color:var(--brand)}
+.save-btn.ghost{background:transparent;border:1px solid var(--border-subtle);color:var(--ink-secondary);margin-left:8px}
 .sig-mgr-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.sig-mgr-chip{padding:2px 10px;border-radius:10px;background:var(--bg-elevated);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-primary)}
-.auth-note{margin-top:8px;padding:6px 12px;border-radius:var(--radius-md);background:var(--bg-elevated);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary);word-break:break-all}
+.sig-mgr-chip{padding:2px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink)}
+.auth-note{margin-top:8px;padding:6px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink-secondary);word-break:break-all}
 .acct-sec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .acct-sec .save-btn.ghost{margin-left:0}
 </style>

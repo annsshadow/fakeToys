@@ -38,8 +38,8 @@ function listText(value: unknown): string {
 </script>
 
 <template>
-  <div class="person-detail ai-page" data-testid="person-detail-view">
-    <header class="detail-hero ai-panel glass-card">
+  <div class="person-detail page-shell" data-testid="person-detail-view">
+    <header class="detail-hero o2-card">
       <div>
         <h1>人员详情</h1>
         <p>基本信息 / 身份与角色 / 返回通讯录</p>
@@ -56,7 +56,7 @@ function listText(value: unknown): string {
     <p v-else-if="isEmpty" class="state" role="status">暂无人员信息（—）</p>
 
     <div v-else class="person-detail-body">
-      <section class="glass-card basic-section" role="region" aria-label="基本信息">
+      <section class="o2-card basic-section" role="region" aria-label="基本信息">
         <h2>基本信息</h2>
         <dl class="kv">
           <dt>姓名</dt><dd>{{ String(detail.name ?? detail.userName ?? '—') }}</dd>
@@ -67,7 +67,7 @@ function listText(value: unknown): string {
         </dl>
       </section>
 
-      <section class="glass-card identity-section" role="region" aria-label="身份与角色">
+      <section class="o2-card identity-section" role="region" aria-label="身份与角色">
         <h2>身份与角色</h2>
         <dl class="kv">
           <dt>身份</dt><dd>{{ listText(detail.identityList) }}</dd>
@@ -76,7 +76,7 @@ function listText(value: unknown): string {
         </dl>
       </section>
 
-      <section class="glass-card back-section" role="region" aria-label="返回通讯录">
+      <section class="o2-card back-section" role="region" aria-label="返回通讯录">
         <h2>返回通讯录</h2>
         <button type="button" class="btn-sm" @click="reload">刷新</button>
         <router-link class="btn-sm" to="/org/directory">返回通讯录</router-link>
@@ -88,17 +88,17 @@ function listText(value: unknown): string {
 <style scoped>
 .person-detail { padding: var(--space-5); max-width: 1180px; margin: 0 auto; }
 .detail-hero { padding: var(--space-4); margin-bottom: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-elev-1); }
-.detail-hero h1 { font-size: 1.6rem; margin: 0 0 var(--space-2); color: var(--text-primary); }
-.detail-hero p { color: var(--text-muted); margin: 0; }
-.state { padding: var(--space-3); color: var(--text-muted); }
+.detail-hero h1 { font-size: 1.6rem; margin: 0 0 var(--space-2); color: var(--ink); }
+.detail-hero p { color: var(--ink-muted); margin: 0; }
+.state { padding: var(--space-3); color: var(--ink-muted); }
 .error-state { color: var(--danger); }
-.btn-sm { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; text-decoration: none; display: inline-block; }
+.btn-sm { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
 .person-detail-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.person-detail-body .glass-card { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-elev-1); }
-.person-detail-body .glass-card h2 { font-size: 1.05rem; margin: 0 0 var(--space-3); color: var(--text-primary); }
+.person-detail-body .o2-card { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-elev-1); }
+.person-detail-body .o2-card h2 { font-size: 1.05rem; margin: 0 0 var(--space-3); color: var(--ink); }
 .kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
-.kv dt { color: var(--text-muted); }
-.kv dd { margin: 0; color: var(--text-primary); }
+.kv dt { color: var(--ink-muted); }
+.kv dd { margin: 0; color: var(--ink); }
 @media (max-width: 860px) {
   .person-detail { padding: var(--space-3); }
   .person-detail-body { grid-template-columns: 1fr; }

@@ -16,3 +16,28 @@
 #   确认是 o2server 契约的匿名目录查询：升级为 public-read（正控制对象 id + 禁姓名/手机 PII canary）
 # 假绿根修批移出（判据/影响面见 f2e-endpoint-tracker.md「假绿根修」）：
 #   t2|program_center|warnlog_create —— field 改为真实归属列 creator_person，行由真实 POST 产出
+
+# ===== 2026-12-08 结构性失效修复：裁撤用例清理判据（逐条） =====
+# 根因：用例集 path 仍为裁撤前 /api/* 前缀，实际 app 路由已去 /api；且 6dd4113b5
+#   裁撤 20 个 crate 后用例未同步；历史基线有效行始终为 0，导致 313 NEW-FAIL 空基线红。
+# 修复：① 312 条 path 去掉 /api 前缀（含 /api/program_center/→/program/）；
+#   ② 按裁撤清单删除 75 条失效用例；③ 真 DB 复跑后删除 10 条端点已不存在的用例；
+#   ④ 剩余 240 条用例全部 PASS，故有效基线为 0 条——此为清理后真绿，非历史空基线。
+# 判据来源：git 6dd4113b5 裁撤清单（git show --diff-filter=D --name-status）；
+#   crates 目录实测不存在；src/lib.rs 仅 merge 保留 crate；message crate routes.rs 全量路由表。
+# 删/改明细（逐条）：
+#   path 前缀改写 ×312 —— 全局 app 直接 merge crate router，无 /api nest；
+#     include_str! 用例 path 必须与实际路由一致（如 /attendance/assemble/control/attendanceadmin/{id}）。
+#   裁撤 crate 用例删除 ×75 —— bbs(24)/meeting(4)/portal(14)/organization_assemble_authentication(1)/
+#     processplatform_assemble_designer(4)/program_center(13)/query_assemble_designer(9)/query_assemble_surface(5)；
+#     6dd4113b5 已删除对应 crate，端点 404 属预期，非越权。
+#   portal-owner-write-roundtrip 内置正控制移除 —— 9 个 /portal/assemble/* 写端点随 portal crate 裁撤；
+#     helper 保留供追溯并标 #[allow(dead_code)]。
+#   admin_write_read|statement_* ×8 —— /query/assemble/designer/statement/* 属 query_assemble_designer，
+#     6dd4113b5 裁撤；真 DB 复跑 404，端点不存在。
+#   t1|oauth|generate_code —— /organization/assemble/authentication/oauth/generate/code 属
+#     organization_assemble_authentication，6dd4113b5 裁撤；且历史判据（§15）person_id 由会话派生非 IDOR。
+#   message_assemble_communicate|im_msg —— /message/assemble/communicate/im/msg 不在该 crate 42 条
+#     实际注册路由中（crates/message_assemble_communicate/src/routes.rs），端点已删；真 DB 复跑 404。
+# 严禁 SECURITY_GATE_UPDATE_BASELINE=1 / SECURITY_GATE_ALIGN_BASELINE=1 伪绿；严禁 #[ignore]。
+# 状态：240 条用例（237 TSV + 13 内置正控制）真 DB 全 PASS，leak=0/unverified=0/integrity=0。

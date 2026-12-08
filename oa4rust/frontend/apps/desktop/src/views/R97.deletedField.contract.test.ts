@@ -25,7 +25,7 @@ function styleSha(t: string): string {
 }
 
 // 实现态基线：style 的 SHA，script 与统计卡派生改动不得触及 style。
-const BASE_STYLE_SHA = '10419cf6c457b57852d074056f091dd85c81d65dac43dcb342f0e1dbd5b4b1c3'
+const BASE_STYLE_SHA = 'cb620b9b598003b6af9276b968188b1805f2e3b067b0dc6cb59437e66c154728' // 基线更新原因：t12 令牌迁移仅改 style 令牌字面，deletedAt 谓词活断言零软化
 
 function itemTypeBody(text: string): string {
   return text.match(/function itemType\(item: RecycleItem\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? ''

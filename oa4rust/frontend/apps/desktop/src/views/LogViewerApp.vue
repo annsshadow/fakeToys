@@ -2,15 +2,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="crud-view ai-page-b5" data-testid="log-viewer-page">
+  <div class="crud-view page-shell" data-testid="log-viewer-page">
     <section role="region" aria-label="页面标题与刷新">
-      <div class="view-header glass-card ai-page-b5">
-        <p class="ai-gradient-text b5-title b5-subtitle">日志查看器</p>
+      <div class="view-header o2-card page-shell">
+        <p class="o2-brand b5-title b5-subtitle">日志查看器</p>
         <button class="btn-refresh" @click="loadData">🔄 刷新</button>
       </div>
     </section>
     <section role="region" aria-label="日志筛选">
-      <div class="content-panel glass-card">
+      <div class="content-panel o2-card">
         <div class="toolbar">
           <input v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" />
           <label for="log-date-from">起始</label>
@@ -27,7 +27,7 @@
       </div>
     </section>
     <section role="region" aria-label="日志结果">
-      <div class="content-panel glass-card">
+      <div class="content-panel o2-card">
         <ListLoadError v-if="items.length > 0 && loadError" mode="banner" :message="loadError" @retry="reload" />
         <div v-if="loading" class="loading-state"><div class="skel" v-for="i in 8" :key="i"></div></div>
         <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
@@ -190,48 +190,48 @@ function exportCsv(): void {
 .crud-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 24px}
 /* H12：移除无对应模板节点的 .view-header h1 / .subtitle 死代码（曾引用未落地的色值令牌），有效令牌规则逐字保留。 */
-.date-input,.level-select{padding:8px 10px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary)}
-.log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--text-muted)}
-.btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer}
+.date-input,.level-select{padding:8px 10px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink)}
+.log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-muted)}
+.btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);cursor:pointer}
 .content-panel{padding:16px}
 .toolbar{display:flex;gap:8px;margin-bottom:16px}
-.search-input{flex:1;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);outline:none}
+.search-input{flex:1;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);outline:none}
 .data-table{width:100%;border-collapse:collapse}
-.data-table th,.data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border-color)}
-.data-table th{color:var(--text-muted);font-weight:600;font-size:12px;text-transform:uppercase}
+.data-table th,.data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--hairline)}
+.data-table th{color:var(--ink-muted);font-weight:600;font-size:12px;text-transform:uppercase}
 .data-table tr:hover{background:var(--bg-hover)}
 .val-cell{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mono{font-family:'Fira Code',monospace;font-size:12px;color:var(--color-secondary)}
-.loading-state,.empty-state{padding:40px;text-align:center;color:var(--text-muted)}
+.mono{font-family:'Fira Code',monospace;font-size:12px;color:var(--ink-secondary)}
+.loading-state,.empty-state{padding:40px;text-align:center;color:var(--ink-muted)}
 .empty-icon{font-size:32px;margin-bottom:8px}
-.skel{height:16px;background:var(--bg-elevated);border-radius:4px;margin-bottom:8px;animation:pulse 1.5s infinite}
+.skel{height:16px;background:var(--surface-2);border-radius:4px;margin-bottom:8px;animation:pulse 1.5s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 /* R300 B5: AI 令牌统一视觉，仅覆盖样式，不改变数据绑定与接口。 */
-.ai-page-b5.ai-page-b5, .ai-page-b5 .ai-page-b5 {
-  background: var(--ai-gradient-surface);
-  border: 1px solid var(--ai-glass-border);
-  box-shadow: var(--ai-shadow-2);
-  border-radius: var(--ai-radius-lg, 12px);
+.page-shell.page-shell, .page-shell .page-shell {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-elev-2);
+  border-radius: var(--radius-lg);
 }
-.ai-page-b5 .b5-title {
-  margin: 0 0 var(--ai-grid-2, 8px);
+.page-shell .b5-title {
+  margin: 0 0 var(--space-4);
   font-size: 18px;
   font-weight: 700;
-  background: var(--ai-gradient-text);
+  background: var(--brand);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   letter-spacing: 0.02em;
 }
-.ai-page-b5 .glass-card {
-  background: var(--ai-glass-bg);
-  border-color: var(--ai-glass-border);
-  backdrop-filter: var(--ai-glass-blur);
-  transition: box-shadow var(--ai-motion-fast) var(--ai-ease-spring);
+.page-shell .o2-card {
+  background: var(--surface);
+  border-color: var(--hairline);
+  backdrop-filter: none;
+  transition: box-shadow var(--duration-fast) var(--ease-out);
 }
-.ai-page-b5 .glass-card:hover { box-shadow: var(--ai-shadow-2); }
-.ai-page-b5 .skel, .ai-page-b5 .skeleton {
-  background: var(--ai-skeleton-base);
+.page-shell .o2-card:hover { box-shadow: var(--shadow-elev-2); }
+.page-shell .skel, .page-shell .skeleton {
+  background: var(--surface-2);
 }
 
 </style>

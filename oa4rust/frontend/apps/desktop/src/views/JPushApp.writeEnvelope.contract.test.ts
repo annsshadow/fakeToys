@@ -113,7 +113,7 @@ async function runWrite(op: string, resp: any, confirm = true) {
     'api',
     'toast',
     'confirmMsg',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushWrite(')),
   )
@@ -126,7 +126,7 @@ async function runUnbind(resp: any) {
   const fn = new AsyncFn(
     'api',
     'toast',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushUnbindNew(')),
   )
@@ -148,7 +148,7 @@ async function runCtrl(resp: any) {
     '_op',
     'api',
     'toast',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushCtrlWrite(')),
   )
