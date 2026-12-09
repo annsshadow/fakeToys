@@ -19020,59 +19020,15 @@ async fn taskcompleted_list_my_filter_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
-}
-
-#[allow(non_snake_case)]
-pub async fn taskcompleted_list_my_filter_page_size_size(
-    pool: Extension<Pool>,
-    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_my_filter_page_size_size_core(pool, page, size).await
-}
-
-#[allow(non_snake_case)]
-pub async fn taskcompleted_list_my_filter_page_size_size_p3(
-    pool: Extension<Pool>,
-    axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_my_filter_page_size_size_core(pool, page, size).await
-}
-
-#[allow(non_snake_case)]
-async fn taskcompleted_list_my_paging_page_size_size_core(
-    pool: Extension<Pool>,
-    page: i64,
-    size: i64,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let size = shared::response::page_size(size)?;
-    let page = shared::response::page_offset(page)?;
-    let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE xperson = $3 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -19080,7 +19036,65 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
     let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = $1",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
+#[allow(non_snake_case)]
+pub async fn taskcompleted_list_my_filter_page_size_size(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = u4_require_session(session)?;
+    taskcompleted_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
+}
+
+#[allow(non_snake_case)]
+pub async fn taskcompleted_list_my_filter_page_size_size_p3(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = u4_require_session(session)?;
+    taskcompleted_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
+}
+
+#[allow(non_snake_case)]
+async fn taskcompleted_list_my_paging_page_size_size_core(
+    pool: Extension<Pool>,
+    page: i64,
+    size: i64,
+    person: String,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let size = shared::response::page_size(size)?;
+    let page = shared::response::page_offset(page)?;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", task_status, job_id FROM PP_C_TASKCOMPLETED WHERE xperson = $3 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page, &person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
+
+    let count: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = $1",
+            &[&person],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -19094,17 +19108,21 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
 #[allow(non_snake_case)]
 pub async fn taskcompleted_list_my_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    taskcompleted_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn taskcompleted_list_my_paging_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    taskcompleted_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
@@ -20927,6 +20945,7 @@ async fn work_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     // 发起 work 写入 x_work（新栈），故「我发起的」列表读 x_work 并回带 title；
@@ -20938,9 +20957,9 @@ async fn work_list_my_paging_page_size_size_core(
              to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time, \
              current_node AS \"currentNode\", \
              COALESCE((SELECT t.activity FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL ORDER BY t.create_time DESC LIMIT 1), '') AS activity_name \
-             FROM x_work WHERE deleted_at IS NULL ORDER BY create_time DESC \
+             FROM x_work WHERE deleted_at IS NULL AND creator = $3 ORDER BY create_time DESC \
              LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &offset],
+            &[&size, &offset, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -20986,7 +21005,10 @@ async fn work_list_my_paging_page_size_size_core(
         .collect();
 
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND creator = $1",
+            &[&person],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -21000,17 +21022,21 @@ async fn work_list_my_paging_page_size_size_core(
 #[allow(non_snake_case)]
 pub async fn work_list_my_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    work_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    work_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn work_list_my_paging_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    work_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    work_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]

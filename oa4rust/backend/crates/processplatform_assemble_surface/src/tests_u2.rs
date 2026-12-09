@@ -538,7 +538,6 @@ mod u2_tests {
             ("POST", "/task/v2/list/paging/1/size/50"),
             ("POST", "/taskcompleted/v2/list/create/paging/2/size/10"),
             ("POST", "/readcompleted/v2/list/paging/0/size/20"),
-            ("GET", "/taskcompleted/list/my/paging/0/size/30"),
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
@@ -548,6 +547,12 @@ mod u2_tests {
                 path
             );
         }
+        // /list/my 系列带会话门：无会话时门先于数据库，401 比死池 503 更强地证明可达且受门。
+        assert_eq!(
+            status_of("GET", &format!("{}/taskcompleted/list/my/paging/0/size/30", base)).await,
+            StatusCode::UNAUTHORIZED,
+            "taskcompleted list/my paging route must require session"
+        );
     }
 }
 
@@ -1562,19 +1567,41 @@ mod u2c_tests {
                 .await
                 .unwrap();
         }
+        client
+            .execute(
+                "UPDATE PP_C_TASKCOMPLETED SET xperson = 't62-done-owner' WHERE \"xid\" LIKE 't54-done-%'",
+                &[],
+            )
+            .await
+            .unwrap();
         let expected: i64 = client
-            .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED", &[])
+            .query_one(
+                "SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = 't62-done-owner'",
+                &[],
+            )
             .await
             .unwrap()
             .get(0);
         drop(client);
         assert!(expected > 3, "expected {expected}");
         let base = "/processplatform/assemble/surface/taskcompleted/list/my/paging";
-        let (s1, b1) = call_json(pool.clone(), "GET", &format!("{base}/1/size/3"), None).await;
+        let (s1, b1) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/1/size/3"),
+            Some(shared::testing::test_session("t62-done-owner")),
+        )
+        .await;
         assert_eq!(s1, StatusCode::OK, "{b1}");
         assert_eq!(b1["count"].as_i64(), Some(expected), "{b1}");
         assert_eq!(ids_of(&b1).len(), 3);
-        let (s2, b2) = call_json(pool.clone(), "GET", &format!("{base}/2/size/3"), None).await;
+        let (s2, b2) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/2/size/3"),
+            Some(shared::testing::test_session("t62-done-owner")),
+        )
+        .await;
         assert_eq!(s2, StatusCode::OK, "{b2}");
         assert_eq!(b2["count"].as_i64(), Some(expected), "{b2}");
         assert_eq!(ids_of(&b2).len(), 3);
@@ -1610,19 +1637,41 @@ mod u2c_tests {
                 .await
                 .unwrap();
         }
+        client
+            .execute(
+                "UPDATE x_work SET creator = 't54-wk-owner' WHERE id LIKE 't54-wk-%'",
+                &[],
+            )
+            .await
+            .unwrap();
         let expected: i64 = client
-            .query_one("SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL", &[])
+            .query_one(
+                "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND creator = 't54-wk-owner'",
+                &[],
+            )
             .await
             .unwrap()
             .get(0);
         drop(client);
         assert!(expected > 3, "expected {expected}");
         let base = "/processplatform/assemble/surface/work/list/my/paging";
-        let (s1, b1) = call_json(pool.clone(), "POST", &format!("{base}/1/size/3"), None).await;
+        let (s1, b1) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/1/size/3"),
+            Some(shared::testing::test_session("t54-wk-owner")),
+        )
+        .await;
         assert_eq!(s1, StatusCode::OK, "{b1}");
         assert_eq!(b1["count"].as_i64(), Some(expected), "{b1}");
         assert_eq!(ids_of(&b1).len(), 3);
-        let (s2, b2) = call_json(pool.clone(), "POST", &format!("{base}/2/size/3"), None).await;
+        let (s2, b2) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/2/size/3"),
+            Some(shared::testing::test_session("t54-wk-owner")),
+        )
+        .await;
         assert_eq!(s2, StatusCode::OK, "{b2}");
         assert_eq!(b2["count"].as_i64(), Some(expected), "{b2}");
         assert_eq!(ids_of(&b2).len(), 3);
@@ -1630,6 +1679,156 @@ mod u2c_tests {
         let client = pool.get().await.unwrap();
         client
             .execute("DELETE FROM x_work WHERE id LIKE 't54-wk-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    // ── t62：/list/my 读端按会话人员过滤，跨人不可见 ──────────────
+    #[tokio::test]
+    async fn my_list_endpoints_filter_by_session_person_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM PP_C_TASKCOMPLETED WHERE \"xid\" LIKE 't62-done-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't62-wk-%'", &[])
+            .await
+            .unwrap();
+        for (i, person) in ["e2e_test", "admin"].iter().enumerate() {
+            let person = person.to_string();
+            for j in 0..3i64 {
+                client
+                    .execute(
+                        "INSERT INTO PP_C_TASKCOMPLETED (\"xid\", \"xjob\", \"xtitle\", \"xcreateTime\", \"id\", xperson) VALUES ($1,$2,$3,$4,$5,$6)",
+                        &[
+                            &format!("t62-done-{person}-{j}"),
+                            &format!("t62-job-{j}"),
+                            &format!("t62 已办 {person} {j}"),
+                            &format!("2026-02-0{} 00:00:00", i + 1),
+                            &format!("t62-done-row-{person}-{j}"),
+                            &person,
+                        ],
+                    )
+                    .await
+                    .unwrap();
+                client
+                    .execute(
+                        "INSERT INTO x_work (id, title, process, application, create_time, creator) VALUES ($1,$2,'t62-process','t62-app', NOW(), $3)",
+                        &[&format!("t62-wk-{person}-{j}"), &format!("t62 发起 {person} {j}"), &person],
+                    )
+                    .await
+                    .unwrap();
+            }
+        }
+        // 无会话一律 401。
+        let (s_done, _) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/taskcompleted/list/my/paging/1/size/3",
+            None,
+        )
+        .await;
+        assert_eq!(s_done, StatusCode::UNAUTHORIZED);
+        let (s_filter, _) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/taskcompleted/list/my/filter/1/size/3",
+            None,
+        )
+        .await;
+        assert_eq!(s_filter, StatusCode::UNAUTHORIZED);
+        let (s_work, _) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/3",
+            None,
+        )
+        .await;
+        assert_eq!(s_work, StatusCode::UNAUTHORIZED);
+
+        // e2e_test 只能看到自己的行，看不到 admin 的行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/taskcompleted/list/my/paging/1/size/100",
+            Some(shared::testing::test_session("e2e_test")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id.starts_with("t62-done-e2e_test-")), "{body}");
+        assert!(!ids.iter().any(|id| id.starts_with("t62-done-admin-")), "{body}");
+        let expected: i64 = client
+            .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = 'e2e_test'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(body["count"].as_i64(), Some(expected), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session("e2e_test")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id.starts_with("t62-wk-e2e_test-")), "{body}");
+        assert!(!ids.iter().any(|id| id.starts_with("t62-wk-admin-")), "{body}");
+        let expected: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND creator = 'e2e_test'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(body["count"].as_i64(), Some(expected), "{body}");
+
+        // admin 也只看到自己的行，看不到 e2e_test 的行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/taskcompleted/list/my/filter/1/size/100",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id.starts_with("t62-done-admin-")), "{body}");
+        assert!(!ids.iter().any(|id| id.starts_with("t62-done-e2e_test-")), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id.starts_with("t62-wk-admin-")), "{body}");
+        assert!(!ids.iter().any(|id| id.starts_with("t62-wk-e2e_test-")), "{body}");
+
+        // 表里有行、该人无行时返回 0 而不是全表行数。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/taskcompleted/list/my/paging/1/size/10",
+            Some(shared::testing::test_session("t62-nobody")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(0), "{body}");
+        assert_eq!(ids_of(&body).len(), 0);
+
+        client
+            .execute("DELETE FROM PP_C_TASKCOMPLETED WHERE \"xid\" LIKE 't62-done-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't62-wk-%'", &[])
             .await
             .unwrap();
     }
