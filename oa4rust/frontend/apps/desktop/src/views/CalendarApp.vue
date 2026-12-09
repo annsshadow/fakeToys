@@ -729,10 +729,6 @@ async function loadCalTwin() {
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px 24px;
 }
-.view-header h1 {
-  font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--brand);
-  margin: 0; text-shadow: 0 0 15px var(--brand-soft);
-}
 .header-controls { display: flex; align-items: center; gap: 12px; }
 .nav-btn {
   width: 32px; height: 32px; border-radius: var(--radius-md);
@@ -803,8 +799,7 @@ async function loadCalTwin() {
 }
 /* R300 B3：日程域 AI 令牌覆盖。 */
 .page-shell.calendar-view { transition: background var(--duration-fast) var(--ease-out); }
-.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); padding: var(--space-6); }
-.page-shell .view-header h1 { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 20px; font-weight: 700; }
+.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); padding: var(--space-4) var(--space-5); }
 .page-shell .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
 .page-shell .day-cell { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--space-2); min-height: 72px; transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .page-shell .day-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-elev-2); }

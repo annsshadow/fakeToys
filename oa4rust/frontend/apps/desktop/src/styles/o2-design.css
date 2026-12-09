@@ -120,6 +120,51 @@ html.dark,
   .o2-brand { color: var(--brand); }
   .o2-hairline { border-color: var(--hairline); }
 }
+
+/* ==========================================================================
+   共享展示原语（单一来源）
+   下列类此前被多个列表型视图引用却从未定义，浏览器里没有对应规则，
+   列表因此退化为裸文字流——这是「改了多轮仍不统一」的结构性根因。
+   任何视图都不得再各自重写这些规则，只能消费。
+   ========================================================================== */
+/* 卡片标题基线：未单独声明标题样式的视图自动继承，避免各页 h2 字号/间距漂移 */
+.o2-card > h2 { margin: 0 0 var(--space-3); color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.o2-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.o2-panel-head h2 { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--ink); }
+.o2-panel-head__meta { color: var(--ink-muted); font-size: var(--font-size-xs); }
+/* 统一页头排版：各视图只保留布局，不再各自重写标题字体/色值/阴影 */
+.view-header h1 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-shadow: none; }
+.view-header .subtitle { margin: var(--space-1) 0 0; color: var(--ink-secondary); font-size: var(--font-size-sm); font-family: inherit; }
+
+/* 列表型表格：ul/li 承载表格语义（可访问性优于 div 网格），视觉与 .o2-table 对齐 */
+.o2-table-head { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-4); background: var(--surface-2); border-bottom: 1px solid var(--hairline); border-radius: var(--radius-md) var(--radius-md) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: .04em; }
+.o2-table-row { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--hairline); transition: background var(--duration-fast) var(--ease-out); }
+.o2-table-row:last-child { border-bottom: 0; }
+.o2-table-row:hover { background: var(--surface-2); }
+.o2-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-secondary); font-size: var(--font-size-sm); }
+.o2-cell-key { display: none; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.o2-row-lead { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.o2-row-lead .o2-cell-strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o2-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-soft); color: var(--brand); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-transform: uppercase; }
+
+/* 统一检索条：输入 / 下拉 / 按钮同一基线同一高度，按钮保持胶囊 */
+.o2-searchbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface-2); }
+.o2-searchbar__field { display: flex; flex: 1 1 200px; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.o2-searchbar__label { color: var(--ink-muted); font-size: var(--font-size-xs); }
+.o2-searchbar input, .o2-searchbar select { box-sizing: border-box; width: 100%; min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); }
+.o2-searchbar input:focus-visible, .o2-searchbar select:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+.o2-searchbar .o2-btn { min-height: 36px; }
+.o2-searchbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.o2-pill { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--radius-full); background: var(--surface-2); color: var(--ink-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); line-height: 18px; white-space: nowrap; }
+.o2-pill--danger { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.o2-pill--success { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+@media (max-width: 720px) {
+  .o2-table-head { display: none; }
+  .o2-table-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .o2-cell { white-space: normal; overflow: visible; }
+  .o2-cell-key { display: block; margin-bottom: 2px; }
+  .o2-searchbar__field { flex-basis: 100%; }
+}
 @media (max-width: 1040px) {
   .page-shell { padding: var(--space-4); }
   .o2-card { padding: var(--space-4); }

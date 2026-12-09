@@ -32,6 +32,7 @@ const pendingReviews = computed(() => {
 const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
 function reload(): void { void listQuery.refetch() }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
+function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = '' }
 function statusLabel(row: Record<string, unknown>): string {
   const s = String(row.status ?? '').toLowerCase(); if (!s) return '草稿'
   const labels: Record<string, string> = { draft: '草稿', pending: '审核中', published: '已发布', canceled: '已退回', rejected: '已退回' }
@@ -79,13 +80,23 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
     <NoticeBar tone="warn" text="审核意见随操作提交落库；若服务端未确认落库将显示真实失败原因，不伪造成功。" />
     <AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">
       <section class="o2-card list-panel" data-testid="content-review-list">
-        <h2>待审列表</h2>
-        <form class="search-form" @submit.prevent="onSearch">
-          <label class="sr-only" for="review-q">搜索标题</label>
-          <input id="review-q" v-model="keyword" aria-label="搜索待审标题" placeholder="搜索标题" />
-          <label class="sr-only" for="review-status">状态筛选</label>
-          <select id="review-status" v-model="selectedStatus" aria-label="按状态筛选"><option v-for="s in REVIEW_STATUSES" :key="s" :value="s">{{ statusLabel({ status: s }) }}</option><option value="all">全部状态</option></select>
-          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+        <div class="o2-panel-head">
+          <h2>待审列表</h2>
+          <span class="o2-panel-head__meta">共 {{ pendingReviews.length }} 条</span>
+        </div>
+        <form class="o2-searchbar" @submit.prevent="onSearch">
+          <span class="o2-searchbar__field">
+            <label class="o2-searchbar__label" for="review-q">搜索标题</label>
+            <input id="review-q" v-model="keyword" aria-label="搜索待审标题" placeholder="搜索标题" />
+          </span>
+          <span class="o2-searchbar__field o2-searchbar__field--compact">
+            <label class="o2-searchbar__label" for="review-status">状态筛选</label>
+            <select id="review-status" v-model="selectedStatus" aria-label="按状态筛选"><option v-for="s in REVIEW_STATUSES" :key="s" :value="s">{{ statusLabel({ status: s }) }}</option><option value="all">全部状态</option></select>
+          </span>
+          <span class="o2-searchbar__actions">
+            <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+            <button v-if="appliedKeyword" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearKeyword">清除筛选</button>
+          </span>
         </form>
         <EmptyState v-if="pendingReviews.length === 0" title="暂无待审内容" description="调整检索条件或稍后重试" />
         <div v-else class="o2-table-wrap">
@@ -104,10 +115,13 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
           </table>
         </div>
       </section>
-      <div v-if="drawerOpen" class="drawer-backdrop" @click="closeDrawer"></div>
+      <div v-if="drawerOpen" class="o2-drawer-backdrop" @click="closeDrawer"></div>
       <section v-if="drawerOpen" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
         <button type="button" class="o2-drawer-close" aria-label="关闭审核抽屉" @click="closeDrawer">×</button>
-        <h2>审核动作</h2>
+        <div class="o2-panel-head">
+          <h2>审核动作</h2>
+          <span class="o2-panel-head__meta">逐条办理</span>
+        </div>
         <EmptyState v-if="!selectedReviewId" title="请先点选一条待审内容" />
         <div v-else class="actions-body">
           <p>当前选中：{{ selectedReviewTitle || selectedReviewId }}（文档 ID：{{ selectedReviewId }}）</p>
@@ -126,14 +140,18 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
   </div>
 </template>
 <style scoped>
-.search-form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
+/* 布局胶水；检索条 / 表格 / 抽屉容器一律消费 o2-design.css 共享原语。 */
+.list-panel { margin-bottom: var(--space-3); }
+.o2-searchbar__field--compact { flex: 0 0 180px; }
 .review-table tbody tr { cursor: pointer; }
-.review-table tbody tr.selected { outline: 2px solid var(--brand); }
-/* 抽屉背景/关闭按钮统一走 o2-design.css 的 .o2-drawer-backdrop / .o2-drawer-close */
-.actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; padding: var(--space-5); box-sizing: border-box; background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-elev-3); }
+.review-table tbody tr.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; padding: var(--space-5); box-sizing: border-box; margin: 0; border-left: 1px solid var(--hairline); border-radius: 0; box-shadow: var(--shadow-elev-3); }
+.actions-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.actions-body p { margin: 0; color: var(--ink-secondary); font-size: var(--font-size-sm); }
 .action-buttons { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
-.comment-label { display: block; margin-top: var(--space-2); font-size: 12px; color: var(--ink-muted); }
-.comment-input { width: 100%; box-sizing: border-box; margin-top: 4px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); padding: 6px 8px; font: inherit; resize: vertical; background: var(--surface); color: var(--ink); }
+.comment-label { display: block; margin-top: var(--space-2); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.comment-input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
+.comment-input:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
 .success-state { color: var(--success); }
 .error-state { color: var(--danger); }
 .detail-link { display: inline-block; }

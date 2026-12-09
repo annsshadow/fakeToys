@@ -7,9 +7,14 @@
       <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索</p></div>
     </div>
     <div class="search-panel o2-card" data-testid="search-panel">
-      <form class="search-form" @submit.prevent="doSearch" data-testid="search-form">
-        <input v-model="query" type="search" placeholder="搜索文档、流程、组织..." class="search-input-lg" aria-label="搜索关键词" />
-        <button type="submit" class="btn-search">🔍 搜索</button>
+      <form class="search-form o2-searchbar" @submit.prevent="doSearch" data-testid="search-form">
+        <span class="o2-searchbar__field">
+          <label class="o2-searchbar__label" for="global-search-q">搜索关键词</label>
+          <input id="global-search-q" v-model="query" type="search" placeholder="搜索文档、流程、组织..." class="search-input-lg" aria-label="搜索关键词" />
+        </span>
+        <span class="o2-searchbar__actions">
+          <button type="submit" class="btn-search o2-btn o2-btn--primary">🔍 搜索</button>
+        </span>
       </form>
       <div v-if="loading" class="loading-state" data-testid="search-loading-skeleton">
         <p>搜索中...</p>
@@ -111,13 +116,13 @@ async function loadSearchTwin() {
 </script>
 <style scoped>
 .search-view{display:flex;flex-direction:column;gap:var(--space-4);height:100%}
-.view-header{padding:16px 24px;background:var(--surface);border:1px solid var(--hairline)}
-.view-header h1{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--brand);margin:0 0 4px;text-shadow:0 0 15px var(--brand-soft)}
-.search-panel{padding:24px;flex:1;background:var(--surface);border-color:var(--hairline);box-shadow:var(--shadow-elev-2)}
-.search-box{display:flex;gap:8px;margin-bottom:24px}
-.search-input-lg{flex:1;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);font-size:16px;outline:none;transition:border-color var(--duration-fast) var(--ease-out)}
-.btn-search{padding:12px 20px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;cursor:pointer;font-size:16px;transition:transform var(--duration-fast) var(--ease-out)}
-.btn-search:hover{transform:translateY(-1px)}
+.view-header{padding:var(--space-4) var(--space-5)}
+.view-header h1{font-size:20px;font-weight:700;color:var(--ink);margin:0}
+.subtitle{margin:var(--space-1) 0 0;color:var(--ink-secondary);font-size:var(--font-size-sm)}
+.search-panel{padding:var(--space-5);flex:1}
+.search-form{margin-bottom:var(--space-4)}
+.search-input-lg{font-size:var(--font-size-md)}
+.btn-search{white-space:nowrap}
 .results{display:flex;flex-direction:column;gap:var(--space-2)}
 .result-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--hairline);cursor:pointer;transition:background var(--duration-fast) var(--ease-out)}
 .result-item:hover{background:var(--brand-soft)}
