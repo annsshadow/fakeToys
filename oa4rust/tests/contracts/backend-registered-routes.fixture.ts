@@ -2558,6 +2558,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/processplatform/work/processing/{id}',
   '/processplatform/work/retract/{id}',
   '/processplatform/work/terminate/{id}',
+  '/program/collect',
   '/program/collect/delete/{id}',
   '/program/collect/list',
   '/qiyeweixin/code/{code}',

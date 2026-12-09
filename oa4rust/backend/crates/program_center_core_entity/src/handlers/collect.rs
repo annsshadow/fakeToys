@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `/program/collect/*`：个人收藏列表与软删除。
+//! `/program/collect/*`：个人收藏列表、新建（幂等去重）与软删除。
 //!
 //! 路由归属：本 crate 的 5 个既有子 router 曾把 `/program/*` 让渡给
 //! crates/program_center 而返回空 Router；该 crate 目前只是空骨架（无
@@ -15,7 +15,7 @@
 
 use axum::{
     extract::{Extension, Path},
-    routing::{delete, get},
+    routing::{delete, get, post},
     Json, Router,
 };
 use deadpool_postgres::Pool;
@@ -28,6 +28,7 @@ const COLLECT_COLUMNS: &str = "id, person_id, title, url, creator_person, create
 
 pub fn _router(pool: Pool, _db: Option<sea_orm::DatabaseConnection>) -> Router {
     Router::new()
+        .route("/program/collect", post(collect_create))
         .route("/program/collect/list", get(collect_list))
         .route("/program/collect/delete/{id}", delete(collect_delete))
         .layer(Extension(pool))
@@ -186,4 +187,79 @@ pub async fn collect_delete(
         0,
         -1,
     )))
+}
+
+/// POST /program/collect：新建本人收藏。门禁顺序与会话口径同既有端点：
+/// 会话（401）→ 参数校验（400）→ 落库。同一 person 对同一 url 的未删行已存在时
+/// 不新建第二行，直接返回既有行并标 `created: false`（幂等去重）。
+pub async fn collect_create(
+    pool: Extension<Pool>,
+    session: Option<Extension<Session>>,
+    Json(body): Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let title = body
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_string();
+    let url = body
+        .get("url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_string();
+    if title.is_empty() {
+        return Err(AppError::BadRequest("title 不能为空".to_string()));
+    }
+    if url.is_empty() {
+        return Err(AppError::BadRequest("url 不能为空".to_string()));
+    }
+    if title.chars().count() > 500 {
+        return Err(AppError::BadRequest(
+            "title 最长 500 个字符".to_string(),
+        ));
+    }
+    if url.chars().count() > 2000 {
+        return Err(AppError::BadRequest("url 最长 2000 个字符".to_string()));
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let person = session.person_unique.clone();
+    // 幂等：与列表的归属谓词同口径（person_id 或 creator_person 命中会话人）。
+    let existing = client
+        .query_opt(
+            &format!(
+                "SELECT {COLLECT_COLUMNS} FROM x_program_collect
+                  WHERE deleted_at IS NULL AND (person_id = $1 OR creator_person = $1) AND url = $2
+                  ORDER BY create_time DESC LIMIT 1"
+            ),
+            &[&person, &url],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = existing {
+        let mut data = collect_row_json(&row);
+        data["created"] = Value::Bool(false);
+        return Ok(Json(ActionResult::legacy_success(data, 1, -1)));
+    }
+    let id = uuid::Uuid::new_v4().to_string();
+    // x_program_collect 的时间列是 text：NOW() 必须显式转文本。order_number 取该
+    // person 当前最大值 + 1（无行时为 1），保持列表的倒序口径。
+    let row = client
+        .query_one(
+            &format!(
+                "INSERT INTO x_program_collect
+                   (id, person_id, title, url, creator, creator_person, create_time, update_time, order_number)
+                 SELECT $1, $2, $3, $4, $2, $2, NOW()::text, NOW()::text,
+                        COALESCE((SELECT MAX(order_number) FROM x_program_collect WHERE person_id = $2), 0) + 1
+                 RETURNING {COLLECT_COLUMNS}"
+            ),
+            &[&id, &person, &title, &url],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data = collect_row_json(&row);
+    data["created"] = Value::Bool(true);
+    Ok(Json(ActionResult::legacy_success(data, 1, -1)))
 }
