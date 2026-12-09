@@ -49,7 +49,13 @@ function detailBody(): string {
   expect(e, 'handler 结束边界须可定位').toBeGreaterThanOrEqual(0)
   return src.slice(s, e)
 }
-const SELECT_NEEDLE = compact('SELECT id, name, unit_id, email FROM x_org_person')
+// 基线更新原因：t46 把 person_detail_flag 的取人 SQL 从 SELECT id, name, unit_id, email
+// 扩为 p.id, p.name, p.unit_id, p.mobile, p.email + LEFT JOIN x_org_unit ... AS "unitName"（部门名）；
+// email 真值断言、row_to_map 投影断言与 CAS1-4/STRICT 反证强度均未下降，并新增 join/unitName 锚点锁住 t46 意图。
+const SELECT_NEEDLE = compact('SELECT p.id, p.name, p.unit_id, p.mobile, p.email,')
+// unitName 在 Rust 源码里写作转义引号 AS \"unitName\"，故拆成「COALESCE 别名表达式 + 别名」两段锚定。
+const UNIT_NAME_NEEDLE = compact("COALESCE(u.name, '') AS") + '\\"unitName\\"'
+const JOIN_NEEDLE = compact('LEFT JOIN x_org_unit u ON u.id = p.unit_id AND u.deleted_at IS NULL')
 const PROJECT_NEEDLE = compact('let mut data = row_to_map(&person_rows[0])')
 // 从视图源真实提取渲染表达式（indexOf 定位到闭合括号），避免硬编码同义反复
 function emailExpr(src: string, varName: string): string {
@@ -77,6 +83,9 @@ describe('R143 人员详情邮箱字段错配修复', () => {
     const h = compact(detailBody())
     if (strict()) {
       expect(h, 'SELECT 须包含 email 真列').toContain(SELECT_NEEDLE)
+      expect(h, 'SELECT 须取 p.mobile（t46 让手机号可显示）').toContain('p.mobile')
+      expect(h, 'SELECT 须含 COALESCE 部门名别名 unitName（t46 让部门名可显示）').toContain(UNIT_NAME_NEEDLE)
+      expect(h, 'SELECT 须保留 x_org_unit 左连接（unitName 来源）').toContain(JOIN_NEEDLE)
       expect(h, 'detail 须经 row_to_map(person_rows[0]) 投影以输出 email 键').toContain(PROJECT_NEEDLE)
     }
     expect(h, 'pid 取 id 逻辑须保留').toContain(
@@ -102,22 +111,25 @@ describe('R143 人员详情邮箱字段错配修复', () => {
     }
   })
 
-  it('双向反证/3组CAS：逐处软化断言必须失守（非同义反复）', () => {
+  it('双向反证/CAS1-5：逐处软化断言必须失守（非同义反复）', () => {
     if (strict()) {
       const h = compact(detailBody())
-      const hm1 = h.replace(SELECT_NEEDLE, compact('SELECT id, name, unit_id FROM x_org_person'))
+      const hm1 = h.replace(SELECT_NEEDLE, compact('SELECT p.id, p.name, p.unit_id, p.mobile FROM x_org_person p'))
       expect(hm1, 'CAS1 须命中 SELECT 注入点').not.toBe(h)
-      expect(hm1.includes(SELECT_NEEDLE), 'CAS1 删列后须失守').toBe(false)
+      expect(hm1.includes(SELECT_NEEDLE), 'CAS1 删 email 列后须失守').toBe(false)
       const hm2 = h.replace(PROJECT_NEEDLE, compact('let mut data = Value::Object(serde_json::Map::new())'))
       expect(hm2, 'CAS2 须命中投影注入点').not.toBe(h)
       expect(hm2.includes(PROJECT_NEEDLE), 'CAS2 去投影后须失守').toBe(false)
-      const hm3 = h.replace(SELECT_NEEDLE, compact('SELECT id, name, unit_id, mail FROM x_org_person'))
+      const hm3 = h.replace(SELECT_NEEDLE, compact('SELECT p.id, p.name, p.unit_id, p.mobile, mail FROM x_org_person p'))
       expect(hm3, 'CAS3 须命中列名注入点').not.toBe(h)
       expect(hm3.includes(SELECT_NEEDLE), 'CAS3 错列名后须失守').toBe(false)
       const expr = emailExpr(readFileSync(PERSON_DETAIL_VUE, 'utf8'), 'detail')
       const em = expr.replace('detail.email', 'detail.__absent__')
       expect(em, 'CAS4 须命中前端邮箱列注入点').not.toBe(expr)
       expect(render(em, 'detail', { email: 'T' }), '前端 CAS 须失守').toBe('—')
+      const hm5 = h.replace(JOIN_NEEDLE, '')
+      expect(hm5, 'CAS5 须命中 join 注入点').not.toBe(h)
+      expect(hm5.includes(JOIN_NEEDLE), 'CAS5 删 join 后须失守').toBe(false)
     }
   })
 
