@@ -238,7 +238,6 @@
           <button class="cfg-tab" :aria-pressed="moreTab==='holiday'" :class="{on:moreTab==='holiday'}" @click="switchMore('holiday')">自助假期</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='workday'" :class="{on:moreTab==='workday'}" @click="switchMore('workday')">工作日</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='admin'" :class="{on:moreTab==='admin'}" @click="switchMore('admin')">管理员</button>
-          <button class="cfg-tab" :aria-pressed="moreTab==='importlog'" :class="{on:moreTab==='importlog'}" @click="switchMore('importlog')">导入记录</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='statlog'" :class="{on:moreTab==='statlog'}" @click="switchMore('statlog')">统计日志</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='cycle'" :class="{on:moreTab==='cycle'}" @click="switchMore('cycle')">统计周期</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='v2wp'" :class="{on:moreTab==='v2wp'}" @click="switchMore('v2wp')">v2地点</button>
@@ -252,6 +251,7 @@
         <button class="mini-add" v-if="moreTab==='v2shift'" @click="addShift">+ 新建班次</button>
         <button class="mini-add" v-if="moreTab==='v2leave'" @click="addLeave">+ 新建请假</button>
       </div>
+      <p class="sync-note">导入记录：当前系统无导入文件产生方，该能力未启用（导入接口只接收行数组，不产生导入文件）。</p>
       <ListLoadError v-if="moreItems.length > 0 && moreError" mode="banner" :message="moreError" @retry="switchMore(moreTab)" />
       <ListLoadError v-else-if="moreItems.length === 0 && moreError" mode="empty" :message="moreError" @retry="switchMore(moreTab)" />
       <div v-else-if="moreItems.length === 0" class="es-sm"><p>暂无数据</p></div>
@@ -1313,8 +1313,8 @@ async function loadAppealDetailFilters() {
     toast.error(`加载申诉/明细游标失败: ${e?.message ?? ''}`)
   }
 }
-// 假期/设置明细族 7 条真实 distinct（rev194，各读独立表/维度）：selfholiday filter/list next(id>)+prev(id<)+{id}
-// + setting/{id}（WHERE id）+ setting/code/{code}（WHERE code）+ importfileinfo/{id} + statisticrequirelog/{id}。
+// 假期/设置明细族 6 条真实 distinct（rev194，各读独立表/维度）：selfholiday filter/list next(id>)+prev(id<)+{id}
+// + setting/{id}（WHERE id）+ setting/code/{code}（WHERE code）+ statisticrequirelog/{id}（导入文件读端已下线，不再调用）。
 async function loadHolidaySettingDetails() {
   const nx = '0'
   const pv = '999999999'
@@ -1328,17 +1328,16 @@ async function loadHolidaySettingDetails() {
     const shId = shRows[0] ? String(shRows[0].id ?? '0') : '0'
     const setId = settings.value[0] ? String(settings.value[0].id ?? '0') : '0'
     const setCode = settings.value[0] ? String((settings.value[0] as any).code ?? 'default') : 'default'
-    const [shPrev, shOne, setById, setByCode, impInfo, reqLog] = await Promise.all([
+    const [shPrev, shOne, setById, setByCode, reqLog] = await Promise.all([
       s(api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${pv}/prev/${c}`)),
       s(api.get(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(shId)}`)),
       s(api.get(`/attendance/assemble/control/attendancesetting/${encodeURIComponent(setId)}`)),
       s(api.get(`/attendance/assemble/control/attendancesetting/code/${encodeURIComponent(setCode)}`)),
-      s(api.get(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(setId)}`)),
       s(api.get(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(setId)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const has = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
-    attOverviewText.value = `自助假期：正序 ${shRows.length}·逆序 ${n(shPrev)}·详情 ${has(shOne)} | 设置 by-id ${has(setById)}·by-code ${has(setByCode)} | 导入文件 ${has(impInfo)}·统计需求日志 ${has(reqLog)}`
+    attOverviewText.value = `自助假期：正序 ${shRows.length}·逆序 ${n(shPrev)}·详情 ${has(shOne)} | 设置 by-id ${has(setById)}·by-code ${has(setByCode)} | 统计需求日志 ${has(reqLog)}`
   } catch (e: any) {
     toast.error(`加载假期/设置明细失败: ${e?.message ?? ''}`)
   }
@@ -1519,7 +1518,6 @@ type MoreTabKey =
   | 'holiday'
   | 'workday'
   | 'admin'
-  | 'importlog'
   | 'statlog'
   | 'cycle'
   | 'v2wp'
@@ -1535,7 +1533,6 @@ const moreEndpoints: Record<string, string> = {
   holiday: '/attendance/assemble/control/attendanceselfholiday/list/all',
   workday: '/attendance/assemble/control/attendanceworkdayconfig/list/all',
   admin: '/attendance/assemble/control/attendanceadmin/list/all',
-  importlog: '/attendance/assemble/control/attendanceimportfileinfo/list/all',
   statlog: '/attendance/assemble/control/attendancestatisticrequirelog/list/all',
   v2wp: '/attendance/assemble/control/v2/workplace/list/all',
 }
