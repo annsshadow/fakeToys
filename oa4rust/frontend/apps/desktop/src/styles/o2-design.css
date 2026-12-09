@@ -145,6 +145,7 @@ html.dark,
 .o2-cell-key { display: none; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .o2-row-lead { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .o2-row-lead .o2-cell-strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o2-row-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); min-width: 0; }
 .o2-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-soft); color: var(--brand); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-transform: uppercase; }
 
 /* 统一检索条：输入 / 下拉 / 按钮同一基线同一高度，按钮保持胶囊 */
@@ -154,7 +155,7 @@ html.dark,
 .o2-searchbar input, .o2-searchbar select { box-sizing: border-box; width: 100%; min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); }
 .o2-searchbar input:focus-visible, .o2-searchbar select:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
 .o2-searchbar .o2-btn { min-height: 36px; }
-.o2-searchbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.o2-searchbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); align-self: flex-end; }
 .o2-pill { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--radius-full); background: var(--surface-2); color: var(--ink-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); line-height: 18px; white-space: nowrap; }
 .o2-pill--danger { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .o2-pill--success { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
