@@ -197,6 +197,7 @@ augmentor/checkpoints/
 
 
 # oa4rust 任务证据截图与 Playwright 产物（本地留档，不入库）
+.t*-shots/
 oa4rust/.t*-shots/
 oa4rust/test-results/
 oa4rust/playwright-report/
