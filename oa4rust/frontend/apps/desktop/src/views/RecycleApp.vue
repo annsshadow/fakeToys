@@ -55,10 +55,10 @@
             <span class="col-date">删除时间</span>
             <span class="col-actions">操作</span>
           </div>
-          <div v-for="item in items" :key="item.id" class="table-row o2-card">
+          <div v-for="item in items" :key="item.id" class="table-row o2-card" :data-reference-type="referenceTypeKey(item)">
             <span class="col-check"><input type="checkbox" :checked="selectedIds.includes(item.id)" @change="toggleSelect(item.id)" /></span>
             <span class="col-name">{{ item.name || item.title || item.fileName || '未命名项目' }}</span>
-            <span class="col-id">{{ itemType(item)==='deleted' ? '已删除项目' : '待恢复项目' }}</span>
+            <span class="col-id">{{ referenceTypeLabel(item) }}</span>
             <span class="col-date">{{ formatDate(item.deletedAt || item.deleteTime) }}</span>
             <span class="col-actions">
               <button class="o2-btn o2-btn--ghost o2-btn--sm" @click="resume(item)">恢复</button>
@@ -85,6 +85,7 @@ type RecycleItem = {
   name?: string
   title?: string
   fileName?: string
+  referenceType?: string
   deleted?: boolean
   deletedAt?: string
   deleteTime?: string
@@ -102,6 +103,20 @@ const hasItems = computed(() => allItems.value.length > 0)
 
 function itemType(item: RecycleItem): 'deleted' | 'active' {
   return item.deletedAt || item.deleteTime ? 'deleted' : 'active'
+}
+
+// 来源列：后端 recycle/list 对文档域行固定回 referenceType='document'；文件域行回
+// FILE_FILE.reference_type（DDL 默认 'file'，历史行可能为空）。空值只可能来自文件域，故回退「文件」；
+// 其余未登记取值显示 —，不编造类型。注意：这里只决定「来源」显示。
+// 旧模板的 itemType(item)==='deleted' 三元式只影响来源列文案，已移除；itemType 继续驱动 typeFilter 筛选。
+const REFERENCE_TYPE_LABELS: Record<string, string> = { document: '文档', file: '文件' }
+
+function referenceTypeKey(item: RecycleItem): string {
+  return (item.referenceType ?? '').trim().toLowerCase() || 'file'
+}
+
+function referenceTypeLabel(item: RecycleItem): string {
+  return REFERENCE_TYPE_LABELS[referenceTypeKey(item)] ?? '—'
 }
 
 // allItems 保留服务端原始回收项；items 仅为当前筛选视图，避免筛选后丢失未显示项目。
