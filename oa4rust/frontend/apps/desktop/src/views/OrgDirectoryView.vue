@@ -161,7 +161,7 @@ function toggleDept(id: string): void {
 
 <style scoped>
 /* 布局骨架；行/胶囊/头像/检索条一律消费 o2-design.css 共享原语。 */
-.org-master-detail { display: grid; grid-template-columns: minmax(240px, 1fr); gap: var(--space-3); align-items: start; }
+.org-master-detail { display: grid; grid-template-columns: minmax(240px, 420px); gap: var(--space-3); align-items: start; }
 .org-master-detail.has-selection { grid-template-columns: 260px minmax(280px, 1fr); }
 .org-master-detail.has-detail { grid-template-columns: 260px minmax(280px, 1fr); }
 .tree-panel { position: sticky; top: var(--space-3); max-height: calc(100vh - 140px); overflow: auto; }
@@ -169,16 +169,17 @@ function toggleDept(id: string): void {
 .filter-hint { margin: 0 0 var(--space-2); color: var(--ink-secondary); font-size: var(--font-size-xs); }
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
 
-/* 部门树：层级缩进 + 连接线 + 选中胶囊 */
-.dept-row { display: flex; align-items: center; gap: 2px; min-height: 32px; padding-right: var(--space-2); border-radius: var(--radius-sm); }
-.dept-row:hover { background: var(--surface-2); }
-.dept-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted); font-size: 11px; line-height: 1; cursor: pointer; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
-.dept-toggle:hover { background: var(--brand-soft); color: var(--brand); }
-.dept-leaf { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; color: var(--hairline); font-size: 12px; }
-.dept-children { margin: 0 0 0 9px; padding: 0 0 0 6px; border-left: 1px dashed var(--hairline); list-style: none; }
-.dept-link { flex: 1 1 auto; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; padding: 4px var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: var(--font-size-sm); cursor: pointer; }
-.dept-link:hover { color: var(--brand); }
-.dept-link.selected { background: var(--brand-soft); color: var(--brand); font-weight: var(--font-weight-semibold); }
+/* 部门树由内联渲染组件生成，scoped 选择器命不中它的节点，必须 :deep 穿透 */
+:deep(.dept-row) { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; padding-right: var(--space-2); border-radius: var(--radius-sm); }
+:deep(.dept-row:hover) { background: var(--surface-2); }
+:deep(.dept-toggle) { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-secondary); font-size: 10px; line-height: 1; cursor: pointer; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out); }
+:deep(.dept-toggle:hover) { background: var(--brand-soft); color: var(--brand); }
+:deep(.dept-leaf) { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; color: transparent; font-size: 0; }
+:deep(.dept-leaf)::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--hairline); }
+:deep(.dept-children) { margin: 0 0 0 9px; padding: 0 0 0 6px; border-left: 1px dashed var(--hairline); list-style: none; }
+:deep(.dept-link) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; padding: 4px var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: var(--font-size-sm); cursor: pointer; }
+:deep(.dept-link:hover) { color: var(--brand); }
+:deep(.dept-link.selected) { background: var(--brand-soft); color: var(--brand); font-weight: var(--font-weight-semibold); }
 
 /* 人员名册 */
 .person-row { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-2); border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out); }

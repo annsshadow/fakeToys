@@ -41,7 +41,7 @@
           :style="{borderColor:c.color||'var(--brand)'}"
           @click="selectCalendar(c)"
           :aria-label="c.name || '选择日历'"
-        >{{ c.name }}</button>
+        >{{ c.name || '未命名日历' }}</button>
       </div>
       <div class="cal-create-wrap">
         <button
@@ -787,6 +787,10 @@ async function loadCalTwin() {
 .cll-note{font-size:12px;color:var(--ink-muted)}
 .cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--brand);background:var(--surface-2);color:var(--ink);font-size:12px;cursor:pointer}
 .cll-chip.on{background:var(--brand-soft);box-shadow:0 0 8px var(--brand-soft)}
+.cal-chip-row{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 0}
+.cal-chip{padding:3px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);font-size:12px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-chip:hover{border-color:var(--brand);color:var(--brand)}
+.cal-chip.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
 .event-mgr{padding:16px;display:flex;flex-direction:column;gap:12px}
 .evt-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:12px}
