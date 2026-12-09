@@ -69,3 +69,16 @@
 - 桌面：19/19 页无错误 → 10/10。
 - H5：12/14 页无错误 → 约 8.6/10。
 - 截图留存本地供人工目检；自动评分仅覆盖可检测的错误与截图存在性。
+
+## 收尾复验（t13：t11/t12 修复之后）
+
+- 代码基线：6e8e09ae8（t11 37d6889a7 登录落地页修复、t12 6e8e09ae8 H5 两处 404 后端端点补齐）。
+- 门禁（重新串行执行，全部通过）：pnpm test 234 文件 / 2011 用例；pnpm typecheck；pnpm build；pnpm test:mobile 104 文件 / 678 用例；H5 生产构建；cargo test --workspace --lib 72 个测试二进制 6360 通过 0 失败。
+- Linux 二进制：rust:1.98.1-bookworm 容器重建，md5 5193b9305c7146b293a31546ca98224d，最高依赖 GLIBC_2.34。
+- 部署：TS=20261209-213907；备份、tar 流、双侧 md5（web 67 / h5 40 / 二进制）、原子切换、systemd 重启、/health 200。
+- 浏览器实测（Playwright Chromium，真实账号）：
+  - 桌面登录后直接落到 /oa4rust/workbench/today（此前停留登录页的问题已修复）；19 个导航页 0 个 4xx/5xx、0 控制台错误。
+  - H5 登录成功；14 页走查 0 个 4xx/5xx、0 控制台错误（此前 pages/process/start 与 pages/browse/browse 的两处 404 已消除）。
+- 视觉评分（自动指标口径）：桌面 10/10，H5 10/10。
+- 结论：t10 复验章节记录的两项遗留（桌面登录跳转、H5 两处 404）均已修复并在部署环境实测通过；未发现新回归。
+- 证据：oa4rust/t13-gate-*.log、oa4rust/test-results/t13-gates-summary.txt、oa4rust/test-results/t13-browser/（不入库）。
