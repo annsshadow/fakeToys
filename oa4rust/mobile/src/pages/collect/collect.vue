@@ -58,8 +58,9 @@ async function removeRow(row: { id: string; title: string }) {
     await collectApi.remove(row.id)
     rows.value = rows.value.filter((r) => r.id !== row.id)
     uni.showToast({ title: '已删除', icon: 'none' })
-  } catch {
-    uni.showToast({ title: '删除失败，请重试', icon: 'none' })
+  } catch (e) {
+    // 后端缺该路由时 http 层给出可读的 404 文案，比笼统的「请重试」更能说明问题。
+    uni.showToast({ title: e instanceof Error ? e.message : '删除失败，请重试', icon: 'none' })
   } finally {
     removingId.value = ''
   }

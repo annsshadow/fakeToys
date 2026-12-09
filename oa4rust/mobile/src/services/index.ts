@@ -513,14 +513,20 @@ export const collectApi = {
  * 内容审核门面（与桌面端 ContentReviewView 同口径）：
  * 列表 POST /document/filter/list/1/size/50/manager；
  * 通过 PUT /document/publish/{id}；退回 PUT /document/publish/{id}/cancel。
+ * 退回意见非空时改走 PUT /document/publish/{id}/cancel/review：后端先把 opinion
+ * 写入 x_cms_review_audit 再撤回（document_u2_publish_cancel_review），避免意见被丢弃。
  */
 export const contentCenter = {
   listForReview: () =>
     list(mapi.post<Record<string, unknown>[]>('/document/filter/list/1/size/50/manager', {})),
   approve: (id: string) =>
     mapi.put<Record<string, unknown>>(`/document/publish/${id}`, {}),
-  reject: (id: string) =>
-    mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel`, {}),
+  reject: (id: string, opinion?: string) => {
+    const reason = opinion?.trim()
+    return reason
+      ? mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel/review`, { opinion: reason })
+      : mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel`, {})
+  },
 }
 
 export const apis = {
