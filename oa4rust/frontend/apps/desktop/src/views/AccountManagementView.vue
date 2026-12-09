@@ -60,7 +60,7 @@
             </div>
             <span class="o2-cell"><span class="o2-cell-key">手机</span>{{ String(row.mobile ?? '—') }}</span>
             <span class="o2-cell"><span class="o2-cell-key">邮箱</span>{{ String(row.email ?? '—') }}</span>
-            <span class="o2-cell"><span class="o2-cell-key">部门</span>{{ String(row.unitId ?? '—') }}</span>
+            <span class="o2-cell" :data-unit="String(row.unitId ?? '')"><span class="o2-cell-key">部门</span>{{ unitLabel(row) }}</span>
             <span class="o2-cell o2-cell-actions">
               <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="startEdit(row)">编辑</button>
               <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="toggleLock(row)">{{ isLocked(row) ? '解锁' : '锁定' }}</button>
@@ -97,6 +97,25 @@ const accountsQuery = useQuery({ queryKey: ['r41', 'org', 'accounts'], queryFn: 
 const accounts = computed(() => accountsQuery.data.value ?? [])
 const accountsLoadError = computed(() => { const e = accountsQuery.error.value; return e instanceof Error ? e.message : '' })
 function reloadAccounts(): void { void accountsQuery.refetch() }
+// t37：单位名映射。部门列显示单位名称，映射缺失或加载失败时回退 unitId，绝不空白。
+const unitQuery = useQuery({ queryKey: ['r41', 'org', 'units'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
+const unitNames = computed<Map<string, string>>(() => {
+  const map = new Map<string, string>()
+  function walk(rows: Row[]): void {
+    for (const row of rows) {
+      const id = String(row.id ?? row.unitId ?? ''); const name = String(row.name ?? row.unitName ?? '')
+      if (id && name) map.set(id, name)
+      const children = (row as any)?.children
+      if (Array.isArray(children)) walk(children as Row[])
+    }
+  }
+  walk(unitQuery.data.value ?? [])
+  return map
+})
+watch(() => unitQuery.error.value, (e) => {
+  if (e) console.warn('[AccountManagementView] 单位名列表加载失败，部门列回退显示 unitId：', e)
+})
+function unitLabel(row: Row): string { const id = String(row.unitId ?? ''); return id ? unitNames.value.get(id) ?? id : '—' }
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 const keyword = ref('')
