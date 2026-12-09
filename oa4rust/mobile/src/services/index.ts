@@ -385,7 +385,9 @@ export const queryviewApi = {
     mapi.get<Record<string, unknown>>(`/queryview/execute/v2/${view}/${id}/${page}/${size}`),
   /** 视图 + 数据一次性返回。 */
   bundle: (view: string, id: string) => mapi.get<Record<string, unknown>>(`/queryview/bundle/${view}/${id}`),
-  bundleV2: (view: string, id: string) => mapi.get<Record<string, unknown>>(`/queryview/bundle/v2/${view}/${id}`),
+  /** 后端仅注册 POST /queryview/bundle/v2/{view}（body 可带 id），与桌面 queryViewApi 同形。 */
+  bundleV2: (view: string, id?: string) =>
+    mapi.post<Record<string, unknown>>(`/queryview/bundle/v2/${view}`, id ? { id } : {}),
   /** 查询清单。 */
   list: () => list(mapi.get<Record<string, unknown>[]>('/queryview/list')),
 }

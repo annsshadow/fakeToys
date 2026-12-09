@@ -12,6 +12,7 @@ import {
   collectApi,
   fileApi,
   processApi,
+  queryviewApi,
   statisticsApi,
 } from './index'
 
@@ -93,6 +94,28 @@ describe('statisticsApi 个人月度统计（用户可读读端点）', () => {
     expect(calls[0]).toEqual({
       method: 'GET',
       url: '/attendance/assemble/control/dingdingstatistic/person/u-1/2026/10',
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('queryviewApi bundleV2（后端仅 POST /queryview/bundle/v2/{view}，body 可带 id）', () => {
+  it('POST 到单段 v2 路径，有 id 时放 body，无 id 时提交空对象', async () => {
+    const calls = installRequestCapture()
+    await queryviewApi.bundleV2('v-1', 'row-1')
+    await queryviewApi.bundleV2('v-2')
+    expect(calls[0]).toEqual({
+      method: 'POST',
+      url: '/queryview/bundle/v2/v-1',
+      data: { id: 'row-1' },
+    })
+    expect(calls[1]).toEqual({
+      method: 'POST',
+      url: '/queryview/bundle/v2/v-2',
+      data: {},
     })
   })
 
