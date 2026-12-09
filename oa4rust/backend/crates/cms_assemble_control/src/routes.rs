@@ -115,7 +115,7 @@ use crate::{
     document_publish_content_u3, document_publish_html_u3, document_search,
     document_u2_category_change, document_u2_commend, document_u2_create, document_u2_delete,
     document_u2_document_data, document_u2_fields, document_u2_filter_count, document_u2_get,
-    document_u2_list_document, document_u2_publish, document_u2_publish_cancel,
+    document_u2_list_document, document_u2_list_mine, document_u2_publish, document_u2_publish_cancel,
     document_u2_publish_cancel_review, document_u2_publish_review, document_u2_review_audit,
     document_u2_top, document_u2_un_top, document_u2_uncommend, document_u2_update,
     export_app_info_app_info_flag,
@@ -571,6 +571,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/document/category/change/mockputtopost", post(document_u2_category_change))
         .route("/document/{id}/document/data", get(document_u2_document_data))
         .route("/document/list/document", post(document_u2_list_document))
+        .route("/document/list/mine", get(document_u2_list_mine))
         .route("/document/document/fields", get(document_u2_fields))
         .route("/document/filter/count", put(document_u2_filter_count))
         .route("/document/filter/count/mockputtopost", post(document_u2_filter_count))

@@ -8857,12 +8857,132 @@ fn u2_body_strs(body: &Value, key: &str) -> Vec<String> {
 #[allow(non_snake_case)]
 pub async fn document_u2_get(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    match get_by_id(&pool, "x_cms_data_document", &id).await? {
-        Some(doc) => Ok(Json(ActionResult::success(doc))),
-        None => Ok(Json(ActionResult::error("document not found"))),
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let doc = match get_by_id(&pool, "x_cms_data_document", &id).await? {
+        Some(doc) => doc,
+        None => return Ok(Json(ActionResult::error("document not found"))),
+    };
+    let text_field = |key: &str| {
+        doc.get(key)
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    let creator = text_field("creator");
+    let author = text_field("author_id");
+    let status = text_field("status");
+    // 可读性门与 document_cipher 的 readable 口径一致：admin / creator / author_id 本人 / 已发布。
+    // 不可读返回 403，避免用布尔值探测他人草稿是否存在；文档不存在仍返回既有 type=error 信封。
+    if !admin && creator != caller && author != caller && status != "published" {
+        return Err(AppError::Forbidden);
     }
+    Ok(Json(ActionResult::success(doc)))
+}
+
+/// GET /document/list/mine?page=&size=&keyword=&status= — 当前会话人可见的文档分页列表。
+///
+/// 可读口径与 document_cipher 的 readable 一致：admin 看全部，其余人看
+/// status='published' OR creator=本人 OR author_id=本人。
+/// page/size 是真实 LIMIT/OFFSET（size 默认 20、上限 100），total 由独立 COUNT(*) 得出；
+/// keyword 过滤 title ILIKE，status 为空或 all 时不过滤。
+pub async fn document_u2_list_mine(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let page = params
+        .get("page")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(1);
+    let size = params
+        .get("size")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(20);
+    let (size, offset) = shared::response::page_window(page, size)?;
+    if size > 100 {
+        return Err(AppError::BadRequest("size must be <= 100".to_string()));
+    }
+
+    let mut binds: Vec<String> = Vec::new();
+    let mut clauses = vec!["deleted_at IS NULL".to_string()];
+    if !admin {
+        binds.push(caller);
+        let n = binds.len();
+        clauses.push(format!(
+            "(status = 'published' OR creator = ${n} OR author_id = ${n})"
+        ));
+    }
+    if let Some(keyword) = params.get("keyword").filter(|v| !v.is_empty()) {
+        binds.push(format!("%{keyword}%"));
+        clauses.push(format!("title ILIKE ${}", binds.len()));
+    }
+    if let Some(status) = params
+        .get("status")
+        .filter(|v| !v.is_empty() && v.as_str() != "all")
+    {
+        binds.push(status.clone());
+        clauses.push(format!("status = ${}", binds.len()));
+    }
+    let where_sql = clauses.join(" AND ");
+    let filter_refs: Vec<&(dyn ToSql + Sync)> = binds.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
+
+    let client = shared::db::acquire(&pool).await?;
+    let total: i64 = client
+        .query_one(
+            &format!("SELECT COUNT(*) FROM x_cms_data_document WHERE {where_sql}"),
+            &filter_refs,
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+
+    let limit = size;
+    let offset_param = offset;
+    let mut row_refs: Vec<&(dyn ToSql + Sync)> = filter_refs.clone();
+    row_refs.push(&limit);
+    row_refs.push(&offset_param);
+    let sql = format!(
+        "SELECT id, app_id, category_id, title, creator, status, \
+         create_time::text AS create_time, publish_time::text AS publish_time \
+         FROM x_cms_data_document WHERE {where_sql} \
+         ORDER BY create_time DESC NULLS LAST, id LIMIT ${} OFFSET ${}",
+        binds.len() + 1,
+        binds.len() + 2
+    );
+    let rows = client
+        .query(&sql, &row_refs)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            let doc = row_to_json(row);
+            let pick = |key: &str| doc.get(key).cloned().unwrap_or(Value::Null);
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), pick("id")),
+                ("app_id".to_string(), pick("app_id")),
+                ("category_id".to_string(), pick("category_id")),
+                ("title".to_string(), pick("title")),
+                ("creator".to_string(), pick("creator")),
+                ("status".to_string(), pick("status")),
+                ("create_time".to_string(), pick("create_time")),
+                ("publish_time".to_string(), pick("publish_time")),
+            ]))
+        })
+        .collect();
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        size,
+    )))
 }
 
 #[axum::debug_handler]

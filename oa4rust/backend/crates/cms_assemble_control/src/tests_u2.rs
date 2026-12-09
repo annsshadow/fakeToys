@@ -64,9 +64,10 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_document_read_routes_reachable() {
+        // /document/{id} 现在带会话门：无会话在 handler 内 401，不再落到死池。
         assert_eq!(
             status_of("GET", "/document/d-1").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", "/document/d-1/document/data").await,
@@ -443,8 +444,14 @@ mod u2_tests {
                 .unwrap();
         }
 
-        // 读：无会话可读
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        // 读：详情带归属门，所有者可读
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"]["title"], "U2 Lifecycle");
@@ -460,7 +467,13 @@ mod u2_tests {
         assert_eq!(status, StatusCode::OK, "publish: {json}");
         assert_eq!(json["data"]["published"], true);
 
-        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (_, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(json["data"]["status"], "published");
 
         // 过滤计数命中刚发布的文档（此时仍是 published）
@@ -483,7 +496,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK);
-        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (_, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(json["data"]["status"], "draft");
 
         // top 标记真实落库
@@ -506,7 +525,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "delete: {json}");
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "error");
         assert_eq!(json["message"], "document not found");
@@ -543,7 +568,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
 
