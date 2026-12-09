@@ -1959,8 +1959,6 @@ async function loadAttTwin2() {
 .advanced-group h2{font-size:13px;color:var(--brand);margin:0 0 8px;font-weight:600}
 .stat-card{border-radius:var(--radius-md);padding:12px;text-align:center}
 .modern-section{border-radius:var(--radius-md)}
-.view-header h1{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--brand);margin:0 0 4px;text-shadow:0 0 15px var(--brand-soft)}
-.subtitle{font-size:12px;color:var(--ink-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .hr{display:flex;align-items:center;gap:10px}
 .mi{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 12px;color:var(--ink);font-size:13px;outline:none}
 .eb{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);cursor:pointer;font-size:13px}

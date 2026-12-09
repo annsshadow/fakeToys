@@ -9,12 +9,19 @@
       <p>数据源：团队归属权威端点 GET /org/team/members；字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位。</p>
     </section>
     <section class="o2-card mt-members" role="region" aria-label="团队成员">
-      <h2>团队成员</h2>
-      <form class="mt-search" role="search" @submit.prevent="onSearch">
-        <label class="sr-only" for="mt-q">搜索姓名 / 手机 / 邮箱</label>
-        <input id="mt-q" v-model="searchInput" placeholder="搜索姓名 / 手机 / 邮箱" aria-label="搜索团队成员" />
-        <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
-        <button v-if="appliedSearch" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearSearch">清除</button>
+      <div class="o2-panel-head">
+        <h2>团队成员</h2>
+        <span class="o2-panel-head__meta">共 {{ filtered.length }} 人</span>
+      </div>
+      <form class="o2-searchbar" role="search" @submit.prevent="onSearch">
+        <span class="o2-searchbar__field">
+          <label class="o2-searchbar__label" for="mt-q">搜索姓名 / 手机 / 邮箱</label>
+          <input id="mt-q" v-model="searchInput" placeholder="搜索姓名 / 手机 / 邮箱" aria-label="搜索团队成员" />
+        </span>
+        <span class="o2-searchbar__actions">
+          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+          <button v-if="appliedSearch" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearSearch">清除</button>
+        </span>
       </form>
       <AsyncState :loading="membersQuery.isLoading.value" :error="membersLoadError" @retry="reloadMembers">
         <EmptyState v-if="members.length === 0" title="暂无团队成员" description="当前登录人未关联团队归属；数据源：GET /org/team/members" />
@@ -81,9 +88,5 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 </script>
 <style scoped>
 .my-team { max-width: 1180px; margin: 0 auto; }
-.o2-card { padding: var(--space-4); margin-bottom: var(--space-3); }
-.o2-card h2 { font-size: 1.05rem; margin: 0 0 var(--space-3); }
-.mt-search { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
-.mt-search input { flex: 1 1 220px; min-width: 0; }
-@media (max-width: 720px) { .mt-search input { flex-basis: 100%; } }
+.mt-overview, .mt-members, .mt-attendance { margin-bottom: var(--space-3); }
 </style>

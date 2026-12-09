@@ -7,15 +7,21 @@
       <template #notice><div data-testid="todo-data-note"><NoticeBar tone="info" text="数据源暂不提供截止时间；应用名称、活动名称若提供则按真实投影显示，缺失以 — 显示；列表行提供审批详情入口。" /></div></template>
       <template #actions><router-link class="o2-cta-link" to="/approval/todo">前往待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></template>
     </PageHeader>
-    <form class="workbench-todo-filter o2-card" data-testid="workbench-todo-filter" @submit.prevent="onSearch">
-      <label for="workbench-todo-keyword">按标题筛选</label>
-      <input id="workbench-todo-keyword" v-model="keyword" type="search" placeholder="输入标题关键字" aria-label="按标题筛选我的待办" />
-      <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">筛选</button>
-      <label for="workbench-todo-sort-select">排序</label>
-      <select id="workbench-todo-sort-select" v-model="sortBy" aria-label="我的待办排序方式">
-        <option value="createTime">按创建时间</option><option value="title">按标题</option><option value="status">按状态</option>
-      </select>
-      <span class="filter-hint">当前为前端筛选</span>
+    <form class="workbench-todo-filter o2-card o2-searchbar" data-testid="workbench-todo-filter" @submit.prevent="onSearch">
+      <span class="o2-searchbar__field">
+        <label class="o2-searchbar__label" for="workbench-todo-keyword">按标题筛选</label>
+        <input id="workbench-todo-keyword" v-model="keyword" type="search" placeholder="输入标题关键字" aria-label="按标题筛选我的待办" />
+      </span>
+      <span class="o2-searchbar__field o2-searchbar__field--compact">
+        <label class="o2-searchbar__label" for="workbench-todo-sort-select">排序</label>
+        <select id="workbench-todo-sort-select" v-model="sortBy" aria-label="我的待办排序方式">
+          <option value="createTime">按创建时间</option><option value="title">按标题</option><option value="status">按状态</option>
+        </select>
+      </span>
+      <span class="o2-searchbar__actions">
+        <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">筛选</button>
+        <span class="filter-hint">当前为前端筛选</span>
+      </span>
     </form>
     <div class="workbench-todo-sort" data-testid="workbench-todo-sort">当前排序：{{ sortLabel }}</div>
     <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload" />
