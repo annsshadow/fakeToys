@@ -4008,9 +4008,18 @@ pub async fn recycle_empty(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // t51：两域同清——文件域按 person，文档域按 creator（与回收站列表口径一致）。
     let result = client
         .execute(
             "DELETE FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let _ = result;
+    let result = client
+        .execute(
+            "DELETE FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1",
             &[&session.person_unique],
         )
         .await
@@ -4033,7 +4042,12 @@ pub async fn recycle_list(
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, deleted_at::text AS deleted_at \
-             FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1 ORDER BY deleted_at DESC",
+             FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1 \
+             UNION ALL \
+             SELECT id, COALESCE(NULLIF(title, ''), id) AS name, creator AS person, 'document' AS reference_type, \
+                    '' AS extension, 0::bigint AS length, '' AS mime_type, deleted_at::text AS deleted_at \
+             FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1 \
+             ORDER BY deleted_at DESC",
             &[&session.person_unique],
         )
         .await
@@ -4103,33 +4117,65 @@ pub async fn recycle_id(
     // W-b8：回收站单条读与 delete/resume 同口径——无会话 401，非属主/admin 403。
     let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51，与 delete/resume 同口径）。
     let row = client
         .query_opt("SELECT id, name, person, deleted_at::text AS deleted_at FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL", &[&id])
         .await?;
-    match row {
-        Some(row) => {
-            let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-            shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                    (
-                        "deletedAt".to_string(),
-                        Value::String(row.get("deleted_at")),
-                    ),
-                ]),
-            ))))
-        }
-        None => Ok(Json(ActionResult::error("file not in recycle bin"))),
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
     }
+    let row = client
+        .query_opt(
+            "SELECT id, COALESCE(NULLIF(title, ''), id) AS name, creator AS person, \
+             deleted_at::text AS deleted_at FROM x_cms_data_document \
+             WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await?;
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "referenceType".to_string(),
+                    Value::String("document".to_string()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
+    }
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
@@ -4140,6 +4186,7 @@ pub async fn recycle_id_delete(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51）。
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
@@ -4147,27 +4194,56 @@ pub async fn recycle_id_delete(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let Some(row) = row else {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
-    };
-    let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &creator).await?;
-    let result = client
-        .execute(
-            "DELETE FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // 文档域：归属校 creator（require_owner 的 admin 放开口径与文件域一致）。
+    // 永久删除 = 物理删行（与文件域的 DELETE 语义一致）；不级联：审核等按 document_id 独立留痕。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if result == 0 {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
     }
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
@@ -4178,6 +4254,7 @@ pub async fn recycle_id_resume(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51）。
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
@@ -4185,24 +4262,50 @@ pub async fn recycle_id_resume(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let Some(row) = row else {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
-    };
-    let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &creator).await?;
-    client
-        .execute(
-            "UPDATE FILE_FILE SET deleted_at = NULL, update_time = NOW() WHERE id = $1",
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE FILE_FILE SET deleted_at = NULL, update_time = NOW() WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // 文档域：归属校 creator（require_owner 的 admin 放开口径与文件域一致）。
+    // 恢复即 deleted_at 归 NULL。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("resumed".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE x_cms_data_document SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
