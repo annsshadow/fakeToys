@@ -8134,6 +8134,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_express_express_subscribe_list",
+        method: HttpMethod::Get,
+        path: "/express/subscribe/list",
+        description: "list_express_subscribes handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_express_express_group_list",
         method: HttpMethod::Post,
         path: "/express/group/list",
@@ -26272,4 +26280,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3283;
+pub const GENERATED_TOOL_COUNT: usize = 3284;
