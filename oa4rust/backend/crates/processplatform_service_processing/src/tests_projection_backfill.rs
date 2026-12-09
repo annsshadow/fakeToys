@@ -41,8 +41,25 @@ mod tests {
         );
     }
 
-    // ---- 静态门禁：7 处生产 INSERT 全写 application_name ----
+    // ---- F-P2-1 静态门禁：get_process 按 work 精确取 tasks 且投影 task_status ----
+    #[test]
+    fn get_process_tasks_projection_has_task_status_without_limit() {
+        let src = include_str!("lib.rs");
+        let marker = "let task_list: Vec<Value> = tasks";
+        let start = src.find(marker).expect("get_process task_list projection missing");
+        let query_start = src[..start].rfind("let tasks = client").expect("get_process tasks query missing");
+        let block = &src[query_start..start];
+        assert!(block.contains("FROM x_task WHERE work = $1"), "tasks must be queried by exact work id");
+        assert!(!block.contains("LIMIT"), "get_process tasks query must not truncate early tasks");
+        assert!(block.contains("task_status"), "tasks query must select task_status for urge ranking");
+        let tail = &src[start..];
+        let end = tail.find(".collect();").expect("task_list collect missing");
+        let projection = &tail[..end];
+        assert!(projection.contains("\"taskStatus\""), "task projection must expose taskStatus");
+        assert!(projection.contains("row.get::<_, Option<String>>(\"task_status\")"), "taskStatus must read real task_status");
+    }
 
+    // ---- 静态门禁：7 处生产 INSERT 全写 application_name ----
     /// 取源码中所有生产 x_task INSERT 的列清单片段。生产 INSERT 均含 activity_token；
     /// 测试夹具的精简列 INSERT（如 u2.rs 维护夹具）不含 activity_token，自动豁免。
     fn production_task_inserts(src: &str) -> Vec<String> {

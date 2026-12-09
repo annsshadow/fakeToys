@@ -34,9 +34,9 @@ function requireSuccessList<T>(response: T): T {
 }
 
 /**
- * x_task 运行表按 work 过滤（PP_C_TASK 快照按 work 的端点已失效，故前端过滤）；
- * 取已注册 GET /processplatform/service/processing/task/list（x_task 真源，start_time DESC LIMIT 200），
- * 先按 work 精确匹配，再优先 active/processing 任务，最后按 start_time 最新排序。
+ * x_task 运行表任务排序：输入已由 approvalTaskService.listTaskByWork 从按 work 精确查询的
+ * GET /processplatform/service/processing/get/{id} 取回（x_task 真源、无 LIMIT、带归属门），
+ * 此处只按 work 复核，再优先 active/processing 任务，最后按 start_time 最新排序。
  * 返回兼容形状（原样任务行，至少含 id），催办视图消费 tasks[0].id 不变。
  */
 function pickUrgeTask(rows: unknown, workId: string): unknown[] {
@@ -112,10 +112,18 @@ export const approvalTaskService = {
   // R9 P2-03：我发起的审批催办，复用已注册 GET /processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
     guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`)),
-  // F02 方案B：PP_C_TASK 快照按 work 的端点已失效；改走 x_task 真源 GET /processplatform/service/processing/task/list，
-  // 前端按 work 精确过滤 + 优先 active/processing + start_time 最新，命中已注册 fixture（L2507 GET），零后端改动。
-  listTaskByWork: async (workId: string) =>
-    pickUrgeTask(requireSuccessList(await api.get('/processplatform/service/processing/task/list')), workId),
+  // F-P2-1：改用按 work 精确查询的 GET /processing/get/{id}（x_task 真源、无 LIMIT、带归属门），
+  // 避免全局 task/list LIMIT 200 截断早期 work 的任务；tasks[] 新含 taskStatus 支撑 active/processing 优先。
+  getProcess: (id: string) =>
+    guardEnvelope(api.get(`/processplatform/service/processing/get/${encodeURIComponent(id)}`)),
+  listTaskByWork: async (workId: string) => {
+    const response = await approvalTaskService.getProcess(workId)
+    const data = (response as { data?: unknown })?.data ?? response
+    const envelope = requireSuccessList(data as { type?: unknown })
+    const process = (envelope as { data?: unknown })?.data ?? envelope
+    const tasks = (process as { tasks?: unknown })?.tasks ?? (Array.isArray(process) ? process : [])
+    return pickUrgeTask(tasks, workId)
+  },
   // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
   listMyReads: (page: number, size: number) =>
     guardEnvelope(api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`)),

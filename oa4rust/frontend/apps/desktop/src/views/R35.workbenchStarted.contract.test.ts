@@ -63,10 +63,11 @@ describe('R35 PC「我发起的」：唯一权威路径 + 复用真视图 + 裁�
     expect(HISTORY.length, '历史契约清单锁定 9 份').toBe(9)
   })
 
-  it('6 F02 方案B：催办解析走 x_task 真源并按 work 前端过滤，失效快照端点零残留', () => {
+  it('6 F-P2-1：催办解析走按 work 精确的 get/{id}，避免 LIST 200 截断', () => {
     const facade = readFileSync(resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
-    expect(facade, '催办解析未走 x_task 真源端点').toContain("'/processplatform/service/processing/task/list'")
-    expect(facade, '失效 PP_C_TASK 快照端点残留').not.toContain('/task/list/work/')
+    expect(facade, '催办解析未走 work 精确查询端点').toContain('/processplatform/service/processing/get/${encodeURIComponent(id)}')
+    expect(facade, '失效快照端点残留').not.toContain('/task/list/work/')
+    expect(facade, '失效的全局 LIST 200 端点残留').not.toContain("'/processplatform/service/processing/task/list'")
     expect(facade, '未按 work 前端过滤').toMatch(/String\(\(row as Record<string, unknown>\)\.work \?\? ''\) === workId/)
     expect(facade, '未优先 active/processing 节点').toMatch(/s === 'active' \|\| s === 'processing'/)
     expect(facade, '未按 start_time 最新排序').toMatch(/startTime \?\? [^\n]*start_time/)
