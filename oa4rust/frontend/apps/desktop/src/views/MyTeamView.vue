@@ -74,8 +74,25 @@
       </div>
     </section>
     <section class="o2-card mt-attendance" role="region" aria-label="出勤异常摘要">
-      <h2>出勤异常摘要</h2>
-      <EmptyState title="出勤异常摘要数据源暂不可用" description="暂无可展示的异常记录；人员详情可经成员列表进入查看" tone="unavailable" />
+      <div class="o2-panel-head">
+        <h2>出勤异常摘要</h2>
+        <span class="o2-panel-head__meta">非正常状态计为异常</span>
+      </div>
+      <AsyncState :loading="attendanceQuery.isLoading.value" :error="attendanceLoadError" @retry="reloadAttendance">
+        <EmptyState v-if="attendanceExceptions.length === 0" title="近 30 天无出勤异常" description="考勤明细里没有非正常状态的记录" />
+        <div v-else class="o2-table-wrap">
+          <table class="o2-table mt-attendance-table">
+            <thead><tr><th>日期</th><th>人员</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr v-for="row in attendanceExceptions" :key="String(row.id ?? row.date + '-' + row.personId)" data-testid="mt-attendance-row">
+                <td>{{ String(row.date ?? '—') }}</td>
+                <td>{{ String(row.personId ?? '—') }}</td>
+                <td><StatusTag :status="attendanceStatusKey(row)" :label-map="ATTENDANCE_LABELS" :tone-map="ATTENDANCE_TONES" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </AsyncState>
     </section>
   </div>
 </template>
@@ -83,7 +100,7 @@
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag } from '@oa4rust/ui'
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Row[]) : [] }
 /** 团队权威端点返回 ActionResult 信封 { type:'success', data:{ members, attendanceExceptions } }；字段缺失回退空数组，绝不回退全量名册。 */
@@ -179,6 +196,21 @@ async function confirmWrite(): Promise<void> {
     writeBusy.value = false
   }
 }
+
+// 出勤异常摘要：真实考勤明细端点；只把非正常状态计为异常，normal（含数字别名 1，
+// 与考勤页既有口径一致）不计入。状态经 StatusTag 中文化，绝不直出英文枚举。
+const ATTENDANCE_LABELS: Record<string, string> = { normal: '正常', '1': '正常', late: '迟到', '2': '迟到', init: '初始化', nonesign: '未签到', other: '其他异常' }
+const ATTENDANCE_TONES: Record<string, string> = { normal: 'success', '1': 'success', late: 'warn', '2': 'warn', init: 'neutral', nonesign: 'warn', other: 'danger' }
+function attendanceStatus(row: Row): string { return String(row.status ?? '').trim().toLowerCase() }
+function attendanceStatusKey(row: Row): string { const s = attendanceStatus(row); return ATTENDANCE_LABELS[s] ? s : 'other' }
+function isAttendanceException(row: Row): boolean { const s = attendanceStatus(row); return s !== 'normal' && s !== '1' }
+const attendanceQuery = useQuery({
+  queryKey: ['r45', 'org', 'team-attendance'],
+  queryFn: async () => asRows(await orgPersonService.listTeamAttendanceExceptions()),
+})
+const attendanceExceptions = computed(() => (attendanceQuery.data.value ?? []).filter(isAttendanceException))
+const attendanceLoadError = computed(() => { const e = attendanceQuery.error.value; return e instanceof Error ? e.message : '' })
+function reloadAttendance(): void { void attendanceQuery.refetch() }
 </script>
 <style scoped>
 .my-team { max-width: 1180px; margin: 0 auto; }
