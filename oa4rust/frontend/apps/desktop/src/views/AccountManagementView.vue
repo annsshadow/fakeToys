@@ -1,14 +1,14 @@
 <template>
   <div class="page-shell account-management" data-testid="account-management-view">
-    <PageHeader title="账号管理" subtitle="账号概览 → 账号列表 → 返回通讯录。只读汇总组织人员账号，数据来自领域门面已注册端点，缺失以 — 占位。" />
-    <NoticeBar tone="info" text="账号列表来自 GET /users/list；行内编辑 / 锁定 / 解锁 / 重置密码调用 organization/assemble/control/** 已注册写路由，错误信封可见提示。" />
+    <PageHeader title="账号管理" subtitle="账号概览 → 账号列表 → 返回通讯录。只读汇总组织人员账号，缺失以 — 占位。" />
+    <NoticeBar tone="info" text="账号列表来自组织人员名册；编辑、锁定、解锁、重置密码都会真实写入组织服务，失败时显示系统给出的原因。" />
 
     <section class="o2-card am-overview" role="region" aria-label="账号概览">
       <div class="o2-panel-head">
         <h2>账号概览</h2>
         <span class="o2-panel-head__meta">只读聚合 · 组织人员名册</span>
       </div>
-      <p class="am-source" role="alert">数据源：组织人员名册端点 GET /users/list；字段按 id/name/mobile/email/unitId 列名取值。写操作只走 organization/assemble/control/** 已注册路由（编辑 PUT /person/{id}、锁定 POST /person/lock/{id}、解锁 GET /person/unlock/{id}、重置密码 GET /person/{id}/reset/password）；后端错误信封在本页可见提示，不造假。</p>
+      <p class="am-source" role="alert">数据源：组织人员名册（只读）。编辑、锁定、解锁、重置密码都会写入组织服务，失败时原样显示系统返回的原因；缺失字段以 — 占位。</p>
       <form class="o2-searchbar" role="search" @submit.prevent="onSearch">
         <span class="o2-searchbar__field">
           <label class="o2-searchbar__label" for="am-q">搜索账号</label>
@@ -51,7 +51,7 @@
         <span>姓名</span><span>手机</span><span>邮箱</span><span>部门</span><span>操作</span>
       </div>
       <AsyncState :loading="accountsQuery.isLoading.value" :error="accountsLoadError" @retry="reloadAccounts">
-        <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：组织人员名册只读端点" />
+        <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：组织人员名册" />
         <ul v-else class="am-list o2-table-wrap" data-testid="am-list">
           <li v-for="row in pagedAccounts" :key="accountKey(row)" class="o2-table-row">
             <div class="o2-row-lead">
