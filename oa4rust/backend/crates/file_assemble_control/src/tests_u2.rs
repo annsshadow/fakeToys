@@ -763,4 +763,121 @@ mod u2_tests {
             assert_ne!(status, StatusCode::NOT_FOUND, "{method} {path}");
         }
     }
+
+    // ── t47：上传接受 multipart folderId 并落真实目录（x_file.folder_id）──────────
+
+    fn multipart_upload(folder_id: Option<&str>) -> Body {
+        let mut body = String::from(
+            "--xboundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"t47-upload.txt\"\r\nContent-Type: text/plain\r\n\r\nhello t47\r\n",
+        );
+        // folderId 故意放在文件字段之后：读取端必须遍历完整个 multipart。
+        if let Some(fid) = folder_id {
+            body.push_str(&format!(
+                "--xboundary\r\nContent-Disposition: form-data; name=\"folderId\"\r\n\r\n{fid}\r\n"
+            ));
+        }
+        body.push_str("--xboundary--\r\n");
+        Body::from(body)
+    }
+
+    async fn upload_call(
+        pool: deadpool_postgres::Pool,
+        folder_id: Option<&str>,
+    ) -> (StatusCode, serde_json::Value) {
+        let response = crate::router(pool)
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/upload")
+                    .method("POST")
+                    .header("content-type", "multipart/form-data; boundary=xboundary")
+                    .extension(test_session())
+                    .body(multipart_upload(folder_id))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn u2_upload_honors_folder_id_with_owner_gate_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let owner = "tester@u2@P";
+        let other = "t47-other@u2@P";
+        for (id, person) in [("t47-folder-own", owner), ("t47-folder-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO FILE_FOLDER (id, name, person) VALUES ($1, $2, $3) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, deleted_at = NULL",
+                    &[&id, &id, &person],
+                )
+                .await
+                .unwrap();
+        }
+
+        // ① 不传 folderId → 仍落 root（向后兼容）。
+        let (status, body) = upload_call(pool.clone(), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["folderId"], "root");
+        let root_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ② 传自己的自建目录 → 落该目录 id。
+        let (status, body) = upload_call(pool.clone(), Some("t47-folder-own")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["folderId"], "t47-folder-own");
+        let own_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ③ 传他人目录 → 403（复用 require_owner，不另写归属门）。
+        let (status, body) = upload_call(pool.clone(), Some("t47-folder-other")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+        // ④ 传不存在的目录 → 404。
+        let (status, body) = upload_call(pool.clone(), Some("t47-folder-missing")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+
+        // 落库值核对：folder_id 是真实目录 id，不再常量。
+        let row = client
+            .query_one("SELECT folder_id FROM x_file WHERE id = $1", &[&own_file_id])
+            .await
+            .unwrap();
+        assert_eq!(
+            row.get::<_, Option<String>>("folder_id").unwrap_or_default(),
+            "t47-folder-own"
+        );
+        let row = client
+            .query_one("SELECT folder_id FROM x_file WHERE id = $1", &[&root_file_id])
+            .await
+            .unwrap();
+        assert_eq!(
+            row.get::<_, Option<String>>("folder_id").unwrap_or_default(),
+            "root"
+        );
+
+        // 清理：上传行、blob 行与目录夹具。
+        for id in [&root_file_id, &own_file_id] {
+            let _ = client
+                .execute(
+                    "DELETE FROM x_blob_storage WHERE key LIKE $1",
+                    &[&format!("attachment/{id}/%")],
+                )
+                .await;
+            let _ = client
+                .execute("DELETE FROM x_file WHERE id = $1", &[id])
+                .await;
+        }
+        let _ = client
+            .execute("DELETE FROM FILE_FOLDER WHERE id LIKE 't47-%'", &[])
+            .await;
+    }
 }
