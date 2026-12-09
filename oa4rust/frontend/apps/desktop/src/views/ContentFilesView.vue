@@ -20,6 +20,8 @@ const currentFolderName = computed(() => {
   const hit = folders.value.find((folder) => String(folder.id ?? folder.folderId ?? '0') === selectedFolderId.value)
   return String(hit?.name ?? hit?.folderName ?? (selectedFolderId.value === '0' ? '根目录' : selectedFolderId.value))
 })
+// 上传落点文案：根目录直说；子目录用真实目录名（currentFolderName 已回退目录 ID，不臆造名称）。
+const uploadTargetLabel = computed(() => (selectedFolderId.value === '0' ? '根目录' : '「' + currentFolderName.value + '」'))
 const selectedFile = ref<Record<string, unknown> | null>(null)
 function openPreview(file: Record<string, unknown>): void { selectedFile.value = file }
 function closePreview(): void { selectedFile.value = null }
@@ -29,9 +31,12 @@ function selectFolder(folder: Record<string, unknown>): void { selectedFolderId.
 async function onUpload(event?: Event): Promise<void> {
   const input = event?.target as HTMLInputElement | undefined; const file = input?.files?.[0]
   if (!file) { uploadStatus.value = '请选择文件'; return }
-  // 后端 upload_file 固定落根目录（file_assemble_control/src/lib.rs:424），不传 folderId 以免暗示支持目录上传。
+  // 后端 upload_file（file_assemble_control）已支持 multipart 的 folderId：缺省/root 落根目录，
+  // 非 root 会校验目录存在与归属（无行 404、他人目录 403、admin 放行），x_file.folder_id 落真实目录 id。
+  // 选中的是根目录时不传，保持后端缺省语义。
   const formData = new FormData(); formData.append('file', file)
-  try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传到根目录：' + file.name; void folderQuery.refetch(); void filesQuery.refetch() }
+  if (selectedFolderId.value !== '0') formData.append('folderId', selectedFolderId.value)
+  try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传到' + uploadTargetLabel.value + '：' + file.name; void folderQuery.refetch(); void filesQuery.refetch() }
   catch (error) { if (isForbiddenError(error)) forbidden.value = true; uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
@@ -164,13 +169,13 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
           <section class="o2-card upload-panel upload-zone" data-testid="content-upload-zone">
             <div class="o2-panel-head">
               <h2>上传文件</h2>
-              <span class="o2-panel-head__meta">当前目录：{{ currentFolderName }} · 上传落点：根目录</span>
+              <span class="o2-panel-head__meta">当前目录：{{ currentFolderName }} · 上传落点：{{ uploadTargetLabel }}</span>
             </div>
             <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
             <label class="dropzone" for="content-upload-input">
               <span class="dropzone-icon" aria-hidden="true">⇪</span>
               <span class="dropzone-title">点击选择文件</span>
-              <span class="dropzone-hint">选择后自动上传到根目录（服务端当前只支持根目录）</span>
+              <span class="dropzone-hint">选择后自动上传到{{ uploadTargetLabel }}</span>
             </label>
             <input id="content-upload-input" class="dropzone-input" type="file" aria-label="选择要上传的文件" :disabled="forbidden" @change="onUpload" />
             <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="onUpload">重试</button></p>
