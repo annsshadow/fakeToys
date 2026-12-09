@@ -229,8 +229,10 @@ button, .o2-btn, .o2-list-item {
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-1);
 }
-.o2-page-head {
+/* 仅首页 hero 使用横排页头；通用页头布局归 mobile-components.css（纵向、左对齐）。 */
+.o2-page-head.hero {
   display: flex;
+  flex-direction: row;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-3);
