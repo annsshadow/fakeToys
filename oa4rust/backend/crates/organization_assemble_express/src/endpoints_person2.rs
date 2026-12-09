@@ -252,8 +252,10 @@ pub async fn person_detail_flag(
     // （duty←identity、role←group），不并发；仅消除这处同表冗余二查。
     let person_rows = client
         .query(
-            "SELECT id, name, unit_id, email FROM x_org_person \
-             WHERE deleted_at IS NULL AND (id = $1 OR name = $1) ORDER BY id LIMIT 1",
+            "SELECT p.id, p.name, p.unit_id, p.mobile, p.email, \
+                    COALESCE(u.name, '') AS \"unitName\" FROM x_org_person p \
+             LEFT JOIN x_org_unit u ON u.id = p.unit_id AND u.deleted_at IS NULL \
+             WHERE p.deleted_at IS NULL AND (p.id = $1 OR p.name = $1) ORDER BY p.id LIMIT 1",
             &[&flag],
         )
         .await
@@ -379,6 +381,12 @@ pub async fn person_detail_flag(
     };
     if let Value::Object(ref mut m) = data {
         m.insert("distinguishedName".to_string(), Value::String(pid));
+        // 前端 PersonDetailView 的手机号读的是 detail.cell ?? detail.phone，而库内
+        // 列名为 mobile（person_cols(pii) 亦然）。此处从 mobile 派生 cell 别名，
+        // 值恒为真实列值；mobile 为 NULL 时 row_to_map 已省略该键，cell 一并省略。
+        if let Some(mobile) = m.get("mobile").cloned() {
+            m.insert("cell".to_string(), mobile);
+        }
         m.insert(
             "identityList".to_string(),
             if f_id {
