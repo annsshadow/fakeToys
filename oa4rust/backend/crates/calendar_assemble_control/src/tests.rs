@@ -411,3 +411,96 @@ async fn o10_setting_create_empty_body_400_names_code() {
         ),
     }
 }
+
+// ───────────── t14：留言读端 GET /calendar_assemble_control/message/list ─────────────
+
+#[tokio::test]
+async fn route_message_list_requires_session() {
+    let status = hit_route(Method::GET, "/calendar_assemble_control/message/list", None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "留言列表必须带会话门");
+}
+
+#[tokio::test]
+async fn message_create_then_list_roundtrip_only_owner() {
+    if !shared::testing::is_db_available().await {
+        eprintln!("skip: PG unavailable");
+        return;
+    }
+    use axum::extract::{Extension, Json};
+
+    const OWNER: &str = "t14-cal-msg-owner";
+    const OTHER: &str = "t14-cal-msg-other";
+    let pool = shared::testing::test_pool();
+    let c = pool.get().await.expect("db");
+    let persons = vec![OWNER.to_string(), OTHER.to_string()];
+    c.execute(
+        "DELETE FROM cal_message WHERE person = ANY($1)",
+        &[&persons],
+    )
+    .await
+    .unwrap();
+
+    let created = crate::u2::message_create(
+        Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session(OWNER))),
+        Json(json!({"calendarId": "t14-cal", "title": "t14 留言", "body": "hello"})),
+    )
+    .await
+    .expect("创建留言必须成功");
+    let created_id = created.0.data.as_ref().unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let mine = crate::u2::message_list(
+        Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session(OWNER))),
+    )
+    .await
+    .expect("本人读留言必须成功");
+    let mine_rows = mine
+        .0
+        .data
+        .as_ref()
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let row = mine_rows
+        .iter()
+        .find(|r| r["id"].as_str() == Some(created_id.as_str()))
+        .expect("本人必须读到自己刚建的留言");
+    assert_eq!(row["title"].as_str(), Some("t14 留言"));
+    assert_eq!(row["body"].as_str(), Some("hello"));
+    assert_eq!(row["person"].as_str(), Some(OWNER));
+    assert!(
+        row["createTime"].is_string(),
+        "createTime 必须是渲染后的时间字符串: {row}"
+    );
+
+    let others = crate::u2::message_list(
+        Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session(OTHER))),
+    )
+    .await
+    .expect("他人读留言必须成功");
+    let other_rows = others
+        .0
+        .data
+        .as_ref()
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        other_rows
+            .iter()
+            .all(|r| r["id"].as_str() != Some(created_id.as_str())),
+        "他人会话不得读到本人留言: {other_rows:?}"
+    );
+
+    c.execute(
+        "DELETE FROM cal_message WHERE person = ANY($1)",
+        &[&persons],
+    )
+    .await
+    .unwrap();
+}

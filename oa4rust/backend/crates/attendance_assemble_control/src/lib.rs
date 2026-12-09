@@ -2259,105 +2259,6 @@ pub async fn attendanceemployeeconfig_id(
     }
 }
 
-/// GET /attendance/assemble/control/attendanceimportfileinfo/list/all
-pub async fn attendanceimportfileinfo_list_all(
-    pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-
-    let rows = client
-        .query(
-            "SELECT id, file_name, file_size, creator, create_time FROM x_attendance_import_file_info ORDER BY create_time DESC",
-            &[],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "fileName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("file_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "fileSize".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("file_size").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
-        .collect();
-
-    let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
-}
-
-/// GET /attendance/assemble/control/attendanceimportfileinfo/{id}
-pub async fn attendanceimportfileinfo_id(
-    pool: Extension<Pool>,
-    session: Option<Extension<shared::session::Session>>,
-    Path(id): Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let actor = require_session(session)?.person_unique;
-    let client = shared::db::acquire(&pool).await?;
-
-    let row = client
-        .query_opt(
-            &format!(
-                "SELECT id, file_name, file_size, creator, create_time FROM x_attendance_import_file_info WHERE id = $1 AND {}",
-                owner_scope(&["creator", "creator_person"], "$2")
-            ),
-            &[&id, &actor],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "fileName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("file_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "fileSize".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("file_size").unwrap_or(0),
-                    )),
-                ),
-            ]));
-            Ok(Json(ActionResult::success(result)))
-        }
-        None => {
-            if owned_read_row_exists(&client, "x_attendance_import_file_info", &id).await? {
-                return Err(AppError::Forbidden);
-            }
-            Ok(Json(ActionResult::error("import file info not found")))
-        }
-    }
-}
-
 /// GET /attendance/assemble/control/attendanceschedulesetting/list/all
 pub async fn attendanceschedulesetting_list_all(
     pool: Extension<Pool>,
@@ -3392,7 +3293,14 @@ pub async fn selfholidaysimple_docId_docId(
     }
 }
 
-/// POST /attendance/assemble/control/statistic/do
+/// POST/GET /attendance/assemble/control/statistic/do
+///
+/// 统计投影（t14）：13 条 statisticshow 读端全部查 `x_attendance_statisticshow`，
+/// 而本函数此前只写 `x_attendance_statistic`（全仓零 SELECT）⇒ 前端「统计展示」恒为 0 行。
+/// 现按 `x_attendance_detail` 的真实明细投影：一行明细 → 一行投影（id = 'sh-' || detail.id），
+/// person_id/work_date/status/unit_id 直接取明细列；year 取日期前四位，month 存未补零的数字文本
+/// （O33 读端用 KeyColumn::numeric_text 排序，等式读端由前端传未补零月份）。
+/// 幂等三句：源明细已删的投影行清掉、已有行刷新、缺失行补齐。
 pub async fn statistic_do(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -3407,38 +3315,123 @@ pub async fn statistic_do(
         .get("personId")
         .and_then(|v| v.as_str())
         .unwrap_or("")
+        .trim()
         .to_string();
     let year = payload
         .get("year")
         .and_then(|v| v.as_str())
         .unwrap_or("")
+        .trim()
         .to_string();
     let month = payload
         .get("month")
         .and_then(|v| v.as_str())
         .unwrap_or("")
+        .trim()
         .to_string();
+
+    if !year.is_empty() && (year.len() != 4 || !year.chars().all(|c| c.is_ascii_digit())) {
+        return Err(AppError::BadRequest("year must be yyyy".to_string()));
+    }
+    if !month.is_empty() {
+        let m: u32 = month
+            .parse()
+            .map_err(|_| AppError::BadRequest("month must be 1-12".to_string()))?;
+        if !(1..=12).contains(&m) {
+            return Err(AppError::BadRequest("month must be 1-12".to_string()));
+        }
+    }
 
     // `x_attendance_statistic` 只有 `id` 主键（无 (person_id,year,month) 唯一索引），
     // 旧 SQL 的 `ON CONFLICT (person_id, year, month)` → E42P10，且未写 NOT NULL 的 id。
     // 改为确定性 id（同键同值）+ `ON CONFLICT (id)`；`create_time/update_time` 是 text，
     // 必须 `NOW()::text`（timestamptz 不能隐式赋给 text）。
-    let id = format!("{}-{}-{}", person_id, year, month);
-    let result = client
+    // 三键齐全才落汇总表：空键会写出 id="--" 的垃圾行。
+    let mut statistic_rows = 0u64;
+    if !person_id.is_empty() && !year.is_empty() && !month.is_empty() {
+        let id = format!("{}-{}-{}", person_id, year, month);
+        statistic_rows = client
+            .execute(
+                "INSERT INTO x_attendance_statistic (id, person_id, year, month, create_time, update_time) \
+                 VALUES ($1, $2, $3, $4, NOW()::text, NOW()::text) \
+                 ON CONFLICT (id) DO UPDATE SET update_time = NOW()::text",
+                &[&id, &person_id, &year, &month],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    }
+
+    // ① 源明细已不存在的投影行（只清本函数生成的 sh- 行，不碰其他来源）
+    client
         .execute(
-            "INSERT INTO x_attendance_statistic (id, person_id, year, month, create_time, update_time) \
-             VALUES ($1, $2, $3, $4, NOW()::text, NOW()::text) \
-             ON CONFLICT (id) DO UPDATE SET update_time = NOW()::text",
-            &[&id, &person_id, &year, &month],
+            "DELETE FROM x_attendance_statisticshow s \
+             WHERE left(s.id, 3) = 'sh-' \
+               AND NOT EXISTS (SELECT 1 FROM x_attendance_detail d WHERE d.id IS NOT NULL AND s.id = 'sh-' || d.id)",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    // 过滤口径与 payload 一致：空串不过滤。
+    // month 存未补零数字文本：读端 KeySet 用 KeyColumn::numeric_text("month") 排序，
+    // /unit|topUnit|person/{name}/{year}/{month} 等式读端由前端传未补零月份（如 "8"）。
+    let scope = "AND ($1 = '' OR d.person_id = $1) \
+                 AND ($2 = '' OR SUBSTRING(d.date FROM 1 FOR 4) = $2) \
+                 AND ($3 = '' OR split_part(d.date, '-', 2)::int = $3::int)";
+
+    // ② 已有投影行按明细刷新（明细的 status/unit_id/date 变更后投影跟随）
+    let updated = client
+        .execute(
+            &format!(
+                "UPDATE x_attendance_statisticshow s \
+                 SET person_id = d.person_id, \
+                     year = SUBSTRING(d.date FROM 1 FOR 4), \
+                     month = (split_part(d.date, '-', 2)::int)::text, \
+                     work_date = d.date, \
+                     status = d.status, \
+                     unit_id = d.unit_id, \
+                     update_time = NOW()::text \
+                 FROM x_attendance_detail d \
+                 WHERE d.id IS NOT NULL AND split_part(d.date, '-', 2) ~ '^[0-9][0-9]$' AND s.id = 'sh-' || d.id {scope}",
+            ),
+            &[&person_id, &year, &month],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    // ③ 缺失投影行补齐
+    let projected = client
+        .execute(
+            &format!(
+                "INSERT INTO x_attendance_statisticshow \
+                     (id, person_id, year, month, work_date, status, unit_id, create_time, update_time) \
+                 SELECT 'sh-' || d.id, d.person_id, SUBSTRING(d.date FROM 1 FOR 4), \
+                        (split_part(d.date, '-', 2)::int)::text, d.date, d.status, d.unit_id, \
+                        NOW()::text, NOW()::text \
+                 FROM x_attendance_detail d \
+                 WHERE d.id IS NOT NULL AND split_part(d.date, '-', 2) ~ '^[0-9][0-9]$' {scope} \
+                   AND NOT EXISTS (SELECT 1 FROM x_attendance_statisticshow s WHERE s.id = 'sh-' || d.id)",
+            ),
+            &[&person_id, &year, &month],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "done".to_string(),
-            Value::Number(serde_json::Number::from(result as i64)),
-        )]),
+        serde_json::Map::from_iter([
+            (
+                "done".to_string(),
+                Value::Number(serde_json::Number::from(statistic_rows as i64)),
+            ),
+            (
+                "updated".to_string(),
+                Value::Number(serde_json::Number::from(updated as i64)),
+            ),
+            (
+                "projected".to_string(),
+                Value::Number(serde_json::Number::from(projected as i64)),
+            ),
+        ]),
     ))))
 }
 

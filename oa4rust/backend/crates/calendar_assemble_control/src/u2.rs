@@ -1144,6 +1144,48 @@ pub async fn message_create(
     }))))
 }
 
+/// GET /calendar_assemble_control/message/list
+///
+/// 留言读端（t14）：此前只有 message_create 写 cal_message，calendar crate 内零 SELECT。
+/// 归属门：必须带会话，只返回 person = 会话身份的留言。
+pub async fn message_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> ApiResult {
+    let sess = require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+
+    let rows = client
+        .query(
+            "SELECT id, calendar_id, title, body, person, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time \
+             FROM cal_message WHERE person = $1 ORDER BY create_time DESC, id DESC",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            json!({
+                "id": row.get::<_, String>("id"),
+                "calendarId": row.get::<_, Option<String>>("calendar_id"),
+                "title": row.get::<_, Option<String>>("title"),
+                "body": row.get::<_, Option<String>>("body"),
+                "person": row.get::<_, Option<String>>("person"),
+                "createTime": row.get::<_, Option<String>>("create_time"),
+            })
+        })
+        .collect();
+
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 /// POST /calendar_assemble_control/setting —— 创建设置
 #[allow(non_snake_case)]
 pub async fn setting_create(
