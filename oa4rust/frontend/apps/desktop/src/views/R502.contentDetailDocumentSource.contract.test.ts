@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R494：内容详情页 source=document 分支走 document 域详情（GET /document/{id}）。
+ * R502：内容详情页 source=document 分支走 document 域详情（GET /document/{id}）。
  * 两端锁死：article 域仍是 GET /cms/article/{id}，document 域是 GET /document/{id}；
  * 反证：把 document 分支改回 getArticleDetail 后，②⑤ 必红（实跑结果见任务报告）。
  */
@@ -93,7 +93,7 @@ beforeEach(() => {
   H.articleDetail = { title: '示例文章', content: '文章正文', category: '通知', editor: '王工', updateTime: '2026-12-09' }
 })
 
-describe('R494 内容详情页 document 域分支', () => {
+describe('R502 内容详情页 document 域分支', () => {
   it('①门面两端路径：article 仍是 /cms/article/{id}，document 是 /document/{id}', async () => {
     const { contentCenterService } = await import('../../../../packages/apis/src/domainFacades')
     await contentCenterService.getArticleDetail('a-1')
