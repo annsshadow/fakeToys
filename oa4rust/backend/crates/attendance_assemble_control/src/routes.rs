@@ -122,9 +122,8 @@ pub fn attendance_assemble_control_routes(pool: Pool) -> Router {
         .route("/attendance/assemble/control/attendanceemployeeconfig/{id}", get(crate::attendanceemployeeconfig_id))
         .route("/attendance/assemble/control/attendanceemployeeconfig/{id}", delete(crate::attendanceemployeeconfig_delete))
         .route("/attendance/assemble/control/attendanceemployeeconfig", post(crate::attendanceemployeeconfig_create))
-        .route("/attendance/assemble/control/attendanceimportfileinfo/list/all", get(crate::attendanceimportfileinfo_list_all))
-        // 同一路径逐方法独立注册：GET 与 DELETE
-        .route("/attendance/assemble/control/attendanceimportfileinfo/{id}", get(crate::attendanceimportfileinfo_id))
+        // 读端下线（t14）：x_attendance_import_file_info 无生产写入（导入端点只收行数组，无文件语义），
+        // list/all 与 GET {id} 已移除；DELETE 保留既有归属门 + 管理员档。
         .route("/attendance/assemble/control/attendanceimportfileinfo/{id}", delete(crate::attendanceimportfileinfo_delete))
         .route("/attendance/assemble/control/attendanceschedulesetting/list/all", get(crate::attendanceschedulesetting_list_all))
         .route("/attendance/assemble/control/attendanceschedulesetting/list/topUnit/{name}", get(crate::attendanceschedulesetting_list_topUnit_name))

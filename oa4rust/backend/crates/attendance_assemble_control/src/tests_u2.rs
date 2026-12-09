@@ -429,4 +429,202 @@ mod u2_tests {
         assert_eq!(r.message.as_deref(), Some("attendance group not found"));
         assert!(r.data.is_none());
     }
+
+    // ── t14：statistic_do 把明细投影到 x_attendance_statisticshow ──────────
+
+    #[tokio::test]
+    async fn t14_statistic_do_projects_details_into_statisticshow() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::{Extension, Json, Path};
+
+        const ADMIN: &str = "t14-stat-admin";
+        const PERSON: &str = "t14-stat-person";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        let admin = ADMIN.to_string();
+        let person = PERSON.to_string();
+
+        // 先清后插：本用例可重复执行
+        c.execute(
+            "DELETE FROM x_attendance_statisticshow WHERE person_id = $1",
+            &[&person],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE person_id = $1",
+            &[&person],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't14-role-admin'", &[])
+            .await
+            .unwrap();
+
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t14-role-admin', 'admin', false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t14 statistic admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't14-role-admin', 't14-unit')",
+            &[&admin],
+        ).await.unwrap();
+        c.execute(
+            "INSERT INTO x_attendance_detail (id, person_id, date, status, unit_id, creator_person, creator, create_time, update_time) \
+             VALUES ('t14-detail-1', $1, '2026-08-03', 'normal', NULL, $1, $1, NOW()::text, NOW()::text), \
+                    ('t14-detail-2', $1, '2026-08-04', 'late', 't14-unit-x', $1, $1, NOW()::text, NOW()::text)",
+            &[&person],
+        ).await.unwrap();
+
+        let res = crate::statistic_do(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(ADMIN)),
+            Some(Json(
+                serde_json::json!({"personId": PERSON, "year": "2026", "month": "8"}),
+            )),
+        )
+        .await
+        .expect("statistic_do 必须成功");
+        let data = res.0.data.as_ref().expect("data");
+        assert_eq!(
+            data["projected"].as_i64(),
+            Some(2),
+            "两条明细应投影成两行: {data}"
+        );
+
+        // 直读投影表：行数与字段值都来自明细
+        let rows = c
+            .query(
+                "SELECT id, person_id, year, month, work_date, status, unit_id \
+             FROM x_attendance_statisticshow WHERE person_id = $1 ORDER BY id",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 2, "投影行数必须等于明细行数");
+        assert_eq!(
+            rows[0].get::<_, Option<String>>("id").as_deref(),
+            Some("sh-t14-detail-1")
+        );
+        assert_eq!(
+            rows[0].get::<_, Option<String>>("year").as_deref(),
+            Some("2026")
+        );
+        assert_eq!(
+            rows[0].get::<_, Option<String>>("month").as_deref(),
+            Some("8")
+        );
+        assert_eq!(
+            rows[0].get::<_, Option<String>>("work_date").as_deref(),
+            Some("2026-08-03")
+        );
+        assert_eq!(
+            rows[0].get::<_, Option<String>>("status").as_deref(),
+            Some("normal")
+        );
+        assert_eq!(rows[0].get::<_, Option<String>>("unit_id"), None);
+        assert_eq!(
+            rows[1].get::<_, Option<String>>("unit_id").as_deref(),
+            Some("t14-unit-x")
+        );
+
+        // 读端 1：/statisticshow/person/{name}/{year}/{month}
+        let read = crate::statisticshow_person_name_year_month(
+            Extension(pool.clone()),
+            Path((person.clone(), "2026".to_string(), "8".to_string())),
+        )
+        .await
+        .expect("读端必须成功");
+        let read_data = read.0.data.as_ref().expect("read data");
+        assert_eq!(read_data["personId"].as_str(), Some(PERSON));
+        assert_eq!(read_data["year"].as_str(), Some("2026"));
+        assert_eq!(read_data["month"].as_str(), Some("8"));
+        assert!(
+            read_data["status"].is_string(),
+            "status 必须来自明细: {read_data}"
+        );
+
+        // 读端 2：/statisticshow/persons/unit/{name}/{year}/{month}（unit_id 非空行）
+        let unit_read = crate::statisticshow_persons_unit_name_year_month(
+            Extension(pool.clone()),
+            Path((
+                "t14-unit-x".to_string(),
+                "2026".to_string(),
+                "8".to_string(),
+            )),
+        )
+        .await
+        .expect("unit 读端必须成功");
+        let unit_rows = unit_read
+            .0
+            .data
+            .as_ref()
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            unit_rows
+                .iter()
+                .any(|r| r["personId"].as_str() == Some(PERSON)
+                    && r["unitId"].as_str() == Some("t14-unit-x")),
+            "unit 读端必须看到 unit_id 行: {unit_rows:?}"
+        );
+
+        // 幂等：再跑一次不重复投影
+        let res2 = crate::statistic_do(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(ADMIN)),
+            Some(Json(
+                serde_json::json!({"personId": PERSON, "year": "2026", "month": "8"}),
+            )),
+        )
+        .await
+        .expect("第二次 statistic_do 必须成功");
+        assert_eq!(
+            res2.0.data.as_ref().unwrap()["projected"].as_i64(),
+            Some(0),
+            "重跑不得重复投影"
+        );
+
+        // 清理
+        c.execute(
+            "DELETE FROM x_attendance_statisticshow WHERE person_id = $1",
+            &[&person],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE person_id = $1",
+            &[&person],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't14-role-admin'", &[])
+            .await
+            .unwrap();
+    }
 }

@@ -430,22 +430,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceimportfileinfo_list_all",
-        method: HttpMethod::Get,
-        path: "/attendance/assemble/control/attendanceimportfileinfo/list/all",
-        description: "crate::attendanceimportfileinfo_list_all handler",
-        path_params: &[],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceimportfileinfo_id",
-        method: HttpMethod::Get,
-        path: "/attendance/assemble/control/attendanceimportfileinfo/{id}",
-        description: "crate::attendanceimportfileinfo_id handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceschedulesetting_list_all",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceschedulesetting/list/all",
@@ -2738,6 +2722,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Get,
         path: "/calendar_assemble_control/list/control/calendars",
         description: "list_control_calendars handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_calendar_assemble_control_calendar_assemble_control_message_list",
+        method: HttpMethod::Get,
+        path: "/calendar_assemble_control/message/list",
+        description: "crate::u2::message_list handler",
         path_params: &[],
         body_params: &[],
     },
@@ -26272,4 +26264,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3283;
+pub const GENERATED_TOOL_COUNT: usize = 3282;
