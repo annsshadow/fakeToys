@@ -31,10 +31,11 @@
     <ul v-else class="approval-done-list o2-list" data-testid="approval-done-list">
       <li v-for="row in visibleDone" :key="row.id" class="approval-done-row o2-card o2-list-row" data-testid="approval-done-row">
         <div class="o2-row-main">
-          <div class="o2-row-title done-title">{{ row.title ?? '—' }}</div>
+          <div class="o2-row-title done-title">{{ readableTitle(row.title ?? '—', row.processName) }}</div>
           <div class="o2-row-sub">
             <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" /></span>
             <span class="done-time">办理时间：{{ row.completedTime ?? row.createTime ?? '—' }}</span>
+            <span v-if="foldRawKeySubtext(row.title)" class="done-key-hint">{{ foldRawKeySubtext(row.title) }}</span>
           </div>
           <div class="o2-row-meta done-meta">
             <span>记录时间：{{ row.createTime ?? '—' }}</span>
@@ -68,6 +69,7 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
+import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag } from '@oa4rust/ui'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')
@@ -92,12 +94,19 @@ function openFlow(row: DoneRow): void {
 }
 function closeFlow(): void { selectedFlow.value = null }
 function reload(): void { void query.refetch() }
+/** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
+function readableTitle(title?: string, processName?: string): string {
+  const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))
+  return displayTodoTitle(kept.join(' ') || title, processName, '缺省名')
+}
+
 </script>
 <style scoped>
 .approval-done{display:grid;gap:var(--space-4);max-width:1180px;margin:0 auto}
 .approval-done-filters{margin:0}
 .o2-searchbar__field--compact{flex:0 0 180px}
 .filter-note{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-muted)}
+.done-key-hint{color:var(--ink-muted);font-size:12px}
 .approval-done-list{display:grid;gap:var(--space-3)}
 .approval-done-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
 .approval-done-row .o2-row-main{grid-column:1;display:flex;flex-direction:column;align-items:stretch;gap:var(--space-2);min-width:0}

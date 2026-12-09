@@ -13,7 +13,8 @@
       <ul v-else class="cc-rows">
         <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
           <div class="cc-row-head">
-            <span class="cc-title">标题：{{ row.title ?? '—' }}</span>
+            <span class="cc-title">标题：{{ readableTitle(row.title ?? '—', row.processName) }}</span>
+            <span v-if="foldRawKeySubtext(row.title)" class="cc-title-raw">{{ foldRawKeySubtext(row.title) }}</span>
             <StatusTag :status="row.xread ? '已读' : '未读'" :labelMap="{ '已读': '已读', '未读': '未读' }" :toneMap="{ '已读': 'neutral', '未读': 'warning' }" />
           </div>
           <div class="cc-row-meta">
@@ -38,6 +39,7 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
+import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { describeListError } from './listQuery'
 import { requireSuccess } from './envelopeGuard'
 interface CcRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; xread?: boolean }
@@ -58,6 +60,12 @@ const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }) }
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
+/** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
+function readableTitle(title?: string, processName?: string): string {
+  const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))
+  return displayTodoTitle(kept.join(' ') || title, processName, '缺省名')
+}
+
 </script>
 <style scoped>
 /* 卡片 / 标题 / 胶囊 / CTA 一律消费 o2-design.css 与共享组件，本页只保留行布局。 */
@@ -72,6 +80,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .cc-row:hover { border-color: var(--brand); box-shadow: var(--shadow-elev-1); }
 .cc-row-head { display: flex; grid-column: 1; align-items: center; gap: var(--space-2); min-width: 0; }
 .cc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.cc-title-raw { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: 400; }
 .cc-row-meta { display: flex; grid-column: 1; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
 .cc-row-action { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 @media (max-width: 720px) { .cc-row { grid-template-columns: minmax(0, 1fr); } .cc-row-action { grid-column: 1; grid-row: auto; justify-self: start; } }
