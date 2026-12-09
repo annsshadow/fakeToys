@@ -9,9 +9,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { textOrDash } from '../utils/display'
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'PersonDetailView.vue')
+const DISPLAY_TS = resolve(VDIR, '../utils/display.ts')
 const MAIN_TS = readFileSync(resolve(VDIR, '../main.ts'), 'utf8')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const has = () => existsSync(VIEW)
@@ -33,6 +35,14 @@ function between(start: string, end: string): string {
 const basic = () => between(A_OPEN, B_OPEN)
 const identity = () => between(B_OPEN, C_OPEN)
 const back = () => between(C_OPEN, '</template>')
+function loadTextOrDash(code: string): (value: unknown) => string {
+  const start = code.indexOf('export function textOrDash')
+  const end = code.indexOf('\n}', start) + 2
+  const body = code
+    .slice(start, end)
+    .replace('export function textOrDash(value: unknown): string', 'function textOrDash(value)')
+  return new Function(body + '\nreturn textOrDash')() as (value: unknown) => string
+}
 
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
@@ -69,7 +79,26 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
       expect(s, '基本信息缺按名字段 ' + field).toContain(field)
     }
     expect(s, '禁 split/parts 位置拆分').not.toMatch(/\.split\(|parts\[\d+\]/)
-    expect(s, '无后端支撑字段须诚实占位').toContain('—')
+    // t64：占位不再写成裸 '—'，由 textOrDash 统一提供；锁「五字段都被它包裹」且「它确实回退 '—'」。
+    for (const expr of ['textOrDash(detail.name', 'textOrDash(detail.credential', 'textOrDash(detail.unitName', 'textOrDash(detail.cell', 'textOrDash(detail.email']) {
+      expect(s, '字段未经统一空值兜底 ' + expr).toContain(expr)
+    }
+    expect(s, "不应再有裸 ?? '—'").not.toContain("?? '—'")
+    expect(textOrDash(''), '空串必须回退占位').toBe('—')
+    expect(textOrDash('   '), '全空白必须回退占位').toBe('—')
+  })
+
+  it("反证：textOrDash 退化为恒 String(value ?? '') 时占位断言必须失守（t64）", () => {
+    const source = readFileSync(DISPLAY_TS, 'utf8')
+    expect(loadTextOrDash(source)('   '), '加载器须真实可用').toBe('—')
+    const anchor = "text === '' ? '—' : text"
+    expect(source, '空白判断锚点须存在').toContain(anchor)
+    const mutated = source.replace(anchor, "String(value ?? '')")
+    expect(mutated, '反证注入须命中').not.toBe(source)
+    const naive = loadTextOrDash(mutated)
+    expect(naive(''), '退化实现不再回退占位').toBe('')
+    expect(naive('   '), '退化实现不再回退占位').toBe('   ')
+    expect(() => expect(naive('')).toBe(textOrDash('')), '正断言必须能抓住退化').toThrow()
   })
 
   it('身份与角色分区渲染身份/角色/组织字段，非空壳', () => {
