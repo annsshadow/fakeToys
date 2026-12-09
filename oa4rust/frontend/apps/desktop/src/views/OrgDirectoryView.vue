@@ -9,8 +9,33 @@
           <div class="o2-panel-head">
             <h2>组织架构</h2>
             <span class="o2-panel-head__meta">{{ departments.length }} 个顶级部门</span>
+            <span class="dept-actions">
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-dept-create-toggle" @click="openDeptCreate">新增部门</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-dept-rename-toggle" :disabled="!selectedUnitId" @click="openDeptRename">重命名</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-dept-delete-toggle" :disabled="!selectedUnitId" @click="openDeptDelete">删除</button>
+            </span>
           </div>
           <p class="orgchart-hint">展开 / 折叠层级，点击部门按部门筛选名册。</p>
+          <p class="orgchart-hint" data-testid="org-dept-parent-hint">父部门：{{ selectedUnitId ? selectedUnitId : '顶级' }}</p>
+          <form v-if="deptForm === 'create' || deptForm === 'rename'" class="o2-searchbar" data-testid="org-dept-form" @submit.prevent="submitDeptForm">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-dept-name">{{ deptForm === 'create' ? '新部门名称' : '部门新名称' }}</label>
+              <input id="org-dept-name" v-model="deptName" placeholder="部门名称" />
+            </span>
+            <span class="o2-searchbar__actions">
+              <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="deptSaving">{{ deptSaving ? '保存中…' : '保存' }}</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelDeptForm">取消</button>
+            </span>
+          </form>
+          <div v-if="deptForm === 'delete'" class="o2-searchbar" data-testid="org-dept-delete-confirm">
+            <span class="o2-searchbar__field">确认删除部门 {{ selectedUnitId }}？（后端软删，人员不随删）</span>
+            <span class="o2-searchbar__actions">
+              <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="deptSaving" @click="confirmDeptDelete">确认删除</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelDeptForm">取消</button>
+            </span>
+          </div>
+          <p v-if="deptError" class="state error-state" role="alert">{{ deptError }}</p>
+          <p v-if="deptMessage" class="filter-hint" role="status">{{ deptMessage }}</p>
           <EmptyState v-if="departments.length === 0" title="暂无部门数据" />
           <ul v-else class="dept-list">
             <li v-for="(dept, i) in departments" :key="String(dept.id ?? dept.name ?? i)">
@@ -88,6 +113,39 @@
             <dt>手机号</dt><dd>{{ String(personDetail.cell ?? personDetail.phone ?? '—') }}</dd>
             <dt>邮箱</dt><dd>{{ String(personDetail.email ?? '—') }}</dd>
           </dl>
+          <div class="detail-actions o2-cell-actions" data-testid="org-person-actions">
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-edit-toggle" @click="openPersonEdit">编辑</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-lock-toggle" @click="togglePersonLock">{{ selectedPersonLocked ? '解锁' : '锁定' }}</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-reset-password" @click="resetSelectedPassword">重置密码</button>
+            <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" data-testid="org-person-delete-toggle" @click="personDeleteOpen = true">删除</button>
+          </div>
+          <form v-if="personEditOpen" class="o2-searchbar" data-testid="org-person-edit" @submit.prevent="submitPersonEdit">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-edit-name">姓名</label>
+              <input id="org-person-edit-name" v-model="personEditForm.name" />
+            </span>
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-edit-mobile">手机号</label>
+              <input id="org-person-edit-mobile" v-model="personEditForm.mobile" />
+            </span>
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-edit-email">邮箱</label>
+              <input id="org-person-edit-email" v-model="personEditForm.email" />
+            </span>
+            <span class="o2-searchbar__actions">
+              <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="personSaving">{{ personSaving ? '保存中…' : '保存' }}</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelPersonEdit">取消</button>
+            </span>
+          </form>
+          <div v-if="personDeleteOpen" class="o2-searchbar" data-testid="org-person-delete-confirm">
+            <span class="o2-searchbar__field">确认删除人员 {{ selectedPersonId }}？（后端软删）</span>
+            <span class="o2-searchbar__actions">
+              <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="personSaving" @click="confirmPersonDelete">确认删除</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="personDeleteOpen = false">取消</button>
+            </span>
+          </div>
+          <p v-if="personActionError" class="state error-state" role="alert">{{ personActionError }}</p>
+          <p v-if="personActionMessage" class="filter-hint" role="status">{{ personActionMessage }}</p>
         </section>
       </div>
     </AsyncState>
@@ -200,6 +258,159 @@ async function submitCreate(): Promise<void> {
     creating.value = false
   }
 }
+// t3：组织管理写操作。全部经 orgPersonService 已注册 control 端点，信封错误在此转为可见提示，不伪造成功。
+const deptForm = ref<'' | 'create' | 'rename' | 'delete'>('')
+const deptName = ref('')
+const deptSaving = ref(false)
+const deptError = ref('')
+const deptMessage = ref('')
+function findUnitName(id: string): string {
+  let found = ''
+  function walk(rows: Record<string, unknown>[]): void {
+    for (const row of rows) {
+      if (found) return
+      if (String(row.id ?? row.name ?? '') === id) { found = String(row.name ?? ''); return }
+      const children = row.children
+      if (Array.isArray(children)) walk(children as Record<string, unknown>[])
+    }
+  }
+  walk(departments.value)
+  return found
+}
+function openDeptCreate(): void { deptForm.value = 'create'; deptName.value = ''; deptError.value = ''; deptMessage.value = '' }
+function openDeptRename(): void {
+  if (!selectedUnitId.value) { deptError.value = '请先在部门树中选中部门'; return }
+  deptForm.value = 'rename'; deptName.value = findUnitName(selectedUnitId.value); deptError.value = ''; deptMessage.value = ''
+}
+function openDeptDelete(): void {
+  if (!selectedUnitId.value) { deptError.value = '请先在部门树中选中部门'; return }
+  deptForm.value = 'delete'; deptError.value = ''; deptMessage.value = ''
+}
+function cancelDeptForm(): void { deptForm.value = ''; deptError.value = '' }
+async function submitDeptForm(): Promise<void> {
+  const name = deptName.value.trim()
+  deptError.value = ''
+  if (!name) { deptError.value = '请输入部门名称'; return }
+  if (deptSaving.value) return
+  deptSaving.value = true
+  try {
+    if (deptForm.value === 'create') {
+      const created = await orgPersonService.createUnit({ name, parentId: selectedUnitId.value })
+      const envelope = (created ?? {}) as { data?: { id?: unknown }; id?: unknown }
+      const newId = String(envelope.data?.id ?? envelope.id ?? '')
+      deptMessage.value = '已新增部门 ' + name
+      if (newId) selectedUnitId.value = newId
+    } else if (deptForm.value === 'rename') {
+      await orgPersonService.updateUnit(selectedUnitId.value, { name })
+      deptMessage.value = '已重命名部门为 ' + name
+    }
+    deptForm.value = ''
+    await treeQuery.refetch()
+  } catch (e) {
+    deptError.value = e instanceof Error ? e.message : '部门操作失败'
+  } finally {
+    deptSaving.value = false
+  }
+}
+async function confirmDeptDelete(): Promise<void> {
+  if (!selectedUnitId.value || deptSaving.value) return
+  deptError.value = ''
+  deptSaving.value = true
+  try {
+    const removedId = selectedUnitId.value
+    await orgPersonService.deleteUnit(removedId)
+    deptMessage.value = '已删除部门 ' + removedId
+    selectedUnitId.value = ''
+    deptForm.value = ''
+    await treeQuery.refetch()
+  } catch (e) {
+    deptError.value = e instanceof Error ? e.message : '删除部门失败'
+  } finally {
+    deptSaving.value = false
+  }
+}
+const selectedPersonRow = computed<Record<string, unknown> | null>(() => people.value.find((p) => String(p.id ?? p.unique ?? '') === selectedPersonId.value) ?? null)
+const selectedPersonLocked = computed(() => String(selectedPersonRow.value?.status ?? '').toLowerCase().includes('lock'))
+const personEditOpen = ref(false)
+const personDeleteOpen = ref(false)
+const personSaving = ref(false)
+const personActionError = ref('')
+const personActionMessage = ref('')
+const personEditForm = ref({ name: '', mobile: '', email: '' })
+async function refreshPersonViews(): Promise<void> {
+  if (selectedUnitId.value || appliedKeyword.value) await peopleQuery.refetch()
+  await detailQuery.refetch()
+}
+function openPersonEdit(): void {
+  const row = selectedPersonRow.value ?? {}
+  personEditForm.value = { name: String(row.name ?? ''), mobile: String(row.mobile ?? ''), email: String(row.email ?? '') }
+  personEditOpen.value = true; personDeleteOpen.value = false; personActionError.value = ''; personActionMessage.value = ''
+}
+function cancelPersonEdit(): void { personEditOpen.value = false; personActionError.value = '' }
+async function submitPersonEdit(): Promise<void> {
+  if (!selectedPersonId.value || personSaving.value) return
+  personActionError.value = ''
+  personSaving.value = true
+  try {
+    await orgPersonService.updatePerson(selectedPersonId.value, { name: personEditForm.value.name.trim(), mobile: personEditForm.value.mobile.trim(), email: personEditForm.value.email.trim() })
+    personActionMessage.value = '人员资料已更新'
+    personEditOpen.value = false
+    await refreshPersonViews()
+  } catch (e) {
+    personActionError.value = e instanceof Error ? e.message : '更新人员失败'
+  } finally {
+    personSaving.value = false
+  }
+}
+async function togglePersonLock(): Promise<void> {
+  if (!selectedPersonId.value || personSaving.value) return
+  personActionError.value = ''
+  personSaving.value = true
+  try {
+    if (selectedPersonLocked.value) {
+      await orgPersonService.unlockPerson(selectedPersonId.value)
+      personActionMessage.value = '已解锁账号'
+    } else {
+      await orgPersonService.lockPerson(selectedPersonId.value, { desc: '管理员在通讯录锁定', lockExpiredTime: '' })
+      personActionMessage.value = '已锁定账号'
+    }
+    await refreshPersonViews()
+  } catch (e) {
+    personActionError.value = e instanceof Error ? e.message : '锁定状态变更失败'
+  } finally {
+    personSaving.value = false
+  }
+}
+async function resetSelectedPassword(): Promise<void> {
+  if (!selectedPersonId.value || personSaving.value) return
+  personActionError.value = ''
+  personSaving.value = true
+  try {
+    await orgPersonService.resetPersonPassword(selectedPersonId.value)
+    personActionMessage.value = '密码已重置（后端置空，需重新设置）'
+  } catch (e) {
+    personActionError.value = e instanceof Error ? e.message : '重置密码失败'
+  } finally {
+    personSaving.value = false
+  }
+}
+async function confirmPersonDelete(): Promise<void> {
+  if (!selectedPersonId.value || personSaving.value) return
+  personActionError.value = ''
+  personSaving.value = true
+  try {
+    await orgPersonService.deletePerson(selectedPersonId.value)
+    personActionMessage.value = '人员已删除'
+    personDeleteOpen.value = false
+    selectedPersonId.value = ''
+    if (selectedUnitId.value) await peopleQuery.refetch()
+    await treeQuery.refetch()
+  } catch (e) {
+    personActionError.value = e instanceof Error ? e.message : '删除人员失败'
+  } finally {
+    personSaving.value = false
+  }
+}
 function toggleDept(id: string): void {
   const next = new Set(expandedIds.value)
   if (next.has(id)) next.delete(id); else next.add(id)
@@ -214,6 +425,8 @@ function toggleDept(id: string): void {
 .org-master-detail.has-detail { grid-template-columns: 260px minmax(280px, 1fr); }
 .tree-panel { position: sticky; top: var(--space-3); max-height: calc(100vh - 140px); overflow: auto; }
 .orgchart-hint { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.dept-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+.detail-actions { margin-top: var(--space-3); }
 .filter-hint { margin: 0 0 var(--space-2); color: var(--ink-secondary); font-size: var(--font-size-xs); }
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
 .list-panel .o2-panel-head { flex-wrap: wrap; gap: var(--space-2); }
