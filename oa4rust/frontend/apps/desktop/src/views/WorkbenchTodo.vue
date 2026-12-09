@@ -27,10 +27,10 @@
     <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload" />
     <EmptyState v-if="!query.isLoading.value && !query.error.value && !sortedTodos.length" title="暂无需要处理的事项" description="当前筛选条件下没有待办。" role="alert" />
     <ul v-else class="workbench-todo-list" data-testid="workbench-todo-list">
-      <li v-for="row in sortedTodos" :key="row.id" class="workbench-todo-row o2-list-row o2-card" data-testid="workbench-todo-row">
+      <li v-for="row in sortedTodos" :key="row.id" class="workbench-todo-row o2-list-row o2-card" data-testid="workbench-todo-row" :data-status="row.status ?? ''" :data-task-status="row.taskStatus ?? ''" :data-job-id="row.jobId ?? ''">
         <div class="o2-row-main">
-          <router-link v-if="detailPath(row)" class="o2-row-title" :to="detailPath(row)">{{ row.title }}</router-link>
-          <span v-else class="o2-row-title" :data-testid="'todo-no-detail-' + row.id">{{ row.title }}</span>
+          <router-link v-if="detailPath(row)" class="o2-row-title" :to="detailPath(row)">{{ displayTitle(row.title) }}</router-link>
+          <span v-else class="o2-row-title" :data-testid="'todo-no-detail-' + row.id">{{ displayTitle(row.title) }}</span>
           <StatusTag :status="row.status ?? ''" :toneMap="TODO_STATUS_TONES" />
         </div>
         <div class="o2-row-sub">
@@ -40,7 +40,7 @@
           <span>截止：{{ row.dueTime || '—' }}</span>
         </div>
         <div class="o2-row-sub">
-          <span>状态：{{ row.status }}</span><span>创建：{{ row.createTime || '—' }}</span><span>任务：{{ row.taskStatus || '—' }}</span><span>流程标识：{{ row.jobId || '—' }}</span><span>当前节点：{{ row.currentNode || '—' }}</span>
+          <span>状态：<StatusTag :status="row.status ?? ''" /></span><span>创建：{{ row.createTime || '—' }}</span><span>任务：<StatusTag v-if="row.taskStatus" :status="row.taskStatus" /><template v-else>—</template></span><span>流程标识：{{ row.jobId || '—' }}</span><span>当前节点：{{ row.currentNode || '—' }}</span>
         </div>
         <div class="o2-row-actions">
           <router-link v-if="detailPath(row)" class="o2-cta-link" :to="detailPath(row)">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
@@ -85,6 +85,13 @@ const sortedTodos = computed(() => { const rows = [...visibleTodos.value]; const
 const sortLabel = computed(() => ({ createTime: '创建时间', title: '标题', status: '状态' })[sortBy.value])
 function onSearch(): void { appliedKeyword.value = keyword.value; page.value = 1 }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
+/** 后端 u2.rs:2266 把活动令牌拼进任务标题（format!("start:{title}")），展示层剥一次；未证实的令牌原样保留。 */
+function stripActivityToken(title?: string): string {
+  const text = String(title ?? '')
+  const stripped = text.replace(/^start:/i, '')
+  return stripped.trim() ? stripped : text
+}
+function displayTitle(title?: string): string { return stripActivityToken(title) }
 function sourceLabel(source?: string): string {
   if (!source) return '未标注'
   if (/approve|approval|审批/i.test(source)) return '审批'
@@ -103,4 +110,5 @@ function detailPath(row: TodoRow): string {
 .workbench-todo-filter input { flex: 1; min-width: 160px; }
 .filter-hint { display: inline-flex; align-items: center; min-height: 36px; font-size: var(--font-size-xs); color: var(--text-muted); }
 .workbench-todo-sort { margin-bottom: var(--space-3); font-size: var(--font-size-sm); color: var(--text-secondary); }
+.o2-row-sub :deep(.o2-status) { vertical-align: middle; }
 </style>
