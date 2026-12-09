@@ -43,6 +43,9 @@ pub fn router(pool: Pool) -> Router {
     Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/ready", get(ready))
+        // 指标端点：聚合只读，但暴露内部路由与延迟分布，RBAC 注册为
+        // Authenticated（见 middleware::rbac 的 with_defaults），抓取端带会话令牌。
+        .route("/metrics", get(crate::metrics::metrics_endpoint))
         .with_state(pool)
 }
 
@@ -120,6 +123,28 @@ mod tests {
         let (status, body) = get_text(router(mock_pool()), "/health").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body, "ok");
+    }
+
+    #[tokio::test]
+    async fn metrics_route_returns_prometheus_text() {
+        // get_text 的上限是 4KB，指标文本会超：这里单独放大读取上限。
+        let res = router(mock_pool())
+            .oneshot(
+                Request::builder()
+                    .uri("/metrics")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = to_bytes(res.into_body(), 1024 * 1024).await.unwrap();
+        let body = String::from_utf8_lossy(&body);
+        assert!(
+            body.contains("# TYPE oa4rust_http_requests_total counter"),
+            "body: {body}"
+        );
+        assert!(body.contains("# TYPE oa4rust_http_request_duration_seconds histogram"));
     }
 
     #[tokio::test]

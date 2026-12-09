@@ -292,9 +292,49 @@ fn request_id_header() -> HeaderName {
     HeaderName::from_static(REQUEST_ID_HEADER)
 }
 
+/// 慢请求日志阈值（毫秒）的环境变量名。
+pub const SLOW_REQUEST_ENV: &str = "SLOW_REQUEST_MS";
+
+/// 慢请求日志阈值的缺省值：1 秒。多数接口在毫秒级，超过 1s 基本就是
+/// 慢查询、大导出或下游抖动。设为 0 关闭慢请求日志。
+pub const DEFAULT_SLOW_REQUEST_MS: u64 = 1000;
+
+/// 解析慢请求阈值：非法值回落缺省，0 表示关闭。
+pub fn slow_request_threshold_from(raw: Option<&str>) -> u64 {
+    match raw.map(str::trim) {
+        Some(value) if !value.is_empty() => value.parse::<u64>().unwrap_or(DEFAULT_SLOW_REQUEST_MS),
+        _ => DEFAULT_SLOW_REQUEST_MS,
+    }
+}
+
+fn slow_request_threshold_ms() -> u64 {
+    slow_request_threshold_from(std::env::var(SLOW_REQUEST_ENV).ok().as_deref())
+}
+
+/// 是否记为慢请求：阈值 0 关闭；latency 达到阈值即算慢。
+fn is_slow_request(latency_ms: u64, threshold_ms: u64) -> bool {
+    threshold_ms > 0 && latency_ms >= threshold_ms
+}
+
 pub async fn trace_middleware(request: Request<Body>, next: Next) -> Response {
+    trace_with_slow_threshold(request, next, slow_request_threshold_ms()).await
+}
+
+/// trace 的实际实现；阈值显式传入，测试可注入而不依赖进程环境变量。
+async fn trace_with_slow_threshold(
+    request: Request<Body>,
+    next: Next,
+    slow_threshold_ms: u64,
+) -> Response {
     let method = request.method().clone();
     let uri = request.uri().clone();
+    // 路由模板（如 /person/{id}）而不是原始 URI：指标标签必须是有界的。
+    // 404 记 unmatched，避免扫描器的随机路径灌进指标。
+    let route = request
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map(|matched| matched.as_str().to_owned())
+        .unwrap_or_else(|| "unmatched".to_owned());
     let request_id = request
         .headers()
         .get(request_id_header())
@@ -312,17 +352,32 @@ pub async fn trace_middleware(request: Request<Body>, next: Next) -> Response {
 
     let started = std::time::Instant::now();
     let mut response = REQUEST_CONTEXT.scope(request_ctx, next.run(request)).await;
-    let latency_ms = started.elapsed().as_millis() as u64;
+    let latency = started.elapsed();
+    let latency_ms = latency.as_millis() as u64;
     let status = response.status().as_u16();
+
+    crate::metrics::record_request(method.as_str(), &route, status, latency);
 
     if let Ok(value) = HeaderValue::from_str(&request_id) {
         response.headers_mut().insert(request_id_header(), value);
     }
 
+    let slow = is_slow_request(latency_ms, slow_threshold_ms);
     if response.status().is_server_error() {
-        warn!(?method, ?uri, status, latency_ms, request_id = %request_id, "server error");
+        warn!(?method, ?uri, route = %route, status, latency_ms, slow, request_id = %request_id, "server error");
+    } else if slow {
+        warn!(
+            ?method,
+            ?uri,
+            route = %route,
+            status,
+            latency_ms,
+            slow_threshold_ms,
+            request_id = %request_id,
+            "slow request"
+        );
     } else {
-        info!(?method, ?uri, status, latency_ms, request_id = %request_id, "request completed");
+        info!(?method, ?uri, route = %route, status, latency_ms, request_id = %request_id, "request completed");
     }
 
     response
@@ -916,13 +971,81 @@ mod cov_middleware_tests {
             .unwrap()
             .to_string();
 
+        // 慢请求日志：同一全局 capture 内再打一条，阈值 1ms 注入。
+        async fn trace_with_threshold_1(request: Request<Body>, next: Next) -> Response {
+            trace_with_slow_threshold(request, next, 1).await
+        }
+        let slow_app = Router::new()
+            .route(
+                "/slow",
+                get(|| async {
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                    "slow"
+                }),
+            )
+            .layer(axum::middleware::from_fn(trace_with_threshold_1));
+        let slow_resp = slow_app
+            .oneshot(Request::builder().uri("/slow").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(slow_resp.status(), axum::http::StatusCode::OK);
+
         let out = String::from_utf8(capture.lock().unwrap().clone()).unwrap();
         assert!(out.contains("request completed"), "缺少访问日志：{out}");
+        assert!(out.contains("slow request"), "缺少慢请求日志：{out}");
+        assert!(
+            out.contains("slow_threshold_ms=1"),
+            "慢请求日志缺阈值：{out}"
+        );
+        assert!(out.contains("route=/slow"), "慢请求日志缺路由：{out}");
         assert!(out.contains("status=200"), "日志缺 status：{out}");
         assert!(out.contains("latency_ms="), "日志缺耗时：{out}");
         assert!(
             out.contains(&rid),
             "日志中的 request_id 与响应头不一致：{out}"
+        );
+    }
+
+    #[test]
+    fn slow_request_threshold_parses_env_with_fallback() {
+        assert_eq!(slow_request_threshold_from(None), DEFAULT_SLOW_REQUEST_MS);
+        assert_eq!(slow_request_threshold_from(Some("250")), 250);
+        assert_eq!(slow_request_threshold_from(Some("0")), 0);
+        assert_eq!(
+            slow_request_threshold_from(Some("")),
+            DEFAULT_SLOW_REQUEST_MS
+        );
+        assert_eq!(
+            slow_request_threshold_from(Some("not-a-number")),
+            DEFAULT_SLOW_REQUEST_MS
+        );
+    }
+
+    #[test]
+    fn slow_request_threshold_boundaries() {
+        assert!(!is_slow_request(999, 1000));
+        assert!(is_slow_request(1000, 1000));
+        assert!(is_slow_request(5000, 1000));
+        assert!(!is_slow_request(5000, 0));
+    }
+
+    #[tokio::test]
+    async fn trace_middleware_records_metrics_with_matched_route() {
+        let app = Router::new()
+            .route("/metrics-probe", get(|| async { "probe" }))
+            .layer(axum::middleware::from_fn(trace_middleware));
+        app.oneshot(
+            Request::builder()
+                .uri("/metrics-probe")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        let text = crate::metrics::global().render();
+        assert!(
+            text.contains("oa4rust_http_requests_total{method=\"GET\",route=\"/metrics-probe\",status=\"200\"}"),
+            "指标缺少路由模板标签：{text}"
         );
     }
 
