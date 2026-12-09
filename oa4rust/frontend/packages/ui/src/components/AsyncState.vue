@@ -9,6 +9,6 @@ const emit = defineEmits<{ retry: [] }>()
 </template>
 <style scoped>
 .o2-async{padding:var(--space-8);text-align:center;color:var(--ink-muted)}
-.o2-async--error{color:var(--danger)}
+.o2-async--error{color:var(--color-error)}
 .o2-async button{margin-left:var(--space-2);padding:6px 12px;border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface);color:var(--brand);cursor:pointer}
 </style>

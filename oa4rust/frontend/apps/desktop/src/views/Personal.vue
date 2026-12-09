@@ -793,6 +793,7 @@ async function loadPersonalTwin2() {
 .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .form-input{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 12px;color:var(--ink);font-size:14px}
 .form-input:focus{outline:none;border-color:var(--brand)}
+.form-input:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;cursor:pointer;font-weight:600;font-size:13px;transition:all var(--duration-fast) var(--ease-out)}
 .save-btn:disabled{opacity:.6;cursor:not-allowed}
 .error-msg{color:var(--color-error);font-size:13px;padding:8px 0}

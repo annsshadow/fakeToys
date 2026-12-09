@@ -90,5 +90,5 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .list-panel { margin-bottom: var(--space-3); }
 .doc-table tbody tr { cursor: pointer; }
 .doc-table tbody tr.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
-.error-state { color: var(--danger); }
+.error-state { color: var(--color-error); }
 </style>

@@ -74,7 +74,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .cc-count { margin: 0; color: var(--ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .cc-limit { margin: var(--space-1) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .cc-state { padding: var(--space-3); color: var(--ink-muted); font-size: var(--font-size-sm); }
-.cc-error { display: flex; align-items: center; gap: var(--space-2); color: var(--danger); }
+.cc-error { display: flex; align-items: center; gap: var(--space-2); color: var(--color-error); }
 .cc-rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .cc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface); transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .cc-row:hover { border-color: var(--brand); box-shadow: var(--shadow-elev-1); }

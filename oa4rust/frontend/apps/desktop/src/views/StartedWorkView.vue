@@ -1,5 +1,5 @@
 <template>
-  <div class="started-work" data-testid="started-work-view">
+  <div class="started-work page-shell" data-testid="started-work-view">
     <PageHeader title="我发起的审批" subtitle="只看我发起的事项：列表 + 当前节点 + 催办，同页闭环">
       <template #notice><NoticeBar tone="info" text="数据源暂不提供当前节点名称，相关列以 — 显示；催办结果以服务端实际响应为准，未确认前不显示成功。" /></template>
     </PageHeader>
@@ -86,7 +86,7 @@ async function doUrge(): Promise<void> {
 function reload(): void { void worksQuery.refetch() }
 </script>
 <style scoped>
-.started-work{padding:var(--spacing-page);max-width:1100px;margin:0 auto}
+.started-work{max-width:1100px;margin:0 auto}
 .started-work-master{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:var(--space-4);align-items:start}
 /* 卡片 / 标题 / 检索条一律消费 o2-design.css 共享原语，本页只保留表格与布局胶水。 */
 .table-wrap{overflow-x:auto}

@@ -84,15 +84,15 @@ function displayTitle(item: TodoItem): string {
 </script>
 
 <style scoped>
-.approval-todo { padding: 20px; max-width: 1180px; margin: 0 auto; }
+.approval-todo { max-width: 1180px; margin: 0 auto; }
 .todo-hero { padding: 18px 24px; margin-bottom: 16px; }
-.todo-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
+.todo-hero h1 { font-size: var(--font-size-xl); margin: 0 0 6px; }
 .todo-hero p { margin: 0; opacity: .8; }
 .todo-filter { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .todo-filter label { font-size: .85rem; }
 .todo-filter input { flex: 1; min-width: 160px; }
 .state { padding: 20px; text-align: center; }
-.error-state { color: var(--danger); }
+.error-state { color: var(--color-error); }
 .todo-list { display: grid; gap: 10px; }
 .todo-item { padding: 14px 16px; }
 .todo-title { font-weight: 600; }
