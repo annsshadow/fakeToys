@@ -189,7 +189,7 @@ function saveToggles() {
 .slider:before{content:'';position:absolute;height:18px;width:18px;left:2px;bottom:2px;background:white;border-radius:50%;transition:all var(--duration-fast)}
 input:checked+.slider{background:var(--brand);border-color:var(--brand)}
 input:checked+.slider:before{transform:translateX(20px)}
-.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;font-weight:600;cursor:pointer;font-size:14px;transition:all var(--duration-fast) var(--ease-out)}
+.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:var(--on-brand);font-weight:600;cursor:pointer;font-size:14px;transition:all var(--duration-fast) var(--ease-out)}
 .save-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--brand-soft)}
 .save-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
 .about-info{display:flex;align-items:center;gap:20px;padding:20px}
