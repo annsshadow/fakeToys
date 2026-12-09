@@ -10,13 +10,14 @@ import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError } from '@/utils/loadList'
-import { describeProcessError, loadProcessPage, mergeProcessRows } from './processList'
+import { describeProcessError, loadProcessPage, mergeProcessRows, type ProcessTab } from './processList'
 
-type TabKey = 'pending' | 'done' | 'started'
+type TabKey = 'pending' | 'done' | 'started' | 'read'
 const tabs: { key: TabKey; label: string }[] = [
   { key: 'pending', label: '待办' },
   { key: 'done', label: '已办' },
   { key: 'started', label: '我发起' },
+  { key: 'read', label: '抄送' },
 ]
 const active = ref<TabKey>('pending')
 const rows = ref<Record<string, unknown>[]>([])
@@ -201,7 +202,9 @@ function fetchPage(tab: TabKey, targetPage: number, size: number) {
     ? processApi.pendingList(targetPage, size)
     : tab === 'done'
       ? processApi.completedList(targetPage, size)
-      : processApi.startedList(targetPage, size)
+      : tab === 'started'
+        ? processApi.startedList(targetPage, size)
+        : processApi.readList(targetPage, size)
 }
 
 async function loadFirst() {
@@ -211,7 +214,9 @@ async function loadFirst() {
   loading.value = true
   loadError.value = ''
   try {
-    const result = await loadProcessPage<Record<string, unknown>>(fetchPage, targetTab, 1)
+    // 抄送与三旧页签共用分页管线；ProcessTab（processList.ts，不在本任务 inScope）尚未含 read，
+    // 这里只在类型边界收窄，运行值原样传给 fetchPage。
+    const result = await loadProcessPage<Record<string, unknown>>(fetchPage, targetTab as ProcessTab, 1)
     if (!pageGate.isLatest(token)) return
     rows.value = mergeProcessRows<Record<string, unknown>>([], result.rows)
     page.value = result.page
@@ -234,7 +239,7 @@ async function loadMore() {
   loadingMore.value = true
   loadError.value = ''
   try {
-    const result = await loadProcessPage<Record<string, unknown>>(fetchPage, targetTab, page.value + 1)
+    const result = await loadProcessPage<Record<string, unknown>>(fetchPage, targetTab as ProcessTab, page.value + 1)
     // 加载期间切了页签：这一页属于旧页签，丢弃，避免把旧数据并进新列表。
     if (!pageGate.isLatest(token) || active.value !== targetTab) return
     rows.value = mergeProcessRows<Record<string, unknown>>(rows.value, result.rows)
@@ -315,7 +320,7 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
     <view class="o2-page-head">
       <view class="o2-eyebrow">流程</view>
       <view class="o2-title">审批中心</view>
-      <view class="o2-subtitle">待办 / 已办 / 我发起 · 数据来自流程服务</view>
+      <view class="o2-subtitle">待办 / 已办 / 我发起 / 抄送 · 数据来自流程服务</view>
     </view>
 
     <view class="process-section" role="region" aria-label="流程筛选">
