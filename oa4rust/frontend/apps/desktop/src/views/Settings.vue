@@ -165,8 +165,6 @@ function saveToggles() {
 <style scoped>
 .settings-view{display:flex;flex-direction:column;gap:16px;height:100%}
 .view-header{padding:16px 24px}
-.view-header h1{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--brand);margin:0 0 4px;text-shadow:0 0 15px var(--brand-soft)}
-.subtitle{font-size:12px;color:var(--ink-muted);margin:0}
 .settings-layout.ai-grid-2{display:flex;flex:1;gap:var(--space-4);min-height:0;padding:var(--space-2) 0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .s-sidebar{width:200px;flex-shrink:0;padding:12px}

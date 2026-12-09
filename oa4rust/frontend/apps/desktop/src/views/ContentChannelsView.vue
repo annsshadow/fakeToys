@@ -46,8 +46,7 @@ function reload(): void { void qc.invalidateQueries({ queryKey: ['r31', 'content
 </script>
 <style scoped>
 .content-channels { padding: 20px; max-width: 1180px; margin: 0 auto; }
-.o2-card { padding: 16px; margin-bottom: 18px; }
-.o2-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.overview-section, .list-section, .back-section { margin-bottom: var(--space-3); }
 .cc-count { font-size: 2rem; font-weight: 700; margin: 0; }
 .cc-limit { opacity: .75; font-size: .9rem; }
 .cc-state { padding: 12px; opacity: .8; }

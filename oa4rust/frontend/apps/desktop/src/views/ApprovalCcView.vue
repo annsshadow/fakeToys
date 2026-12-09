@@ -16,13 +16,17 @@
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
       <ul v-else class="cc-rows">
         <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
-          <span class="cc-title">标题：{{ row.title ?? '—' }}</span>
-          <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
-          <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
-          <span class="cc-id">记录号：{{ row.id }}</span>
-          <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
-          <StatusTag :status="row.xread ? '已读' : '未读'" :labelMap="{ '已读': '已读', '未读': '未读' }" :toneMap="{ '已读': 'neutral', '未读': 'warning' }" />
-          <router-link class="o2-cta-link" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+          <div class="cc-row-head">
+            <span class="cc-title">标题：{{ row.title ?? '—' }}</span>
+            <StatusTag :status="row.xread ? '已读' : '未读'" :labelMap="{ '已读': '已读', '未读': '未读' }" :toneMap="{ '已读': 'neutral', '未读': 'warning' }" />
+          </div>
+          <div class="cc-row-meta">
+            <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
+            <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
+            <span class="cc-id">记录号：{{ row.id }}</span>
+            <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
+          </div>
+          <router-link class="o2-cta-link cc-row-action" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
         </li>
       </ul>
     </section>
@@ -61,16 +65,22 @@ function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 </script>
 <style scoped>
-.approval-cc { padding: 20px; max-width: 1180px; margin: 0 auto; }
-.cc-hero { padding: 20px 24px; margin-bottom: 18px; }
-.cc-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.cc-hero p { margin: 0; opacity: .8; }
-.o2-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.o2-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
-.cc-count { font-size: 2rem; font-weight: 700; margin: 0; }
-.cc-limit { opacity: .75; font-size: .9rem; }
-.cc-state { padding: 12px; opacity: .8; }
-.cc-error { display: flex; gap: 12px; align-items: center; }
-.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hairline); align-items: center; }
-@media (max-width: 720px) { .cc-row { flex-direction: column; align-items: flex-start; } }
+/* 卡片 / 标题 / 胶囊 / CTA 一律消费 o2-design.css 与共享组件，本页只保留行布局。 */
+.approval-cc { max-width: 1180px; margin: 0 auto; }
+.cc-hero { margin-bottom: var(--space-3); }
+.cc-hero h1 { margin: 0 0 6px; color: var(--ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.cc-hero p { margin: 0; color: var(--ink-muted); font-size: var(--font-size-sm); }
+.overview-section, .list-section, .back-section { margin-bottom: var(--space-3); }
+.cc-count { margin: 0; color: var(--ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.cc-limit { margin: var(--space-1) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.cc-state { padding: var(--space-3); color: var(--ink-muted); font-size: var(--font-size-sm); }
+.cc-error { display: flex; align-items: center; gap: var(--space-2); color: var(--danger); }
+.cc-rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.cc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface); transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.cc-row:hover { border-color: var(--brand); box-shadow: var(--shadow-elev-1); }
+.cc-row-head { display: flex; grid-column: 1; align-items: center; gap: var(--space-2); min-width: 0; }
+.cc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.cc-row-meta { display: flex; grid-column: 1; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.cc-row-action { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+@media (max-width: 720px) { .cc-row { grid-template-columns: minmax(0, 1fr); } .cc-row-action { grid-column: 1; grid-row: auto; justify-self: start; } }
 </style>

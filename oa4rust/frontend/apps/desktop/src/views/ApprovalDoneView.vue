@@ -6,17 +6,23 @@
       <template #notice><NoticeBar tone="warn" text="数据源暂不提供办理结果，结果筛选暂不可用；只读流转仅在行内给出可映射的 job id 时加载。" /></template>
     </PageHeader>
 
-    <form class="approval-done-filters o2-card" data-testid="approval-done-filters" @submit.prevent>
-      <label for="done-result-filter">按办理结果筛选</label>
-      <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选" :disabled="resultUnavailable" aria-disabled="true" title="数据源暂不提供办理结果">
-        <option value="">全部结果</option><option value="通过">通过</option><option value="退回">退回</option><option value="其他">其他</option>
-      </select>
-      <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="onApplyResult" :disabled="resultUnavailable">应用结果</button>
-      <label for="done-time-order">按记录时间排序</label>
-      <select id="done-time-order" v-model="timeOrder" aria-label="按办理时间排序">
-        <option value="desc">时间倒序</option><option value="asc">时间正序</option>
-      </select>
-      <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">刷新</button>
+    <form class="approval-done-filters o2-card o2-searchbar" data-testid="approval-done-filters" @submit.prevent>
+      <span class="o2-searchbar__field">
+        <label class="o2-searchbar__label" for="done-result-filter">按办理结果筛选</label>
+        <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选" :disabled="resultUnavailable" aria-disabled="true" title="数据源暂不提供办理结果">
+          <option value="">全部结果</option><option value="通过">通过</option><option value="退回">退回</option><option value="其他">其他</option>
+        </select>
+      </span>
+      <span class="o2-searchbar__field o2-searchbar__field--compact">
+        <label class="o2-searchbar__label" for="done-time-order">按记录时间排序</label>
+        <select id="done-time-order" v-model="timeOrder" aria-label="按办理时间排序">
+          <option value="desc">时间倒序</option><option value="asc">时间正序</option>
+        </select>
+      </span>
+      <span class="o2-searchbar__actions">
+        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="onApplyResult" :disabled="resultUnavailable">应用结果</button>
+        <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">刷新</button>
+      </span>
       <p class="filter-note flow-readonly">数据源暂不提供办理结果，结果筛选暂不可用。</p>
     </form>
 
@@ -89,7 +95,9 @@ function reload(): void { void query.refetch() }
 </script>
 <style scoped>
 .approval-done{display:grid;gap:var(--space-4);padding:var(--spacing-page);max-width:1180px;margin:0 auto}
-.approval-done-filters{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;padding:var(--space-3) var(--space-4)}
+.approval-done-filters{margin:0}
+.o2-searchbar__field--compact{flex:0 0 180px}
+.filter-note{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-muted)}
 .approval-done-list{display:grid;gap:var(--space-3)}
 .approval-done-row{padding:var(--space-3) var(--space-4)}
 .done-title{font-weight:600;color:var(--ink)}

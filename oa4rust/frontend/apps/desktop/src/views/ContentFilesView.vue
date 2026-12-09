@@ -15,10 +15,16 @@ const files = computed(() => asRows(filesQuery.data.value))
 const filteredFiles = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return files.value.filter((f) => !appliedKeyword.value || String(f.name ?? f.fileName ?? '').toLowerCase().includes(kw)) })
 const pagedFiles = computed(() => filteredFiles.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const loadError = computed(() => { const e: any = folderQuery.error.value ?? filesQuery.error.value; return e instanceof Error ? e.message : '' })
+// 当前目录名：仅用于上传区回显，取自已加载目录树真值，缺失退回目录 ID。
+const currentFolderName = computed(() => {
+  const hit = folders.value.find((folder) => String(folder.id ?? folder.folderId ?? '0') === selectedFolderId.value)
+  return String(hit?.name ?? hit?.folderName ?? (selectedFolderId.value === '0' ? '根目录' : selectedFolderId.value))
+})
 const selectedFile = ref<Record<string, unknown> | null>(null)
 function openPreview(file: Record<string, unknown>): void { selectedFile.value = file }
 function closePreview(): void { selectedFile.value = null }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
+function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = ''; page.value = 1 }
 function selectFolder(folder: Record<string, unknown>): void { selectedFolderId.value = String(folder.id ?? folder.folderId ?? '0'); appliedKeyword.value = ''; page.value = 1 }
 async function onUpload(event?: Event): Promise<void> {
   const input = event?.target as HTMLInputElement | undefined; const file = input?.files?.[0]
@@ -37,45 +43,75 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
     <NoticeBar tone="info" text="文件名检索仅对当前目录做前端过滤；未加载字段统一显示「—」。" />
     <AsyncState :loading="folderQuery.isLoading.value || filesQuery.isLoading.value" :error="loadError" @retry="reload">
       <div class="content-files-master" data-testid="content-files-master">
-      <section class="o2-card folder-panel">
-        <h2>目录树</h2>
-        <EmptyState v-if="folders.length === 0" title="暂无目录" description="可联系管理员创建目录" />
-        <ul v-else class="folder-list">
-          <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)">
-            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm folder-link" :class="{ active: selectedFolderId === String(folder.id ?? folder.folderId ?? '0') }" @click="selectFolder(folder)">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</button>
-          </li>
-        </ul>
-      </section>
-      <section class="o2-card list-panel" data-testid="content-file-list">
-        <h2>文件列表</h2>
-        <form class="search-form" @submit.prevent="onSearch">
-          <label class="sr-only" for="content-file-q">搜索文件名</label>
-          <input id="content-file-q" v-model="keyword" aria-label="搜索文件名" placeholder="搜索文件名" />
-          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
-        </form>
-        <EmptyState v-if="filteredFiles.length === 0" title="暂无文件" description="当前目录没有匹配文件" />
-        <div v-else class="o2-table-wrap">
-          <table class="o2-table file-table">
-            <thead><tr><th>文件名</th><th>大小</th><th>更新时间</th></tr></thead>
-            <tbody>
-              <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
-                <td class="o2-cell-strong">{{ String(f.name ?? f.fileName ?? '—') }}</td>
-                <td>{{ String(f.size ?? '—') }}</td>
-                <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <section class="o2-card folder-panel">
+          <div class="o2-panel-head">
+            <h2>目录树</h2>
+            <span class="o2-panel-head__meta">{{ folders.length }} 个</span>
+          </div>
+          <EmptyState v-if="folders.length === 0" title="暂无目录" description="可联系管理员创建目录" />
+          <ul v-else class="folder-list">
+            <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)">
+              <button
+                type="button"
+                class="folder-link"
+                :class="{ active: selectedFolderId === String(folder.id ?? folder.folderId ?? '0') }"
+                :aria-current="selectedFolderId === String(folder.id ?? folder.folderId ?? '0') ? 'true' : undefined"
+                @click="selectFolder(folder)"
+              >
+                <span class="folder-icon" aria-hidden="true">▤</span>
+                <span class="folder-name">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+        <div class="files-main">
+          <section class="o2-card list-panel" data-testid="content-file-list">
+            <div class="o2-panel-head">
+              <h2>文件列表</h2>
+              <span class="o2-panel-head__meta">共 {{ filteredFiles.length }} 个文件</span>
+            </div>
+            <form class="o2-searchbar" @submit.prevent="onSearch">
+              <span class="o2-searchbar__field">
+                <label class="o2-searchbar__label" for="content-file-q">搜索文件名</label>
+                <input id="content-file-q" v-model="keyword" aria-label="搜索文件名" placeholder="搜索文件名" />
+              </span>
+              <span class="o2-searchbar__actions">
+                <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+                <button v-if="appliedKeyword" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearKeyword">清除筛选</button>
+              </span>
+            </form>
+            <EmptyState v-if="filteredFiles.length === 0" title="暂无文件" description="当前目录没有匹配文件" />
+            <div v-else class="o2-table-wrap">
+              <table class="o2-table file-table">
+                <thead><tr><th>文件名</th><th class="align-right">大小</th><th>更新时间</th></tr></thead>
+                <tbody>
+                  <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
+                    <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
+                    <td class="align-right">{{ String(f.size ?? '—') }}</td>
+                    <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <Pagination :page="page" :page-size="pageSize" :total="filteredFiles.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
+          </section>
+          <section class="o2-card upload-panel upload-zone" data-testid="content-upload-zone">
+            <div class="o2-panel-head">
+              <h2>上传文件</h2>
+              <span class="o2-panel-head__meta">当前目录：{{ currentFolderName }}</span>
+            </div>
+            <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
+            <label class="dropzone" for="content-upload-input">
+              <span class="dropzone-icon" aria-hidden="true">⇪</span>
+              <span class="dropzone-title">点击选择文件</span>
+              <span class="dropzone-hint">选择后自动上传至当前目录</span>
+            </label>
+            <input id="content-upload-input" class="dropzone-input" type="file" aria-label="选择要上传的文件" @change="onUpload" />
+            <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="onUpload">重试</button></p>
+            <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
+            <p v-else class="state upload-hint">未选择文件时不发起请求。</p>
+          </section>
         </div>
-        <Pagination :page="page" :page-size="pageSize" :total="filteredFiles.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
-      </section>
-      <section class="o2-card upload-panel upload-zone" data-testid="content-upload-zone">
-        <h2>上传文件</h2>
-        <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
-        <input id="content-upload-input" type="file" aria-label="选择要上传的文件" @change="onUpload" />
-        <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost" @click="onUpload">重试</button></p>
-        <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
-        <p v-else class="state">选择文件后自动上传至当前目录</p>
-      </section>
       </div>
       <div v-if="selectedFile" class="o2-drawer-backdrop" @click="closePreview"></div>
       <div v-if="selectedFile" class="o2-card o2-drawer-panel preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
@@ -88,12 +124,31 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
   </div>
 </template>
 <style scoped>
-.content-files-master { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); align-items: start; }
-.search-form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
-.folder-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.folder-link { width: 100%; text-align: left; }
-.folder-link.active { font-weight: 700; }
-.upload-zone { border: 2px dashed var(--hairline); border-radius: var(--radius-md); padding: var(--space-4); }
-.preview-drawer { gap: var(--space-2); }
-.preview-drawer h2 { font-size: 1.05rem; margin: 0 0 8px; }
+/* 三栏：固定宽度目录树 + 自适应主区（列表在上、上传在下）。共享原语见 o2-design.css。 */
+.content-files-master { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.files-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+.folder-panel { position: sticky; top: var(--space-3); max-height: calc(100vh - 140px); overflow: auto; }
+.folder-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.folder-link { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-width: 0; padding: 8px var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-secondary); font-size: var(--font-size-sm); text-align: left; cursor: pointer; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.folder-link:hover { background: var(--surface-2); color: var(--ink); }
+.folder-link.active { background: var(--brand-soft); color: var(--brand); font-weight: var(--font-weight-semibold); }
+.folder-icon { flex: none; color: var(--ink-muted); font-size: 12px; }
+.folder-link.active .folder-icon { color: var(--brand); }
+.folder-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-table tbody tr { cursor: pointer; }
+.file-table tbody tr:hover, .file-table tbody tr:focus-visible { background: var(--surface-2); outline: none; }
+.file-table tbody tr:focus-visible { box-shadow: inset 3px 0 0 var(--brand); }
+.upload-zone { border: 1px dashed var(--hairline); }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-5) var(--space-4); border: 1px dashed var(--hairline); border-radius: var(--radius-md); background: var(--surface-2); text-align: center; cursor: pointer; transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out); }
+.dropzone:hover { border-color: var(--brand); background: var(--brand-soft); }
+.dropzone-icon { color: var(--brand); font-size: 20px; line-height: 1; }
+.dropzone-title { color: var(--ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.dropzone-hint { color: var(--ink-muted); font-size: var(--font-size-xs); }
+.dropzone-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.upload-hint { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.error-state { color: var(--danger); }
+.preview-drawer { display: flex; flex-direction: column; gap: var(--space-2); }
+.preview-drawer h2 { margin: 0 0 var(--space-2); font-size: var(--font-size-md); }
+@media (max-width: 960px) { .content-files-master { grid-template-columns: minmax(0, 1fr); } .folder-panel { position: static; max-height: none; } }
 </style>

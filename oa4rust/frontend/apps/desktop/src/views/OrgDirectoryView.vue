@@ -6,8 +6,11 @@
     <AsyncState :loading="treeQuery.isLoading.value || peopleQuery.isLoading.value" :error="loadError" @retry="reload">
       <div class="org-master-detail" :class="{ 'has-selection': !!selectedUnitId, 'has-detail': !!selectedPersonId }" data-testid="org-master-detail">
         <section class="o2-card tree-panel" data-testid="org-dept-tree">
-          <h2>部门树</h2>
-          <p class="state orgchart-hint">展开/折叠层级，点击部门即可按部门筛选名册。</p>
+          <div class="o2-panel-head">
+            <h2>组织架构</h2>
+            <span class="o2-panel-head__meta">{{ departments.length }} 个顶级部门</span>
+          </div>
+          <p class="orgchart-hint">展开 / 折叠层级，点击部门按部门筛选名册。</p>
           <EmptyState v-if="departments.length === 0" title="暂无部门数据" />
           <ul v-else class="dept-list">
             <li v-for="(dept, i) in departments" :key="String(dept.id ?? dept.name ?? i)">
@@ -17,20 +20,30 @@
         </section>
 
         <section v-if="selectedUnitId" class="o2-card list-panel" data-testid="org-person-list">
-          <h2>人员名册</h2>
-          <form class="search-form" data-testid="org-person-search" @submit.prevent="onSearch">
-            <label class="sr-only" for="org-person-q">搜索姓名</label>
-            <input id="org-person-q" v-model="keyword" placeholder="搜索姓名" aria-label="搜索姓名" />
-            <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
-            <button v-if="appliedKeyword || selectedUnitId" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearFilters">清除筛选</button>
+          <div class="o2-panel-head">
+            <h2>人员名册</h2>
+            <span class="o2-panel-head__meta">{{ people.length }} 人</span>
+          </div>
+          <form class="o2-searchbar" data-testid="org-person-search" @submit.prevent="onSearch">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-q">搜索姓名</label>
+              <input id="org-person-q" v-model="keyword" placeholder="搜索姓名" aria-label="搜索姓名" />
+            </span>
+            <span class="o2-searchbar__actions">
+              <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+              <button v-if="appliedKeyword || selectedUnitId" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearFilters">清除筛选</button>
+            </span>
           </form>
           <p v-if="selectedUnitId || appliedKeyword" class="filter-hint" role="status">当前筛选：{{ selectedUnitId ? '部门 ' + selectedUnitId : '全部部门' }} · {{ appliedKeyword ? '姓名含「' + appliedKeyword + '」' : '全部姓名' }}</p>
           <EmptyState v-if="people.length === 0" title="暂无人员数据" />
           <ul v-else class="person-list o2-list">
-            <li v-for="(person, i) in people" :key="String(person.id ?? person.unique ?? i)" class="o2-list-row">
-              <div class="o2-row-main">
+            <li v-for="(person, i) in people" :key="String(person.id ?? person.unique ?? i)" class="o2-list-row person-row" :class="{ selected: selectedPersonId === String(person.id ?? person.unique ?? '') }">
+              <span class="o2-avatar" aria-hidden="true">{{ initials(person) }}</span>
+              <span class="o2-row-main">
                 <button type="button" class="person-link o2-row-title" :class="{ selected: selectedPersonId === String(person.id ?? person.unique ?? '') }" :aria-current="selectedPersonId === String(person.id ?? person.unique ?? '') ? 'true' : undefined" @click="selectPerson(person)">{{ String(person.name ?? person.unique ?? '未命名人员') }}</button>
-              </div>
+                <span v-if="personMeta(person)" class="person-meta">{{ personMeta(person) }}</span>
+              </span>
+              <span class="person-arrow" aria-hidden="true">›</span>
             </li>
           </ul>
         </section>
@@ -38,7 +51,13 @@
         <div v-if="selectedPersonId" class="o2-drawer-backdrop" @click="closeDetail"></div>
         <section v-if="selectedPersonId" class="o2-card o2-drawer-panel detail-panel" data-testid="org-person-detail" role="dialog" aria-label="人员详情">
           <button type="button" class="o2-drawer-close" aria-label="关闭人员详情" @click="closeDetail">×</button>
-          <h2>人员详情</h2>
+          <div class="detail-head">
+            <span class="o2-avatar detail-avatar" aria-hidden="true">{{ initials(personDetail ?? {}) }}</span>
+            <div>
+              <h2>人员详情</h2>
+              <p class="detail-sub">{{ String(personDetail?.name ?? personDetail?.userName ?? '—') }}</p>
+            </div>
+          </div>
           <p v-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
           <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
           <dl v-else-if="personDetail" class="kv o2-kv">
@@ -122,6 +141,14 @@ const loadError = computed(() => { const e = treeQuery.error.value ?? peopleQuer
 function reload(): void { void treeQuery.refetch(); void peopleQuery.refetch() }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
 function clearFilters(): void { selectedUnitId.value = ''; appliedKeyword.value = ''; keyword.value = '' }
+// 头像首字 / 副标题：仅做展示派生，不参与业务判定。
+function initials(row: Record<string, unknown>): string { const name = String(row.name ?? row.userName ?? row.unique ?? '?').trim(); return name ? name.slice(0, 2) : '?' }
+function personMeta(person: Record<string, unknown>): string {
+  const parts = [person.unitName ?? person.unit, person.mobile ?? person.cell ?? person.phone, person.email]
+    .map((v) => String(v ?? '').trim())
+    .filter((v) => v !== '' && v !== '—')
+  return parts.join(' · ')
+}
 function selectDepartment(dept: Record<string, unknown>): void { selectedUnitId.value = String(dept.id ?? dept.name ?? '') }
 function selectPerson(person: Record<string, unknown>): void { selectedPersonId.value = String(person.id ?? person.unique ?? '') }
 function closeDetail(): void { selectedPersonId.value = '' }
@@ -133,18 +160,40 @@ function toggleDept(id: string): void {
 </script>
 
 <style scoped>
+/* 布局骨架；行/胶囊/头像/检索条一律消费 o2-design.css 共享原语。 */
 .org-master-detail { display: grid; grid-template-columns: minmax(240px, 1fr); gap: var(--space-3); align-items: start; }
-.org-master-detail.has-selection { grid-template-columns: 220px minmax(240px, 1fr); }
-.org-master-detail.has-detail { grid-template-columns: 220px minmax(240px, 1fr); }
-.orgchart-hint { color: var(--ink-muted); font-size: .85rem; }
-.filter-hint { color: var(--ink-secondary); font-size: .85rem; margin-bottom: var(--space-2); }
+.org-master-detail.has-selection { grid-template-columns: 260px minmax(280px, 1fr); }
+.org-master-detail.has-detail { grid-template-columns: 260px minmax(280px, 1fr); }
+.tree-panel { position: sticky; top: var(--space-3); max-height: calc(100vh - 140px); overflow: auto; }
+.orgchart-hint { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.filter-hint { margin: 0 0 var(--space-2); color: var(--ink-secondary); font-size: var(--font-size-xs); }
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
-.dept-row { display: flex; align-items: center; gap: var(--space-1); }
-.dept-toggle { border: 0; background: transparent; cursor: pointer; color: var(--ink-muted); min-width: 1.2em; }
-.dept-leaf { min-width: 1.2em; color: var(--ink-muted); }
-.dept-children { list-style: none; padding: 0; margin: 0; }
-.dept-link, .person-link { text-align: left; border: 0; background: transparent; padding: var(--space-1) var(--space-1); cursor: pointer; color: var(--ink); }
-.dept-link.selected, .person-link.selected { font-weight: 700; color: var(--brand); }
-@media (max-width: 1040px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 200px minmax(220px, 1fr); } }
-@media (max-width: 720px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 1fr; } }
+
+/* 部门树：层级缩进 + 连接线 + 选中胶囊 */
+.dept-row { display: flex; align-items: center; gap: 2px; min-height: 32px; padding-right: var(--space-2); border-radius: var(--radius-sm); }
+.dept-row:hover { background: var(--surface-2); }
+.dept-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted); font-size: 11px; line-height: 1; cursor: pointer; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.dept-toggle:hover { background: var(--brand-soft); color: var(--brand); }
+.dept-leaf { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; color: var(--hairline); font-size: 12px; }
+.dept-children { margin: 0 0 0 9px; padding: 0 0 0 6px; border-left: 1px dashed var(--hairline); list-style: none; }
+.dept-link { flex: 1 1 auto; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; padding: 4px var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: var(--font-size-sm); cursor: pointer; }
+.dept-link:hover { color: var(--brand); }
+.dept-link.selected { background: var(--brand-soft); color: var(--brand); font-weight: var(--font-weight-semibold); }
+
+/* 人员名册 */
+.person-row { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-2); border-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out); }
+.person-row:hover { background: var(--surface-2); }
+.person-row.selected { background: var(--brand-soft); }
+.person-link { display: block; width: 100%; text-align: left; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
+.person-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.person-arrow { flex: none; color: var(--ink-muted); font-size: 16px; line-height: 1; }
+
+/* 详情抽屉头部 */
+.detail-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.detail-head h2 { margin: 0; }
+.detail-avatar { width: 44px; height: 44px; font-size: var(--font-size-md); }
+.detail-sub { margin: 2px 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+
+@media (max-width: 1040px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 220px minmax(240px, 1fr); } }
+@media (max-width: 720px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 1fr; } .tree-panel { position: static; max-height: none; } }
 </style>

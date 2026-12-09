@@ -6,17 +6,23 @@
     <AsyncState :error="loadError" @retry="reload" />
     <div v-if="!loadError" class="started-work-master" data-testid="started-work-master">
       <section class="o2-card list-panel" data-testid="started-work-list">
-        <h2>我发起的审批</h2>
-        <form class="search-form" @submit.prevent="onSearch">
-          <label class="sr-only" for="started-work-q">搜索事项标题</label>
-          <input id="started-work-q" v-model="keyword" aria-label="搜索事项标题" placeholder="搜索事项标题" />
-          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
-          <span class="filter-hint">当前为前端筛选</span>
+        <div class="o2-panel-head">
+          <h2>我发起的审批</h2>
+          <span class="o2-panel-head__meta">当前为前端筛选</span>
+        </div>
+        <form class="o2-searchbar" @submit.prevent="onSearch">
+          <span class="o2-searchbar__field">
+            <label class="o2-searchbar__label" for="started-work-q">搜索事项标题</label>
+            <input id="started-work-q" v-model="keyword" aria-label="搜索事项标题" placeholder="搜索事项标题" />
+          </span>
+          <span class="o2-searchbar__actions">
+            <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+          </span>
         </form>
         <p v-if="worksQuery.isLoading.value" class="state">加载中...</p>
         <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" />
         <div v-else class="table-wrap">
-          <table class="works-table">
+          <table class="o2-table works-table">
             <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
@@ -82,11 +88,7 @@ function reload(): void { void worksQuery.refetch() }
 <style scoped>
 .started-work{padding:var(--spacing-page);max-width:1100px;margin:0 auto}
 .started-work-master{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:var(--space-4);align-items:start}
-.o2-card{padding:var(--space-4);background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius-card)}
-.list-panel h2,.node-panel h2{margin:0 0 var(--space-3);font-size:16px;color:var(--ink)}
-.search-form{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)}
-.search-form input{flex:1;min-width:180px;padding:var(--space-2) var(--space-3);border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink)}
-.filter-hint{font-size:12px;color:var(--ink-muted);align-self:center}
+/* 卡片 / 标题 / 检索条一律消费 o2-design.css 共享原语，本页只保留表格与布局胶水。 */
 .table-wrap{overflow-x:auto}
 .works-table{width:100%;border-collapse:collapse;font-size:13px}
 .works-table th,.works-table td{padding:var(--space-3);border-bottom:1px solid var(--hairline);text-align:left;color:var(--ink-secondary)}

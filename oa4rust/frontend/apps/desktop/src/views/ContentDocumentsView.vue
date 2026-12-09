@@ -21,6 +21,7 @@ const loadError = computed(() => { const e: any = listQuery.error.value; return 
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r7', 'content'] }) }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
+function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = ''; page.value = 1 }
 function selectDocument(row: Record<string, unknown>): void { selectedDocument.value = row }
 function closeDocument(): void { selectedDocument.value = null }
 function onPageChange(next: number): void { page.value = next }
@@ -32,8 +33,20 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
     <NoticeBar tone="info" text="列表与详情字段缺失时显示「—」；详情失败如实提示并可重试。" />
     <AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">
       <section class="o2-card list-panel" data-testid="content-document-list">
-        <h2>文档清单</h2>
-        <form class="search-form" @submit.prevent="onSearch"><label class="sr-only" for="doc-q">搜索标题</label><input id="doc-q" v-model="keyword" aria-label="搜索文档标题" placeholder="搜索文档标题" /><button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button></form>
+        <div class="o2-panel-head">
+          <h2>文档清单</h2>
+          <span class="o2-panel-head__meta">共 {{ filtered.length }} 篇</span>
+        </div>
+        <form class="o2-searchbar" @submit.prevent="onSearch">
+          <span class="o2-searchbar__field">
+            <label class="o2-searchbar__label" for="doc-q">搜索标题</label>
+            <input id="doc-q" v-model="keyword" aria-label="搜索文档标题" placeholder="搜索文档标题" />
+          </span>
+          <span class="o2-searchbar__actions">
+            <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
+            <button v-if="appliedKeyword" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearKeyword">清除筛选</button>
+          </span>
+        </form>
         <EmptyState v-if="filtered.length === 0" title="暂无文档" description="当前条件下没有可见文档" />
         <div v-else class="o2-table-wrap">
           <table class="o2-table doc-table">
@@ -55,7 +68,10 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
       <div v-if="selectedDocument" class="o2-drawer-backdrop" @click="closeDocument"></div>
       <section v-if="selectedDocument" class="o2-card o2-drawer-panel detail-panel" data-testid="content-document-detail" role="dialog" aria-label="文档详情">
         <button type="button" class="o2-drawer-close" aria-label="关闭文档详情" @click="closeDocument">×</button>
-        <h2>文档详情</h2>
+        <div class="o2-panel-head">
+          <h2>文档详情</h2>
+          <span class="o2-panel-head__meta">{{ selectedId }}</span>
+        </div>
         <p v-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">{{ detailQuery.error.value?.message ?? '详情加载失败，请重试' }}</p>
         <dl v-else class="kv o2-kv">
@@ -70,8 +86,9 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
   </div>
 </template>
 <style scoped>
-.search-form { display: flex; gap: var(--space-2); margin: var(--space-2) 0; }
+/* 布局胶水；检索条 / 表格 / 抽屉头一律消费 o2-design.css 共享原语。 */
+.list-panel { margin-bottom: var(--space-3); }
 .doc-table tbody tr { cursor: pointer; }
-.doc-table tbody tr.selected { outline: 2px solid var(--brand); }
+.doc-table tbody tr.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .error-state { color: var(--danger); }
 </style>

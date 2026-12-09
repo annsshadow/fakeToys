@@ -11,18 +11,29 @@
     </section>
     <section role="region" aria-label="日志筛选">
       <div class="content-panel o2-card">
-        <div class="toolbar">
-          <input v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" />
-          <label for="log-date-from">起始</label>
-          <input id="log-date-from" v-model="dateFrom" type="date" class="date-input" aria-label="日志起始日期" />
-          <label for="log-date-to">截止</label>
-          <input id="log-date-to" v-model="dateTo" type="date" class="date-input" aria-label="日志截止日期" />
-          <label for="log-level">级别</label>
-          <select id="log-level" v-model="levelFilter" class="level-select" aria-label="按级别筛选日志">
-            <option value="">全部级别</option>
-            <option v-for="lv in levelOptions" :key="lv" :value="lv">{{ lv }}</option>
-          </select>
-          <button type="button" class="o2-btn o2-btn--ghost" @click="exportCsv" data-testid="log-export-csv">导出 CSV</button>
+        <div class="toolbar o2-searchbar">
+          <span class="o2-searchbar__field">
+            <label class="o2-searchbar__label" for="log-search">关键字</label>
+            <input id="log-search" v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" aria-label="搜索日志" />
+          </span>
+          <span class="o2-searchbar__field o2-searchbar__field--compact">
+            <label class="o2-searchbar__label" for="log-date-from">起始</label>
+            <input id="log-date-from" v-model="dateFrom" type="date" class="date-input" aria-label="日志起始日期" />
+          </span>
+          <span class="o2-searchbar__field o2-searchbar__field--compact">
+            <label class="o2-searchbar__label" for="log-date-to">截止</label>
+            <input id="log-date-to" v-model="dateTo" type="date" class="date-input" aria-label="日志截止日期" />
+          </span>
+          <span class="o2-searchbar__field o2-searchbar__field--compact">
+            <label class="o2-searchbar__label" for="log-level">级别</label>
+            <select id="log-level" v-model="levelFilter" class="level-select" aria-label="按级别筛选日志">
+              <option value="">全部级别</option>
+              <option v-for="lv in levelOptions" :key="lv" :value="lv">{{ lv }}</option>
+            </select>
+          </span>
+          <span class="o2-searchbar__actions">
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="exportCsv" data-testid="log-export-csv">导出 CSV</button>
+          </span>
         </div>
       </div>
     </section>
@@ -194,7 +205,9 @@ function exportCsv(): void {
 .log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-muted)}
 .btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);cursor:pointer}
 .content-panel{padding:16px}
-.toolbar{display:flex;gap:8px;margin-bottom:16px}
+.toolbar{margin-bottom:var(--space-4)}
+.o2-searchbar__field--compact{flex:0 0 168px}
+.toolbar .search-input,.toolbar .date-input,.toolbar .level-select{padding:0 var(--space-3)}
 .search-input{flex:1;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);outline:none}
 .data-table{width:100%;border-collapse:collapse}
 .data-table th,.data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--hairline)}
@@ -214,14 +227,11 @@ function exportCsv(): void {
   border-radius: var(--radius-lg);
 }
 .page-shell .b5-title {
-  margin: 0 0 var(--space-4);
-  font-size: 18px;
+  margin: 0;
+  font-size: 20px;
   font-weight: 700;
-  background: var(--brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: 0.02em;
+  color: var(--brand);
+  letter-spacing: -0.01em;
 }
 .page-shell .o2-card {
   background: var(--surface);
