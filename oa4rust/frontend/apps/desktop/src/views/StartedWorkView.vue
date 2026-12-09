@@ -51,6 +51,7 @@ const confirmOpen = ref(false)
 const pendingWork = ref<StartedRow | null>(null)
 type StartedRow = Record<string, unknown>
 function asRows(value: unknown): StartedRow[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as StartedRow[]) : [] }
+const qc = useQueryClient()
 const worksQuery = useQuery({ queryKey: ['r9', 'approval', 'started'], queryFn: async () => requireSuccess(await approvalTaskService.listStarted()) })
 const works = computed(() => asRows(worksQuery.data.value))
 const filteredWorks = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return works.value.filter((w) => { const matchKw = !appliedKeyword.value || String(w.title ?? w.name ?? w.processName ?? '').toLowerCase().includes(kw); return matchKw }) })
@@ -64,7 +65,6 @@ async function doUrge(): Promise<void> {
   if (!work) return
   const id = String(work.id ?? work.workId ?? '')
   if (!id) { urgeStatus.value = '该事项缺少可催办标识（服务端未确认）'; return }
-  const qc = useQueryClient()
   try {
     urgeStatus.value = '解析任务中（服务端未确认）...'
     const tasks = asRows(requireSuccess(await approvalTaskService.listTaskByWork(id)))

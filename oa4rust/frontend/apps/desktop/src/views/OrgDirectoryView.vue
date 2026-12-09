@@ -100,6 +100,7 @@ const treeQuery = useQuery({ queryKey: ['r6', 'org', 'departments'], queryFn: as
 const departments = computed(() => treeQuery.data.value ?? [])
 const peopleQuery = useQuery({
   queryKey: computed(() => ['r6', 'org', 'people', appliedKeyword.value, selectedUnitId.value]),
+  enabled: computed(() => !!selectedUnitId.value || !!appliedKeyword.value),
   queryFn: async () => {
     const body: Record<string, unknown> = {}
     if (selectedUnitId.value) body.unitId = selectedUnitId.value
