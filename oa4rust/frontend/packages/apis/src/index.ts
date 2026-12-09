@@ -82,10 +82,11 @@ export const orgApi = {
   groupSub: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sub/nested`),
   /** @dead 后端未注册 group/{flag}/sup/nested。 */
   groupSup: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sup/nested`),
+  // t9 P0#3：后端 u2_router.rs 注册 PUT（POST 仅 mockputtopost 兼容别名），不得改回 POST。
   groupAddMember: (flag: string, data: unknown) =>
-    api.post(`/organization/assemble/control/group/${flag}/add/member`, data),
+    api.put(`/organization/assemble/control/group/${flag}/add/member`, data),
   groupDeleteMember: (flag: string, data: unknown) =>
-    api.post(`/organization/assemble/control/group/${flag}/delete/member`, data),
+    api.put(`/organization/assemble/control/group/${flag}/delete/member`, data),
 
   // 人员
   /**
@@ -118,7 +119,8 @@ export const orgApi = {
     api.get('/organization/assemble/control/identity/list/like', { params: { keyword } }),
 
   // 导出
-  exportAll: () => api.post('/organization/assemble/control/export/export/all', null),
+  // t9 P0#3：后端 lib.rs 只注册 GET（export_export_all），POST 会 405。
+  exportAll: () => api.get('/organization/assemble/control/export/export/all'),
   exportResult: (flag: string) => api.get(`/organization/assemble/control/export/result/flag/${flag}`),
 
   // 授权
