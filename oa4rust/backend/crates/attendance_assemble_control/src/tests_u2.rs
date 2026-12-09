@@ -627,4 +627,205 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    // ── t31：unit 月表由日触发器按整月明细聚合（幂等） ──────────────
+
+    #[tokio::test]
+    async fn t31_unit_month_statistic_aggregates_details_idempotently() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::{Extension, Path};
+
+        const ADMIN: &str = "t31-stat-admin";
+        const UNIT: &str = "t31-att-group";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        let admin = ADMIN.to_string();
+
+        // 先清后插：本用例可重复执行
+        c.execute(
+            "DELETE FROM x_attendance_dingding_detail WHERE group_id = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_statistic_dd_unit_day WHERE o2_unit = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_statistic_dd_unit_month WHERE o2_unit = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't31-role-admin'", &[])
+            .await
+            .unwrap();
+
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t31-role-admin', 'admin', false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t31 statistic admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't31-role-admin', 't31-unit')",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_attendance_dingding_detail (id, user_id, time, checkin_type, location_result, source_type, group_id, create_time, update_time) \
+             VALUES ('t31-dd-1', 't31-user-1', '2026-08-03 09:00:00', '上班', 'Normal', 'dingtalk', $1, NOW()::text, NOW()::text), \
+                    ('t31-dd-2', 't31-user-1', '2026-08-03 18:00:00', '下班', 'Normal', 'dingtalk', $1, NOW()::text, NOW()::text), \
+                    ('t31-dd-3', 't31-user-2', '2026-08-04 09:10:00', '上班', 'SeriousLate', 'dingtalk', $1, NOW()::text, NOW()::text)",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+
+        // 日触发器同时负责月表：跑 08-03 一天，月行按整月 3 条明细聚合
+        let res = crate::dingding_statistic_unit_day_trigger(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(ADMIN)),
+            Path(("2026".to_string(), "08".to_string(), "03".to_string())),
+        )
+        .await
+        .expect("日触发器必须成功");
+        let data = res.0.data.as_ref().expect("data");
+        assert_eq!(
+            data["monthRowsRecalculated"].as_i64(),
+            Some(1),
+            "月表应写入 1 行: {data}"
+        );
+
+        // 直读月表：业务列来自明细聚合，非常量
+        let rows = c
+            .query(
+                "SELECT statistic_year, statistic_month, work_day_count, on_duty_times, \
+                 off_duty_times, result_normal, late_times FROM x_attendance_statistic_dd_unit_month \
+                 WHERE o2_unit = $1 ORDER BY id",
+                &[&UNIT],
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1, "同一 group 只能有一行月统计");
+        assert_eq!(
+            rows[0]
+                .get::<_, Option<String>>("statistic_year")
+                .as_deref(),
+            Some("2026")
+        );
+        assert_eq!(
+            rows[0]
+                .get::<_, Option<String>>("statistic_month")
+                .as_deref(),
+            Some("8")
+        );
+        assert_eq!(
+            rows[0].get::<_, Option<i64>>("work_day_count"),
+            Some(2),
+            "两个不同日期"
+        );
+        assert_eq!(rows[0].get::<_, Option<i64>>("on_duty_times"), Some(2));
+        assert_eq!(rows[0].get::<_, Option<i64>>("off_duty_times"), Some(1));
+        assert_eq!(rows[0].get::<_, Option<i64>>("result_normal"), Some(2));
+        assert_eq!(rows[0].get::<_, Option<i64>>("late_times"), Some(1));
+
+        // 月读端：前端用未补零月份（String(getMonth()+1)），必须能读到
+        let read = crate::dingdingstatistic_unit(
+            Extension(pool.clone()),
+            Path((UNIT.to_string(), "2026".to_string(), "8".to_string())),
+        )
+        .await
+        .expect("月读端必须成功");
+        let read_rows = read
+            .0
+            .data
+            .as_ref()
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(read_rows.len(), 1, "月读端必须读到月表行: {read_rows:?}");
+        assert_eq!(read_rows[0]["o2Unit"].as_str(), Some(UNIT));
+        assert_eq!(read_rows[0]["statisticMonth"].as_str(), Some("8"));
+        assert_eq!(read_rows[0]["workDayCount"].as_i64(), Some(2));
+        assert_eq!(read_rows[0]["onDutyTimes"].as_i64(), Some(2));
+        assert_eq!(read_rows[0]["lateTimes"].as_i64(), Some(1));
+
+        // 幂等：同一天重跑 + 另一天再跑，月行不重复也不累加
+        for day in ["03", "04"] {
+            let _ = crate::dingding_statistic_unit_day_trigger(
+                Extension(pool.clone()),
+                Extension(shared::testing::test_session(ADMIN)),
+                Path(("2026".to_string(), "08".to_string(), day.to_string())),
+            )
+            .await
+            .expect("重复触发必须成功");
+        }
+        let rows2 = c
+            .query(
+                "SELECT COUNT(*) AS n, MAX(on_duty_times) AS on_duty FROM x_attendance_statistic_dd_unit_month WHERE o2_unit = $1",
+                &[&UNIT],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            rows2[0].get::<_, Option<i64>>("n"),
+            Some(1),
+            "重跑不得新增月行"
+        );
+        assert_eq!(
+            rows2[0].get::<_, Option<i64>>("on_duty"),
+            Some(2),
+            "重跑不得累加"
+        );
+
+        // 清理
+        c.execute(
+            "DELETE FROM x_attendance_dingding_detail WHERE group_id = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_statistic_dd_unit_day WHERE o2_unit = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_statistic_dd_unit_month WHERE o2_unit = $1",
+            &[&UNIT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't31-role-admin'", &[])
+            .await
+            .unwrap();
+    }
 }
