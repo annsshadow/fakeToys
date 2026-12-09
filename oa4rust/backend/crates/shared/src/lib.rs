@@ -20,6 +20,7 @@ pub mod db;
 pub mod error;
 pub mod graceful;
 pub mod input_validation;
+pub mod metrics;
 pub mod middleware;
 pub mod migrate;
 pub mod mock_client;
