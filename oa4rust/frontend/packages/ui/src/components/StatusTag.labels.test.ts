@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // @vitest-environment node
+// 约束：不新增 @vue/test-utils 依赖；SSR 渲染断言是队长确认过的等价覆盖。
 // 说明：workspace 里没有安装 @vue/test-utils（@oa4rust/ui 的依赖清单中不存在，
 // 本任务的范围也只有 StatusTag.vue 与这个测试文件，不能改 package.json），
 // 因此用 Vue 自带的 SSR 渲染器挂载组件并断言渲染文本，覆盖与挂载测试相同的四类断言。
