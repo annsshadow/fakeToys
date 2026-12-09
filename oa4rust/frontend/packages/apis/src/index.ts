@@ -1049,7 +1049,6 @@ export const attendanceControlApi = {
   attendancedetailX: (id: string) => api.get(`/attendance/assemble/control/attendancedetail/${id}`),
   attendanceemployeeconfig: () => api.get('/attendance/assemble/control/attendanceemployeeconfig'),
   attendanceemployeeconfigX: (id: string) => api.get(`/attendance/assemble/control/attendanceemployeeconfig/${id}`),
-  attendanceimportfileinfoX: (id: string) => api.get(`/attendance/assemble/control/attendanceimportfileinfo/${id}`),
   attendanceschedulesetting: () => api.get('/attendance/assemble/control/attendanceschedulesetting'),
   attendanceschedulesettingX: (id: string) =>
     api.get(`/attendance/assemble/control/attendanceschedulesetting/${id}`),
