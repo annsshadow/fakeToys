@@ -176,6 +176,11 @@ export const orgPersonService = {
     guardEnvelope(api.get(`/organization/assemble/control/person/unlock/${encodeURIComponent(personId)}`)),
   resetPersonPassword: (personId: string) =>
     guardEnvelope(api.get(`/organization/assemble/control/person/${encodeURIComponent(personId)}/reset/password`)),
+  // t43：我的团队出勤异常摘要。GET /attendance/assemble/control/attendancedetail/filter/list
+  //（考勤明细过滤列表，返回 count + data 行；行含 date/personId/status，status=normal 为正常）。
+  // 只新增方法，不改上面任何既有端点。
+  listTeamAttendanceExceptions: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list')),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
