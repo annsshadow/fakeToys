@@ -25822,6 +25822,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_program_center_core_entity_program_collect",
+        method: HttpMethod::Post,
+        path: "/program/collect",
+        description: "collect_create handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_query_core_entity_query_import_list",
         method: HttpMethod::Get,
         path: "/query/import/list",
@@ -26288,4 +26296,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3285;
+pub const GENERATED_TOOL_COUNT: usize = 3286;

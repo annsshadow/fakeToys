@@ -246,3 +246,197 @@ async fn collect_list_and_delete_lifecycle_with_real_db() {
         .await
         .unwrap();
 }
+
+async fn post_json(app: axum::Router, uri: &str, body: &str) -> (StatusCode, Value) {
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri(uri)
+                .method(Method::POST)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .unwrap();
+    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+}
+
+#[tokio::test]
+async fn collect_create_requires_session_and_params() {
+    let pool = shared::testing::mock_pool();
+    let ok_body = r#"{"title":"t48","url":"https://example.invalid/t48"}"#;
+    assert_eq!(
+        post_json(app(pool.clone()), "/program/collect", ok_body)
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+    // 参数校验先于取库（mock_pool 也能拿到确定性 400）。
+    for bad in [
+        r#"{"url":"https://example.invalid/t48"}"#,
+        r#"{"title":"t48"}"#,
+        r#"{"title":"  ","url":"https://example.invalid/t48"}"#,
+        r#"{"title":"t48","url":""}"#,
+    ] {
+        assert_eq!(
+            post_json(with_session(pool.clone(), "alice"), "/program/collect", bad)
+                .await
+                .0,
+            StatusCode::BAD_REQUEST,
+            "{bad}"
+        );
+    }
+    let long_title = format!(
+        r#"{{"title":"{}","url":"https://example.invalid/t48"}}"#,
+        "x".repeat(501)
+    );
+    assert_eq!(
+        post_json(with_session(pool.clone(), "alice"), "/program/collect", &long_title)
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    let long_url = format!(
+        r#"{{"title":"t48","url":"{}"}}"#,
+        "x".repeat(2001)
+    );
+    assert_eq!(
+        post_json(with_session(pool, "alice"), "/program/collect", &long_url)
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+}
+
+#[tokio::test]
+async fn collect_create_lifecycle_with_real_db() {
+    if !shared::testing::is_db_available().await {
+        eprintln!("skip: PostgreSQL 不可用");
+        return;
+    }
+    let pool = shared::testing::test_pool();
+    let client = pool.get().await.expect("test pool");
+    for sql in [
+        "DELETE FROM x_program_collect WHERE person_id LIKE 't48-collect-%' OR creator_person LIKE 't48-collect-%'",
+        "DELETE FROM x_program_collect WHERE id LIKE 't8-collect-%'",
+    ] {
+        client.execute(sql, &[]).await.unwrap();
+    }
+    drop(client);
+
+    let url = "https://example.invalid/t48-article";
+    let alice = "t48-collect-alice";
+    let bob = "t48-collect-bob";
+
+    // 正常创建：created=true，字段按会话真实写入。
+    let (status, body) = post_json(
+        with_session(pool.clone(), alice),
+        "/program/collect",
+        &format!(r#"{{"title":"t48 收藏","url":"{url}"}}"#),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["type"], "success");
+    assert_eq!(body["data"]["created"], true);
+    assert_eq!(body["data"]["title"], "t48 收藏");
+    assert_eq!(body["data"]["url"], url);
+    assert_eq!(body["data"]["personId"], alice);
+    assert_eq!(body["data"]["person_id"], alice);
+    assert_eq!(body["data"]["creatorPerson"], alice);
+    assert!(body["data"]["orderNumber"].as_i64().unwrap_or(0) >= 1);
+    let created_id = body["data"]["id"].as_str().unwrap().to_string();
+    assert!(!created_id.is_empty());
+    assert!(body["data"]["createTime"].as_str().unwrap_or_default().len() >= 19);
+
+    // 读写闭环：列表能读到刚创建的行。
+    let list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
+    assert!(
+        list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == created_id.as_str())
+    );
+
+    // 同 person+url 再创建：created=false，返回既有行，表里仍只有 1 行。
+    let (status, again) = post_json(
+        with_session(pool.clone(), alice),
+        "/program/collect",
+        &format!(r#"{{"title":"t48 收藏改名","url":"{url}"}}"#),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(again["data"]["created"], false);
+    assert_eq!(again["data"]["id"], created_id.as_str());
+    assert_eq!(again["data"]["title"], "t48 收藏");
+    let client = pool.get().await.unwrap();
+    let n: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_program_collect WHERE person_id = $1 AND url = $2 AND deleted_at IS NULL",
+            &[&alice, &url],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 1);
+
+    // 他人（同 url）创建的是独立行：bob created=true，alice/bob 的列表互不可见。
+    let (status, bob_body) = post_json(
+        with_session(pool.clone(), bob),
+        "/program/collect",
+        &format!(r#"{{"title":"bob 收藏","url":"{url}"}}"#),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(bob_body["data"]["created"], true);
+    let bob_id = bob_body["data"]["id"].as_str().unwrap().to_string();
+    assert_ne!(bob_id, created_id);
+    let alice_list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
+    assert!(
+        !alice_list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == bob_id.as_str())
+    );
+    let bob_list = json_of(with_session(pool.clone(), bob), "/program/collect/list").await;
+    assert!(
+        bob_list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == bob_id.as_str())
+    );
+
+    // 去重只看未删行：软删后可重新创建。
+    assert_eq!(
+        status_of(
+            with_session(pool.clone(), alice),
+            Method::DELETE,
+            &format!("/program/collect/delete/{created_id}"),
+            None
+        )
+        .await,
+        StatusCode::OK
+    );
+    let (_, recreated) = post_json(
+        with_session(pool.clone(), alice),
+        "/program/collect",
+        &format!(r#"{{"title":"t48 收藏重建","url":"{url}"}}"#),
+    )
+    .await;
+    assert_eq!(recreated["data"]["created"], true);
+    assert_ne!(recreated["data"]["id"], created_id.as_str());
+
+    let _ = client
+        .execute(
+            "DELETE FROM x_program_collect WHERE person_id LIKE 't48-collect-%' OR creator_person LIKE 't48-collect-%'",
+            &[],
+        )
+        .await;
+}

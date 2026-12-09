@@ -2593,6 +2593,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/processplatform/work/processing/{}': ['GET'],
   '/processplatform/work/retract/{}': ['GET'],
   '/processplatform/work/terminate/{}': ['GET'],
+  '/program/collect': ['POST'],
   '/program/collect/delete/{}': ['DELETE'],
   '/program/collect/list': ['GET'],
   '/qiyeweixin/code/{}': ['GET'],

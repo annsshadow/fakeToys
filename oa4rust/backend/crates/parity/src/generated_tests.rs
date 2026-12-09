@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2806   Tests: 2805
+// Crates: 51   Routes: 2807   Tests: 2806
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -61573,7 +61573,29 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_program_center_core_entity → program_center_core_entity (2 routes) ──
+    // ── x_program_center_core_entity → program_center_core_entity (3 routes) ──
+    #[tokio::test]
+    async fn parity__program_center_core_entity__collect_create() {
+        let router = oa4rust::program_center_core_entity::program_center_core_entity_router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/program/collect")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center_core_entity: /program/collect (POST)"
+        );
+    }
     #[tokio::test]
     async fn parity__program_center_core_entity__collect_delete() {
         let router = oa4rust::program_center_core_entity::program_center_core_entity_router(shared::testing::test_pool());
@@ -61804,5 +61826,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2805 > 0, "no parity tests generated — check the Python script output");
+    assert!(2806 > 0, "no parity tests generated — check the Python script output");
 }
