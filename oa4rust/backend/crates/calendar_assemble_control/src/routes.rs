@@ -129,6 +129,10 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             post(crate::u2::message_create),
         )
         .route(
+            "/calendar_assemble_control/message/list",
+            get(crate::u2::message_list),
+        )
+        .route(
             "/calendar_assemble_control/setting",
             post(crate::u2::setting_create),
         )

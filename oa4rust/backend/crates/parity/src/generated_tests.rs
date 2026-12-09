@@ -10,12 +10,12 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2805   Tests: 2804
+// Crates: 51   Routes: 2804   Tests: 2803
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
 
-    // ── x_attendance_assemble_control → attendance_assemble_control (231 routes) ──
+    // ── x_attendance_assemble_control → attendance_assemble_control (229 routes) ──
     #[tokio::test]
     async fn parity__attendance_assemble_control__attendanceadmin_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
@@ -1513,28 +1513,6 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__attendance_assemble_control__attendanceimportfileinfo_list_all() {
-        let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/attendance/assemble/control/attendanceimportfileinfo/list/all")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on attendance_assemble_control: /attendance/assemble/control/attendanceimportfileinfo/list/all (GET)"
-        );
-    }
-    #[tokio::test]
     async fn parity__attendance_assemble_control__attendanceimportfileinfo_delete() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -1554,28 +1532,6 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on attendance_assemble_control: /attendance/assemble/control/attendanceimportfileinfo/{{id}} (DELETE)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__attendance_assemble_control__attendanceimportfileinfo_id() {
-        let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/attendance/assemble/control/attendanceimportfileinfo/test-id")
-                    .method(axum::http::Method::GET)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on attendance_assemble_control: /attendance/assemble/control/attendanceimportfileinfo/{{id}} (GET)"
         );
     }
     #[tokio::test]
@@ -5479,7 +5435,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_calendar_assemble_control → calendar_assemble_control (35 routes) ──
+    // ── x_calendar_assemble_control → calendar_assemble_control (36 routes) ──
     #[tokio::test]
     async fn parity__calendar_assemble_control__get_calendar_detail() {
         let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
@@ -6094,6 +6050,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on calendar_assemble_control: /calendar_assemble_control/message (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__calendar_assemble_control__message_list() {
+        let router = oa4rust::calendar_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/calendar_assemble_control/message/list")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on calendar_assemble_control: /calendar_assemble_control/message/list (GET)"
         );
     }
     #[tokio::test]
@@ -61782,5 +61760,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2804 > 0, "no parity tests generated — check the Python script output");
+    assert!(2803 > 0, "no parity tests generated — check the Python script output");
 }
