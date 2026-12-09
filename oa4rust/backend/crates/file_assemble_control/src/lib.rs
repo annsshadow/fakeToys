@@ -428,18 +428,40 @@ pub async fn upload_file(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
     // 真实 multipart 字节：复用同 crate 的取字段/落盘校验链，path 列存 BlobStorage key。
-    let (name, _mime, bytes) = u2_read_multipart_file(multipart).await?;
+    // t47：folderId 与文件字段的先后顺序不定，必须读完整个 multipart 再落库。
+    let (name, _mime, bytes, folder_id) = u2_read_multipart_upload(multipart).await?;
     let size = bytes.len() as i64;
     let creator = sess.person_unique.clone();
 
     let id = uuid::Uuid::new_v4().to_string();
     let key = u2_blob_key(&id, &name)?;
+    let client = shared::db::acquire(&pool).await?;
+    // 目标目录：缺省/空/root 落根目录（与前端 loadFiles: folderId || 'root' 口径一致）；
+    // 自建目录必须存在且归属本人或 admin（复用 require_owner）。不存在选 404：目录是
+    // 被引用的既有实体，与同 crate folder rename/delete 的 folder not found 语义一致；
+    // 400 留给 multipart/参数格式错误。
+    let folder_id = match folder_id {
+        Some(fid) if fid != "root" => {
+            let row = client
+                .query_opt(
+                    "SELECT person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
+                    &[&fid],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let Some(row) = row else {
+                return Err(AppError::NotFound);
+            };
+            let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+            shared::middleware::require_owner(&pool, &sess, &owner).await?;
+            fid
+        }
+        _ => "root".to_string(),
+    };
+
     let storage = shared::storage::storage_with_pool(pool.0.clone());
     u2_persist_verified(storage.as_ref(), &key, &bytes).await?;
     let path = key;
-    let client = shared::db::acquire(&pool).await?;
-    // 与前端根目录列表口径（loadFiles: folderId || 'root'）一致，确保上传后立即可见。
-    let folder_id = "root".to_string();
 
     client
         .execute(
@@ -4703,6 +4725,50 @@ async fn u2_read_multipart_file(
         }
     }
     Err(AppError::BadRequest("no file provided".to_string()))
+}
+
+/// t47：上传专用 multipart 读取。folderId 是普通文本字段，位置可能在文件字段前后，
+/// 而 u2_read_multipart_file 遇到第一个非空字段就返回；这里遍历全部字段：文件字段沿用
+/// 同一启发式（有 filename 或非空内容，取第一个），folderId 单独收集（空值视为未传）。
+async fn u2_read_multipart_upload(
+    mut multipart: axum::extract::Multipart,
+) -> Result<(String, Option<String>, Vec<u8>, Option<String>), AppError> {
+    let mut file: Option<(String, Option<String>, Vec<u8>)> = None;
+    let mut folder_id: Option<String> = None;
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|_| AppError::BadRequest("malformed multipart body".to_string()))?
+    {
+        let field_name = field.name().map(str::to_string);
+        let fname = field
+            .file_name()
+            .map(str::to_string)
+            .filter(|s| !s.is_empty());
+        let mime = field.content_type().map(str::to_string);
+        let data = field
+            .bytes()
+            .await
+            .map_err(|_| AppError::BadRequest("unreadable upload field".to_string()))?;
+        if field_name.as_deref() == Some("folderId") {
+            let value = String::from_utf8_lossy(&data).trim().to_string();
+            if !value.is_empty() {
+                folder_id = Some(value);
+            }
+            continue;
+        }
+        if file.is_none() && (fname.is_some() || !data.is_empty()) {
+            file = Some((
+                fname.unwrap_or_else(|| "upload.bin".to_string()),
+                mime,
+                data.to_vec(),
+            ));
+        }
+    }
+    match file {
+        Some((name, mime, bytes)) => Ok((name, mime, bytes, folder_id)),
+        None => Err(AppError::BadRequest("no file provided".to_string())),
+    }
 }
 
 /// 上传统一入口：persist(带回读校验) + 写 FILE_FILE 元数据行。
