@@ -153,6 +153,6 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
 .comment-input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
 .comment-input:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
 .success-state { color: var(--success); }
-.error-state { color: var(--danger); }
+.error-state { color: var(--color-error); }
 .detail-link { display: inline-block; }
 </style>

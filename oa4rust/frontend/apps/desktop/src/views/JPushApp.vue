@@ -424,7 +424,7 @@ loadTemplates()
 .jpush-buttons input{flex:1 1 180px;min-width:160px;padding:8px 10px;border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink);font:inherit}
 .jpush-btn{padding:8px 14px;border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;transition:background var(--duration-fast) var(--ease-out),border-color var(--duration-fast) var(--ease-out)}
 .jpush-btn:hover{background:var(--brand-soft);border-color:var(--brand)}
-.jpush-btn--danger{color:var(--danger)}
+.jpush-btn--danger{color:var(--color-error)}
 .jpush-tabs{display:flex;gap:var(--space-2);border-bottom:1px solid var(--hairline)}
 .jpush-tabs button{padding:var(--space-2) var(--space-4);border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink-secondary);font:inherit;font-size:13px;cursor:pointer}
 .jpush-tabs button.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}

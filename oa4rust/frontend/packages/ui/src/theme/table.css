@@ -13,3 +13,8 @@
 .o2-cell-strong { color: var(--text-primary); font-weight: var(--font-weight-semibold); }
 .o2-cell-empty { color: var(--text-muted); }
 .o2-cell-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+/* 列对齐工具：表头与单元格共用，视图直接消费，不再各自重写 text-align。 */
+.o2-table th.align-right, .o2-table td.align-right { text-align: right; }
+.o2-table th.align-center, .o2-table td.align-center { text-align: center; }
+.o2-table .o2-cell-num { text-align: right; font-variant-numeric: tabular-nums; }
+.o2-table .o2-cell-actions.align-right { justify-content: flex-end; }

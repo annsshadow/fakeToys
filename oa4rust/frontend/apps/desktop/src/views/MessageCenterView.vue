@@ -69,8 +69,8 @@ async function markRead(row: any): Promise<void> {
 }
 </script>
 <style scoped>
-.message-center { padding: var(--space-6); max-width: 1180px; margin: 0 auto; }
-.mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
+.message-center { max-width: 1180px; margin: 0 auto; }
+.mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); color: var(--color-error); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
 .unread-section, .list-section { padding: var(--space-4); margin-bottom: var(--space-4); }
 .unread-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); margin: 0; }
 .unread-hint, .size-label { color: var(--text-secondary); }

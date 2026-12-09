@@ -147,7 +147,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .dropzone-hint { color: var(--ink-muted); font-size: var(--font-size-xs); }
 .dropzone-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .upload-hint { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
-.error-state { color: var(--danger); }
+.error-state { color: var(--color-error); }
 .preview-drawer { display: flex; flex-direction: column; gap: var(--space-2); }
 .preview-drawer h2 { margin: 0 0 var(--space-2); font-size: var(--font-size-md); }
 @media (max-width: 960px) { .content-files-master { grid-template-columns: minmax(0, 1fr); } .folder-panel { position: static; max-height: none; } }
