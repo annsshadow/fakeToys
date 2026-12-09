@@ -6,7 +6,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination } 
 import { requireSuccess } from './envelopeGuard'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedDocument = ref<Record<string, unknown> | null>(null); const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
-const listQuery = useQuery({ queryKey: computed(() => ['r7', 'content', 'documents', page.value, pageSize.value]), queryFn: async () => requireSuccess(await contentCenterService.listCanView()) })
+const listQuery = useQuery({ queryKey: computed(() => ['r7', 'content', 'documents', page.value, pageSize.value]), queryFn: async () => requireSuccess(await contentCenterService.listDocuments()) })
 const rows = computed(() => asRows(listQuery.data.value))
 const filtered = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return kw ? rows.value.filter((d) => String(d.title ?? '').toLowerCase().includes(kw)) : rows.value })
 const selectedId = computed(() => String(selectedDocument.value?.id ?? selectedDocument.value?.articleId ?? ''))
@@ -22,6 +22,7 @@ const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r7', 'content'] }) }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
 function selectDocument(row: Record<string, unknown>): void { selectedDocument.value = row }
+function closeDocument(): void { selectedDocument.value = null }
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 </script>
@@ -51,10 +52,11 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         </div>
         <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </section>
-      <section class="o2-card detail-panel" data-testid="content-document-detail">
+      <div v-if="selectedDocument" class="o2-drawer-backdrop" @click="closeDocument"></div>
+      <section v-if="selectedDocument" class="o2-card o2-drawer-panel detail-panel" data-testid="content-document-detail" role="dialog" aria-label="文档详情">
+        <button type="button" class="o2-drawer-close" aria-label="关闭文档详情" @click="closeDocument">×</button>
         <h2>文档详情</h2>
-        <p v-if="!selectedDocument" class="state">请点选一行查看文档详情</p>
-        <p v-else-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
+        <p v-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">{{ detailQuery.error.value?.message ?? '详情加载失败，请重试' }}</p>
         <dl v-else class="kv o2-kv">
           <dt>标题</dt><dd>{{ String(documentDetail.title ?? '—') }}</dd>

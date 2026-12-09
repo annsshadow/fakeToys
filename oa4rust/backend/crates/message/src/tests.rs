@@ -38,7 +38,8 @@ mod tests {
     #[tokio::test]
     async fn test_consume_list() {
         let pool = build_test_pool();
-        let app = crate::router(pool);
+        // F7：consume_list 现在要求当前登录人会话（与生产 auth_middleware 注入一致）。
+        let app = crate::router(pool).layer(axum::Extension(shared::testing::test_session("testuser")));
 
         let response = app
             .oneshot(
@@ -100,7 +101,8 @@ mod tests {
     #[tokio::test]
     async fn test_unread_count() {
         let pool = build_test_pool();
-        let app = crate::router(pool);
+        // F7：unread_count 同样要求当前登录人会话。
+        let app = crate::router(pool).layer(axum::Extension(shared::testing::test_session("testuser")));
 
         let response = app
             .oneshot(

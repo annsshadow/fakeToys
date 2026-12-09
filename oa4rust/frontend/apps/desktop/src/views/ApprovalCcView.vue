@@ -12,7 +12,7 @@
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
       <h2>待阅列表</h2>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
-      <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="btn-sm" @click="reload">重试</button></div>
+      <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button></div>
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
       <ul v-else class="cc-rows">
         <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
