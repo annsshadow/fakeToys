@@ -400,7 +400,8 @@ function onQuickActionSelect(event: { index: number }) {
 .stat-label {
   opacity: 0.88;
 }
-/* 品牌渐变卡片内的数字/说明必须有高对比前景：原 --ink / --ink-secondary 在紫底上仅 2.63:1 / 1.03:1。 */
+/* 品牌渐变卡片内的数字/说明必须有高对比前景：原 --ink / --ink-secondary 在紫底上仅 2.63:1 / 1.03:1。
+   白字对渐变亮端 4.99:1、暗端 6.29:1（WCAG AA 正文需 4.5:1）。 */
 .stat-card.ai-brand-fill .stat-num,
 .stat-card.ai-brand-fill .stat-label {
   color: var(--color-surface);

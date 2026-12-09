@@ -127,6 +127,13 @@ describe('R56 browse CMS 栏目详情诚实降级（行为级活断言）', () =
     expect(detail).not.toHaveProperty('首篇')
   })
 
+  it('反证：栏目状态若直出英文原值，正向断言必然变红', () => {
+    const row = realColumnRow()
+    expect(row.status).toBe('enabled')
+    expect(statusLabel(row.status)).not.toBe(row.status)
+    expect(buildCmsDetail(row)['栏目状态']).not.toBe(row.status)
+  })
+
   it('空值信封：诚实说明而非假数值/破折号，仍无文档数/首篇', () => {
     const detail = buildCmsDetail({ id: 'col-2', name: '空栏目' })
     expect(String(detail['栏目说明'])).toContain('暂无描述')

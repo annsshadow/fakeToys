@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { statusLabel } from '../../services/statusLabels'
 
 const P = readFileSync(resolve(import.meta.dirname, './attendance.vue'), 'utf8')
 const A_OPEN = '<view class="today-section" role="region" aria-label="今日打卡">'
@@ -76,6 +77,14 @@ describe('t50 R13 考勤页三分区契约', () => {
     expect(details).toContain("{{ statusLabel(d.status) || '正常' }}")
     expect(details).not.toContain(".split(' · ')")
     expect(details).not.toContain('parts[')
+  })
+
+  it('④b 反证：明细状态必须经 statusLabel 中文化，直出英文原值即变红', () => {
+    // 模板回退成 {{ d.status || '正常' }}（英文原值直出）时，负向断言立即失败。
+    expect(details).not.toMatch(/\{\{\s*d\.status\s*\|\|/)
+    // statusLabel 若退化为原样返回，中文正向断言与 not.toBe 同时失败。
+    expect(statusLabel('normal')).toBe('正常')
+    expect(statusLabel('normal')).not.toBe('normal')
   })
 
   it('⑤ script 逐字零改：statText/loadMineSeq/调用链/fmtTime/labelOf 核心锚点保留', () => {
