@@ -32,7 +32,7 @@
               :aria-current="selectedProcessId === p.id ? 'true' : undefined"
               @click="pickProcess(p)"
             >
-              <span class="process-name">{{ p.name }}</span>
+              <span class="process-name">{{ p.displayName }}</span>
               <span class="process-time">{{ p.createTime || '—' }}</span>
             </button>
           </li>
@@ -109,12 +109,18 @@ import XformRuntime from '../components/XformRuntime.vue'
 import { initialFormValues, parseFormDefinition, validateFormValues } from '../contracts/xform'
 import type { FormValue, XformDefinition, XformLayout, XformModule } from '../contracts/xform'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+import { displayProcessName } from '../utils/processTitle'
 
-interface ProcessRow { id: string; name: string; createTime: string }
+interface ProcessRow { id: string; displayName: string; createTime: string }
 interface AttachmentRef { id: string; name: string }
 
 const router = useRouter()
 const qc = useQueryClient()
+
+/** 后端时间戳带微秒（2026-11-20 17:26:42.776359）：列表展示统一截到秒。 */
+function toSecond(value: string): string {
+  return String(value ?? '').replace(/\.\d+/, '')
+}
 
 function asRows(value: unknown): Record<string, unknown>[] {
   const list = (value as { data?: { data?: unknown } } | undefined)?.data?.data ?? (value as { data?: unknown } | undefined)?.data ?? value
@@ -131,14 +137,14 @@ const processes = computed<ProcessRow[]>(() =>
   asRows(processesQuery.data.value)
     .map((row) => ({
       id: String(row.id ?? ''),
-      name: String(row.name ?? row.processName ?? '未命名流程'),
-      createTime: String(row.createTime ?? ''),
+      displayName: displayProcessName(String(row.name ?? row.processName ?? '')),
+      createTime: toSecond(String(row.createTime ?? '')),
     }))
     .filter((p) => p.id),
 )
 const filteredProcesses = computed(() => {
   const kw = processKeyword.value.trim().toLowerCase()
-  return kw ? processes.value.filter((p) => p.name.toLowerCase().includes(kw)) : processes.value
+  return kw ? processes.value.filter((p) => p.displayName.toLowerCase().includes(kw)) : processes.value
 })
 const processesError = computed(() => {
   const e: unknown = processesQuery.error.value
@@ -266,7 +272,7 @@ const submitNotice = ref('')
 function pickProcess(p: ProcessRow): void {
   if (p.id === selectedProcessId.value) return
   selectedProcessId.value = p.id
-  selectedProcessName.value = p.name
+  selectedProcessName.value = p.displayName
   title.value = ''
   values.value = {}
   errors.value = {}
