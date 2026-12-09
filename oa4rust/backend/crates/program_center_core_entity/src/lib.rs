@@ -14,9 +14,10 @@ const MAX_NAME_LEN: usize = 200;
 const MAX_TEXT_LEN: usize = 500;
 const MAX_LONG_TEXT_LEN: usize = 2000;
 
-// 本 crate 的 5 个子 router 全部返回 `Router::new()`——`/program/*`
-// 路由由 program_center crate 持有（裸 SQL 实现），在此重复注册会
-// panic axum（"Overlapping method route"，见 handlers/application.rs 注释）。
+// 本 crate 的 5 个既有子 router 返回 `Router::new()` 是把 `/program/*`
+// 让渡给 program_center crate 的历史决策；该 crate 当前是空骨架，收藏端点
+// （handlers/collect.rs）是全工作区唯一实现，路径互不重叠。在此重复注册
+// 既有路径会 panic axum（"Overlapping method route"，见 handlers/application.rs 注释）。
 //
 // 2026-10-24：删掉这里曾经的空转 SeaORM 池创建（`create_sea_orm_pool().await.ok()`）——
 // 每次启动多建最多 20 条连接的池却零路由消费，白占 PG 连接额度，
@@ -28,6 +29,7 @@ pub fn program_center_core_entity_router(pool: Pool) -> Router {
         .merge(handlers::script::_router(pool.clone(), None))
         .merge(handlers::invoke::_router(pool.clone(), None))
         .merge(handlers::agent::_router(pool.clone(), None))
+        .merge(handlers::collect::_router(pool.clone(), None))
         .merge(handlers::structure::_router(pool, None))
 }
 
@@ -50,6 +52,8 @@ pub fn program_center_mock_router(_db: sea_orm::DatabaseConnection) -> Router {
 mod tests;
 #[cfg(test)]
 mod tests_generated;
+#[cfg(test)]
+mod tests_collect;
 
 #[cfg(test)]
 pub fn test_router(_pool: deadpool_postgres::Pool) -> axum::Router {

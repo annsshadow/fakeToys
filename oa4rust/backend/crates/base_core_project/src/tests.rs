@@ -63,12 +63,41 @@ mod tests {
         assert_eq!(body["data"]["openapi"], "3.0");
     }
 
+    /// 发起 POST（无请求体）并解析 ActionResult 信封。
+    async fn post_ok(uri: &str) -> Value {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(Method::POST)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "POST {uri}");
+        let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
     #[tokio::test]
     async fn test_cache_flush_routes() {
-        let cfg = get_ok("/cache/config/flush").await;
-        assert_eq!(cfg["data"]["status"], "flushed");
-        let cs = get_ok("/cache/commonscript/flush").await;
-        assert_eq!(cs["data"]["status"], "flushed");
+        // GET 是既有契约；POST 对齐前端 packages/apis 的调用方式（两者同一桩）。
+        for (cfg, cs) in [
+            (
+                get_ok("/cache/config/flush").await,
+                get_ok("/cache/commonscript/flush").await,
+            ),
+            (
+                post_ok("/cache/config/flush").await,
+                post_ok("/cache/commonscript/flush").await,
+            ),
+        ] {
+            assert_eq!(cfg["data"]["status"], "flushed");
+            assert_eq!(cs["data"]["status"], "flushed");
+        }
     }
 
     #[tokio::test]
