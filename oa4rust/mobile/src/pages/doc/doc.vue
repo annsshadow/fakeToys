@@ -193,7 +193,7 @@ function pickFromFilePicker(): void {
     <view v-else class="page-body">
       <view class="attach-section" role="region" aria-label="我的附件">
       <view class="section">
-        <view class="section-title">我的附件（附件存储 FILE_FILE，上传落点）</view>
+        <view class="section-title">我的附件（本地上传，存于附件区）</view>
         <view v-if="attachView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
@@ -229,7 +229,7 @@ function pickFromFilePicker(): void {
       </view>
       <view class="files-section" role="region" aria-label="我的文件">
       <view class="section">
-        <view class="section-title">我的文件（文档库 x_file）</view>
+        <view class="section-title">我的文件（文档库）</view>
         <view v-if="filesView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
