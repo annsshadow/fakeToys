@@ -1,14 +1,14 @@
 <template>
   <div class="page-shell account-management" data-testid="account-management-view">
     <PageHeader title="账号管理" subtitle="账号概览 → 账号列表 → 返回通讯录。只读汇总组织人员账号，数据来自领域门面已注册端点，缺失以 — 占位。" />
-    <NoticeBar tone="info" text="本页为组织通讯录账号视角的只读聚合；无专用账号写端点，不提供增删改。" />
+    <NoticeBar tone="info" text="账号列表来自 GET /users/list；行内编辑 / 锁定 / 解锁 / 重置密码调用 organization/assemble/control/** 已注册写路由，错误信封可见提示。" />
 
     <section class="o2-card am-overview" role="region" aria-label="账号概览">
       <div class="o2-panel-head">
         <h2>账号概览</h2>
         <span class="o2-panel-head__meta">只读聚合 · 组织人员名册</span>
       </div>
-      <p class="am-source" role="alert">数据源：组织人员名册只读端点 GET /users/list；字段按 id/name/mobile/email/unitId 列名取值，无专用账号写端点，故本页不提供增删改，相关字段以 — 占位，不造假。</p>
+      <p class="am-source" role="alert">数据源：组织人员名册端点 GET /users/list；字段按 id/name/mobile/email/unitId 列名取值。写操作只走 organization/assemble/control/** 已注册路由（编辑 PUT /person/{id}、锁定 POST /person/lock/{id}、解锁 GET /person/unlock/{id}、重置密码 GET /person/{id}/reset/password）；后端错误信封在本页可见提示，不造假。</p>
       <form class="o2-searchbar" role="search" @submit.prevent="onSearch">
         <span class="o2-searchbar__field">
           <label class="o2-searchbar__label" for="am-q">搜索账号</label>
@@ -27,8 +27,28 @@
         <span class="o2-panel-head__meta">共 {{ filteredAccounts.length }} 个账号</span>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm am-retry" @click="reloadAccounts">重新加载</button>
       </div>
+      <form v-if="editing" class="o2-searchbar" data-testid="am-edit" @submit.prevent="submitEdit">
+        <span class="o2-searchbar__field">
+          <label class="o2-searchbar__label" for="am-edit-name">姓名</label>
+          <input id="am-edit-name" v-model="editForm.name" />
+        </span>
+        <span class="o2-searchbar__field">
+          <label class="o2-searchbar__label" for="am-edit-mobile">手机</label>
+          <input id="am-edit-mobile" v-model="editForm.mobile" />
+        </span>
+        <span class="o2-searchbar__field">
+          <label class="o2-searchbar__label" for="am-edit-email">邮箱</label>
+          <input id="am-edit-email" v-model="editForm.email" />
+        </span>
+        <span class="o2-searchbar__actions">
+          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="saving">{{ saving ? '保存中…' : '保存' }}</button>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelEdit">取消</button>
+        </span>
+      </form>
+      <p v-if="actionError" class="am-action" role="alert">{{ actionError }}</p>
+      <p v-if="actionMessage" class="am-action" role="status">{{ actionMessage }}</p>
       <div v-if="accounts.length > 0 && !accountsQuery.isLoading.value" class="o2-table-head am-table-head" aria-hidden="true">
-        <span>姓名</span><span>手机</span><span>邮箱</span><span>部门</span>
+        <span>姓名</span><span>手机</span><span>邮箱</span><span>部门</span><span>操作</span>
       </div>
       <AsyncState :loading="accountsQuery.isLoading.value" :error="accountsLoadError" @retry="reloadAccounts">
         <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：组织人员名册只读端点" />
@@ -41,6 +61,11 @@
             <span class="o2-cell"><span class="o2-cell-key">手机</span>{{ String(row.mobile ?? '—') }}</span>
             <span class="o2-cell"><span class="o2-cell-key">邮箱</span>{{ String(row.email ?? '—') }}</span>
             <span class="o2-cell"><span class="o2-cell-key">部门</span>{{ String(row.unitId ?? '—') }}</span>
+            <span class="o2-cell o2-cell-actions">
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="startEdit(row)">编辑</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="toggleLock(row)">{{ isLocked(row) ? '解锁' : '锁定' }}</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="resetPassword(row)">重置密码</button>
+            </span>
           </li>
         </ul>
         <Pagination :page="page" :page-size="pageSize" :total="filteredAccounts.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
@@ -86,6 +111,71 @@ const filteredAccounts = computed(() => {
   return accounts.value.filter((row) => [row.name, row.mobile, row.email].some((v) => String(v ?? '').toLowerCase().includes(q)))
 })
 const pagedAccounts = computed(() => filteredAccounts.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+// t3：账号写操作（编辑 / 锁定 / 解锁 / 重置密码）。/users/list 行不带 status，锁定态只记录本次会话真实写结果，不伪造。
+const editingKey = ref('')
+const editForm = ref({ name: '', mobile: '', email: '' })
+const saving = ref(false)
+const actionError = ref('')
+const actionMessage = ref('')
+const lockedKeys = ref<Set<string>>(new Set())
+const editing = computed(() => !!editingKey.value)
+function isLocked(row: Row): boolean { return lockedKeys.value.has(accountKey(row)) }
+function startEdit(row: Row): void {
+  editingKey.value = accountKey(row)
+  editForm.value = { name: String(row.name ?? ''), mobile: String(row.mobile ?? ''), email: String(row.email ?? '') }
+  actionError.value = ''; actionMessage.value = ''
+}
+function cancelEdit(): void { editingKey.value = ''; actionError.value = '' }
+async function submitEdit(): Promise<void> {
+  if (!editingKey.value || saving.value) return
+  actionError.value = ''
+  saving.value = true
+  try {
+    await orgPersonService.updatePerson(editingKey.value, { name: editForm.value.name.trim(), mobile: editForm.value.mobile.trim(), email: editForm.value.email.trim() })
+    actionMessage.value = '账号资料已更新'
+    editingKey.value = ''
+    reloadAccounts()
+  } catch (e) {
+    actionError.value = e instanceof Error ? e.message : '更新账号失败'
+  } finally {
+    saving.value = false
+  }
+}
+async function toggleLock(row: Row): Promise<void> {
+  const key = accountKey(row)
+  if (saving.value) return
+  actionError.value = ''
+  saving.value = true
+  try {
+    if (isLocked(row)) {
+      await orgPersonService.unlockPerson(key)
+      const next = new Set(lockedKeys.value); next.delete(key); lockedKeys.value = next
+      actionMessage.value = '已解锁 ' + key
+    } else {
+      await orgPersonService.lockPerson(key, { desc: '管理员在账号管理锁定', lockExpiredTime: '' })
+      const next = new Set(lockedKeys.value); next.add(key); lockedKeys.value = next
+      actionMessage.value = '已锁定 ' + key
+    }
+  } catch (e) {
+    actionError.value = e instanceof Error ? e.message : '锁定状态变更失败'
+  } finally {
+    saving.value = false
+  }
+}
+async function resetPassword(row: Row): Promise<void> {
+  const key = accountKey(row)
+  if (saving.value) return
+  actionError.value = ''
+  saving.value = true
+  try {
+    await orgPersonService.resetPersonPassword(key)
+    actionMessage.value = '密码已重置（后端置空，需重新设置）：' + key
+  } catch (e) {
+    actionError.value = e instanceof Error ? e.message : '重置密码失败'
+  } finally {
+    saving.value = false
+  }
+}
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredAccounts.value.length / pageSize.value)))
 watch(totalPages, (n) => { if (page.value > n) page.value = n })
 </script>
@@ -97,4 +187,8 @@ watch(totalPages, (n) => { if (page.value > n) page.value = n })
 .am-source { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
 .am-list { list-style: none; padding: 0; margin: 0; border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .am-table-head { margin-top: var(--space-2); }
+.am-action { margin: 0 0 var(--space-2); color: var(--ink-muted); font-size: var(--font-size-xs); }
+@media (min-width: 721px) {
+  .am-table-head, .am-list .o2-table-row { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr); }
+}
 </style>

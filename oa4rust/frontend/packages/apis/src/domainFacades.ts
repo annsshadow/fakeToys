@@ -146,6 +146,25 @@ export const orgPersonService = {
   // R484：管理员新增人员（u2_person::person_create，POST /organization/assemble/control/person）。
   createPerson: (body: Record<string, unknown> = {}) =>
     guardEnvelope(api.post('/organization/assemble/control/person', body)),
+  // t3 组织管理写操作：全部命中 organization/assemble/control/** 已注册路由（u2_router.rs）。
+  // 部门：POST /unit 新增（parentId 为空=顶级）、PUT /unit/{id} 重命名、DELETE /unit/{id} 删除。
+  createUnit: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/organization/assemble/control/unit', body)),
+  updateUnit: (unitId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/organization/assemble/control/unit/${encodeURIComponent(unitId)}`, body)),
+  deleteUnit: (unitId: string) =>
+    guardEnvelope(api.delete(`/organization/assemble/control/unit/${encodeURIComponent(unitId)}`)),
+  // 人员：PUT /person/{id} 编辑、DELETE /person/{id} 删除、锁定/解锁、重置密码。
+  updatePerson: (personId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/organization/assemble/control/person/${encodeURIComponent(personId)}`, body)),
+  deletePerson: (personId: string) =>
+    guardEnvelope(api.delete(`/organization/assemble/control/person/${encodeURIComponent(personId)}`)),
+  lockPerson: (personId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/organization/assemble/control/person/lock/${encodeURIComponent(personId)}`, body)),
+  unlockPerson: (personId: string) =>
+    guardEnvelope(api.get(`/organization/assemble/control/person/unlock/${encodeURIComponent(personId)}`)),
+  resetPersonPassword: (personId: string) =>
+    guardEnvelope(api.get(`/organization/assemble/control/person/${encodeURIComponent(personId)}/reset/password`)),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
