@@ -1,4 +1,4 @@
-<-- Copyright (C) 2026 annsshadow -->
+<!-- Copyright (C) 2026 annsshadow -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <script setup lang="ts">
@@ -19,6 +19,8 @@ const keyword = ref('')
 const rejectReason = ref('')
 const loading = ref(false)
 const error = ref('')
+// 动作失败与列表加载失败分开：通过/退回失败不得把列表替换成「待审列表加载失败」。
+const actionError = ref('')
 const busy = ref(false)
 
 const filtered = computed(() => {
@@ -59,11 +61,13 @@ onShow(async () => {
 function openDetail(row: Row) {
   selected.value = row
   rejectReason.value = ''
+  actionError.value = ''
 }
 
 function closeDetail() {
   selected.value = null
   rejectReason.value = ''
+  actionError.value = ''
 }
 
 async function approve(row: Row) {
@@ -86,7 +90,7 @@ async function approve(row: Row) {
     closeDetail()
     await load()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '通过失败'
+    actionError.value = e instanceof Error ? e.message : '通过失败'
   } finally {
     busy.value = false
   }
@@ -97,7 +101,7 @@ async function reject(row: Row) {
   if (!id || busy.value) return
   const reason = rejectReason.value.trim()
   if (!reason) {
-    error.value = '退回意见必填'
+    actionError.value = '退回意见必填'
     return
   }
   const confirmed = await new Promise<boolean>((resolve) => {
@@ -112,12 +116,12 @@ async function reject(row: Row) {
   busy.value = true
   error.value = ''
   try {
-    await contentCenter.reject(id)
+    await contentCenter.reject(id, reason)
     uni.showToast({ title: '已退回', icon: 'success' })
     closeDetail()
     await load()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '退回失败'
+    actionError.value = e instanceof Error ? e.message : '退回失败'
   } finally {
     busy.value = false
   }
@@ -165,6 +169,7 @@ async function reject(row: Row) {
         <text class="o2-detail-title">{{ titleOf(selected) }}</text>
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭审核详情" @tap="closeDetail" @keydown.enter="closeDetail" @keydown.space.prevent="closeDetail">关闭</text>
       </view>
+      <text v-if="actionError" class="o2-error-banner">{{ actionError }}</text>
       <view class="o2-kv" aria-label="文档真实字段">
         <view class="o2-kv-row"><text class="k">文档 ID</text><text class="v">{{ idOf(selected) || '—' }}</text></view>
         <view class="o2-kv-row"><text class="k">标题</text><text class="v">{{ String(selected.title ?? selected.name ?? '—') }}</text></view>

@@ -28,6 +28,8 @@ const rows = ref<Row[]>([])
 const loading = ref(false)
 const loadError = ref('')
 const detail = ref<Row | null>(null)
+const detailError = ref('')
+const lastDetailRow = ref<Row | null>(null)
 const detailLoading = ref(false)
 const detailGate = createLatestGate()
 // 页签切换/刷新的在途列表请求只认最新一次，见 utils/latest。
@@ -54,6 +56,7 @@ async function load(previousRows: Row[] = rows.value): Promise<void> {
   loading.value = true
   loadError.value = ''
   detail.value = null
+  detailError.value = ''
   const result = await loadBrowseRows(() => fetchList(), previousRows)
   if (!listGate.isLatest(token)) return
   rows.value = result.rows
@@ -75,8 +78,10 @@ function switchTab(key: TabKey): void {
 
 async function open(r: Row): Promise<void> {
   const token = detailGate.begin()
+  lastDetailRow.value = r
   detailLoading.value = true
   detail.value = null
+  detailError.value = ''
   try {
     const id = String(r.id ?? r.flag ?? '')
     if (!id) {
@@ -103,10 +108,14 @@ async function open(r: Row): Promise<void> {
     detail.value = fetched
   } catch (e) {
     if (!detailGate.isLatest(token)) return
-    uni.showToast({ title: e instanceof Error ? e.message : '加载失败', icon: 'none' })
+    detailError.value = e instanceof Error ? e.message : '加载失败'
   } finally {
     if (detailGate.isLatest(token)) detailLoading.value = false
   }
+}
+
+function retryDetail(): void {
+  if (lastDetailRow.value) void open(lastDetailRow.value)
 }
 
 function detailText(): string {
@@ -180,6 +189,10 @@ function goSearch() {
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="detail = null" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
       <text class="o2-kv">{{ detailText() }}</text>
+    </view>
+    <view v-if="detailError && !detailLoading" class="o2-error-banner">
+      <text class="o2-error-text">{{ detailError }}</text>
+      <view class="o2-cta-link" role="button" tabindex="0" aria-label="重试加载详情" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
     </view>
     </view>
   </view>
