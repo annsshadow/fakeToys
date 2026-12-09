@@ -220,6 +220,31 @@ export const contentCenterService = {
     ),
   // R31：内容栏目列表 GET /cms/core/entity/column/list（fixture L661、backend lib.rs:890）。
   listColumns: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
+  // t23/R486：文档域读写门面（cms routes.rs:549-553、563、573）。只追加，不改上面
+  // 被 R31/R21/R15/R80 锁定的既有方法；article 域端点不再扩展。
+  // t22/R486：当前会话人可见的文档真分页列表。GET /document/list/mine?page=&size=&keyword=&status=
+  // 返回 legacy_success 信封（data 数组 + count 独立 COUNT(*) 总数 + size）；keyword 为 title ILIKE、
+  // status 为空或 all 不过滤，均由后端处理，前端不做本地过滤。
+  listMyDocuments: (query: { page?: number; size?: number; keyword?: string; status?: string } = {}) => {
+    const search = new URLSearchParams()
+    if (query.page != null) search.set('page', String(query.page))
+    if (query.size != null) search.set('size', String(query.size))
+    if (query.keyword) search.set('keyword', query.keyword)
+    if (query.status) search.set('status', query.status)
+    const suffix = search.toString() ? `?${search.toString()}` : ''
+    return guardEnvelope(api.get(`/document/list/mine${suffix}`))
+  },
+  getDocumentDetail: (documentId: string) =>
+    guardEnvelope(api.get(`/document/${encodeURIComponent(documentId)}`)),
+  createDocument: (body: Record<string, unknown> = {}) => guardEnvelope(api.post('/document', body)),
+  updateDocument: (documentId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/document/${encodeURIComponent(documentId)}/update`, body)),
+  publishDocument: (documentId: string) =>
+    guardEnvelope(api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})),
+  cancelPublishDocument: (documentId: string) =>
+    guardEnvelope(api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {})),
+  deleteDocument: (documentId: string) =>
+    guardEnvelope(api.delete(`/document/${encodeURIComponent(documentId)}`)),
 }
 
 // R39 P5-01：系统运行概览门面，只包裹已注册 GET 端点（generated_routes.rs:33339 / 6355）。
