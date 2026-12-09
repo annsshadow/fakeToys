@@ -57,8 +57,8 @@ function reload(): void { void qc.invalidateQueries({ queryKey: ['r31', 'content
 </script>
 <style scoped>
 /* 宽度与内边距交给全局 .page-shell（与 ContentDocumentsView 同一策略），这里只管本页节奏。 */
-.overview-section, .list-section { padding: var(--space-5); margin-bottom: var(--space-4); }
-.back-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5); }
+.overview-section, .list-section { margin-bottom: var(--space-4); }
+.back-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .cc-back-title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink-secondary); }
 .cc-state { margin: 0; padding: var(--space-3); color: var(--ink-secondary); }
 .cc-error { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; color: var(--color-error); }
