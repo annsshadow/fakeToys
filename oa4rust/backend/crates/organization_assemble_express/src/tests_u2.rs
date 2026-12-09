@@ -336,6 +336,103 @@ mod u2_tests {
             .await
             .unwrap();
     }
+    // t46：person_detail 必须投影 mobile 与 unitName（人员详情页「部门/手机号」不再恒为
+    // 破折号）。mobile 是库内真实列（person_cols(pii) 亦含该列），unitName 由
+    // LEFT JOIN x_org_unit 取得；unit_id 保持原样以不破坏既有契约。真库门控同上。
+    #[tokio::test]
+    async fn u2_person_detail_projects_mobile_and_unit_name() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for id in ["r46-detail-p1", "r46-detail-p2"] {
+            client
+                .execute("DELETE FROM x_org_person WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "DELETE FROM x_org_unit WHERE id = $1",
+                &[&"r46-detail-u1"],
+            )
+            .await
+            .unwrap();
+        // 有 unit 的人：mobile + unit_id 都应投影出来，且 unitName 取 unit 的名字。
+        client
+            .execute(
+                "INSERT INTO x_org_unit (id, name) VALUES ($1, $2)",
+                &[&"r46-detail-u1", &"r46-dept"],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
+                &[&"r46-detail-p1", &"r46-name-1", &"r46-mobile", &"r46-detail-u1"],
+            )
+            .await
+            .unwrap();
+        // unit_id 是脏值（带空格、匹配不到 x_org_unit，形状同真机上那条 "R347 v2"）：
+        // LEFT JOIN 落空，必须给空 unitName 且仍 200（不是 500），unit_id 原样回显。
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name, unit_id) VALUES ($1, $2, $3)",
+                &[&"r46-detail-p2", &"r46-name-2", &"r46 dirty v2"],
+            )
+            .await
+            .unwrap();
+
+        async fn detail(pool: &deadpool_postgres::Pool, flag: &str) -> Value {
+            let resp = express_router(pool.clone())
+                .oneshot(
+                    Request::builder()
+                        .method(axum::http::Method::POST)
+                        .uri(format!("/person/detail/{flag}"))
+                        .header("content-type", "application/json")
+                        .body(Body::from("{}"))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()["data"].clone()
+        }
+
+        let with_unit = detail(&pool, "r46-detail-p1").await;
+        assert_eq!(with_unit["mobile"], Value::String("r46-mobile".into()));
+        // 前端读 detail.cell ?? detail.phone，故 cell 必须是同一个真实值。
+        assert_eq!(with_unit["cell"], Value::String("r46-mobile".into()));
+        assert_eq!(with_unit["unitName"], Value::String("r46-dept".into()));
+        // 旧键保留：既有前端/测试可能仍依赖 unit_id。
+        assert_eq!(with_unit["unit_id"], Value::String("r46-detail-u1".into()));
+
+        let orphan = detail(&pool, "r46-detail-p2").await;
+        assert_eq!(orphan["unitName"], Value::String(String::new()));
+        assert_eq!(orphan["unit_id"], Value::String("r46 dirty v2".into()));
+        // 无 mobile 时该键被省略（或空串），不得编造值。
+        assert!(orphan
+            .get("mobile")
+            .map_or(true, |v| v.as_str() == Some("")));
+
+        for id in ["r46-detail-p1", "r46-detail-p2"] {
+            client
+                .execute("DELETE FROM x_org_person WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "DELETE FROM x_org_unit WHERE id = $1",
+                &[&"r46-detail-u1"],
+            )
+            .await
+            .unwrap();
+    }
 
     use serde_json::Value;
 
