@@ -87,6 +87,12 @@ export const processApi = {
     list(
       mapi.post<ProcessWorkRow[]>(`/processplatform/assemble/surface/work/list/my/paging/${page}/size/${size}`, {}),
     ),
+  /**
+   * 抄送我的（x_read 真源，按登录人过滤）。信封 legacy_success：
+   * data 是当前页数组，count 只是当前页行数（t52 教训），不是总数；是否到底看 rows.length。
+   */
+  readList: (page: number, size: number) =>
+    list(mapi.get<ProcessTaskRow[]>(`/processplatform/assemble/surface/read/list/my/paging/${page}/size/${size}`)),
   /** 审批通过：任务置 completed，自动认领下一活动或收尾工作。后端仅读 opinion。 */
   completeTask: (taskId: string, payload?: Omit<TaskActionPayload, 'action'>) =>
     mapi.post<never>(
