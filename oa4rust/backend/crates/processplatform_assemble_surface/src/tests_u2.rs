@@ -1420,4 +1420,217 @@ mod u2c_tests {
         assert_eq!(crate::u2_snap_limit_offset(2, 0), (1, 1));
         assert_eq!(crate::u2_snap_limit_offset(1, 9999), (500, 0));
     }
+
+    // ── t54：服务端分页 count 必须是真实总数，不是当前页行数 ──────────────
+
+    async fn call_json(
+        pool: deadpool_postgres::Pool,
+        method: &str,
+        uri: &str,
+        session: Option<shared::session::Session>,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut app = router(pool);
+        if let Some(sess) = session {
+            app = app.layer(axum::extract::Extension(sess));
+        }
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    fn ids_of(body: &serde_json::Value) -> Vec<String> {
+        body["data"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    #[tokio::test]
+    async fn task_my_paging_count_is_real_total_not_page_len_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let person = "t54-task-person@u2@P";
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_task WHERE id LIKE 't54-task-%'", &[])
+            .await
+            .unwrap();
+        for i in 0..7i64 {
+            client
+                .execute(
+                    "INSERT INTO x_task (id, work, title, person, task_status, create_time) \
+                     VALUES ($1,$2,$3,$4,'active', NOW() - $5::text::interval)",
+                    &[
+                        &format!("t54-task-{i}"),
+                        &format!("t54-work-{i}"),
+                        &format!("t54 待办 {i}"),
+                        &person,
+                        &format!("{i} minutes"),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        let expected: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_task WHERE deleted_at IS NULL \
+                 AND task_status IN ('active','pending','processing') AND person = $1",
+                &[&person],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert!(expected >= 7, "expected {expected}");
+        let base = "/processplatform/assemble/surface/task/list/my/paging";
+        let (s1, b1) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/1/size/3"),
+            Some(shared::testing::test_session(person)),
+        )
+        .await;
+        assert_eq!(s1, StatusCode::OK, "{b1}");
+        assert_eq!(b1["count"].as_i64(), Some(expected), "{b1}");
+        assert_eq!(ids_of(&b1).len(), 3);
+        let (s2, b2) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/2/size/3"),
+            Some(shared::testing::test_session(person)),
+        )
+        .await;
+        assert_eq!(s2, StatusCode::OK, "{b2}");
+        assert_eq!(b2["count"].as_i64(), Some(expected), "{b2}");
+        assert_eq!(ids_of(&b2).len(), 3);
+        assert_ne!(ids_of(&b1), ids_of(&b2));
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_task WHERE id LIKE 't54-task-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn taskcompleted_my_paging_count_is_real_total_not_page_len_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM PP_C_TASKCOMPLETED WHERE \"xid\" LIKE 't54-done-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        for i in 0..6i64 {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASKCOMPLETED (\"xid\", \"xjob\", \"xtitle\", \"xcreateTime\", \"id\") \
+                     VALUES ($1,$2,$3,$4,$5)",
+                    &[
+                        &format!("t54-done-{i}"),
+                        &format!("t54-job-{i}"),
+                        &format!("t54 已办 {i}"),
+                        &format!("2026-01-01 00:00:0{i}"),
+                        &format!("t54-done-row-{i}"),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        let expected: i64 = client
+            .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED", &[])
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert!(expected > 3, "expected {expected}");
+        let base = "/processplatform/assemble/surface/taskcompleted/list/my/paging";
+        let (s1, b1) = call_json(pool.clone(), "GET", &format!("{base}/1/size/3"), None).await;
+        assert_eq!(s1, StatusCode::OK, "{b1}");
+        assert_eq!(b1["count"].as_i64(), Some(expected), "{b1}");
+        assert_eq!(ids_of(&b1).len(), 3);
+        let (s2, b2) = call_json(pool.clone(), "GET", &format!("{base}/2/size/3"), None).await;
+        assert_eq!(s2, StatusCode::OK, "{b2}");
+        assert_eq!(b2["count"].as_i64(), Some(expected), "{b2}");
+        assert_eq!(ids_of(&b2).len(), 3);
+        assert_ne!(ids_of(&b1), ids_of(&b2));
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM PP_C_TASKCOMPLETED WHERE \"xid\" LIKE 't54-done-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn work_my_paging_count_is_real_total_not_page_len_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't54-wk-%'", &[])
+            .await
+            .unwrap();
+        for i in 0..6i64 {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, application, create_time) \
+                     VALUES ($1,$2,'t54-process','t54-app', NOW() - $3::text::interval)",
+                    &[&format!("t54-wk-{i}"), &format!("t54 发起 {i}"), &format!("{i} minutes")],
+                )
+                .await
+                .unwrap();
+        }
+        let expected: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL", &[])
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert!(expected > 3, "expected {expected}");
+        let base = "/processplatform/assemble/surface/work/list/my/paging";
+        let (s1, b1) = call_json(pool.clone(), "POST", &format!("{base}/1/size/3"), None).await;
+        assert_eq!(s1, StatusCode::OK, "{b1}");
+        assert_eq!(b1["count"].as_i64(), Some(expected), "{b1}");
+        assert_eq!(ids_of(&b1).len(), 3);
+        let (s2, b2) = call_json(pool.clone(), "POST", &format!("{base}/2/size/3"), None).await;
+        assert_eq!(s2, StatusCode::OK, "{b2}");
+        assert_eq!(b2["count"].as_i64(), Some(expected), "{b2}");
+        assert_eq!(ids_of(&b2).len(), 3);
+        assert_ne!(ids_of(&b1), ids_of(&b2));
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't54-wk-%'", &[])
+            .await
+            .unwrap();
+    }
 }
