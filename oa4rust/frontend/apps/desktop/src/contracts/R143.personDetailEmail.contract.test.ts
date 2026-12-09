@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { textOrDash } from '../utils/display'
 
 const ROOT = resolve(import.meta.dirname, '../../../../../backend')
 const PERSON_DETAIL_VUE = resolve(import.meta.dirname, '../views/PersonDetailView.vue')
@@ -35,7 +36,7 @@ function nonScriptSha(t: string): string {
     .digest('hex')
 }
 // 基线更新原因：t15 R2-B 令牌化仅给两视图 </template> 之后追加 <style scoped> 令牌块；模板与邮箱渲染 String(detail.email ?? '—') / String(personDetail.email ?? '—') 零改，活断言（CAS1-4/STRICT）未软化。
-const BASE_PERSON_DETAIL_SHA = '977f41ef3f30c03722f2bb9232425c05e2693b8247a58271277e237b49116d17' // 基线更新原因：t12 令牌迁移仅替换模板/style 外壳，emailExpr/STRICT/CAS 活断言零改
+const BASE_PERSON_DETAIL_SHA = '10bf55afe6709e295fb7ce3a2e29dd887b7d3ad4cba63a5c1dcf0afbfb7e0420' // 基线更新原因：t64 人员详情五字段由 String(x ?? '—') 改为 textOrDash（空串/全空白也回退「—」），仅替换渲染表达式；emailExpr 同步兼容 textOrDash 形状，email 真值断言与 CAS1-5/STRICT 反证未软化
 // 基线锁定替换为语义断言：t6 通讯录按用户决策渐进三栏 + 可关闭抽屉；邮件真值激活断言/CAS/后端断言保留。
 function orgTemplateHasSemantics(t: string): boolean {
   return t.includes('data-testid="org-master-detail"') && t.includes('data-testid="org-person-detail"') && t.includes('String(personDetail.email') && t.includes('v-if="selectedPersonId"') && t.includes('@click="closeDetail"')
@@ -59,14 +60,16 @@ const JOIN_NEEDLE = compact('LEFT JOIN x_org_unit u ON u.id = p.unit_id AND u.de
 const PROJECT_NEEDLE = compact('let mut data = row_to_map(&person_rows[0])')
 // 从视图源真实提取渲染表达式（indexOf 定位到闭合括号），避免硬编码同义反复
 function emailExpr(src: string, varName: string): string {
-  const needle = 'String(' + varName + '.email'
+  // t64：人员详情改用 textOrDash 统一空值兜底，通讯录仍是 String(...)；两种形状都要能真实提取。
+  const wrapped = 'textOrDash(' + varName + '.email'
+  const needle = src.includes(wrapped) ? wrapped : 'String(' + varName + '.email'
   const i = src.indexOf(needle)
   expect(i, varName + ' 邮箱渲染表达式须可定位').toBeGreaterThanOrEqual(0)
   const end = src.indexOf(')', i)
   return src.slice(i, end + 1)
 }
 function render(expr: string, varName: string, o: any): string {
-  return new Function('o', 'return ' + expr.split(varName + '.').join('o.'))(o) as string
+  return new Function('o', 'textOrDash', 'return ' + expr.split(varName + '.').join('o.'))(o, textOrDash) as string
 }
 
 describe('R143 人员详情邮箱字段错配修复', () => {
