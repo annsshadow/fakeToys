@@ -644,6 +644,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/express/query': ['GET'],
   '/express/role/list': ['POST'],
   '/express/subscribe': ['POST'],
+  '/express/subscribe/list': ['GET'],
   '/express/unit/list': ['POST'],
   '/file': ['POST'],
   '/file/anonymous/file/{}/download': ['GET'],

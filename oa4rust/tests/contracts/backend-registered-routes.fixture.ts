@@ -644,6 +644,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/express/query',
   '/express/role/list',
   '/express/subscribe',
+  '/express/subscribe/list',
   '/express/unit/list',
   '/file',
   '/file/anonymous/file/{id}/download',
