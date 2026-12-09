@@ -73,7 +73,7 @@ describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
     await o.getPersonDetail('p-1')
     expect(calls).toEqual([
       { verb: 'get', path: '/departments/tree' },
-      { verb: 'post', path: '/express/person/list' },
+      { verb: 'post', path: '/organization/assemble/control/person/list/filter/1/size/20' },
       { verb: 'post', path: '/person/detail/p-1' },
     ])
     const source = readFileSync(FACADE, 'utf8')
