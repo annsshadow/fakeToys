@@ -61,7 +61,7 @@ function click(node: Element | null): void { (node as HTMLElement).dispatchEvent
 beforeEach(() => {
   H.calls.length = 0; H.invalidated.length = 0
   H.works = [{ id: 'work-9', title: '报销审批' }]
-  H.tasks = [{ id: 'task-77', work: 'work-9', status: 'active', start_time: '2026-12-01 09:00:00' }]
+  H.tasks = [{ id: 'task-77', taskStatus: 'active', start_time: '2026-12-01 09:00:00' }] // 后端 get_process tasks 映射不含 work 字段
 })
 
 describe('t14 P0-2 催办：真发 GET get/{work} + GET urge，未确认前不显示成功', () => {

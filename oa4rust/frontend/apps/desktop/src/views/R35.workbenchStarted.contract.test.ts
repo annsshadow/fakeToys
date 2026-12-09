@@ -68,7 +68,7 @@ describe('R35 PC「我发起的」：唯一权威路径 + 复用真视图 + 裁�
     expect(facade, '催办解析未走 work 精确查询端点').toContain('/processplatform/service/processing/get/${encodeURIComponent(id)}')
     expect(facade, '失效快照端点残留').not.toContain('/task/list/work/')
     expect(facade, '失效的全局 LIST 200 端点残留').not.toContain("'/processplatform/service/processing/task/list'")
-    expect(facade, '未按 work 前端过滤').toMatch(/String\(\(row as Record<string, unknown>\)\.work \?\? ''\) === workId/)
+    expect(facade, '不得按 row.work 过滤（后端 tasks 映射无 work 字段，端点已按 work 精确查询）').not.toMatch(/String\(\(row as Record<string, unknown>\)\.work \?\? ''\) === workId/)
     expect(facade, '未优先 active/processing 节点').toMatch(/s === 'active' \|\| s === 'processing'/)
     expect(facade, '未按 start_time 最新排序').toMatch(/startTime \?\? [^\n]*start_time/)
     expect(facade, 'type=error 信封未拦截').toContain('requireSuccessList')

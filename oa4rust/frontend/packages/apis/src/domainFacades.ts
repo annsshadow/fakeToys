@@ -39,12 +39,14 @@ function requireSuccessList<T>(response: T): T {
  * 此处只按 work 复核，再优先 active/processing 任务，最后按 start_time 最新排序。
  * 返回兼容形状（原样任务行，至少含 id），催办视图消费 tasks[0].id 不变。
  */
-function pickUrgeTask(rows: unknown, workId: string): unknown[] {
+function pickUrgeTask(rows: unknown, _workId: string): unknown[] {
+  // 输入由 getProcess(workId) 按 work 精确查询返回，后端 tasks 映射不含 work 字段，
+  // 此处不得再按 row.work 过滤（会全空导致催办失效）。仅做防御性对象过滤与排序。
   const list = Array.isArray(rows) ? rows : ((rows as { data?: unknown })?.data ?? [])
   const array = Array.isArray(list) ? list : ((list as { data?: unknown })?.data ?? [])
   if (!Array.isArray(array)) return []
   return array
-    .filter((row) => !!row && typeof row === 'object' && String((row as Record<string, unknown>).work ?? '') === workId)
+    .filter((row) => !!row && typeof row === 'object')
     .sort((a, b) => {
       const ra = a as Record<string, unknown>, rb = b as Record<string, unknown>
       const rank = (r: Record<string, unknown>) => {
