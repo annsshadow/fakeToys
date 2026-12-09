@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
+import { textOrDash } from '../utils/display'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -35,11 +36,11 @@ function listText(value: unknown): string { return Array.isArray(value) && value
         <section class="o2-card basic-section" role="region" aria-label="基本信息">
           <h2>基本信息</h2>
           <dl class="kv o2-kv">
-            <dt>姓名</dt><dd>{{ String(detail.name ?? detail.userName ?? '—') }}</dd>
-            <dt>账号</dt><dd>{{ String(detail.credential ?? detail.id ?? '—') }}</dd>
-            <dt>部门</dt><dd>{{ String(detail.unitName ?? detail.unit ?? '—') }}</dd>
-            <dt>手机号</dt><dd>{{ String(detail.cell ?? detail.phone ?? '—') }}</dd>
-            <dt>邮箱</dt><dd>{{ String(detail.email ?? '—') }}</dd>
+            <dt>姓名</dt><dd>{{ textOrDash(detail.name ?? detail.userName) }}</dd>
+            <dt>账号</dt><dd>{{ textOrDash(detail.credential ?? detail.id) }}</dd>
+            <dt>部门</dt><dd>{{ textOrDash(detail.unitName ?? detail.unit) }}</dd>
+            <dt>手机号</dt><dd>{{ textOrDash(detail.cell ?? detail.phone) }}</dd>
+            <dt>邮箱</dt><dd>{{ textOrDash(detail.email) }}</dd>
           </dl>
         </section>
         <section class="o2-card identity-section" role="region" aria-label="身份与角色">
