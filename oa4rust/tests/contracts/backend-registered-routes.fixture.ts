@@ -606,6 +606,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/filter/list/{page}/size/{size}/mockputtopost',
   '/document/list/document',
   '/document/list/document/data',
+  '/document/list/mine',
   '/document/publish/content',
   '/document/publish/content/mockputtopost',
   '/document/publish/{id}',

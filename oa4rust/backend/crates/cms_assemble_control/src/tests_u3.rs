@@ -974,4 +974,277 @@ mod u3_tests {
             )
             .await;
     }
+    // ── t22：文档分页列表与详情归属门 ─────────────────────────
+
+    const T22_ADMIN: &str = "u3-t22-admin";
+
+    async fn seed_t22_admin(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('u3-t22-admin-role','admin') ON CONFLICT (id) DO NOTHING",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ($1,$1,'U3 T22 Admin','u3-fixture-noop') \
+                 ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+                &[&T22_ADMIN],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ($1,'u3-t22-admin-role','u3-unit') ON CONFLICT DO NOTHING",
+                &[&T22_ADMIN],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn document_list_mine_and_detail_require_session() {
+        for uri in ["/document/list/mine", "/document/any-id"] {
+            let (status, _) = call("GET", uri, None, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "GET {uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn u3_document_list_mine_and_detail_scope_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id LIKE 'u3-t22-%'",
+                &[],
+            )
+            .await;
+        seed_t22_admin(&pool).await;
+
+        let docs = [
+            ("u3-t22-owner-draft", "u3-t22 alpha draft", OWNER, OWNER, "draft"),
+            ("u3-t22-owner-pub", "u3-t22 beta published", OWNER, OWNER, "published"),
+            ("u3-t22-stranger-draft", "u3-t22 gamma draft", STRANGER, STRANGER, "draft"),
+            ("u3-t22-stranger-pub", "u3-t22 delta published", STRANGER, STRANGER, "published"),
+            ("u3-t22-author-draft", "u3-t22 epsilon author", STRANGER, OWNER, "draft"),
+        ];
+        for (id, title, creator, author, status) in docs {
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, creator, author_id, status) \
+                     VALUES ($1,$2,$3,$4,$5)",
+                    &[&id, &title, &creator, &author, &status],
+                )
+                .await
+                .unwrap();
+        }
+
+        let list_ids = |body: &serde_json::Value| -> Vec<String> {
+            body["data"]
+                .as_array()
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|r| r["id"].as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
+        // 本人视角：自己的草稿/已发布 + 他人已发布 + 自己是 author 的草稿；他人草稿不可见。
+        let (status, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"));
+        let ids = list_ids(&body);
+        assert!(ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-owner-pub".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-stranger-pub".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-author-draft".to_string()), "{ids:?}");
+        assert!(
+            !ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+
+        // 他人视角：看不到我的草稿。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        let ids = list_ids(&body);
+        assert!(
+            ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+        assert!(!ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+
+        // 管理员：全部可见（含他人草稿）。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(T22_ADMIN)),
+        )
+        .await;
+        let ids = list_ids(&body);
+        assert!(
+            ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+        assert!(ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+
+        // keyword 与 status 过滤（限定本人 u3-t22 前缀，避免与其他并发测试的数据互相干扰）。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?keyword=alpha",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(
+            list_ids(&body),
+            vec!["u3-t22-owner-draft".to_string()],
+            "{body}"
+        );
+        let (_, kw) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let (_, all) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&status=all&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(list_ids(&all), list_ids(&kw));
+        let (_, published) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&status=published&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let published_ids = list_ids(&published);
+        assert_eq!(published_ids.len(), 2, "{published}");
+        assert!(published_ids.contains(&"u3-t22-owner-pub".to_string()));
+        assert!(published_ids.contains(&"u3-t22-stranger-pub".to_string()));
+
+        // 真分页：同一过滤下 count 不随分页变化，两页返回不同行。
+        let (_, p1) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&page=1&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let (_, p2) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&page=2&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(p1["count"], json!(4), "{p1}");
+        assert_eq!(p2["count"], json!(4), "{p2}");
+        assert_eq!(p1["size"], json!(1));
+        assert_eq!(list_ids(&p1).len(), 1);
+        assert_eq!(list_ids(&p2).len(), 1);
+        assert_ne!(list_ids(&p1), list_ids(&p2));
+
+        // size 上限 100。
+        let (status, _) = call(
+            "GET",
+            "/document/list/mine?size=101",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // 详情归属门：他人草稿 403；本人草稿 / 已发布 / 本人为 author 200；不存在保持 type=error。
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, body) = call(
+            "GET",
+            "/document/u3-t22-owner-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"));
+        assert_eq!(body["data"]["id"], json!("u3-t22-owner-draft"));
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-pub",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-author-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, body) = call(
+            "GET",
+            "/document/u3-t22-missing",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["type"], json!("error"));
+        // 管理员分支保留：可读他人草稿。
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-draft",
+            None,
+            Some(session(T22_ADMIN)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id LIKE 'u3-t22-%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T22_ADMIN])
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_person WHERE id = $1", &[&T22_ADMIN])
+            .await;
+    }
 }
