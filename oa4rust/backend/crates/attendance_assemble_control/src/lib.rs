@@ -7122,6 +7122,7 @@ async fn ddqy_statistic_unit_day_trigger(
     pool: &Pool,
     detail_table: &str,
     stat_table: &str,
+    month_table: &str,
     year: &str,
     month: &str,
     day: &str,
@@ -7165,12 +7166,57 @@ async fn ddqy_statistic_unit_day_trigger(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    // 月表与日表同源（同一 detail_table）：每次按整月明细全量重算再 upsert，
+    // 所以重跑任意一天都幂等，不会累加。
+    // 月键统一存未补零数字文本（"8"），与 statisticshow 的既有口径及前端
+    // String(getMonth()+1) 的读法一致；明细 time 是补零格式，WHERE 仍用原始 MM。
+    let month_num: u32 = month
+        .trim()
+        .parse()
+        .map_err(|_| AppError::BadRequest("month must be 1..12".to_string()))?;
+    if !(1..=12).contains(&month_num) {
+        return Err(AppError::BadRequest("month must be 1..12".to_string()));
+    }
+    let month_key = month_num.to_string();
+    let month_upsert_sql = format!(
+        "INSERT INTO {mt} (id, o2_unit, statistic_year, statistic_month, work_day_count, \
+         on_duty_times, off_duty_times, result_normal, late_times, create_time, update_time) \
+         SELECT 'um-' || COALESCE(d.group_id, 'none') || '-' || $1 || '-' || $3, \
+                COALESCE(d.group_id, ''), $1, $3, \
+                COUNT(DISTINCT SUBSTRING(d.time, 1, 10)), \
+                SUM(CASE WHEN d.checkin_type LIKE '%上%' THEN 1 ELSE 0 END), \
+                SUM(CASE WHEN d.checkin_type LIKE '%下%' THEN 1 ELSE 0 END), \
+                SUM(CASE WHEN d.location_result = 'Normal' THEN 1 ELSE 0 END), \
+                SUM(CASE WHEN d.location_result = 'SeriousLate' THEN 1 ELSE 0 END), \
+                NOW()::text, NOW()::text \
+         FROM {dt} d \
+         WHERE SUBSTRING(d.time, 1, 4) = $1 AND SUBSTRING(d.time, 6, 2) = $2 \
+         GROUP BY d.group_id \
+         ON CONFLICT (id) DO UPDATE SET o2_unit = EXCLUDED.o2_unit, \
+             work_day_count = EXCLUDED.work_day_count, \
+             on_duty_times = EXCLUDED.on_duty_times, \
+             off_duty_times = EXCLUDED.off_duty_times, \
+             result_normal = EXCLUDED.result_normal, \
+             late_times = EXCLUDED.late_times, \
+             update_time = EXCLUDED.update_time",
+        mt = month_table,
+        dt = detail_table,
+    );
+    let m = client
+        .execute(&month_upsert_sql, &[&year, &month, &month_key])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("value".to_string(), Value::Bool(true)),
             (
                 "rowsRecalculated".to_string(),
                 Value::Number(serde_json::Number::from(n as i64)),
+            ),
+            (
+                "monthRowsRecalculated".to_string(),
+                Value::Number(serde_json::Number::from(m as i64)),
             ),
         ]),
     ))))
@@ -7366,6 +7412,7 @@ pub async fn dingding_statistic_unit_day_trigger(
         &pool,
         "x_attendance_dingding_detail",
         "x_attendance_statistic_dd_unit_day",
+        "x_attendance_statistic_dd_unit_month",
         &year,
         &month,
         &day,
@@ -7506,6 +7553,7 @@ pub async fn qywx_statistic_unit_day_trigger(
         &pool,
         "x_attendance_qywx_detail",
         "x_attendance_statistic_qywx_unit_day",
+        "x_attendance_statistic_qywx_unit_month",
         &year,
         &month,
         &day,
