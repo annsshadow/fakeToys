@@ -36,6 +36,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   // 组织（organization_assemble_control u2 路由）
   // 当前登录人的团队归属成员（u2_router.rs:10 注册，后端按 leader_id/team_name 过滤）
   '/org/team/members',
+  // 团队写路由：转移负责人（u2_router.rs 注册 PUT；t9 移动端团队页接入）
+  '/org/team/leader',
   '/organization/assemble/control/person/list/like/mockputtopost',
   '/organization/assemble/control/person/{flag}',
   // 通用（general crate）
@@ -97,7 +99,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/queryview/execute/{view}/{id}',
   '/queryview/execute/v2/{view}/{id}/{page}/{size}',
   '/queryview/bundle/{view}/{id}',
-  '/queryview/bundle/v2/{view}/{id}',
+  // 后端仅注册 POST /queryview/bundle/v2/{view}（body 可带 id；cms_assemble_control/src/routes.rs:258）
+  '/queryview/bundle/v2/{view}',
   '/queryview/list',
   '/cms/core/entity/column/list',
   '/cms/core/entity/column_manager/list',
@@ -134,7 +137,7 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/filter/list/{page}/size/{size}/manager',
   '/document/publish/{id}',
   '/document/publish/{id}/cancel',
-  // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT）
+  // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
   '/document/publish/{id}/cancel/review',
 ]
 
