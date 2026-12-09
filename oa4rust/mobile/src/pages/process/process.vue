@@ -111,6 +111,14 @@ function isRawProcessKey(value: string): boolean {
     /^[0-9a-f][0-9a-f-]{15,}$/i.test(value)
   )
 }
+/** 原始键片段出现在标题任意位置都不可直接展示（start: / s3-process- / work-reject- / probe-w-）。 */
+function hasRawKeyFragment(value: string): boolean {
+  return /(?:start:|s3-process-|work-reject-|probe-w-)/i.test(value)
+}
+/** 应用名是后端可空字段：空串/空白统一收敛为占位文案，详情与列表不得混用「—」和空串。 */
+function applicationNameOf(value: unknown): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : '未命名应用'
+}
 function shortId(value: string): string {
   return value.length > 24 ? `${value.slice(0, 12)}…${value.slice(-8)}` : value
 }
@@ -131,7 +139,7 @@ function titleOf(row: Record<string, unknown>, i: number): string {
     if (name && !isRawProcessKey(name)) return name
     return 'S3 运行闭环'
   }
-  const readable = candidates.find((v) => !isRawProcessKey(v))
+  const readable = candidates.find((v) => !isRawProcessKey(v) && !hasRawKeyFragment(v))
   if (readable) return readable
   if (/^start:/i.test(raw) || /^s3-process/i.test(raw)) return 'S3 运行闭环'
   if (raw.startsWith('work-reject-')) return '退回工作'
@@ -159,12 +167,25 @@ const detailSummary = computed(() => {
   const row = detailTarget.value?.row
   const status = row ? (row.taskStatus ?? row.workStatus) : undefined
   const statusText = typeof status === 'string' ? status : ''
-  const applicantText = row && typeof row.applicationName === 'string' ? row.applicationName : ''
+  const rawApplicant = row && typeof row.applicationName === 'string' ? row.applicationName.trim() : ''
   return {
     status: statusLabel(statusText),
-    applicant: applicantText,
-    hasMeta: Boolean(statusText || applicantText),
+    applicant: applicationNameOf(rawApplicant),
+    hasMeta: Boolean(statusText || rawApplicant),
   }
+})
+
+/** 人员 / 组织分区只读真实字段；后端没给就整节显式「—」，不拿附件冒充。 */
+const personOrgRows = computed(() => {
+  const row = detailTarget.value?.row ?? {}
+  const fields: { label: string; keys: string[] }[] = [
+    { label: '处理人', keys: ['person'] },
+    { label: '发起人', keys: ['creatorPersonName'] },
+    { label: '所属组织', keys: ['creatorUnitName'] },
+  ]
+  return fields
+    .map((f) => ({ label: f.label, value: textOf(row, f.keys) }))
+    .filter((f) => f.value)
 })
 
 /** 详情动作大按钮复用同一审批入口，保留 busy / 意见弹窗 / 幂等守卫，不新增端点。 */
@@ -357,14 +378,20 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
               {{ detailError }}
               <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="retryDetail" @keydown.enter="retryDetail" @keydown.space.prevent="retryDetail">重试</view>
             </view>
-            <!-- 四段式：关键字段 / 人员组织 / 时间 / 流程信息；缺字段显式「—」 -->
+            <!-- 五段式：关键字段 / 人员组织 / 附件 / 时间 / 流程信息；缺字段显式「—」 -->
             <view class="o2-kv">
               <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ detailSummary.status || '—' }}</text></view>
-              <view class="o2-kv-row"><text class="k">应用名称</text><text class="v">{{ detailSummary.applicant || '—' }}</text></view>
+              <view class="o2-kv-row"><text class="k">应用名称</text><text class="v">{{ detailSummary.applicant }}</text></view>
               <view v-if="!detailSummary.hasMeta" class="o2-empty-hint">暂无可展示的关键字段</view>
             </view>
             <view class="detail-sec">
               <view class="sec-title">人员 / 组织</view>
+              <view v-if="personOrgRows.length === 0" class="sec-empty">—</view>
+              <view v-for="po in personOrgRows" :key="po.label" class="o2-kv-row"><text class="k">{{ po.label }}</text><text class="v">{{ po.value }}</text></view>
+            </view>
+            <!-- 本节数据源是 processApi.attachments(workId)：标题必须写「附件」，不得标成人员 / 组织。 -->
+            <view class="detail-sec">
+              <view class="sec-title">附件</view>
               <view v-if="detailAttachments.length === 0" class="sec-empty">—</view>
               <view v-for="(a, ai) in detailAttachments" :key="`a${ai}`" class="sec-row">{{ textOf(a, ['name', 'id'], '附件') }}</view>
             </view>
