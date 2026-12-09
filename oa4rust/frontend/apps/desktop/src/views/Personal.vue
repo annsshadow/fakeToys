@@ -293,7 +293,7 @@ loadEmpower('mine')
 /* Layout/geometry layered on shared ModernUI classes. */
 .personal-view.page-shell { display: flex; flex-direction: column; gap: 16px }
 .avatar-section { display: flex; align-items: center; gap: var(--space-5) }
-.avatar-large { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 600; background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
+.avatar-large { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: var(--on-brand); font-size: 24px; font-weight: 600; background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
 .avatar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2) }
 .hidden-input { display: none }
 .avatar-large:hover { transform: scale(1.04) }
@@ -312,7 +312,7 @@ loadEmpower('mine')
 .form-input{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 12px;color:var(--ink);font-size:14px}
 .form-input:focus{outline:none;border-color:var(--brand)}
 .form-input:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
-.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:white;cursor:pointer;font-weight:600;font-size:13px;transition:all var(--duration-fast) var(--ease-out)}
+.save-btn{padding:10px 24px;border-radius:var(--radius-md);border:none;background:var(--brand);color:var(--on-brand);cursor:pointer;font-weight:600;font-size:13px;transition:all var(--duration-fast) var(--ease-out)}
 .save-btn:disabled{opacity:.6;cursor:not-allowed}
 .error-msg{color:var(--color-error);font-size:13px;padding:8px 0}
 @media(max-width:768px){.profile-card{flex-direction:column;text-align:center}}
