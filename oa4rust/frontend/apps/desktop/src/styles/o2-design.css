@@ -256,3 +256,13 @@ html.dark,
 [data-theme="dark"] .cfg-del {
   background: rgba(239, 68, 68, 0.16) !important;
 }
+
+/* ===== 回收站主按钮前景色（t56 / R501） =====
+   亮色下 RecycleApp 的「刷新列表」.btn-primary 前景写死 #000，叠在品牌实心底
+   #4f46e5 上实测 3.34:1（< 4.5:1）。RecycleApp.vue 的 <style scoped> 被 R97 做
+   SHA 校验、.btn-primary 原行被 R474 逐字锁定，一个字节都不能动，故在此以主题
+   前缀覆盖为 --on-brand（亮 #ffffff = 6.29:1）。暗色下原 #000 在 #818cf8 上为
+   7.03:1，已达标，不覆盖以免反而降低。 */
+[data-theme="light"] [data-testid="recycle-business-view"] .btn-primary {
+  color: var(--on-brand);
+}
