@@ -3,12 +3,9 @@
 
 <template>
   <div class="approval-todo page-shell" data-testid="approval-todo-view">
-    <header class="todo-hero o2-card">
-      <h1>待我审批</h1>
-      <p>逐行办理：筛选、点开详情处理；表单与流转在详情页完成。</p>
-      <!-- 旧批量入口兼容锚点：不渲染视觉控件，逐行办理取代多选 -->
-      <span class="sr-only" aria-hidden="true" data-testid="legacy-batch-anchor"><input type="checkbox" tabindex="-1" disabled aria-label="旧批量选择入口已停用" /></span>
-    </header>
+    <PageHeader title="待我审批" subtitle="逐行办理：筛选、点开详情处理；表单与流转在详情页完成。" />
+    <!-- 旧批量入口兼容锚点：不渲染视觉控件，逐行办理取代多选 -->
+    <span class="sr-only" aria-hidden="true" data-testid="legacy-batch-anchor"><input type="checkbox" tabindex="-1" disabled aria-label="旧批量选择入口已停用" /></span>
 
     <form class="todo-filter o2-card" @submit.prevent>
       <label for="approval-todo-filter-input">按标题筛选</label>
@@ -46,7 +43,7 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
 
 interface TodoItem {
   id: string
@@ -84,17 +81,15 @@ function displayTitle(item: TodoItem): string {
 </script>
 
 <style scoped>
-.approval-todo { max-width: 1180px; margin: 0 auto; }
-.todo-hero { padding: 18px 24px; margin-bottom: 16px; }
-.todo-hero h1 { font-size: var(--font-size-xl); margin: 0 0 6px; }
-.todo-hero p { margin: 0; opacity: .8; }
-.todo-filter { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px; flex-wrap: wrap; }
-.todo-filter label { font-size: .85rem; }
+.todo-filter { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.todo-filter label { font-size: var(--font-size-sm); }
 .todo-filter input { flex: 1; min-width: 160px; }
-.state { padding: 20px; text-align: center; }
+.state { padding: var(--space-4); text-align: center; }
 .error-state { color: var(--color-error); }
-.todo-list { display: grid; gap: 10px; }
-.todo-item { padding: 14px 16px; }
-.todo-title { font-weight: 600; }
+.todo-list { display: grid; gap: var(--space-2); }
+.todo-item { padding: var(--space-3) var(--space-4); }
+.todo-item .o2-row-main { flex-direction: column; align-items: flex-start; gap: 2px; }
+.todo-item .o2-row-sub { flex-wrap: wrap; }
+.todo-title { flex: 0 0 auto; max-width: 100%; overflow: visible; white-space: normal; text-overflow: clip; font-weight: 600; }
 .todo-time { opacity: .8; }
 </style>
