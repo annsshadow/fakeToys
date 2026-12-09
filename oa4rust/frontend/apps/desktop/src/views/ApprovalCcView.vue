@@ -2,11 +2,11 @@
   <div class="approval-cc page-shell" data-testid="approval-cc-view">
     <PageHeader title="抄送我的" subtitle="这里只列出抄送给我的待阅记录，审批办理请到待我审批。" />
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
-      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ rows.length }} 条</span></div>
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ totalCount }} 条</span></div>
       <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；已读状态按记录 xread 显示；仅列出抄送给我的待阅记录。</p>
     </section>
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
-      <div class="o2-panel-head"><h2>待阅列表</h2><span class="o2-panel-head__meta">共 {{ rows.length }} 条</span></div>
+      <div class="o2-panel-head"><h2>待阅列表</h2><span class="o2-panel-head__meta">共 {{ totalCount }} 条</span></div>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
       <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button></div>
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
@@ -27,7 +27,7 @@
         </li>
       </ul>
     </section>
-    <Pagination :page="page" :page-size="pageSize" :total="rows.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
+    <Pagination :page="page" :page-size="pageSize" :total="totalCount" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
     <section class="o2-card back-section" role="region" aria-label="返回审批">
       <h2>返回审批</h2>
       <p class="back-line">需要处理审批任务时，前往 <router-link class="o2-cta-link" to="/approval/todo">待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></p>
@@ -50,11 +50,16 @@ const query = useQuery({
   queryFn: async () => {
     const response: any = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
-    return (Array.isArray(list) ? list : []) as CcRow[]
+    const rows = (Array.isArray(list) ? list : []) as CcRow[]
+    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数优先取 count，再退 total，最后退本页行数。
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
+    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
+    return { rows, total }
   },
   staleTime: 30_000,
 })
-const rows = computed<CcRow[]>(() => query.data.value ?? [])
+const rows = computed<CcRow[]>(() => query.data.value?.rows ?? [])
+const totalCount = computed<number>(() => query.data.value?.total ?? 0)
 const loadError = computed(() => { const e = query.error.value; return e ? describeListError('待阅记录加载失败', e) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }) }
