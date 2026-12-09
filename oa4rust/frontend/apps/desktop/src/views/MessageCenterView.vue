@@ -10,16 +10,16 @@
     <div v-if="markReadError" class="mc-error-banner" role="alert">{{ markReadError }}</div>
     <NoticeBar tone="info" text="消息来自即时消息只读端点，正文与发送人按真实字段展示" />
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
-      <h2>待阅概览</h2>
-      <p class="unread-value">{{ unreadValue ?? '—' }}</p>
-      <p class="unread-hint">未读消息条数</p>
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">未读 {{ unreadValue ?? '—' }} 条</span></div>
       <ul class="o2-list notice-digest" aria-label="近期消息">
         <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ?? '—' }}</span></div></li>
       </ul>
     </section>
     <section class="o2-card list-section" role="region" aria-label="消息列表">
-      <h2>近期消息</h2>
-      <label class="size-label">展示条数 <select v-model.number="size"><option :value="5">5</option><option :value="10">10</option><option :value="20">20</option></select></label>
+      <div class="o2-panel-head">
+        <h2>近期消息</h2>
+        <span class="panel-tools"><span class="o2-panel-head__meta">共 {{ rows.length }} 条</span><label class="size-label">展示条数 <select v-model.number="size"><option :value="5">5</option><option :value="10">10</option><option :value="20">20</option></select></label></span>
+      </div>
       <p v-if="messages.isLoading.value" role="status" class="mc-state">加载中…</p>
       <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
       <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
@@ -71,12 +71,13 @@ async function markRead(row: any): Promise<void> {
 <style scoped>
 .message-center { max-width: 1180px; margin: 0 auto; }
 .mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); color: var(--color-error); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
-.unread-section, .list-section { padding: var(--space-4); margin-bottom: var(--space-4); }
-.unread-value { font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); margin: 0; }
-.unread-hint, .size-label { color: var(--text-secondary); }
-.mc-state { padding: var(--space-3); color: var(--text-secondary); }
-.mc-row-detail { margin-top: var(--space-2); padding: var(--space-3); border-left: 3px solid var(--text-secondary); }
+.unread-section, .list-section { margin-bottom: var(--space-4); }
+.panel-tools { display: inline-flex; align-items: center; gap: var(--space-2); }
+.size-label { color: var(--ink-muted); font-size: var(--font-size-xs); }
+.mc-state { padding: var(--space-3); color: var(--ink-muted); }
+.o2-row-title { overflow: visible; white-space: normal; text-overflow: clip; }
+.mc-row-detail { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hairline); }
 .mc-detail-content { margin: 0 0 var(--space-2); white-space: pre-wrap; }
-.mc-detail-meta { margin: 0; color: var(--text-secondary); }
+.mc-detail-meta { margin: 0; color: var(--ink-muted); }
 button.o2-cta-link { background: transparent; border: 0; padding: 0; cursor: pointer; }
 </style>
