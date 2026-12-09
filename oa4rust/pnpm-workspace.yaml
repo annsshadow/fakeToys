@@ -8,10 +8,13 @@ packages:
 # 对应告警见 GitHub Dependabot（mobile 的 uni-app 工具链）。
 overrides:
   '@babel/core@7.25.2': '7.29.6'
-  '@intlify/core-base@9.1.9': '11.4.16'
-  '@intlify/message-compiler@9.1.9': '11.4.16'
+  # 2026-12-09 安全重 triage：Vue I18n / intlify 11.4.x 存在 XSS 与
+  # escapeParameter 缺陷（@intlify/shared、@intlify/core-base；修复线 11.4.19 / 11.4.22）。
+  # 11.4.24 已在依赖树中（sdk 的 vue-i18n），统一抬到该版本，避免同包多副本。
+  '@intlify/core-base@<11.4.22': '11.4.24'
+  '@intlify/message-compiler@<11.4.22': '11.4.24'
   '@intlify/message-resolver@9.1.9': '9.1.11'
-  '@intlify/shared@9.1.9': '11.4.16'
+  '@intlify/shared@<11.4.22': '11.4.24'
   'adm-zip@0.5.16': '0.6.1'
   # body-parser <1.20.9：压缩请求体后残留字节触发 DoS（GHSA-27r3-jxmh-p828）。
   # 旧覆盖只抬到 1.20.6，仍在受影响区间；改用范围覆盖吃掉树里所有副本。
@@ -42,6 +45,8 @@ overrides:
   # source-map-js 1.2.1：event-loop DoS（indexed source-map section offsets）。
   # 目标版本 1.2.2 已在依赖树中（desktop vue 3.5.42 链），补丁级兼容。
   'source-map-js@1.2.1': '1.2.2'
+  # terser <5.51.3：输入 sourcemap 的 sourcesContent 泄漏源码（pnpm audit 1251040）。
+  'terser@<5.51.3': '5.51.3'
   # 注意：不要把 vue 3.4.21 家族覆盖到 3.5.42。
   # @dcloudio/uni-h5-vue@3.0.0-alpha 及其 H5 运行时是按 Vue 3.4 编译的；
   # Vue 3.5 将 slots 的 `_` 稳定标记改为只读属性，uni-app 运行时在 updateSlots
@@ -64,7 +69,8 @@ overrides:
   # '@vue/shared@3.4.21': '3.5.42'
   'postcss@8.5.6': '8.5.26'
   'send@0.18.0': '0.19.0'
-  'ws@8.18.0': '8.21.0'
+  # ws <8.23.0：无界自动 pong 响应导致内存耗尽 DoS（pnpm audit 1251030）。
+  'ws@<8.23.0': '8.23.0'
   # 以下三项用范围覆盖：同一漏洞在树中存在多份副本，
   # 按版本逐个覆盖会漏掉新解析出的版本。
   'esbuild@<=0.24.2': '0.25.12'
@@ -73,9 +79,8 @@ overrides:
   'qs@<6.16.1': '6.16.1'
   # vue-i18n/@intlify 三件套 11.4.10：escapeParameter 不转义（GHSA-83rm-6c8r-g728 /
   # CVE-2026-118257 XSS），补丁线 11.4.16（同 minor，sdk 的 ^11.1.2 区间内）。
-  'vue-i18n@11.4.10': '11.4.16'
-  '@intlify/core-base@11.4.10': '11.4.16'
-  '@intlify/shared@11.4.10': '11.4.16'
+  # vue-i18n 与 @intlify/* 同一版本线；11.4.24 已在树中（sdk 依赖）。
+  'vue-i18n@<11.4.22': '11.4.24'
   'vite@<6.4.5': '6.4.5'
 allowBuilds:
   '@parcel/watcher': false
