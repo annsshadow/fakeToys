@@ -42,6 +42,89 @@ pub async fn resolve_person_id(
     resolve_generic_id(client, PERSON_TABLE, flag).await
 }
 
+/// 团队负责人标识 → 会话身份（auth_person.unique_id）。
+///
+/// 口径与读端 GET /org/team/members 一致：leader_id 只存会话身份
+/// （Session.person_unique，即 auth_person.unique_id），从不存 x_org_person.id。
+/// 接受的标识：
+/// - 会话身份：auth_person.unique_id 或 auth_person.id → 直接得到 unique_id；
+/// - 组织人员：x_org_person.id 或 name → 用 mobile/email 显式映射到 auth_person。
+///
+/// 返回 (unique_id, 组织人员行 id)。组织人员行 id 仅在能从 x_org_person 定位时给出，
+/// 供成员归属校验使用；映射不到或命中多条时返回 400，绝不静默写入读端匹配不上的值。
+pub(crate) async fn resolve_team_leader(
+    client: &deadpool_postgres::Client,
+    flag: &str,
+) -> Result<Option<(String, Option<String>)>, AppError> {
+    let flag = flag.trim();
+    if flag.is_empty() {
+        return Ok(None);
+    }
+    // 1) 会话身份口径优先：unique_id 或 auth_person.id。
+    let auth = client
+        .query_opt(
+            "SELECT unique_id FROM auth_person WHERE (unique_id = $1 OR id = $1) AND deleted_at IS NULL",
+            &[&flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = auth {
+        let unique_id: String = row.get(0);
+        let org = client
+            .query_opt(
+                "SELECT id FROM x_org_person WHERE id = $1 AND deleted_at IS NULL",
+                &[&flag],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Some((unique_id, org.map(|r| r.get::<_, String>(0)))));
+    }
+    // 2) 组织人员口径：x_org_person.id 或 name → 显式映射成会话身份。
+    let org_rows = client
+        .query(
+            "SELECT id, mobile, email FROM x_org_person \
+             WHERE (id = $1 OR name = $1) AND deleted_at IS NULL \
+             ORDER BY (id = $1) DESC, id LIMIT 2",
+            &[&flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let org = match org_rows.len() {
+        0 => return Ok(None),
+        1 => &org_rows[0],
+        _ => {
+            return Err(AppError::BadRequest(format!(
+                "newLeaderId {flag} is ambiguous: several organization persons match, pass an exact id"
+            )))
+        }
+    };
+    let org_id: String = org.get("id");
+    let mobile: String = org.get::<_, Option<String>>("mobile").unwrap_or_default();
+    let email: String = org.get::<_, Option<String>>("email").unwrap_or_default();
+    if mobile.is_empty() && email.is_empty() {
+        return Err(AppError::BadRequest(format!(
+            "newLeaderId {flag} is an organization person without mobile/email; cannot map it to a session identity, pass auth_person.unique_id"
+        )));
+    }
+    let auth_rows = client
+        .query(
+            "SELECT unique_id FROM auth_person WHERE deleted_at IS NULL \
+             AND ((mobile = $1 AND $1 <> '') OR (email = $2 AND $2 <> '')) LIMIT 2",
+            &[&mobile, &email],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    match auth_rows.len() {
+        1 => Ok(Some((auth_rows[0].get(0), Some(org_id)))),
+        0 => Err(AppError::BadRequest(format!(
+            "newLeaderId {flag} cannot be mapped to auth_person.unique_id by mobile/email; pass auth_person.unique_id"
+        ))),
+        _ => Err(AppError::BadRequest(format!(
+            "newLeaderId {flag} maps to several auth_person rows; pass auth_person.unique_id"
+        ))),
+    }
+}
+
 fn person_row_json(row: &PgRow) -> Value {
     let mut map = serde_json::Map::new();
     for (key, col) in [
