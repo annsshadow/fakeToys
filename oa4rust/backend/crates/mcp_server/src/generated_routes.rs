@@ -8214,6 +8214,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_file_file_permission_get",
+        method: HttpMethod::Get,
+        path: "/file/permission/get",
+        description: "permission_get handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_file_file_folder_create",
         method: HttpMethod::Post,
         path: "/file/folder/create",
@@ -26264,4 +26272,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3282;
+pub const GENERATED_TOOL_COUNT: usize = 3283;

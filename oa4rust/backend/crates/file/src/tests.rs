@@ -205,4 +205,154 @@ mod tests {
 
         assert!(result.is_ok());
     }
+
+    /// t16：FILE_PERMISSION 的写端（admin）与读端真库往返，以及归属门。
+    ///
+    /// 不标 #[ignore]：本 crate 老用例是 ignore 风格，但读端验收要求
+    /// set→get 往返真的跑起来；无库时用 is_db_available 守卫跳过。
+    #[tokio::test]
+    async fn permission_set_get_roundtrip_and_scope_guard_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::extract::Query;
+        use std::collections::HashMap;
+
+        async fn get(
+            pool: deadpool_postgres::Pool,
+            person: &str,
+            target_type: &str,
+            target_id: &str,
+        ) -> Result<Json<ActionResult<Value>>, AppError> {
+            let mut params = HashMap::new();
+            params.insert("targetType".to_string(), target_type.to_string());
+            params.insert("targetId".to_string(), target_id.to_string());
+            crate::permission_get(
+                Extension(pool),
+                Some(Extension(shared::testing::test_session(person))),
+                Query(params),
+            )
+            .await
+        }
+
+        const ADMIN: &str = "t16-admin";
+        const OWNER: &str = "t16-owner";
+        const STRANGER: &str = "t16-stranger";
+        const FOLDER: &str = "t16-folder-1";
+        const FILE: &str = "t16-file-1";
+
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        let cleanup: [&str; 6] = [
+            "DELETE FROM FILE_PERMISSION WHERE target_id IN ('t16-folder-1','t16-file-1')",
+            "DELETE FROM FILE_FOLDER WHERE id = 't16-folder-1'",
+            "DELETE FROM FILE_FILE WHERE id = 't16-file-1'",
+            "DELETE FROM auth_person_role WHERE person_id IN ('t16-admin','t16-owner','t16-stranger')",
+            "DELETE FROM auth_person WHERE id IN ('t16-admin','t16-owner','t16-stranger')",
+            "DELETE FROM auth_role WHERE id = 't16-role-admin'",
+        ];
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t16-role-admin','admin',false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        for (pid, name) in [
+            (ADMIN, "t16 admin"),
+            (OWNER, "t16 owner"),
+            (STRANGER, "t16 stranger"),
+        ] {
+            shared::testing::upsert_fixture_person(&c, pid, pid, name).await;
+        }
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1,'t16-role-admin','t16-unit')",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES ($1,'t16-folder','t16-owner',NULL)",
+            &[&FOLDER],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length) VALUES ($1,'t16-file','t16-owner','file','txt',3)",
+            &[&FILE],
+        )
+        .await
+        .unwrap();
+
+        // 写端仍收 admin 档；写进去的就是读端能拿到的。
+        let written = serde_json::json!({"read": ["t16-owner"], "download": false});
+        let set = crate::permission_set(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
+            Json(serde_json::json!({
+                "targetType": "folder",
+                "targetId": FOLDER,
+                "permissions": written.clone(),
+            })),
+        )
+        .await
+        .expect("admin 权限写必须成功");
+        let set_json = serde_json::to_value(&set.0).unwrap();
+        assert_eq!(set_json["type"], "success");
+
+        // admin 可读任意目标；目标归属人可读；无关人 403。
+        for person in [ADMIN, OWNER] {
+            let got = get(pool.clone(), person, "folder", FOLDER)
+                .await
+                .unwrap_or_else(|e| panic!("{person} 应可读：{e:?}"));
+            let json = serde_json::to_value(&got.0).unwrap();
+            assert_eq!(json["type"], "success");
+            assert_eq!(json["data"]["permissions"], written);
+            assert_eq!(json["data"]["targetType"], "folder");
+            assert_eq!(json["data"]["targetId"], FOLDER);
+            assert!(json["data"]["id"].is_string());
+            assert!(json["data"]["updateTime"].is_string());
+        }
+        assert!(
+            matches!(
+                get(pool.clone(), STRANGER, "folder", FOLDER).await,
+                Err(AppError::Forbidden)
+            ),
+            "非归属人非 admin 读权限必须 403"
+        );
+
+        // 未设置权限：回空结构而不是 500 / 404。
+        let empty = get(pool.clone(), OWNER, "file", FILE)
+            .await
+            .expect("未设置权限应成功");
+        let empty_json = serde_json::to_value(&empty.0).unwrap();
+        assert_eq!(empty_json["type"], "success");
+        assert_eq!(empty_json["data"]["permissions"], serde_json::json!({}));
+        assert!(empty_json["data"]["id"].is_null());
+
+        // 目标不存在且无归属证据：普通会话 403。
+        assert!(matches!(
+            get(pool.clone(), STRANGER, "folder", "t16-missing").await,
+            Err(AppError::Forbidden)
+        ));
+
+        // 缺 permissions 的写不再 500：落空对象，读回也是空对象。
+        let _ = crate::permission_set(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
+            Json(serde_json::json!({"targetType": "folder", "targetId": FOLDER})),
+        )
+        .await
+        .expect("缺 permissions 的写必须成功");
+        let after = get(pool.clone(), ADMIN, "folder", FOLDER).await.unwrap();
+        let after_json = serde_json::to_value(&after.0).unwrap();
+        assert_eq!(after_json["data"]["permissions"], serde_json::json!({}));
+
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+    }
 }

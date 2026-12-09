@@ -5,7 +5,9 @@
 //!
 //! - `file_upload`（INSERT `FILE_FILE`）、`folder_create`（INSERT `FILE_FOLDER`）、
 //!   `folder_update`（UPDATE）、`folder_remove`（软删）→ 会话存在档（无会话 401）；
-//! - `permission_set`（UPSERT `FILE_PERMISSION`）→ admin 档（无会话 401 / 非 admin 403）。
+//! - `permission_set`（UPSERT `FILE_PERMISSION`）→ admin 档（无会话 401 / 非 admin 403）；
+//! - `permission_get`（读 `FILE_PERMISSION`）→ 会话存在档 + 目标归属档
+//!   （file/folder 归属人或 admin；未知目标类型仅 admin）。
 //!
 //! `file_upload`/`folder_create` 的 person 仍取表单/body（冒名残留记 §五）。
 //!
@@ -90,6 +92,22 @@ mod security_gate_tests {
         assert!(
             leaked.is_empty(),
             "无会话未回 401（出现 Internal 就是门插在读库之后）：{leaked:?}"
+        );
+    }
+
+    /// 权限配置读：无会话 401（会话门先于任何 SQL 与归属判定）。
+    #[tokio::test]
+    async fn b61_permission_get_rejects_without_session() {
+        let res = crate::permission_get(
+            Extension(dead_pool()),
+            None,
+            axum::extract::Query(std::collections::HashMap::<String, String>::new()),
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(res, Err(AppError::Unauthorized)),
+            "无会话权限读取必须 401，实得 {res:?}"
         );
     }
 
