@@ -182,3 +182,10 @@ function reload(): void {
   void qc.invalidateQueries({ queryKey: ['r5', 'approval'] })
 }
 </script>
+
+<style scoped>
+/* 布局胶水：共享类由 o2-design.css 单一来源定义，本页只约束宽度与纵向节奏。 */
+.approval-detail { display: flex; flex-direction: column; gap: var(--space-4); max-width: 1180px; }
+.opinion { box-sizing: border-box; width: 100%; min-height: 84px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
+.opinion:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+</style>
