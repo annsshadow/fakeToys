@@ -85,6 +85,12 @@ const router = createRouter({
           meta: { title: '我发起的审批' },
         },
         {
+          path: '/approval/start',
+          name: 'StartProcessView',
+          component: () => import('./views/StartProcessView.vue'),
+          meta: { title: '发起流程' },
+        },
+        {
           path: '/approval/cc',
           name: 'ApprovalCcView',
           component: () => import('./views/ApprovalCcView.vue'),

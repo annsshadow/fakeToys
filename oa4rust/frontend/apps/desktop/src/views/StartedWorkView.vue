@@ -1,7 +1,7 @@
 <template>
   <div class="started-work page-shell" data-testid="started-work-view">
     <PageHeader title="我发起的审批" subtitle="只看我发起的事项：列表 + 当前节点 + 催办，同页闭环">
-      <template #notice><NoticeBar tone="info" text="数据源暂不提供当前节点名称，相关列以 — 显示；催办结果以服务端实际响应为准，未确认前不显示成功。" /></template>
+      <template #notice><NoticeBar tone="info" text="数据源只提供活动标识，不提供节点中文名，无法识别的标识以 — 显示；催办结果以服务端实际响应为准，未确认前不显示成功。" /></template>
     </PageHeader>
     <AsyncState :error="loadError" @retry="reload" />
     <div v-if="!loadError" class="started-work-master" data-testid="started-work-master">
@@ -20,16 +20,19 @@
           </span>
         </form>
         <p v-if="worksQuery.isLoading.value" class="state">加载中...</p>
-        <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" />
+        <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" action-label="去发起流程" @action="goStart" />
         <div v-else class="table-wrap">
           <table class="o2-table works-table">
             <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
-                <td>{{ String(w.title ?? w.name ?? w.processName ?? "—") }}</td>
-                <td data-testid="started-work-node">{{ String(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName ?? "—") }}</td>
+                <td>
+                  <span class="work-title">{{ displayTodoTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
+                  <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
+                </td>
+                <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
                 <td>{{ String(w.createTime ?? w.startTime ?? "—") }}</td>
-                <td><button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + String(w.title ?? w.name ?? '')" @click="urge(w)">催办</button></td>
+                <td><button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="urge(w)">催办</button></td>
               </tr>
             </tbody>
           </table>
@@ -47,9 +50,11 @@
 <script setup lang="ts">
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
+import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 const keyword = ref('')
 const appliedKeyword = ref('')
 const urgeStatus = ref('')
@@ -57,7 +62,20 @@ const confirmOpen = ref(false)
 const pendingWork = ref<StartedRow | null>(null)
 type StartedRow = Record<string, unknown>
 function asRows(value: unknown): StartedRow[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as StartedRow[]) : [] }
+// 数据源只给活动标识（如 start / s3-process-* / UUID），不给节点中文名：已知标识映射为可读名，
+// 其余机器标识一律不直出，无中文的英文 token 也不进主视觉。
+const NODE_LABELS: Record<string, string> = { start: '起始环节', end: '结束环节' }
+function displayNodeName(value: unknown): string {
+  const raw = String(value ?? '').trim()
+  if (!raw) return '—'
+  const known = NODE_LABELS[raw.toLowerCase()]
+  if (known) return known
+  if (isRawProcessKey(raw) || !/[\u4e00-\u9fa5]/.test(raw)) return '—'
+  return raw
+}
 const qc = useQueryClient()
+const router = useRouter()
+function goStart(): void { void router.push('/approval/start') }
 const worksQuery = useQuery({ queryKey: ['r9', 'approval', 'started'], queryFn: async () => requireSuccess(await approvalTaskService.listStarted()) })
 const works = computed(() => asRows(worksQuery.data.value))
 const filteredWorks = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return works.value.filter((w) => { const matchKw = !appliedKeyword.value || String(w.title ?? w.name ?? w.processName ?? '').toLowerCase().includes(kw); return matchKw }) })
@@ -94,5 +112,7 @@ function reload(): void { void worksQuery.refetch() }
 .works-table th,.works-table td{padding:var(--space-3);border-bottom:1px solid var(--hairline);text-align:left;color:var(--ink-secondary)}
 .state{padding:var(--space-4);text-align:center;color:var(--ink-muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.work-title{display:block}
+.work-title-raw{display:block;font-size:12px;color:var(--ink-muted)}
 @media(max-width:900px){.started-work-master{grid-template-columns:1fr}}
 </style>

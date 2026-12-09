@@ -253,6 +253,47 @@ export const systemAdminService = {
   listLogs: () => guardEnvelope(api.get('/log/list')),
 }
 
+// t24/A4：发起流程门面。端点与移动端同源（mobile/src/services/index.ts:74-142），
+// 全部命中 backend-route-methods.fixture 已注册路由：
+//  · GET /processplatform/assemble/designer/list/{category}（fixture L1542）可发起流程清单；
+//    category 缺省 'all'，后端按路径参数匹配，'all' 只是取值而非独立注册路由。
+//  · GET /processplatform/assemble/designer/get/{id}（L1541）流程定义（含绑定表单 flag）。
+//  · GET /form/{id}（L807）表单定义（moduleList）。
+//  · POST /processplatform/service/processing/work（L2563）创建工作，body { process, title }。
+//  · PUT /processplatform/service/processing/data/work/{id}（L2455）回填表单数据。
+export const processStartService = {
+  startableProcesses: (category = 'all') =>
+    guardEnvelope(api.get(`/processplatform/assemble/designer/list/${encodeURIComponent(category)}`)),
+  getProcessDefinition: (processId: string) =>
+    guardEnvelope(api.get(`/processplatform/assemble/designer/get/${encodeURIComponent(processId)}`)),
+  getFormDefinition: (formFlag: string) =>
+    guardEnvelope(api.get(`/form/${encodeURIComponent(formFlag)}`)),
+  startWork: (processId: string, title: string) =>
+    guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title })),
+  saveWorkData: (workId: string, data: Record<string, unknown>) =>
+    guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
+}
+
+// t24/B1：栏目维护写门面（cms_core_entity/src/lib.rs:907-926 注册；软删由后端处理）。
+export const columnAdminService = {
+  createColumn: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/cms/core/entity/column/create', body)),
+  updateColumn: (columnId: string, body: Record<string, unknown>) =>
+    guardEnvelope(api.put(`/cms/core/entity/column/save/${encodeURIComponent(columnId)}`, body)),
+  deleteColumn: (columnId: string) =>
+    guardEnvelope(api.delete(`/cms/core/entity/column/delete/${encodeURIComponent(columnId)}`)),
+}
+
+// t24/B3：文件空间写门面（file/src/routes.rs:18-23；file_assemble_control/src/routes.rs:120/286）。
+export const fileAdminService = {
+  createFolder: (body: { name: string; superior?: string }) =>
+    guardEnvelope(api.post('/file/folder/create', body)),
+  uploadFile: (formData: FormData) =>
+    guardEnvelope(api.upload('/file/assemble/control/file/upload', formData)),
+  deleteFile: (fileId: string) =>
+    guardEnvelope(api.delete(`/file/assemble/control/file/${encodeURIComponent(fileId)}`)),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -260,4 +301,7 @@ Object.assign(apis, {
   org: orgPersonService,
   content: contentCenterService,
   systemAdmin: systemAdminService,
+  processStart: processStartService,
+  columnAdmin: columnAdminService,
+  fileAdmin: fileAdminService,
 })
