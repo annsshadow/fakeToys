@@ -75,6 +75,7 @@ general_core_entity = { path = "crates/general_core_entity" }
 organization_core_entity = { path = "crates/organization_core_entity" }
 cms_core_entity = { path = "crates/cms_core_entity" }
 processplatform_assemble_surface = { path = "crates/processplatform_assemble_surface" }
+portal_assemble_surface = { path = "crates/portal_assemble_surface" }
 calendar_core_entity = { path = "crates/calendar_core_entity" }
 component_core_entity = { path = "crates/component_core_entity" }
 file_core_entity = { path = "crates/file_core_entity" }
@@ -147,6 +148,7 @@ members = [
     "crates/organization_core_entity",
     "crates/cms_core_entity",
     "crates/processplatform_assemble_surface",
+    "crates/portal_assemble_surface",
     "crates/calendar_core_entity",
     "crates/component_core_entity",
     "crates/file_core_entity",

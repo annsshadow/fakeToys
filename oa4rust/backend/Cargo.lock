@@ -3630,6 +3630,7 @@ dependencies = [
  "parity",
  "personal",
  "personal_extend",
+ "portal_assemble_surface",
  "postgres-types",
  "process_bam",
  "process_express",
@@ -4191,6 +4192,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c972d8f86e943ad532d0b04e8965a749ad1d18bb981a9c7b3ae72fe7fd7744b"
 dependencies = [
  "bstr",
+]
+
+[[package]]
+name = "portal_assemble_surface"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "deadpool-postgres",
+ "serde",
+ "serde_json",
+ "shared",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tracing",
 ]
 
 [[package]]
