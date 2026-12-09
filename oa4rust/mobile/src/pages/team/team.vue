@@ -238,7 +238,7 @@ function goContacts() {
     </view>
     <view v-else-if="!members.length" class="o2-empty-guide">
       <text>当前账号未关联团队归属，暂无团队成员</text>
-      <text class="o2-empty-hint">来源：GET /org/team/members</text>
+      <text class="o2-empty-hint">来源：组织团队名册</text>
       <view class="o2-cta-link" role="button" tabindex="0" aria-label="前往通讯录" @tap="goContacts" @keydown.enter="goContacts" @keydown.space.prevent="goContacts">去通讯录</view>
     </view>
     <template v-else>
