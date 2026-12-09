@@ -78,10 +78,10 @@ export const orgApi = {
   groupList: (flag?: string, count?: number) =>
     api.get(`/organization/assemble/control/group/list/${flag || ''}/next/${count || 20}`),
   groupDetail: (flag: string) => api.get(`/organization/assemble/control/group/${flag}`),
-  /** @dead 后端未注册 group/{flag}/sub|sup 子/上级树（仅有 group/list/person/{p}/sup|sub 按人员族）。 */
-  groupSub: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sub/nested`),
-  /** @dead 后端未注册 group/{flag}/sup/nested。 */
-  groupSup: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sup/nested`),
+  // 后端实际注册的是 group/list/{flag}/sub|sup/nested（organization_assemble_control
+  // src/lib.rs:5516-5518）；旧路径 group/{flag}/... 从未注册，按真实契约纠正。
+  groupSub: (flag: string) => api.get(`/organization/assemble/control/group/list/${flag}/sub/nested`),
+  groupSup: (flag: string) => api.get(`/organization/assemble/control/group/list/${flag}/sup/nested`),
   // t9 P0#3：后端 u2_router.rs 注册 PUT（POST 仅 mockputtopost 兼容别名），不得改回 POST。
   groupAddMember: (flag: string, data: unknown) =>
     api.put(`/organization/assemble/control/group/${flag}/add/member`, data),
@@ -113,8 +113,10 @@ export const orgApi = {
   // 搜索
   groupSearch: (keyword: string) =>
     api.get('/organization/assemble/control/group/list/like', { params: { keyword } }),
+  // 后端只注册 PUT/POST（u2_router.rs:54，handler 读 JSON body 的 key/name）；
+  // GET 会 405，故对齐为 PUT + body。
   personSearch: (keyword: string) =>
-    api.get('/organization/assemble/control/person/list/like', { params: { keyword } }),
+    api.put('/organization/assemble/control/person/list/like', { key: keyword }),
   identitySearch: (keyword: string) =>
     api.get('/organization/assemble/control/identity/list/like', { params: { keyword } }),
 
