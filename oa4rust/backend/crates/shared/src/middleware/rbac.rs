@@ -169,6 +169,10 @@ impl PermissionRegistry {
         let mut registry = Self::new();
         // 公开端点
         registry.register_exact("/health", PermissionLevel::Public);
+        // 可观测性：指标聚合只读端点。刻意不用 Public：/metrics 暴露内部路由
+        // 与延迟分布，匿名可读等于把运行拓扑交给任何能访问端口的人。抓取端用
+        // 专用会话令牌（Bearer）访问；也不要求 admin，运维监控账号未必是业务管理员。
+        registry.register_exact("/metrics", PermissionLevel::Authenticated);
         registry.register_prefix("/authentication", PermissionLevel::Public);
         registry.register_prefix("/authentication/captcha", PermissionLevel::Public);
         registry.register_prefix("/authentication/oauth", PermissionLevel::Public);
@@ -748,6 +752,16 @@ mod tests {
         assert_eq!(
             reg.get_permission("/authentication/login"),
             Some(PermissionLevel::Public)
+        );
+    }
+
+    #[test]
+    fn defaults_metrics_requires_session_not_public() {
+        let reg = PermissionRegistry::with_defaults();
+        // 指标暴露内部路由与延迟分布：匿名可读会把运行拓扑泄出去。
+        assert_eq!(
+            reg.get_permission("/metrics"),
+            Some(PermissionLevel::Authenticated)
         );
     }
 
