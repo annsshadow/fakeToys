@@ -204,6 +204,7 @@ function exportCsv(): void {
 .date-input,.level-select{padding:8px 10px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink)}
 .log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-muted)}
 .btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn-refresh:hover,.btn-refresh:focus-visible{border-color:var(--brand);color:var(--brand)}
 .content-panel{padding:16px}
 .toolbar{margin-bottom:var(--space-4)}
 .o2-searchbar__field--compact{flex:0 0 168px}
@@ -230,7 +231,7 @@ function exportCsv(): void {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--ink);
   letter-spacing: -0.01em;
 }
 .page-shell .o2-card {
