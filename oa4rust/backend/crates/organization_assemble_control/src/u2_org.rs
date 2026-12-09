@@ -1252,6 +1252,14 @@ pub async fn users_list(pool: Extension<Pool>) -> HandlerResult {
 /// GET /org/team/members — 当前用户的团队归属成员（严格按 leader_id/team_name 过滤）。
 /// 无会话回 401；未配置归属返回空数组（绝不回退全量名册冒充团队）。
 /// 出勤异常无可靠真实数据源时返回空数组，由前端明确空态，不造数字。
+///
+/// 字段语义（本轮确认）：leader_id 是团队归属键，存负责人的会话身份
+/// （Session.person_unique）而非 x_org_person.id——auth_person 与 x_org_person
+/// 之间没有外键，会话身份无法解析成组织人员 id；119 迁移注释里
+/// 「leader_id 指向主管的 x_org_person.id」只在两者恰好同 id 的部署数据里成立。
+/// team_name 是团队显示名；本查询保留与 person_unique 比较的兼容分支，
+/// 写路由（POST/DELETE /org/team/members、PUT /org/team/leader）总是写
+/// leader_id，不依赖该分支。
 #[allow(non_snake_case)]
 pub async fn team_members(
     pool: Extension<Pool>,
@@ -1287,6 +1295,260 @@ pub async fn team_members(
     result.insert("members".to_string(), Value::Array(data));
     result.insert("attendanceExceptions".to_string(), Value::Array(Vec::new()));
     Ok(Json(ActionResult::success(Value::Object(result))))
+}
+
+// ── 团队写路由（成员增删 / 负责人转移）─────────────────────────────────────
+//
+// 字段语义（本轮确认；读端 team_members 是唯一既有契约）：
+// - leader_id 是团队归属键，存团队负责人的会话身份（Session.person_unique）。
+//   auth_person 与 x_org_person 之间没有外键，会话身份无法解析成 x_org_person.id；
+//   119 迁移注释里的「leader_id 指向主管的 x_org_person.id」只在两者恰好同 id 的
+//   部署数据里成立，不能作为写入契约。读端正是拿 person_unique 与两列比较。
+// - team_name 是团队显示名。读端保留 team_name = person_unique 的兼容分支以兼容
+//   历史行；写端总是写 leader_id，不依赖该分支。
+
+/// 一次团队写的目标范围：默认本人团队；管理员可用 leaderId 指定其他团队。
+struct TeamScope {
+    leader: String,
+    /// true = 管理员显式指定了其他团队（已过 admin 门）。
+    explicit: bool,
+}
+
+async fn team_scope(
+    pool: &Pool,
+    session: &shared::session::Session,
+    body: &Value,
+) -> Result<TeamScope, AppError> {
+    let requested = opt(body, &["leaderId"]).unwrap_or_default().trim().to_string();
+    if requested.is_empty() || requested == session.person_unique {
+        return Ok(TeamScope {
+            leader: session.person_unique.clone(),
+            explicit: false,
+        });
+    }
+    require_admin(pool, session).await?;
+    Ok(TeamScope {
+        leader: requested,
+        explicit: true,
+    })
+}
+
+/// 团队写路由的成员参数：必须是数组、元素为非空字符串，去重后 1..=MAX_BATCH_IDS。
+fn team_member_flags(body: &Value) -> Result<Vec<String>, AppError> {
+    let items = body
+        .get("personList")
+        .and_then(Value::as_array)
+        .ok_or_else(|| AppError::BadRequest("personList is required".to_string()))?;
+    let mut flags: Vec<String> = Vec::new();
+    for item in items {
+        let Some(raw) = item.as_str() else {
+            return Err(AppError::BadRequest(
+                "personList entries must be strings".to_string(),
+            ));
+        };
+        let flag = normalize_key(raw);
+        if flag.is_empty() {
+            return Err(AppError::BadRequest(
+                "personList entries must not be blank".to_string(),
+            ));
+        }
+        if !flags.contains(&flag) {
+            flags.push(flag);
+        }
+    }
+    if flags.is_empty() {
+        return Err(AppError::BadRequest("personList is required".to_string()));
+    }
+    check_batch_len(flags.len())?;
+    Ok(flags)
+}
+
+/// 可选的团队显示名：缺省/null = 不改；字符串去多余空白后 1..=255 字符。
+fn team_name_field(body: &Value) -> Result<Option<String>, AppError> {
+    match body.get("teamName") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(raw)) => {
+            let name = normalize_key(raw);
+            if name.is_empty() {
+                return Err(AppError::BadRequest(
+                    "teamName must not be blank".to_string(),
+                ));
+            }
+            if name.chars().count() > 255 {
+                return Err(AppError::BadRequest(
+                    "teamName exceeds 255 characters".to_string(),
+                ));
+            }
+            Ok(Some(name))
+        }
+        Some(_) => Err(AppError::BadRequest(
+            "teamName must be a string".to_string(),
+        )),
+    }
+}
+
+/// POST /org/team/members — 把人员加入团队（写 leader_id；teamName 仅作显示名）。
+/// 会话必填；非 admin 只能写自己的团队，且不覆盖已在其他团队的人员。
+#[allow(non_snake_case)]
+pub async fn team_add_member(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(body): Json<Value>,
+) -> HandlerResult {
+    let session = require_session_opt(session)?;
+    let members = team_member_flags(&body)?;
+    let team_name = team_name_field(&body)?;
+    let scope = team_scope(&pool, &session, &body).await?;
+    let client = client_of(&pool).await?;
+    let mut pids: Vec<String> = Vec::with_capacity(members.len());
+    for flag in &members {
+        match super::u2_person::resolve_person_id(&client, flag).await? {
+            Some(pid) => pids.push(pid),
+            None => return err(&format!("person not found: {flag}")),
+        }
+    }
+    let team_name = team_name.unwrap_or_default();
+    let mut added: i64 = 0;
+    for pid in &pids {
+        // 非显式管理员范围（本人团队）不抢其他团队的人：只写无归属或已属本团队的行。
+        // 已是目标状态的行不重复计数（added 表示真实变更数）。
+        let sql = if scope.explicit {
+            "UPDATE x_org_person SET leader_id = $2, team_name = COALESCE(NULLIF($3, ''), team_name) WHERE id = $1 AND deleted_at IS NULL AND (leader_id IS DISTINCT FROM $2 OR team_name IS DISTINCT FROM NULLIF($3, ''))"
+        } else {
+            "UPDATE x_org_person SET leader_id = $2, team_name = COALESCE(NULLIF($3, ''), team_name) WHERE id = $1 AND deleted_at IS NULL AND (leader_id IS NULL OR leader_id = $2) AND (leader_id IS DISTINCT FROM $2 OR team_name IS DISTINCT FROM NULLIF($3, ''))"
+        };
+        added += client
+            .execute(sql, &[pid, &scope.leader, &team_name])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            as i64;
+    }
+    let skipped = pids.len() as i64 - added;
+    ok(Value::Object(
+        vec![
+            ("leaderId".to_string(), Value::String(scope.leader)),
+            ("added".to_string(), Value::Number(added.into())),
+            ("skipped".to_string(), Value::Number(skipped.into())),
+        ]
+        .into_iter()
+        .collect(),
+    ))
+}
+
+/// DELETE /org/team/members — 把人员移出团队（清空 leader_id/team_name）。
+/// 会话必填；非 admin 只能移出自己团队的人；未知人员按幂等跳过。
+#[allow(non_snake_case)]
+pub async fn team_remove_member(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(body): Json<Value>,
+) -> HandlerResult {
+    let session = require_session_opt(session)?;
+    let members = team_member_flags(&body)?;
+    let scope = team_scope(&pool, &session, &body).await?;
+    let client = client_of(&pool).await?;
+    let mut removed: i64 = 0;
+    for flag in &members {
+        let Some(pid) = super::u2_person::resolve_person_id(&client, flag).await? else {
+            continue;
+        };
+        removed += client
+            .execute(
+                "UPDATE x_org_person SET leader_id = NULL, team_name = NULL WHERE id = $1 AND deleted_at IS NULL AND leader_id = $2",
+                &[&pid, &scope.leader],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            as i64;
+    }
+    ok(Value::Object(
+        vec![
+            ("leaderId".to_string(), Value::String(scope.leader)),
+            ("removed".to_string(), Value::Number(removed.into())),
+        ]
+        .into_iter()
+        .collect(),
+    ))
+}
+
+/// PUT /org/team/leader — 转移团队负责人：把 leaderId 团队的全部成员改挂到
+/// newLeaderId 名下（可同时更新显示名）。
+/// 会话必填；非 admin 必须已是该团队负责人，且新负责人必须已是团队成员；
+/// 管理员可用 leaderId 指定任意团队。
+#[allow(non_snake_case)]
+pub async fn team_set_leader(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(body): Json<Value>,
+) -> HandlerResult {
+    let session = require_session_opt(session)?;
+    let scope = team_scope(&pool, &session, &body).await?;
+    let new_flag = opt(&body, &["newLeaderId"]).unwrap_or_default().trim().to_string();
+    if new_flag.is_empty() {
+        return Err(AppError::BadRequest("newLeaderId is required".to_string()));
+    }
+    let team_name = team_name_field(&body)?;
+    let mut client = client_of(&pool).await?;
+    let Some(new_leader) = super::u2_person::resolve_person_id(&client, &new_flag).await? else {
+        return err(&format!("person not found: {new_flag}"));
+    };
+    if new_leader == scope.leader {
+        return Err(AppError::BadRequest(
+            "newLeaderId must differ from leaderId".to_string(),
+        ));
+    }
+    let tx = client
+        .transaction()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if !scope.explicit {
+        let leads = tx
+            .query_opt(
+                "SELECT 1 FROM x_org_person WHERE deleted_at IS NULL AND leader_id = $1 LIMIT 1",
+                &[&scope.leader],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if leads.is_none() {
+            tx.rollback().await?;
+            return Err(AppError::Forbidden);
+        }
+        let in_team = tx
+            .query_opt(
+                "SELECT 1 FROM x_org_person WHERE id = $1 AND deleted_at IS NULL AND leader_id = $2",
+                &[&new_leader, &scope.leader],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if in_team.is_none() {
+            tx.rollback().await?;
+            return Err(AppError::BadRequest(
+                "newLeaderId must be a member of the team".to_string(),
+            ));
+        }
+    }
+    let team_name = team_name.unwrap_or_default();
+    let moved = tx
+        .execute(
+            "UPDATE x_org_person SET leader_id = $2, team_name = COALESCE(NULLIF($3, ''), team_name) WHERE deleted_at IS NULL AND leader_id = $1",
+            &[&scope.leader, &new_leader, &team_name],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if moved == 0 {
+        tx.rollback().await?;
+        return err("team not found");
+    }
+    tx.commit().await?;
+    ok(Value::Object(
+        vec![
+            ("previousLeaderId".to_string(), Value::String(scope.leader)),
+            ("leaderId".to_string(), Value::String(new_leader)),
+            ("moved".to_string(), Value::Number(moved.into())),
+        ]
+        .into_iter()
+        .collect(),
+    ))
 }
 
 /// GET /departments/tree — 部门树（未删行，按 parent_id 组装 children，

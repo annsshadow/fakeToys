@@ -983,3 +983,157 @@ async fn unit_list_by_body_resolves_flags_in_order_with_duplicates() {
         .await
         .unwrap();
 }
+
+// ═══ 团队写路由（成员增删 / 负责人转移）契约回归 ═══
+// 与 GET /org/team/members 同一归属键：leader_id 存会话身份（person_unique）。
+
+async fn team_request(
+    pool: deadpool_postgres::Pool,
+    method: Method,
+    uri: &str,
+    person_unique: &str,
+    body: &str,
+) -> (StatusCode, serde_json::Value) {
+    let request = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("content-type", "application/json")
+        .extension(shared::testing::test_session(person_unique))
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let response = crate::router(pool).oneshot(request).await.unwrap();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+    (status, json)
+}
+
+/// 三条写路由必须已注册：无会话时返回 401（handler 的会话门），不是 404。
+#[tokio::test]
+async fn team_write_routes_registered_and_require_session() {
+    for (method, uri) in [
+        (Method::POST, "/org/team/members"),
+        (Method::DELETE, "/org/team/members"),
+        (Method::PUT, "/org/team/leader"),
+    ] {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(Body::from("{}"))
+            .unwrap();
+        let response = app().oneshot(request).await.unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "{uri} 必须已注册且先过会话门"
+        );
+    }
+}
+
+/// 真 DB 往返：加人 → 读端可见 → 另一负责人抢不走 → 移出 → 转移负责人。
+#[tokio::test]
+async fn team_member_writes_roundtrip_and_scope_guard() {
+    if !shared::testing::is_db_available().await {
+        return;
+    }
+    let pool = shared::testing::test_pool();
+    let client = pool.get().await.unwrap();
+    let leader = "u2-team-leader";
+    let other = "u2-team-other";
+    let m1 = "u2-team-m1";
+    let m2 = "u2-team-m2";
+    client
+        .execute(
+            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4)",
+            &[&leader, &other, &m1, &m2],
+        )
+        .await
+        .unwrap();
+    for (id, name) in [(leader, "队长"), (other, "别的队长"), (m1, "成员一"), (m2, "成员二")] {
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name) VALUES ($1, $2)",
+                &[&id, &name],
+            )
+            .await
+            .unwrap();
+    }
+
+    let (status, json) = team_request(
+        pool.clone(),
+        Method::POST,
+        "/org/team/members",
+        leader,
+        r#"{"personList":["u2-team-m1","u2-team-m2"],"teamName":"研发一组"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["type"], "success");
+    assert_eq!(json["data"]["leaderId"], leader);
+    assert_eq!(json["data"]["added"], 2);
+
+    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", leader, "").await;
+    let members = json["data"]["members"].as_array().expect("members array");
+    assert_eq!(members.len(), 2, "leader_id 归属必须被读端看到");
+    assert!(members.iter().all(|m| m["teamName"] == "研发一组"));
+    assert!(json["data"]["attendanceExceptions"]
+        .as_array()
+        .expect("attendanceExceptions array")
+        .is_empty());
+
+    let (status, json) = team_request(
+        pool.clone(),
+        Method::POST,
+        "/org/team/members",
+        other,
+        r#"{"personList":["u2-team-m1"]}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"]["added"], 0, "非管理员不得抢其他团队的人");
+    assert_eq!(json["data"]["skipped"], 1);
+    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", other, "").await;
+    assert!(json["data"]["members"].as_array().unwrap().is_empty());
+
+    let (status, json) = team_request(
+        pool.clone(),
+        Method::DELETE,
+        "/org/team/members",
+        leader,
+        r#"{"personList":["u2-team-m1"]}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"]["removed"], 1);
+
+    let (status, json) = team_request(
+        pool.clone(),
+        Method::PUT,
+        "/org/team/leader",
+        leader,
+        r#"{"newLeaderId":"u2-team-m2"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"]["previousLeaderId"], leader);
+    assert_eq!(json["data"]["leaderId"], m2);
+    assert_eq!(json["data"]["moved"], 1);
+
+    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", m2, "").await;
+    let members = json["data"]["members"].as_array().unwrap();
+    assert_eq!(members.len(), 1);
+    assert_eq!(members[0]["id"], m2);
+    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", leader, "").await;
+    assert!(json["data"]["members"].as_array().unwrap().is_empty());
+
+    client
+        .execute(
+            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4)",
+            &[&leader, &other, &m1, &m2],
+        )
+        .await
+        .unwrap();
+}
