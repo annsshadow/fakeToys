@@ -623,6 +623,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/{id}/permission/read',
   '/document/{id}/persons',
   '/document/{id}/publish/html',
+  '/document/{id}/review/audit',
   '/document/{id}/top',
   '/document/{id}/unTop',
   '/document/{id}/uncommend',
