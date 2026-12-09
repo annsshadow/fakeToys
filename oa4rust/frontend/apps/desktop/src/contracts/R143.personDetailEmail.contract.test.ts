@@ -38,7 +38,7 @@ function nonScriptSha(t: string): string {
 const BASE_PERSON_DETAIL_SHA = '977f41ef3f30c03722f2bb9232425c05e2693b8247a58271277e237b49116d17' // 基线更新原因：t12 令牌迁移仅替换模板/style 外壳，emailExpr/STRICT/CAS 活断言零改
 // 基线锁定替换为语义断言：t6 通讯录按用户决策渐进三栏 + 可关闭抽屉；邮件真值激活断言/CAS/后端断言保留。
 function orgTemplateHasSemantics(t: string): boolean {
-  return t.includes('data-testid="org-master-detail"') && t.includes('data-testid="org-person-detail"') && t.includes('String(personDetail.email') && t.includes('v-if="!selectedPersonId"')
+  return t.includes('data-testid="org-master-detail"') && t.includes('data-testid="org-person-detail"') && t.includes('String(personDetail.email') && t.includes('v-if="selectedPersonId"') && t.includes('@click="closeDetail"')
 }
 
 function detailBody(): string {

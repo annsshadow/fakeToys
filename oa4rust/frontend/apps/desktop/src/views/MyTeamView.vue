@@ -2,22 +2,22 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
   <div class="page-shell my-team" data-testid="my-team-view">
-    <PageHeader title="组织人员名册" subtitle="全量名册视图 · 团队归属数据源待接入" />
-    <NoticeBar tone="warn" text="本页当前仅能读取全量组织人员名册（GET /users/list），尚无可用的「我的团队」归属数据源；字段缺失以 — 占位。" />
+    <PageHeader title="我的团队" subtitle="当前登录人真实归属的成员视图" />
+    <NoticeBar tone="info" text="成员来自团队归属权威端点 GET /org/team/members（按当前登录人的 leader_id / team_name 过滤）；无归属显示空态，绝不回退全量名册，字段缺失以 — 占位。" />
     <section class="o2-card mt-overview" role="region" aria-label="名册概览">
       <h2>名册概览</h2>
-      <p>数据源：组织人员名册只读端点 GET /users/list；字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位。</p>
+      <p>数据源：团队归属权威端点 GET /org/team/members；字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位。</p>
     </section>
-    <section class="o2-card mt-members" role="region" aria-label="成员列表">
-      <h2>名册列表</h2>
+    <section class="o2-card mt-members" role="region" aria-label="团队成员">
+      <h2>团队成员</h2>
       <form class="mt-search" role="search" @submit.prevent="onSearch">
         <label class="sr-only" for="mt-q">搜索姓名 / 手机 / 邮箱</label>
-        <input id="mt-q" v-model="searchInput" placeholder="搜索姓名 / 手机 / 邮箱" aria-label="搜索名册成员" />
+        <input id="mt-q" v-model="searchInput" placeholder="搜索姓名 / 手机 / 邮箱" aria-label="搜索团队成员" />
         <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
         <button v-if="appliedSearch" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearSearch">清除</button>
       </form>
       <AsyncState :loading="membersQuery.isLoading.value" :error="membersLoadError" @retry="reloadMembers">
-        <EmptyState v-if="members.length === 0" title="暂无名册成员" description="数据源：组织人员名册只读端点" />
+        <EmptyState v-if="members.length === 0" title="暂无团队成员" description="当前登录人未关联团队归属；数据源：GET /org/team/members" />
         <div v-else-if="filtered.length > 0" class="o2-table-wrap">
           <table class="o2-table mt-table">
             <thead><tr><th>姓名</th><th>手机</th><th>邮箱</th><th>部门</th><th>操作</th></tr></thead>
@@ -32,7 +32,7 @@
             </tbody>
           </table>
         </div>
-        <EmptyState v-else title="没有匹配的名册成员" />
+        <EmptyState v-else title="没有匹配的团队成员" />
         <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
     </section>
@@ -50,7 +50,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination } from '@oa4r
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Row[]) : [] }
 function memberKey(row: Row): string { return String(row.id ?? row.unique ?? row.name ?? '—') }
-const membersQuery = useQuery({ queryKey: ['r45', 'org', 'my-team'], queryFn: async () => asRows(await orgPersonService.listUsers()) })
+const membersQuery = useQuery({ queryKey: ['r45', 'org', 'my-team'], queryFn: async () => asRows(await orgPersonService.teamMembers()) })
 const members = computed(() => membersQuery.data.value ?? [])
 const deptQuery = useQuery({ queryKey: ['r45', 'org', 'department-tree'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
 const unitNames = computed<Map<string, string>>(() => {

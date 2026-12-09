@@ -49,8 +49,13 @@ pub struct CreateMessageRequest {
 
 pub async fn consume_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((consume, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
+    // F7：consume 路径参数必须与当前登录人同源（t6 已把前端改为 currentPersonUnique）。
+    // require_owner 做 trim().to_lowercase() 归一化比较且 admin 放行，杜绝按固定消费组读到他人消息。
+    shared::middleware::require_owner(&pool.0, &sess, &consume).await?;
     let count = shared::response::page_size(count)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -228,8 +233,12 @@ pub async fn mark_read(
 
 pub async fn unread_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(consume): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
+    // F7：同上，未读数按当前登录人归属统计，禁止读取他人消费组。
+    shared::middleware::require_owner(&pool.0, &sess, &consume).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(

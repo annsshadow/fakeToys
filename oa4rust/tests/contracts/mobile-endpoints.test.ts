@@ -34,6 +34,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/file/assemble/control/file/list/{id}',
   '/file/assemble/control/file/{id}/download',
   // 组织（organization_assemble_control u2 路由）
+  // 当前登录人的团队归属成员（u2_router.rs:10 注册，后端按 leader_id/team_name 过滤）
+  '/org/team/members',
   '/organization/assemble/control/person/list/like/mockputtopost',
   '/organization/assemble/control/person/{flag}',
   // 通用（general crate）

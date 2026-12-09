@@ -24,12 +24,12 @@
             <option value="deleted">已删除</option>
             <option value="active">待恢复</option>
           </select>
-          <button class="btn-sm" @click="clearFilters">清除筛选</button>
+          <button class="o2-btn o2-btn--ghost" @click="clearFilters">清除筛选</button>
           <span class="filter-count" data-testid="recycle-filter-count">显示 {{ items.length }} / {{ allItems.length }} 项</span>
         </div>
         <div class="toolbar">
           <button class="btn-primary" @click="loadItems">刷新列表</button>
-          <button class="btn-sm" data-testid="recycle-batch-resume" :disabled="selectedIds.length===0 || busy" @click="batchResume">批量恢复（{{ selectedIds.length }}）</button>
+          <button class="o2-btn o2-btn--ghost" data-testid="recycle-batch-resume" :disabled="selectedIds.length===0 || busy" @click="batchResume">批量恢复（{{ selectedIds.length }}）</button>
           <button class="btn-danger" data-testid="recycle-batch-delete" :disabled="selectedIds.length===0 || busy" @click="batchDelete">批量永久删除（{{ selectedIds.length }}）</button>
           <button class="btn-danger" :disabled="!hasItems || busy" @click="emptyRecycle">清空回收站</button>
         </div>
@@ -61,7 +61,7 @@
             <span class="col-id">{{ itemType(item)==='deleted' ? '已删除项目' : '待恢复项目' }}</span>
             <span class="col-date">{{ formatDate(item.deletedAt || item.deleteTime) }}</span>
             <span class="col-actions">
-              <button class="btn-sm" @click="resume(item)">恢复</button>
+              <button class="o2-btn o2-btn--ghost o2-btn--sm" @click="resume(item)">恢复</button>
               <button class="btn-del" :disabled="busy" @click="permanentDelete(item)">永久删除</button>
             </span>
           </div>
@@ -318,8 +318,6 @@ loadItems()
 .col-name{font-size:14px;font-weight:500;color:var(--ink)}
 .col-id{font-size:11px;color:var(--ink-muted);font-family:'JetBrains Mono',monospace}
 .col-date{font-size:12px;color:var(--ink-muted)}
-.btn-sm{padding:4px 10px;background:transparent;border:1px solid var(--success);color:var(--success);border-radius:var(--radius-sm);font-size:12px;cursor:pointer;margin-right:6px}
-.btn-sm:hover{background:var(--success);color:#fff}
 .btn-del{padding:4px 10px;background:transparent;border:1px solid var(--color-error);color:var(--color-error);border-radius:var(--radius-sm);font-size:12px;cursor:pointer}
 .btn-del:hover{background:var(--color-error);color:#fff}
 .empty,.loading-row{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--ink-muted);gap:12px;flex:1}

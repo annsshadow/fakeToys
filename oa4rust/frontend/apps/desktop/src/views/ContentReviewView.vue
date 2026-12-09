@@ -106,7 +106,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
       </section>
       <div v-if="drawerOpen" class="drawer-backdrop" @click="closeDrawer"></div>
       <section v-if="drawerOpen" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
-        <button type="button" class="btn-sm drawer-close" aria-label="关闭审核抽屉" @click="closeDrawer">×</button>
+        <button type="button" class="o2-drawer-close" aria-label="关闭审核抽屉" @click="closeDrawer">×</button>
         <h2>审核动作</h2>
         <EmptyState v-if="!selectedReviewId" title="请先点选一条待审内容" />
         <div v-else class="actions-body">
@@ -129,9 +129,8 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
 .search-form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
 .review-table tbody tr { cursor: pointer; }
 .review-table tbody tr.selected { outline: 2px solid var(--brand); }
-.drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
-.actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; border-radius: 0; }
-.drawer-close { position: absolute; right: 12px; top: 12px; }
+/* 抽屉背景/关闭按钮统一走 o2-design.css 的 .o2-drawer-backdrop / .o2-drawer-close */
+.actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; padding: var(--space-5); box-sizing: border-box; background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-elev-3); }
 .action-buttons { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .comment-label { display: block; margin-top: var(--space-2); font-size: 12px; color: var(--ink-muted); }
 .comment-input { width: 100%; box-sizing: border-box; margin-top: 4px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); padding: 6px 8px; font: inherit; resize: vertical; background: var(--surface); color: var(--ink); }

@@ -14,6 +14,6 @@ function go(p: number) { if (p >= 1 && p <= Math.max(1, Math.ceil(props.total / 
 <style scoped>
 .o2-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2);margin-top:var(--space-4);font-size:13px;color:var(--ink-secondary)}
 .o2-pagination__info{margin-right:auto}
-.o2-pagination button,.o2-pagination select{padding:6px 12px;border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink-secondary);font:inherit;cursor:pointer}
+.o2-pagination button,.o2-pagination select{min-height:var(--control-height-md);padding:var(--space-2) var(--space-4);border:1px solid var(--hairline);border-radius:var(--radius-full);background:var(--surface);color:var(--ink-secondary);font:inherit;cursor:pointer}
 .o2-pagination button:disabled{opacity:.5;cursor:not-allowed}
 </style>

@@ -9,7 +9,7 @@
  * S0：所有门面方法统一经 guardEnvelope 拦截 type=error 响应信封——
  * 后端 2xx + error 信封不再被当成功数据渲染；成功信封原样透传，C1 双信封链不变。
  */
-import { api, ApiError, extractErrorMessage } from '@oa4rust/sdk'
+import { api, ApiError, extractErrorMessage, useSession } from '@oa4rust/sdk'
 import { apis } from './index'
 
 /**
@@ -60,11 +60,21 @@ function pickUrgeTask(rows: unknown, workId: string): unknown[] {
 
 const SURFACE = '/processplatform/assemble/surface'
 
+// 当前登录人唯一标识：未读数按 xconsumer 归属统计，禁止将消费组硬编码为固定值。
+function currentPersonUnique(): string {
+  const session = typeof useSession === 'function' ? useSession?.() : undefined
+  const state = session?.state as { value?: { user?: { unique?: string } }; user?: { unique?: string } } | undefined
+  return state?.value?.user?.unique ?? state?.user?.unique ?? ''
+}
+
 export const workbenchService = {
   countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
   countCompleted: () => guardEnvelope(api.get(`${SURFACE}/work/count/completedperson`)),
-  // R3 R2-F1：im 作为路径参数走已注册 /message/unread/count/{}（后端 fixture L1466 GET）。
-  unreadCount: (im = 'im') => guardEnvelope(api.get(`/message/unread/count/${im}`)),
+  // 路径参数 consume = 当前登录人 unique（x_msg_message.xconsumer），禁用固定消费组。
+  unreadCount: (consume?: string) => {
+    const consumer = encodeURIComponent(consume ?? currentPersonUnique())
+    return guardEnvelope(api.get(`/message/unread/count/${consumer}`))
+  },
   listMyTodos: (page: number, size: number) =>
     guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R14 P1-02：跨类型聚合待办入口，复用已注册 GET /processplatform/assemble/surface/task/list/my/paging/{}/size/{}（fixture L2987），只追加不改既有。
@@ -119,6 +129,8 @@ export const orgPersonService = {
   listUsers: () => guardEnvelope(api.get('/users/list')),
   getPersonDetail: (personId: string) =>
     guardEnvelope(api.post(`/person/detail/${encodeURIComponent(personId)}`, {})),
+  // 团队归属权威端点：后端按会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组，绝不回退全量名册。
+  teamMembers: () => guardEnvelope(api.get('/org/team/members')),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词

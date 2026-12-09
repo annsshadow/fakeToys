@@ -72,13 +72,14 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         <h2>上传文件</h2>
         <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
         <input id="content-upload-input" type="file" aria-label="选择要上传的文件" @change="onUpload" />
-        <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="btn-sm" @click="onUpload">重试</button></p>
+        <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost" @click="onUpload">重试</button></p>
         <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
         <p v-else class="state">选择文件后自动上传至当前目录</p>
       </section>
       </div>
-      <div v-if="selectedFile" class="preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
-        <button type="button" class="btn-sm" aria-label="关闭预览" @click="closePreview">×</button>
+      <div v-if="selectedFile" class="o2-drawer-backdrop" @click="closePreview"></div>
+      <div v-if="selectedFile" class="o2-card o2-drawer-panel preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
+        <button type="button" class="o2-drawer-close" aria-label="关闭预览" @click="closePreview">×</button>
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
         <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
         <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
@@ -93,6 +94,6 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .folder-link { width: 100%; text-align: left; }
 .folder-link.active { font-weight: 700; }
 .upload-zone { border: 2px dashed var(--hairline); border-radius: var(--radius-md); padding: var(--space-4); }
-.preview-drawer { margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.preview-drawer { gap: var(--space-2); }
 .preview-drawer h2 { font-size: 1.05rem; margin: 0 0 8px; }
 </style>

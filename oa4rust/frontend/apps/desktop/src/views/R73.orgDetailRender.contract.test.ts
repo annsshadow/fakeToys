@@ -95,9 +95,10 @@ describe('R73 组织通讯录详情视图 v-if 短路修复：真实字段进 DO
     const tpl = s.slice(s.indexOf('<template>'), s.lastIndexOf('</template>'))
     const openers: string[] = []
     for (const line of tpl.split(String.fromCharCode(10))) if (/v-if=|v-else-if=|v-else/.test(line)) openers.push(line.trim())
-    const firstIdx = openers.findIndex((l) => l.includes('v-if="!selectedPersonId"'))
-    expect(firstIdx, '空选中提示 v-if 缺失').toBeGreaterThanOrEqual(0)
-    for (const anchor of ['v-else-if="detailQuery.isLoading.value"', 'v-else-if="detailQuery.isError.value"', 'v-else-if="personDetail"']) {
+    const firstIdx = openers.findIndex((l) => l.includes('v-if="selectedPersonId"'))
+    expect(firstIdx, '详情抽屉选中态 v-if 缺失').toBeGreaterThanOrEqual(0)
+    expect(tpl, '详情抽屉须可关闭').toContain('@click="closeDetail"')
+    for (const anchor of ['v-if="detailQuery.isLoading.value"', 'v-else-if="detailQuery.isError.value"', 'v-else-if="personDetail"']) {
       const i = openers.findIndex((l) => l.includes(anchor))
       expect(i, '链节缺失或顺序错乱：' + anchor).toBeGreaterThan(firstIdx)
     }
@@ -122,14 +123,14 @@ describe('R73 组织通讯录详情视图 v-if 短路修复：真实字段进 DO
     H.query = { person: '' }
     const { host, app } = await mountView()
     const panel = host.querySelector('[data-testid="org-person-detail"]')
-    const text = panel?.textContent ?? ''
-    expect(text, '空 id 应提示选择人员').toContain('请从人员名册选择一人查看详情')
-    expect(panel?.querySelector('dl.kv'), '空 id 不应渲染真实详情').toBeNull()
+    expect(panel, '空 id 时详情抽屉不应渲染').toBeNull()
+    expect(host.textContent ?? '', '空 id 不应渲染真实详情').not.toContain('测试用户甲')
     app.unmount(); host.remove()
   })
 
   it('⑤三点实证：纯前端选中态驱动，无 ?view= 机制，门面/后端/端点本轮零改', () => {
-    expect(src()).toContain('v-if="!selectedPersonId"')
+    expect(src()).toContain('v-if="selectedPersonId"')
+    expect(src()).toContain('@click="closeDetail"')
     expect(src()).not.toContain('?view=')
     expect(readFileSync(F, 'utf8')).toContain('org: orgPersonService')
   })

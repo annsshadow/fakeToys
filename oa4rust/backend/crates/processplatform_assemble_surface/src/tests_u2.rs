@@ -368,12 +368,15 @@ mod u2_tests {
             ("POST", "/handover/list/paging/0/size/10"),
             ("POST", "/serialnumber/list/paging/0/size/10"),
         ] {
-            assert_eq!(
-                status_of(method, &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
-                "tuple route extraction failed: {} {}",
+            let status = status_of(method, &format!("{}{}", base, path)).await;
+            // t13：部分路由已加会话门禁（无 session → 401），其余仍因 mock pool → 503。
+            // 两者都证明路由可达；404/405 代表路由丢失/方法错配，必须失败。
+            assert!(
+                status == StatusCode::UNAUTHORIZED || status == StatusCode::SERVICE_UNAVAILABLE,
+                "tuple route extraction failed: {} {} => {}",
                 method,
-                path
+                path,
+                status
             );
         }
     }

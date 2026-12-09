@@ -8495,6 +8495,91 @@ pub async fn document_search(
     )))
 }
 
+/// POST /queryview/search —— F2 断裂点修复：前端 SearchApp.vue:80、domainFacades.ts:500、
+/// mobile services/index.ts:417 均以 POST {key} 调用并读取信封 data.designList / data.viewList；
+/// 端点 URL 与请求/响应形状保持不变，数据来自真实表 x_process_surface / x_query_view。
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn queryview_search(
+    pool: Extension<Pool>,
+    axum::extract::Json(payload): axum::extract::Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let key = payload
+        .get("key")
+        .or_else(|| payload.get("q"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let limit: i64 = payload
+        .get("limit")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(20)
+        .clamp(1, 200);
+
+    let client = shared::db::acquire(&pool).await?;
+    let pattern = format!("%{}%", key);
+
+    let design_rows = client
+        .query(
+            "SELECT id, name, category FROM x_process_surface \
+             WHERE deleted_at IS NULL AND name ILIKE $1 \
+             ORDER BY create_time DESC LIMIT $2::bigint",
+            &[&pattern, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let design_list: Vec<Value> = design_rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "category".to_string(),
+                    Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                ),
+            ]))
+        })
+        .collect();
+
+    let view_rows = client
+        .query(
+            "SELECT id, name, query_type FROM x_query_view \
+             WHERE deleted_at IS NULL AND name ILIKE $1 \
+             ORDER BY create_time DESC LIMIT $2::bigint",
+            &[&pattern, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let view_list: Vec<Value> = view_rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                // x_query_view 无 category 列；query_type 是真实列，映射到前端期望的 desc 键，不造假。
+                (
+                    "category".to_string(),
+                    Value::String(row.get::<_, Option<String>>("query_type").unwrap_or_default()),
+                ),
+            ]))
+        })
+        .collect();
+
+    let data = Value::Object(serde_json::Map::from_iter([
+        ("designList".to_string(), Value::Array(design_list)),
+        ("viewList".to_string(), Value::Array(view_list)),
+    ]));
+    Ok(Json(ActionResult::success(data)))
+}
+
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn queryview_flag_definition(

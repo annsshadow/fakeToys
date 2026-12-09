@@ -25,7 +25,7 @@ function styleSha(t: string): string {
 }
 
 // 实现态基线：style 的 SHA，script 与统计卡派生改动不得触及 style。
-const BASE_STYLE_SHA = 'cb620b9b598003b6af9276b968188b1805f2e3b067b0dc6cb59437e66c154728' // 基线更新原因：t12 令牌迁移仅改 style 令牌字面，deletedAt 谓词活断言零软化
+const BASE_STYLE_SHA = '2b14a751b3b63cb76bd7b9ca39591d79f24ac7d40531e7b57e563c5a04887bbe' // 基线更新原因：t7 R2 胶囊化删除 .btn-sm 死样式并保留 .btn-primary/.btn-danger 基线，deletedAt 谓词活断言零软化
 
 function itemTypeBody(text: string): string {
   return text.match(/function itemType\(item: RecycleItem\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? ''
@@ -95,6 +95,9 @@ describe('R97 回收站 deletedAt 派生删除判定修复', () => {
     if (!strict()) return
     expect(has(), 'RecycleApp.vue 必须存在').toBe(true)
     expect(styleSha(src()), 'style 不得改动').toBe(BASE_STYLE_SHA)
+    const styleText = src().slice(src().indexOf('<style'))
+    expect(styleText, '胶囊化后不得残留 .btn-sm 死样式').not.toMatch(/\.btn-sm[^{]*\{/)
+    expect(styleText, 'R474 btn-primary 基线须保留').toContain('.btn-primary{padding:8px 20px;background:var(--brand)')
     const text = src()
     expect(text, '筛选控件三态保留').toContain('value="deleted"')
     expect(text, '筛选控件待恢复态保留').toContain('value="active"')

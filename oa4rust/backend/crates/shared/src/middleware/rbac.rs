@@ -717,10 +717,9 @@ mod tests {
             reg.get_permission("/deep/r"),
             Some(PermissionLevel::Public)
         );
-        assert_eq!(
-            reg.get_permission("/other"),
-            Some(PermissionLevel::Authenticated)
-        );
+        // 未命中任何前缀时 get_permission 返回 None；运行时兜底由 check_permission
+        // 对 None 返回 Authenticated 保证（本函数无需 DB，只验证注册表本身）。
+        assert_eq!(reg.get_permission("/other"), None);
     }
 
     #[test]
@@ -796,11 +795,9 @@ mod tests {
                 "path {path}"
             );
         }
-        // 未注册任何前缀的模块路径落到 /api 兜底（需登录）。
-        assert_eq!(
-            reg.get_permission("/unknown-module/x"),
-            Some(PermissionLevel::Authenticated)
-        );
+        // 未命中任何前缀时 get_permission 返回 None；运行时兜底由 check_permission
+        // 对 None 返回 Authenticated 保证（本函数无需 DB，只验证注册表本身）。
+        assert_eq!(reg.get_permission("/unknown-module/x"), None);
     }
 
     #[test]

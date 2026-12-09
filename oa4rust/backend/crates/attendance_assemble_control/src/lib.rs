@@ -487,7 +487,16 @@ pub async fn attendanceadmin_id(
             if owned_read_row_exists(&client, "x_attendance_admin", &id).await? {
                 return Err(AppError::Forbidden);
             }
-            Ok(Json(ActionResult::success(Value::Null)))
+            // F8：无结果不再静默返回 null（前端无法区分空态与缺字段）；按 2003 契约
+            // 返回带真实字段名、值为空串的空对象，保留 type=success 兼容。
+            let empty = Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(String::new())),
+                ("personId".to_string(), Value::String(String::new())),
+                ("unitId".to_string(), Value::String(String::new())),
+                ("creator".to_string(), Value::String(String::new())),
+                ("createTime".to_string(), Value::String(String::new())),
+            ]));
+            Ok(Json(ActionResult::success(empty)))
         }
     }
 }
@@ -1080,7 +1089,14 @@ pub async fn attendanceappealInfo_id(
             if owned_read_row_exists(&client, "x_attendance_appeal_info", &id).await? {
                 return Err(AppError::Forbidden);
             }
-            Ok(Json(ActionResult::success(Value::Null)))
+            // F8：同上，申诉详情空态按真实字段返回空对象。
+            let empty = Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(String::new())),
+                ("personId".to_string(), Value::String(String::new())),
+                ("status".to_string(), Value::String(String::new())),
+                ("creator".to_string(), Value::String(String::new())),
+            ]));
+            Ok(Json(ActionResult::success(empty)))
         }
     }
 }
@@ -1830,7 +1846,15 @@ pub async fn attendancedetail_mobile_mobilepreview(
             ]));
             Ok(Json(ActionResult::success(result)))
         }
-        None => Ok(Json(ActionResult::success(Value::Null))),
+        // F8：mobilepreview 空态按真实字段返回空对象，避免静默 null。
+        None => Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(String::new())),
+                ("personId".to_string(), Value::String(person_id)),
+                ("date".to_string(), Value::String(date)),
+                ("status".to_string(), Value::String(String::new())),
+            ]),
+        )))),
     }
 }
 

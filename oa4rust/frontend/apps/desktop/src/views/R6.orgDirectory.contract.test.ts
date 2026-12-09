@@ -39,7 +39,8 @@ describe('R6 P3-01 通讯录视图：一页主从闭环', () => {
     expect(text, '脚本不得再读取 view query').not.toContain('route.query.view')
     expect(tpl, '不得残留查看详情第二入口').not.toContain('person-detail-link')
     expect(tpl, '名册行须绑定 selectPerson').toContain('@click="selectPerson(person)"')
-    expect(tpl, '右栏详情须由选中态驱动').toContain('v-if="!selectedPersonId"')
+    expect(tpl, '详情抽屉须由选中态驱动').toContain('v-if="selectedPersonId"')
+    expect(tpl, '详情抽屉须可关闭').toContain('@click="closeDetail"')
     expect(text, '选中态须按名赋值 selectedPersonId').toMatch(/selectedPersonId\.value\s*=\s*String\(person\.id/)
     for (const anchor of ['org-dept-tree', 'org-person-list', 'org-person-detail', 'org-master-detail']) {
       expect(tpl, '三栏结构缺 ' + anchor).toContain(anchor)

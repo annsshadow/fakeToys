@@ -35,11 +35,11 @@
           </ul>
         </section>
 
-        <section v-if="selectedPersonId || !selectedUnitId" class="o2-card detail-panel" data-testid="org-person-detail" role="dialog" aria-label="人员详情">
-          <button v-if="selectedPersonId" type="button" class="btn-sm detail-close" aria-label="关闭人员详情" @click="closeDetail">×</button>
+        <div v-if="selectedPersonId" class="o2-drawer-backdrop" @click="closeDetail"></div>
+        <section v-if="selectedPersonId" class="o2-card o2-drawer-panel detail-panel" data-testid="org-person-detail" role="dialog" aria-label="人员详情">
+          <button type="button" class="o2-drawer-close" aria-label="关闭人员详情" @click="closeDetail">×</button>
           <h2>人员详情</h2>
-          <p v-if="!selectedPersonId">请从人员名册选择一人查看详情</p>
-          <p v-else-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
+          <p v-if="detailQuery.isLoading.value" class="state" role="status">加载中...</p>
           <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
           <dl v-else-if="personDetail" class="kv o2-kv">
             <dt>姓名</dt><dd>{{ String(personDetail.name ?? personDetail.userName ?? '—') }}</dd>
@@ -134,9 +134,7 @@ function toggleDept(id: string): void {
 <style scoped>
 .org-master-detail { display: grid; grid-template-columns: minmax(240px, 1fr); gap: var(--space-3); align-items: start; }
 .org-master-detail.has-selection { grid-template-columns: 220px minmax(240px, 1fr); }
-.org-master-detail.has-detail { grid-template-columns: 220px minmax(240px, 1fr) minmax(240px, 1fr); }
-.detail-close { position: absolute; right: 12px; top: 12px; }
-.detail-panel { position: relative; }
+.org-master-detail.has-detail { grid-template-columns: 220px minmax(240px, 1fr); }
 .orgchart-hint { color: var(--ink-muted); font-size: .85rem; }
 .filter-hint { color: var(--ink-secondary); font-size: .85rem; margin-bottom: var(--space-2); }
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
@@ -146,6 +144,6 @@ function toggleDept(id: string): void {
 .dept-children { list-style: none; padding: 0; margin: 0; }
 .dept-link, .person-link { text-align: left; border: 0; background: transparent; padding: var(--space-1) var(--space-1); cursor: pointer; color: var(--ink); }
 .dept-link.selected, .person-link.selected { font-weight: 700; color: var(--brand); }
-@media (max-width: 1040px) { .org-master-detail.has-detail { grid-template-columns: 200px minmax(220px, 1fr); } .detail-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(420px, 100vw); z-index: 21; overflow-y: auto; border-radius: 0; } }
+@media (max-width: 1040px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 200px minmax(220px, 1fr); } }
 @media (max-width: 720px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 1fr; } }
 </style>
