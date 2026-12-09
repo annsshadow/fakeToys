@@ -632,6 +632,7 @@ export const calendarDeepApi = {
   setting: () => api.get('/calendar_assemble_control/setting'),
   settingUpdate: (data: unknown) => api.put('/calendar_assemble_control/setting', data),
   messageList: () => api.get('/calendar_assemble_control/message/list'),
+  messageCreate: (data: unknown) => api.post('/calendar_assemble_control/message', data),
   request: createRequest('/calendar_assemble_control'),
 }
 
