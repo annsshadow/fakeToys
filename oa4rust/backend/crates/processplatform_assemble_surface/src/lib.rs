@@ -16484,14 +16484,21 @@ async fn task_list_my_paging_page_size_size_core(
         })
         .collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let count: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_task t WHERE t.deleted_at IS NULL \
+             AND t.task_status IN ('active','pending','processing') \
+             AND t.person = $1",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -19072,14 +19079,16 @@ async fn taskcompleted_list_my_paging_page_size_size_core(
 
     let data: Vec<Value> = rows.iter().map(u2_taskcompleted_list_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let count: i64 = client
+        .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE 1=1", &[])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -20976,14 +20985,16 @@ async fn work_list_my_paging_page_size_size_core(
         })
         .collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let count: i64 = client
+        .query_one("SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL", &[])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
