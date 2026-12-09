@@ -124,7 +124,9 @@ export const approvalTaskService = {
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
 export const orgPersonService = {
   getDepartmentTree: () => guardEnvelope(api.get('/departments/tree')),
-  searchPeople: (body: Record<string, unknown> = {}) => guardEnvelope(api.post('/express/person/list', body)),
+  // BUG-D：按部门/姓名查人必须走支持 unitId/name 的权威分页端点；/express/person/list 只认 ids/identities。
+  searchPeople: (body: Record<string, unknown> = {}, page = 1, size = 20) =>
+    guardEnvelope(api.post(`/organization/assemble/control/person/list/filter/${page}/size/${size}`, body)),
   // R41b 修复 R41-F1：账号管理走真实 GET /users/list（u2_org.rs users_list，fixture GET 已注册）。
   listUsers: () => guardEnvelope(api.get('/users/list')),
   getPersonDetail: (personId: string) =>
