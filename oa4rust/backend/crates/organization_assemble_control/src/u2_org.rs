@@ -1306,6 +1306,10 @@ pub async fn team_members(
 //   部署数据里成立，不能作为写入契约。读端正是拿 person_unique 与两列比较。
 // - team_name 是团队显示名。读端保留 team_name = person_unique 的兼容分支以兼容
 //   历史行；写端总是写 leader_id，不依赖该分支。
+// - 负责人标识（leaderId / newLeaderId）的输入口径：会话身份（auth_person.unique_id
+//   或 auth_person.id）直接使用；组织人员（x_org_person.id 或 name）经 mobile/email
+//   显式映射到 auth_person.unique_id（u2_person::resolve_team_leader）。映射不到或
+//   歧义时返回 400，绝不把 x_org_person.id 静默写进 leader_id。
 
 /// 一次团队写的目标范围：默认本人团队；管理员可用 leaderId 指定其他团队。
 struct TeamScope {
@@ -1489,7 +1493,11 @@ pub async fn team_set_leader(
     }
     let team_name = team_name_field(&body)?;
     let mut client = client_of(&pool).await?;
-    let Some(new_leader) = super::u2_person::resolve_person_id(&client, &new_flag).await? else {
+    // leader_id 的写入口径与读端一致：只写会话身份。newLeaderId 也接受团队页展示的
+    // x_org_person.id/name，但必须先显式映射成 auth_person.unique_id；映射不到则 400。
+    let Some((new_leader, new_leader_org)) =
+        super::u2_person::resolve_team_leader(&client, &new_flag).await?
+    else {
         return err(&format!("person not found: {new_flag}"));
     };
     if new_leader == scope.leader {
@@ -1513,18 +1521,25 @@ pub async fn team_set_leader(
             tx.rollback().await?;
             return Err(AppError::Forbidden);
         }
-        let in_team = tx
-            .query_opt(
-                "SELECT 1 FROM x_org_person WHERE id = $1 AND deleted_at IS NULL AND leader_id = $2",
-                &[&new_leader, &scope.leader],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        // 成员归属按 x_org_person.id 校验：leader_id 列存会话身份，id 列才是组织人员 id。
+        let in_team = match new_leader_org.as_deref() {
+            Some(org_id) => tx
+                .query_opt(
+                    "SELECT 1 FROM x_org_person WHERE id = $1 AND deleted_at IS NULL AND leader_id = $2",
+                    &[&org_id, &scope.leader],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?,
+            None => None,
+        };
         if in_team.is_none() {
             tx.rollback().await?;
-            return Err(AppError::BadRequest(
-                "newLeaderId must be a member of the team".to_string(),
-            ));
+            return Err(AppError::BadRequest(if new_leader_org.is_some() {
+                "newLeaderId must be a member of the team".to_string()
+            } else {
+                "newLeaderId cannot be resolved to an organization person; pass x_org_person.id or name"
+                    .to_string()
+            }));
         }
     }
     let team_name = team_name.unwrap_or_default();

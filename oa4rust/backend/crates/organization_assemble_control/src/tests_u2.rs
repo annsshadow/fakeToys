@@ -1041,22 +1041,58 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
     }
     let pool = shared::testing::test_pool();
     let client = pool.get().await.unwrap();
-    let leader = "u2-team-leader";
-    let other = "u2-team-other";
-    let m1 = "u2-team-m1";
-    let m2 = "u2-team-m2";
+    // 两套 id 故意不同：leader_id 只允许存会话身份（auth_person.unique_id），
+    // x_org_person.id 只是组织人员行 id。历史用例让二者同值，掩盖了写端错写。
+    let leader = "u2-team-leader@seed@P";
+    let other = "u2-team-other@seed@P";
+    let m1_unique = "u2-team-m1@seed@P";
+    let m2_unique = "u2-team-m2@seed@P";
+    let leader_org = "u2-org-leader";
+    let other_org = "u2-org-other";
+    let m1 = "u2-org-m1";
+    let m2 = "u2-org-m2";
+    let nomap = "u2-org-nomap";
+    let ghost = "u2-org-ghost";
     client
         .execute(
-            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4)",
-            &[&leader, &other, &m1, &m2],
+            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4, $5, $6)",
+            &[&leader_org, &other_org, &m1, &m2, &nomap, &ghost],
         )
         .await
         .unwrap();
-    for (id, name) in [(leader, "队长"), (other, "别的队长"), (m1, "成员一"), (m2, "成员二")] {
+    for uid in [leader, other, m1_unique, m2_unique] {
+        client
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid])
+            .await
+            .unwrap();
+        shared::testing::upsert_fixture_person(&client, uid, uid, "团队夹具").await;
+    }
+    for (uid, mobile) in [
+        (leader, "u2-tel-leader"),
+        (other, "u2-tel-other"),
+        (m1_unique, "u2-tel-m1"),
+        (m2_unique, "u2-tel-m2"),
+    ] {
         client
             .execute(
-                "INSERT INTO x_org_person (id, name) VALUES ($1, $2)",
-                &[&id, &name],
+                "UPDATE auth_person SET mobile = $2 WHERE unique_id = $1",
+                &[&uid, &mobile],
+            )
+            .await
+            .unwrap();
+    }
+    for (id, name, mobile) in [
+        (leader_org, "队长", Some("u2-tel-leader")),
+        (other_org, "别的队长", Some("u2-tel-other")),
+        (m1, "成员一", Some("u2-tel-m1")),
+        (m2, "成员二", Some("u2-tel-m2")),
+        (nomap, "没有联系方式", None),
+        (ghost, "映射不到", Some("u2-tel-ghost")),
+    ] {
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name, mobile) VALUES ($1, $2, $3)",
+                &[&id, &name, &mobile],
             )
             .await
             .unwrap();
@@ -1067,18 +1103,32 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
         Method::POST,
         "/org/team/members",
         leader,
-        r#"{"personList":["u2-team-m1","u2-team-m2"],"teamName":"研发一组"}"#,
+        r#"{"personList":["u2-org-m1","u2-org-m2"],"teamName":"研发一组"}"#,
     )
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(json["type"], "success");
     assert_eq!(json["data"]["leaderId"], leader);
     assert_eq!(json["data"]["added"], 2);
+    // 防回归：team_add_member 写 leader_id 必须用会话身份，不能落 x_org_person.id。
+    for pid in [m1, m2] {
+        let stored: Option<String> = client
+            .query_one("SELECT leader_id FROM x_org_person WHERE id = $1", &[&pid])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(
+            stored.as_deref(),
+            Some(leader),
+            "team_add_member 的 leader_id 必须是 person_unique"
+        );
+    }
 
     let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", leader, "").await;
     let members = json["data"]["members"].as_array().expect("members array");
     assert_eq!(members.len(), 2, "leader_id 归属必须被读端看到");
     assert!(members.iter().all(|m| m["teamName"] == "研发一组"));
+    assert!(members.iter().all(|m| m["leaderId"] == leader));
     assert!(json["data"]["attendanceExceptions"]
         .as_array()
         .expect("attendanceExceptions array")
@@ -1089,7 +1139,7 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
         Method::POST,
         "/org/team/members",
         other,
-        r#"{"personList":["u2-team-m1"]}"#,
+        r#"{"personList":["u2-org-m1"]}"#,
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -1103,37 +1153,94 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
         Method::DELETE,
         "/org/team/members",
         leader,
-        r#"{"personList":["u2-team-m1"]}"#,
+        r#"{"personList":["u2-org-m1"]}"#,
     )
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(json["data"]["removed"], 1);
 
+    // 负责人转移：newLeaderId 传的是 x_org_person.id，必须显式映射成 unique_id 再写。
     let (status, json) = team_request(
         pool.clone(),
         Method::PUT,
         "/org/team/leader",
         leader,
-        r#"{"newLeaderId":"u2-team-m2"}"#,
+        r#"{"newLeaderId":"u2-org-m2"}"#,
     )
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(json["data"]["previousLeaderId"], leader);
-    assert_eq!(json["data"]["leaderId"], m2);
+    assert_eq!(
+        json["data"]["leaderId"], m2_unique,
+        "x_org_person.id 必须映射成 auth_person.unique_id"
+    );
     assert_eq!(json["data"]["moved"], 1);
+    let stored: Option<String> = client
+        .query_one("SELECT leader_id FROM x_org_person WHERE id = $1", &[&m2])
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(
+        stored.as_deref(),
+        Some(m2_unique),
+        "团队负责人转移后 leader_id 必须是 unique_id"
+    );
 
-    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", m2, "").await;
+    // A: 新负责人读得到团队，旧负责人读不到。
+    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", m2_unique, "").await;
     let members = json["data"]["members"].as_array().unwrap();
     assert_eq!(members.len(), 1);
     assert_eq!(members[0]["id"], m2);
     let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", leader, "").await;
     assert!(json["data"]["members"].as_array().unwrap().is_empty());
 
+    // C: 非团队成员不能当新负责人（other_org 能映射到会话身份，但不在本团队）。
+    let (status, _) = team_request(
+        pool.clone(),
+        Method::PUT,
+        "/org/team/leader",
+        m2_unique,
+        r#"{"newLeaderId":"u2-org-other"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // B: 组织人员缺 mobile/email 或映射不到 auth_person → 明确 400，绝不静默写。
+    for flag in [nomap, ghost] {
+        let body = format!(r#"{{"newLeaderId":"{flag}"}}"#);
+        let (status, _) = team_request(pool.clone(), Method::PUT, "/org/team/leader", m2_unique, &body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{flag} 必须明确 400");
+    }
+    // 失败后 leader_id 不得被改动。
+    let stored: Option<String> = client
+        .query_one("SELECT leader_id FROM x_org_person WHERE id = $1", &[&m2])
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(stored.as_deref(), Some(m2_unique));
+
+    // D: 非 admin 不能操作他队（指定 leaderId 指向别的团队 → 403）。
+    let (status, _) = team_request(
+        pool.clone(),
+        Method::PUT,
+        "/org/team/leader",
+        m2_unique,
+        r#"{"leaderId":"u2-org-other","newLeaderId":"u2-org-m1"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
     client
         .execute(
-            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4)",
-            &[&leader, &other, &m1, &m2],
+            "DELETE FROM x_org_person WHERE id IN ($1, $2, $3, $4, $5, $6)",
+            &[&leader_org, &other_org, &m1, &m2, &nomap, &ghost],
         )
         .await
         .unwrap();
+    for uid in [leader, other, m1_unique, m2_unique] {
+        client
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid])
+            .await
+            .unwrap();
+    }
 }
