@@ -78,7 +78,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
         <h1>内容中心 · 文档详情</h1>
         <p>文档概要 / 正文数据 / 可用操作</p>
         <p v-if="isDocumentSource" class="domain-note" role="note">
-          本条来自内容审核列表（document 域）。当前详情接口按文章（article）维度读取；若正文与审核文档不一致，请以文档列表为准。
+          本条来自内容审核列表；若正文与审核文档不一致，请以审核列表为准。
         </p>
       </div>
     </header>

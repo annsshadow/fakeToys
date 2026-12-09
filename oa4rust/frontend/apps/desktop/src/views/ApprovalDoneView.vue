@@ -3,7 +3,7 @@
 <template>
   <div class="approval-done page-shell" data-testid="approval-done-view">
     <PageHeader title="我已办理" subtitle="只做一件事：查询历史办理结果与流转。审批处理在待办页完成。">
-      <template #notice><NoticeBar tone="warn" text="数据源暂不提供办理结果，结果筛选暂不可用；只读流转仅在行内给出可映射的 job id 时加载。" /></template>
+      <template #notice><NoticeBar tone="warn" text="数据源暂不提供办理结果，结果筛选暂不可用；流转记录仅在记录带有可对应的流程编号时加载。" /></template>
     </PageHeader>
 
     <form class="approval-done-filters o2-card o2-searchbar" data-testid="approval-done-filters" @submit.prevent>
@@ -55,7 +55,7 @@
       <h2>只读流转 · {{ selectedFlow?.title ?? '—' }}</h2>
       <p>记录时间：{{ selectedFlow?.createTime ?? '—' }}</p>
       <p v-if="flowError" class="flow-readonly" role="alert">{{ flowError }}</p>
-      <p v-else-if="!flowLogs.length" class="flow-readonly">暂无流转记录（已办 id 与流转 job id 不同域，数据源暂不提供映射）</p>
+      <p v-else-if="!flowLogs.length" class="flow-readonly">暂无流转记录（已办记录与流转记录暂无法对应，数据源暂不提供映射）</p>
       <ol v-else class="flow-log-list">
         <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)">{{ log.createTime ?? '—' }} · {{ log.id ?? '—' }}</li>
       </ol>

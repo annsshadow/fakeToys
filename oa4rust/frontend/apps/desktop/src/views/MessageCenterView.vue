@@ -8,7 +8,7 @@
     </PageHeader>
     <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
     <div v-if="markReadError" class="mc-error-banner" role="alert">{{ markReadError }}</div>
-    <NoticeBar tone="info" text="消息来自即时消息只读端点，正文与发送人按真实字段展示" />
+    <NoticeBar tone="info" text="消息内容与发送人按真实信息展示" />
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">未读 {{ unreadValue ?? '—' }} 条</span></div>
       <ul class="o2-list notice-digest" aria-label="近期消息">

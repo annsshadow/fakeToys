@@ -3,11 +3,11 @@
 <template>
   <div class="page-shell my-team" data-testid="my-team-view">
     <PageHeader title="我的团队" subtitle="当前登录人真实归属的成员视图" />
-    <NoticeBar tone="info" text="成员来自团队归属权威端点 GET /org/team/members（按当前登录人的 leader_id / team_name 过滤）；维护走 POST/DELETE /org/team/members 与 PUT /org/team/leader：二次确认、失败展示后端真实原因、成功后按服务器权威态刷新；无归属显示空态，绝不回退全量名册，字段缺失以 — 占位。" />
+    <NoticeBar tone="info" text="成员来自你的团队归属，只有你能维护自己团队；添加、移出与转移负责人都会二次确认，失败时显示系统给出的原因，成功后按最新成员刷新；无归属时显示空态，不会回退到全量名册，字段缺失以 — 占位。" />
     <section class="o2-card mt-overview" role="region" aria-label="名册概览">
       <h2>名册概览</h2>
-      <p>数据源：团队归属权威端点 GET /org/team/members；字段按 id/name/mobile/email/unitId 列名取值，缺失以 — 占位。</p>
-      <p>负责人标识（leader_id，会话身份）：{{ leaderId || '未设置' }}</p>
+      <p>本页数据来自团队名册；缺失字段以 — 占位。</p>
+      <p>负责人：{{ leaderId || '未设置' }}</p>
     </section>
     <section class="o2-card mt-members" role="region" aria-label="团队成员">
       <div class="o2-panel-head">
@@ -25,7 +25,7 @@
         </span>
       </form>
       <AsyncState :loading="membersQuery.isLoading.value" :error="membersLoadError" @retry="reloadMembers">
-        <EmptyState v-if="members.length === 0" title="暂无团队成员" description="当前登录人未关联团队归属；数据源：GET /org/team/members" />
+        <EmptyState v-if="members.length === 0" title="暂无团队成员" description="当前登录人未关联团队归属；数据源：团队名册" />
         <div v-else-if="filtered.length > 0" class="o2-table-wrap">
           <table class="o2-table mt-table">
             <thead><tr><th>姓名</th><th>手机</th><th>邮箱</th><th>部门</th><th>操作</th></tr></thead>
@@ -50,12 +50,12 @@
       <div class="mt-maintenance" data-testid="mt-member-maintenance">
         <div class="o2-panel-head">
           <h3>成员维护</h3>
-          <span class="o2-panel-head__meta">POST/DELETE /org/team/members · PUT /org/team/leader</span>
+          <span class="o2-panel-head__meta">写操作需二次确认</span>
         </div>
-        <p class="mt-gap" role="note">写路由已由后端注册（u2_router.rs）。非管理员只能维护自己的团队：团队归属键是 leader_id（负责人会话身份），team_name 仅作显示名；加入不会抢占其他团队的人。写操作需二次确认，失败展示后端真实原因，成功后按服务器权威态重新拉取成员。</p>
+        <p class="mt-gap" role="note">非管理员只能维护自己的团队；加入他人团队不会把对方成员抢占过来。写操作需二次确认，失败时显示系统给出的原因，成功后重新拉取成员。</p>
         <div class="mt-add">
-          <label class="mt-add__label" for="mt-add-person">人员标识（x_org_person.id）</label>
-          <input id="mt-add-person" v-model="addPersonId" placeholder="输入人员 id 后加入团队" :disabled="writeBusy" />
+          <label class="mt-add__label" for="mt-add-person">人员编号</label>
+          <input id="mt-add-person" v-model="addPersonId" placeholder="输入人员编号后加入团队" :disabled="writeBusy" />
           <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="writeBusy" @click="requestAdd">加入团队</button>
         </div>
         <div v-if="pending" class="mt-confirm" data-testid="mt-write-confirm" role="alertdialog" aria-label="确认团队写操作">

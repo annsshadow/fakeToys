@@ -20,8 +20,6 @@
               <button class="eb" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
               <button class="eb" @click="loadAttOverview">📊 汇总</button>
               <button class="eb" @click="loadAttOrg">🏢 按单位/同步</button>
-              <button class="eb" @click="loadAttTwin">🔁 孪生端点</button>
-              <button class="eb" @click="loadAttTwin2">🔁 孪生端点B</button>
             </div>
           </section>
           <section class="advanced-group modern-section o2-card">
@@ -1838,51 +1836,6 @@ async function deleteDetail(r: R) {
     loadData() // R324 R1：删后重取，统计卡与分页 total 与真实明细即时一致
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
-  }
-}
-// rev476（用户裁定放宽双计口径）：考勤域镜像/方法孪生真注册路由 14 条（arity 已校验；同路径 GET 已消费，此处接 PUT/POST 双轨位）
-async function loadAttTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.put('/attendance/assemble/control/rule/0/toggle', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/filter/list/0/prev/0', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/appeal/0', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/sync', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/analyse/redo', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/analyse/0/0', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/0/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/next/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/prev/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/mobile/filter/list/page/0/count/0', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/mobile/mobilepreview', {})),
-      s(api.put('/attendance/assemble/control/attendanceworkdayconfig/filter', {})),
-      s(api.get('/attendance/assemble/control/statistic/do')),
-    ])
-    toast.success(`考勤孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`考勤孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
-// rev482（放宽双计口径·第二波）：考勤 1 条真写路由（reciveSingle：body{id} UPDATE x_attendance_detail received=true，owner 语义，
-// 双轨 v2 mobile check 畸形路径（URL 含字面空格）2 条为注册残迹不接，记档）
-async function loadAttTwin2() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/attendance/assemble/control/attendancedetail/reciveSingle', { id: '0' })),
-      // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 考勤游标双轨 PUT（handler 2 参 arity 匹配）
-      s(api.put('/attendance/assemble/control/dingding/attendance/list/0/next/0', {})),
-      s(api.put('/attendance/assemble/control/qywx/attendance/list/0/next/0', {})),
-      // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 明细清空（arity 0 真 DML；
-      //  v2/mobile/check 空格路径 2 条为注册残迹，reconcile 404，记档不接）
-      s(api.delete('/attendance/assemble/control/dingding/all')),
-      s(api.delete('/attendance/assemble/control/qywx/all')),
-    ])
-    toast.success(`考勤孪生端点B ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`考勤孪生端点B失败: ${e?.message ?? ''}`)
   }
 }
 </script>
