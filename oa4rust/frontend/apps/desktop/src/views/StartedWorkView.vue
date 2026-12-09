@@ -10,7 +10,7 @@
         <form class="search-form" @submit.prevent="onSearch">
           <label class="sr-only" for="started-work-q">搜索事项标题</label>
           <input id="started-work-q" v-model="keyword" aria-label="搜索事项标题" placeholder="搜索事项标题" />
-          <button type="submit" class="btn-sm">搜索</button>
+          <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
           <span class="filter-hint">当前为前端筛选</span>
         </form>
         <p v-if="worksQuery.isLoading.value" class="state">加载中...</p>
@@ -23,7 +23,7 @@
                 <td>{{ String(w.title ?? w.name ?? w.processName ?? "—") }}</td>
                 <td data-testid="started-work-node">{{ String(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName ?? "—") }}</td>
                 <td>{{ String(w.createTime ?? w.startTime ?? "—") }}</td>
-                <td><button type="button" class="btn-sm" :aria-label="'催办 ' + String(w.title ?? w.name ?? '')" @click="urge(w)">催办</button></td>
+                <td><button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + String(w.title ?? w.name ?? '')" @click="urge(w)">催办</button></td>
               </tr>
             </tbody>
           </table>
@@ -91,7 +91,6 @@ function reload(): void { void worksQuery.refetch() }
 .works-table{width:100%;border-collapse:collapse;font-size:13px}
 .works-table th,.works-table td{padding:var(--space-3);border-bottom:1px solid var(--hairline);text-align:left;color:var(--ink-secondary)}
 .state{padding:var(--space-4);text-align:center;color:var(--ink-muted)}
-.btn-sm{padding:var(--space-2) var(--space-3);border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--brand);color:var(--surface);cursor:pointer}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 @media(max-width:900px){.started-work-master{grid-template-columns:1fr}}
 </style>

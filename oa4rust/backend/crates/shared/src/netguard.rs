@@ -352,6 +352,15 @@ mod tests {
 
     #[tokio::test]
     async fn validate_target_unresolvable_hostname_is_invalid_host() {
+        // 依赖标准 DNS：.invalid 是保留段，正常应无法解析 → InvalidHost。
+        // 某些本机 DNS（通配符/劫持解析器）对 .invalid 也返回地址，此时判据不成立，
+        // SKIP 而不是失败（与相邻 example.com 测试同款环境处理方式）。
+        if let Ok(addrs) = tokio::net::lookup_host(("this-host-does-not-exist.invalid", 80)).await {
+            if addrs.count() > 0 {
+                eprintln!("SKIP: 本机 DNS 对 .invalid 保留段返回了解析结果");
+                return;
+            }
+        }
         let url = reqwest::Url::parse("http://this-host-does-not-exist.invalid/x").unwrap();
         assert!(matches!(
             validate_target(&url).await,

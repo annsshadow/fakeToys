@@ -159,7 +159,7 @@ use crate::{
     permission_save_manager_category_u3, permission_save_publisher_app_u3,
     permission_save_publisher_category_u3, permission_save_viewer_app_u3,
     permission_save_viewer_category_u3, permission_u2_app_info, permission_u2_category_info,
-    queryview_flag_definition, review_v2_search_u3, script_id, script_id_mockdeletetoget,
+    queryview_flag_definition, queryview_search, review_v2_search_u3, script_id, script_id_mockdeletetoget,
     script_id_mockputtopost, script_list_app_appId_name_name, script_list_app_flag,
     script_list_id_next_count, script_list_id_prev_count, script_list_paging_page_size_size,
     script_load_u3, script_post_nested_u3, script_u2_create, script_u2_delete,
@@ -233,6 +233,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/document/{id}/view/count", get(document_id_view_count))
         .route("/commend/list/paging/{docId}", get(commend_list_paging))
         .route("/queryview/flag/{view_flag}/definition/{query_flag}", get(queryview_flag_definition))
+        .route("/queryview/search", post(queryview_search))
         .route("/application/{id}", get(application_id))
         .route("/cms_assemble_control/document/search", get(document_search))
         .route("/anonymous/document/{id}/view", get(anonymous_document_id_view))

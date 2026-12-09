@@ -8,12 +8,12 @@
         <h1>审批任务详情</h1>
         <p>任务 {{ taskId || '—' }} · 基本信息 → 表单/附件 → 流转记录 → 办理</p>
       </div>
-      <router-link class="btn-sm" to="/approval/todo">返回待办</router-link>
+      <router-link class="o2-btn o2-btn--ghost" to="/approval/todo">返回待办</router-link>
     </header>
 
     <div v-if="loadError" class="state error-state" role="alert">
       {{ loadError }}
-      <button type="button" class="btn-sm" @click="reload">重试</button>
+      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
     </div>
     <div v-else-if="query.isLoading.value" class="state">加载中...</div>
     <template v-else>
@@ -68,8 +68,8 @@
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
         <p v-if="actionError" class="state error-state" role="alert">{{ actionError }}</p>
         <div class="action-bar">
-          <button type="button" class="btn-sm reject" :disabled="submitting" @click="submit('reject')">驳回</button>
-          <button type="button" class="btn-sm primary" :disabled="submitting" @click="submit('approve')">审批通过</button>
+          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting" @click="submit('reject')">驳回</button>
+          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting" @click="submit('approve')">审批通过</button>
         </div>
       </section>
     </template>

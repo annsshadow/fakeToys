@@ -15,5 +15,5 @@ const emit = defineEmits<{ action: [] }>()
 .o2-empty--error{color:var(--danger)}
 .o2-empty__title{margin:0;font-size:15px;font-weight:600;color:var(--ink-secondary)}
 .o2-empty__desc{margin:var(--space-2) 0 0;font-size:13px}
-.o2-empty__action{margin-top:var(--space-4);padding:8px 16px;border:1px solid var(--hairline);border-radius:var(--radius-sm);background:var(--surface);color:var(--brand);cursor:pointer}
+.o2-empty__action{margin-top:var(--space-4);min-height:var(--control-height-md);padding:var(--space-2) var(--space-4);border:1px solid var(--brand);border-radius:var(--radius-full);background:var(--surface);color:var(--brand);font-weight:var(--font-weight-semibold);cursor:pointer}
 </style>

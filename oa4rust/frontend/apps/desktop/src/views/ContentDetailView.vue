@@ -52,7 +52,7 @@ function reload(): void { void detailQuery.refetch() }
 
     <div v-if="loadError" class="state error-state" role="alert">
       {{ loadError }}
-      <button type="button" class="btn-sm" @click="reload">重试</button>
+      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
     </div>
 
     <p v-else-if="isLoading" class="state" role="status">加载中...</p>
@@ -77,8 +77,8 @@ function reload(): void { void detailQuery.refetch() }
 
       <section class="o2-card actions-section" role="region" aria-label="操作">
         <h2>操作</h2>
-        <button type="button" class="btn-sm" @click="reload">刷新</button>
-        <router-link class="btn-sm" :to="'/content/documents'">返回文档列表</router-link>
+        <button type="button" class="o2-btn o2-btn--ghost" @click="reload">刷新</button>
+        <router-link class="o2-btn o2-btn--ghost" :to="'/content/documents'">返回文档列表</router-link>
       </section>
     </div>
   </div>

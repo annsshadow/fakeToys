@@ -3,9 +3,9 @@
 
 <script setup lang="ts">
 /**
- * 我的团队：按当前用户所属部门/群组展示同部门成员，支持搜索。
- * 数据源复用 orgApi.personByUnitDirect / personByUnitNested（与通讯录同口径），
- * 不伪造部门归属字段（O2User 无 unitId），无群组时展示空态并给出去通讯录入口。
+ * 我的团队：按当前登录人在组织库中的 person→unit 归属展示真实成员，支持搜索。
+ * 权威数据源 GET /org/team/members（后端按 leader_id / team_name 过滤），无归属返回空态，
+ * 不回退 session.user.groups 或全量名册冒充团队；通讯录的 personByUnitDirect/Nested 不参与本页面。
  */
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
@@ -34,35 +34,17 @@ const filtered = computed(() => {
   })
 })
 
-function groupIds(): string[] {
-  const groups = session.user?.groups
-  if (!Array.isArray(groups)) return []
-  return groups
-    .map((g) => (typeof g === 'string' ? g : (g?.id ?? g?.name ?? '')))
-    .filter(Boolean)
-    .map(String)
-}
-
 async function load() {
   loading.value = true
   error.value = ''
   loaded.value = false
   try {
-    const ids = groupIds()
-    if (ids.length === 0) {
+    // 后端以会话身份过滤，当前人未登录不应发起归属查询。
+    if (!session.user?.unique) {
       members.value = []
     } else {
-      let direct: any[] = []
-      try {
-        direct = (await orgApi.personByUnitDirect(ids)) ?? []
-      } catch {
-        direct = []
-      }
-      if (direct.length > 0) {
-        members.value = direct as Row[]
-      } else {
-        members.value = (((await orgApi.personByUnitNested(ids)) ?? []) as Row[])
-      }
+      const result = await orgApi.teamMembers()
+      members.value = (((result as any)?.data ?? []) as Row[])
     }
     loaded.value = true
   } catch (e) {
@@ -92,7 +74,7 @@ function goContacts() {
     <view class="o2-page-head">
       <view class="o2-eyebrow">组织</view>
       <view class="o2-title">我的团队</view>
-      <view class="o2-subtitle">当前账号所属部门 / 群组成员</view>
+      <view class="o2-subtitle">当前账号在组织库中的真实团队成员</view>
     </view>
     <view class="o2-searchbar">
       <input v-model="keyword" type="text" placeholder="搜索成员姓名 / 工号 / 手机号" aria-label="搜索团队成员" />
@@ -106,8 +88,8 @@ function goContacts() {
       <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载团队" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
     </view>
     <view v-else-if="!members.length" class="o2-empty-guide">
-      <text>当前账号未关联部门 / 群组，暂无团队成员</text>
-      <text class="o2-empty-hint">来源：通讯录人员名册</text>
+      <text>当前账号未关联团队归属，暂无团队成员</text>
+      <text class="o2-empty-hint">来源：GET /org/team/members</text>
       <view class="o2-cta-link" role="button" tabindex="0" aria-label="前往通讯录" @tap="goContacts" @keydown.enter="goContacts" @keydown.space.prevent="goContacts">去通讯录</view>
     </view>
     <view v-else-if="!filtered.length" class="o2-empty-guide">

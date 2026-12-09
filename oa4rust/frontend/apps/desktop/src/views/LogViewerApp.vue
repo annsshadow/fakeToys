@@ -22,7 +22,7 @@
             <option value="">全部级别</option>
             <option v-for="lv in levelOptions" :key="lv" :value="lv">{{ lv }}</option>
           </select>
-          <button type="button" class="btn-sm" @click="exportCsv" data-testid="log-export-csv">导出 CSV</button>
+          <button type="button" class="o2-btn o2-btn--ghost" @click="exportCsv" data-testid="log-export-csv">导出 CSV</button>
         </div>
       </div>
     </section>
@@ -46,9 +46,9 @@
           </tbody>
         </table>
         <nav v-if="!loading && items.length > 0" class="log-pagination" aria-label="日志分页">
-          <button type="button" class="btn-sm" :disabled="page <= 1" @click="prevPage">上一页</button>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="page <= 1" @click="prevPage">上一页</button>
           <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ filtered.length }} 条</span>
-          <button type="button" class="btn-sm" :disabled="page >= totalPages" @click="nextPage">下一页</button>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="page >= totalPages" @click="nextPage">下一页</button>
           <label for="log-page-size">每页</label>
           <select id="log-page-size" v-model.number="pageSize" @change="onPageSizeChange">
             <option :value="10">10</option>

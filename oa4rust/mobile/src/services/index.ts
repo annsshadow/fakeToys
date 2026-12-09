@@ -284,6 +284,11 @@ export const orgApi = {
   /** 按单位嵌套查人员（含下级单位）。 */
   personByUnitNested: (unitList: string[]) =>
     list(mapi.post<PersonRow[]>('/person/list/unit/sub/nested/object', { unitList })),
+  /** 团队归属成员：后端 GET /org/team/members 按当前会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组。 */
+  teamMembers: async () => {
+    const res = await mapi.get<{ members?: PersonRow[] }>('/org/team/members')
+    return { ...res, data: Array.isArray((res as any)?.data?.members) ? (res as any).data.members : [] }
+  },
   /** 全量人员（o2 全量对象查询）。 */
   personAll: () => list(mapi.get<PersonRow[]>('/person/list/all/object')),
   /** 最近登录人员（活跃度）。 */

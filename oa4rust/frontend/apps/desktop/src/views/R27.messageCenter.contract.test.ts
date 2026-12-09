@@ -44,7 +44,7 @@ vi.mock('@oa4rust/sdk', () => ({
     put: (path: string, _b?: unknown) => { calls.push({ verb: 'put', path }); return Promise.resolve({ data: {} }) },
     delete: (path: string) => { calls.push({ verb: 'delete', path }); return Promise.resolve({ data: {} }) },
   },
-  useSession: () => ({ state: { user: null } }),
+  useSession: () => ({ state: { value: { user: { unique: 'current-user' } } } }),
 }))
 beforeEach(() => { calls.length = 0 })
 
@@ -94,13 +94,14 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(tpl(), '条数选择器未 v-model 绑定 size').toMatch(/v-model\.number="size"/)
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
     expect(text, '禁伪造消息 id').not.toMatch(/msg-\d+|view-\d+|im-\d+/)
-    expect(FACADE_SRC, '门面 unreadCount 被改').toContain('unreadCount: (im =')
+    expect(FACADE_SRC, '门面 unreadCount 必须保留且走动态当前人').toMatch(/unreadCount:\s*\(consume\??:\s*string\)/)
+    expect(FACADE_SRC, '未读数不得硬编码消费组 im').not.toContain("count/${im}")
     expect(FACADE_SRC, '门面 listRecentMessages 被改').toContain('listRecentMessages: (count =')
     expect(FACADE_SRC, '门面不得新增字面 message 端点').not.toMatch(/api\.(get|post)\('\/api\/message/)
     const facade = await import(FACADE)
     const svc = facade.workbenchService as any
     await svc.unreadCount()
-    expect(calls[0]).toEqual({ verb: 'get', path: '/message/unread/count/im' })
+    expect(calls[0], '未读数按当前登录人 unique 查询').toEqual({ verb: 'get', path: '/message/unread/count/current-user' })
     await svc.listRecentMessages(20)
     expect(calls[1]).toEqual({ verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' })
   })
