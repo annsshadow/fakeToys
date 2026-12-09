@@ -25,7 +25,7 @@
   --surface-2: var(--color-surface-2);
   --ink: var(--color-ink);
   --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  --ink-muted: #5b6673;
   --hairline: rgb(15 23 42 / 8%);
   --brand: var(--color-brand);
   --brand-strong: var(--color-brand-strong);
@@ -232,4 +232,27 @@ html.dark,
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===== 品牌实心底上的前景色（t28 / R490） =====
+   下列视图与共享组件把品牌实心控件的前景写死为 #fff。暗色主题的品牌色是浅靛
+   (#818cf8)，白字实测 2.98:1（< 4.5:1）。这些文件不在本任务可改范围内，故在此
+   以主题前缀规则覆盖为 --on-brand（暗 #0b1020 / 亮 #ffffff）；文件释放后应把
+   color 内联回各自的 <style> 段。 */
+[data-theme="dark"] .user-avatar-default,
+[data-theme="dark"] .page-shell .today-btn,
+[data-theme="dark"] .page-shell .cll-tab.on,
+[data-theme="dark"] .page-shell .cal-create-entry,
+[data-theme="dark"] .page-shell .eb-primary,
+[data-theme="dark"] .btn.primary,
+[data-theme="dark"] .btn-danger,
+[data-theme="dark"] .empty-cta,
+[data-theme="dark"] .btn-del:hover {
+  /* !important：这些视图的 scoped 选择器可达 (0,4,0)，覆盖层无法靠同等特异性稳定胜出。 */
+  color: var(--on-brand) !important;
+}
+
+/* 出勤「删除」：错误文字色叠在同色 glow 底上实测 4.49:1，略降底色浓度以达标。 */
+[data-theme="dark"] .cfg-del {
+  background: rgba(239, 68, 68, 0.16) !important;
 }

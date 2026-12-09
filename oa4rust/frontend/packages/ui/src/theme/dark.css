@@ -11,6 +11,8 @@
 
   /* 主色：电靛（暗色提亮保对比） */
   --color-primary: #818cf8;
+  /* 品牌实心底上的前景色：暗色用深墨（6.35:1），亮色用白（6.29:1），见 R490。 */
+  --on-brand: #0b1020;
   --color-primary-deep: #6366f1;
   --color-primary-glow: rgba(129, 140, 248, 0.2);
   --color-primary-soft: rgba(129, 140, 248, 0.06);
@@ -83,6 +85,7 @@
   color-scheme: light;
 
   --color-primary: #4f46e5;
+  --on-brand: #ffffff;
   --color-primary-deep: #4338ca;
   --color-primary-glow: rgba(79, 70, 229, 0.2);
   --color-primary-soft: rgba(79, 70, 229, 0.05);
