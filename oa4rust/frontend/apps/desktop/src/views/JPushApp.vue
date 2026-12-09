@@ -75,7 +75,7 @@
             <span class="jpush-item__icon" aria-hidden="true">{{ d.online ? '📱' : '⚫' }}</span>
             <span class="jpush-item__body">
               <strong>{{ d.alias || d.regId || d.deviceId || '未知设备' }}</strong>
-              <small>平台：{{ d.platform || 'unknown' }} · Token：{{ String(d.regId || '').slice(0, 20) }}…</small>
+              <small>平台：{{ platformLabel(d.platform) }} · Token：{{ String(d.regId || '').slice(0, 20) }}…</small>
             </span>
             <button type="button" class="jpush-btn jpush-btn--danger" @click="delDevice(d)">删除</button>
           </li>
@@ -138,6 +138,19 @@ const stats = computed(() => ({
   device: { total: devices.value.length, online: devices.value.filter((d) => d.isOnline).length },
   template: { total: templates.value.length },
 }))
+
+/** 已知平台值的中文名；设备卡是运维台，空值明说「未知平台」比留空诚实。 */
+const PLATFORM_LABELS: Record<string, string> = {
+  h5: 'H5',
+  'mp-weixin': '微信小程序',
+  app: 'App',
+}
+/** 空值/纯空白 → 未知平台；已登记 → 中文名；未登记的非空原值原样显示（新平台接入时仍看得见真实值）。 */
+function platformLabel(platform?: string | null): string {
+  const raw = String(platform ?? '').trim()
+  if (!raw) return '未知平台'
+  return PLATFORM_LABELS[raw.toLowerCase()] ?? raw
+}
 
 async function loadDevices() {
   loadingD.value = true
