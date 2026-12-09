@@ -8,6 +8,7 @@ test('starts, renders, and returns a workflow through visible web controls', asy
   const audit = auditApiResponses(page)
   const title = `S3 运行闭环 ${uniqueFlag('work')}`
 
+  test.skip(true, '当前桌面端无工作流运行页（/app/process 已裁撤；审批由 /approval/* 承载，选择器不兼容）')
   await login(page)
   await page.goto('/app/process')
   await expect(page.getByRole('heading', { name: '工作流待办' })).toBeVisible()

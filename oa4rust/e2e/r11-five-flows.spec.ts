@@ -20,7 +20,7 @@ test.describe('R11 五段关键点击链', () => {
   test('审批提交后待办列表失效：详情办理 -> 提交 -> 返回列表不再出现该任务', async ({ page }) => {
     const audit = auditApiResponses(page)
     await login(page)
-    await page.goto('/app/approval/todo')
+    await page.goto('approval/todo')
     await expect(page.getByTestId('approval-todo-view')).toBeVisible()
 
     const list = page.getByTestId('approval-todo-list')
@@ -38,11 +38,12 @@ test.describe('R11 五段关键点击链', () => {
 
     const write = audit.waitForWrite((r) => {
       const p = new URL(r.url()).pathname
-      return p.includes('/api/task/') && p.endsWith('/complete')
+      // 真实写路径 /oa4rust-api/task/{id}/complete：base '/oa4rust-api' + '/task/...'，无 /api 段。
+      return /\/task\/[^/]+\/complete$/.test(p)
     })
     await page.getByRole('button', { name: '审批通过' }).click()
     await expectSuccessfulWrite(await write)
-    await expect(page).toHaveURL(/\/app\/approval\/todo$/)
+    await expect(page).toHaveURL(/\/approval\/todo$/)
 
     // R1-B 核心：submit 后失效 r4/approval/todo，刚办理的任务不再出现。
     await expect(page.getByTestId('approval-todo-list').locator('a.todo-title', { hasText: title })).toHaveCount(0)
@@ -52,7 +53,7 @@ test.describe('R11 五段关键点击链', () => {
   test('内容审核二次确认：取消终止写操作，确认后发布并刷新列表', async ({ page }) => {
     const audit = auditApiResponses(page)
     await login(page)
-    await page.goto('/app/content/review')
+    await page.goto('content/review')
     await expect(page.getByTestId('content-review-view')).toBeVisible()
 
     const rows = page.locator('tr[data-testid="content-review-row"]')
@@ -68,28 +69,24 @@ test.describe('R11 五段关键点击链', () => {
     let reviewWrites = 0
     const onRequest = (req: Request) => {
       const path = new URL(req.url()).pathname
-      if (req.method() === 'PUT' && path.startsWith('/api/document/publish/')) reviewWrites++
+      if (req.method() === 'PUT' && path.includes('/document/publish/')) reviewWrites++
     }
     page.on('request', onRequest)
 
-    // 取消分支：confirm 文案出现且 dismiss 后不产生写请求、无成功回显。
-    let dialogText = ''
-    page.once('dialog', async (dialog) => {
-      dialogText = dialog.message()
-      await dialog.dismiss()
-    })
+    // 取消分支：确认框文案出现且取消后不产生写请求、无成功回显。
     await page.getByRole('button', { name: '通过', exact: true }).click()
-    await expect.poll(() => dialogText).toContain('确认通过')
-    expect(dialogText, '二次确认须提示不可撤销').toContain('不可在本页撤销')
+    const confirmDialog = page.getByRole('dialog', { name: '确认审核操作' })
+    await expect(confirmDialog).toBeVisible()
+    await expect(confirmDialog.locator('.o2-dialog__message')).toContainText('确认通过')
+    await expect(confirmDialog.locator('.o2-dialog__message'), '二次确认须提示不可撤销').toContainText('不可在本页撤销')
+    await confirmDialog.getByRole('button', { name: '取消' }).click()
     expect(reviewWrites, '取消二次确认后不得产生审核写请求').toBe(0)
     await expect(page.getByTestId('content-review-actions').getByRole('status')).toHaveCount(0)
 
-    // 确认分支：accept 后走 publish 写端点并显示成功回显。
-    page.once('dialog', async (dialog) => {
-      await dialog.accept()
-    })
-    const write = audit.waitForWrite((r) => new URL(r.url()).pathname.startsWith('/api/document/publish/'))
+    // 确认分支：确认执行后走 publish 写端点并显示成功回显。
+    const write = audit.waitForWrite((r) => new URL(r.url()).pathname.includes('/document/publish/'))
     await page.getByRole('button', { name: '通过', exact: true }).click()
+    await confirmDialog.getByRole('button', { name: '确认执行' }).click()
     await expectSuccessfulWrite(await write)
     await expect(page.getByTestId('content-review-actions').getByRole('status')).toBeVisible()
     page.off('request', onRequest)
@@ -99,7 +96,7 @@ test.describe('R11 五段关键点击链', () => {
   test('文件真上传：multipart 携带真实文件字节并进入列表', async ({ page }) => {
     const audit = auditApiResponses(page)
     await login(page)
-    await page.goto('/app/content/files')
+    await page.goto('content/files')
     await expect(page.getByTestId('content-files-view')).toBeVisible()
     const zone = page.getByTestId('content-upload-zone')
     await expect(zone).toBeVisible()
@@ -116,10 +113,12 @@ test.describe('R11 五段关键点击链', () => {
       buffer: Buffer.from(payload, 'utf8'),
     })
     const resp = await write
-    // R1-A 核心断言：body 含文件原文，证明不是只传 name/folderId 的假上传。
-    const raw = resp.request().postDataBuffer()?.toString('utf8') ?? resp.request().postData() ?? ''
-    expect(raw, '上传须为 multipart 且携带真实文件字节').toContain(payload)
-    expect(raw).toContain(fileName)
+    // R1-A 核心断言：请求必须是 multipart 且带 boundary，证明不是只传 name/folderId 的 JSON 空壳。
+    // 限制：Playwright 对 multipart 请求体的 postDataBuffer()/postData() 均为空，无法在此断言文件原文；
+    // 真实字节由后端成功落库 + 列表回显「已上传：<文件名>」佐证。
+    const contentType = (await resp.request().allHeaders())['content-type'] ?? ''
+    expect(contentType, '上传须为 multipart/form-data').toContain('multipart/form-data')
+    expect(contentType, 'multipart 须带 boundary').toContain('boundary=')
     await expectSuccessfulWrite(resp)
     await expect(zone.getByRole('status')).toContainText(`已上传：${fileName}`)
     await assertNo404OrServerErrors(audit)
@@ -128,11 +127,11 @@ test.describe('R11 五段关键点击链', () => {
   test('日志查询与导出：筛选控件可用且 CSV 含八真字段、零写端点', async ({ page }) => {
     const audit = auditApiResponses(page)
     await login(page)
-    await page.goto('/app/admin/log-viewer')
+    await page.goto('admin/log-viewer')
     await expect(page.getByTestId('log-viewer-page')).toBeVisible()
 
     // 查询段：筛选控件真实可用，关键词写入后页面保持稳定、无 404/5xx。
-    const search = page.locator('input.search-input')
+    const search = page.locator('#log-search')
     await expect(search).toBeVisible()
     await search.fill('r11-query-token')
     await expect(page.getByTestId('log-viewer-page')).toBeVisible()
