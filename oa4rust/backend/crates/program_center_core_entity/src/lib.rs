@@ -56,6 +56,9 @@ mod tests_generated;
 mod tests_collect;
 
 #[cfg(test)]
-pub fn test_router(_pool: deadpool_postgres::Pool) -> axum::Router {
+pub fn test_router(pool: deadpool_postgres::Pool) -> axum::Router {
+    // collect 的端点不在 5 个历史子 router 里（见 handlers/collect.rs 注释），
+    // mock router 不含它们；生成的路由探针需要真实注册，故并上真实 collect router。
     crate::program_center_mock_router(sea_orm::DatabaseConnection::default())
+        .merge(crate::handlers::collect::_router(pool, None))
 }

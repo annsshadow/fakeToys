@@ -11,6 +11,7 @@ pub use control::role::RoleCreateRequest;
 pub use control::role::RoleUpdateRequest;
 pub use control::unit::UnitCreateRequest;
 pub use control::unit::UnitUpdateRequest;
+pub use correlation_service_processing::CorrelationUpdateRequest;
 pub use empower::EmpowerCreateRequest;
 pub use file_core_entity::FileCreateRequest;
 pub use file_core_entity::FolderCreateRequest;
