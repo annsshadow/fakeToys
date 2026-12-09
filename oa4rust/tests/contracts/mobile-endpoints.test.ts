@@ -134,6 +134,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/filter/list/{page}/size/{size}/manager',
   '/document/publish/{id}',
   '/document/publish/{id}/cancel',
+  // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT）
+  '/document/publish/{id}/cancel/review',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
