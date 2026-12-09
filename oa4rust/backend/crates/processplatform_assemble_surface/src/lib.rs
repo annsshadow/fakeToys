@@ -9999,68 +9999,47 @@ async fn read_list_my_filter_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
+    let total = read_my_total(&client, &person).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xread, xtitle, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, \"xcreateTime\", \"xupdateTime\" FROM PP_C_READ WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            "SELECT r.id AS \"xid\", ''::text AS \"xjob\", r.work_id AS \"xwork\", CASE WHEN r.scope = 'workcompleted' THEN r.work_id ELSE ''::text END AS \"xworkCompleted\", ''::text AS \"xread\", COALESCE(w.title, '') AS \"xtitle\", COALESCE(w.application, '') AS \"xapplication\", COALESCE(w.application, '') AS \"xapplicationName\", ''::text AS \"xapplicationAlias\", COALESCE(w.process, '') AS \"xprocess\", COALESCE((SELECT pd.name FROM x_process_definition pd WHERE pd.id = w.process OR pd.name = w.process LIMIT 1), w.process, '') AS \"xprocessName\", ''::text AS \"xserial\", r.person AS \"xperson\", ''::text AS \"xidentity\", ''::text AS \"xunit\", COALESCE(to_char(r.read_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.read_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_read r LEFT JOIN x_work w ON w.id = r.work_id WHERE r.person = $3 AND r.deleted_at IS NULL ORDER BY r.read_time DESC NULLS LAST, r.id LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn read_list_my_filter_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    read_list_my_filter_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    read_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn read_list_my_filter_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    read_list_my_filter_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    read_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 // R48 T-03：PP_C_READ 待阅列表 17 列共享映射，按名安全取值，保留原三字段兼容；无 status/source 真列禁伪造。
@@ -10092,44 +10071,61 @@ async fn read_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let size = shared::response::page_size(size)?;
-    let page = shared::response::page_offset(page)?;
+    let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
+    let total = read_my_total(&client, &person).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xread, xtitle, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, \"xcreateTime\", \"xupdateTime\" FROM PP_C_READ WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            "SELECT r.id AS \"xid\", ''::text AS \"xjob\", r.work_id AS \"xwork\", CASE WHEN r.scope = 'workcompleted' THEN r.work_id ELSE ''::text END AS \"xworkCompleted\", ''::text AS \"xread\", COALESCE(w.title, '') AS \"xtitle\", COALESCE(w.application, '') AS \"xapplication\", COALESCE(w.application, '') AS \"xapplicationName\", ''::text AS \"xapplicationAlias\", COALESCE(w.process, '') AS \"xprocess\", COALESCE((SELECT pd.name FROM x_process_definition pd WHERE pd.id = w.process OR pd.name = w.process LIMIT 1), w.process, '') AS \"xprocessName\", ''::text AS \"xserial\", r.person AS \"xperson\", ''::text AS \"xidentity\", ''::text AS \"xunit\", COALESCE(to_char(r.read_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.read_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_read r LEFT JOIN x_work w ON w.id = r.work_id WHERE r.person = $3 AND r.deleted_at IS NULL ORDER BY r.read_time DESC NULLS LAST, r.id LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &offset, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn read_list_my_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    read_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    read_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn read_list_my_paging_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    read_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    read_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
+}
+
+/// 待阅列表总数：与列表同一谓词（登录人 + 未删除），独立 COUNT(*) 而非本页 data.len()。
+async fn read_my_total<C: deadpool_postgres::GenericClient>(
+    client: &C,
+    person: &str,
+) -> Result<i64, AppError> {
+    let row = client
+        .query_one(
+            "SELECT COUNT(*)::bigint FROM x_read r WHERE r.person = $1 AND r.deleted_at IS NULL",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(row.get(0))
 }
 
 #[allow(non_snake_case)]
@@ -29040,4 +29036,167 @@ pub async fn task_list_person_exclude_draft_manage(
         .collect();
     let data_len = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(data, data_len, 0)))
+}
+// ── t44：抄送「我的待阅」读真源 x_read，并按登录人过滤 ─────────────────────
+#[cfg(test)]
+mod read_my_xread_tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use serde_json::json;
+    use tower::ServiceExt;
+
+    const BASE: &str = "/processplatform/assemble/surface/read/list/my";
+    const OWNER: &str = "t44-owner@u2@P";
+    const OTHER: &str = "t44-other@u2@P";
+
+    async fn call(
+        pool: deadpool_postgres::Pool,
+        method: &str,
+        uri: &str,
+        session: Option<shared::session::Session>,
+    ) -> (StatusCode, Value) {
+        let mut req = Request::builder().uri(uri).method(method);
+        if let Some(s) = session {
+            req = req.extension(s);
+        }
+        let res = router(pool)
+            .oneshot(req.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    async fn seed(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, application, creator) VALUES ($1, $2, $3, $4, $5) \
+                 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, process = EXCLUDED.process, application = EXCLUDED.application",
+                &[&"t44-work-1", &"t44 work one", &"t44-process", &"t44-app", &OWNER],
+            )
+            .await
+            .unwrap();
+        for (id, work, person) in [
+            ("t44-read-1", "t44-work-1", OWNER),
+            ("t44-read-2", "t44-work-1", OWNER),
+            ("t44-read-other", "t44-work-1", OTHER),
+            ("t44-read-orphan", "t44-missing-work", OWNER),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_read (id, work_id, person, scope) VALUES ($1, $2, $3, 'work') \
+                     ON CONFLICT (id) DO NOTHING",
+                    &[&id, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+        // 固定 read_time：同秒插入时 ORDER BY read_time DESC, id 才确定，翻页断言才稳定。
+        client
+            .execute(
+                "UPDATE x_read SET read_time = CASE id \
+                   WHEN 't44-read-1' THEN TIMESTAMP '2026-01-02 03:04:05' \
+                   WHEN 't44-read-2' THEN TIMESTAMP '2026-01-01 03:04:05' \
+                   ELSE TIMESTAMP '2025-12-31 03:04:05' END WHERE id LIKE 't44-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn cleanup(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute("DELETE FROM x_read WHERE id LIKE 't44-%'", &[])
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_work WHERE id LIKE 't44-%'", &[])
+            .await;
+    }
+
+    #[tokio::test]
+    async fn read_my_reads_x_read_with_person_filter_and_stable_count_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        seed(&pool).await;
+
+        // 1) 本人可见：只列本人 3 条（含 JOIN 不到 x_work 的孤儿行），展示字段来自 x_work。
+        let (status, body) = call(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/paging/1/size/20"),
+            Some(shared::testing::test_session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"));
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 3, "{body}");
+        assert_eq!(body["count"], json!(3));
+        let row = |id: &str| {
+            rows.iter()
+                .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(id))
+                .cloned()
+        };
+        let r1 = row("t44-read-1").unwrap();
+        assert_eq!(r1["title"], json!("t44 work one"));
+        assert_eq!(r1["applicationName"], json!("t44-app"));
+        assert_eq!(r1["process"], json!("t44-process"));
+        assert_eq!(r1["person"], json!(OWNER));
+        assert_eq!(r1["createTime"], json!("2026-01-02 03:04:05"));
+        // 孤儿 x_read：JOIN 不到 x_work 时字段回退空串，不能 500。
+        let orphan = row("t44-read-orphan").unwrap();
+        assert_eq!(orphan["title"], json!(""));
+        assert_eq!(orphan["applicationName"], json!(""));
+
+        // 2) 他人不可见：同一批数据，OTHER 只看到自己那条（人员过滤真的生效）。
+        let (status, body) = call(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/paging/1/size/20"),
+            Some(shared::testing::test_session(OTHER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{body}");
+        assert_eq!(rows[0]["id"], json!("t44-read-other"));
+        assert_eq!(body["count"], json!(1));
+
+        // 3) 匿名 401：paging 与 filter 都先过会话门。
+        let (status, _) = call(pool.clone(), "GET", &format!("{BASE}/paging/1/size/20"), None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let (status, _) = call(pool.clone(), "POST", &format!("{BASE}/filter/0/size/20"), None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        // 4) count 恒为总数（独立 COUNT(*)，不是本页 data.len()）。
+        let (_, page1) = call(pool.clone(), "GET", &format!("{BASE}/paging/1/size/1"), Some(shared::testing::test_session(OWNER))).await;
+        let (_, page2) = call(pool.clone(), "GET", &format!("{BASE}/paging/2/size/1"), Some(shared::testing::test_session(OWNER))).await;
+        assert_eq!(page1["count"], json!(3));
+        assert_eq!(page2["count"], json!(3));
+        assert_eq!(page1["data"].as_array().unwrap().len(), 1);
+        assert_eq!(page2["data"].as_array().unwrap().len(), 1);
+        assert_ne!(page1["data"][0]["id"], page2["data"][0]["id"]);
+
+        // 5) filter 路由同样读 x_read。
+        let (status, body) = call(
+            pool.clone(),
+            "POST",
+            &format!("{BASE}/filter/0/size/20"),
+            Some(shared::testing::test_session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["data"].as_array().unwrap().len(), 3);
+        assert_eq!(body["count"], json!(3));
+
+        cleanup(&pool).await;
+    }
 }
