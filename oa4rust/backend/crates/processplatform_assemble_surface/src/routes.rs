@@ -383,6 +383,15 @@ pub fn router(pool: Pool) -> Router {
             "/processplatform/assemble/surface/process_manager/list",
             get(process_manager_list),
         )
+        // ── designer 只读家族（裁剪后恢复，语义见 designer_u2 模块文档）──
+        .route(
+            "/processplatform/assemble/designer/list/{category}",
+            get(crate::designer_u2::designer_list_flows),
+        )
+        .route(
+            "/processplatform/assemble/designer/get/{id}",
+            get(crate::designer_u2::designer_get_flow),
+        )
         .route("/processplatform/assemble/surface/publish/{id}", post(publish_surface))
         .route("/processplatform/assemble/surface/delete/{id}", post(delete_surface))
                 .route("/processplatform/assemble/surface/anonymous/read/{count}/{credential}", get(crate::anonymous_read_count_credential_p2))
