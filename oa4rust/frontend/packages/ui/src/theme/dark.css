@@ -136,13 +136,15 @@
   --tabbar-height: 56px;
 }
 
-/* ===== 全局基础重置 ===== */
+/* ===== 全局基础重置 =====
+ * 只保留 box-sizing。margin/padding 的统一归零交给 Tailwind preflight
+ * （它写在 @layer base 内）。若在这里用未分层的 `*` 规则归零，会因「未分层
+ * 规则优先级高于任何 @layer 内规则」而反压掉 o2-design.css 的 .o2-card
+ * padding，导致全站卡片 padding 恒为 0、标题贴边。 */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 html,
