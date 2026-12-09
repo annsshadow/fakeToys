@@ -9,32 +9,41 @@ import { useRoute } from 'vue-router'
 
 /**
  * P4-05：/content/detail/:id 专属内容详情页。
- * id 域一致：route.params.id（article id）按名直传 getArticleDetail，
- * 不做任何伪造映射；数据只走内容中心门面，四态真实不造假成功。
+ * id 域一致：route.params.id 按名直传内容中心门面，不做任何伪造映射；
+ * article 域走 getArticleDetail，source=document 时走 document 域 getDocumentDetail；
+ * 数据只走内容中心门面，四态真实不造假成功。
  */
 const route = useRoute()
 const articleId = computed(() => String(route.params.id ?? ''))
 // R1-C/F3：审核列表来自 document 域，详情入口以 source=document 标记；
-// 门面仅有 article 详情端点，此处诚实标注域差异，不伪造 article/document 映射。
+// 两域 id 语义不同，queryKey 按域区分，不伪造 article/document 映射。
 const isDocumentSource = computed(() => String(route.query.source ?? '') === 'document')
 
 const detailQuery = useQuery({
-  queryKey: computed(() => ['r21', 'content', 'detail', articleId.value]),
+  queryKey: computed(() => ['r21', 'content', 'detail', isDocumentSource.value ? 'document' : 'article', articleId.value]),
   enabled: computed(() => !!articleId.value),
   queryFn: async () => {
-    const response: any = await contentCenterService.getArticleDetail(articleId.value)
+    // source=document：document 域真实详情（GET /document/{id}，后端带归属门）；
+    // 其余保持 article 域原行为。两域 id 语义不同，queryKey 已按域区分。
+    const response: any = isDocumentSource.value
+      ? await contentCenterService.getDocumentDetail(articleId.value)
+      : await contentCenterService.getArticleDetail(articleId.value)
     return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
   },
 })
 
 const detail = computed<Record<string, unknown>>(() => detailQuery.data.value ?? {})
+// document 域状态是真实行字段（draft/published）；缺值时显示占位，不自造状态。
+const documentStatus = computed(() => String(detail.value.status ?? '').trim().toLowerCase())
 const loadError = computed(() => {
   const e = detailQuery.error.value
   return e instanceof Error ? e.message : ''
 })
 const isLoading = computed(() => detailQuery.isLoading.value)
+// document 域的审核轨迹是独立查询：详情载荷为空时也不能把整页判成「暂无内容」而吞掉轨迹区；
+// 真实不存在由后端 error 信封进入错误态（type=error → ApiError）。
 const isEmpty = computed(() => !isLoading.value && !loadError.value &&
-  Object.keys(detail.value).length === 0)
+  !isDocumentSource.value && Object.keys(detail.value).length === 0)
 
 function reload(): void { void detailQuery.refetch() }
 
@@ -100,6 +109,10 @@ function reloadAudit(): void { void auditQuery.refetch() }
           <dt>栏目</dt><dd>{{ String(detail.category ?? detail.column ?? '—') }}</dd>
           <dt>更新人</dt><dd>{{ String(detail.editor ?? detail.updater ?? '—') }}</dd>
           <dt>更新时间</dt><dd>{{ String(detail.updateTime ?? detail.time ?? '—') }}</dd>
+          <dt v-if="isDocumentSource">状态</dt>
+          <dd v-if="isDocumentSource"><StatusTag v-if="documentStatus" :status="documentStatus" /><span v-else>—</span></dd>
+          <dt v-if="isDocumentSource">创建时间</dt>
+          <dd v-if="isDocumentSource">{{ String(detail.create_time ?? detail.createTime ?? '—') }}</dd>
         </dl>
       </section>
 
