@@ -7,7 +7,13 @@ use axum::Router;
 pub fn router() -> Router {
     Router::new()
         .route("/users/list", axum::routing::get(u2_org::users_list))
-        .route("/org/team/members", axum::routing::get(u2_org::team_members))
+        .route(
+            "/org/team/members",
+            axum::routing::get(u2_org::team_members)
+                .post(u2_org::team_add_member)
+                .delete(u2_org::team_remove_member),
+        )
+        .route("/org/team/leader", axum::routing::put(u2_org::team_set_leader))
         .route("/organization/assemble/control/person", axum::routing::post(u2_person::person_create))
         .route(
             "/organization/assemble/control/person/{flag}",
