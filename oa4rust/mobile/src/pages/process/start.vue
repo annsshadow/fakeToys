@@ -5,6 +5,7 @@
 import { onLoad } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fileApi, processApi } from '@/services'
+import { readableProcessName } from '@/services/processDisplayName'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
@@ -21,7 +22,7 @@ import { describeLoadError, loadList } from '@/utils/loadList'
 
 const session = useSession()
 
-const processes = ref<Array<{ id: string; name: string }>>([])
+const processes = ref<Array<{ id: string; name: string; createTime: string }>>([])
 const loading = ref(false)
 const submitTip = ref('')
 const processError = ref('')
@@ -61,7 +62,11 @@ async function loadProcesses() {
     map: (payload) => {
       const rows: unknown[] = Array.isArray(payload) ? payload : ((payload as { data?: unknown[] })?.data ?? [])
       return (rows as Array<Record<string, unknown>>)
-        .map((row) => ({ id: String(row.id ?? ''), name: String(row.name ?? '') }))
+        .map((row) => ({
+          id: String(row.id ?? ''),
+          name: readableProcessName(row.name),
+          createTime: String(row.createTime ?? ''),
+        }))
         .filter((p) => p.id)
     },
   })
@@ -70,9 +75,6 @@ async function loadProcesses() {
   loading.value = false
 }
 
-function shortProcessId(id: string): string {
-  return id.length > 18 ? `${id.slice(0, 8)}…${id.slice(-6)}` : id
-}
 function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
   selectedProcessId.value = p.id
@@ -297,10 +299,10 @@ function removeAttachment(field: MobileFormField, id: string): void {
             class="o2-list-row"
             :class="{ 'is-active': selectedProcessId === p.id }"
             data-testid="h5-start-process-item"
-            @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + (p.name || p.id)" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
+            @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + p.name" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
           >
             <text class="proc-name" data-testid="h5-start-process-name">{{ p.name || '未命名流程' }}</text>
-            <text class="proc-id" data-testid="h5-start-process-id">{{ shortProcessId(p.id) }}</text>
+            <text v-if="p.createTime" class="proc-id" data-testid="h5-start-process-meta">{{ p.createTime }}</text>
           </view>
         </view>
       </view>
