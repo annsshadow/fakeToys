@@ -362,6 +362,7 @@ export const jpushApi = {
   templateUpdate: (id: string, data: unknown) => api.put(`/jpush/core/entity/template/${id}`, data),
   assembleDeviceList: (pushType: string) =>
     api.get(`/jpush_assemble_control/device/list/${encodeURIComponent(pushType)}`),
+  /** @dead P2 legacy：jpush_assemble_control/template/list 后端无对应路由，前端无消费方；勿用。 */
   assembleTemplateList: () => api.get('/jpush_assemble_control/template/list'),
   request: createRequest('/jpush/core/entity'),
 }
@@ -400,6 +401,7 @@ export const cacheApi = {
 
 /** 系统资源 */
 export const sysResourceApi = {
+  /** @dead P2 legacy：后端无 /sysresource 路由，前端无消费方；勿用。 */
   list: () => api.get('/sysresource/list'),
   request: createRequest('/sysresource'),
 }
@@ -412,18 +414,21 @@ export const logApi = {
 
 /** 控制台 */
 export const consoleApi = {
+  /** @dead P2 legacy：后端无 /console 路由，前端无消费方；勿用。 */
   list: () => api.get('/console/list'),
   request: createRequest('/console'),
 }
 
 /** 导出 */
 export const exportApi = {
+  /** @dead P2 legacy：后端无 /export/result/flag 路由；组织导出用 orgApi.exportResult（lib.rs:5502 已注册）。 */
   result: (flag: string) => api.get(`/export/result/flag/${flag}`),
   request: createRequest('/export'),
 }
 
 /** 导入 */
 export const importApi = {
+  /** @dead P2 legacy：后端无 /importmodel/id/{}/execute 路由；导入执行见 queryViewApi.importModelExecute。 */
   execute: (id: string) => api.post(`/importmodel/id/${id}/execute`, null),
   request: createRequest('/import'),
 }
@@ -438,6 +443,7 @@ export const attachmentApi = {
 
 /** 匿名访问 */
 export const anonymousApi = {
+  /** @dead P2 legacy：后端无 /anonymous/surface/appdict 路由，前端无消费方；勿用。 */
   surfaceAppdict: (flag: string) => api.get(`/anonymous/surface/appdict/${flag}`),
   request: createRequest('/anonymous'),
 }
