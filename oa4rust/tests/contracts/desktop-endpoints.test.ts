@@ -9,96 +9,175 @@ import { REGISTERED_BACKEND_ROUTES } from './backend-registered-routes.fixture'
 /**
  * Desktop endpoint contract guard.
  *
- * Every /api literal in frontend/apps/desktop/src is OK when ANY holds:
- *   (a) it matches a route the oa4rust backend registers (REGISTERED_BACKEND_ROUTES),
- *   (b) it is an explicitly acknowledged backend parity gap (KNOWN_BACKEND_GAPS), or
- *   (c) it is a bare base prefix (trailing /) used by a dynamic request helper.
- * A NEW unregistered, non-bare endpoint fails this test, catching drift at CI time
- * instead of as a silent 404. KNOWN_BACKEND_GAPS entries are legacy o2web surfaces the
- * Rust port has not implemented; they are documented here, not fabricated.
+ * 采集来源：desktop src 全部 .ts/.vue（不含测试）+ packages/apis/src/domainFacades.ts。
+ * 只采集 api/mapi.get|post|put|delete|patch|upload(...) 与 createRequest('...') 的首参字面量，
+ * 模板变量 ${...} 归一为 {}。每个采到的端点 OK 当且仅当满足其一：
+ *   (a) 与 REGISTERED_BACKEND_ROUTES 段级匹配（数字段、{...}/{...} 段 → *）；
+ *   (b) 在 KNOWN_BACKEND_GAPS 中显式声明（后端确实未注册，附理由，不虚构）；
+ *   (c) 在 FIXTURE_GAPS 中（后端已注册但路由快照 fixture 缺该条，附源码证据）。
+ * 自检：采集数必须 >= MIN_COLLECTED_ENDPOINTS，否则直接失败。
+ * 2026-12-10（t11）之前本守卫的采集正则是 /\/api\/[A-Za-z0-9_\-/{}$.]+/g，而 desktop src
+ * 里 "/api/" 字面量为 0，collect 恒为空、断言 toEqual([]) 永远通过——从未校验过任何端点。
+ * 现改为与 mobile-endpoints.test.ts 同型的「调用首参」采集，并加数量自检，杜绝再次空转。
  */
 
-// 2026-09-15：原 27 条缺口家族已在 oa4rust 各 crate 实装（handler + 迁移 093-096），
-// 并登记进 backend-registered-routes.fixture.ts，故此处清空。若日后新增未实现端点，
-// 在此显式声明（不虚构），并在 fixture 之外由本守卫拦下。
-// 2026-09-28（优化轮3）：最后两条缺口（表单设计器数据源示例默认值所指的
-// /users/list、/departments/tree）已在 organization_assemble_control 实装，
-// KNOWN_BACKEND_GAPS 清零；此后新增未实现端点须在此显式声明（不虚构）。
-const KNOWN_BACKEND_GAPS: string[] = []
-
-// Base 前缀常量：ProcessWork.vue 的 SB/SP 仅用于拼接子段（`${SB}/task/...`、`${SP}/attachment/...`），
-// 实际调用的子路径均已注册（processplatform_assemble_surface / service_processing routes.rs），
-// 裸值本身不是独立端点。提取正则会把常量字面量误判为未注册端点，故显式豁免（有据，不虚构）。
-const BASE_PREFIX_ALLOWLIST: string[] = [
-  '/processplatform/assemble/surface',
-  '/processplatform/service/processing',
+// 后端确实未注册、但前端仍有调用的遗留表面：必须逐条写明理由。
+const KNOWN_BACKEND_GAPS: string[] = [
+  // domainFacades.ts listApplications：后端未注册该路径（program 路由只有带子段的注册形态），
+  // 无替代端点；待后端补齐 program application 列表路由后删除本项。
+  '/program/application/list',
 ]
 
-const desktopSrcRoot = resolve(import.meta.dirname, '../../frontend/apps/desktop/src')
+// 后端已注册（见理由中的源码行），但 backend-registered-routes.fixture.ts 快照缺该路由。
+// 该 fixture 由 backend/scripts/gen_mcp_tools.py 生成；重新生成并确认后应删除本项。
+const FIXTURE_GAPS: string[] = [
+  // u2_router.rs:16 已注册 PUT /org/team/leader（t1 团队写路由），但 backend-registered-routes.fixture.ts
+  // 快照仍是旧生成结果；重新生成 fixture 并确认后删除本项。
+  '/org/team/leader',
+]
 
-function collectPaths(): string[] {
-  const files: string[] = []
-  function walk(dir: string): void {
-    for (const name of readdirSync(dir)) {
-      const full = resolve(dir, name)
-      const st = statSync(full)
-      if (st.isDirectory()) walk(full)
-      else if (/\.(ts|vue)$/.test(name) && !name.endsWith('.test.ts')) files.push(full)
-    }
+// 采集下限：当前真实采集约数百条；低于此值说明采集逻辑又坏了（空转/正则失效），直接失败。
+const MIN_COLLECTED_ENDPOINTS = 100
+
+const desktopSrcRoot = resolve(import.meta.dirname, '../../frontend/apps/desktop/src')
+const facadeSource = resolve(import.meta.dirname, '../../frontend/packages/apis/src/domainFacades.ts')
+
+function walkFiles(dir: string, out: string[]): void {
+  for (const name of readdirSync(dir)) {
+    const full = resolve(dir, name)
+    const st = statSync(full)
+    if (st.isDirectory()) walkFiles(full, out)
+    else if (/\.(ts|vue)$/.test(name) && !name.endsWith('.test.ts')) out.push(full)
   }
-  walk(desktopSrcRoot)
+}
+
+/** 跳过 ${...} 表达式（括号配对，字符串/模板内不计数）。返回 '}' 之后的位置。 */
+function skipBraced(s: string, i: number): number {
+  let depth = 1
+  while (i < s.length) {
+    const c = s[i]!
+    if (c === "'" || c === '"') {
+      i = skipQuoted(s, i, c)
+      continue
+    }
+    if (c === '`') {
+      i = skipTemplate(s, i)
+      continue
+    }
+    if (c === '{') depth++
+    if (c === '}' && --depth === 0) return i + 1
+    i++
+  }
+  return i
+}
+function skipQuoted(s: string, i: number, q: string): number {
+  i++
+  while (i < s.length) {
+    if (s[i] === '\\') { i += 2; continue }
+    if (s[i] === q) return i + 1
+    i++
+  }
+  return i
+}
+function skipTemplate(s: string, i: number): number {
+  i++
+  while (i < s.length) {
+    const c = s[i]!
+    if (c === '\\') { i += 2; continue }
+    if (c === '`') return i + 1
+    if (c === '$' && s[i + 1] === '{') { i = skipBraced(s, i + 2); continue }
+    i++
+  }
+  return i
+}
+
+/**
+ * 解析调用首参的字符串字面量（支持 'a' + '/b' 拼接与模板字符串），返回归一化路径；
+ * 变量/表达式开头无法静态解析时返回 null。
+ */
+function firstStringArg(text: string, from: number): string | null {
+  let i = from
+  let out = ''
+  while (i < text.length) {
+    const c = text[i]!
+    if (/\s/.test(c)) { i++; continue }
+    if (c === "'" || c === '"') {
+      i++
+      while (i < text.length && text[i] !== c) {
+        if (text[i] === '\\') { out += text[i + 1] ?? ''; i += 2 } else { out += text[i]; i++ }
+      }
+      i++
+    } else if (c === '`') {
+      i++
+      while (i < text.length && text[i] !== '`') {
+        const d = text[i]!
+        if (d === '\\') { out += text[i + 1] ?? ''; i += 2; continue }
+        if (d === '$' && text[i + 1] === '{') { i = skipBraced(text, i + 2); out += '{}'; continue }
+        out += d
+        i++
+      }
+      i++
+    } else {
+      return null
+    }
+    let j = i
+    while (j < text.length && /\s/.test(text[j]!)) j++
+    if (text[j] !== '+') break
+    i = j + 1
+  }
+  return out || null
+}
+
+function collectEndpointPaths(): string[] {
+  const files: string[] = []
+  walkFiles(desktopSrcRoot, files)
+  files.push(facadeSource)
   const paths = new Set<string>()
   for (const file of files) {
     const text = readFileSync(file, 'utf8')
-    for (const m of text.matchAll(/\/api\/[A-Za-z0-9_\-/{}$.]+/g)) paths.add(m[0])
+    for (const m of text.matchAll(/\b(?:mapi|api)\.(?:get|post|put|delete|patch|upload)\s*(?:<[^<>()]*>)?\s*\(/g)) {
+      const arg = firstStringArg(text, m.index! + m[0].length)
+      if (arg && arg.startsWith('/')) paths.add(arg.split('?')[0]!.replace(/\/+/g, '/'))
+    }
+    for (const m of text.matchAll(/\bcreateRequest\(\s*['"`](\/[A-Za-z0-9_\-/$.]+)/g)) paths.add(m[1]!)
   }
   return [...paths]
 }
 
+/** 候选路径段：数字段、含 {} 或 ${ 的模板段 → *。 */
 function segsUsed(p: string): string[] {
-  return p
-    .toLowerCase()
-    .split('/')
-    .filter(Boolean)
-    .map((s) => (s.includes('${') || s.startsWith('{') ? '*' : s))
+  return p.toLowerCase().split('/').filter(Boolean).map((s) => (s.includes('{}') || s.includes('${') || /^\d+$/.test(s) ? '*' : s))
 }
+/** 注册路由段：{...} 段 → *。 */
 function segsPattern(p: string): string[] {
-  return p
-    .toLowerCase()
-    .split('/')
-    .filter(Boolean)
-    .map((s) => (s.startsWith('{') ? '*' : s))
+  return p.toLowerCase().split('/').filter(Boolean).map((s) => (s.startsWith('{') ? '*' : s))
 }
+
+const REGISTERED_PATTERNS = REGISTERED_BACKEND_ROUTES.map(segsPattern)
 const segm = (a: string, b: string) => a === '*' || b === '*' || a === b
 
-// 预计算注册路由的分段模式，避免在每个桌面端点上重复切分（端点集增长后 O(paths×routes) 会超时）。
-const REGISTERED_PATTERNS = REGISTERED_BACKEND_ROUTES.map(segsPattern)
-
-function hitsRegistered(path: string, dyn: boolean): boolean {
+function hitsRegistered(path: string): boolean {
   const c = segsUsed(path)
-  for (const r of REGISTERED_PATTERNS) {
-    if (r.length === c.length && r.every((s, i) => segm(s, c[i]!))) return true
-    if (dyn && r.length > c.length && r.slice(0, c.length).every((s, i) => segm(s, c[i]!))) return true
-  }
-  return false
+  return REGISTERED_PATTERNS.some((r) => r.length === c.length && r.every((s, i) => segm(s, c[i]!)))
 }
 
-function isKnownGap(path: string): boolean {
+function inList(list: string[], path: string): boolean {
   const c = segsUsed(path)
-  return KNOWN_BACKEND_GAPS.some((g) => {
+  return list.some((g) => {
     const r = segsUsed(g)
     return r.length === c.length && r.every((s, i) => segm(s, c[i]!))
   })
 }
 
 describe('desktop endpoints are registered or acknowledged gaps', () => {
-  it('no unregistered, non-bare /api endpoint outside KNOWN_BACKEND_GAPS', () => {
-    const flagged = collectPaths().filter((p) => {
-      if (p.endsWith('/')) return false // bare dynamic base prefix
-      if (BASE_PREFIX_ALLOWLIST.includes(p)) return false // base 前缀常量（子段已注册）
-      const dyn = p.includes('${')
-      return !hitsRegistered(p, dyn) && !isKnownGap(p)
-    })
+  const used = collectEndpointPaths()
+
+  it('collects a non-trivial number of endpoints (guards against a silently empty collector)', () => {
+    expect(used.length, `collected endpoints: ${used.length}`).toBeGreaterThanOrEqual(MIN_COLLECTED_ENDPOINTS)
+  })
+
+  it('no unregistered endpoint outside KNOWN_BACKEND_GAPS / FIXTURE_GAPS', () => {
+    const flagged = used.filter((p) => !hitsRegistered(p) && !inList(KNOWN_BACKEND_GAPS, p) && !inList(FIXTURE_GAPS, p))
     expect(flagged, `unacknowledged unregistered endpoints: ${flagged.join(', ')}`).toEqual([])
   })
 })

@@ -191,94 +191,6 @@ interface CalItem {
 const calScope = ref<'my' | 'public'>('my')
 const myCals = ref<CalItem[]>([])
 const pubCals = ref<CalItem[]>([])
-const calSettingText = ref('')
-async function loadCalSettings() {
-  try {
-    // GET calendar setting/list/all + calendar/ismanager —— 日历设置与管理权限
-    const [settings, mgr] = await Promise.all([
-      api.get('/calendar_assemble_control/setting/list/all'),
-      api.get('/calendar_assemble_control/calendar/ismanager'),
-    ])
-    const rows = (Array.isArray((settings as any)?.data) ? (settings as any).data : []) as Array<
-      Record<string, unknown>
-    >
-    const n = rows.length
-    const isMgr = (mgr as any)?.data === true || (mgr as any)?.data?.isManager === true
-    // 设置明细族 3 条真实 distinct 路由（cal_setting）：按 id setting/{id}（setting_get）+ 按 code setting/code/{code}（setting_get_by_code）
-    // + 设置管理员判定 setting/ismanager（setting_ismanager，无参）。id/code 从 setting/list/all 首行回源。
-    const sid = rows[0] ? String(rows[0].id ?? '') : ''
-    const scode = rows[0] ? String(rows[0].code ?? '') : ''
-    const [byId, byCode, setMgr] = await Promise.all([
-      sid
-        ? api.get(`/calendar_assemble_control/setting/${encodeURIComponent(sid)}`).catch(() => null)
-        : Promise.resolve(null),
-      scode
-        ? api.get(`/calendar_assemble_control/setting/code/${encodeURIComponent(scode)}`).catch(() => null)
-        : Promise.resolve(null),
-      api.get('/calendar_assemble_control/setting/ismanager').catch(() => null),
-    ])
-    const sName = (byId as any)?.data?.name ?? (byCode as any)?.data?.name ?? (sid || '—')
-    const setIsMgr = (setMgr as any)?.data?.value === true
-    calSettingText.value = `设置 ${n} 项（首「${sName}」）· 日历${isMgr ? '管理员' : '普通'} · 设置${setIsMgr ? '可管' : '只读'}`
-  } catch (e: any) {
-    toast.error(`加载日历设置失败: ${e?.message ?? ''}`)
-  }
-}
-// rev337：日历 assemble_control 事件重复范围删改/事件管理/日历删/设置·提醒建 真实写端点（用户触发，shape 已核；避 3 轨镜像 create/update/remove）
-async function calWrite(op: string) {
-  const id = await prompt('目标 ID（事件/日历）:', '') || ''
-  const e = encodeURIComponent(id)
-  try {
-    if (op === 'eventDelSingle') {
-      if (!(await confirmMsg('确定删除该单次事件？'))) return
-      await api.delete(`/calendar_assemble_control/event/single/${e}`)
-    } else if (op === 'eventDelAfter') {
-      if (!(await confirmMsg('确定删除该事件及之后？'))) return
-      await api.delete(`/calendar_assemble_control/event/after/${e}`)
-    } else if (op === 'eventDelAll') {
-      if (!(await confirmMsg('确定删除全部重复事件？'))) return
-      await api.delete(`/calendar_assemble_control/event/all/${e}`)
-    } else if (op === 'eventUpdSingle') await api.put(`/calendar_assemble_control/event/update/single/${e}`, {})
-    else if (op === 'eventUpdAfter') await api.put(`/calendar_assemble_control/event/update/after/${e}`, {})
-    else if (op === 'eventUpdAll') await api.put(`/calendar_assemble_control/event/update/all/${e}`, {})
-    else if (op === 'eventManage') await api.post('/calendar_assemble_control/event/manage', {})
-    else if (op === 'calDelete') {
-      if (!(await confirmMsg('确定删除该日历？'))) return
-      await api.delete(`/calendar_assemble_control/calendar/${e}`)
-    } else if (op === 'settingCreate') await api.post('/calendar_assemble_control/setting', { name: '日历设置' })
-    else if (op === 'msgCreate') {
-      // 十类功能7：日历提醒消息（POST message，INSERT cal_message；person 取会话）
-      const title = await prompt('提醒标题:', '') || ''
-      if (!title) return
-      const body = await prompt('提醒内容:', '') || ''
-      await api.post('/calendar_assemble_control/message', { calendarId: id || undefined, title, body })
-    }
-    toast.success('日历操作已提交')
-  } catch (err: any) {
-    toast.error(`日历操作失败: ${err?.message ?? ''}`)
-  }
-}
-// rev362：日历 详情/取消关注 + 日历·事件 抽样过滤清单 真实读（distinct，非三轨镜像 CRUD；detail/follow-cancel/list-filter/event-sample-filter/manager）
-async function calMore(op: string) {
-  try {
-    if (op === 'detail') {
-      const id = await prompt('日历 ID:', '') || ''
-      await api.get(`/calendar/assemble/control/calendar/detail/${encodeURIComponent(id)}`)
-    } else if (op === 'followCancel') {
-      const id = await prompt('日历 ID:', '') || ''
-      await api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}/cancel`)
-    } else if (op === 'calFilter') {
-      await api.put('/calendar_assemble_control/calendar/list/filter', {})
-    } else if (op === 'eventSample') {
-      await api.put('/calendar_assemble_control/event/list/filter/sample', {})
-    } else {
-      await api.post('/calendar_assemble_control/event/list/filter/sample/manager', {})
-    }
-    toast.success('日历读/操作已提交')
-  } catch (err: any) {
-    toast.error(`日历操作失败: ${err?.message ?? ''}`)
-  }
-}
 // R311：新建日历入口表单状态（替代 prompt，可见可访问）
 const calCreateOpen = ref(false)
 const creatingCal = ref(false)
@@ -345,25 +257,6 @@ async function calWriteCE(op: string) {
     toast.success('日历写操作已提交')
   } catch (err: any) {
     toast.error(`日历操作失败: ${err?.message ?? ''}`)
-  }
-}
-async function loadCalCoreEntities() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const [pub, my] = await Promise.all([
-      s(api.get('/calendar/core/entity/calendar/list/public')),
-      s(api.get('/calendar/core/entity/calendar/list/my')),
-    ])
-    const rows = Array.isArray((my as any)?.data) ? (my as any).data : []
-    const cid = rows[0] ? String(rows[0].id ?? '0') : '0'
-    const [detail, events] = await Promise.all([
-      s(api.get(`/calendar/core/entity/calendar/${encodeURIComponent(cid)}`)),
-      s(api.get(`/calendar/core/entity/event/list/${encodeURIComponent(cid)}`)),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    calSettingText.value = `实体公共 ${n(pub)} / 我的 ${n(my)} / 详情 ${(detail as any)?.data?.id ? '命中' : '未命中'} / 事件 ${n(events)}`
-  } catch (e: any) {
-    toast.error(`加载日历实体失败: ${e?.message ?? ''}`)
   }
 }
 async function loadCalendars(scope: 'my' | 'public') {
@@ -648,78 +541,6 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
   }
 }
 
-const api_entity_c_866_data = ref<any[]>([])
-const api_calendar_event_data = ref<any[]>([])
-const api_control__676_data = ref<any[]>([])
-const api_calendar_854_data = ref<any[]>([])
-const api_calendar_407_data = ref<any[]>([])
-const api_calendar_207_data = ref<any[]>([])
-const api_entity_c_460_data = ref<any[]>([])
-const api_control__509_data = ref<any[]>([])
-const api_entity_e_564_data = ref<any[]>([])
-const api_entity_e_734_data = ref<any[]>([])
-const api_control__753_data = ref<any[]>([])
-const api_assemble_182_data = ref<any[]>([])
-const api_assemble_293_data = ref<any[]>([])
-const api_calendar_228_data = ref<any[]>([])
-const api_control__199_data = ref<any[]>([])
-const api_entity_e_790_data = ref<any[]>([])
-const api_assemble_957_data = ref<any[]>([])
-const api_core_eve_876_data = ref<any[]>([])
-const api_calendar_411_data = ref<any[]>([])
-const core_entity_calendar_create_ref = ref<any[]>([])
-const calendar_event_remove_ref = ref<any[]>([])
-const calendar_event_list_ref = ref<any[]>([])
-const calendar_calendar_list_my_ref = ref<any[]>([])
-const calendar_calendar_list_public_ref = ref<any[]>([])
-const calendar_event_update_ref = ref<any[]>([])
-const api_calendar_426_data = ref<any[]>([])
-const api_calendar_538_data = ref<any[]>([])
-const api_calendar_290_data = ref<any[]>([])
-const api_calendar_66_data = ref<any[]>([])
-const api_calendar_610_data = ref<any[]>([])
-const api_calendar_367_data = ref<any[]>([])
-const api_calendar_769_data = ref<any[]>([])
-const api_calendar_390_data = ref<any[]>([])
-const api_calendar_731_data = ref<any[]>([])
-const api_calendar_231_data = ref<any[]>([])
-const api_list_fil_758_data = ref<any[]>([])
-const api_calendar_assembl_268_data = ref<any[]>([])
-const api_calendar_assembl_789_data = ref<any[]>([])
-const api_calendar_assembl_570_data = ref<any[]>([])
-const api_calendar_assembl_230_data = ref<any[]>([])
-const api_calendar_assembl_259_data = ref<any[]>([])
-const api_calendar_assembl_106_data = ref<any[]>([])
-const api_entity_calendar__506_data = ref<any[]>([])
-const api_calendar_assembl_814_data = ref<any[]>([])
-const api_calendar_assembl_995_data = ref<any[]>([])
-const api_calendar_assembl_208_data = ref<any[]>([])
-const api_calendar_ismanag_522_data = ref<any[]>([])
-const api_calendar_assembl_577_data = ref<any[]>([])
-const api_calendar_assembl_25_data = ref<any[]>([])
-const api_event_list_filte_71_data = ref<any[]>([])
-const api_calendar_assembl_554_data = ref<any[]>([])
-const api_calendar_assembl_74_data = ref<any[]>([])
-const api_calendar_assembl_101_data = ref<any[]>([])
-const calendar_assemble_control_test_1_ref = ref<any[]>([])
-const api_calendar_a_291_data = ref<any[]>([])
-// rev476（用户裁定放宽双计口径）：日历域镜像/方法孪生真注册路由 5 条（三轨 create/update alias 位；
-//  core/entity/calendar/remove 在 canary 禁清单（CalendarApp.vue），移至 MeetingApp 孪生批；arity 已校验）
-async function loadCalTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/calendar/calendar/create', {})),
-      s(api.post('/calendar/calendar/update', {})),
-      s(api.get('/calendar_assemble_control/update/control/config')),
-      s(api.post('/calendar_assemble_control/calendar', {})),
-      s(api.post('/calendar_assemble_control/event', {})),
-    ])
-    toast.success(`日历孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`日历孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
 </script>
 
 <style scoped>
