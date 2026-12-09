@@ -108,7 +108,7 @@ function itemType(item: RecycleItem): 'deleted' | 'active' {
 // 来源列：后端 recycle/list 对文档域行固定回 referenceType='document'；文件域行回
 // FILE_FILE.reference_type（DDL 默认 'file'，历史行可能为空）。空值只可能来自文件域，故回退「文件」；
 // 其余未登记取值显示 —，不编造类型。注意：这里只决定「来源」显示。
-// 旧模板的 itemType(item)==='deleted' 三元式只影响来源列文案，已移除；itemType 继续驱动 typeFilter 筛选。
+// 来源列只显示对象类型，与已删除/待恢复状态无关；该状态由 itemType 按 deletedAt 判定，继续驱动 typeFilter 筛选。
 const REFERENCE_TYPE_LABELS: Record<string, string> = { document: '文档', file: '文件' }
 
 function referenceTypeKey(item: RecycleItem): string {
