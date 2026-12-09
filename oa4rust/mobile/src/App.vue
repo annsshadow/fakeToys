@@ -83,7 +83,8 @@ page {
   --ai-grid-8: 64px;
   --ai-indigo: #4f46e5;
   --ai-cyan: #0891b2;
-  --ai-gradient-brand: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  /* 亮端 #5b5ee8：白字对比度 4.99:1（WCAG AA 正文需 4.5:1）；原 #6366f1 仅 4.47:1。暗端 #4f46e5 为 6.29:1。 */
+  --ai-gradient-brand: linear-gradient(135deg, #5b5ee8 0%, #4f46e5 100%);
   --ai-gradient-surface: linear-gradient(160deg, rgba(79, 70, 229, 0.06) 0%, rgba(99, 102, 241, 0.02) 100%);
   --ai-gradient-text: linear-gradient(120deg, #4338ca 0%, #6366f1 100%);
   --ai-glass-bg: rgba(255, 255, 255, 0.72);
