@@ -9005,6 +9005,15 @@ pub async fn document_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_data_document", &id).await?;
+            write_operation_log(
+                &pool,
+                &id,
+                &session.person_unique,
+                "warn",
+                "delete",
+                "document deleted",
+            )
+            .await?;
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
             ))))
@@ -9035,6 +9044,16 @@ pub async fn document_u2_create(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    write_operation_log(
+        &pool,
+        &id,
+        &sess.person_unique,
+        "info",
+        "create",
+        "document created",
+    )
+    .await?;
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -9082,6 +9101,15 @@ pub async fn document_u2_update(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("document not found")));
             }
+            write_operation_log(
+                &pool,
+                &id,
+                &session.person_unique,
+                "info",
+                "update",
+                "document updated",
+            )
+            .await?;
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::from_iter([
                     ("id".to_string(), Value::String(id)),
@@ -9124,6 +9152,30 @@ async fn document_u2_status_response(
     ))))
 }
 
+/// 文档写操作审计日志：x_cms_log 的唯一生产入口（/log/list 只读消费）。
+///
+/// doc_id 取文档 id，person 取会话身份，level/type/detail 由调用点按动作给出；
+/// 写入失败必须上抛（不许吞错），避免「操作成功但没有审计」的静默缺口。
+async fn write_operation_log(
+    pool: &Pool,
+    doc_id: &str,
+    person: &str,
+    level: &str,
+    operation_type: &str,
+    detail: &str,
+) -> Result<(), AppError> {
+    let client = shared::db::acquire(pool).await?;
+    client
+        .execute(
+            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail) \
+             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5)",
+            &[&doc_id, &person, &level, &operation_type, &detail],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(())
+}
+
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn document_u2_publish(
@@ -9144,6 +9196,17 @@ pub async fn document_u2_publish(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             let published = document_u2_set_status(&pool, &id, "published").await?;
+            if published {
+                write_operation_log(
+                    &pool,
+                    &id,
+                    &session.person_unique,
+                    "info",
+                    "publish",
+                    "document published",
+                )
+                .await?;
+            }
             document_u2_status_response(published, id, "published").await
         }
     }
@@ -9185,7 +9248,23 @@ pub async fn document_u2_publish_review(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.commit().await?;
-    document_u2_set_status(&pool, &id, "published").await?;
+    let published = document_u2_set_status(&pool, &id, "published").await?;
+    if published {
+        let detail = if opinion.is_empty() {
+            "review publish".to_string()
+        } else {
+            format!("review publish: {opinion}")
+        };
+        write_operation_log(
+            &pool,
+            &id,
+            &session.person_unique,
+            "warn",
+            "review",
+            &detail,
+        )
+        .await?;
+    }
     document_u2_status_response(allowed, id, "published").await
 }
 
@@ -9243,6 +9322,17 @@ pub async fn document_u2_publish_cancel(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             let cancelled = document_u2_set_status(&pool, &id, "draft").await?;
+            if cancelled {
+                write_operation_log(
+                    &pool,
+                    &id,
+                    &session.person_unique,
+                    "info",
+                    "publish_cancel",
+                    "document publish cancelled",
+                )
+                .await?;
+            }
             document_u2_status_response(cancelled, id, "cancelled").await
         }
     }
