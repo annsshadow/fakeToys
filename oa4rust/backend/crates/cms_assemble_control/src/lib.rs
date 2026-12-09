@@ -12,6 +12,7 @@ use shared::{error::AppError, response::row_to_json, response::ActionResult};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+pub mod queryview_u4;
 pub mod routes;
 
 #[cfg(test)]
@@ -31,6 +32,8 @@ mod tests;
 mod tests_data_appdict;
 #[cfg(test)]
 mod tests_generated;
+#[cfg(test)]
+mod tests_queryview_u4;
 #[cfg(test)]
 mod tests_u2;
 #[cfg(test)]
