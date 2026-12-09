@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="settings-view" data-testid="settings-business-view">
+  <div class="settings-view page-shell" data-testid="settings-business-view">
     <div class="view-header o2-card settings-header" data-testid="settings-header">
       <h1>系统设置</h1>
       <p class="subtitle">系统参数配置与管理</p>
@@ -180,6 +180,7 @@ function saveToggles() {
 .fg label{font-size:12px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:1px}
 .fi,.fs{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 14px;color:var(--ink);font-size:14px;outline:none;font-family:inherit}
 .fi:focus,.fs:focus{border-color:var(--brand)}
+.fi:focus-visible,.fs:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
 .tr-label{font-size:14px;color:var(--ink)}
 .switch{position:relative;display:inline-block;width:44px;height:24px}

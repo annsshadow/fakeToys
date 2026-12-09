@@ -496,7 +496,7 @@ function onDocClick(e: Event): void {
 .topbar-right { display: flex; align-items: center; gap: var(--space-2); }
 .icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: none; border-radius: 8px; color: var(--text-secondary); cursor: pointer; transition: background var(--transition-fast); }
 .icon-btn:hover { background: var(--shell-soft); color: var(--shell-brand); }
-.badge { position: absolute; top: 2px; right: 2px; background: var(--color-error); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 16px; text-align: center; }
+.badge { position: absolute; top: 2px; right: 2px; background: var(--color-error); color: var(--bg-base); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 16px; text-align: center; }
 .user-menu { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-1) var(--space-2); border-radius: 10px; cursor: pointer; position: relative; }
 .user-menu:hover { background: var(--bg-elevated); }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--shell-hairline); }

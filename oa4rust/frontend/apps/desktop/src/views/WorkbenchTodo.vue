@@ -98,7 +98,7 @@ function detailPath(row: TodoRow): string {
 }
 </script>
 <style scoped>
-.workbench-todo { padding: var(--space-6); max-width: 1180px; margin: 0 auto; }
+.workbench-todo { max-width: 1180px; margin: 0 auto; }
 .workbench-todo-filter { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
 .workbench-todo-filter input { flex: 1; min-width: 160px; }
 .filter-hint { display: inline-flex; align-items: center; min-height: 36px; font-size: var(--font-size-xs); color: var(--text-muted); }

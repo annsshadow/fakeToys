@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="search-view page-shell page-shell" data-testid="search-business-view">
-    <div class="view-header o2-card search-header page-shell o2-card" data-testid="search-header">
+  <div class="search-view page-shell" data-testid="search-business-view">
+    <div class="view-header o2-card search-header" data-testid="search-header">
       <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索</p></div>
     </div>
     <div class="search-panel o2-card" data-testid="search-panel">
@@ -54,7 +54,7 @@
           </details>
         </div>
       </div>
-      <div v-else class="empty-state page-shell"><p>输入关键词开始搜索</p><p class="empty-hint">试试“请假”、“文件”或同事姓名，快速定位业务上下文</p></div>
+      <div v-else class="empty-state"><p>输入关键词开始搜索</p><p class="empty-hint">试试“请假”、“文件”或同事姓名，快速定位业务上下文</p></div>
     </div>
   </div>
 </template>

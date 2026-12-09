@@ -99,7 +99,7 @@ const noticeItems = computed(() => (notices.data.value ?? []).slice(0, 3).map((r
 </script>
 
 <style scoped>
-.workbench-today { padding: var(--space-6); max-width: 1180px; margin: 0 auto; }
+.workbench-today { max-width: 1180px; margin: 0 auto; }
 .today-hero { display: flex; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-6); margin-bottom: var(--space-4); }
 .today-hero h1 { font-size: var(--font-size-2xl); margin: 0 0 var(--space-2); }
 .today-subtitle { margin: 0; color: var(--text-secondary); }

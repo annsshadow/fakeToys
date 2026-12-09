@@ -94,7 +94,7 @@ function closeFlow(): void { selectedFlow.value = null }
 function reload(): void { void query.refetch() }
 </script>
 <style scoped>
-.approval-done{display:grid;gap:var(--space-4);padding:var(--spacing-page);max-width:1180px;margin:0 auto}
+.approval-done{display:grid;gap:var(--space-4);max-width:1180px;margin:0 auto}
 .approval-done-filters{margin:0}
 .o2-searchbar__field--compact{flex:0 0 180px}
 .filter-note{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-muted)}

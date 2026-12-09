@@ -4,8 +4,8 @@
 <template>
   <div class="crud-view page-shell" data-testid="log-viewer-page">
     <section role="region" aria-label="页面标题与刷新">
-      <div class="view-header o2-card page-shell">
-        <p class="o2-brand b5-title b5-subtitle">日志查看器</p>
+      <div class="view-header o2-card">
+        <h1 class="o2-brand b5-title">日志查看器</h1>
         <button class="btn-refresh" @click="loadData">🔄 刷新</button>
       </div>
     </section>
@@ -205,12 +205,13 @@ function exportCsv(): void {
 .log-pagination{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--ink-muted)}
 .btn-refresh{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);cursor:pointer}
 .btn-refresh:hover,.btn-refresh:focus-visible{border-color:var(--brand);color:var(--brand)}
-.content-panel{padding:16px}
+.content-panel{padding:16px;overflow-x:auto}
 .toolbar{margin-bottom:var(--space-4)}
 .o2-searchbar__field--compact{flex:0 0 168px}
 .toolbar .search-input,.toolbar .date-input,.toolbar .level-select{padding:0 var(--space-3)}
 .search-input{flex:1;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);outline:none}
-.data-table{width:100%;border-collapse:collapse}
+.search-input:focus-visible,.date-input:focus-visible,.level-select:focus-visible{border-color:var(--brand);outline:2px solid var(--brand);outline-offset:1px}
+.data-table{width:100%;min-width:640px;border-collapse:collapse}
 .data-table th,.data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--hairline)}
 .data-table th{color:var(--ink-muted);font-weight:600;font-size:12px;text-transform:uppercase}
 .data-table tr:hover{background:var(--bg-hover)}

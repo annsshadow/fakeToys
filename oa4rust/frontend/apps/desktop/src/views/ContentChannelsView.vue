@@ -45,7 +45,7 @@ const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] }) }
 </script>
 <style scoped>
-.content-channels { padding: 20px; max-width: 1180px; margin: 0 auto; }
+.content-channels { max-width: 1180px; margin: 0 auto; }
 .overview-section, .list-section, .back-section { margin-bottom: var(--space-3); }
 .cc-count { font-size: 2rem; font-weight: 700; margin: 0; }
 .cc-limit { opacity: .75; font-size: .9rem; }
