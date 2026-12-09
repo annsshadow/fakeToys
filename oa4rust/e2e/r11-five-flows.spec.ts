@@ -102,7 +102,9 @@ test.describe('R11 五段关键点击链', () => {
     await expect(zone).toBeVisible()
 
     const folders = page.locator('button.folder-link')
-    if ((await folders.count()) > 0) await folders.first().click()
+    const folderCount = await folders.count()
+    const folderName = folderCount > 0 ? (await folders.first().locator('.folder-name').innerText()).trim() : ''
+    if (folderCount > 0) await folders.first().click()
 
     const fileName = `r11-upload-${uniqueFlag('f')}.txt`
     const payload = `R11 true-byte upload ${Date.now()}`
@@ -115,13 +117,13 @@ test.describe('R11 五段关键点击链', () => {
     const resp = await write
     // R1-A 核心断言：请求必须是 multipart 且带 boundary，证明不是只传 name/folderId 的 JSON 空壳。
     // 限制：Playwright 对 multipart 请求体的 postDataBuffer()/postData() 均为空，无法在此断言文件原文；
-    // 真实字节由后端成功落库 + 列表回显「已上传到根目录：<文件名>」佐证。
-    // 文案必须与 ContentFilesView.vue:34 的诚实说明一致（后端 upload_file 固定落 root，不暗示支持目录上传）。
+    // 真实字节由后端成功落库 + 列表回显「已上传到<落点>：<文件名>」佐证（落点=选中目录名或根目录）。
+    // 文案与 ContentFilesView.vue:39 一致：选中目录时上传到该目录（t59 后前端带 folderId），未选目录时显示「根目录」。
     const contentType = (await resp.request().allHeaders())['content-type'] ?? ''
     expect(contentType, '上传须为 multipart/form-data').toContain('multipart/form-data')
     expect(contentType, 'multipart 须带 boundary').toContain('boundary=')
     await expectSuccessfulWrite(resp)
-    await expect(zone.getByRole('status')).toContainText(`已上传到根目录：${fileName}`)
+    await expect(zone.getByRole('status')).toContainText(folderName ? `已上传到「${folderName}」：${fileName}` : `已上传到根目录：${fileName}`)
     await assertNo404OrServerErrors(audit)
   })
 
