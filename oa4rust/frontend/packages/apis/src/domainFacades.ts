@@ -143,6 +143,17 @@ export const orgPersonService = {
     guardEnvelope(api.post(`/person/detail/${encodeURIComponent(personId)}`, {})),
   // 团队归属权威端点：后端按会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组，绝不回退全量名册。
   teamMembers: () => guardEnvelope(api.get('/org/team/members')),
+  // t2 团队写路由（u2_router.rs：GET/POST/DELETE /org/team/members、PUT /org/team/leader）。
+  // body：personList（必填，x_org_person.id 或可解析的人员标识）、teamName（仅显示名）、leaderId（管理员指定团队）。
+  // DELETE 需要 JSON body；SDK 的 delete 选项类型未声明 body，但 request() 会对非 GET 方法序列化 options.body。
+  addTeamMembers: (personList: string[], extra: { teamName?: string; leaderId?: string } = {}) =>
+    guardEnvelope(api.post('/org/team/members', { personList, ...extra })),
+  removeTeamMembers: (personList: string[], extra: { teamName?: string; leaderId?: string } = {}) =>
+    guardEnvelope(
+      api.delete('/org/team/members', { body: { personList, ...extra } } as unknown as Parameters<typeof api.delete>[1]),
+    ),
+  setTeamLeader: (newLeaderId: string, extra: { leaderId?: string; teamName?: string } = {}) =>
+    guardEnvelope(api.put('/org/team/leader', { newLeaderId, ...extra })),
   // R484：管理员新增人员（u2_person::person_create，POST /organization/assemble/control/person）。
   createPerson: (body: Record<string, unknown> = {}) =>
     guardEnvelope(api.post('/organization/assemble/control/person', body)),
