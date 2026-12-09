@@ -6,9 +6,10 @@
  * 只读浏览（阶段 G / F4）——移动端以「看」为主：门户页面 / 查询视图 / CMS 栏目。
  * 三个数据源分页签，各自只读列表 + 详情。
  */
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
-import { cmsApi, portalApi, queryviewApi } from '@/services'
+import { cmsApi, collectApi, portalApi, queryviewApi } from '@/services'
+import { readableProcessName } from '@/services/processDisplayName'
 import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { createLatestGate } from '@/utils/latest'
@@ -35,6 +36,9 @@ const detailLoading = ref(false)
 const detailGate = createLatestGate()
 // 页签切换/刷新的在途列表请求只认最新一次，见 utils/latest。
 const listGate = createLatestGate()
+// 收藏动作：busy 防重入；深链 id 等列表回来再开详情。
+const collecting = ref(false)
+const pendingDetailId = ref('')
 
 function nameOf(r: Row): string {
   return String(r.name ?? r.title ?? r.flag ?? r.id ?? '未命名')
@@ -67,8 +71,63 @@ async function load(previousRows: Row[] = rows.value): Promise<void> {
 
 onShow(async () => {
   if (!(await ensureAuthenticated())) return
-  void load()
+  await load()
+  await openPendingDetail()
 })
+
+/** 深链 /pages/browse/browse?id=<id>：列表就绪后按当前页签的真实 id 找到行再开详情。 */
+async function openPendingDetail(): Promise<void> {
+  const id = pendingDetailId.value
+  if (!id) return
+  pendingDetailId.value = ''
+  const row = rows.value.find((r) => String(r.id ?? r.flag ?? '') === id)
+  if (!row) {
+    uni.showToast({ title: '未找到该内容', icon: 'none' })
+    return
+  }
+  await open(row)
+}
+
+onLoad((options) => {
+  const id = options?.id
+  if (typeof id === 'string' && id.trim()) pendingDetailId.value = id.trim()
+})
+
+/**
+ * 收藏标题：取当前详情的真实标题，缺失回退列表行名称；
+ * 内部键（s3-process-* / work-*）经 t34 的单一清洗口径，不把原始键当标题。
+ */
+function collectTitleOf(): string {
+  const d = detail.value ?? {}
+  const r = lastDetailRow.value ?? {}
+  const candidates: unknown[] = [d.title, d.name, d.subject, d.processName, d['栏目'], r.title, r.name, r.processName, r.flag]
+  for (const v of candidates) {
+    if (typeof v === 'string' && v.trim()) return readableProcessName(v)
+  }
+  return '未命名内容'
+}
+
+/** 收藏地址：用列表行真实 id 拼 H5 详情深链，不写死、不取当前页地址。 */
+function collectUrlOf(): string {
+  const r = lastDetailRow.value ?? {}
+  const id = String(r.id ?? r.flag ?? '')
+  return id ? `/pages/browse/browse?id=${encodeURIComponent(id)}` : '/pages/browse/browse'
+}
+
+/** 收藏当前详情：成功按后端 created 区分新建/已存在，失败原样展示后端中文原因。 */
+async function collectCurrent(): Promise<void> {
+  if (collecting.value || !detail.value) return
+  collecting.value = true
+  try {
+    const resp = await collectApi.create({ title: collectTitleOf(), url: collectUrlOf() })
+    const created = (resp.data as { created?: boolean } | undefined)?.created
+    uni.showToast({ title: created === false ? '已在收藏中' : '已收藏', icon: 'none' })
+  } catch (e) {
+    uni.showToast({ title: e instanceof Error ? e.message : '收藏失败，请重试', icon: 'none' })
+  } finally {
+    collecting.value = false
+  }
+}
 
 function switchTab(key: TabKey): void {
   if (tab.value === key) return
@@ -190,6 +249,9 @@ function goSearch() {
         <text class="detail-close" role="button" tabindex="0" aria-label="关闭详情" @tap="detail = null" @keydown.enter="detail = null" @keydown.space.prevent="detail = null">关闭</text>
       </view>
       <text class="o2-kv">{{ detailText() }}</text>
+      <view class="detail-foot">
+        <view class="detail-collect" :class="{ disabled: collecting }" role="button" tabindex="0" aria-label="收藏当前内容" @tap="collectCurrent" @keydown.enter="collectCurrent" @keydown.space.prevent="collectCurrent">收藏</view>
+      </view>
     </view>
     <view v-if="detailError && !detailLoading" class="o2-error-banner">
       <text class="o2-error-text">{{ detailError }}</text>
@@ -343,5 +405,25 @@ function goSearch() {
   padding: 24rpx 32rpx;
   text-align: center;
   border-bottom: 1px solid var(--color-divider);
+}
+.detail-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16rpx;
+}
+.detail-collect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--color-primary);
+  color: var(--color-primary);
+  font-size: 28rpx;
+}
+.detail-collect.disabled {
+  opacity: 0.6;
+  pointer-events: none;
 }
 </style>

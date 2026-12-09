@@ -545,6 +545,12 @@ export const collectApi = {
   list: () => list(mapi.get<Record<string, unknown>[]>('/program/collect/list')),
   /** 删除收藏（collect_delete，crud 软删）。 */
   remove: (id: string) => mapi.delete<never>(`/program/collect/delete/${id}`, { discardResponse: true }),
+  /**
+   * 新建收藏（collect_create）：同 person 同 url 的未删行幂等复用，
+   * data.created 区分新建（true）与已存在（false）；title/url 不合法时 400 中文原因由 http 层原样抛出。
+   */
+  create: (payload: { title: string; url: string }) =>
+    mapi.post<{ created?: boolean; id?: string } & Record<string, unknown>>('/program/collect', payload),
 }
 
 /**
