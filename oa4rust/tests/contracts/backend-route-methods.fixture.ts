@@ -606,6 +606,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/document/filter/list/{}/size/{}/mockputtopost': ['POST'],
   '/document/list/document': ['POST'],
   '/document/list/document/data': ['POST'],
+  '/document/list/mine': ['GET'],
   '/document/publish/content': ['PUT'],
   '/document/publish/content/mockputtopost': ['POST'],
   '/document/publish/{}': ['PUT'],
