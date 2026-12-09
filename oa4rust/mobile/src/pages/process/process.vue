@@ -5,6 +5,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { processApi } from '@/services'
+import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
 import { createLatestGate } from '@/utils/latest'
@@ -146,7 +147,9 @@ function metaOf(row: Record<string, unknown>): string {
   const parts: string[] = []
   for (const k of ['applicationName', 'taskStatus', 'workStatus', 'createTime']) {
     const v = row[k]
-    if (typeof v === 'string' && v) parts.push(v)
+    if (typeof v !== 'string' || !v) continue
+    // 状态是后端英文枚举，必须经单一映射中文化；应用名与时间原样展示。
+    parts.push(k === 'taskStatus' || k === 'workStatus' ? statusLabel(v) : v)
   }
   return parts.join(' · ')
 }
@@ -158,7 +161,7 @@ const detailSummary = computed(() => {
   const statusText = typeof status === 'string' ? status : ''
   const applicantText = row && typeof row.applicationName === 'string' ? row.applicationName : ''
   return {
-    status: statusText,
+    status: statusLabel(statusText),
     applicant: applicantText,
     hasMeta: Boolean(statusText || applicantText),
   }
@@ -318,7 +321,7 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
         <view v-for="(row, i) in rows" :key="i" class="o2-list-row" role="button" tabindex="0" :aria-label="titleOf(row, i)" @tap="openDetail(row, i)" @keydown.enter="openDetail(row, i)" @keydown.space.prevent="openDetail(row, i)">
           <view class="o2-row-main" data-testid="h5-process-title">
             <text class="o2-row-title">{{ titleOf(row, i) }}</text>
-            <text v-if="row.taskStatus || row.workStatus" class="o2-status-tag">{{ (row.taskStatus || row.workStatus) as string }}</text>
+            <text v-if="row.taskStatus || row.workStatus" class="o2-status-tag">{{ statusLabel(row.taskStatus || row.workStatus) }}</text>
           </view>
           <text class="o2-row-meta">{{ metaOf(row) || '—' }}</text>
           <text v-if="taskIdOf(row)" class="o2-row-meta">流程号 {{ taskIdOf(row) }}</text>

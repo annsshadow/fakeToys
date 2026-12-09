@@ -73,7 +73,7 @@ describe('t50 R13 考勤页三分区契约', () => {
     expect(details).toContain('暂无考勤明细')
     expect(details).toContain('v-for="d in myDetails"')
     expect(details).toContain("{{ d.date || '—' }}")
-    expect(details).toContain("{{ d.status || '正常' }}")
+    expect(details).toContain("{{ statusLabel(d.status) || '正常' }}")
     expect(details).not.toContain(".split(' · ')")
     expect(details).not.toContain('parts[')
   })

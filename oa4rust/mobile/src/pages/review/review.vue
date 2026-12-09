@@ -9,6 +9,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { contentCenter } from '@/services'
+import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 
 type Row = Record<string, unknown>
@@ -175,7 +176,7 @@ async function reject(row: Row) {
         <view class="o2-kv-row"><text class="k">标题</text><text class="v">{{ String(selected.title ?? selected.name ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">作者</text><text class="v">{{ String(selected.author ?? selected.creatorPerson ?? selected.creator ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">栏目</text><text class="v">{{ String(selected.channelName ?? selected.categoryName ?? '—') }}</text></view>
-        <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ String(selected.status ?? selected.taskStatus ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ statusLabel(selected.status ?? selected.taskStatus) || '—' }}</text></view>
         <view class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ String(selected.updateTime ?? selected.createTime ?? '—') }}</text></view>
       </view>
       <view class="o2-form-field">
