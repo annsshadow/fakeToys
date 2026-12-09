@@ -544,11 +544,10 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 </script>
 
 <style scoped>
-.calendar-view { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+.calendar-view { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 
 .view-header {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 24px;
 }
 .header-controls { display: flex; align-items: center; gap: 12px; }
 .nav-btn {
@@ -567,11 +566,11 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 }
 .today-btn:hover { background: var(--brand); color: white; }
 
-.calendar-grid { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.calendar-grid { flex: 0 0 auto; overflow: visible; display: flex; flex-direction: column; }
 .weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
 .weekday { text-align: center; font-size: 12px; color: var(--ink-muted); padding: 8px; font-weight: 500; }
 
-.days-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1fr); gap: 2px; }
+.days-grid { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(72px, auto)); gap: 2px; }
 .day-cell {
   padding: 6px; border-radius: var(--radius-sm); cursor: pointer;
   border: 1px solid transparent; transition: all var(--duration-fast);
@@ -587,7 +586,7 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 .day-event-dot { width: 6px; height: 6px; border-radius: 50%; }
 .more-events { font-size: 10px; color: var(--ink-muted); }
 
-.event-panel { padding: 16px; max-height: 240px; overflow-y: auto; }
+.event-panel { max-height: 240px; overflow-y: auto; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .panel-header h3 { font-size: 14px; color: var(--brand); margin: 0; }
 .close-btn { background: none; border: none; color: var(--ink-muted); cursor: pointer; font-size: 16px; }
@@ -612,7 +611,7 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 .cal-chip{padding:3px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);font-size:12px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-chip:hover{border-color:var(--brand);color:var(--brand)}
 .cal-chip.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
-.event-mgr{padding:16px;display:flex;flex-direction:column;gap:12px}
+.event-mgr{display:flex;flex-direction:column;gap:12px}
 .evt-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:12px}
 .evt-del{margin-left:8px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
@@ -624,7 +623,7 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 }
 /* R300 B3：日程域 AI 令牌覆盖。 */
 .page-shell.calendar-view { transition: background var(--duration-fast) var(--ease-out); }
-.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); padding: var(--space-4) var(--space-5); }
+.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); }
 .page-shell .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
 .page-shell .day-cell { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--space-2); min-height: 72px; transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .page-shell .day-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-elev-2); }
@@ -638,7 +637,7 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 .page-shell .cal-create-wrap { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .page-shell .cal-create-entry { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .page-shell .cal-create-entry:hover { transform: translateY(-1px); box-shadow: var(--shadow-elev-1); }
-.page-shell .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); border-radius: var(--space-4); background: var(--surface); border: 1px solid var(--hairline); }
+.page-shell .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); border-radius: var(--space-4); background: var(--surface); border: 1px solid var(--hairline); }
 .page-shell .cal-create-label { display: flex; flex-direction: column; gap: var(--space-2); font-size: 12px; color: var(--ink-secondary); }
 .page-shell .cal-create-input,
 .page-shell .cal-create-color { border: 1px solid var(--border-subtle); border-radius: var(--space-2); padding: 6px 10px; background: var(--surface); color: var(--ink); }
