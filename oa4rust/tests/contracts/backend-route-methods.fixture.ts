@@ -728,6 +728,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/file/list/{}/prev/{}': ['GET'],
   '/file/list/{}/prev/{}/all': ['GET'],
   '/file/list/{}/prev/{}/referencetype/{}': ['GET'],
+  '/file/permission/get': ['GET'],
   '/file/permission/set': ['POST'],
   '/file/recycle/{}': ['GET'],
   '/file/share/download/share/{}/file/{}': ['GET'],

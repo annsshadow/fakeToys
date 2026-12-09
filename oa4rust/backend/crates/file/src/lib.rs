@@ -808,11 +808,15 @@ pub async fn permission_set(
         .unwrap_or_default()
         .to_string();
     let permissions: Option<Value> = body.get("permissions").cloned();
+    // 权限 JSON 是不透明结构：缺省时落空对象 '{}'，旧实现会把空串写进 JSONB 列直接 500。
     let permissions_str = permissions
         .as_ref()
         .map(|v| serde_json::to_string(v).unwrap_or_default())
-        .unwrap_or_default();
+        .unwrap_or_else(|| "{}".to_string());
 
+    if target_type.is_empty() {
+        return Ok(Json(ActionResult::error("targetType is required")));
+    }
     if target_id.is_empty() {
         return Ok(Json(ActionResult::error("targetId is required")));
     }
@@ -821,8 +825,8 @@ pub async fn permission_set(
     client
         .execute(
             "INSERT INTO FILE_PERMISSION (id, target_type, target_id, permissions, create_time) \
-             VALUES ($1, $2, $3, $4, NOW()) \
-             ON CONFLICT (target_type, target_id) DO UPDATE SET permissions = $4, update_time = NOW()",
+             VALUES ($1, $2, $3, $4::text::jsonb, NOW()) \
+             ON CONFLICT (target_type, target_id) DO UPDATE SET permissions = $4::text::jsonb, update_time = NOW()",
             &[&id, &target_type, &target_id, &permissions_str],
         )
         .await
@@ -845,6 +849,97 @@ pub async fn permission_set(
     ))))
 }
 
+#[utoipa::path(
+    get,
+    path = "/file/permission/get",
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden"),
+        (status = 500, description = "Internal Server Error")
+    ),
+    tag = "file"
+)]
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn permission_get(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 权限配置读：会话存在档（无会话 401），再按目标归属放行（本人或 admin，否则 403）。
+    let sess = require_session(session)?;
+    let target_type = params.get("targetType").cloned().unwrap_or_default();
+    let target_id = params.get("targetId").cloned().unwrap_or_default();
+    if target_type.is_empty() || target_id.is_empty() {
+        return Err(AppError::BadRequest(
+            "targetType and targetId are required".to_string(),
+        ));
+    }
+
+    let client = shared::db::acquire(&pool).await?;
+
+    // 归属门：file / folder 目标取各自表的归属人；未知目标类型没有归属证据，
+    // 只放给 admin（不能把「查不到归属」当成「无主可读」）。
+    let owner_sql = match target_type.as_str() {
+        "file" => Some("SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL"),
+        "folder" => Some("SELECT person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL"),
+        _ => None,
+    };
+    let owner: Option<String> = match owner_sql {
+        Some(sql) => client
+            .query_opt(sql, &[&target_id])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .map(|row| row.get::<_, Option<String>>("person").unwrap_or_default()),
+        None => None,
+    };
+    match owner {
+        Some(owner) => shared::middleware::require_owner(&pool, &sess, &owner).await?,
+        None => {
+            if !shared::middleware::is_admin(&pool, &sess.person_unique).await {
+                return Err(AppError::Forbidden);
+            }
+        }
+    }
+
+    let row = client
+        .query_opt(
+            "SELECT id, permissions::text AS permissions_text, update_time::text AS update_time_text FROM FILE_PERMISSION WHERE target_type = $1 AND target_id = $2",
+            &[&target_type, &target_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let (id, permissions, update_time) = match row {
+        Some(row) => (
+            Value::String(row.get::<_, String>("id")),
+            row.get::<_, Option<String>>("permissions_text")
+                .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+            row.get::<_, Option<String>>("update_time_text")
+                .map(Value::String)
+                .unwrap_or(Value::Null),
+        ),
+        // 未设置权限不是错误：回空结构，调用方不必区分「无配置」与 404。
+        None => (
+            Value::Null,
+            Value::Object(serde_json::Map::new()),
+            Value::Null,
+        ),
+    };
+
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            ("id".to_string(), id),
+            ("targetType".to_string(), Value::String(target_type)),
+            ("targetId".to_string(), Value::String(target_id)),
+            ("permissions".to_string(), permissions),
+            ("updateTime".to_string(), update_time),
+        ]),
+    ))))
+}
 #[cfg(test)]
 mod security_gate_tests;
 #[cfg(test)]
