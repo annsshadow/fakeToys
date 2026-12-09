@@ -151,6 +151,34 @@
         </div>
       </div>
     </div>
+    <div class="cal-messages o2-card" data-testid="calendar-message-section">
+      <div class="panel-header">
+        <h2>日历留言</h2>
+        <span v-if="activeCal" class="cll-note">留言到：{{ activeCal.name || '未命名日历' }}</span>
+        <span v-else class="cll-note">先在上方选择一个日历</span>
+      </div>
+      <div v-if="messagesLoading" class="empty-events" role="status">留言加载中…</div>
+      <div v-else-if="messagesError" class="cll-error" role="alert">
+        {{ messagesError }}
+        <button type="button" class="today-btn" @click="loadMessages">重试</button>
+      </div>
+      <div v-else-if="calMessages.length === 0" class="empty-events"><p>暂无留言。选中日历后可以写下第一条留言。</p></div>
+      <div v-else class="event-list">
+        <div v-for="m in calMessages" :key="m.id" class="event-card" data-testid="calendar-message-item">
+          <div class="event-info">
+            <div class="event-title">{{ m.title || '未命名留言' }}</div>
+            <div class="event-body">{{ m.body || '（无正文）' }}</div>
+            <div class="event-time">{{ m.createTime || '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
+          </div>
+        </div>
+      </div>
+      <form class="evt-form msg-form" data-testid="calendar-message-form" @submit.prevent="createMessage">
+        <input v-model="msgForm.title" class="evt-input" placeholder="留言标题" aria-label="留言标题" required />
+        <input v-model="msgForm.body" class="evt-input" placeholder="留言内容" aria-label="留言内容" />
+        <button type="submit" class="today-btn" :disabled="!activeCal || sendingMessage">{{ sendingMessage ? '发送中…' : '发布留言' }}</button>
+      </form>
+      <div v-if="messageWriteError" class="cll-error" role="alert">{{ messageWriteError }}</div>
+    </div>
     <LocalPromptHost />
   </div>
 </template>
@@ -308,6 +336,72 @@ const evtForm = ref({ title: '', startTime: '', endTime: '', location: '' })
 // 初始加载必须晚于 calListError 等 ref 声明：loadCalendars 首行写 calListError.value，
 // 提前调用会触发暂时性死区（浏览器报 Cannot access 'calListError' before initialization）。
 loadCalendars('my')
+
+// ── 日历留言：读取本人留言 + 选中日历后发布 ───────────────────────
+interface CalMessage {
+  id: string
+  calendarId?: string
+  title?: string
+  body?: string
+  createTime?: string
+}
+const calMessages = ref<CalMessage[]>([])
+const messagesError = ref('')
+const messagesLoading = ref(false)
+const sendingMessage = ref(false)
+const messageWriteError = ref('')
+const msgForm = ref({ title: '', body: '' })
+
+function calendarName(id?: string): string {
+  if (!id) return '未指定日历'
+  const hit = [...myCals.value, ...pubCals.value].find((c) => String(c.id) === String(id))
+  return hit?.name || '其他日历'
+}
+
+async function loadMessages(): Promise<void> {
+  messagesLoading.value = true
+  messagesError.value = ''
+  try {
+    // GET /calendar_assemble_control/message/list —— 后端只返回当前登录人自己的留言。
+    const r: any = await api.get('/calendar_assemble_control/message/list')
+    const raw = (r?.data?.data ?? r?.data ?? []) as any
+    calMessages.value = (Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : []) as CalMessage[]
+  } catch (e) {
+    // 失败保留旧留言并显式报错，不能和「确实没有留言」混成同一种空态。
+    messagesError.value = describeListError('日历留言加载失败', e)
+  } finally {
+    messagesLoading.value = false
+  }
+}
+
+async function createMessage(): Promise<void> {
+  if (sendingMessage.value) return
+  if (!activeCal.value) {
+    toast.error('请先选择一个日历')
+    return
+  }
+  const title = msgForm.value.title.trim()
+  if (!title) {
+    toast.error('请输入留言标题')
+    return
+  }
+  sendingMessage.value = true
+  messageWriteError.value = ''
+  try {
+    // POST /calendar_assemble_control/message —— 后端按 calendarId/title/body 取值，留言人取会话身份。
+    await api.post('/calendar_assemble_control/message', { calendarId: activeCal.value.id, title, body: msgForm.value.body.trim() })
+    msgForm.value = { title: '', body: '' }
+    toast.success('留言已发布')
+    await loadMessages()
+  } catch (e: any) {
+    // 后端信封原文直接展示，不自行改写为成功。
+    messageWriteError.value = '留言发布失败：' + (e?.message ?? '')
+  } finally {
+    sendingMessage.value = false
+  }
+}
+
+loadMessages()
 
 async function selectCalendar(c: CalItem): Promise<void> {
   activeCal.value = c
@@ -607,6 +701,10 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
 .cll-note{font-size:12px;color:var(--ink-muted)}
 .cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--brand);background:var(--surface-2);color:var(--ink);font-size:12px;cursor:pointer}
 .cll-chip.on{background:var(--brand-soft);box-shadow:0 0 8px var(--brand-soft)}
+.cal-messages{display:flex;flex-direction:column;gap:8px}
+.msg-form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:center}
+.event-body{font-size:12px;color:var(--ink-secondary);margin-top:2px}
+@media (max-width: 720px) { .msg-form{grid-template-columns:1fr} }
 .cal-chip-row{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 0}
 .cal-chip{padding:3px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);font-size:12px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-chip:hover{border-color:var(--brand);color:var(--brand)}
