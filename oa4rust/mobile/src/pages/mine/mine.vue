@@ -268,6 +268,18 @@ async function changePassword() {
   font-size: 24rpx;
   color: var(--color-text-secondary);
 }
+/* 品牌渐变上的文字必须有高对比前景：白字对最深端 6.29:1；暗色主题品牌填充变浅紫 #818cf8，改用深色前景 6.06:1。 */
+.card.ai-brand-fill .name,
+.card.ai-brand-fill .sub {
+  color: var(--color-surface);
+}
+[data-theme='dark'] .card.ai-brand-fill .name,
+[data-theme='dark'] .card.ai-brand-fill .sub {
+  color: var(--dark-surface);
+}
+[data-theme='dark'] .avatar {
+  color: var(--dark-surface);
+}
 .rows {
   background: var(--color-surface);
   border-radius: 20rpx;

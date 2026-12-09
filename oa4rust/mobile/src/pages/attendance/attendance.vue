@@ -5,6 +5,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { type AttendancePreCheck, attendanceApi } from '@/services'
+import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { parseServerDate } from '@/utils/datetime'
 import { describeLoadError } from '@/utils/loadList'
@@ -247,7 +248,7 @@ function statText(): string {
           <view v-for="r in todayRecords()" :key="r.id" class="o2-list-row">
             <view class="rec-main">
               <text class="rec-type">{{ labelOf(r.checkInType) }}</text>
-              <text class="rec-result">{{ r.checkInResult || '正常' }}</text>
+              <text class="rec-result">{{ statusLabel(r.checkInResult) || '正常' }}</text>
             </view>
             <view class="rec-meta">{{ r.sourceType ? `${r.sourceType} · ` : '' }}{{ fmtTime(r.createTime) }}</view>
           </view>
@@ -282,7 +283,7 @@ function statText(): string {
         <view v-for="d in myDetails" :key="d.id" class="o2-list-row">
           <view class="rec-main">
             <text class="rec-type">{{ d.date || '—' }}</text>
-            <text class="rec-result">{{ d.status || '正常' }}</text>
+            <text class="rec-result">{{ statusLabel(d.status) || '正常' }}</text>
           </view>
         </view>
       </view>
