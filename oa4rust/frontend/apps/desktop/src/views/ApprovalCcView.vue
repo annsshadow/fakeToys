@@ -1,16 +1,12 @@
 <template>
   <div class="approval-cc page-shell" data-testid="approval-cc-view">
-    <header class="cc-hero o2-card">
-      <h1>抄送我的</h1>
-      <p>这里只列出抄送给我的待阅记录，审批办理请到待我审批。</p>
-    </header>
+    <PageHeader title="抄送我的" subtitle="这里只列出抄送给我的待阅记录，审批办理请到待我审批。" />
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
-      <h2>待阅概览</h2>
-      <p class="cc-count">{{ rows.length }}</p>
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ rows.length }} 条</span></div>
       <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；已读状态按记录 xread 显示；仅列出抄送给我的待阅记录。</p>
     </section>
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
-      <h2>待阅列表</h2>
+      <div class="o2-panel-head"><h2>待阅列表</h2><span class="o2-panel-head__meta">共 {{ rows.length }} 条</span></div>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
       <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button></div>
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
@@ -33,8 +29,7 @@
     <Pagination :page="page" :page-size="pageSize" :total="rows.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
     <section class="o2-card back-section" role="region" aria-label="返回审批">
       <h2>返回审批</h2>
-      <p>需要处理审批任务时，前往待我审批。</p>
-      <router-link class="o2-cta-link" to="/approval/todo">前往待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+      <p class="back-line">需要处理审批任务时，前往 <router-link class="o2-cta-link" to="/approval/todo">待我审批 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></p>
     </section>
   </div>
 </template>
@@ -42,7 +37,7 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { Pagination, StatusTag } from '@oa4rust/ui'
+import { PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
 import { describeListError } from './listQuery'
 import { requireSuccess } from './envelopeGuard'
 interface CcRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; xread?: boolean }
@@ -66,13 +61,10 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 </script>
 <style scoped>
 /* 卡片 / 标题 / 胶囊 / CTA 一律消费 o2-design.css 与共享组件，本页只保留行布局。 */
-.approval-cc { max-width: 1180px; margin: 0 auto; }
-.cc-hero { margin-bottom: var(--space-3); }
-.cc-hero h1 { margin: 0 0 6px; color: var(--ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
-.cc-hero p { margin: 0; color: var(--ink-muted); font-size: var(--font-size-sm); }
 .overview-section, .list-section, .back-section { margin-bottom: var(--space-3); }
-.cc-count { margin: 0; color: var(--ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
-.cc-limit { margin: var(--space-1) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.cc-limit { margin: 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.back-section h2 { margin: 0 0 var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.back-line { margin: 0; color: var(--ink-secondary); font-size: var(--font-size-sm); }
 .cc-state { padding: var(--space-3); color: var(--ink-muted); font-size: var(--font-size-sm); }
 .cc-error { display: flex; align-items: center; gap: var(--space-2); color: var(--color-error); }
 .cc-rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
