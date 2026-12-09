@@ -1247,4 +1247,134 @@ mod u3_tests {
             .execute("DELETE FROM auth_person WHERE id = $1", &[&T22_ADMIN])
             .await;
     }
+
+    // ── 文档写操作审计：x_cms_log 生产端 → /log/list 消费端闭环 ─────────────
+
+    #[tokio::test]
+    async fn u3_document_writes_leave_audit_log_readable_via_log_list_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+
+        // create 走真实写端点，doc id 由后端生成。
+        let (status, body) = call(
+            "POST",
+            "/document",
+            Some(json!({"title": "u3 log doc"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"), "{body}");
+        let doc_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // 读端：/log/list 是 x_cms_log 的只读消费面，信封 shape 不变。
+        let (status, logs) = call("GET", "/log/list", None, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(logs["type"], json!("success"));
+        let pick = |rows: &[serde_json::Value], ty: &str| -> Vec<serde_json::Value> {
+            rows.iter()
+                .filter(|r| r["doc_id"] == json!(doc_id) && r["operation_type"] == json!(ty))
+                .cloned()
+                .collect()
+        };
+        let rows = logs["data"].as_array().unwrap();
+        let created = pick(rows, "create");
+        assert_eq!(created.len(), 1, "{logs}");
+        assert_eq!(created[0]["person_id"], json!(OWNER));
+        assert_eq!(created[0]["operation_level"], json!("info"));
+        assert!(
+            created[0]["create_time"].is_string(),
+            "create_time must stay raw: {logs}"
+        );
+
+        // update
+        let (status, body) = call(
+            "POST",
+            &format!("/document/{doc_id}/update"),
+            Some(json!({"title": "u3 log doc v2"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // publish
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let rows = logs["data"].as_array().unwrap();
+        assert_eq!(
+            pick(rows, "publish").len(),
+            1,
+            "publish must add exactly one row: {logs}"
+        );
+
+        // review（带审核意见）
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}/review"),
+            Some(json!({"opinion": "ok-review"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // cancel
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}/cancel"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // delete（软删，审计 level 必须是 warn）
+        let (status, body) = call(
+            "DELETE",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let rows = logs["data"].as_array().unwrap();
+        assert_eq!(pick(rows, "update").len(), 1, "{logs}");
+        assert_eq!(pick(rows, "publish_cancel").len(), 1, "{logs}");
+        let reviews = pick(rows, "review");
+        assert_eq!(reviews.len(), 1, "{logs}");
+        assert_eq!(reviews[0]["operation_level"], json!("warn"));
+        assert!(reviews[0]["operation_detail"]
+            .as_str()
+            .unwrap()
+            .contains("ok-review"));
+        let deletes = pick(rows, "delete");
+        assert_eq!(deletes.len(), 1, "{logs}");
+        assert_eq!(deletes[0]["operation_level"], json!("warn"));
+        assert_eq!(deletes[0]["person_id"], json!(OWNER));
+
+        // 清理：审计日志、审核留痕与文档本身（delete 是软删，测试用硬删）。
+        let _ = client
+            .execute("DELETE FROM x_cms_log WHERE doc_id = $1", &[&doc_id])
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id = $1",
+                &[&doc_id],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&doc_id])
+            .await;
+    }
 }
