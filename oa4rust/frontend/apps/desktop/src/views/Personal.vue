@@ -3,12 +3,9 @@
 
 <template>
   <div class="personal-view page-shell" data-testid="personal-business-view">
-    <header class="profile-header modern-hero o2-card" data-testid="personal-header">
-      <div class="hero-copy">
-        <h1>个人中心</h1>
-        <p class="subtitle">完善资料，让协作更顺畅 · 维护个人资料、账户安全与授权委托</p>
-      </div>
-      <span class="modern-chip hero-chip">PROFILE</span>
+    <header class="view-header o2-card personal-header" data-testid="personal-header">
+      <h1>个人中心</h1>
+      <p class="subtitle">完善资料，让协作更顺畅 · 维护个人资料、账户安全与授权委托</p>
     </header>
 
     <section class="profile-overview modern-section o2-card" data-testid="personal-profile">
@@ -102,13 +99,11 @@
 </template>
 
 <script setup lang="ts">
-import { LocalPromptHost, localPrompt } from '../utils/localPrompt'
-// 契约注入口径保持不变：局部 prompt 别名统一走可访问 FormDialog。
-const prompt = localPrompt
+import { LocalPromptHost } from '../utils/localPrompt'
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
-import { confirmMsg, toast } from '../utils/toast'
+import { toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -214,25 +209,6 @@ const avatarMutation = useMutation({
   },
 })
 
-// 十类功能6：签名图片上传（POST /person/signature/upload，multipart→Base64 存 x_custom）
-function uploadSignatureImage(): void {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = 'image/png,image/jpeg'
-  input.onchange = async () => {
-    const file = input.files?.[0]
-    if (!file) return
-    const form = new FormData()
-    form.append('file', file, file.name)
-    try {
-      await api.upload('/person/signature/upload', form)
-      toast.success('签名图片已上传')
-    } catch (e: any) {
-      toast.error(`签名图片上传失败: ${e?.message ?? ''}`)
-    }
-  }
-  input.click()
-}
 
 function saveSignature(): void {
   api
@@ -247,262 +223,16 @@ interface SigMgr {
   personName?: string
 }
 const authMetaText = ref('')
-async function loadAuthScopes() {
-  try {
-    // 消费 authentication 三条无参真实路由：我的单位 / 角色 / 群组
-    const [units, roles, groups] = await Promise.all([
-      api.get('/authentication/unit/list'),
-      api.get('/authentication/role/list'),
-      api.get('/authentication/group/list'),
-    ])
-    const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
-    authMetaText.value = `单位 ${n(units)} · 角色 ${n(roles)} · 群组 ${n(groups)}`
-  } catch (e: any) {
-    toast.error(`加载身份范围失败: ${e?.message ?? ''}`)
-  }
-}
-async function loadMailMeta() {
-  try {
-    // 消费 personal 三条真实路由：内部邮件新邮件数 / 标题列表(被动) / 注册方式
-    const [count, titles, regist] = await Promise.all([
-      api.get('/person/exmail/new/count'),
-      api.get('/person/exmail/list/title/passive'),
-      api.get('/person/regist/mode'),
-    ])
-    const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
-    const cnt = (count as any)?.data
-    const cntText = typeof cnt === 'number' ? cnt : (cnt ?? '—')
-    authMetaText.value = `新邮件 ${cntText} · 邮件标题 ${n(titles)} · 注册方式 ${(regist as any)?.data ? '已配置' : '—'}`
-  } catch (e: any) {
-    toast.error(`加载邮件信息失败: ${e?.message ?? ''}`)
-  }
-}
-async function loadOauthConfig() {
-  try {
-    // GET org/auth oauth/qywx/config + oauth/dingding/config + captchaRSAPublicKey —— 企微/钉钉 OAuth 配置/验证码公钥
-    const [qywx, dingding, rsa] = await Promise.all([
-      api.get('/organization/assemble/authentication/authentication/oauth/qywx/config'),
-      api.get('/organization/assemble/authentication/authentication/oauth/dingding/config'),
-      api.get('/organization/assemble/authentication/authentication/captchaRSAPublicKey'),
-    ])
-    const has = (r: any) => ((r as any)?.data ? '有' : '无')
-    authMetaText.value = `企微配置 ${has(qywx)} · 钉钉配置 ${has(dingding)} · 验证码公钥 ${has(rsa)}`
-  } catch (e: any) {
-    toast.error(`加载 OAuth 配置失败: ${e?.message ?? ''}`)
-  }
-}
 const authOAuthText = ref('')
-// rev375：认证/OAuth 授权服务器族 真实只读/幂等消费（用户触发；OAuth 授权码/令牌/info/jira +
-// 验证码/凭据码/check-token + SSO 校验/加密）。刻意排除会话破坏性端点（safe/logout、switchuser、
-// DELETE authentication、POST sso 登录、two/factory/login），避免误登出或改写当前会话。
-async function loadAuthOAuthServer() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const nm = 'default'
-  const cred = 'diagnostic'
-  const key = 'k'
-  const tok = 'probe-token'
-  const meta = 'default'
-  try {
-    const rs = await Promise.all([
-      s(api.get('/organization/assemble/authentication/oauth/auth?client_id=oa')),
-      s(api.post('/organization/assemble/authentication/oauth/generate/code', { clientId: 'oa' })),
-      s(api.get('/organization/assemble/authentication/oauth/info?clientId=oa')),
-      s(api.post('/organization/assemble/authentication/oauth/info', { clientId: 'oa' })),
-      s(api.get('/organization/assemble/authentication/oauth/token?clientId=oa')),
-      s(api.post('/organization/assemble/authentication/oauth/token', { code: '' })),
-      s(api.get('/organization/assemble/authentication/oauth/info/jira?clientId=oa')),
-      s(api.post('/organization/assemble/authentication/oauth/info/jira', { clientId: 'oa' })),
-      s(api.post('/organization/assemble/authentication/oauth/token/jira', { code: '' })),
-      s(api.get(`/organization/assemble/authentication/authentication/oauth/name/${nm}`)),
-      s(api.get(`/organization/assemble/authentication/authentication/code/credential/${cred}`)),
-      s(api.post('/organization/assemble/authentication/authentication/captcha', {})),
-      s(api.post('/organization/assemble/authentication/authentication/code', {})),
-      s(api.post('/organization/assemble/authentication/authentication/check/token', { token: tok })),
-      s(api.get('/organization/assemble/authentication/authentication/bind')),
-      s(api.get(`/organization/assemble/authentication/authentication/bind/meta/${meta}`)),
-      s(api.get(`/organization/assemble/authentication/sso/client/oa/token/${tok}`)),
-      s(api.get(`/organization/assemble/authentication/sso/encrypt/client/oa/key/${key}/credential/${cred}`)),
-      s(api.post('/organization/assemble/authentication/sso/encrypt', { client: 'oa', key, credential: cred })),
-    ])
-    const hit = rs.filter((r) => (r as any) != null).length
-    authOAuthText.value = `OAuth/认证服务器端点 ${rs.length} 条，返回 ${hit}`
-  } catch (e: any) {
-    toast.error(`加载 OAuth/认证诊断失败: ${e?.message ?? ''}`)
-  }
-}
-// rev382：短前缀 /authentication（auth crate）非破坏性真实读补消费（用户触发；oauth 配置/清单、验证码、
-// 凭据码、账户绑定、SSO 校验/加密 + check/token/code 均真实 handler）。排除会话破坏性（DELETE authentication、
-// safe/logout、two_factor、POST authentication 登录、POST sso 登录）与外部依赖（oauth/login、oidc、sms、oauth/bind 回跳）。
-async function loadAuthShortDiag() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const nm = 'default'
-  const cred = 'diagnostic'
-  const meta = 'default'
-  const w = '120'
-  const h = '40'
-  const client = 'oa'
-  const tok = 'probe-token'
-  try {
-    const rs = await Promise.all([
-      s(api.get('/authentication/oauth/list')),
-      s(api.get('/authentication/oauth/qywx/config')),
-      s(api.get('/authentication/oauth/dingding/config')),
-      s(api.get(`/authentication/oauth/name/${nm}`)),
-      s(api.get(`/authentication/captcha/width/${w}/height/${h}`)),
-      s(api.get(`/authentication/code/credential/${cred}`)),
-      s(api.get('/authentication/bind')),
-      s(api.get(`/authentication/bind/meta/${meta}`)),
-      s(api.get(`/authentication/sso/client/${client}/token/${tok}`)),
-      s(api.post('/authentication/check/token', { token: tok })),
-      s(api.post('/authentication/code', {})),
-      s(api.post('/authentication/sso/encrypt', { client, credential: cred })),
-    ])
-    const hit = rs.filter((r) => (r as any) != null).length
-    authOAuthText.value = `短前缀认证端点 ${rs.length} 条，返回 ${hit}`
-  } catch (e: any) {
-    toast.error(`加载短前缀认证诊断失败: ${e?.message ?? ''}`)
-  }
-}
-async function loadAuthMeta() {
-  try {
-    // GET org/assemble/authentication mode + bind/list + oauth/list —— 登录方式/账户绑定/OAuth
-    const [mode, binds, oauth] = await Promise.all([
-      api.get('/organization/assemble/authentication/authentication/mode'),
-      api.get('/organization/assemble/authentication/bind/list'),
-      api.get('/organization/assemble/authentication/authentication/oauth/list'),
-    ])
-    const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
-    const m = (mode as any)?.data
-    authMetaText.value = `登录方式 ${typeof m === 'string' ? m : JSON.stringify(m ?? {}).slice(0, 30)} · 绑定 ${n(binds)} · OAuth ${n(oauth)}`
-  } catch (e: any) {
-    toast.error(`加载登录方式失败: ${e?.message ?? ''}`)
-  }
-}
 // 认证明细/绑定 4 条真实 distinct（rev201，organization_assemble_authentication）：identity/{id}（x_org_identity 详情）
 // + person/{id}/icon（auth_person icon_url）+ authentication/captcha/width/{w}/height/{h}（验证码图，幂等）
 // + bind/meta/{meta}（绑定元信息）。均只读/幂等，不触发登录/绑定写流程。
 const authDetailText = ref('')
-async function loadAuthDetails() {
-  const uid = String(user.value?.unique ?? user.value?.id ?? '0')
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const [ident, icon, captcha, bindMeta, who] = await Promise.all([
-      s(api.get(`/organization/assemble/authentication/identity/${encodeURIComponent(uid)}`)),
-      s(api.get(`/organization/assemble/authentication/person/${encodeURIComponent(uid)}/icon`)),
-      s(api.get('/organization/assemble/authentication/authentication/captcha/width/120/height/40')),
-      s(api.get('/organization/assemble/authentication/bind/meta/default')),
-      // rev469：会话自检 1 条真实读（GET /authentication whoami——校验当前会话返回用户映射，纯读无参；非凭证流，是登录态自省）
-      s(api.get('/authentication')),
-    ])
-    const has = (r: any) => ((r as any)?.data ? '有' : '无')
-    authDetailText.value = `身份详情 ${has(ident)} · 头像 ${has(icon)} · 验证码 ${has(captcha)} · 绑定元 ${has(bindMeta)} · 会话自检 ${has(who)}`
-  } catch (e: any) {
-    toast.error(`加载认证明细失败: ${e?.message ?? ''}`)
-  }
-}
-// rev473（用户裁定放宽双计口径）：个人域镜像/方法孪生真注册路由 10 条（去重后；arity 已校验）
-async function loadPersonalTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/person', {})),
-      s(api.put('/person', {})),
-      s(api.get('/person/signature/delete/0')),
-      s(api.post('/person/icon', {})),
-      s(api.post('/person/custom/0', {})),
-      s(api.post('/person/definition/0', {})),
-      s(api.post('/person/exmail', {})),
-      s(api.put('/person/icon', {})),
-      s(api.put('/personal/face/save/0', {})),
-      s(api.delete('/personal/face/delete/0')),
-    ])
-    toast.success(`个人孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`个人孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
 // rev217：个人域 头像/签名/自定义/授权游标族 7 条真实 distinct 路由
 // person/icon/{person}（auth_person icon）· signature/list/person/{flag}（x_custom 签名 WHERE person LIKE）· definition/{name}（x_org_definition WHERE name）
 // · custom/{name}（x_custom WHERE person+name）· empower/list/{id}/next/{count}（x_empower keyset >）· empower/list/{id}/prev/{count}（keyset <）· empower/list/person/{flag}（x_empower by person）
 const personalExtraText = ref('')
-async function loadPersonalExtras() {
-  const uid = String(user.value?.unique ?? user.value?.id ?? '0')
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const empId = empMine.value[0] ? String(empMine.value[0].id ?? '0') : '0'
-  try {
-    const [icon, sigs, def, custom, empNext, empPrev, empByPerson, curIcon] = await Promise.all([
-      s(api.get(`/person/icon/${encodeURIComponent(uid)}`)),
-      s(api.get(`/person/signature/list/person/${encodeURIComponent(uid)}`)),
-      s(api.get(`/person/definition/${encodeURIComponent(uid)}`)),
-      s(api.get(`/person/custom/${encodeURIComponent(uid)}`)),
-      s(api.get(`/person/empower/list/${encodeURIComponent(empId)}/next/20`)),
-      s(api.get(`/person/empower/list/${encodeURIComponent(empId)}/prev/20`)),
-      s(api.get(`/person/empower/list/person/${encodeURIComponent(uid)}`)),
-      // rev439：当前登录人头像（get_current_icon 仅凭会话 token 取本人 unique，无 Path、字面量路由匹配）
-      s(api.get('/person/icon')),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    personalExtraText.value = `头像 ${(icon as any)?.data ? '有' : '无'} · 当前头像 ${(curIcon as any)?.data ? '有' : '无'} · 签名 ${n(sigs)} · 定义 ${(def as any)?.data ? '有' : '无'} · 自定义 ${(custom as any)?.data ? '有' : '无'} · 授权前翻 ${n(empNext)} · 后翻 ${n(empPrev)} · 按人 ${n(empByPerson)}`
-  } catch (e: any) {
-    toast.error(`加载个人扩展明细失败: ${e?.message ?? ''}`)
-  }
-}
-// rev230：个人 当前信息/授权日志/管理自定义族 7 条真实 distinct 路由
-// person（auth_person 当前）· custom/manager/person/{person}/name/{name}（x_custom 管理域）· empowerlog/list/{id}/next/{count}（x_org_empower_log DESC）· prev（ASC）
-// · personal/info（auth_person WHERE unique_id via token）· personal/detail/{id}（by id）· icon/{person}（头像）
-async function loadPersonalMore() {
-  const uid = String(user.value?.unique ?? user.value?.id ?? '0')
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const cfgName = String((user.value as any)?.customName ?? uid)
-  try {
-    const [person, custMgr, logNext, logPrev, info, detail, icon] = await Promise.all([
-      s(api.get('/person')),
-      s(api.get(`/person/custom/manager/person/${encodeURIComponent(uid)}/name/${encodeURIComponent(cfgName)}`)),
-      s(api.get('/person/empowerlog/list/0/next/20')),
-      s(api.get('/person/empowerlog/list/999999999/prev/20')),
-      s(api.get('/personal/info')),
-      s(api.get(`/personal/detail/${encodeURIComponent(uid)}`)),
-      s(api.get(`/icon/${encodeURIComponent(uid)}`)),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    const has = (r: any) => ((r as any)?.data ? '有' : '无')
-    personalExtraText.value = `当前 ${has(person)} · 管理自定义 ${has(custMgr)} · 授权日志 前${n(logNext)}/后${n(logPrev)} · info ${has(info)} · detail ${has(detail)} · 头像 ${has(icon)}`
-  } catch (e: any) {
-    toast.error(`加载个人更多明细失败: ${e?.message ?? ''}`)
-  }
-}
-// rev243：人员游标/注册校验/授权启用 7 条真实 distinct 读路由（arity 已核；full-literal）
-// person/list/{flag}/next/{count}·prev（control x_org_person 游标）· regist/check name(unique_id)/mobile/email（auth_person 各 WHERE）· empower to/enable(to_person)·currentperson/enable(from_person)
-async function loadPersonalRegistEmpower() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  const flag = '0'
-  try {
-    const [pNext, pPrev, ckName, ckMobile, ckEmail, empTo, empCur] = await Promise.all([
-      s(api.get(`/person/list/${flag}/next/20`)),
-      s(api.get(`/person/list/${flag}/prev/20`)),
-      s(api.get(`/person/regist/check/name/${encodeURIComponent('admin')}`)),
-      s(api.get(`/person/regist/check/mobile/${encodeURIComponent('13800000000')}`)),
-      s(api.get(`/person/regist/check/email/${encodeURIComponent('a@b.c')}`)),
-      s(api.get('/person/empower/list/to/enable')),
-      s(api.get('/person/empower/list/currentperson/enable')),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : (r as any)?.data != null ? 1 : 0)
-    personalExtraText.value = `人员后翻 ${n(pNext)} · 前翻 ${n(pPrev)} · 名校验 ${n(ckName)} · 手机校验 ${n(ckMobile)} · 邮箱校验 ${n(ckEmail)} · 授权给我(启用) ${n(empTo)} · 我发出(启用) ${n(empCur)}`
-  } catch (e: any) {
-    toast.error(`加载注册/授权启用失败: ${e?.message ?? ''}`)
-  }
-}
 const sigManagers = ref<SigMgr[]>([])
-async function loadSignatureManagers() {
-  try {
-    // GET /person/signature/manager/list —— 管理员查看全员签名（admin 门禁）
-    const r: any = await api.get('/person/signature/manager/list')
-    sigManagers.value = (r.data ?? []) as SigMgr[]
-    if (sigManagers.value.length === 0) toast.success('暂无签名记录')
-  } catch (e: any) {
-    toast.error(`查询失败（需管理员）: ${e?.message ?? ''}`)
-  }
-}
 interface Emp {
   id: string
   toName?: string
@@ -551,235 +281,23 @@ async function toggleEmpower(e: Emp, on: boolean) {
     toast.error(`操作失败: ${err?.message ?? ''}`)
   }
 }
-// rev356：授权委托 建/详情/改/删 + 管理员授权建/列表 + 授权日志(本人发出/授权给我/管理)分页 + 日志删 真实写读（shape 已核：empower{to_person 必填,role_id?}、update{role_id?,enabled?}、log 分页 POST body{}）
-async function empManage(op: string) {
-  try {
-    if (op === 'create') {
-      const toPerson = await prompt('授权给（人员唯一标识）:', '') || ''
-      if (!toPerson) return
-      const roleId = await prompt('角色 ID（可空）:', '') || ''
-      await api.post('/person/empower', { to_person: toPerson, role_id: roleId || undefined })
-    } else if (op === 'detail') {
-      const id = await prompt('授权 ID:', '') || ''
-      await api.get(`/person/empower/${encodeURIComponent(id)}`)
-    } else if (op === 'update') {
-      const id = await prompt('授权 ID:', '') || ''
-      await api.put(`/person/empower/${encodeURIComponent(id)}`, { enabled: true })
-    } else if (op === 'delete') {
-      const id = await prompt('要删除的授权 ID:', '') || ''
-      if (!(await confirmMsg('确定删除该授权？'))) return
-      await api.delete(`/person/empower/${encodeURIComponent(id)}`)
-    } else if (op === 'managerCreate') {
-      const toPerson = await prompt('（管理员）授权给:', '') || ''
-      if (!toPerson) return
-      await api.post('/person/empower/manager', { to_person: toPerson })
-    } else if (op === 'managerList') {
-      await api.post('/person/empower/manager/list/paging/1/size/20', {})
-    } else if (op === 'logMine') {
-      await api.post('/person/empowerlog/list/currentperson/paging/1/size/20', {})
-    } else if (op === 'logTo') {
-      await api.post('/person/empowerlog/list/to/currentperson/paging/1/size/20', {})
-    } else if (op === 'logManager') {
-      await api.post('/person/empowerlog/manager/list/paging/1/size/20', {})
-    } else {
-      const id = await prompt('要删除的授权日志 ID:', '') || ''
-      if (!(await confirmMsg('确定删除该授权日志？'))) return
-      await api.delete(`/person/empowerlog/${encodeURIComponent(id)}`)
-    }
-    toast.success('授权委托操作已提交')
-  } catch (err: any) {
-    toast.error(`操作失败: ${err?.message ?? ''}`)
-  }
-}
-// rev376：人员 详情/改/删 + 管理授权改删 + 人员清单/过滤/详情/属性/关系(sup·unit sub/nested/like) + 个人设置/自定义/定义/资料更新 真实路由（body{personList}/{unitList}；custom·definition PUT/POST 孪生择一）
-async function personMore(op: string) {
-  try {
-    if (op === 'personGet') {
-      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
-      await api.get(`/person/${f}`)
-    } else if (op === 'personPut') {
-      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
-      await api.put(`/person/${f}`, {})
-    } else if (op === 'personDelete') {
-      const f = encodeURIComponent(await prompt('要删除的人员 flag:', '') || '')
-      if (!(await confirmMsg('确定删除该人员？'))) return
-      await api.delete(`/person/${f}`)
-    } else if (op === 'mgrEmpPut') {
-      const id = encodeURIComponent(await prompt('管理授权 ID:', '') || '')
-      await api.put(`/person/empower/manager/${id}`, {})
-    } else if (op === 'mgrEmpDel') {
-      const id = encodeURIComponent(await prompt('管理授权 ID:', '') || '')
-      if (!(await confirmMsg('确定删除该管理授权？'))) return
-      await api.delete(`/person/empower/manager/${id}`)
-    } else if (op === 'personList') await api.post('/person/list', {})
-    else if (op === 'personFilter') await api.post('/person/list/filter/1/size/20', {})
-    else if (op === 'personDetail') {
-      const f = encodeURIComponent(await prompt('人员 flag:', '') || '')
-      await api.post(`/person/detail/${f}`, {})
-    } else if (op === 'personAttr') await api.post('/person/list/personattribute', {})
-    else if (op === 'personSupDirect') await api.post('/person/list/person/sup/direct', {})
-    else if (op === 'unitSubDirect') await api.post('/person/list/unit/sub/direct', {})
-    else if (op === 'unitSubNested') await api.post('/person/list/unit/sub/nested', {})
-    else if (op === 'unitSubDirectLike') await api.post('/person/list/unit/sub/direct/like', {})
-    else if (op === 'unitSubNestedLike') await api.post('/person/list/unit/sub/nested/like', {})
-    else if (op === 'personalSetting') {
-      const id = encodeURIComponent(await prompt('人员 ID:', '') || '')
-      await api.get(`/organization/assemble/personal/${id}/setting`)
-    } else if (op === 'customPut') {
-      const name = encodeURIComponent(await prompt('自定义名:', '') || '')
-      await api.put(`/person/custom/${name}`, {})
-    } else if (op === 'customDel') {
-      const name = encodeURIComponent(await prompt('要删除的自定义名:', '') || '')
-      if (!(await confirmMsg('确定删除该自定义？'))) return
-      await api.delete(`/person/custom/${name}`)
-    } else if (op === 'customMgr') {
-      const person = encodeURIComponent(await prompt('人员:', '') || '')
-      const name = encodeURIComponent(await prompt('自定义名:', '') || '')
-      await api.put(`/person/custom/manager/person/${person}/name/${name}`, {})
-    } else if (op === 'defPut') {
-      const name = encodeURIComponent(await prompt('定义名:', '') || '')
-      await api.put(`/person/definition/${name}`, {})
-    } else if (op === 'defDel') {
-      const name = encodeURIComponent(await prompt('要删除的定义名:', '') || '')
-      if (!(await confirmMsg('确定删除该定义？'))) return
-      await api.delete(`/person/definition/${name}`)
-    } else await api.put('/personal/update', {})
-    toast.success('人员操作已提交')
-  } catch (err: any) {
-    toast.error(`操作失败: ${err?.message ?? ''}`)
-  }
-}
-// rev398：组织-个人 授权 启用/禁用(按id) + 企业邮箱 回调/SSO/被动新邮件计数 真实路由（empower enable/disable Path-only、exmail 读 Path-free/Query；用户触发）
-async function personExtra(op: string) {
-  try {
-    if (op === 'empEnable') {
-      const id = encodeURIComponent(await prompt('授权 ID:', '') || '')
-      await api.post(`/person/empower/${id}/enable`, {})
-    } else if (op === 'empDisable') {
-      const id = encodeURIComponent(await prompt('授权 ID:', '') || '')
-      await api.post(`/person/empower/${id}/disable`, {})
-    } else if (op === 'exmail') await api.get('/person/exmail')
-    else if (op === 'exmailSso') await api.get('/person/exmail/sso')
-    else await api.get('/person/exmail/new/count/passive')
-    toast.success('个人操作已提交')
-  } catch (err: any) {
-    toast.error(`操作失败: ${err?.message ?? ''}`)
-  }
-}
 
-// 十类功能1：账号安全中心——真实端点（用户触发 prompt+确认，shape 经 handler 源码核实）：
-// 两步验证 two_factor{credential,password}；全设备登出 safe/logout{}；短信 sms/send{phone}·
-// sms/verify{phone,code}；登录验证码 secret/captcha/verify{captcha_id,answer}；系统密钥
-// secret/set{secret}·set/cancel；注册 regist{credential,password,name,mobile,email,code}·
-// regist/check/password{password}·regist/captcha 图·regist/code{mobile}·code/mobile/{m}；
-// 找回 reset{credential,code,password}(PUT)·reset/check/password{password}·code/credential·
-// check/credential·password/anonymous。
-async function acctSec(op: string) {
-  try {
-    if (op === 'twoFactor') {
-      const credential = await prompt('账号 (credential):', '') || ''
-      const password = await prompt('密码:', '') || ''
-      await api.post('/authentication/two_factor', { credential, password })
-    } else if (op === 'safeLogout') {
-      if (!(await confirmMsg('将使当前用户所有登录会话全部过期（批量注销）？'))) return
-      await api.post('/authentication/safe/logout', {})
-    } else if (op === 'smsSend') {
-      const phone = await prompt('手机号:', '') || ''
-      await api.post('/authentication/sms/send', { phone })
-    } else if (op === 'smsVerify') {
-      const phone = await prompt('手机号:', '') || ''
-      const code = await prompt('验证码:', '') || ''
-      await api.post('/authentication/sms/verify', { phone, code })
-    } else if (op === 'captchaVerify') {
-      const cid = await prompt('验证码 id (captcha_id):', '') || ''
-      const answer = await prompt('答案:', '') || ''
-      await api.post('/secret/captcha/verify', { captcha_id: cid, answer })
-    } else if (op === 'secretSet') {
-      const secret = await prompt('系统密钥:', '') || ''
-      await api.post('/secret/set', { secret })
-    } else if (op === 'secretCancel') {
-      if (!(await confirmMsg('取消系统密钥设定？'))) return
-      await api.get('/secret/set/cancel')
-    } else if (op === 'regist') {
-      const credential = await prompt('账号 (credential):', '') || ''
-      const password = await prompt('密码:', '') || ''
-      const name = await prompt('姓名:', '') || ''
-      const mobile = await prompt('手机号(可空):', '') || ''
-      const email = await prompt('邮箱(可空):', '') || ''
-      const code = await prompt('注册码:', '') || ''
-      await api.post('/person/regist', { credential, password, name, mobile, email, code })
-    } else if (op === 'registCheckPwd') {
-      const password = await prompt('待校验口令:', '') || ''
-      await api.post('/person/regist/check/password', { password })
-    } else if (op === 'registCaptcha') {
-      await api.get('/person/regist/captcha/width/200/height/50')
-    } else if (op === 'registCode') {
-      const credential = await prompt('账号 (credential):', '') || ''
-      await api.post('/person/regist/code', { credential })
-    } else if (op === 'registCodeMobile') {
-      const mobile = encodeURIComponent(await prompt('手机号:', '') || '')
-      await api.get(`/person/regist/code/mobile/${mobile}`)
-    } else if (op === 'reset') {
-      const credential = await prompt('账号 (credential):', '') || ''
-      const code = await prompt('找回码:', '') || ''
-      const password = await prompt('新密码:', '') || ''
-      await api.put('/reset', { credential, code, password })
-    } else if (op === 'resetCheckPwd') {
-      const password = await prompt('待校验口令:', '') || ''
-      await api.post('/reset/check/password', { password })
-    } else if (op === 'resetCode') {
-      const credential = encodeURIComponent(await prompt('账号 (credential):', '') || '')
-      await api.get(`/reset/code/credential/${credential}`)
-    } else if (op === 'resetCheckCred') {
-      const credential = encodeURIComponent(await prompt('账号 (credential):', '') || '')
-      await api.get(`/reset/check/credential/${credential}`)
-    } else if (op === 'resetAnon') {
-      const credential = await prompt('账号 (credential):', '') || ''
-      const code = await prompt('找回码:', '') || ''
-      const password = await prompt('新密码:', '') || ''
-      await api.post('/reset/password/anonymous', { credential, code, password })
-    }
-    toast.success(`账号安全操作已提交 (${op})`)
-  } catch (err: any) {
-    toast.error(`操作失败: ${err?.message ?? ''}`)
-  }
-}
 
 onMounted(() => {
   if (!user.value) session.init()
 })
 loadEmpower('mine')
-// rev484（桶外 off-metric 波）：PDF 电子签章 签名/状态/验签 真注册路由 3 条（arity 已校验）
-async function loadPersonalTwin2() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/signature/pdf/sign', {})),
-      s(api.post('/signature/pdf/status', {})),
-      s(api.post('/signature/pdf/verify', {})),
-    ])
-    toast.success(`个人孪生端点B ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`个人孪生端点B失败: ${e?.message ?? ''}`)
-  }
-}
 </script>
 
 <style scoped>
 /* Layout/geometry layered on shared ModernUI classes. */
 .personal-view.page-shell { display: flex; flex-direction: column; gap: 16px }
-.modern-hero { display: flex; align-items: center; justify-content: space-between }
-.profile-header { background: var(--surface); border-radius: var(--cmd-radius); padding: var(--space-6); transition: box-shadow var(--duration-fast) var(--ease-out) }
-.profile-header:hover { box-shadow: var(--shadow-elev-2) }
 .avatar-section { display: flex; align-items: center; gap: var(--space-5) }
 .avatar-large { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 600; background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
 .avatar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2) }
 .hidden-input { display: none }
 .avatar-large:hover { transform: scale(1.04) }
-.hero-chip { background: var(--brand); color: #fff }
-.hero-copy { display: flex; flex-direction: column }
 .modern-chip { font-size: 11px; letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand) }
-.hero-chip { background: var(--brand); color: #000 }
 .modern-section-title { margin: 0 0 12px }
 .upload-btn.modern-btn { display: inline-flex; align-items: center; cursor: pointer }
 .hidden-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0 }

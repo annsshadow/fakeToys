@@ -1421,49 +1421,6 @@ async function loadRules() {
     ruleList.value = []
   }
 }
-async function createRule() {
-  const name = await prompt('规则名称:')
-  if (!name) return
-  try {
-    // 后端 create_control_rule 读取 ruleName/ruleType/enabled/description
-    await api.post('/attendance/assemble/control/rule/create', {
-      ruleName: name,
-      ruleType: 'normal',
-      enabled: true,
-      description: '',
-    })
-    loadRules()
-  } catch (e: any) {
-    toast.error(`创建失败: ${e?.message ?? ''}`)
-  }
-}
-async function deleteRule(rule: any) {
-  if (!(await confirmMsg(`确定删除规则「${rule.name || rule.id}」？`))) return
-  try {
-    await api.delete(`/attendance/assemble/control/rule/${rule.id}`)
-    loadRules()
-  } catch (e: any) {
-    toast.error(`删除失败: ${e?.message ?? ''}`)
-  }
-}
-async function submitAppeal() {
-  const type = await prompt('请假类型 (sick/personal/vacation):', 'sick')
-  if (!type) return
-  const start = await prompt('开始日期:', businessTodayYMD())
-  const end = await prompt('结束日期:', businessTodayYMD())
-  if (!start || !end) return
-  try {
-    // 后端 appeal/submit 契约：appealDate + reason；申诉人/创建者以会话登录人为事实源（防冒充），
-    // 不再随请求体下发 personId/creator（单日期，无结束日字段）
-    await api.post('/attendance/appeal/submit', {
-      appealDate: start,
-      reason: type,
-    })
-    loadAppeals()
-  } catch (e: any) {
-    toast.error(`申请失败: ${e?.message ?? ''}`)
-  }
-}
 async function loadAppeals() {
   appealsError.value = ''
   try {
@@ -1838,14 +1795,6 @@ loadWorkplaces()
 loadSettings()
 switchMore('schedule')
 
-async function loadStatistics() {
-  try {
-    const r = await api.get(`/attendance/assemble/control/statistics/list?month=${month.value}`)
-    attStats.value = r.data ?? []
-  } catch {
-    attStats.value = []
-  }
-}
 
 // 考勤明细逐行操作（x_attendance_detail，各为 distinct handler）：
 //   详情 GET {id}、分析 POST analyse/id/{id}（analysed=true）、

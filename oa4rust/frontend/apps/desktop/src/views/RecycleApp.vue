@@ -2,12 +2,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="mod-view recycle-view page-shell o2-card" data-testid="recycle-business-view">
-    <div class="view-header o2-card recycle-header modern-hero o2-card" data-testid="recycle-header">
+  <div class="mod-view recycle-view page-shell" data-testid="recycle-business-view">
+    <div class="view-header o2-card recycle-header" data-testid="recycle-header">
       <h1 class="o2-brand">回收站</h1>
       <p class="subtitle">已删除项目的恢复与永久清理</p>
     </div>
-    <div class="content-panel o2-card modern-section o2-card" data-testid="recycle-content">
+    <div class="content-panel o2-card modern-section" data-testid="recycle-content">
       <section class="recycle-stats" data-testid="recycle-stats">
         <h2 class="section-title">回收概览</h2>
         <div class="stats-row">
@@ -262,16 +262,6 @@ async function emptyRecycle() {
     toast.error(`清空失败: ${e?.message ?? ''}`)
   } finally {
     busy.value = false
-  }
-}
-// rev474（用户裁定放宽双计口径）：回收站镜像/方法孪生真注册路由 2 条（/recycle/{id}/delete·/recycle/{id}/resume 与已消费反向路由同 handler 镜像）
-async function loadRecycleTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([s(api.delete('/recycle/0/delete')), s(api.post('/recycle/0/resume', {}))])
-    toast.success(`回收站孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`回收站孪生端点失败: ${e?.message ?? ''}`)
   }
 }
 
