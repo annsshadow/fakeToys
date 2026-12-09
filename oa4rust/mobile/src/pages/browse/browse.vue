@@ -9,6 +9,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { cmsApi, portalApi, queryviewApi } from '@/services'
+import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { createLatestGate } from '@/utils/latest'
 import { loadBrowseRows } from './browseFeed'
@@ -100,7 +101,7 @@ async function open(r: Row): Promise<void> {
       fetched = {
         栏目: nameOf(r),
         栏目说明: desc || '暂无描述，栏目暂无补充说明',
-        栏目状态: r.status ? String(r.status) : '未设置',
+        栏目状态: statusLabel(r.status) || '未设置',
         创建时间: r.createTime ? String(r.createTime) : '未知',
       }
     }

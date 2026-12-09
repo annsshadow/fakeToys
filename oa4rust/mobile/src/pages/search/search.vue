@@ -34,6 +34,7 @@ async function doSearch(): Promise<void> {
     const g = await searchApi.global(kw)
     // R352：全局返回分组信封 {data:{designList,viewList}}，先解包数组再 map
     const env = (g.data ?? {}) as { designList?: Row[]; viewList?: Row[] }
+    // _from 是前端内部来源标记（此处恒为中文「全局」），不是后端枚举，保持原样。
     rows.value = [
       ...(Array.isArray(env.designList) ? env.designList : []),
       ...(Array.isArray(env.viewList) ? env.viewList : []),
