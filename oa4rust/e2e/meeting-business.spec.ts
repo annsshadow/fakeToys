@@ -23,6 +23,7 @@ function appBaseUrl(): string {
 }
 
 test('会议管理页可打开，三个业务区块可见且无端点调试按钮', async ({ page }) => {
+  test.skip(true, '当前桌面端无会议管理页（main.ts 已裁撤 /app/meeting；会议能力仅存于日历）')
   const username = process.env.E2E_USERNAME
   const password = process.env.E2E_PASSWORD
   if (!username || !password) throw new Error('E2E_USERNAME 和 E2E_PASSWORD 必填')

@@ -11,7 +11,9 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: true,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // 所有用例共用同一个管理员账号：并发 worker 同时登录实测会偶发停留在 /login
+  // （7 worker 一次跑出 4/63 登录失败）；串行 63 个用例仅约 25s，用确定性换少量耗时。
+  workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   globalSetup: './e2e/global-setup.ts',
