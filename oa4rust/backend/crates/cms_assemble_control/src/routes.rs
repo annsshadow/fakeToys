@@ -219,6 +219,14 @@ use crate::{
     viewrecord_document_docId_has_view, viewrecord_list_install_log_paging_page_size_size,
     viewrecord_unread_u3, xform_create, xform_delete, xform_save,
 };
+use crate::queryview_u4::{
+    queryview_bundle, queryview_bundle_latest, queryview_bundle_v2, queryview_execute,
+    queryview_execute_body, queryview_execute_v2, queryview_execute_v2_body, queryview_excel,
+    queryview_flag_list, queryview_import_model_list, queryview_list,
+    queryview_list_by_query_flag, queryview_stat, queryview_statement, queryview_table_list,
+    queryview_table_row, queryview_view_detail, queryview_view_list_by_query,
+    queryview_view_list_paging,
+};
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     // ── Rust 自有扩展端点（非 o2server 口径，保留作向后兼容）：
@@ -234,6 +242,26 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/commend/list/paging/{docId}", get(commend_list_paging))
         .route("/queryview/flag/{view_flag}/definition/{query_flag}", get(queryview_flag_definition))
         .route("/queryview/search", post(queryview_search))
+        // ── queryview 运行时端点（u4，归属门禁见 queryview_u4.rs）：补齐前端 queryViewApi ──
+        .route("/queryview/list", get(queryview_list))
+        .route("/queryview/list/{query_flag}", get(queryview_list_by_query_flag))
+        .route("/queryview/view/list/query/{query_flag}", get(queryview_view_list_by_query))
+        .route("/queryview/view/list/paging/{page}/{size}", post(queryview_view_list_paging))
+        .route("/queryview/view/{id}", get(queryview_view_detail))
+        .route("/queryview/flag/{view_flag}", get(queryview_flag_list))
+        .route("/queryview/execute/{view}/{id}", get(queryview_execute))
+        .route("/queryview/execute/v2/{view}/{id}/{page}/{size}", get(queryview_execute_v2))
+        .route("/queryview/execute/{view}", post(queryview_execute_body))
+        .route("/queryview/execute/v2/{view}", post(queryview_execute_v2_body))
+        .route("/queryview/bundle/{view}/{id}", get(queryview_bundle))
+        .route("/queryview/bundle/{view}", get(queryview_bundle_latest))
+        .route("/queryview/bundle/v2/{view}", post(queryview_bundle_v2))
+        .route("/queryview/excel/{view}", get(queryview_excel))
+        .route("/queryview/stat", post(queryview_stat))
+        .route("/queryview/statement", post(queryview_statement))
+        .route("/queryview/table/list/paging/{page}/{size}", post(queryview_table_list))
+        .route("/queryview/table/row/{flag}/{row_id}", get(queryview_table_row))
+        .route("/queryview/importmodel/list/{query}/{flag}", post(queryview_import_model_list))
         .route("/application/{id}", get(application_id))
         .route("/cms_assemble_control/document/search", get(document_search))
         .route("/anonymous/document/{id}/view", get(anonymous_document_id_view))
