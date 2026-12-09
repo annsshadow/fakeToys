@@ -143,6 +143,9 @@ export const orgPersonService = {
     guardEnvelope(api.post(`/person/detail/${encodeURIComponent(personId)}`, {})),
   // 团队归属权威端点：后端按会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组，绝不回退全量名册。
   teamMembers: () => guardEnvelope(api.get('/org/team/members')),
+  // R484：管理员新增人员（u2_person::person_create，POST /organization/assemble/control/person）。
+  createPerson: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/organization/assemble/control/person', body)),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词

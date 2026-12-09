@@ -23,6 +23,7 @@
           <div class="o2-panel-head">
             <h2>人员名册</h2>
             <span class="o2-panel-head__meta">{{ people.length }} 人</span>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-create-toggle" :aria-expanded="createOpen" @click="createOpen = !createOpen">{{ createOpen ? '收起' : '新增人员' }}</button>
           </div>
           <form class="o2-searchbar" data-testid="org-person-search" @submit.prevent="onSearch">
             <span class="o2-searchbar__field">
@@ -34,6 +35,26 @@
               <button v-if="appliedKeyword || selectedUnitId" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearFilters">清除筛选</button>
             </span>
           </form>
+          <form v-if="createOpen" class="o2-searchbar" data-testid="org-person-create" @submit.prevent="submitCreate">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-name">姓名（必填）</label>
+              <input id="org-person-name" v-model="createForm.name" placeholder="如：张三" />
+            </span>
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-mobile">手机号</label>
+              <input id="org-person-mobile" v-model="createForm.mobile" placeholder="可选" />
+            </span>
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-email">邮箱</label>
+              <input id="org-person-email" v-model="createForm.email" placeholder="可选" />
+            </span>
+            <span class="o2-searchbar__actions">
+              <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="creating">{{ creating ? '保存中…' : '保存' }}</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelCreate">取消</button>
+            </span>
+          </form>
+          <p v-if="createError" class="state error-state" role="alert">{{ createError }}</p>
+          <p v-if="createMessage" class="filter-hint" role="status">{{ createMessage }}</p>
           <p v-if="selectedUnitId || appliedKeyword" class="filter-hint" role="status">当前筛选：{{ selectedUnitId ? '部门 ' + selectedUnitId : '全部部门' }} · {{ appliedKeyword ? '姓名含「' + appliedKeyword + '」' : '全部姓名' }}</p>
           <EmptyState v-if="people.length === 0" title="暂无人员数据" />
           <ul v-else class="person-list o2-list">
@@ -152,6 +173,33 @@ function personMeta(person: Record<string, unknown>): string {
 function selectDepartment(dept: Record<string, unknown>): void { selectedUnitId.value = String(dept.id ?? dept.name ?? '') }
 function selectPerson(person: Record<string, unknown>): void { selectedPersonId.value = String(person.id ?? person.unique ?? '') }
 function closeDetail(): void { selectedPersonId.value = '' }
+// 新增人员：单位取当前选中部门，成功后刷新名册与部门树（后端 person_create 为管理员端点）。
+const createOpen = ref(false)
+const creating = ref(false)
+const createError = ref('')
+const createMessage = ref('')
+const createForm = ref({ name: '', mobile: '', email: '' })
+function cancelCreate(): void { createOpen.value = false; createError.value = '' }
+async function submitCreate(): Promise<void> {
+  const name = createForm.value.name.trim()
+  createError.value = ''
+  createMessage.value = ''
+  if (!name) { createError.value = '请输入姓名'; return }
+  if (creating.value) return
+  creating.value = true
+  try {
+    await orgPersonService.createPerson({ name, mobile: createForm.value.mobile.trim(), email: createForm.value.email.trim(), unitId: selectedUnitId.value })
+    createMessage.value = '已新增 ' + name
+    createForm.value = { name: '', mobile: '', email: '' }
+    createOpen.value = false
+    await peopleQuery.refetch()
+    await treeQuery.refetch()
+  } catch (e) {
+    createError.value = e instanceof Error ? e.message : '新增人员失败'
+  } finally {
+    creating.value = false
+  }
+}
 function toggleDept(id: string): void {
   const next = new Set(expandedIds.value)
   if (next.has(id)) next.delete(id); else next.add(id)
@@ -168,6 +216,8 @@ function toggleDept(id: string): void {
 .orgchart-hint { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
 .filter-hint { margin: 0 0 var(--space-2); color: var(--ink-secondary); font-size: var(--font-size-xs); }
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
+.list-panel .o2-panel-head { flex-wrap: wrap; gap: var(--space-2); }
+.list-panel .o2-panel-head__meta { margin-right: auto; }
 
 /* 部门树由内联渲染组件生成，scoped 选择器命不中它的节点，必须 :deep 穿透 */
 :deep(.dept-row) { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; padding-right: var(--space-2); border-radius: var(--radius-sm); }

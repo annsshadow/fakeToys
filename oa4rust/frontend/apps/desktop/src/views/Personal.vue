@@ -771,7 +771,10 @@ async function loadPersonalTwin2() {
 .modern-hero { display: flex; align-items: center; justify-content: space-between }
 .profile-header { background: var(--surface); border-radius: var(--cmd-radius); padding: var(--space-6); transition: box-shadow var(--duration-fast) var(--ease-out) }
 .profile-header:hover { box-shadow: var(--shadow-elev-2) }
-.avatar-large { background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
+.avatar-section { display: flex; align-items: center; gap: var(--space-5) }
+.avatar-large { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 600; background: var(--brand); transition: transform var(--duration-fast) var(--ease-out) }
+.avatar-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2) }
+.hidden-input { display: none }
 .avatar-large:hover { transform: scale(1.04) }
 .hero-chip { background: var(--brand); color: #fff }
 .hero-copy { display: flex; flex-direction: column }
