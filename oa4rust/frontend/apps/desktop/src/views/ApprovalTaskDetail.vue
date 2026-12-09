@@ -22,10 +22,17 @@
         <p class="data-note" data-testid="task-detail-data-note">数据源不提供应用名称、流程名称、创建时间，相关字段以—显示</p>
         <dl class="kv">
           <dt>任务 ID</dt><dd>{{ taskId }}</dd>
-          <dt>标题</dt><dd>{{ basic.title ?? '—' }}</dd>
-          <dt>当前环节</dt><dd>{{ basic.activity ?? '—' }}</dd>
+          <dt>标题</dt><dd>{{ displayTaskTitle(basic.title) }}</dd>
+          <dt>当前环节</dt><dd>{{ displayActivity(basic.activity) }}</dd>
           <dt>处理人</dt><dd>{{ basic.person ?? '—' }}</dd>
-          <dt>任务状态</dt><dd>{{ basic.task_status ?? '—' }}</dd>
+          <dt>任务状态</dt>
+          <dd>
+            <template v-if="basic.task_status">
+              <StatusTag :status="String(basic.task_status)" />
+              <span class="raw-token">{{ basic.task_status }}</span>
+            </template>
+            <template v-else>—</template>
+          </dd>
           <dt>开始时间</dt><dd>{{ basic.start_time ?? '—' }}</dd>
           <dt>截止时间</dt><dd>{{ basic.end_time ?? '—' }}</dd>
           <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
@@ -81,6 +88,8 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { StatusTag } from '@oa4rust/ui'
+import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
@@ -109,6 +118,24 @@ function asRows(value: unknown): Record<string, unknown>[] {
 const basic = computed<Record<string, unknown>>(() => query.data.value ?? {})
 const workId = computed(() => String(basic.value.work || basic.value.workId || basic.value.id || taskId.value))
 const loadError = computed(() => (query.error.value as Error | null)?.message ?? '')
+
+/** 活动 token → 可读名：已知 token 中文化，未登记的 token 原样保留，别把真实活动名吞掉。 */
+const ACTIVITY_LABELS: Record<string, string> = { start: '起始环节', end: '结束环节' }
+function displayActivity(activity: unknown): string {
+  const raw = String(activity ?? '').trim()
+  if (!raw) return '—'
+  return ACTIVITY_LABELS[raw.toLowerCase()] ?? raw
+}
+
+/** 后端把内部标记拼进标题（u2.rs 的 format!("start:{title}")）：先剥 start: 前缀，剩原始键才走通用兜底。 */
+function displayTaskTitle(title: unknown): string {
+  const raw = String(title ?? '').trim()
+  if (!raw) return '新审批'
+  const stripped = raw.replace(/^start:/i, '').trim()
+  if (!stripped) return '新审批'
+  if (!isRawProcessKey(stripped)) return stripped
+  return displayTodoTitle(stripped, undefined, '新审批')
+}
 
 const formFields = computed<Array<{ key: string; label: string }>>(() => {
   const raw = basic.value.formData ?? basic.value.form ?? basic.value.data
@@ -155,7 +182,9 @@ function fileUrl(file: Record<string, unknown>): string {
   }
 }
 function flowText(row: Record<string, unknown>): string {
-  return String(row.title || row.activityName || row.person || row.activity || '—')
+  if (row.title) return displayTaskTitle(row.title)
+  const raw = String(row.activityName || row.person || row.activity || '')
+  return raw ? displayActivity(raw) : '—'
 }
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
@@ -188,4 +217,6 @@ function reload(): void {
 .approval-detail { display: flex; flex-direction: column; gap: var(--space-4); max-width: 1180px; }
 .opinion { box-sizing: border-box; width: 100%; min-height: 84px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
 .opinion:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+/* 中文状态标签旁的原始枚举：保留可追踪的原值，视觉上弱化。 */
+.raw-token { margin-left: 6px; color: var(--ink-muted); font-size: var(--font-size-sm); }
 </style>
