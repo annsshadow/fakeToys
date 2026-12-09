@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2772   Tests: 2771
+// Crates: 51   Routes: 2804   Tests: 2803
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -6473,7 +6473,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_cms_assemble_control → cms_assemble_control (471 routes) ──
+    // ── x_cms_assemble_control → cms_assemble_control (491 routes) ──
     #[tokio::test]
     async fn parity__cms_assemble_control__anonymous_document_filter_list_id_next_count() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
@@ -14219,6 +14219,204 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_bundle_v2() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/bundle/v2/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/bundle/v2/{{view}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_bundle_latest() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/bundle/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/bundle/{{view}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_bundle() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/bundle/test-id/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/bundle/{{view}}/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_excel() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/excel/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/excel/{{view}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_execute_v2_body() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/execute/v2/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/execute/v2/{{view}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_execute_v2() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/execute/v2/test-id/test-id/test-id/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/execute/v2/{{view}}/{{id}}/{{page}}/{{size}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_execute_body() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/execute/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/execute/{{view}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_execute() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/execute/test-id/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/execute/{{view}}/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_flag_list() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/flag/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/flag/{{view_flag}} (GET)"
+        );
+    }
+    #[tokio::test]
     async fn parity__cms_assemble_control__queryview_flag_definition() {
         let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -14238,6 +14436,248 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on cms_assemble_control: /queryview/flag/{{view_flag}}/definition/{{query_flag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_import_model_list() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/importmodel/list/test-id/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/importmodel/list/{{query}}/{{flag}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_list() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/list")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/list (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_list_by_query_flag() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/list/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/list/{{query_flag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_search() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/search")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/search (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_stat() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/stat")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/stat (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_statement() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/statement")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/statement (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_table_list() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/table/list/paging/test-id/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/table/list/paging/{{page}}/{{size}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_table_row() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/table/row/test-id/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/table/row/{{flag}}/{{row_id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_view_list_paging() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/view/list/paging/test-id/test-id")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/view/list/paging/{{page}}/{{size}} (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_view_list_by_query() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/view/list/query/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/view/list/query/{{query_flag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__cms_assemble_control__queryview_view_detail() {
+        let router = oa4rust::cms_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/queryview/view/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on cms_assemble_control: /queryview/view/{{id}} (GET)"
         );
     }
     #[tokio::test]
@@ -18079,7 +18519,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_correlation_core_express → correlation_core_express (2 routes) ──
+    // ── x_correlation_core_express → correlation_core_express (3 routes) ──
     #[tokio::test]
     async fn parity__correlation_core_express__get_status() {
         let router = oa4rust::correlation_core_express::router(shared::testing::test_pool());
@@ -18124,8 +18564,30 @@ use tower::util::ServiceExt;
             "parity: route missing on correlation_core_express: /correlation/core/express/sync (GET)"
         );
     }
+    #[tokio::test]
+    async fn parity__correlation_core_express__sync_correlation_1() {
+        let router = oa4rust::correlation_core_express::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/correlation/core/express/sync")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_core_express: /correlation/core/express/sync (POST)"
+        );
+    }
 
-    // ── x_correlation_service_processing → correlation_service_processing (22 routes) ──
+    // ── x_correlation_service_processing → correlation_service_processing (25 routes) ──
     #[tokio::test]
     async fn parity__correlation_service_processing__delete_cms() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
@@ -18463,6 +18925,28 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/correlation/service/processing/delete/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_service_processing: /correlation/service/processing/delete/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__correlation_service_processing__delete_correlation_1() {
+        let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/correlation/service/processing/delete/test-id")
                     .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
@@ -18567,7 +19051,51 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__correlation_service_processing__save_correlation_1() {
+        let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/correlation/service/processing/save/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_service_processing: /correlation/service/processing/save/{{id}} (PUT)"
+        );
+    }
+    #[tokio::test]
     async fn parity__correlation_service_processing__unlink_service() {
+        let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/correlation/service/processing/unlink/test-id/test-id/test-id/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on correlation_service_processing: /correlation/service/processing/unlink/{{sourceType}}/{{sourceId}}/{{targetType}}/{{targetId}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__correlation_service_processing__unlink_service_1() {
         let router = oa4rust::correlation_service_processing::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -35295,7 +35823,141 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_assemble_surface → processplatform_assemble_surface (945 routes) ──
+    // ── x_portal_assemble_surface → portal_assemble_surface (4 routes) ──
+    #[tokio::test]
+    async fn parity__portal_assemble_surface__page_list_portal_portal() {
+        let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/portal/assemble/surface/page/list/portal/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_surface: /portal/assemble/surface/page/list/portal/{{portal}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__portal_assemble_surface__page_v2_flag_portal_portal_flag() {
+        let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/portal/assemble/surface/page/v2/test-id/portal/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_surface: /portal/assemble/surface/page/v2/{{flag}}/portal/{{portalFlag}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__portal_assemble_surface__page_v2_id() {
+        let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/portal/assemble/surface/page/v2/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_surface: /portal/assemble/surface/page/v2/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__portal_assemble_surface__page_v2_id_mobile() {
+        let router = oa4rust::portal_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/portal/assemble/surface/page/v2/test-id/mobile")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on portal_assemble_surface: /portal/assemble/surface/page/v2/{{id}}/mobile (GET)"
+        );
+    }
+
+    // ── x_processplatform_assemble_surface → processplatform_assemble_surface (947 routes) ──
+    #[tokio::test]
+    async fn parity__processplatform_assemble_surface__designer_get_flow() {
+        let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/assemble/designer/get/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/designer/get/{{id}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_assemble_surface__designer_list_flows() {
+        let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/assemble/designer/list/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/designer/list/{{category}} (GET)"
+        );
+    }
     #[tokio::test]
     async fn parity__processplatform_assemble_surface__anonymous_read_count_credential() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
@@ -60867,6 +61529,52 @@ use tower::util::ServiceExt;
         );
     }
 
+    // ── x_program_center_core_entity → program_center_core_entity (2 routes) ──
+    #[tokio::test]
+    async fn parity__program_center_core_entity__collect_delete() {
+        let router = oa4rust::program_center_core_entity::program_center_core_entity_router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/program/collect/delete/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center_core_entity: /program/collect/delete/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__program_center_core_entity__collect_list() {
+        let router = oa4rust::program_center_core_entity::program_center_core_entity_router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/program/collect/list")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on program_center_core_entity: /program/collect/list (GET)"
+        );
+    }
+
     // ── x_query_core_entity → query_core_entity (5 routes) ──
     #[tokio::test]
     async fn parity__query_core_entity__import_list() {
@@ -61052,5 +61760,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2771 > 0, "no parity tests generated — check the Python script output");
+    assert!(2803 > 0, "no parity tests generated — check the Python script output");
 }
