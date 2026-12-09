@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
-import { useQuery } from '@tanstack/vue-query'
+import { contentCenterService, fileAdminService } from '../../../../packages/apis/src/domainFacades'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
@@ -29,11 +29,69 @@ function selectFolder(folder: Record<string, unknown>): void { selectedFolderId.
 async function onUpload(event?: Event): Promise<void> {
   const input = event?.target as HTMLInputElement | undefined; const file = input?.files?.[0]
   if (!file) { uploadStatus.value = '请选择文件'; return }
-  const formData = new FormData(); formData.append('file', file); formData.append('folderId', selectedFolderId.value)
-  try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传：' + file.name; void filesQuery.refetch() }
-  catch (error) { uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
+  // 后端 upload_file 固定落根目录（file_assemble_control/src/lib.rs:424），不传 folderId 以免暗示支持目录上传。
+  const formData = new FormData(); formData.append('file', file)
+  try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传到根目录：' + file.name; void folderQuery.refetch(); void filesQuery.refetch() }
+  catch (error) { if (isForbiddenError(error)) forbidden.value = true; uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
+// ── 写操作：新建文件夹 / 删除文件，均二次确认 + 失败原文 + 成功刷新 ──
+type WriteKind = 'folder' | 'delete'
+const qc = useQueryClient()
+const newFolderName = ref('')
+const busy = ref(false)
+const forbidden = ref(false)
+function isForbiddenError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : ''
+  return /403|forbidden|无权限|权限不足/i.test(message)
+}
+const writeError = ref('')
+const writeNotice = ref('')
+const confirm = ref({ open: false, kind: 'folder' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger', fileId: '' })
+function resetWriteState(): void { writeError.value = ''; writeNotice.value = '' }
+function askCreateFolder(): void {
+  resetWriteState()
+  const name = newFolderName.value.trim()
+  if (!name) { writeError.value = '请先填写文件夹名称'; return }
+  const parent = selectedFolderId.value === '0' ? '根目录' : '目录 ' + selectedFolderId.value
+  confirm.value = { open: true, kind: 'folder', title: '新建文件夹', message: '确认在 ' + parent + ' 下新建文件夹「' + name + '」？', confirmText: '确认新建', tone: 'primary', fileId: '' }
+}
+function askDeleteFile(target?: Record<string, unknown>): void {
+  resetWriteState()
+  const file = target ?? selectedFile.value
+  if (!file) { writeError.value = '请先选择要删除的文件'; return }
+  const id = String(file.id ?? file.fileId ?? '')
+  if (!id) { writeError.value = '该文件没有服务端 ID，无法删除'; return }
+  confirm.value = { open: true, kind: 'delete', title: '删除文件', message: '确认删除文件「' + String(file.name ?? file.fileName ?? id) + '」？删除后不可恢复。', confirmText: '确认删除', tone: 'danger', fileId: id }
+}
+function cancelWrite(): void { if (!busy.value) confirm.value = { ...confirm.value, open: false } }
+async function runWrite(): Promise<void> {
+  if (busy.value) return
+  const kind = confirm.value.kind
+  busy.value = true
+  writeError.value = ''
+  writeNotice.value = ''
+  try {
+    if (kind === 'folder') {
+      const body: { name: string; superior?: string } = { name: newFolderName.value.trim() }
+      if (selectedFolderId.value !== '0') body.superior = selectedFolderId.value
+      await fileAdminService.createFolder(body)
+      writeNotice.value = '文件夹已创建：' + body.name
+      newFolderName.value = ''
+    } else {
+      await fileAdminService.deleteFile(confirm.value.fileId)
+      writeNotice.value = '文件已删除'
+      selectedFile.value = null
+    }
+    confirm.value = { ...confirm.value, open: false }
+    await qc.invalidateQueries({ queryKey: ['r8', 'content'] })
+  } catch (error) {
+    if (isForbiddenError(error)) forbidden.value = true
+    writeError.value = describeFailure(kind === 'folder' ? '新建文件夹失败' : '删除文件失败', error)
+  } finally {
+    busy.value = false
+  }
+}
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 </script>
@@ -41,6 +99,8 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
   <div class="page-shell content-files" data-testid="content-files-view">
     <PageHeader title="内容中心 · 文件空间" subtitle="目录树 → 文件列表 → 上传入口，同页闭环" />
     <NoticeBar tone="info" text="文件名检索仅对当前目录做前端过滤；未加载字段统一显示「—」。" />
+    <p v-if="writeError" class="state error-state" role="alert">{{ writeError }}</p>
+    <p v-if="writeNotice" class="state" role="status">{{ writeNotice }}</p>
     <AsyncState :loading="folderQuery.isLoading.value || filesQuery.isLoading.value" :error="loadError" @retry="reload">
       <div class="content-files-master" data-testid="content-files-master">
         <section class="o2-card folder-panel">
@@ -63,6 +123,11 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
               </button>
             </li>
           </ul>
+          <div class="folder-write">
+            <label class="sr-only" for="new-folder-name">新建文件夹名称</label>
+            <input id="new-folder-name" v-model="newFolderName" class="folder-write-input" placeholder="新建文件夹名称" aria-label="新建文件夹名称" />
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="askCreateFolder">新建文件夹</button>
+          </div>
         </section>
         <div class="files-main">
           <section class="o2-card list-panel" data-testid="content-file-list">
@@ -83,12 +148,13 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
             <EmptyState v-if="filteredFiles.length === 0" title="暂无文件" description="当前目录没有匹配文件" />
             <div v-else class="o2-table-wrap">
               <table class="o2-table file-table">
-                <thead><tr><th>文件名</th><th class="align-right">大小</th><th>更新时间</th></tr></thead>
+                <thead><tr><th>文件名</th><th class="align-right">大小</th><th>更新时间</th><th>操作</th></tr></thead>
                 <tbody>
                   <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
                     <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
                     <td class="align-right">{{ String(f.size ?? '—') }}</td>
                     <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
+                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -98,15 +164,15 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
           <section class="o2-card upload-panel upload-zone" data-testid="content-upload-zone">
             <div class="o2-panel-head">
               <h2>上传文件</h2>
-              <span class="o2-panel-head__meta">当前目录：{{ currentFolderName }}</span>
+              <span class="o2-panel-head__meta">当前目录：{{ currentFolderName }} · 上传落点：根目录</span>
             </div>
             <label class="sr-only" for="content-upload-input">选择要上传的文件</label>
             <label class="dropzone" for="content-upload-input">
               <span class="dropzone-icon" aria-hidden="true">⇪</span>
               <span class="dropzone-title">点击选择文件</span>
-              <span class="dropzone-hint">选择后自动上传至当前目录</span>
+              <span class="dropzone-hint">选择后自动上传到根目录（服务端当前只支持根目录）</span>
             </label>
-            <input id="content-upload-input" class="dropzone-input" type="file" aria-label="选择要上传的文件" @change="onUpload" />
+            <input id="content-upload-input" class="dropzone-input" type="file" aria-label="选择要上传的文件" :disabled="forbidden" @change="onUpload" />
             <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="onUpload">重试</button></p>
             <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
             <p v-else class="state upload-hint">未选择文件时不发起请求。</p>
@@ -119,8 +185,19 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
         <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
         <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
+        <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden" @click="askDeleteFile()">删除该文件</button>
       </div>
     </AsyncState>
+    <ConfirmDialog
+      :open="confirm.open"
+      :title="confirm.title"
+      :message="confirm.message"
+      :confirm-text="confirm.confirmText"
+      :tone="confirm.tone"
+      :busy="busy"
+      @confirm="runWrite"
+      @cancel="cancelWrite"
+    />
   </div>
 </template>
 <style scoped>
@@ -148,6 +225,9 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .dropzone-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .upload-hint { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .error-state { color: var(--color-error); }
+.folder-write { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.folder-write-input { box-sizing: border-box; flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
+.file-row-actions { white-space: nowrap; }
 .preview-drawer { display: flex; flex-direction: column; gap: var(--space-2); }
 .preview-drawer h2 { margin: 0 0 var(--space-2); font-size: var(--font-size-md); }
 @media (max-width: 960px) { .content-files-master { grid-template-columns: minmax(0, 1fr); } .folder-panel { position: static; max-height: none; } }
