@@ -30,7 +30,7 @@ type Kind = 'done' | 'cc'
 async function renderView(kind: Kind, rows: unknown[]): Promise<string> {
   const { default: View } = kind === 'done' ? await import('./ApprovalDoneView.vue') : await import('./ApprovalCcView.vue')
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
-  queryClient.setQueryData(kind === 'done' ? ['r16', 'approval', 'done'] : ['r29', 'approval', 'cc', 1, 20], rows)
+  queryClient.setQueryData(kind === 'done' ? ['r16', 'approval', 'done'] : ['r29', 'approval', 'cc', 1, 20], kind === 'done' ? rows : { rows, total: (rows as unknown[]).length })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
