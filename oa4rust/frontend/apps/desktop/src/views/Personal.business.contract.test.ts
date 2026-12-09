@@ -51,6 +51,8 @@ describe('Personal 业务视图契约', () => {
 
   it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
+    // t11：下列端点调试 handler 已全部从源码删除。断言从「不得出现在模板」升级为
+    // 「函数定义不存在」的正向否定，否则删掉函数后黑名单会空转成假绿。
     for (const handler of [
       'uploadSignatureImage',
       'loadSignatureManagers',
@@ -71,7 +73,7 @@ describe('Personal 业务视图契约', () => {
       'personMore',
       'personExtra',
     ]) {
-      expect(template, `端点调试 handler 不应出现在模板: ${handler}`).not.toContain(handler)
+      expect(source, '端点调试 handler 应已删除: ' + handler).not.toContain('function ' + handler + '(')
     }
   })
 })

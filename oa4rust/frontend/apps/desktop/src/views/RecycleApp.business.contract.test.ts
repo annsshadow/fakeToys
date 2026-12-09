@@ -38,7 +38,8 @@ describe('RecycleApp 业务视图契约', () => {
     const bar = template.slice(template.indexOf('recycle-toolbar'))
     expect(bar).toContain('刷新列表')
     expect(bar).toContain('清空回收站')
-    expect(template).not.toContain('loadRecycleTwin')
+    // t11：loadRecycleTwin 已删除；断言升级为「函数定义不存在」，加回源码即变红。
+    expect(source).not.toContain('function loadRecycleTwin(')
     expect(template).not.toContain('孪生端点')
   })
 })

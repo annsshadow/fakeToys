@@ -103,16 +103,6 @@ async function doSearch() {
     searchError.value = describeListError('搜索失败', e)
   }
 }
-// rev478（用户裁定放宽双计口径）：搜索域镜像/方法孪生真注册路由 2 条（ftsearch save/delete 方法孪生；arity 已校验）
-async function loadSearchTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([s(api.put('/ftsearch/save/0', {})), s(api.delete('/ftsearch/delete/0'))])
-    toast.success(`搜索孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`搜索孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
 </script>
 <style scoped>
 .search-view{display:flex;flex-direction:column;gap:var(--space-4);height:100%}
