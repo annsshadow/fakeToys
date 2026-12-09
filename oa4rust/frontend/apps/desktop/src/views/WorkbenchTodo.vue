@@ -47,7 +47,7 @@
         </div>
       </li>
     </ul>
-    <Pagination :page="page" :page-size="pageSize" :total="totalCount ?? 0" @update:page="page = $event" @update:page-size="onPageSizeChange($event)" />
+    <Pagination :page="page" :page-size="pageSize" :total="totalCount" @update:page="page = $event" @update:page-size="onPageSizeChange($event)" />
   </div>
 </template>
 
@@ -67,8 +67,9 @@ const query = useQuery({
     const response: any = requireSuccess(await workbenchService.getMyTodos(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as TodoRow[]
-    const rawTotal = response?.data?.total ?? response?.total
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : null
+    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数优先取 count，再退 total，最后退本页行数。
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
+    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
     return { rows: rows.map((row) => ({ ...row, source: row.source ?? row.processName ?? row.work, status: row.status ?? row.taskStatus ?? '待处理' })), total }
   }, staleTime: 30_000,
 })
@@ -80,7 +81,7 @@ const visibleTodos = computed(() => {
   const matchKw = appliedKeyword.value.trim().toLowerCase()
   return matchKw ? items.filter((r) => String(r.title ?? '').toLowerCase().includes(matchKw)) : items
 })
-const totalCount = computed(() => query.data.value?.total ?? null)
+const totalCount = computed(() => query.data.value?.total ?? 0)
 const sortedTodos = computed(() => { const rows = [...visibleTodos.value]; const key = sortBy.value; rows.sort((a, b) => String(a[key] ?? '').localeCompare(String(b[key] ?? ''))); return rows })
 const sortLabel = computed(() => ({ createTime: '创建时间', title: '标题', status: '状态' })[sortBy.value])
 function onSearch(): void { appliedKeyword.value = keyword.value; page.value = 1 }
