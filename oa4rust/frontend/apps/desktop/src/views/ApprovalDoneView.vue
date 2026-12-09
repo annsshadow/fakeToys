@@ -36,7 +36,7 @@
             <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" /></span>
             <span class="done-time">办理时间：{{ row.completedTime ?? row.createTime ?? '—' }}</span>
           </div>
-          <div class="o2-row-meta">
+          <div class="o2-row-meta done-meta">
             <span>记录时间：{{ row.createTime ?? '—' }}</span>
             <span>办理人：{{ row.creatorPerson ?? '—' }}</span>
             <span>应用：{{ row.applicationName ?? '—' }}</span>
@@ -99,8 +99,15 @@ function reload(): void { void query.refetch() }
 .o2-searchbar__field--compact{flex:0 0 180px}
 .filter-note{flex:1 0 100%;margin:0;font-size:12px;color:var(--ink-muted)}
 .approval-done-list{display:grid;gap:var(--space-3)}
-.approval-done-row{padding:var(--space-3) var(--space-4)}
+.approval-done-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.approval-done-row .o2-row-main{grid-column:1;display:flex;flex-direction:column;align-items:stretch;gap:var(--space-2);min-width:0}
+.approval-done-row .o2-row-title{flex:none;min-height:0;overflow:visible;white-space:normal;text-overflow:clip}
+.approval-done-row .o2-row-sub{grid-column:auto;align-items:center;gap:var(--space-1) var(--space-3);min-width:0}
+.approval-done-row .o2-row-meta{grid-column:auto;min-width:0}
+.approval-done-row .o2-row-meta > span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.approval-done-row .o2-row-actions{grid-column:2;grid-row:1;align-self:start}
 .done-title{font-weight:600;color:var(--ink)}
+.done-time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .done-meta,.flow-readonly{font-size:12px;color:var(--ink-muted)}
 .approval-done-flow{padding:var(--space-4)}
 </style>

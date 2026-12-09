@@ -16,7 +16,7 @@
       <form class="o2-searchbar" role="search" @submit.prevent="onSearch">
         <span class="o2-searchbar__field">
           <label class="o2-searchbar__label" for="mt-q">搜索姓名 / 手机 / 邮箱</label>
-          <input id="mt-q" v-model="searchInput" placeholder="搜索姓名 / 手机 / 邮箱" aria-label="搜索团队成员" />
+          <input id="mt-q" v-model="searchInput" placeholder="输入关键字后回车或点搜索" aria-label="搜索团队成员" />
         </span>
         <span class="o2-searchbar__actions">
           <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
