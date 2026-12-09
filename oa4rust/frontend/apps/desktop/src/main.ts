@@ -235,6 +235,13 @@ router.beforeEach(async (to) => {
       if (!isAdmin) return { name: 'WorkbenchToday' }
     }
   }
+  // 未知路径由 catch-all 兜到登录页；已登录用户不应停留登录页，回默认落地页。
+  // 仅在确实由其它路径重定向而来时触发，直接访问 /login（切换账号）不拦。
+  if (to.name === 'Login' && to.redirectedFrom) {
+    const session = useSession()
+    await session.init()
+    if (session.isAuthenticated) return { name: 'WorkbenchToday' }
+  }
 })
 
 // 路由均声明 meta.title，导航后同步到 document.title（多标签页/历史记录可辨识）。
