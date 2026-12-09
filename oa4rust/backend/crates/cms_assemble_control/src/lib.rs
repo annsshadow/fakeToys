@@ -9128,6 +9128,116 @@ pub async fn document_u2_publish_cancel(
     }
 }
 
+/// GET /document/{id}/review/audit?page=&size= — 审核意见历史读端。
+///
+/// 门禁顺序：会话门（无会话 401）→ 文档存在性（不存在 404）→ 可见性门
+/// （admin / 文档 creator 或 author_id 本人 / 该文档审计记录的 operator 本人，否则 403）。
+/// 审计记录按 create_time 倒序分页返回；空审计返回空数组而不是 404。
+/// operatorName 从 auth_person 映射，取不到时回退 operator 原值。
+pub async fn document_u2_review_audit(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let page = params
+        .get("page")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(1);
+    let size = params
+        .get("size")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(20);
+    let (size, offset) = shared::response::page_window(page, size)?;
+
+    let client = shared::db::acquire(&pool).await?;
+    let exists = client
+        .query_opt(CMS_DOCUMENT_READ_EXISTS_SQL, &[&id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if exists.is_none() {
+        return Err(AppError::NotFound);
+    }
+
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let visible = client
+        .query_opt(
+            "SELECT 1 AS hit FROM x_cms_data_document d \
+             WHERE d.id = $1 AND d.deleted_at IS NULL \
+             AND ($2::boolean \
+               OR ($3::text IS NOT NULL AND (d.creator = $3::text OR d.author_id = $3::text)) \
+               OR EXISTS (SELECT 1 FROM x_cms_review_audit a \
+                          WHERE a.document_id = d.id AND a.operator = $3::text))",
+            &[&id, &admin, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if visible.is_none() {
+        return Err(AppError::Forbidden);
+    }
+
+    let total = client
+        .query_one(
+            "SELECT COUNT(*) AS n FROM x_cms_review_audit WHERE document_id = $1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, i64>("n");
+
+    let rows = client
+        .query(
+            "SELECT a.id, a.action, a.opinion, a.operator, \
+                    COALESCE((SELECT p.name FROM auth_person p \
+                              WHERE p.unique_id = a.operator OR p.id = a.operator \
+                              ORDER BY CASE WHEN p.unique_id = a.operator THEN 0 ELSE 1 END \
+                              LIMIT 1), a.operator) AS operator_name, \
+                    a.create_time::text AS create_time \
+             FROM x_cms_review_audit a \
+             WHERE a.document_id = $1 \
+             ORDER BY a.create_time DESC, a.id \
+             LIMIT $2 OFFSET $3",
+            &[&id, &size, &offset],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(r.get::<_, String>("id"))),
+                (
+                    "action".to_string(),
+                    Value::String(r.get::<_, String>("action")),
+                ),
+                (
+                    "opinion".to_string(),
+                    Value::String(r.get::<_, String>("opinion")),
+                ),
+                (
+                    "operator".to_string(),
+                    Value::String(r.get::<_, String>("operator")),
+                ),
+                (
+                    "operatorName".to_string(),
+                    Value::String(r.get::<_, String>("operator_name")),
+                ),
+                (
+                    "createTime".to_string(),
+                    Value::String(r.get::<_, String>("create_time")),
+                ),
+            ]))
+        })
+        .collect();
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        size,
+    )))
+}
+
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn document_u2_commend(
