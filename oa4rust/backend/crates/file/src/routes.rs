@@ -10,7 +10,7 @@ use deadpool_postgres::Pool;
 
 use crate::{
     file_download, file_upload, folder_create, folder_list_with_folder, folder_remove,
-    folder_update, permission_set,
+    folder_update, permission_get, permission_set,
 };
 
 pub fn router(pool: Pool) -> Router {
@@ -22,5 +22,6 @@ pub fn router(pool: Pool) -> Router {
         .route("/file/folder/update", post(folder_update))
         .route("/file/folder/remove", post(folder_remove))
         .route("/file/permission/set", post(permission_set))
+        .route("/file/permission/get", get(permission_get))
         .layer(Extension(pool))
 }

@@ -728,6 +728,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/file/list/{p0}/next/{p1}/referencetype/{p2}',
   '/file/list/{p0}/prev/{p1}/all',
   '/file/list/{p0}/prev/{p1}/referencetype/{p2}',
+  '/file/permission/get',
   '/file/permission/set',
   '/file/recycle/{id}',
   '/file/share/download/share/{shareId}/file/{fileId}',
