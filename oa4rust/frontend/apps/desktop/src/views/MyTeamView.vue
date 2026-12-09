@@ -42,6 +42,17 @@
         <EmptyState v-else title="没有匹配的团队成员" />
         <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
+      <div class="mt-maintenance" data-testid="mt-member-maintenance">
+        <div class="o2-panel-head">
+          <h3>成员维护</h3>
+          <span class="o2-panel-head__meta">后端仅 GET /org/team/members</span>
+        </div>
+        <p class="mt-gap" role="note">团队成员归属由 leader_id / team_name 决定，后端未注册任何团队写路由（新增、移除、调整角色均无端点），因此本页不提供写操作，也不伪造成功。人员资料（姓名 / 手机 / 邮箱 / 锁定 / 重置密码）可从成员行「查看」进入人员详情，或前往通讯录与账号管理维护。</p>
+        <div class="mt-maintenance-actions">
+          <router-link class="o2-btn o2-btn--ghost o2-btn--sm" to="/org/directory">前往通讯录维护人员</router-link>
+          <router-link class="o2-btn o2-btn--ghost o2-btn--sm" to="/org/accounts">前往账号管理</router-link>
+        </div>
+      </div>
     </section>
     <section class="o2-card mt-attendance" role="region" aria-label="出勤异常摘要">
       <h2>出勤异常摘要</h2>
@@ -89,4 +100,8 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 <style scoped>
 .my-team { max-width: 1180px; margin: 0 auto; }
 .mt-overview, .mt-members, .mt-attendance { margin-bottom: var(--space-3); }
+.mt-maintenance { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+.mt-maintenance h3 { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.mt-gap { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.mt-maintenance-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>
