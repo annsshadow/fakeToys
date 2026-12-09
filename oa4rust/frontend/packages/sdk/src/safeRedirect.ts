@@ -32,3 +32,14 @@ export function resolveSafeRedirect(raw: unknown): string {
 
   return candidate
 }
+
+/** 登录后的默认落地页：/dashboard 已裁撤，必须指向已注册路由。 */
+export const DEFAULT_LANDING = '/workbench/today'
+
+/**
+ * 同源校验之后的第二道收敛：目标必须可用（已注册且不是登录页自身），
+ * 否则回默认落地页，避免 redirect query 指向已裁撤路径时停留在登录页。
+ */
+export function resolveLandingPath(target: string, isUsable: (path: string) => boolean): string {
+  return isUsable(target) ? target : DEFAULT_LANDING
+}

@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { useSession } from '@oa4rust/sdk'
+import { DEFAULT_LANDING, useSession } from '@oa4rust/sdk'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -42,7 +42,7 @@ onMounted(async () => {
 
     await session.init(true)
     if (!session.isAuthenticated) throw new Error('OAuth 登录未建立会话')
-    router.replace('/dashboard')
+    router.replace(DEFAULT_LANDING)
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'OAuth 登录失败'
   }
