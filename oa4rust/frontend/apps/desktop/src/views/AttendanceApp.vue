@@ -1966,10 +1966,13 @@ async function loadAttTwin2() {
 .stat-card{padding:16px;text-align:center}
 .sn{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
 .sl{font-size:12px;color:var(--ink-muted);margin-top:4px}
-.content-panel{flex:1;overflow-y:auto;padding:16px}
+.content-panel{flex:0 0 auto;overflow:visible;padding:16px}
 .pt{font-size:14px;color:var(--brand);font-weight:600;margin-bottom:12px;font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
+.pt[role="row"]{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px minmax(180px,1fr);gap:8px;align-items:center;padding:0 12px 8px;margin-bottom:6px;border-bottom:1px solid var(--border-subtle)}
 .th{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:1px}
 .tr{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px 1fr;gap:4px;padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;color:var(--ink);transition:all var(--duration-fast)}
+.content-panel .tr{align-items:center;border-bottom:1px solid var(--border-subtle)}
+.rec-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .tr:hover{background:var(--brand-soft)}
 .td{color:var(--ink)}
 .td.cit.late{color:var(--color-warning)}
