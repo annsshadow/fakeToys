@@ -184,6 +184,16 @@ export const contentCenterService = {
   listDocuments: () => guardEnvelope(api.get('/cms/article/list')),
   getArticleDetail: (articleId: string) =>
     guardEnvelope(api.get(`/cms/article/${encodeURIComponent(articleId)}`)),
+  // t13/R485：审核轨迹读端。GET /document/{id}/review/audit（cms routes.rs:565）返回
+  // legacy_success 信封（data 为审计数组、count 总数、size 页大小）；只由 document
+  // 域详情页消费，article 域没有审计表不调用。分页参数缺省时走后端默认（20/页）。
+  getReviewAudit: (documentId: string, params?: { page?: number; size?: number }) => {
+    const search = new URLSearchParams()
+    if (params?.page != null) search.set('page', String(params.page))
+    if (params?.size != null) search.set('size', String(params.size))
+    const suffix = search.toString() ? `?${search.toString()}` : ''
+    return guardEnvelope(api.get(`/document/${encodeURIComponent(documentId)}/review/audit${suffix}`))
+  },
   // R8 P4-04：文件空间三端点均命中 backend-route-methods.fixture 已注册路由与动词
   // （/file/folder/list/top GET L944；/file/assemble/control/file/list/{} GET L891；
   //  /file/assemble/control/file/upload POST L899）。folderId 走路径参数，不动旧字面契约。
