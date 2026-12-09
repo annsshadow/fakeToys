@@ -39,6 +39,7 @@ pub use organization_core_entity;
 pub use organization_core_express;
 pub use personal;
 pub use processplatform_assemble_surface;
+pub use portal_assemble_surface;
 pub use processplatform_core_entity;
 pub use processplatform_core_express;
 pub use processplatform_service_processing;
@@ -147,6 +148,7 @@ pub async fn create_app_with_sea_orm(
         .merge(cms_core_entity::router(sea_orm_pool.clone(), pool.clone()))
         .merge(search::router(pool.clone()))
         .merge(processplatform_assemble_surface::router(pool.clone()))
+        .merge(portal_assemble_surface::router(pool.clone()))
         .merge(calendar_core_entity::router(sea_orm_pool.clone()))
         .merge(component_core_entity::router(pool.clone()))
         .merge(file_core_entity::router(sea_orm_pool.clone()))

@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+pub mod designer_u2;
 pub mod routes;
 pub mod u2_render;
 
@@ -28942,6 +28943,8 @@ pub async fn route_u2_list_by_ids(
     }
 }
 
+#[cfg(test)]
+mod designer_u2_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
