@@ -27,6 +27,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}',
+  // 抄送我的（x_read 真源）：t44 后端注册，t58 移动端审批页「抄送」页签接入
+  '/processplatform/assemble/surface/read/list/my/paging/{page}/size/{size}',
   // 流程引擎审批（processplatform_service_processing/routes.rs，桌面 E2E 实跑通过）
   '/task/{id}/complete',
   '/task/{id}/reject',
@@ -42,7 +44,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/organization/assemble/control/person/{flag}',
   // 通用（general crate）
   '/general/dict/list',
-  // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删）
+  // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删；collect_create 供 H5 详情抽屉收藏，t48 注册）
+  '/program/collect',
   '/program/collect/list',
   '/program/collect/delete/{id}',
   // 流程发起（processplatform designer + service_processing，桌面 ProcessWork 同源端点）
