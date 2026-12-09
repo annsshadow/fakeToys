@@ -129,8 +129,8 @@ describe('t2 我的团队维护', () => {
     expect(host.textContent).toContain('研发部')
     const block = host.querySelector('[data-testid="mt-member-maintenance"]')
     expect(block).not.toBeNull()
-    expect(block?.textContent).toContain('/org/team/members')
-    expect(block?.textContent).toContain('/org/team/leader')
+    expect(block?.textContent).toContain('非管理员只能维护自己的团队')
+    expect(block?.textContent).toContain('写操作需二次确认')
     app.unmount(); host.remove()
   })
 

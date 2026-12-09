@@ -54,7 +54,7 @@ async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
     const failure = envelopeType(response) === 'error' ? String(response?.message ?? response?.prompt ?? '') : ''
     if (/not found|error|fail/i.test(failure)) { reviewError.value = describeFailure('审核失败', { message: failure }); return }
     reviewMessage.value = action === 'approve' ? '已发布该文档' : '已撤销发布该文档'
-    reviewMessage.value += '；审核意见：' + comment + '（已落库）'
+    reviewMessage.value += '；审核意见：' + comment + '（已提交）'
     reviewComment.value = ''
     await listQuery.refetch()
   } catch (error) { reviewError.value = describeFailure('审核失败', error) }
@@ -76,8 +76,8 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
 <template>
   <div class="page-shell content-review" data-testid="content-review-view">
     <PageHeader title="内容中心 · 内容审核" subtitle="集中审核待发布内容：通过 / 退回在列表上下文内闭环" />
-    <NoticeBar tone="info" text="待审清单来自 document 维度，点选行 id 即发布/撤销发布入参；后端 error / not found 时如实提示。" />
-    <NoticeBar tone="warn" text="审核意见随操作提交落库；若服务端未确认落库将显示真实失败原因，不伪造成功。" />
+    <NoticeBar tone="info" text="待审清单来自内容审核列表，点选一行即可发布或撤销发布；失败时如实显示系统给出的原因。" />
+    <NoticeBar tone="warn" text="审核意见会随本次操作一起提交；若提交未成功，会显示真实失败原因。" />
     <AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">
       <section class="o2-card list-panel" data-testid="content-review-list">
         <div class="o2-panel-head">
@@ -125,7 +125,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
         <EmptyState v-if="!selectedReviewId" title="请先点选一条待审内容" />
         <div v-else class="actions-body">
           <p>当前选中：{{ selectedReviewTitle || selectedReviewId }}（文档 ID：{{ selectedReviewId }}）</p>
-          <label class="comment-label" for="review-comment">审核意见（必填，将随本次操作提交落库）</label>
+          <label class="comment-label" for="review-comment">审核意见（必填，将随本次操作提交）</label>
           <textarea id="review-comment" class="comment-input" v-model="reviewComment" rows="3" aria-label="审核意见" placeholder="请填写审核意见，例如通过理由或退回原因"></textarea>
           <div class="action-buttons">
             <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="doReview('approve')">通过</button>

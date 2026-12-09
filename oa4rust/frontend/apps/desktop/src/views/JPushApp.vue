@@ -53,7 +53,7 @@
         <input v-model="wxForm.content" placeholder="发送内容" aria-label="发送内容" />
         <button type="button" class="jpush-btn" @click="sendWxTest">发送测试</button>
       </div>
-      <p class="jpush-note">POST /mpweixin/menu/test/send/to/{person} — 管理员模板消息测试（队列优先，未配置微信时如实报错）</p>
+      <p class="jpush-note">向指定人员发送模板消息测试（未配置微信时会如实报错）</p>
     </div>
 
     <div class="jpush-tabs">
