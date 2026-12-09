@@ -115,12 +115,13 @@ test.describe('R11 五段关键点击链', () => {
     const resp = await write
     // R1-A 核心断言：请求必须是 multipart 且带 boundary，证明不是只传 name/folderId 的 JSON 空壳。
     // 限制：Playwright 对 multipart 请求体的 postDataBuffer()/postData() 均为空，无法在此断言文件原文；
-    // 真实字节由后端成功落库 + 列表回显「已上传：<文件名>」佐证。
+    // 真实字节由后端成功落库 + 列表回显「已上传到根目录：<文件名>」佐证。
+    // 文案必须与 ContentFilesView.vue:34 的诚实说明一致（后端 upload_file 固定落 root，不暗示支持目录上传）。
     const contentType = (await resp.request().allHeaders())['content-type'] ?? ''
     expect(contentType, '上传须为 multipart/form-data').toContain('multipart/form-data')
     expect(contentType, 'multipart 须带 boundary').toContain('boundary=')
     await expectSuccessfulWrite(resp)
-    await expect(zone.getByRole('status')).toContainText(`已上传：${fileName}`)
+    await expect(zone.getByRole('status')).toContainText(`已上传到根目录：${fileName}`)
     await assertNo404OrServerErrors(audit)
   })
 
