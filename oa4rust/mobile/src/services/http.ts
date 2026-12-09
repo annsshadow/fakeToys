@@ -285,6 +285,8 @@ export interface MobileApiClient {
   post: <T>(path: string, body?: unknown, options?: MobileRequestOptions) => Promise<ApiResponse<T>>
   put: <T>(path: string, body?: unknown, options?: MobileRequestOptions) => Promise<ApiResponse<T>>
   delete: <T>(path: string, options?: MobileRequestOptions) => Promise<ApiResponse<T>>
+  /** DELETE 携带 JSON 体（后端 DELETE + Json<Value> 的团队写路由等）。 */
+  deleteWithBody: <T>(path: string, body?: unknown, options?: MobileRequestOptions) => Promise<ApiResponse<T>>
   upload: <T>(
     path: string,
     filePath: string,
@@ -301,6 +303,8 @@ export const mapi: MobileApiClient = {
     performRequest<T>('PUT', path, body, options ?? {}),
   delete: <T>(path: string, options?: MobileRequestOptions) =>
     performRequest<T>('DELETE', path, undefined, options ?? {}),
+  deleteWithBody: <T>(path: string, body?: unknown, options?: MobileRequestOptions) =>
+    performRequest<T>('DELETE', path, body, options ?? {}),
   upload: <T>(
     path: string,
     filePath: string,

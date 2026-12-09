@@ -243,6 +243,22 @@ export interface PersonRow {
   email?: string
   [key: string]: unknown
 }
+/** 团队写路由（POST/DELETE /org/team/members、PUT /org/team/leader）的成功信封字段。 */
+export interface TeamWriteResult {
+  leaderId?: string
+  added?: number
+  skipped?: number
+  removed?: number
+  previousLeaderId?: string
+  moved?: number
+  [key: string]: unknown
+}
+
+/** 团队写路由的 personList 归一：单个 flag 与数组都接受，去掉空值（后端要求非空字符串数组）。 */
+function teamFlags(personList: string | string[] | undefined): string[] {
+  const raw = Array.isArray(personList) ? personList : personList === undefined ? [] : [personList]
+  return raw.filter((flag): flag is string => typeof flag === 'string' && flag.trim() !== '')
+}
 
 export interface UnitRow {
   id?: string
@@ -289,6 +305,26 @@ export const orgApi = {
     const res = await mapi.get<{ members?: PersonRow[] }>('/org/team/members')
     return { ...res, data: Array.isArray((res as any)?.data?.members) ? (res as any).data.members : [] }
   },
+  /** 团队加成员（POST /org/team/members；personList 为人员 id/name，teamName 仅显示名）。 */
+  teamAddMembers: (personList: string | string[], opts?: { teamName?: string; leaderId?: string }) =>
+    mapi.post<TeamWriteResult>('/org/team/members', {
+      personList: teamFlags(personList),
+      ...(typeof opts?.teamName === 'string' && opts.teamName ? { teamName: opts.teamName } : {}),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
+  /** 团队移出成员（DELETE /org/team/members，body.personList 必填；DELETE 也支持 JSON 体）。 */
+  teamRemoveMembers: (personList: string | string[], opts?: { leaderId?: string }) =>
+    mapi.deleteWithBody<TeamWriteResult>('/org/team/members', {
+      personList: teamFlags(personList),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
+  /** 转移团队负责人（PUT /org/team/leader，newLeaderId 必填）。 */
+  teamSetLeader: (newLeaderId: string, opts?: { teamName?: string; leaderId?: string }) =>
+    mapi.put<TeamWriteResult>('/org/team/leader', {
+      newLeaderId,
+      ...(typeof opts?.teamName === 'string' && opts.teamName ? { teamName: opts.teamName } : {}),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
   /** 全量人员（o2 全量对象查询）。 */
   personAll: () => list(mapi.get<PersonRow[]>('/person/list/all/object')),
   /** 最近登录人员（活跃度）。 */

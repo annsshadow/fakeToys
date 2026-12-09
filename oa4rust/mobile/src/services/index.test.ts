@@ -11,6 +11,7 @@ import { getApiBase, setApiBase } from './http'
 import {
   collectApi,
   fileApi,
+  orgApi,
   processApi,
   queryviewApi,
   statisticsApi,
@@ -117,6 +118,36 @@ describe('queryviewApi bundleV2（后端仅 POST /queryview/bundle/v2/{view}，b
       url: '/queryview/bundle/v2/v-2',
       data: {},
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('orgApi 团队写路由（后端 u2_router：members POST/DELETE、leader PUT）', () => {
+  it('加成员：POST /org/team/members，personList 归一为数组并透传可选字段', async () => {
+    const calls = installRequestCapture()
+    await orgApi.teamAddMembers('p-1')
+    await orgApi.teamAddMembers(['p-2', 'p-3'], { teamName: '研发一组', leaderId: 'leader-1' })
+    expect(calls[0]).toEqual({ method: 'POST', url: '/org/team/members', data: { personList: ['p-1'] } })
+    expect(calls[1]).toEqual({
+      method: 'POST',
+      url: '/org/team/members',
+      data: { personList: ['p-2', 'p-3'], teamName: '研发一组', leaderId: 'leader-1' },
+    })
+  })
+
+  it('移成员：DELETE /org/team/members 必须带 JSON body（后端 Json<Value> 提取器）', async () => {
+    const calls = installRequestCapture()
+    await orgApi.teamRemoveMembers('p-1')
+    expect(calls[0]).toEqual({ method: 'DELETE', url: '/org/team/members', data: { personList: ['p-1'] } })
+  })
+
+  it('转移负责人：PUT /org/team/leader，body.newLeaderId 必填', async () => {
+    const calls = installRequestCapture()
+    await orgApi.teamSetLeader('p-2')
+    expect(calls[0]).toEqual({ method: 'PUT', url: '/org/team/leader', data: { newLeaderId: 'p-2' } })
   })
 
   afterEach(() => {
