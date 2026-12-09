@@ -32,7 +32,7 @@ pub struct CorrelationRequest {
     pub r#type: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(utoipa::ToSchema, Debug, Deserialize)]
 pub struct CorrelationUpdateRequest {
     pub target_id: Option<String>,
     pub r#type: Option<String>,
