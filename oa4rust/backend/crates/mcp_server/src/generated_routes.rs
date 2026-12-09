@@ -4118,6 +4118,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_cms_assemble_control_document_id_review_audit",
+        method: HttpMethod::Get,
+        path: "/document/{id}/review/audit",
+        description: "document_u2_review_audit handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_cms_assemble_control_document_id_top",
         method: HttpMethod::Get,
         path: "/document/{id}/top",
@@ -26264,4 +26272,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3282;
+pub const GENERATED_TOOL_COUNT: usize = 3283;

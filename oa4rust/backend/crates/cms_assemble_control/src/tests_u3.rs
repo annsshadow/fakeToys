@@ -318,6 +318,18 @@ mod u3_tests {
         assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner cancel review must not write");
     }
 
+    #[tokio::test]
+    async fn review_audit_read_requires_session() {
+        let app = crate::router(mock_pool());
+        let req = Request::builder()
+            .method("GET")
+            .uri("/document/d-1/review/audit")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    }
+
     #[test]
     fn u3_normalize_path_levels_dedupes_shapes() {
         assert_eq!(u3_normalize_path_levels(&["b".into(), "a".into()]), "a/b");
@@ -784,5 +796,182 @@ mod u3_tests {
             .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&doc_a])
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn u3_review_audit_read_roundtrip_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator) VALUES ('u3-audit-doc', 'u3 audit doc', $1)",
+                &[&OWNER],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator) VALUES ('u3-audit-doc2', 'u3 audit doc2', $1)",
+                &[&OWNER],
+            )
+            .await
+            .unwrap();
+
+        // 会话门：无会话 401
+        let (status, _) = call("GET", "/document/u3-audit-doc/review/audit", None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        // 文档不存在 → 404
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-missing/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        // 他人文档且无审计 → 403
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        // 无审计 → 空数组 + success 信封（不是 404）
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["type"], json!("success"));
+        assert_eq!(body["data"], json!([]));
+        assert_eq!(body["count"], json!(0));
+
+        // 发布写审计 → 读端能读到 action/opinion/operator
+        let (status, body) = call(
+            "PUT",
+            "/document/publish/u3-audit-doc/review",
+            Some(json!({"opinion": "ok-publish"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{body}");
+        assert_eq!(rows[0]["action"], json!("publish"));
+        assert_eq!(rows[0]["opinion"], json!("ok-publish"));
+        assert_eq!(rows[0]["operator"], json!(OWNER));
+        // 无 auth_person 映射时 operatorName 回退 operator 原值
+        assert_eq!(rows[0]["operatorName"], json!(OWNER));
+        assert!(rows[0]["createTime"].as_str().unwrap().len() >= 19);
+
+        // 撤回写第二条 → 读端两条且倒序（cancel 在前）
+        let (status, body) = call(
+            "PUT",
+            "/document/publish/u3-audit-doc/cancel/review",
+            Some(json!({"opinion": "no-cancel"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{body}");
+        assert_eq!(rows[0]["action"], json!("cancel"));
+        assert_eq!(rows[0]["opinion"], json!("no-cancel"));
+        assert_eq!(rows[1]["action"], json!("publish"));
+
+        // 分页：size=1 只回一条，count 仍是总数
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit?page=1&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["data"].as_array().unwrap().len(), 1);
+        assert_eq!(body["count"], json!(2));
+        assert_eq!(body["size"], json!(1));
+
+        // 参数校验：size 超过上限 → 400
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit?size=201",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // 审核人（非作者）凭该文档审计记录的 operator 身份可见
+        client
+            .execute(
+                "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator) \
+                 VALUES ('u3-audit-row2', 'u3-audit-doc2', 'publish', 'auditor-only', $1)",
+                &[&STRANGER],
+            )
+            .await
+            .unwrap();
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc2/review/audit",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"].as_array().unwrap().len(), 1);
+        assert_eq!(body["data"][0]["operator"], json!(STRANGER));
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
     }
 }

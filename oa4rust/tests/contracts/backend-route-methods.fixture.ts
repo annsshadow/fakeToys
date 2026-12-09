@@ -623,6 +623,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/document/{}/permission/read': ['GET'],
   '/document/{}/persons': ['GET'],
   '/document/{}/publish/html': ['POST'],
+  '/document/{}/review/audit': ['GET'],
   '/document/{}/top': ['GET'],
   '/document/{}/uncommend': ['GET'],
   '/document/{}/untop': ['GET'],
