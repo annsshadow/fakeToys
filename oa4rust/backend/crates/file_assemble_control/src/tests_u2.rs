@@ -880,4 +880,351 @@ mod u2_tests {
             .execute("DELETE FROM FILE_FOLDER WHERE id LIKE 't47-%'", &[])
             .await;
     }
+
+    // ── t51：回收站覆盖文档域（x_cms_data_document）与双域恢复/清理──────────
+
+    fn with_session(pool: deadpool_postgres::Pool, person: &str) -> axum::Router {
+        crate::router(pool).layer(axum::extract::Extension(shared::testing::test_session(person)))
+    }
+
+    async fn call_router(
+        app: axum::Router,
+        method: &str,
+        uri: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn u2_recycle_covers_document_domain_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let person = "tester@u2@P";
+        let other = "t51-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't51-recycle-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't51-recycle-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, deleted_at) \
+                 VALUES ('t51-recycle-file-1','f1.txt',$1,'file','txt',3,'text/plain',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        for (id, title, creator) in [
+            ("t51-recycle-doc-1", "t51 文档一", person),
+            ("t51-recycle-doc-2", "", person),
+            ("t51-recycle-doc-other", "他人文档", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ($1,$2,$3,NOW())",
+                    &[&id, &title, &creator],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // ① 列表：文件域原样 + 文档域 referenceType=document；他人文档不可见。
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows = body["data"].as_array().expect("data array");
+        let file = rows
+            .iter()
+            .find(|r| r["id"] == "t51-recycle-file-1")
+            .expect("file row");
+        assert_eq!(file["referenceType"], "file");
+        assert_eq!(file["extension"], "txt");
+        assert_eq!(file["length"], 3);
+        assert_eq!(file["mimeType"], "text/plain");
+        let doc = rows
+            .iter()
+            .find(|r| r["id"] == "t51-recycle-doc-1")
+            .expect("doc row");
+        assert_eq!(doc["referenceType"], "document");
+        assert_eq!(doc["name"], "t51 文档一");
+        assert_eq!(doc["person"], person);
+        assert_eq!(doc["extension"], "");
+        assert_eq!(doc["length"], 0);
+        assert_eq!(doc["mimeType"], "");
+        assert!(doc["deletedAt"].as_str().unwrap_or_default().len() >= 19);
+        let doc2 = rows
+            .iter()
+            .find(|r| r["id"] == "t51-recycle-doc-2")
+            .expect("doc2 row");
+        assert_eq!(doc2["name"], "t51-recycle-doc-2"); // title 空回退 id
+        assert!(!rows.iter().any(|r| r["id"] == "t51-recycle-doc-other"));
+
+        // ② 恢复文档：200，deleted_at 归 NULL，列表不再出现。
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "POST",
+            "/recycle/t51-recycle-doc-1/resume",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["resumed"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_cms_data_document WHERE id = 't51-recycle-doc-1' AND deleted_at IS NULL",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 1);
+        drop(client);
+        let (_, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert!(!body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == "t51-recycle-doc-1"));
+
+        // ②b 文档域永久删除：自己软删的文档 → 200，行被物理删除。
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/t51-recycle-doc-2/delete",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_cms_data_document WHERE id = 't51-recycle-doc-2'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+        drop(client);
+
+        // ③ 他人软删文档：不可见、恢复/永久删除均 403。
+        assert_eq!(
+            call_router(
+                with_session(pool.clone(), person),
+                "POST",
+                "/recycle/t51-recycle-doc-other/resume",
+            )
+            .await
+            .0,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            call_router(
+                with_session(pool.clone(), person),
+                "DELETE",
+                "/recycle/t51-recycle-doc-other/delete",
+            )
+            .await
+            .0,
+            StatusCode::FORBIDDEN
+        );
+
+        // ④ 文件域既有语义不回归：恢复 → deleted_at NULL；再软删后永久删除 → 行消失。
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "POST",
+            "/recycle/t51-recycle-file-1/resume",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["resumed"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM FILE_FILE WHERE id = 't51-recycle-file-1' AND deleted_at IS NULL",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 1);
+        client
+            .execute(
+                "UPDATE FILE_FILE SET deleted_at = NOW() WHERE id = 't51-recycle-file-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/t51-recycle-file-1/delete",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one("SELECT COUNT(*) FROM FILE_FILE WHERE id = 't51-recycle-file-1'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+
+        // 空回收站同时清两域：各再种一行软删，DELETE /recycle/empty 后都消失。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, deleted_at) VALUES ('t51-recycle-file-2','f2.txt',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t51-recycle-doc-3','d3',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "DELETE", "/recycle/empty").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["value"], true);
+        let client = pool.get().await.unwrap();
+        for (table, id) in [
+            ("FILE_FILE", "t51-recycle-file-2"),
+            ("x_cms_data_document", "t51-recycle-doc-3"),
+        ] {
+            let n: i64 = client
+                .query_one(&format!("SELECT COUNT(*) FROM {table} WHERE id = $1"), &[&id])
+                .await
+                .unwrap()
+                .get(0);
+            assert_eq!(n, 0, "{table} {id}");
+        }
+        // 清空只作用于本人：他人软删文档仍在（不越权清理他人数据）。
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_cms_data_document WHERE id = 't51-recycle-doc-other'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 1);
+        // ⑤ 单条读 /recycle/{id} 与 delete/resume 同口径覆盖文档域：
+        //    title 空回退 id；他人文档 403；文件域既有形状不变。
+        //    注：④ 已清空回收站，这里重新种夹具。
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t51-recycle-doc-2','',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, deleted_at) \
+                 VALUES ('t51-recycle-file-3','f3.txt',$1,'file','txt',5,'text/plain',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "GET",
+            "/recycle/t51-recycle-doc-2",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["id"], "t51-recycle-doc-2");
+        assert_eq!(body["data"]["name"], "t51-recycle-doc-2");
+        assert_eq!(body["data"]["person"], person);
+        assert_eq!(body["data"]["referenceType"], "document");
+        assert_eq!(
+            call_router(
+                with_session(pool.clone(), person),
+                "GET",
+                "/recycle/t51-recycle-doc-other",
+            )
+            .await
+            .0,
+            StatusCode::FORBIDDEN
+        );
+        // 文件域单条读形状不回归：仍是 id/name/person/deletedAt 四键（不含文档域新增键）。
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "GET",
+            "/recycle/t51-recycle-file-3",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["id"], "t51-recycle-file-3");
+        assert_eq!(body["data"]["name"], "f3.txt");
+        assert_eq!(body["data"]["person"], person);
+        assert!(body["data"]["deletedAt"].as_str().unwrap_or_default().len() >= 19);
+        assert!(body["data"].get("referenceType").is_none());
+        // 文档域永久删除：200 + deleted=true，行物理消失（与文件域同语义）。
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/t51-recycle-doc-2/delete",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_cms_data_document WHERE id = 't51-recycle-doc-2'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+        drop(client);
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "GET",
+            "/recycle/t51-recycle-missing",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], "error");
+
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't51-recycle-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't51-recycle-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
 }
