@@ -57,7 +57,7 @@ pub async fn get_process(
 
     let tasks = client
         .query(
-            "SELECT id, title, activity, activity_token, person, start_time, end_time FROM x_task WHERE work = $1",
+            "SELECT id, title, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE work = $1",
             &[&id],
         )
         .await
@@ -65,6 +65,7 @@ pub async fn get_process(
 
     // x_task.start_time / end_time 是 TIMESTAMP，按 String 读取会在 FromSql 失败。
     let fmt_ts = |v: Option<chrono::NaiveDateTime>| v.map(|t| t.to_string()).unwrap_or_default();
+    // F-P2-1：task_status 为催办目标选择（active/processing 优先）提供真值。
     let task_list: Vec<Value> = tasks
         .iter()
         .map(|row| {
@@ -97,6 +98,7 @@ pub async fn get_process(
                     "endTime".to_string(),
                     Value::String(fmt_ts(row.get("end_time"))),
                 ),
+                ("taskStatus".to_string(), Value::String(row.get::<_, Option<String>>("task_status").unwrap_or_default())),
             ]))
         })
         .collect();

@@ -18,7 +18,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       H.calls.push({ method: 'get', path })
-      if (path.includes('/processplatform/service/processing/task/list')) return Promise.resolve({ data: H.tasks, type: 'success', message: '' })
+      if (path.includes('/processplatform/service/processing/get/')) return Promise.resolve({ data: { tasks: H.tasks }, type: 'success', message: '' })
       if (path.includes('/approval')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
       return Promise.resolve({ data: [], type: 'success', message: '' })
     },
@@ -64,8 +64,8 @@ beforeEach(() => {
   H.tasks = [{ id: 'task-77', work: 'work-9', status: 'active', start_time: '2026-12-01 09:00:00' }]
 })
 
-describe('t14 P0-2 催办：真发 GET task/list + GET urge，未确认前不显示成功', () => {
-  it('①确认后真发 GET task/list 与 POST urge 且失效两 queryKey', async () => {
+describe('t14 P0-2 催办：真发 GET get/{work} + GET urge，未确认前不显示成功', () => {
+  it('①确认后真发 GET get/{work} 与 POST urge 且失效两 queryKey', async () => {
     const { host, app } = await mountView()
     const row = host.querySelector('[data-testid="started-work-row"]')
     expect(row, '发起事项行必须渲染').not.toBeNull()
@@ -78,7 +78,7 @@ describe('t14 P0-2 催办：真发 GET task/list + GET urge，未确认前不显
     click([...dialog!.querySelectorAll('button')].find((b) => b.textContent?.trim() === '确认催办')!)
     await settle(host, 240)
     const methods = H.calls.map((c) => c.method + ' ' + c.path)
-    expect(methods.some((m) => m.startsWith('get /processplatform/service/processing/task/list')), '必须解析当前任务节点：' + methods.join(' | ')).toBe(true)
+    expect(methods.some((m) => m.startsWith('get /processplatform/service/processing/get/')), '必须按 work 解析当前任务节点：' + methods.join(' | ')).toBe(true)
     expect(methods.some((m) => /^get \/processplatform\/service\/processing\/task\/[^/]+\/urge$/.test(m)), '必须真实发出 urge GET：' + methods.join(' | ')).toBe(true)
     expect(host.textContent).toContain('服务端已确认催办')
     expect(H.invalidated.some((k) => k.join('|') === 'r9|approval|started')).toBe(true)
@@ -86,7 +86,7 @@ describe('t14 P0-2 催办：真发 GET task/list + GET urge，未确认前不显
     app.unmount(); host.remove()
   })
 
-  it('②GET task/list 返回空：不发 POST urge，如实提示未找到任务节点', async () => {
+  it('②GET get/{work} 返回空：不发 POST urge，如实提示未找到任务节点', async () => {
     H.tasks = []
     const { host, app } = await mountView()
     click(host.querySelector('[data-testid="started-work-row"] button'))
