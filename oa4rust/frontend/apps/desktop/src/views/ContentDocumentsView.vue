@@ -98,6 +98,11 @@ const formTitle = ref('')
 const formCategory = ref('')
 const formContent = ref('')
 const formError = ref('')
+// 编辑详情：列表不投影正文，必须按 id 拉详情；未取到详情前禁止保存，避免空正文覆盖库中内容。
+const editDetailLoading = ref(false)
+const editDetailError = ref('')
+const editDetailReady = ref(true)
+const editFormBlocked = computed(() => !!editingId.value && (editDetailLoading.value || !editDetailReady.value || !!editDetailError.value))
 // 编辑回填的栏目可能已被删除：保留原值提交，并在选择器上给出提示。
 const categoryMissing = computed(() => !!formCategory.value && !columnOptions.value.some((c) => c.id === formCategory.value))
 
@@ -107,15 +112,40 @@ function openCreate(): void {
   formCategory.value = ''
   formContent.value = ''
   formError.value = ''
+  editDetailLoading.value = false
+  editDetailError.value = ''
+  editDetailReady.value = true
   editorOpen.value = true
 }
 function openEdit(row: Record<string, unknown>): void {
   editingId.value = String(row.id ?? '')
+  // 列表行先回填它确实拥有的字段，避免抽屉空白闪烁；正文等详情返回。
   formTitle.value = String(row.title ?? '')
   formCategory.value = String(row.category_id ?? row.categoryId ?? '')
-  formContent.value = String(row.content ?? '')
+  formContent.value = ''
   formError.value = ''
+  editDetailError.value = ''
+  editDetailReady.value = false
   editorOpen.value = true
+  void loadEditDetail(editingId.value)
+}
+// 详情是正文的唯一来源：列表端点不投影 content，直接用行数据会把空串写回库。
+async function loadEditDetail(id: string): Promise<void> {
+  if (!id) { editDetailReady.value = true; return }
+  editDetailLoading.value = true
+  try {
+    const response: any = requireSuccess(await contentCenterService.getDocumentDetail(id))
+    const detail = (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+    if (editingId.value !== id) return // 期间已切换编辑对象：丢弃过期结果
+    formTitle.value = String(detail.title ?? formTitle.value)
+    formCategory.value = String(detail.category_id ?? detail.categoryId ?? formCategory.value)
+    formContent.value = String(detail.content ?? '')
+    editDetailReady.value = true
+  } catch (error) {
+    editDetailError.value = describeFailure('加载文档详情失败', error)
+  } finally {
+    editDetailLoading.value = false
+  }
 }
 function closeEditor(): void { if (busyKey.value) return; editorOpen.value = false }
 
@@ -136,6 +166,10 @@ function requestCreate(): void {
   confirmOpen.value = true
 }
 function requestUpdate(): void {
+  if (editFormBlocked.value) {
+    formError.value = editDetailError.value || (editDetailLoading.value ? '正在加载文档详情，请稍候再保存' : '正文尚未取到，暂不能保存')
+    return
+  }
   if (!validateForm()) return
   pendingWrite.value = { kind: 'update', id: editingId.value, title: formTitle.value.trim() }
   confirmOpen.value = true
@@ -197,6 +231,10 @@ async function confirmWrite(): Promise<void> {
       await qc.invalidateQueries({ queryKey: ['r7', 'content'] })
       if (newId) selectedDocument.value = { id: newId, title: formTitle.value.trim(), status: 'draft' }
     } else if (pending.kind === 'update') {
+      if (editFormBlocked.value) {
+        writeError.value = editDetailError.value || '正文尚未取到，不能保存'
+        return
+      }
       requireSuccess(
         await contentCenterService.updateDocument(pending.id, {
           title: formTitle.value.trim(),
@@ -323,11 +361,13 @@ async function confirmWrite(): Promise<void> {
         </template>
         <p v-if="categoryMissing && !columnOptionsFailed" class="field-hint" role="status">原栏目已不存在：可重新选择，或保留原值继续保存。</p>
         <label class="field-label" for="doc-content">正文</label>
-        <textarea id="doc-content" v-model="formContent" class="o2-input" rows="6" aria-label="文档正文" placeholder="请输入正文内容"></textarea>
+        <textarea id="doc-content" v-model="formContent" class="o2-input" rows="6" aria-label="文档正文" placeholder="请输入正文内容" :disabled="!!editingId && editDetailLoading"></textarea>
       </div>
+      <p v-if="editingId && editDetailLoading" class="state" role="status" data-testid="edit-detail-loading">正在加载文档详情（正文以服务端为准）…</p>
+      <p v-else-if="editingId && editDetailError" class="state error-state" role="alert" data-testid="edit-detail-error">{{ editDetailError }}</p>
       <p v-if="formError" class="state error-state" role="alert">{{ formError }}</p>
       <div class="action-buttons">
-        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="!!busyKey" @click="editingId ? requestUpdate() : requestCreate()">{{ editingId ? '保存修改' : '创建文档' }}</button>
+        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="!!busyKey || editFormBlocked" @click="editingId ? requestUpdate() : requestCreate()">{{ editingId ? '保存修改' : '创建文档' }}</button>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click="closeEditor">取消</button>
       </div>
     </section>
