@@ -315,6 +315,11 @@ export const fileAdminService = {
     guardEnvelope(api.upload('/file/assemble/control/file/upload', formData)),
   deleteFile: (fileId: string) =>
     guardEnvelope(api.delete(`/file/assemble/control/file/${encodeURIComponent(fileId)}`)),
+  // t93：目录改名/删除（file/src/routes.rs:22-23 已注册，均为 POST；folder_remove 为软删）。
+  renameFolder: (body: { id: string; name: string }) =>
+    guardEnvelope(api.post('/file/folder/update', body)),
+  removeFolder: (folderId: string) =>
+    guardEnvelope(api.post('/file/folder/remove', { id: folderId })),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
