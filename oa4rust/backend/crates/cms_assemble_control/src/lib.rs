@@ -9040,8 +9040,21 @@ pub async fn document_u2_get(
     let session = require_session(session)?;
     let caller = session.person_unique.clone();
     let admin = shared::middleware::is_admin(&pool, &caller).await;
-    let doc = match get_by_id(&pool, "x_cms_data_document", &id).await? {
-        Some(doc) => doc,
+    // 栏目名投影：category_id 指向栏目页维护的 x_cms_column（软删行不参与解析），
+    // 解析不到给空串，绝不回退裸 id；既有键由 d.* 原样保留。
+    let client = shared::db::acquire(&pool).await?;
+    let doc = match client
+        .query_opt(
+            "SELECT d.*, COALESCE(c.name, '') AS category_name \
+             FROM x_cms_data_document d \
+             LEFT JOIN x_cms_column c ON c.id = d.category_id AND c.deleted_at IS NULL \
+             WHERE d.id = $1 AND d.deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    {
+        Some(row) => row_to_json(&row),
         None => return Ok(Json(ActionResult::error("document not found"))),
     };
     let text_field = |key: &str| {
@@ -9089,24 +9102,26 @@ pub async fn document_u2_list_mine(
     }
 
     let mut binds: Vec<String> = Vec::new();
-    let mut clauses = vec!["deleted_at IS NULL".to_string()];
+    // 列名统一带 d. 前缀：行查询 LEFT JOIN x_cms_column 后，status/creator/create_time
+    // 等列在两张表同名，不加限定会歧义；COUNT 查询同样用 d 别名保持同一谓词。
+    let mut clauses = vec!["d.deleted_at IS NULL".to_string()];
     if !admin {
         binds.push(caller);
         let n = binds.len();
         clauses.push(format!(
-            "(status = 'published' OR creator = ${n} OR author_id = ${n})"
+            "(d.status = 'published' OR d.creator = ${n} OR d.author_id = ${n})"
         ));
     }
     if let Some(keyword) = params.get("keyword").filter(|v| !v.is_empty()) {
         binds.push(format!("%{keyword}%"));
-        clauses.push(format!("title ILIKE ${}", binds.len()));
+        clauses.push(format!("d.title ILIKE ${}", binds.len()));
     }
     if let Some(status) = params
         .get("status")
         .filter(|v| !v.is_empty() && v.as_str() != "all")
     {
         binds.push(status.clone());
-        clauses.push(format!("status = ${}", binds.len()));
+        clauses.push(format!("d.status = ${}", binds.len()));
     }
     let where_sql = clauses.join(" AND ");
     let filter_refs: Vec<&(dyn ToSql + Sync)> = binds.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
@@ -9114,7 +9129,7 @@ pub async fn document_u2_list_mine(
     let client = shared::db::acquire(&pool).await?;
     let total: i64 = client
         .query_one(
-            &format!("SELECT COUNT(*) FROM x_cms_data_document WHERE {where_sql}"),
+            &format!("SELECT COUNT(*) FROM x_cms_data_document d WHERE {where_sql}"),
             &filter_refs,
         )
         .await
@@ -9127,10 +9142,13 @@ pub async fn document_u2_list_mine(
     row_refs.push(&limit);
     row_refs.push(&offset_param);
     let sql = format!(
-        "SELECT id, app_id, category_id, title, creator, status, \
-         create_time::text AS create_time, publish_time::text AS publish_time \
-         FROM x_cms_data_document WHERE {where_sql} \
-         ORDER BY create_time DESC NULLS LAST, id LIMIT ${} OFFSET ${}",
+        "SELECT d.id, d.app_id, d.category_id, d.title, d.creator, d.status, \
+         d.create_time::text AS create_time, d.publish_time::text AS publish_time, \
+         COALESCE(c.name, '') AS category_name \
+         FROM x_cms_data_document d \
+         LEFT JOIN x_cms_column c ON c.id = d.category_id AND c.deleted_at IS NULL \
+         WHERE {where_sql} \
+         ORDER BY d.create_time DESC NULLS LAST, d.id LIMIT ${} OFFSET ${}",
         binds.len() + 1,
         binds.len() + 2
     );
@@ -9152,6 +9170,7 @@ pub async fn document_u2_list_mine(
                 ("status".to_string(), pick("status")),
                 ("create_time".to_string(), pick("create_time")),
                 ("publish_time".to_string(), pick("publish_time")),
+                ("category_name".to_string(), pick("category_name")),
             ]))
         })
         .collect();
