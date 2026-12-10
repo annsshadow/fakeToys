@@ -13674,7 +13674,7 @@ pub async fn record_job_job_manage(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xid = $1",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xid = $1",
             &[&job],
         )
         .await
@@ -13716,7 +13716,7 @@ pub async fn record_list_job_job(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xjob = $1 ORDER BY \"xcreateTime\" DESC",
             &[&job],
         )
         .await
@@ -13767,7 +13767,7 @@ pub async fn record_list_job_job_paging_page_size_size(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xjob = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
             &[&job, &size, &offset],
         )
         .await
@@ -13821,7 +13821,7 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted(
     u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC",
             &[&workOrWorkCompleted],
         )
         .await
@@ -13878,7 +13878,7 @@ async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_si
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
             &[&workOrWorkCompleted, &size, &offset],
         )
         .await
@@ -13965,7 +13965,7 @@ pub async fn record_id_manage(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xid = $1",
+            "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xid = $1",
             &[&id],
         )
         .await
@@ -24914,7 +24914,7 @@ pub async fn worklog_list_add_split_work_workId(
     u4_work_read_access(&pool.0, &client, &session, &workId).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(t.person), ''), NULLIF(TRIM(r.creator), ''), '') AS xperson, '' AS xidentity, COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity), ''), '') AS \"xactivityName\", COALESCE(NULLIF(TRIM(r.record_type), ''), '') AS \"xactivityType\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate', 'urge', 'touch_delay', 'long_detained', 'rollback', 'transfer')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC",
             &[&workId],
         )
         .await
@@ -24970,7 +24970,7 @@ pub async fn worklog_list_job_job(
     u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(t.person), ''), NULLIF(TRIM(r.creator), ''), '') AS xperson, '' AS xidentity, COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity), ''), '') AS \"xactivityName\", COALESCE(NULLIF(TRIM(r.record_type), ''), '') AS \"xactivityType\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate', 'urge', 'touch_delay', 'long_detained', 'rollback', 'transfer')) AS rec WHERE rec.xjob = $1 ORDER BY \"xcreateTime\" DESC",
             &[&job],
         )
         .await
@@ -25024,7 +25024,7 @@ pub async fn worklog_list_rollback_workorworkcompleted_workOrWorkCompleted(
     u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(t.person), ''), NULLIF(TRIM(r.creator), ''), '') AS xperson, '' AS xidentity, COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity), ''), '') AS \"xactivityName\", COALESCE(NULLIF(TRIM(r.record_type), ''), '') AS \"xactivityType\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate', 'urge', 'touch_delay', 'long_detained', 'rollback', 'transfer')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC",
             &[&workOrWorkCompleted],
         )
         .await
@@ -25096,7 +25096,7 @@ pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(t.person), ''), NULLIF(TRIM(r.creator), ''), '') AS xperson, '' AS xidentity, COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity), ''), '') AS \"xactivityName\", COALESCE(NULLIF(TRIM(r.record_type), ''), '') AS \"xactivityType\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate', 'urge', 'touch_delay', 'long_detained', 'rollback', 'transfer')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC",
             &[&workOrWorkCompleted],
         )
         .await

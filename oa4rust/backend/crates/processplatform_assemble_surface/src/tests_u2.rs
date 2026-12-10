@@ -3062,6 +3062,20 @@ mod u2c_tests {
                 .await
                 .unwrap();
         }
+        // t140：record / worklog 两族已改读 x_record 真事件表。此处插真事件行，并把 PP_C_RECORD /
+        // PP_C_WORKLOG 的旧夹具行留在库里当回归哨兵：若哪天又回去读死表，expected id 会变回 t136-dr-own。
+        for (rid, work, task) in [
+            ("t136-xrec-own", "t136-work-own", "t136-task-own"),
+            ("t136-xrec-other", "t136-work-other", ""),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator)                      VALUES ($1, $2, $3, 'complete', 't136 complete', $4)                      ON CONFLICT (id) DO UPDATE SET work_id = EXCLUDED.work_id",
+                    &[&rid, &work, &task, &work],
+                )
+                .await
+                .unwrap();
+        }
         drop(client);
 
         // 10 个端点（8 个裸 work 查询 + taskcompleted 的 xid 查询 + worklog 的 job 查询）：
@@ -3089,7 +3103,7 @@ mod u2c_tests {
                 "GET",
                 format!("{base}/record/list/workorworkcompleted/t136-work-own"),
                 format!("{base}/record/list/workorworkcompleted/t136-work-other"),
-                "t136-dr-own",
+                "t136-xrec-own",
             ),
             (
                 "GET",
@@ -3107,25 +3121,25 @@ mod u2c_tests {
                 "POST",
                 format!("{base}/worklog/list/add/split/work/t136-work-own"),
                 format!("{base}/worklog/list/add/split/work/t136-work-other"),
-                "t136-dr-own",
+                "t136-xrec-own",
             ),
             (
                 "GET",
                 format!("{base}/worklog/list/job/t136-work-own"),
                 format!("{base}/worklog/list/job/t136-work-other"),
-                "t136-dr-own",
+                "t136-xrec-own",
             ),
             (
                 "GET",
                 format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-own"),
                 format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-other"),
-                "t136-dr-own",
+                "t136-xrec-own",
             ),
             (
                 "GET",
                 format!("{base}/worklog/list/workorworkcompleted/t136-work-own"),
                 format!("{base}/worklog/list/workorworkcompleted/t136-work-other"),
-                "t136-dr-own",
+                "t136-xrec-own",
             ),
         ];
         for (method, own_uri, other_uri, expected_id) in &cases {
@@ -3176,7 +3190,7 @@ mod u2c_tests {
                 .await
                 .unwrap();
         }
-        for t in ["x_work", "x_task", "x_job"] {
+        for t in ["x_record", "x_work", "x_task", "x_job"] {
             client
                 .execute(&format!("DELETE FROM {t} WHERE id LIKE 't136-%'"), &[])
                 .await
@@ -3190,7 +3204,7 @@ mod u2c_tests {
                 .unwrap()
                 .get::<_, i64>(0);
         }
-        for t in ["x_work", "x_task", "x_job"] {
+        for t in ["x_record", "x_work", "x_task", "x_job"] {
             remaining += client
                 .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't136-%'"), &[])
                 .await
@@ -3199,5 +3213,252 @@ mod u2c_tests {
         }
         eprintln!("t136 清理后残留行数 = {remaining}");
         assert_eq!(remaining, 0, "t136 测试数据必须清理干净");
+    }
+
+    // ── t140：record / worklog 族改读 x_record 真事件表（PP_C_RECORD / PP_C_WORKLOG 全仓无写入方，恒空）──
+    #[tokio::test]
+    async fn t140_record_and_worklog_read_real_events_from_x_record_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t140-owner@u2@P";
+        let other = "t140-other@u2@P";
+        let base = "/processplatform/assemble/surface";
+
+        // 幂等清理：先删上次残留，再插本次夹具。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM x_record WHERE id LIKE 't140-%'", &[]).await.unwrap();
+            c.execute("DELETE FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[]).await.unwrap();
+            for t in ["x_work", "x_task"] {
+                c.execute(&format!("DELETE FROM {t} WHERE id LIKE 't140-%'"), &[])
+                    .await
+                    .unwrap();
+            }
+
+            for (work, creator) in [("t140-work-own", owner), ("t140-work-other", other)] {
+                c.execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't140 工单标题', 't140-process', $2)                      ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, creator = EXCLUDED.creator",
+                    &[&work, &creator],
+                )
+                .await
+                .unwrap();
+            }
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, activity_name)                  VALUES ('t140-task-own', 't140 任务', 't140-work-own', 'act-140', 'tok-140', $1, 'completed', '审批节点')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_name = EXCLUDED.activity_name",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+
+            // 真事件行。title / person / activity 故意留空的行用来验证 JOIN x_work / x_task 回填；
+            // claim 不在任何白名单内，必须一个端点都读不到。
+            let rows: [(&str, &str, i32, Option<&str>, Option<&str>, Option<&str>); 6] = [
+                ("t140-rec-claim", "claim", 1, None, None, None),
+                ("t140-rec-terminate", "terminate", 2, None, None, Some("t140-task-own")),
+                ("t140-rec-reject", "reject", 3, Some("t140 事件标题"), Some("t140-explicit-person"), Some("t140-task-own")),
+                ("t140-rec-urge", "urge", 4, None, None, Some("t140-task-own")),
+                ("t140-rec-complete", "complete", 5, None, None, Some("t140-task-own")),
+                ("t140-other-complete", "complete", 6, None, None, Some("t140-task-own")),
+            ];
+            for (rid, rtype, sec, title, person, task) in rows {
+                let work = if rid.starts_with("t140-other") {
+                    "t140-work-other"
+                } else {
+                    "t140-work-own"
+                };
+                c.execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time, title, person)                      VALUES ($1, $2, $3, $4, 't140 content', $5, $6::text::timestamp, $7, $8)                      ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type",
+                    &[
+                        &rid,
+                        &work,
+                        &task,
+                        &rtype,
+                        &owner,
+                        &format!("2026-07-01 00:00:0{}", sec),
+                        &title,
+                        &person,
+                    ],
+                )
+                .await
+                .unwrap();
+            }
+
+            // 死表回归哨兵：PP_C_WORKLOG 仍留一行同 work 数据，改读 x_record 后它必须一条也读不到，
+            // 且调用前后该行仍在（证明本改动没有给它造 INSERT）。
+            c.execute(
+                "INSERT INTO PP_C_WORKLOG (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\")                  VALUES ('t140-wl-dead', 't140-wl-dead', 't140-work-own', 't140-work-own', 't140 死表行',                  '2026-07-01 00:00:09', '2026-07-01 00:00:09')                  ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                &[],
+            )
+            .await
+            .unwrap();
+        }
+
+        let record_uri = format!("{base}/record/list/workorworkcompleted/t140-work-own");
+        let worklog_uri = format!("{base}/worklog/list/workorworkcompleted/t140-work-own");
+        let record_other_uri = format!("{base}/record/list/workorworkcompleted/t140-work-other");
+        let worklog_other_uri = format!("{base}/worklog/list/workorworkcompleted/t140-work-other");
+
+        for uri in [&record_uri, &worklog_uri] {
+            let (status, body) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{uri} -> {body}");
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人读 A 的 work 必须 403：{uri} -> {body}"
+            );
+        }
+
+        // record 族：白名单 complete / reject / terminate 三类事件，按 createTime 倒序。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &record_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 record 族必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec![
+                "t140-rec-complete".to_string(),
+                "t140-rec-reject".to_string(),
+                "t140-rec-terminate".to_string()
+            ],
+            "record 族白名单必须只放三类事件：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 3, "count 必须为本批行数：{body}");
+        assert_eq!(
+            body["data"][0]["title"].as_str().unwrap_or(""),
+            "t140 工单标题",
+            "x_record.title 为空时必须回填 x_work.title：{body}"
+        );
+        assert_eq!(
+            body["data"][1]["title"].as_str().unwrap_or(""),
+            "t140 事件标题",
+            "x_record.title 有值时必须优先用它：{body}"
+        );
+        assert_eq!(
+            body["data"][1]["createTime"].as_str().unwrap_or(""),
+            "2026-07-01 00:00:03",
+            "createTime 必须来自 x_record.create_time：{body}"
+        );
+
+        // worklog 族：白名单 8 类（record 三类 + urge / touch_delay / long_detained / rollback / transfer）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec![
+                "t140-rec-complete".to_string(),
+                "t140-rec-urge".to_string(),
+                "t140-rec-reject".to_string(),
+                "t140-rec-terminate".to_string()
+            ],
+            "worklog 族白名单必须含 urge（record 族不含）：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 4, "count 必须为本批行数：{body}");
+        let first = &body["data"][0];
+        assert_eq!(first["title"].as_str().unwrap_or(""), "t140 工单标题", "title 必须回填：{body}");
+        assert_eq!(first["person"].as_str().unwrap_or(""), owner, "person 必须回填 x_task.person：{body}");
+        assert_eq!(first["activity"].as_str().unwrap_or(""), "act-140", "activity 必须回填 x_task.activity：{body}");
+        assert_eq!(
+            first["activityName"].as_str().unwrap_or(""),
+            "审批节点",
+            "activityName 必须回填 x_task.activity_name：{body}"
+        );
+        assert_eq!(first["activityType"].as_str().unwrap_or(""), "complete", "activityType 必须取 record_type：{body}");
+        assert_eq!(first["work"].as_str().unwrap_or(""), "t140-work-own", "work 必须是 work id：{body}");
+        assert_eq!(first["job"].as_str().unwrap_or(""), "t140-work-own", "job 当前为 work id：{body}");
+        assert_eq!(first["workCompleted"].as_str().unwrap_or("x"), "", "workCompleted 无真列必须留空：{body}");
+        assert_eq!(
+            body["data"][2]["person"].as_str().unwrap_or(""),
+            "t140-explicit-person",
+            "x_record.person 有值时必须优先用它：{body}"
+        );
+
+        // 死表哨兵：PP_C_WORKLOG 的同 work 行一条也不得出现。
+        for id in ids_of(&body) {
+            assert_ne!(id, "t140-wl-dead", "不得再读 PP_C_WORKLOG 死表：{body}");
+        }
+        assert_ne!(body["count"].as_i64().unwrap_or(-1), 5, "死表行不得计入：{body}");
+
+        // admin 全量旁路，且死表行仍未被写入/删除。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_other_uri,
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "admin 读他人 work 必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec!["t140-other-complete".to_string()],
+            "admin 必须看到他人真事件行：{body}"
+        );
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &record_other_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非 admin 读他人 work 仍是 403：{body}");
+
+        // 清理并贴计数：t140- 前缀必须归零，PP_C_WORKLOG 哨兵行删掉后也要归零。
+        let client = pool.get().await.unwrap();
+        let dead_before = client
+            .query_one("SELECT COUNT(*) FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        assert_eq!(dead_before, 1, "PP_C_WORKLOG 哨兵行必须始终存在（读端不得写入）");
+        client.execute("DELETE FROM x_record WHERE id LIKE 't140-%'", &[]).await.unwrap();
+        client
+            .execute("DELETE FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap();
+        for t in ["x_work", "x_task"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't140-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM x_record WHERE id LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        for t in ["x_work", "x_task"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't140-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t140 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t140 测试数据必须清理干净");
     }
 }
