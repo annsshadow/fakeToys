@@ -592,6 +592,37 @@ export const messageApi = {
   markRead: (id: string) => mapi.post<never>(`/message/mark_read/${encodeURIComponent(id)}`, {}),
 }
 
+// ─────────────────────────────────────────────────────────────
+// 草稿箱（PP_C_DRAFT；t110 H5）
+// ─────────────────────────────────────────────────────────────
+/** 草稿行：后端只投影 id/createTime/updateTime，详情另有 data（xdata JSON 投影）。 */
+export interface DraftRow {
+  id?: string
+  title?: string
+  processName?: string
+  createTime?: string
+  updateTime?: string
+  data?: Record<string, unknown>
+  [key: string]: unknown
+}
+
+/**
+ * 草稿箱门面（与桌面 draftService 同端点）。
+ * listMine 为 POST .../draft/list/my/paging/{page}/size/{size}：后端按会话人过滤，
+ * legacy_success 的 count 是总数（不是页长），page 从 1 开始（page_window 语义）。
+ * get 返回 { id, createTime, updateTime, data }，data 供后续「继续编辑」回填。
+ */
+export const draftApi = {
+  listMine: (page: number, size: number) =>
+    list(
+      mapi.post<DraftRow[]>(`/processplatform/assemble/surface/draft/list/my/paging/${page}/size/${size}`, {}),
+    ),
+  get: (id: string) =>
+    mapi.get<Record<string, unknown>>(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`),
+  remove: (id: string) =>
+    mapi.delete<never>(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`, { discardResponse: true }),
+}
+
 /**
  * 内容审核门面（与桌面端 ContentReviewView 同口径）：
  * 列表 POST /document/filter/list/1/size/50/manager；
@@ -630,6 +661,7 @@ export const apis = {
   push: pushApi,
   collect: collectApi,
   message: messageApi,
+  draft: draftApi,
   contentCenter,
 }
 
