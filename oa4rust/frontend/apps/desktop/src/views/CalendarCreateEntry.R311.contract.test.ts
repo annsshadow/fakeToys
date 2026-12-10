@@ -19,7 +19,7 @@ const scopeAt = template.indexOf('cal-scope')
 const scope = template.slice(scopeAt, template.indexOf('calendar-grid', scopeAt))
 const calCreateBranch = (): string => {
   const at = script.indexOf("op === 'calCreate'")
-  return script.slice(at, script.indexOf("op === 'calUpdate'", at))
+  return script.slice(at, script.indexOf('async function loadCalendars(', at))
 }
 
 describe('R311 PC 建日历入口契约', () => {
