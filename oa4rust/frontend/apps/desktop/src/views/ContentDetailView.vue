@@ -107,7 +107,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
         <h2>文档概要</h2>
         <dl class="kv">
           <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '').trim() ? String(detail.title ?? detail.name ?? '') : '未命名文档' }}</dd>
-          <dt>栏目</dt><dd>{{ String(detail.category_name ?? detail.category ?? detail.column ?? '—') }}</dd>
+          <dt>栏目</dt><dd>{{ String(detail.category_name ?? detail.category ?? detail.column ?? '').trim() || '—' }}</dd>
           <dt>更新人</dt><dd>{{ isDocumentSource ? '—' : String(detail.editor ?? detail.updater ?? '—') }}</dd>
           <dt>更新时间</dt><dd>{{ isDocumentSource ? '—' : (detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—') }}</dd>
           <dt v-if="isDocumentSource">状态</dt>
@@ -115,7 +115,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
           <dt v-if="isDocumentSource">创建时间</dt>
           <dd v-if="isDocumentSource">{{ detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—' }}</dd>
           <dt v-if="isDocumentSource">发布时间</dt>
-          <dd v-if="isDocumentSource">{{ detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '—' }}</dd>
+          <dd v-if="isDocumentSource">{{ detail.publish_time ? formatBusinessDateTime(detail.publish_time) : (detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '—') }}</dd>
         </dl>
         <p v-if="isDocumentSource" class="domain-note" role="note" data-testid="document-update-note">
           文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。
