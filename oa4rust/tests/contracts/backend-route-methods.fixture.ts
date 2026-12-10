@@ -7,6 +7,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/ai/assemble/control/ann/create': ['POST'],
   '/ai/assemble/control/ann/delete/{}': ['POST'],
   '/ai/assemble/control/ann/list': ['GET'],
+  '/ai/assemble/control/ann/update': ['POST'],
   '/andfx/moa/sso/token/{}/enter/{}': ['GET'],
   '/anonymous/document/filter/list/{}/next/{}': ['PUT'],
   '/anonymous/document/filter/list/{}/next/{}/mockputtopost': ['POST'],
