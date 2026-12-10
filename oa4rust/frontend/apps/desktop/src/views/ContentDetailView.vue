@@ -107,14 +107,18 @@ function reloadAudit(): void { void auditQuery.refetch() }
         <h2>文档概要</h2>
         <dl class="kv">
           <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '—') }}</dd>
-          <dt>栏目</dt><dd>{{ String(detail.category ?? detail.column ?? '—') }}</dd>
-          <dt>更新人</dt><dd>{{ String(detail.editor ?? detail.updater ?? '—') }}</dd>
-          <dt>更新时间</dt><dd>{{ detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—' }}</dd>
+          <dt>栏目</dt><dd>{{ String(detail.category_name ?? detail.category ?? detail.column ?? '—') }}</dd>
+          <dt>更新人</dt><dd>{{ isDocumentSource ? '—' : String(detail.editor ?? detail.updater ?? '—') }}</dd>
+          <dt>更新时间</dt><dd>{{ isDocumentSource ? '—' : (detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—') }}</dd>
           <dt v-if="isDocumentSource">状态</dt>
           <dd v-if="isDocumentSource"><StatusTag v-if="documentStatus" :status="documentStatus" /><span v-else>—</span></dd>
           <dt v-if="isDocumentSource">创建时间</dt>
           <dd v-if="isDocumentSource">{{ detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—' }}</dd>
         </dl>
+        <p v-if="isDocumentSource" class="domain-note" role="note" data-testid="document-update-note">
+          文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。
+          <span v-if="detail.updateTime || detail.time" class="note-extra">接口本次返回时间：{{ formatBusinessDateTime(detail.updateTime || detail.time) }}（非文档库记录值）。</span>
+        </p>
       </section>
 
       <section class="o2-card body-section" role="region" aria-label="正文/数据">
