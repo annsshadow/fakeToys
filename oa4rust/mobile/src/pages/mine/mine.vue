@@ -337,7 +337,7 @@ async function saveProfile() {
           class="pwd-input"
           password
           type="text"
-          placeholder="新密码（至少 10 位）"
+          placeholder="新密码（6-64 位，含字母和数字）"
           aria-label="新密码"
         />
         <input
