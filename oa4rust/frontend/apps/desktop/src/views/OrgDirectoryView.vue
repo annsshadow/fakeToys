@@ -121,6 +121,23 @@
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-reset-password" :disabled="!loginLinked" :title="loginLinked ? undefined : '该人员未关联登录账号，无法重置登录密码'" @click="openPasswordReset">重置密码</button>
             <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" data-testid="org-person-delete-toggle" @click="personDeleteOpen = true">删除</button>
           </div>
+          <div class="detail-actions o2-cell-actions" data-testid="org-person-link">
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-link-toggle" @click="linkOpen = !linkOpen">{{ linkOpen ? '收起关联' : '关联登录账号' }}</button>
+          </div>
+          <form v-if="linkOpen" class="o2-searchbar" data-testid="org-person-link-form" @submit.prevent="submitLink">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-link-account">登录账号</label>
+              <input id="org-person-link-account" v-model="linkAccount" list="org-link-accounts" placeholder="输入或选择已有登录账号" autocomplete="off" />
+            </span>
+            <datalist id="org-link-accounts"><option v-for="a in linkCandidates" :key="a.uniqueId" :value="a.uniqueId">{{ a.name }}</option></datalist>
+            <p v-if="linkError" class="state error-state" role="alert" data-testid="org-person-link-error">{{ linkError }}</p>
+            <span class="o2-searchbar__actions">
+              <button class="o2-btn o2-btn--primary o2-btn--sm" type="submit" :disabled="linkBusy">{{ linkBusy ? '提交中…' : '保存关联' }}</button>
+              <button class="o2-btn o2-btn--ghost o2-btn--sm" type="button" @click="linkOpen = false">取消</button>
+            </span>
+          </form>
+          <button v-if="personDetail && textOrDash(personDetail.person ?? personDetail.credential) !== '—'" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-unlink" :disabled="linkBusy" @click="submitUnlink">解除关联</button>
+          <p v-if="linkNotice" class="detail-note" role="status" data-testid="org-person-link-notice">{{ linkNotice }}</p>
           <form v-if="personEditOpen" class="o2-searchbar" data-testid="org-person-edit" @submit.prevent="submitPersonEdit">
             <span class="o2-searchbar__field">
               <label class="o2-searchbar__label" for="org-person-edit-name">姓名</label>
@@ -415,6 +432,63 @@ const personEditForm = ref({ name: '', mobile: '', email: '' })
 async function refreshPersonViews(): Promise<void> {
   if (selectedUnitId.value || appliedKeyword.value) await peopleQuery.refetch()
   await detailQuery.refetch()
+}
+// t204：建立/解除组织人员与登录账号（x_org_person.person ↔ auth_person.unique_id）的关联。
+// 候选账号只用于 datalist 提示：加载失败不阻塞表单，手动输入 unique_id 仍可提交。
+const linkOpen = ref(false)
+const linkAccount = ref('')
+const linkBusy = ref(false)
+const linkError = ref('')
+const linkNotice = ref('')
+const linkCandidates = ref<{ uniqueId: string; name: string }[]>([])
+let linkCandidatesLoaded = false
+async function loadLinkCandidates(): Promise<void> {
+  if (linkCandidatesLoaded) return
+  linkCandidatesLoaded = true
+  try {
+    const rows = asRows(await orgPersonService.listLoginAccounts())
+    linkCandidates.value = rows
+      .map((row) => ({ uniqueId: String(row.uniqueId ?? row.unique_id ?? row.id ?? ''), name: String(row.name ?? '') }))
+      .filter((account) => account.uniqueId !== '')
+  } catch {
+    linkCandidates.value = []
+  }
+}
+watch(selectedPersonId, (id) => { if (id) void loadLinkCandidates() }, { immediate: true })
+async function submitLink(): Promise<void> {
+  const account = linkAccount.value.trim()
+  linkError.value = ''
+  linkNotice.value = ''
+  if (!account) { linkError.value = '请输入登录账号'; return }
+  if (!selectedPersonId.value || linkBusy.value) return
+  linkBusy.value = true
+  try {
+    await orgPersonService.updatePerson(selectedPersonId.value, { person: account })
+    linkNotice.value = '已关联登录账号 ' + account
+    linkAccount.value = ''
+    linkOpen.value = false
+    await refreshPersonViews()
+  } catch (e) {
+    linkError.value = e instanceof Error ? e.message : '保存关联失败'
+  } finally {
+    linkBusy.value = false
+  }
+}
+async function submitUnlink(): Promise<void> {
+  if (!selectedPersonId.value || linkBusy.value) return
+  linkError.value = ''
+  linkNotice.value = ''
+  linkBusy.value = true
+  try {
+    await orgPersonService.updatePerson(selectedPersonId.value, { person: null })
+    linkNotice.value = '已解除登录账号关联'
+    await refreshPersonViews()
+  } catch (e) {
+    linkError.value = e instanceof Error ? e.message : '解除关联失败'
+    linkOpen.value = true
+  } finally {
+    linkBusy.value = false
+  }
 }
 function openPersonEdit(): void {
   const row = selectedPersonRow.value ?? {}
