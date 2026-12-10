@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 /**
  * t55 审批详情页基本信息区：机器键与英文枚举不再直出。
- * 标题剥掉 start: 前缀；当前环节 start→起始环节（未登记值原样）；任务状态 active→中文（原值保留给 R51）。
+ * 标题剥掉 start: 前缀；当前环节 start→起始环节（未登记值原样）；任务状态 active→进行中（不再拼接英文枚举）。
  * 运行时挂载真实视图断言 DOM；反证用例把前缀剥除拆成恒等，证明 ① 的期望确实依赖清洗。
  */
 import { readFileSync } from 'node:fs'
@@ -90,13 +90,13 @@ describe('t55 审批详情基本信息区：机器键与英文枚举不直出', 
     second.host.remove()
   })
 
-  it('③ 任务状态 active 渲染中文，原值仍保留（R51 运行时断言要求）', async () => {
+  it('③ 任务状态 active 渲染中文，不再拼接英文枚举', async () => {
     detailResponse = { id: DETAIL_ID, task_status: 'active' }
     const { host, app } = await mountDetail()
     const text = basicText(host)
-    expect(text).toContain('生效中')
-    expect(text).toContain('active')
-    expect(text).toMatch(/任务状态\s*生效中\s*active/)
+    expect(text).toContain('进行中')
+    expect(text).not.toContain('active')
+    expect(text).toMatch(/任务状态\s*进行中/)
     app.unmount()
     host.remove()
   })
