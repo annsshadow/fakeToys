@@ -104,6 +104,65 @@ async fn detail_person_scope(pool: &Pool, session: &shared::session::Session) ->
     }
 }
 
+/// t168：把明细行的 `person_id` 批量解析成可读姓名。
+///
+/// 两级来源，先 `auth_person.unique_id`（考勤历史行存的是 unique_id），未命中的
+/// 再用 `x_org_person.id` 兜底（组织人员以 id 落库）。两级都查不到时该人的姓名
+/// 留空串，**绝不**回退成 `person_id` 本身——直出内部标识会把 id 当姓名展示，
+/// 与前端「解析不到就显示 — 」的口径冲突。
+async fn resolve_person_names(
+    client: &deadpool_postgres::Client,
+    person_ids: &[String],
+) -> Result<std::collections::HashMap<String, String>, AppError> {
+    use std::collections::HashMap;
+    let mut names: HashMap<String, String> = HashMap::new();
+    if person_ids.is_empty() {
+        return Ok(names);
+    }
+
+    let ids: Vec<&str> = person_ids.iter().map(String::as_str).collect();
+    let rows = client
+        .query(
+            "SELECT unique_id, name FROM auth_person \
+             WHERE unique_id = ANY($1) AND deleted_at IS NULL",
+            &[&ids],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    for row in &rows {
+        let uid: Option<String> = row.get("unique_id");
+        let name: Option<String> = row.get("name");
+        if let (Some(uid), Some(name)) = (uid, name) {
+            names.entry(uid).or_insert(name);
+        }
+    }
+
+    // 兜底：只在首选表没命中的人里再查一次，避免无谓的全量 ANY 扫描。
+    let missing: Vec<&str> = ids
+        .iter()
+        .copied()
+        .filter(|id| !names.contains_key(*id))
+        .collect();
+    if !missing.is_empty() {
+        let rows = client
+            .query(
+                "SELECT id, name FROM x_org_person WHERE id = ANY($1) AND deleted_at IS NULL",
+                &[&missing],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        for row in &rows {
+            let id: Option<String> = row.get("id");
+            let name: Option<String> = row.get("name");
+            if let (Some(id), Some(name)) = (id, name) {
+                names.entry(id).or_insert(name);
+            }
+        }
+    }
+
+    Ok(names)
+}
+
 /// 读归属谓词（写进 SQL `WHERE`，NULL fail-closed）：行的任一带归属列命中本人，
 /// 或调用者具备 admin 角色。`owner_cols` 允许多列（如同时认 `creator` 与
 /// `creator_person`：部分历史表只写后者），`actor_ph` 传占位符（如 `$2`）。
@@ -1368,9 +1427,17 @@ pub async fn attendancedetail_filter_list(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    // t168：先把本页 person_id 批量解析成姓名（一次或两次 ANY 查询，不逐行查库）。
+    let person_ids: Vec<String> = rows
+        .iter()
+        .map(|row| row.get::<_, Option<String>>("person_id").unwrap_or_default())
+        .collect();
+    let names = resolve_person_names(&client, &person_ids).await?;
+
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
+            let person_id = row.get::<_, Option<String>>("person_id").unwrap_or_default();
             Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
@@ -1390,6 +1457,12 @@ pub async fn attendancedetail_filter_list(
                 (
                     "status".to_string(),
                     Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
+                ),
+                // t168：新键追加在既有四键之后，四键名字与取值零改动；
+                // 解析不到姓名时是空串，不是 person_id。
+                (
+                    "personName".to_string(),
+                    Value::String(names.get(&person_id).cloned().unwrap_or_default()),
                 ),
             ]))
         })

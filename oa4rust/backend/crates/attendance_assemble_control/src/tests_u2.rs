@@ -1855,4 +1855,211 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    // ── t168：考勤明细列表回填 personName ────────────────────────────────────
+    //
+    // 命中链：auth_person.unique_id → x_org_person.id → 空串（绝不回退 person_id）。
+    // 若有人删掉两级查询、或把「解析不到」实现成直出 person_id，下面的反向断言
+    // （personName != personId）立刻变红；若有人改坏既有四键，前三段断言先红。
+    #[tokio::test]
+    async fn t168_attendancedetail_list_resolves_person_name_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::Extension;
+
+        const OWNER: &str = "t168-owner";
+        const OTHER: &str = "t168-other";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        let owner = OWNER.to_string();
+        let other = OTHER.to_string();
+        let admin_sess = || Some(Extension(shared::testing::test_session("admin")));
+        let owner_sess = || Some(Extension(shared::testing::test_session(OWNER)));
+
+        fn ids_of(
+            res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
+        ) -> Vec<String> {
+            res.0
+                .data
+                .as_ref()
+                .and_then(|d| d.as_array())
+                .map(|rows| {
+                    rows.iter()
+                        .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+
+        async fn expect_unauthorized<F, T>(fut: F, label: &str) -> shared::error::AppError
+        where
+            F: std::future::Future<Output = Result<T, shared::error::AppError>>,
+        {
+            match fut.await {
+                Ok(_) => panic!("{label}: 无会话必须拒绝"),
+                Err(e) => e,
+            }
+        }
+
+        // 先清后插，保证用例可重复执行
+        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't168-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't168-%'", &[])
+            .await
+            .unwrap();
+        for pid in [&owner, &other] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        shared::testing::upsert_fixture_person(&c, OWNER, OWNER, "t168 张三").await;
+        shared::testing::upsert_fixture_person(&c, OTHER, OTHER, "t168 李四").await;
+        // 兜底表只按 id 建一行：验证「auth_person 未命中 → x_org_person.id」这一级
+        c.execute(
+            "INSERT INTO x_org_person (id, name, creator, create_time)              VALUES ('t168-org-1', 't168 组织甲', 't168', NOW())",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_attendance_detail (id, person_id, date, status, creator, create_time, update_time)              VALUES ('t168-detail-owner', $1, '2026-06-11', 'normal', $1, NOW()::text, NOW()::text),                     ('t168-detail-other', $2, '2026-06-12', 'normal', $2, NOW()::text, NOW()::text),                     ('t168-detail-org', 't168-org-1', '2026-06-13', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-miss', 't168-ghost-1', '2026-06-14', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-admin', 'admin', '2026-06-15', 'normal', 'admin', NOW()::text, NOW()::text)",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+
+        // ① admin 视角：既有四键逐字不变，只在末尾多一个 personName
+        let res = crate::attendancedetail_filter_list(Extension(pool.clone()), admin_sess())
+            .await
+            .expect("admin 明细列表必须成功");
+        let all = res
+            .0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_array())
+            .expect("data 必须是数组");
+        let pick = |id: &str| {
+            all.iter()
+                .find(|r| r["id"].as_str() == Some(id))
+                .unwrap_or_else(|| panic!("明细列表必须含 {id}: {all:?}"))
+        };
+
+        let hit = pick("t168-detail-owner");
+        assert_eq!(hit["id"], serde_json::json!("t168-detail-owner"), "id 键必须原样: {hit:?}");
+        assert_eq!(hit["personId"], serde_json::json!(OWNER), "personId 键必须原样: {hit:?}");
+        assert_eq!(hit["date"], serde_json::json!("2026-06-11"), "date 键必须原样: {hit:?}");
+        assert_eq!(hit["status"], serde_json::json!("normal"), "status 键必须原样: {hit:?}");
+        assert_eq!(
+            hit.as_object().map(|o| o.len()),
+            Some(5),
+            "每行只应有既有四键 + personName 一个新键: {hit:?}"
+        );
+        assert!(
+            hit.get("creator").is_none() && hit.get("unitId").is_none(),
+            "不得顺带透出 creator/unitId 等未投影列: {hit:?}"
+        );
+        assert_eq!(
+            hit["personName"],
+            serde_json::json!("t168 张三"),
+            "personName 必须由 auth_person.unique_id 解析出真实姓名: {hit:?}"
+        );
+
+        // ② 兜底表命中：auth_person 查不到的人走 x_org_person.id
+        assert_eq!(
+            pick("t168-detail-org")["personName"],
+            serde_json::json!("t168 组织甲"),
+            "personName 必须回退到 x_org_person.id 兜底: {:?}",
+            pick("t168-detail-org")
+        );
+
+        // ③ 两级都未命中：空串，且绝不回退成 person_id
+        let miss = pick("t168-detail-miss");
+        assert_eq!(
+            miss["personName"],
+            serde_json::json!(""),
+            "解析不到姓名必须是空串: {miss:?}"
+        );
+        assert_ne!(
+            miss["personName"], miss["personId"],
+            "解析不到姓名时不得把 person_id 当姓名直出: {miss:?}"
+        );
+
+        // ④ 真实数据行：person_id='admin' 必须解析成 auth_person 里的 'admin'
+        assert_eq!(
+            pick("t168-detail-admin")["personName"],
+            serde_json::json!("admin"),
+            "admin 行 personName 必须等于 auth_person.name: {:?}",
+            pick("t168-detail-admin")
+        );
+        assert_eq!(
+            res.0.count,
+            Some(all.len() as i64),
+            "count 语义不变，仍等于返回行数"
+        );
+
+        // ⑤ 本人视角：收窄语义不变，且收窄后的行同样带姓名
+        let own = crate::attendancedetail_filter_list(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人明细列表必须成功");
+        assert_eq!(
+            ids_of(&own),
+            vec!["t168-detail-owner".to_string()],
+            "非 admin 仍只看本人: {:?}",
+            ids_of(&own)
+        );
+        assert_eq!(
+            own.0
+                .data
+                .as_ref()
+                .and_then(|d| d.get(0))
+                .map(|r| r["personName"].clone()),
+            Some(serde_json::json!("t168 张三")),
+            "收窄后的行也必须带 personName: {:?}",
+            own.0.data
+        );
+
+        // ⑥ 匿名 401（门禁在任何 db 调用之前，语义不变）
+        let e = expect_unauthorized(
+            crate::attendancedetail_filter_list(Extension(pool.clone()), None),
+            "attendancedetail_filter_list",
+        )
+        .await;
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "明细列表匿名必须 401: {e:?}"
+        );
+
+        // 清理：本用例数据全为 t168- 前缀
+        let mut residual: i64 = 0;
+        for stmt in [
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't168-%'",
+            "DELETE FROM x_org_person WHERE id LIKE 't168-%'",
+        ] {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+        for pid in [&owner, &other] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        for (table, col) in [
+            ("x_attendance_detail", "id"),
+            ("x_org_person", "id"),
+            ("auth_person", "id"),
+        ] {
+            let sql = format!("SELECT COUNT(*) AS n FROM {table} WHERE {col} LIKE 't168-%'");
+            let row = c.query_one(&sql, &[]).await.unwrap();
+            residual += row.get::<_, i64>("n");
+        }
+        assert_eq!(residual, 0, "t168 清理后残留行数必须为 0");
+    }
 }
