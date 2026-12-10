@@ -91,6 +91,12 @@ const router = createRouter({
           meta: { title: '发起流程' },
         },
         {
+          path: '/approval/draft',
+          name: 'DraftBoxView',
+          component: () => import('./views/DraftBoxView.vue'),
+          meta: { title: '草稿箱' },
+        },
+        {
           path: '/approval/cc',
           name: 'ApprovalCcView',
           component: () => import('./views/ApprovalCcView.vue'),

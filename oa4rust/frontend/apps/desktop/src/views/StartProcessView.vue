@@ -83,7 +83,21 @@
           </template>
           <div v-if="submitError" role="alert" class="sp-state sp-error" data-testid="start-submit-error">{{ submitError }}</div>
           <p v-if="submitNotice" role="status" class="sp-state">{{ submitNotice }}</p>
+          <div v-if="draftError" role="alert" class="sp-state sp-error" data-testid="start-draft-error">{{ draftError }}</div>
+          <div v-if="draftNotice" class="sp-draft-notice" role="status" data-testid="start-draft-notice">
+            <NoticeBar tone="info" :text="draftNotice" />
+            <router-link to="/approval/draft">前往草稿箱</router-link>
+          </div>
           <div class="sp-actions">
+            <button
+              type="button"
+              class="o2-btn o2-btn--ghost"
+              :disabled="savingDraft || submitting"
+              :aria-busy="savingDraft ? 'true' : undefined"
+              @click="saveDraft"
+            >
+              {{ savingDraft ? '保存中…' : '保存草稿' }}
+            </button>
             <button
               type="button"
               class="o2-btn o2-btn--primary"
@@ -100,10 +114,10 @@
   </div>
 </template>
 <script setup lang="ts">
-import { contentCenterService, processStartService } from '../../../../packages/apis/src/domainFacades'
+import { contentCenterService, draftService, processStartService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { NoticeBar, PageHeader } from '@oa4rust/ui'
 import XformRuntime from '../components/XformRuntime.vue'
 import { initialFormValues, parseFormDefinition, validateFormValues } from '../contracts/xform'
@@ -115,6 +129,7 @@ interface ProcessRow { id: string; displayName: string; createTime: string }
 interface AttachmentRef { id: string; name: string }
 
 const router = useRouter()
+const route = useRoute()
 const qc = useQueryClient()
 
 /** 后端时间戳带微秒（2026-11-20 17:26:42.776359）：列表展示统一截到秒。 */
@@ -199,9 +214,13 @@ const definition = computed<XformDefinition | null>(() => {
 
 const values = ref<Record<string, FormValue>>({})
 const errors = ref<Record<string, string>>({})
+// 草稿回填状态先于 definition watcher 声明：immediate 回调会立即读取它。
+const draftForm = ref<{ title: string; data: Record<string, FormValue> } | null>(null)
 watch(definition, (def) => {
   values.value = def ? initialFormValues(def) : {}
   errors.value = {}
+  // 草稿值在表单定义就绪后再叠加，避免被 initialFormValues 覆盖。
+  applyDraftToForm()
 }, { immediate: true })
 
 // ── 附件控件：XformRuntime 无附件控件，这里单独渲染并复用文件上传门面 ──────
@@ -279,6 +298,8 @@ function pickProcess(p: ProcessRow): void {
   attachments.value = {}
   submitError.value = ''
   submitNotice.value = ''
+  // 从草稿箱继续编辑时，重新选中流程后仍保留草稿标题（表单值由 applyDraftToForm 叠加）。
+  if (draftForm.value?.title) title.value = draftForm.value.title
 }
 async function submit(): Promise<void> {
   if (submitting.value) return
@@ -306,6 +327,62 @@ async function submit(): Promise<void> {
     submitting.value = false
   }
 }
+// ── 草稿：保存（只写草稿表，不创建工作）与从草稿箱继续编辑（?draft=<id>） ──────
+const savingDraft = ref(false)
+const draftError = ref('')
+const draftNotice = ref('')
+
+/** 表单定义就绪后把草稿值叠加到默认值上；只叠加一次，之后不覆盖用户输入。 */
+function applyDraftToForm(): void {
+  const draft = draftForm.value
+  const def = definition.value
+  if (!draft || !def) return
+  values.value = { ...initialFormValues(def), ...draft.data }
+  draftForm.value = null
+}
+
+async function saveDraft(): Promise<void> {
+  if (savingDraft.value) return
+  draftError.value = ''
+  draftNotice.value = ''
+  if (!selectedProcessId.value) { draftError.value = '请先选择流程'; return }
+  if (!title.value.trim()) { draftError.value = '请填写事项标题'; return }
+  savingDraft.value = true
+  try {
+    requireSuccess(await draftService.save(title.value.trim(), selectedProcessId.value, selectedProcessName.value, { ...values.value }))
+    draftNotice.value = '已保存到草稿箱'
+  } catch (error) {
+    draftError.value = describeFailure('保存草稿失败', error)
+  } finally {
+    savingDraft.value = false
+  }
+}
+
+async function loadDraft(id: string): Promise<void> {
+  if (!id) return
+  draftError.value = ''
+  draftNotice.value = ''
+  try {
+    const response = (await draftService.get(id)) as { data?: { title?: string; xtitle?: string; data?: unknown } }
+    const payload: { title?: string; xtitle?: string; data?: unknown } = response?.data ?? {}
+    const raw = payload.data
+    const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, FormValue>) : {}
+    const draftTitle = String(payload.title ?? payload.xtitle ?? '')
+    draftForm.value = { title: draftTitle, data }
+    if (draftTitle) title.value = draftTitle
+    if (definition.value) applyDraftToForm()
+    else values.value = data
+    draftNotice.value = '已载入草稿，请选择对应流程后核对内容'
+  } catch (error) {
+    draftError.value = describeFailure('草稿加载失败', error)
+  }
+}
+
+onMounted(() => {
+  const raw = route.query.draft
+  const id = Array.isArray(raw) ? String(raw[0] ?? '') : String(raw ?? '')
+  if (id) void loadDraft(id)
+})
 </script>
 <style scoped>
 .start-process-master { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
@@ -327,7 +404,8 @@ async function submit(): Promise<void> {
 .attachment-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-hint { margin: 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .sp-field-error { margin: 0; color: var(--color-error); font-size: var(--font-size-xs); }
-.sp-actions { display: flex; justify-content: flex-end; }
+.sp-actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.sp-draft-notice { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--ink-secondary); font-size: var(--font-size-sm); }
 .required { color: var(--color-error); }
 @media (max-width: 960px) { .start-process-master { grid-template-columns: minmax(0, 1fr); } }
 </style>
