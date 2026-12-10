@@ -57,7 +57,12 @@ const selectedId = computed(() => String(selectedDocument.value?.id ?? ''))
 const detailQuery = useQuery({
   queryKey: computed(() => ['r7', 'content', 'document', selectedId.value]),
   enabled: computed(() => !!selectedId.value),
-  queryFn: async () => requireSuccess(await contentCenterService.getDocumentDetail(selectedId.value)),
+  // 详情接口返回 ActionResult 信封（data 内才是文档），必须解包后再给计算属性；
+  // requireSuccess 仍负责把 type=error 抛出来。与 ContentDetailView.vue 的详情读取同口径。
+  queryFn: async () => {
+    const response: any = requireSuccess(await contentCenterService.getDocumentDetail(selectedId.value))
+    return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+  },
 })
 // 详情接口为真值来源：列表行仅用于选中态，不覆盖详情字段。
 const documentDetail = computed<Record<string, unknown>>(() => {
@@ -292,7 +297,7 @@ async function confirmWrite(): Promise<void> {
           <dt>栏目</dt><dd :data-category-id="String(documentDetail.categoryId ?? '')">{{ String(documentDetail.categoryName ?? '') || '—' }}</dd>
           <dt>提交人</dt><dd>{{ String(documentDetail.creator ?? '—') }}</dd>
           <dt>创建时间</dt><dd>{{ formatBusinessDateTime(documentDetail.create_time ?? documentDetail.createTime ?? '—') }}</dd>
-          <dt>状态</dt><dd>{{ String(documentDetail.status ?? '—') }}</dd>
+          <dt>状态</dt><dd><StatusTag :status="String(documentDetail.status ?? '')" :label-map="STATUS_LABELS" /></dd>
         </dl>
       </section>
     </AsyncState>
