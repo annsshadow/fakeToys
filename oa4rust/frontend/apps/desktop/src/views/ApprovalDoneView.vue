@@ -34,11 +34,11 @@
           <div class="o2-row-title done-title">{{ readableTitle(row.title ?? '—', row.processName) }}</div>
           <div class="o2-row-sub">
             <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" /></span>
-            <span class="done-time">办理时间：{{ row.completedTime ?? row.createTime ?? '—' }}</span>
+            <span class="done-time">办理时间：{{ formatBusinessDateTime(row.completedTime ?? row.createTime ?? '—') }}</span>
             <span v-if="foldRawKeySubtext(row.title)" class="done-key-hint">{{ foldRawKeySubtext(row.title) }}</span>
           </div>
           <div class="o2-row-meta done-meta">
-            <span>记录时间：{{ row.createTime ?? '—' }}</span>
+            <span>记录时间：{{ formatBusinessDateTime(row.createTime ?? '—') }}</span>
             <span>办理人：{{ row.creatorPerson ?? '—' }}</span>
             <span>应用：{{ row.applicationName ?? '—' }}</span>
             <span>流程：{{ row.processName ?? '—' }}</span>
@@ -54,11 +54,11 @@
 
     <section v-if="selectedFlow" class="approval-done-flow o2-card" data-testid="approval-done-flow" role="status">
       <h2>只读流转 · {{ selectedFlow?.title ?? '—' }}</h2>
-      <p>记录时间：{{ selectedFlow?.createTime ?? '—' }}</p>
+      <p>记录时间：{{ formatBusinessDateTime(selectedFlow?.createTime ?? '—') }}</p>
       <p v-if="flowError" class="flow-readonly" role="alert">{{ flowError }}</p>
       <p v-else-if="!flowLogs.length" class="flow-readonly">暂无流转记录（已办记录与流转记录暂无法对应，数据源暂不提供映射）</p>
       <ol v-else class="flow-log-list">
-        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)">{{ log.createTime ?? '—' }} · {{ log.id ?? '—' }}</li>
+        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)">{{ formatBusinessDateTime(log.createTime ?? '—') }} · {{ log.id ?? '—' }}</li>
       </ol>
       <p class="flow-readonly">只读展示，本页不提供审批/编辑操作。</p>
       <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="closeFlow">关闭</button>
@@ -70,6 +70,7 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
+import { formatBusinessDateTime } from '../utils/date'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag } from '@oa4rust/ui'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')

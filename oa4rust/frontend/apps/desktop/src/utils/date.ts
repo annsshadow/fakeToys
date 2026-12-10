@@ -96,6 +96,22 @@ export function formatServerDateTime(value: unknown, options?: Intl.DateTimeForm
   return date.toLocaleString(DATETIME_LOCALE, options)
 }
 
+const pad2 = (n: number): string => String(n).padStart(2, '0')
+
+/**
+ * 业务时间（YYYY-MM-DD HH:mm）：列表时间戳的统一展示形态。
+ *
+ * formatServerDateTime 的默认形态沿用 zh-CN「月/日 时:分」，不含年份，跨年数据
+ * 无法区分；列表时间需要完整日期并截到分（秒与微秒不展示）。解析复用
+ * parseServerDate（失败回落原始值），字段直接取自 Date 并补零，不新建
+ * Intl.DateTimeFormat 单例，保持格式化器缓存契约（dateFormatterCache）不变。
+ */
+export function formatBusinessDateTime(value: unknown): string {
+  const date = parseServerDate(value)
+  if (!date) return String(value)
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
+
 /**
  * 业务日界常量：业务时区固定 UTC+8（与 views/timerStart.ts 的 beijingNow、O26-1 一致）。
  */

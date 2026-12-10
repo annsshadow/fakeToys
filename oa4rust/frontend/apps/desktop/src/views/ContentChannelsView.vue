@@ -55,7 +55,7 @@
               <td class="o2-cell-strong">{{ row.name ?? '—' }}</td>
               <td>{{ row.parentId ?? '—' }}</td><td class="o2-cell-num">{{ row.sortOrder ?? '—' }}</td>
               <td><StatusTag :status="String(row.status ?? '')" :label-map="STATUS_LABELS" :tone-map="STATUS_TONES" /></td>
-              <td>{{ row.description ?? '—' }}</td><td>{{ row.updateTime ?? '—' }}</td>
+              <td>{{ row.description ?? '—' }}</td><td>{{ formatBusinessDateTime(row.updateTime ?? '—') }}</td>
               <td class="cc-row-actions">
                 <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="editRow(row)">编辑</button>
                 <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!row.id" @click="askDeleteRow(row)">删除</button>
@@ -78,6 +78,7 @@ import { computed, ref } from 'vue'
 import { ConfirmDialog, PageHeader, StatusTag } from '@oa4rust/ui'
 import { describeFailure } from './envelopeGuard'
 import { describeListError } from './listQuery'
+import { formatBusinessDateTime } from '../utils/date'
 interface ChannelRow { id?: string; name?: string; parentId?: string; sortOrder?: number; description?: string; status?: string; createTime?: string; updateTime?: string }
 const STATUS_LABELS: Record<string, string> = { active: '启用', inactive: '停用', draft: '草稿', published: '已发布', disabled: '已停用', '': '未知' }
 const STATUS_TONES: Record<string, string> = { active: 'success', inactive: 'neutral', draft: 'neutral', published: 'success', disabled: 'danger' }

@@ -26,7 +26,7 @@
           <router-link class="todo-title o2-row-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
           <div class="o2-row-sub">
             <StatusTag :status="String(item.taskStatus ?? '')" />
-            <span class="todo-time">创建时间：{{ String(item.createTime ?? '—') }}</span>
+            <span class="todo-time">创建时间：{{ formatBusinessDateTime(item.createTime ?? '—') }}</span>
             <span>应用：{{ String(item.applicationName ?? '—') }}</span>
             <span>流程：{{ String(item.processName ?? '—') }}</span>
           </div>
@@ -44,6 +44,7 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { formatBusinessDateTime } from '../utils/date'
 
 interface TodoItem {
   id: string

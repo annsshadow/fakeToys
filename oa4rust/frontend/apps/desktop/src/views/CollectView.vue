@@ -6,6 +6,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, ConfirmDialo
 import type { TableColumn } from '@oa4rust/ui'
 import { collectMutationErrorMessage } from './collectError'
 import { requireSuccess } from './envelopeGuard'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * 内容中心 · 我的收藏：列表 / 新增 / 删除全部走 /program/collect 真端点。
@@ -177,7 +178,7 @@ async function confirmDelete(): Promise<void> {
               <a v-if="String(row.url ?? '')" :href="String(row.url)" target="_blank" rel="noopener noreferrer" class="collect-link" :title="String(row.url)">{{ String(row.url) }}</a>
               <span v-else>—</span>
             </template>
-            <template #cell-createTime="{ row }">{{ String(row.createTime ?? row.create_time ?? '') || '—' }}</template>
+            <template #cell-createTime="{ row }">{{ formatBusinessDateTime(row.createTime ?? row.create_time ?? '') || '—' }}</template>
             <template #actions="{ row }">
               <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy" @click.stop="requestDelete(row)">删除</button>
             </template>

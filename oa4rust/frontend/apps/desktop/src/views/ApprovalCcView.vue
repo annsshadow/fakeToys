@@ -26,7 +26,7 @@
               <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
               <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
               <span class="cc-id">记录号：{{ row.id }}</span>
-              <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
+              <span class="cc-time">记录时间：{{ formatBusinessDateTime(row.createTime ?? row.updateTime ?? '—') }}</span>
             </div>
             <div class="cc-row-actions">
               <router-link class="o2-cta-link" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
@@ -52,7 +52,7 @@
               <span class="cc-app">应用：{{ row.applicationName ?? '—' }}</span>
               <span class="cc-process">流程：{{ row.processName ?? '—' }}</span>
               <span class="cc-id">记录号：{{ row.id }}</span>
-              <span class="cc-time">完成时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
+              <span class="cc-time">完成时间：{{ formatBusinessDateTime(row.createTime ?? row.updateTime ?? '—') }}</span>
             </div>
           </li>
         </ul>
@@ -71,6 +71,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
+import { formatBusinessDateTime } from '../utils/date'
 import { describeListError } from './listQuery'
 import { requireSuccess } from './envelopeGuard'
 interface CcRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; xread?: boolean }
