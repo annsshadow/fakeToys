@@ -62,6 +62,10 @@ mod data_appdict_tests {
         app.oneshot(req).await.unwrap().status()
     }
 
+    /// 路由可达性判据：**不含鉴权**，只防 404/405。
+    ///
+    /// t101 起 data/document 读端点先要会话（匿名 401），401 仍属「路由已注册且动词正确」，
+    /// 所以本判据继续有效；不要把它读成「端点可匿名访问」。
     fn reachable(status: StatusCode) -> bool {
         status != StatusCode::NOT_FOUND && status != StatusCode::METHOD_NOT_ALLOWED
     }
@@ -339,17 +343,29 @@ mod data_appdict_tests {
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"]["updated"], 2);
 
-        // GET 一级路径：精确字段匹配
+        // GET 一级路径：精确字段匹配（t101 起读端点要会话 + 文档归属）
         let (status, json) = call(
             "GET",
             &format!("/data/document/{DOC}/title"),
             None,
-            None,
+            Some(session(OWNER)),
         )
         .await;
-        assert_eq!(status, StatusCode::OK);
+        assert_eq!(status, StatusCode::OK, "read path0 as owner: {json}");
         assert_eq!(json["data"][0]["fieldName"], "title");
         assert_eq!(json["data"][0]["fieldValue"], "hello");
+
+        // 同一读端点：匿名 401、非属主草稿 403（读门在字段查询之前拦截）
+        let (status, _) = call("GET", &format!("/data/document/{DOC}/title"), None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous read path0");
+        let (status, _) = call(
+            "GET",
+            &format!("/data/document/{DOC}/title"),
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "stranger read draft path0");
 
         // POST 多级路径：组合键 title.deep.body 插入
         let (status, json) = call(
@@ -366,7 +382,7 @@ mod data_appdict_tests {
             "GET",
             &format!("/data/document/{DOC}/title/deep/body"),
             None,
-            None,
+            Some(session(OWNER)),
         )
         .await;
         assert_eq!(json["data"][0]["fieldName"], "title.deep.body");
@@ -409,16 +425,31 @@ mod data_appdict_tests {
         assert_eq!(status, StatusCode::OK, "delete deep: {json}");
         assert_eq!(json["data"]["deleted"], true);
 
+        // 注意：此处**文档实体仍在**，软删的只是字段行，所以正确语义是 200 + success +
+        // 空数组。「不存在」必须回 document not found 错误信封（下一段断言），
+        // 不得把不存在伪装成空数组。
         let (status, json) = call(
             "GET",
             &format!("/data/document/{DOC}/title/deep/body"),
             None,
-            None,
+            Some(session(OWNER)),
         )
         .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"].as_array().unwrap().len(), 0);
+
+        // 未登记的 doc id：按 id 查不到 → error 信封（旧实现会返回全表，掩盖不存在）
+        let (status, json) = call(
+            "GET",
+            "/data/document/u3test-doc-missing/title/deep/body",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "missing doc: {json}");
+        assert_eq!(json["type"], "error");
+        assert_eq!(json["message"], "document not found");
 
         // 删除真实落库：组合键行已软删
         let row = test_pool()
@@ -461,7 +492,7 @@ mod data_appdict_tests {
             "GET",
             &format!("/data/document/{DOC_MOCK}/k1"),
             None,
-            None,
+            Some(session(OWNER)),
         )
         .await;
         assert_eq!(json["data"][0]["fieldValue"], "v1");
@@ -481,7 +512,7 @@ mod data_appdict_tests {
             "GET",
             &format!("/data/document/{DOC_MOCK}/k1"),
             None,
-            None,
+            Some(session(OWNER)),
         )
         .await;
         assert_eq!(json["data"][0]["fieldValue"], "v2");
@@ -659,5 +690,169 @@ mod data_appdict_tests {
         assert_eq!(arr[0]["pathLevels"], json!([]));
 
         clean_dict().await;
+    }
+
+    // ── 4. t101：data/document 读端点会话门 + CMS 文档 ACL ──────────────
+
+    const T101_OWNER_DRAFT: &str = "u3test-doc-t101-owner-draft";
+    const T101_OTHER_DRAFT: &str = "u3test-doc-t101-other-draft";
+    const T101_OTHER_PUB: &str = "u3test-doc-t101-other-published";
+    const T101_MISSING: &str = "u3test-doc-t101-missing";
+
+    async fn seed_doc_detailed(id: &str, creator: &str, status: &str, content: &str) {
+        let client = test_pool().get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document_field WHERE doc_id = $1",
+                &[&id],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&id])
+            .await;
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, content, status, creator) \
+                 VALUES ($1, 'T101 Doc', $2, $3, $4)",
+                &[&id, &content, &status, &creator],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document_field (id, doc_id, field_name, field_value) \
+                 VALUES ($1, $2, 'title', 't101-field-value')",
+                &[&format!("{id}-f1"), &id],
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn drop_doc_detailed(ids: &[&str]) {
+        let client = test_pool().get().await.unwrap();
+        for id in ids {
+            let _ = client
+                .execute(
+                    "DELETE FROM x_cms_data_document_field WHERE doc_id = $1",
+                    &[&id.to_string()],
+                )
+                .await;
+            let _ = client
+                .execute(
+                    "DELETE FROM x_cms_data_document WHERE id = $1",
+                    &[&id.to_string()],
+                )
+                .await;
+        }
+    }
+
+    /// t101 真库用例：读端点（基座 + 路径级）在**会话门 + 文档 ACL** 下的四种结局。
+    ///
+    /// 覆盖合同五场景：本人草稿可读、他人草稿 403、他人已发布可读、匿名 401、
+    /// 不存在的 id 回 `document not found` 错误信封（不再是全表/空数组）。
+    #[tokio::test]
+    async fn data_document_read_requires_session_and_document_acl_real_db() {
+        if !is_db_available().await {
+            eprintln!(
+                "skipping data_document_read_requires_session_and_document_acl_real_db: \
+                 db not reachable"
+            );
+            return;
+        }
+        seed_doc_detailed(T101_OWNER_DRAFT, OWNER, "draft", "t101-secret-body").await;
+        seed_doc_detailed(T101_OTHER_DRAFT, STRANGER, "draft", "t101-other-draft").await;
+        seed_doc_detailed(T101_OTHER_PUB, STRANGER, "published", "t101-published").await;
+
+        // ① 本人草稿：基座读 200，返回**恰好一行**且是该 id（旧实现返回全表）
+        let (status, json) = call(
+            "GET",
+            &format!("/data/document/{T101_OWNER_DRAFT}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "owner draft base read: {json}");
+        assert_eq!(json["type"], "success");
+        let rows = json["data"].as_array().expect("data must be array");
+        assert_eq!(rows.len(), 1, "must project exactly one row: {json}");
+        assert_eq!(rows[0]["id"], T101_OWNER_DRAFT);
+        assert_eq!(rows[0]["content"], "t101-secret-body");
+
+        // ② 他人草稿：403（不是空数组、不是 200）
+        let (status, _) = call(
+            "GET",
+            &format!("/data/document/{T101_OTHER_DRAFT}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "other draft base read");
+
+        // ③ 他人已发布：200 可读（published 对所有已登录用户开放）
+        let (status, json) = call(
+            "GET",
+            &format!("/data/document/{T101_OTHER_PUB}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "published base read: {json}");
+        assert_eq!(json["data"][0]["id"], T101_OTHER_PUB);
+
+        // ④ 匿名：基座与路径级都 401（比 cms_gate_document_read 更严，见 handler 注释）
+        let (status, _) = call("GET", &format!("/data/document/{T101_OTHER_PUB}"), None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous base read");
+        let (status, _) = call(
+            "GET",
+            &format!("/data/document/{T101_OWNER_DRAFT}/title"),
+            None,
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous path0 read");
+
+        // ⑤ 路径级读：本人草稿可取字段值，非属主 403
+        let (status, json) = call(
+            "GET",
+            &format!("/data/document/{T101_OWNER_DRAFT}/title"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "owner path0 read: {json}");
+        assert_eq!(json["data"][0]["fieldName"], "title");
+        assert_eq!(json["data"][0]["fieldValue"], "t101-field-value");
+        let (status, _) = call(
+            "GET",
+            &format!("/data/document/{T101_OTHER_DRAFT}/title"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "other draft path0 read");
+
+        // ⑥ 不存在的 id：错误信封 + "document not found"（不得回全表或空数组）
+        let (status, json) = call(
+            "GET",
+            &format!("/data/document/{T101_MISSING}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "missing base read: {json}");
+        assert_eq!(json["type"], "error");
+        assert_eq!(json["message"], "document not found");
+        let (status, json) = call(
+            "GET",
+            &format!("/data/document/{T101_MISSING}/title"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "missing path0 read: {json}");
+        assert_eq!(json["type"], "error");
+        assert_eq!(json["message"], "document not found");
+
+        drop_doc_detailed(&[T101_OWNER_DRAFT, T101_OTHER_DRAFT, T101_OTHER_PUB]).await;
     }
 }
