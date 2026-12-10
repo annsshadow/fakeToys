@@ -1803,7 +1803,7 @@ pub async fn task_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE id = $1",
+            "SELECT id, title, work, activity, activity_token, person, task_status, start_time, end_time, due_time FROM x_task WHERE id = $1",
             &[&id],
         )
         .await
@@ -1840,6 +1840,11 @@ pub async fn task_id(
         None => Value::Object(serde_json::Map::new()),
     };
     if let Value::Object(map) = &mut payload {
+        // t177：row_to_json 对 NULL 列不插键，而 due_time 键必须恒存在（前端要靠它
+        // 区分截止时间与完成时间）：NULL 时补空串。有值时已在 SELECT 里由 row_to_json
+        // 按 TIMESTAMP 口径字符串化，不另起第二种格式。
+        map.entry("due_time".to_string())
+            .or_insert_with(|| Value::String(String::new()));
         map.insert("formData".to_string(), form_data);
     }
     Ok(Json(ActionResult::success(payload)))
