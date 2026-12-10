@@ -869,10 +869,13 @@ pub async fn attachment_list_editor_owner(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // t218：PostgreSQL 对 DESC 默认 NULLS FIRST，早期批次只写元数据的空壳附件（create_time
+    // 为 NULL、length 0）会恒占「我的附件」首屏；这里补 NULLS LAST 让真实附件排前。
+    // 只改这一处排序，投影键/WHERE/信封不动，也不删、不回填历史行。
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE person = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
+             FROM FILE_FILE WHERE person = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC NULLS LAST",
             &[&session.person_unique],
         )
         .await
