@@ -27,3 +27,24 @@ export function isLogOperationMapped(detail?: string | null): boolean {
   const raw = String(detail ?? '').trim()
   return Boolean(raw) && Object.prototype.hasOwnProperty.call(LOG_OPERATION_LABELS, raw)
 }
+
+/**
+ * 日志「操作」列中文化：x_cms_log.operation_type 存的是机器值
+ * （create / update / delete / publish / publish_cancel / review），
+ * 同样只在展示层映射，不改库、不影响 CSV 导出（导出仍用原始字段值）。
+ */
+export const LOG_OPERATION_TYPE_LABELS: Readonly<Record<string, string>> = {
+  create: '创建',
+  update: '更新',
+  delete: '删除',
+  publish: '发布',
+  publish_cancel: '撤回',
+  review: '审核',
+}
+
+/** 映射操作类型机器值（大小写不敏感）；未登记取值原样返回，空值给「—」。 */
+export function logOperationTypeText(operationType?: string | null): string {
+  const raw = String(operationType ?? '').trim()
+  if (!raw) return '—'
+  return LOG_OPERATION_TYPE_LABELS[raw.toLowerCase()] ?? raw
+}

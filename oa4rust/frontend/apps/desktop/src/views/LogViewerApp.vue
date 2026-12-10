@@ -50,7 +50,7 @@
             <tr v-for="item in paged" :key="item.id">
               <td class="mono">{{ item.create_time ? formatBusinessDateTime(item.create_time) : '—' }}</td>
               <td class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</td>
-              <td>{{ item.operation_type||'—' }}</td>
+              <td>{{ logOperationTypeText(item.operation_type) }}</td>
               <td class="mono">{{ item.operation_level||'—' }}</td>
               <td class="mono">{{ item.person_id||'—' }}</td>
               <td class="mono">{{ columnLabel(item.ip_address, '未采集客户端 IP', 'IP 为空') }}</td>
@@ -82,7 +82,7 @@ import { computed, ref, watch } from 'vue'
 import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
 import { liveQueryItems } from './liveQueryItems'
-import { isLogOperationMapped, logOperationText } from '../utils/logOperation'
+import { isLogOperationMapped, logOperationText, logOperationTypeText } from '../utils/logOperation'
 import { formatBusinessDateTime } from '../utils/date'
 
 interface Item {
