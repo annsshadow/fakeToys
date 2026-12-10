@@ -9,6 +9,20 @@ const THEME_KEY = 'oa_theme'
 const THEME_EVENT = 'oa-theme-change'
 let currentTheme: 'dark' | 'light' = 'light'
 
+/** uni 规范：frontColor 只接受小写六位 '#ffffff' / '#000000'。 */
+const NAV_BAR_COLORS = {
+  light: { frontColor: '#000000', backgroundColor: '#ffffff' },
+  dark: { frontColor: '#ffffff', backgroundColor: '#080b12' },
+}
+/** 目标背景的 computed 形态：判断同一个 head 的内联样式是否又被重置。 */
+const NAV_BAR_BACKGROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(8, 11, 18)' }
+
+let lastNavTheme: 'dark' | 'light' | null = null
+let lastNavHead: Element | null = null
+// 同一个 head 最多补救一次：平台不支持时调用会静默无效，若无上限地按「背景不一致」重试，
+// MutationObserver 会随 DOM 变更无限重入。
+let navRetryBudget = 0
+
 /**
  * 主题只挂全局容器：<html> 与每个 uni-page-body（page 选择器声明所在元素）。
  * 旧别名在 page 选择器上已做值替换，必须由同层的 [data-theme='dark'] 覆写才能生效。
@@ -20,6 +34,33 @@ function applyTheme(theme: unknown): void {
   document.querySelectorAll('uni-page-body').forEach((el) => {
     if ((el as HTMLElement).dataset.theme !== currentTheme) (el as HTMLElement).dataset.theme = currentTheme
   })
+  // H5 把 pages.json 的导航条两项渲染成 uni-page-head 的内联样式（内联优先级最高，CSS 压不过）：
+  // 主题变化或新页面重建 head 后必须重设；不支持的平台吞掉异常，不影响 data-theme 的主题切换。
+  let head: Element | null = null
+  try {
+    head = document.querySelector('.uni-page-head')
+    const changed = lastNavTheme !== currentTheme || lastNavHead !== head
+    if (changed) navRetryBudget = 0
+    const stale = head ? window.getComputedStyle(head).backgroundColor !== NAV_BAR_BACKGROUND[currentTheme] : false
+    if (!stale) navRetryBudget = 0
+    if (head && (changed || (stale && navRetryBudget < 1))) {
+      navRetryBudget += 1
+      if (typeof uni.setNavigationBarColor === 'function') {
+        uni.setNavigationBarColor({ ...NAV_BAR_COLORS[currentTheme] })
+      }
+      // H5 运行时没有实现 setNavigationBarColor（globalThis.uni 上不存在该方法）：
+      // 调用无效时直接写 uni-page-head 的内联样式，暗色下不再出现白底黑字。
+      if (head instanceof HTMLElement && window.getComputedStyle(head).backgroundColor !== NAV_BAR_BACKGROUND[currentTheme]) {
+        head.style.backgroundColor = NAV_BAR_COLORS[currentTheme].backgroundColor
+        head.style.color = NAV_BAR_COLORS[currentTheme].frontColor
+      }
+    }
+  } catch {
+    // 部分平台不支持动态改导航条：保持原有 data-theme 行为即可。
+  } finally {
+    lastNavTheme = currentTheme
+    lastNavHead = head
+  }
 }
 
 onLaunch(() => {
