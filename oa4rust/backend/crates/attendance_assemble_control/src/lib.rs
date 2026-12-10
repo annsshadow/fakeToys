@@ -260,13 +260,35 @@ pub async fn create_control_rule(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn list_statistics(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn list_statistics(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 detail 三族一致
+    // （require_session 无会话 → 401；detail_person_scope：admin=全公司(None)、其他人=本人(Some)）。
+    // 本端是「按 date 分组的 COUNT(*) 聚合」，含 person_id 维度的 PII 面，不能匿名全表读。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
+
+    // 独立 COUNT(*)：聚合行数是「日期组数」而非记录数，故用同谓词子查询独立计数，
+    // 不再依赖 data.len()。信封 count 仍是「本批行数」语义（此处=日期组数），前端翻页不受影响。
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM (SELECT 1 FROM x_attendance_detail \
+             WHERE ($1::text IS NULL OR person_id = $1::text) GROUP BY date) day_groups",
+            &[&scope],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+
     let rows = client
         .query(
             "SELECT date, COUNT(*)::int AS records, MAX(status) AS status \
-             FROM x_attendance_detail GROUP BY date ORDER BY date DESC",
-            &[],
+             FROM x_attendance_detail WHERE ($1::text IS NULL OR person_id = $1::text) \
+             GROUP BY date ORDER BY date DESC",
+            &[&scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -291,10 +313,9 @@ pub async fn list_statistics(pool: Extension<Pool>) -> Result<Json<ActionResult<
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -378,7 +399,10 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
 /// GET /attendance/assemble/control/attendanceadmin/list/all
 pub async fn attendanceadmin_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：本表无 person 归属列（配置类），只补会话门，不加人员谓词。
+    let _session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
@@ -809,20 +833,25 @@ pub async fn attendanceappealInfo_check(
 /// GET /attendance/assemble/control/attendanceappealInfo/filter/list/{id}/next/{count}
 pub async fn attendanceappealInfo_filter_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标仍只能在本人行之间移动），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属；d.cast_bigint_param(2) 的 $2 位置不变，scope 走 $3。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let d = dialect();
     let ks = date_keyset("x_attendance_appeal_info", CREATED_AT_COL);
     let sql = format!(
-        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} ORDER BY {} LIMIT {}",
+        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
         keyset_next_where(&ks),
         ks.order_by(false),
         d.cast_bigint_param(2),
     );
     let rows = client
-        .query(&sql, &[&id, &count])
+        .query(&sql, &[&id, &count, &scope])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -863,20 +892,24 @@ pub async fn attendanceappealInfo_filter_list_id_next_count(
 /// GET /attendance/assemble/control/attendanceappealInfo/filter/list/{id}/prev/{count}
 pub async fn attendanceappealInfo_filter_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，与 next 同口径（保留 keyset 谓词，只追加 person_id 归属）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let d = dialect();
     let ks = date_keyset("x_attendance_appeal_info", CREATED_AT_COL);
     let sql = format!(
-        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} ORDER BY {} LIMIT {}",
+        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
         ks.predicate(false),
         ks.order_by(true),
         d.cast_bigint_param(2),
     );
     let rows = client
-        .query(&sql, &[&id, &count])
+        .query(&sql, &[&id, &count, &scope])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -917,19 +950,24 @@ pub async fn attendanceappealInfo_filter_list_id_prev_count(
 /// GET /attendance/assemble/control/attendanceappealInfo/manager/list/{id}/next/{count}
 pub async fn attendanceappealInfo_manager_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留既有 creator = 'manager' 过滤；LIMIT 占位符仍是 $3，
+    // scope 顺延到 $4，绑定数组追加 actor。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let ks = date_keyset("x_attendance_appeal_info", CREATED_AT_COL);
     let rows = client
         .query(
             &format!(
-                "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND creator = $2 ORDER BY {} LIMIT $3",
+                "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND creator = $2 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY {} LIMIT $3",
                 keyset_next_where(&ks),
                 ks.order_by(false),
             ),
-            &[&id, &"manager", &count],
+            &[&id, &"manager", &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1368,13 +1406,18 @@ pub async fn attendancedetail_filter_list(
 /// GET /attendance/assemble/control/attendancedetail/filter/list/topUnit
 pub async fn attendancedetail_filter_list_topUnit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 filter_list / next / prev 逐字一致。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status, unit_id FROM x_attendance_detail WHERE unit_id IS NULL ORDER BY date DESC",
-            &[],
+            "SELECT id, person_id, date, status, unit_id FROM x_attendance_detail \
+             WHERE unit_id IS NULL AND ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
+            &[&scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1417,13 +1460,18 @@ pub async fn attendancedetail_filter_list_topUnit(
 /// GET /attendance/assemble/control/attendancedetail/filter/list/unit
 pub async fn attendancedetail_filter_list_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 filter_list / next / prev 逐字一致。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status, unit_id FROM x_attendance_detail WHERE unit_id IS NOT NULL ORDER BY date DESC",
-            &[],
+            "SELECT id, person_id, date, status, unit_id FROM x_attendance_detail \
+             WHERE unit_id IS NOT NULL AND ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
+            &[&scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1470,13 +1518,18 @@ pub async fn attendancedetail_filter_list_unit(
 /// GET /attendance/assemble/control/attendancedetail/filter/list/user
 pub async fn attendancedetail_filter_list_user(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 filter_list / next / prev 逐字一致。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status FROM x_attendance_detail ORDER BY date DESC",
-            &[],
+            "SELECT id, person_id, date, status FROM x_attendance_detail \
+             WHERE ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
+            &[&scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1635,13 +1688,18 @@ pub async fn attendancedetail_filter_list_id_prev_count(
 /// GET /attendance/assemble/control/attendancedetail/list/persons/nonesign
 pub async fn attendancedetail_list_persons_nonesign(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 filter_list / next / prev 逐字一致。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status FROM x_attendance_detail WHERE status = 'nonesign' ORDER BY date DESC",
-            &[],
+            "SELECT id, person_id, date, status FROM x_attendance_detail \
+             WHERE status = 'nonesign' AND ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
+            &[&scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1684,14 +1742,19 @@ pub async fn attendancedetail_list_persons_nonesign(
 /// GET /attendance/assemble/control/attendancedetail/list/{file_id}
 pub async fn attendancedetail_list_file_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path(file_id): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄，口径与同 crate 已交付的 filter_list / next / prev 逐字一致。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status FROM x_attendance_detail WHERE file_id = $1 ORDER BY date DESC",
-            &[&file_id],
+            "SELECT id, person_id, date, status FROM x_attendance_detail \
+             WHERE file_id = $1 AND ($2::text IS NULL OR person_id = $2::text) ORDER BY date DESC",
+            &[&file_id, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3153,8 +3216,11 @@ pub async fn attendancestatisticrequirelog_id(
 /// GET /attendance/assemble/control/attendanceworkdayconfig/filter
 pub async fn attendanceworkdayconfig_filter(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Json(payload): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：配置类表无 person 归属列，只补会话门（不加人员谓词，加了会查空）。
+    let _session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let start_date = payload
@@ -3210,7 +3276,10 @@ pub async fn attendanceworkdayconfig_filter(
 /// GET /attendance/assemble/control/attendanceworkdayconfig/list/all
 pub async fn attendanceworkdayconfig_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：配置类表无 person 归属列，只补会话门（不加人员谓词，加了会查空）。
+    let _session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
@@ -3500,16 +3569,21 @@ pub async fn statistic_do(
 /// GET /attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_personMonth_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&month_keyset("x_attendance_statisticshow")),
                 month_keyset("x_attendance_statisticshow").order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3552,16 +3626,21 @@ pub async fn statisticshow_filter_personMonth_list_id_next_count(
 /// GET /attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_personMonth_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let mut rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 month_keyset("x_attendance_statisticshow").predicate(false),
                 month_keyset("x_attendance_statisticshow").order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3607,16 +3686,21 @@ pub async fn statisticshow_filter_personMonth_list_id_prev_count(
 /// GET /attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/next/{count}
 pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&date_keyset("x_attendance_statisticshow", WORK_DATE_COL)),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3655,16 +3739,21 @@ pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
 /// GET /attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/prev/{count}
 pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).predicate(false),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3703,16 +3792,21 @@ pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
 /// GET /attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_topUnitMonth_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&month_keyset("x_attendance_statisticshow")),
                 month_keyset("x_attendance_statisticshow").order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3752,16 +3846,21 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_next_count(
 /// GET /attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_topUnitMonth_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let mut rows = client
         .query(
-            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 month_keyset("x_attendance_statisticshow").predicate(false),
                 month_keyset("x_attendance_statisticshow").order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3804,16 +3903,21 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_prev_count(
 /// GET /attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/next/{count}
 pub async fn statisticshow_filter_unitDay_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&date_keyset("x_attendance_statisticshow", WORK_DATE_COL)),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3856,16 +3960,21 @@ pub async fn statisticshow_filter_unitDay_list_id_next_count(
 /// GET /attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/prev/{count}
 pub async fn statisticshow_filter_unitDay_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).predicate(false),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3908,16 +4017,21 @@ pub async fn statisticshow_filter_unitDay_list_id_prev_count(
 /// GET /attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/next/{count}
 pub async fn statisticshow_filter_unitMonth_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&month_keyset("x_attendance_statisticshow")),
                 month_keyset("x_attendance_statisticshow").order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3961,16 +4075,21 @@ pub async fn statisticshow_filter_unitMonth_list_id_next_count(
 /// GET /attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/prev/{count}
 pub async fn statisticshow_filter_unitMonth_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。保留原 keyset 谓词（游标只能在本人行之间前进/后退），
+    // 仅在 WHERE 末尾 AND 上 person_id 归属，scope 占位 $3（$1=游标、$2=LIMIT）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let mut rows = client
         .query(
-            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NOT NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 month_keyset("x_attendance_statisticshow").predicate(false),
                 month_keyset("x_attendance_statisticshow").order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4017,14 +4136,19 @@ pub async fn statisticshow_filter_unitMonth_list_id_prev_count(
 /// GET /attendance/assemble/control/statisticshow/person/{name}/{year}/{month}
 pub async fn statisticshow_person_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let row = client
         .query_opt(
-            "SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE person_id = $1 AND year = $2 AND month = $3 LIMIT 1",
-            &[&name, &year, &month],
+            "SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE person_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) LIMIT 1",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4065,14 +4189,19 @@ pub async fn statisticshow_person_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/persons/unit/subnested/{name}/{year}/{month}
 pub async fn statisticshow_persons_unit_subnested_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY person_id ASC",
-            &[&name, &year, &month],
+            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4111,14 +4240,19 @@ pub async fn statisticshow_persons_unit_subnested_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/persons/unit/{name}/{year}/{month}
 pub async fn statisticshow_persons_unit_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY person_id ASC",
-            &[&name, &year, &month],
+            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4157,14 +4291,19 @@ pub async fn statisticshow_persons_unit_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/topUnit/day/{name}/{year}/{month}
 pub async fn statisticshow_topUnit_day_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((_name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2 ORDER BY work_date ASC",
-            &[&year, &month],
+            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2 AND ($3::text IS NULL OR person_id = $3::text) ORDER BY work_date ASC",
+            &[&year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4203,14 +4342,19 @@ pub async fn statisticshow_topUnit_day_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/topUnit/{name}/{year}/{month}
 pub async fn statisticshow_topUnit_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((_name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2",
-            &[&year, &month],
+            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2 AND ($3::text IS NULL OR person_id = $3::text)",
+            &[&year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4250,14 +4394,19 @@ pub async fn statisticshow_topUnit_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/unit/day/topUnit/{name}/{date}
 pub async fn statisticshow_unit_day_topUnit_name_date(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, date)): Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 AND unit_id IS NOT NULL LIMIT 100",
-            &[&name, &date],
+            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 AND unit_id IS NOT NULL AND ($3::text IS NULL OR person_id = $3::text) LIMIT 100",
+            &[&name, &date, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4296,14 +4445,19 @@ pub async fn statisticshow_unit_day_topUnit_name_date(
 /// GET /attendance/assemble/control/statisticshow/unit/day/{name}/{date}
 pub async fn statisticshow_unit_day_name_date(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, date)): Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 ORDER BY work_date ASC LIMIT 100",
-            &[&name, &date],
+            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 AND ($3::text IS NULL OR person_id = $3::text) ORDER BY work_date ASC LIMIT 100",
+            &[&name, &date, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4346,14 +4500,19 @@ pub async fn statisticshow_unit_day_name_date(
 /// GET /attendance/assemble/control/statisticshow/unit/day/{name}/{year}/{month}
 pub async fn statisticshow_unit_day_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY work_date ASC LIMIT 100",
-            &[&name, &year, &month],
+            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY work_date ASC LIMIT 100",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4392,14 +4551,19 @@ pub async fn statisticshow_unit_day_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/unit/subnested/{name}/{year}/{month}
 pub async fn statisticshow_unit_subnested_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY person_id ASC",
-            &[&name, &year, &month],
+            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4438,14 +4602,19 @@ pub async fn statisticshow_unit_subnested_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/unit/sum/{name}/{year}/{month}
 pub async fn statisticshow_unit_sum_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let row = client
         .query_opt(
-            "SELECT id, unit_id, year, month, order_number FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 LIMIT 1",
-            &[&name, &year, &month],
+            "SELECT id, unit_id, year, month, order_number FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) LIMIT 1",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4490,14 +4659,19 @@ pub async fn statisticshow_unit_sum_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/unit/topUnit/{name}/{year}/{month}
 pub async fn statisticshow_unit_topUnit_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY year DESC, month DESC LIMIT 100",
-            &[&name, &year, &month],
+            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY year DESC, month DESC LIMIT 100",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4541,14 +4715,19 @@ pub async fn statisticshow_unit_topUnit_name_year_month(
 /// GET /attendance/assemble/control/statisticshow/unit/{name}/{year}/{month}
 pub async fn statisticshow_unit_name_year_month(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((name, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。scope 进 WHERE 之后再按原业务键查；
+    // 命中不到时仍回原 statisticshow not found（不改 403，避免存在性泄露）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 ORDER BY year DESC, month DESC LIMIT 100",
-            &[&name, &year, &month],
+            "SELECT id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY year DESC, month DESC LIMIT 100",
+            &[&name, &year, &month, &scope],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -6601,13 +6780,18 @@ pub async fn v2_record_get(
 /// POST /attendance/assemble/control/v2/record/list/{page}/size/{size}
 pub async fn v2_record_list_page_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((page, size)): Path<(i64, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：会话门 + 人员收窄。admin（scope=None）保留 body.userId 过滤能力（空=全部），
+    // 其他人强制只看本人（requested 的 userId 只用于说明，不参与 SQL）。
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     let (limit, offset) = json_page(page, size)?;
     let client = shared::db::acquire(&pool).await?;
 
-    let filter_user = body
+    let requested_user = body
         .as_ref()
         .map(|Json(b)| {
             b.get("userId")
@@ -6616,6 +6800,10 @@ pub async fn v2_record_list_page_size(
                 .to_string()
         })
         .unwrap_or_default();
+    let filter_user = match scope {
+        Some(me) => me,
+        None => requested_user,
+    };
 
     let d = dialect();
     let total: i64 = client
@@ -9100,8 +9288,11 @@ pub async fn v2_my_detail_list(
 /// POST /attendance/assemble/control/v2/my/rest/date/check
 pub async fn v2_my_rest_date_check(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t109：配置类读端（workday 配置无 person 归属列），只补会话门；门放在参数校验之前。
+    let _session = require_session(session)?;
     let date = body
         .as_ref()
         .map(|Json(b)| {
