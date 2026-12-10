@@ -115,7 +115,6 @@ pub const AUTH_EXEMPT_PATHS: &[&str] = &[
     "/person/custom/manager/person/{person}/name/{name}/mockputtopost",
     "/person/definition/{name}",
     "/person/definition/{name}/mockputtopost",
-    "/person/detail/{flag}",
     "/person/has/role",
     "/person/list",
     "/person/list/group",

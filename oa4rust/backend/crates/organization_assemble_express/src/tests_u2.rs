@@ -274,7 +274,8 @@ mod u2_tests {
 
     // person_detail_flag resolve+fetch merge (优化二轮 28): the merged single
     // query must resolve the person by BOTH id and name and return its row. Live
-    // DB only (gated); the express router has no auth layer so no session needed.
+    // DB only (gated); the express router carries no auth middleware, so the
+    // session is injected as an Extension layer (t114: the handler now requires it).
     #[tokio::test]
     async fn u2_person_detail_flag_resolves_by_id_and_name() {
         if !shared::testing::is_db_available().await {
@@ -298,7 +299,11 @@ mod u2_tests {
             .unwrap();
 
         async fn detail(pool: &deadpool_postgres::Pool, flag: &str) -> Value {
-            let resp = express_router(pool.clone())
+            // t114：/person/detail 需会话；router 不挂中间件，直接注入 Session。
+            let app = express_router(pool.clone()).layer(axum::extract::Extension(
+                shared::testing::test_session("u2-detail-session"),
+            ));
+            let resp = app
                 .oneshot(
                     Request::builder()
                         .method(axum::http::Method::POST)
@@ -385,7 +390,11 @@ mod u2_tests {
             .unwrap();
 
         async fn detail(pool: &deadpool_postgres::Pool, flag: &str) -> Value {
-            let resp = express_router(pool.clone())
+            // t114：/person/detail 需会话；router 不挂中间件，直接注入 Session。
+            let app = express_router(pool.clone()).layer(axum::extract::Extension(
+                shared::testing::test_session("u2-detail-session"),
+            ));
+            let resp = app
                 .oneshot(
                     Request::builder()
                         .method(axum::http::Method::POST)
@@ -499,5 +508,94 @@ mod u2_tests {
             leaked.is_empty(),
             "无会话未回 401（出现 Internal 就是门插在读库之后）：{leaked:?}"
         );
+    }
+
+    // t114：/person/detail 与 /person/list(+object) 的 PII 面必须凭会话。
+    // 匿名 detail 401；带会话 detail 仍投影 email/mobile；匿名 list 带 includePii 401；
+    // 匿名 list 不带 includePii 仍 200 且响应体无 mobile/email 键；带会话 includePii 200 含 mobile。
+    #[tokio::test]
+    async fn t114_person_pii_requires_session() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let pid = "r114-pii-p1";
+        client
+            .execute("DELETE FROM x_org_person WHERE id = $1", &[&pid])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name, mobile, email) VALUES ($1, $2, $3, $4)",
+                &[&pid, &"r114-name", &"13900000114", &"r114@example.com"],
+            )
+            .await
+            .unwrap();
+
+        async fn post(app: axum::Router, uri: &str, body: &str) -> (StatusCode, Value) {
+            let resp = app
+                .oneshot(
+                    Request::builder()
+                        .method(axum::http::Method::POST)
+                        .uri(uri)
+                        .header("content-type", "application/json")
+                        .body(Body::from(body.to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            let status = resp.status();
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (status, serde_json::from_slice::<Value>(&bytes).unwrap())
+        }
+        let authed = || {
+            express_router(pool.clone()).layer(axum::extract::Extension(
+                shared::testing::test_session("r114-session"),
+            ))
+        };
+        let list_body = |pii: bool| format!(r#"{{"personList":["{pid}"],"includePii":{pii}}}"#);
+
+        // 1) 匿名 detail → 401。
+        let uri = format!("/person/detail/{pid}");
+        let (s, _) = post(express_router(pool.clone()), &uri, "{}").await;
+        assert_eq!(s, StatusCode::UNAUTHORIZED, "匿名 detail 必须 401");
+        // 2) 带会话 detail → 200 且 email/mobile 有值（功能没被砍）。
+        let (s, d) = post(authed(), &uri, "{}").await;
+        assert_eq!(s, StatusCode::OK);
+        assert_eq!(d["data"]["email"], Value::String("r114@example.com".into()));
+        assert_eq!(d["data"]["mobile"], Value::String("13900000114".into()));
+        // 3) 匿名 list / list/object + includePii → 401。
+        for uri in ["/person/list", "/person/list/object"] {
+            let (s, _) = post(express_router(pool.clone()), uri, &list_body(true)).await;
+            assert_eq!(
+                s,
+                StatusCode::UNAUTHORIZED,
+                "匿名 {uri} includePii 必须 401"
+            );
+        }
+        // 4) 匿名 list 不带 includePii → 200 且无 mobile/email 键。
+        let (s, d) = post(
+            express_router(pool.clone()),
+            "/person/list",
+            &list_body(false),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK);
+        let row = &d["data"][0];
+        assert_eq!(row["id"], Value::String(pid.into()));
+        assert!(row.get("mobile").is_none(), "匿名响应不得含 mobile：{d}");
+        assert!(row.get("email").is_none(), "匿名响应不得含 email：{d}");
+        // 5) 带会话 + includePii → 200 且含 mobile。
+        let (s, d) = post(authed(), "/person/list", &list_body(true)).await;
+        assert_eq!(s, StatusCode::OK);
+        assert_eq!(d["data"][0]["mobile"], Value::String("13900000114".into()));
+
+        client
+            .execute("DELETE FROM x_org_person WHERE id = $1", &[&pid])
+            .await
+            .unwrap();
     }
 }

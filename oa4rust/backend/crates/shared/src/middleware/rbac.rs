@@ -281,7 +281,9 @@ impl PermissionRegistry {
         // 与 AUTH_EXEMPT_PATHS 对齐：列表查询端点无需认证（R401J200 消除）
         // 注意：带 {param} 的路径段需逐项注册前缀，以覆盖 get_permission 的 prefix 匹配
         registry.register_prefix("/person/list", PermissionLevel::Public);
-        registry.register_prefix("/person/detail", PermissionLevel::Public);
+        // t114：/person/detail 返回 mobile/email（R143 契约），不再匿名；
+        // /person/list 保持 Public，其 includePii 分支由 handler 的会话门把守。
+        registry.register_prefix("/person/detail", PermissionLevel::Authenticated);
         registry.register_prefix("/person/has/role", PermissionLevel::Public);
         registry.register_prefix("/person/custom", PermissionLevel::Public);
         registry.register_prefix("/person/definition", PermissionLevel::Public);
