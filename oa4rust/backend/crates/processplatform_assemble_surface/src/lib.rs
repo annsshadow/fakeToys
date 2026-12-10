@@ -117,6 +117,90 @@ async fn u4_require_ppc_person(
     require_actor_opt(pool, &session, owner.as_deref()).await
 }
 
+/// t136：pp_c_* 快照表「workorworkcompleted / xid」族读端点的归属门。
+///
+/// 这批表（PP_C_READ / PP_C_READCOMPLETED / PP_C_DATA_RECORD / PP_C_RECORD /
+/// PP_C_WORKLOG / PP_C_TASKCOMPLETED）只有 `xwork` / `xjob` / `xid`，**没有人员列**，
+/// 所以归属只能间接判定，两条任一成立即放行：
+///   1. work 归属：`x_work.creator = actor`（本仓既有口径：t102 的 /work/list/my 与
+///      work 计数都用 x_work.creator 作 work 归属列，见 :20836 注释与 :20841）；
+///   2. 参与归属：`x_task.work = workId AND x_task.person = actor`（承办/办理过该 work 的人）。
+///
+/// admin 走 `shared::middleware::is_admin` 全量旁路 —— 与同 crate 的
+/// `require_owner`（rbac.rs:588，内部先 is_admin 旁路再比 person_unique）同口径。
+///
+/// 非归属统一 403，**不做 404 存在性泄露**：与 t107 定下的
+/// `u4_owner_read_row` / `u4_row_exists_error` 口径一致。
+///
+/// 无会话的 401 由调用方在**任何 db 调用之前**用 `u4_require_session` 取（离线可证）；
+/// 本函数只管归属档，因此直接收 `&Session`，并复用调用方已 acquire 的 client，
+/// 不多取一次连接。
+async fn u4_work_read_access<C: deadpool_postgres::GenericClient>(
+    pool: &Pool,
+    client: &C,
+    session: &shared::session::Session,
+    work_id: &str,
+) -> Result<(), AppError> {
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(());
+    }
+    let allowed = client
+        .query_one(
+            "SELECT (EXISTS(SELECT 1 FROM x_work w WHERE w.id = $1 AND w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($2))) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = $1 AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($2)))) AS allowed",
+            &[&work_id.to_string(), &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, bool>("allowed");
+    if allowed {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden)
+    }
+}
+
+/// t136：`taskcompleted/list/prev/manual/{flag}` 的归属基准 work 解析。
+///
+/// 该端点的 Path 变量名为 `flag`，实际按 `xid` 查 PP_C_TASKCOMPLETED，行上没有可直接
+/// 用的「人」，只有 work 维度列。`xwork` 是 101 迁移补的列，历史行未必填；t113 的已办
+/// 投影把 work id 落在 `xjob` / `job_id`，故按 `xwork → job_id → xjob` 的优先级取第一个
+/// 非空值作 work 基准。行不存在返回 `None`，由调用方按「非 admin 统一 403、不做 404
+/// 存在性泄露」处理。
+async fn u4_resolve_work_for_taskcompleted<C: deadpool_postgres::GenericClient>(
+    client: &C,
+    xid: &str,
+) -> Result<Option<String>, AppError> {
+    let row = client
+        .query_opt(
+            "SELECT COALESCE(NULLIF(TRIM(xwork), ''), NULLIF(TRIM(job_id), ''), NULLIF(TRIM(xjob), '')) AS work_id FROM PP_C_TASKCOMPLETED WHERE xid = $1",
+            &[&xid.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(row
+        .map(|r| r.get::<_, Option<String>>("work_id").unwrap_or_default())
+        .filter(|w| !w.trim().is_empty()))
+}
+
+/// t136：`worklog/list/job/{job}` 的归属基准 work 解析。
+///
+/// PP_C_WORKLOG 用 `xjob` 过滤，而 `xjob` 在本仓的语义是 **work id**：119 迁移注释明写
+/// 「xjob 为 work id，非 job id」，t113 的已办投影也写 `xjob = work_id`。为兼容历史上按真
+/// job id 落库的行，先按 `x_job.id` 反查 `x_job.work_id`；查不到就把 job 本身当 work id
+/// 判定 —— 两种落库口径都被同一道归属门覆盖。
+async fn u4_resolve_work_for_job<C: deadpool_postgres::GenericClient>(
+    client: &C,
+    job: &str,
+) -> Result<String, AppError> {
+    let work_id = client
+        .query_opt("SELECT work_id FROM x_job WHERE id = $1", &[&job.to_string()])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map(|r| r.get::<_, Option<String>>("work_id").unwrap_or_default())
+        .filter(|w| !w.trim().is_empty());
+    Ok(work_id.unwrap_or_else(|| job.to_string()))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct CreateSurfaceRequest {
     pub name: Option<String>,
@@ -10355,9 +10439,13 @@ pub async fn read_list_work_work(
 #[allow(non_snake_case)]
 pub async fn read_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xread, xtitle, xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, \"xcreateTime\", \"xupdateTime\" FROM PP_C_READ WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -12393,9 +12481,13 @@ pub async fn readcompleted_list_work_work(
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, \"xstartTime\", \"xviewTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_READCOMPLETED WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -13523,9 +13615,13 @@ pub async fn readrecord_list_job_job(
 #[allow(non_snake_case)]
 pub async fn readrecord_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xdata, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DATA_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -13716,9 +13812,13 @@ pub async fn record_list_job_job_paging_page_size_size(
 #[allow(non_snake_case)]
 pub async fn record_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xtitle, \"xcreateTime\", \"xupdateTime\" FROM PP_C_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -19225,9 +19325,18 @@ pub async fn taskcompleted_list_my_paging_page_size_size_p3(
 #[allow(non_snake_case)]
 pub async fn taskcompleted_list_prev_manual_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // 该端点按 xid 查 PP_C_TASKCOMPLETED，归属基准取行上的 work 维度列（见 helper 注释）；
+    // 行不存在时仍按非 admin 403 处理，不做存在性泄露。
+    let work_id = u4_resolve_work_for_taskcompleted(&client, &flag)
+        .await?
+        .unwrap_or_else(|| flag.clone());
+    u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
@@ -19275,9 +19384,13 @@ pub async fn taskcompleted_list_prev_manual_flag(
 #[allow(non_snake_case)]
 pub async fn taskcompleted_list_work_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -24792,9 +24905,13 @@ pub async fn workcompleted_id_manage(
 #[allow(non_snake_case)]
 pub async fn worklog_list_add_split_work_workId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workId): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workId).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -24842,9 +24959,15 @@ pub async fn worklog_list_add_split_work_workId(
 #[allow(non_snake_case)]
 pub async fn worklog_list_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // xjob 语义为 work id（119 迁移注释）；历史上按真 job id 落库的行先经 x_job 反查 work。
+    let work_id = u4_resolve_work_for_job(&client, &job).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",
@@ -24892,9 +25015,13 @@ pub async fn worklog_list_job_job(
 #[allow(non_snake_case)]
 pub async fn worklog_list_rollback_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
@@ -24960,9 +25087,13 @@ fn u2_worklog_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
 #[allow(non_snake_case)]
 pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t136：无会话在任何 db 调用之前 401（离线可证）；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKLOG WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",

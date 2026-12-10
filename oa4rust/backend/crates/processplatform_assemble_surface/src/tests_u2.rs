@@ -2923,4 +2923,281 @@ mod u2c_tests {
             client.execute(&format!("DELETE FROM {t} WHERE id LIKE 't102-%'"), &[]).await.unwrap();
         }
     }
+
+    // ── t136：pp_c_* 快照表 workorworkcompleted / xid 裸查询读端点的会话门与 work 归属门 ──
+
+    #[tokio::test]
+    async fn t136_ppc_read_endpoints_require_session_and_work_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t136-owner@u2@P";
+        let other = "t136-other@u2@P";
+        let base = "/processplatform/assemble/surface";
+        let pp_c_tables = [
+            "PP_C_READ",
+            "PP_C_READCOMPLETED",
+            "PP_C_DATA_RECORD",
+            "PP_C_RECORD",
+            "PP_C_TASKCOMPLETED",
+            "PP_C_WORKLOG",
+        ];
+        let client = pool.get().await.unwrap();
+        for t in pp_c_tables {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        for t in ["x_work", "x_task", "x_job"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+
+        // 归属基准：A 的 work 由 A 发起（x_work.creator）且 A 是当事人（x_task.person）；B 的 work 只由 B 发起。
+        for (id, creator) in [("t136-work-own", owner), ("t136-work-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't136', 't136', $2) \
+                     ON CONFLICT (id) DO UPDATE SET creator = EXCLUDED.creator",
+                    &[&id, &creator],
+                )
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO x_task (id, work, person, activity, activity_token, task_status) \
+                 VALUES ('t136-task-own', 't136-work-own', $1, 'act-1', 'tok-1', 'active') \
+                 ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, work = EXCLUDED.work",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+        for (id, work, person) in [
+            ("t136-job-own", "t136-work-own", owner),
+            ("t136-job-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_job (id, work_id, person) VALUES ($1, $2, $3) \
+                     ON CONFLICT (id) DO UPDATE SET work_id = EXCLUDED.work_id, person = EXCLUDED.person",
+                    &[&id, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+
+        // 六张快照表各一对行：A 的 work 与 B 的 work 各一行，行上不带人员列（归属只能靠 x_work/x_task 间接判定）。
+        for (xid, work, person) in [
+            ("t136-rd-own", "t136-work-own", owner),
+            ("t136-rd-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_READ (id, xid, xwork, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_READCOMPLETED (id, xid, xwork, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, work) in [
+            ("t136-dr-own", "t136-work-own"),
+            ("t136-dr-other", "t136-work-other"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_DATA_RECORD (id, xid, xwork, xdata, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't136-data', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_RECORD (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, 't136-record', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORKLOG (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, 't136-worklog', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, work, person) in [
+            ("t136-tc-own", "t136-work-own", owner),
+            ("t136-tc-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASKCOMPLETED (id, xid, xwork, xjob, \"job_id\", xtitle, xperson, \
+                     \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, $2, 't136-done', $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // 10 个端点（8 个裸 work 查询 + taskcompleted 的 xid 查询 + worklog 的 job 查询）：
+        // (方法, A 名下的 URI, B 名下的 URI, A 名下应读到的行 id)
+        let cases: Vec<(&str, String, String, &str)> = vec![
+            (
+                "GET",
+                format!("{base}/read/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/read/list/workorworkcompleted/t136-work-other"),
+                "t136-rd-own",
+            ),
+            (
+                "GET",
+                format!("{base}/readcompleted/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/readcompleted/list/workorworkcompleted/t136-work-other"),
+                "t136-rd-own",
+            ),
+            (
+                "GET",
+                format!("{base}/readrecord/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/readrecord/list/workorworkcompleted/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/record/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/record/list/workorworkcompleted/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/taskcompleted/list/prev/manual/t136-tc-own"),
+                format!("{base}/taskcompleted/list/prev/manual/t136-tc-other"),
+                "t136-tc-own",
+            ),
+            (
+                "GET",
+                format!("{base}/taskcompleted/list/work/t136-work-own"),
+                format!("{base}/taskcompleted/list/work/t136-work-other"),
+                "t136-tc-own",
+            ),
+            (
+                "POST",
+                format!("{base}/worklog/list/add/split/work/t136-work-own"),
+                format!("{base}/worklog/list/add/split/work/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/job/t136-work-own"),
+                format!("{base}/worklog/list/job/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-own"),
+                format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/worklog/list/workorworkcompleted/t136-work-other"),
+                "t136-dr-own",
+            ),
+        ];
+        for (method, own_uri, other_uri, expected_id) in &cases {
+            let (status, _) = call_json(pool.clone(), method, own_uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{method} {own_uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                method,
+                own_uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人读 A 的 work 必须 403（不是 200 空数组、不是 404）：{method} {own_uri}"
+            );
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                own_uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {method} {own_uri}: {body}");
+            assert_eq!(ids_of(&body), vec![expected_id.to_string()], "{method} {own_uri}: {body}");
+            assert_eq!(
+                body["count"].as_i64().unwrap_or(-1),
+                1,
+                "count 必须仍是本批行数：{method} {own_uri}: {body}"
+            );
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                other_uri,
+                Some(shared::testing::test_session("admin")),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "admin 全量旁路 {method} {other_uri}: {body}");
+            assert_eq!(body["count"].as_i64().unwrap_or(-1), 1, "admin {method} {other_uri}: {body}");
+        }
+
+        // 清理并贴计数（t136- 前缀数据必须归零）。
+        let client = pool.get().await.unwrap();
+        for t in pp_c_tables {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        for t in ["x_work", "x_task", "x_job"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        for t in pp_c_tables {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        for t in ["x_work", "x_task", "x_job"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t136 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t136 测试数据必须清理干净");
+    }
 }
