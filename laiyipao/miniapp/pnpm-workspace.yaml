@@ -46,9 +46,11 @@ overrides:
   # 2026-10-31：6.4.4 自身又命中 server.fs.deny 绕过（GHSA-9c76-4q7x-9xwv），
   # 升到 6.4.5（oa4rust/mobile 已用 vite@<6.4.5 -> 6.4.5 的收敛覆盖验证）。
   "vite": 6.4.5
-  # ws 有 8.18.0（2 条）和 7.5.13（jsdom 带的）两条线，都顶到 8.21.0。
+  # ws 有 8.18.0（2 条）和 7.5.13（jsdom 带的）两条线，统一顶到 8.23.0。
   # 跨大版本，已用 vitest 全量（1045 passed）验过 jsdom 没被打坏。
-  "ws": 8.21.0
+  # 2026-12-10（t77）：8.21.0 命中无界自动 pong 响应的内存耗尽 DoS
+  # （GHSA-37g9-w4hg-h9qr / CVE-2026-140009），补丁线 8.23.0。
+  "ws": 8.23.0
   # postcss-selector-parser：<7.1.6 的二次复杂度 DoS（GHSA-rj75）+ 6.1.0~6.1.2
   # 的 AST 递归 DoS（GHSA-w9m9）。7.1.6 同时满足两条。
   "postcss-selector-parser": 7.1.6
@@ -76,10 +78,14 @@ overrides:
   # 2026-10-31：9.14.5 命中 escapeParameter XSS（GHSA-83rm-6c8r-g728 / GHSA-6gv4-p3c8-p8f6），
   # 升到 11.4.16（oa4rust/mobile 的 @intlify/core-base@9.1.9 / @11.4.10 -> 11.4.16
   # 收敛覆盖已验证）。message-resolver 无对应漏洞，保持 9.1.11。
-  "@intlify/core-base": 11.4.16
-  "@intlify/message-compiler": 11.4.16
+  # 2026-12-10（t77）：11.4.16 命中 sanitizeTranslatedHtml 未闭合属性值绕过
+  # （GHSA-9qc3-h48f-7h96 / CVE-2026-144408，high，补丁 11.4.19）与
+  # escapeParameter 遗留开放元素（GHSA-786j-gfwp-vhm5 / CVE-2026-144406，
+  # moderate，补丁 11.4.22），三件套一起升到 11.4.22（同 minor 线，配套发布）。
+  "@intlify/core-base": 11.4.22
+  "@intlify/message-compiler": 11.4.22
   "@intlify/message-resolver": 9.1.11
-  "@intlify/shared": 11.4.16
+  "@intlify/shared": 11.4.22
   # @babel/core 的 sourceMappingURL 任意文件读（GHSA-4x5r-pxfx-6jf8，low）。
   "@babel/core": 7.29.6
   # express 链（vite-plugin-uni 的开发服务器，只在本地 dev 生效）：
@@ -143,5 +149,25 @@ overrides:
   # glob 9.0.0~14.0.1 的 AbortSignal 取消绕过（GHSA-3g3m-2fjr-6pw4），
   # 都挂在测试链（@dcloudio/uni-automator → jest / js-beautify）上，
   # 不进小程序产物。补丁线 11.0.1 / 14.0.2。
-  "minimatch": 11.0.1
-  "glob": 14.0.2
+  # 2026-12-10（t77）：minimatch 11.0.1 再命中二次复杂度编译
+  # （GHSA-cf2h-pxjq-68xw / CVE-2026-140008，high）与 escape() 语义偏差
+  # （GHSA-c859-jr93-m5j4 / CVE-2026-140006，moderate），补丁线 11.0.8；
+  # 11.0.8 又落在新公告 GHSA-3924-r96c-gp9w（low，>=11.0.6 <=11.0.9，11.0.10 修复）
+  # 区间内，故取最新 11.0.12（同 minor 线）。
+  # glob 14.0.2 命中 ignore 模式绕过（GHSA-qxr8-q827-836c、GHSA-c6wh-w8c3-cv3g，
+  # 均 moderate），补丁线 14.0.6。
+  "minimatch": 11.0.12
+  "glob": 14.0.6
+
+  # ── 2026-12-10：第二轮依赖治理（t77） ─────────────────────────────────
+  # cross-spawn 7.0.6 命中 3 条 Windows 参数拼接问题：
+  #   命令注入（GHSA-ghv9-86vm-4v8m，critical，补丁 7.1.0）
+  #   反斜杠参数注入（GHSA-m6qr-m48x-3xhh，high，补丁 7.1.0）
+  #   非纯程序名命令注入（GHSA-w3gc-668g-rf8f，high，补丁 7.1.1）
+  # 统一升到 7.1.1（三条的最低并集）。它挂在构建/测试链（execa、sass 等），
+  # 不进 H5 产物；未升 8.0.0 以避免跨大版本。
+  "cross-spawn": 7.1.1
+  # terser 5.51.2 的 sourcemap sourcesContent 会泄漏输入源码
+  # （GHSA-6jpm-p5cq-9q44 / CVE-2026-140012，moderate），补丁 5.51.3；
+  # 只在构建期压缩使用。
+  "terser": 5.51.3
