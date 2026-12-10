@@ -4,7 +4,7 @@
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { fileApi, processApi } from '@/services'
+import { draftApi, fileApi, processApi } from '@/services'
 import { readableProcessName } from '@/services/processDisplayName'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
@@ -39,19 +39,19 @@ const groups = ref<MobileFormGroup[]>([])
 const values = ref<Record<string, string>>({})
 const errors = ref<Record<string, string>>({})
 const submitting = ref(false)
-
+const draftNotice = ref(''), draftError = ref('')
 const formGate = createLatestGate()
 
 // 附件（FILE_FILE）：fieldKey → 已上传附件 {id,name}[]
 const attachments = ref<Record<string, Array<{ id: string; name: string }>>>({})
 const uploadingKey = ref('')
 
-onLoad(async () => {
-  if (!(await ensureAuthenticated())) {
-    uni.navigateBack()
-    return
-  }
-  loadProcesses()
+onLoad(async (options?: Record<string, unknown>) => {
+  if (!(await ensureAuthenticated())) { uni.navigateBack(); return }
+  const raw = options?.draft
+  const draftId = String(Array.isArray(raw) ? raw[0] : (raw ?? '')).trim()
+  await loadProcesses()
+  if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
 })
 
 async function loadProcesses() {
@@ -323,6 +323,12 @@ function removeAttachment(field: MobileFormField, id: string): void {
           <view class="o2-retry" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
         </view>
       </view>
+      <view v-if="draftError || draftNotice" class="card">
+        <view v-if="draftError" class="o2-error-banner" role="alert">
+          <view class="o2-error-text">{{ draftError }}</view>
+        </view>
+        <view v-if="draftNotice" class="o2-empty-hint" role="status">{{ draftNotice }}</view>
+      </view>
       <view v-if="showForm" class="card">
         <view class="card-title">填报表单</view>
         <view v-if="formLoading" class="ai-skeleton-list" aria-hidden="true">
@@ -421,6 +427,53 @@ function removeAttachment(field: MobileFormField, id: string): void {
     </view>
   </view>
 </template>
+
+<script lang="ts">
+// 草稿回填逻辑放在模板之后：R64 用绝对行号切片本文件模板区，脚本区任何新增都会整体下移行号。
+type DraftResumeContext = {
+  processes: { value: Array<{ id: string; name: string }> }
+  title: { value: string }
+  values: { value: Record<string, string> }
+  selectedProcessId: { value: string }
+  selectedProcessName: { value: string }
+  draftNotice: { value: string }
+  draftError: { value: string }
+  loadBoundForm: (processId: string) => Promise<void>
+}
+
+/** 草稿继续编辑：标题与表单 data 按草稿详情回填；失败显式报错，不静默。 */
+async function loadDraft(id: string, ctx: DraftResumeContext): Promise<void> {
+  ctx.draftError.value = ''
+  ctx.draftNotice.value = ''
+  try {
+    const res = await draftApi.get(id)
+    const payload = ((res as { data?: unknown })?.data ?? {}) as Record<string, unknown>
+    const draftTitle = String(payload.title ?? '')
+    const data = (payload.data ?? {}) as Record<string, unknown>
+    const draftValues: Record<string, string> = {}
+    for (const key of Object.keys(data)) draftValues[key] = String(data[key] ?? '')
+    const draftProcessId = String(payload.process ?? '')
+    ctx.title.value = draftTitle
+    await applyDraft(draftProcessId, draftValues, ctx)
+  } catch (e) {
+    ctx.draftError.value = describeLoadError('草稿加载失败', e)
+  }
+}
+
+/** 草稿的流程在可发起清单里才回填；找不到只提示，不凭空造流程。 */
+async function applyDraft(draftProcessId: string, draftValues: Record<string, string>, ctx: DraftResumeContext): Promise<void> {
+  const matched = ctx.processes.value.find((p) => p.id === draftProcessId)
+  if (!matched) {
+    ctx.draftNotice.value = '已载入草稿，但草稿记录的流程当前不可发起，请重新选择流程'
+    return
+  }
+  ctx.selectedProcessId.value = matched.id
+  ctx.selectedProcessName.value = matched.name
+  await ctx.loadBoundForm(matched.id)
+  ctx.values.value = { ...ctx.values.value, ...draftValues }
+  ctx.draftNotice.value = '已载入草稿，已按草稿记录选中流程，请核对内容后发起'
+}
+</script>
 
 <style scoped>
 .page {
