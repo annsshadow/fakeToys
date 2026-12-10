@@ -2377,4 +2377,204 @@ mod u2c_tests {
 
         wipe(&pool).await;
     }
+
+    // ── t100：已办详情族 / 计数 / process 写端 / 人员待办读端的会话门与归属门 ──
+
+    #[tokio::test]
+    async fn t100_taskcompleted_detail_count_process_and_person_tasks_enforce_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t100-owner@u2@P";
+        let other = "t100-other@u2@P";
+        let own_id = "t100-done-own";
+        let own_id2 = "t100-done-own2";
+        let foreign_id = "t100-done-foreign";
+        let missing = "t100-done-missing";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM PP_C_TASKCOMPLETED WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM PP_C_TASK WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        for (xid, person, title) in [
+            (own_id, owner, "t100 已办一"),
+            (own_id2, owner, "t100 已办二"),
+            (foreign_id, other, "t100 他人已办"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASKCOMPLETED (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-05-01 09:00:00', 't100-before') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson, \"xupdateTime\" = 't100-before'",
+                    &[&xid, &title, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person, title) in [
+            ("t100-task-own", owner, "t100 待办一"),
+            ("t100-task-foreign", other, "t100 他人待办"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASK (id, xid, xtitle, xperson, \"xcreateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-05-01 09:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson",
+                    &[&xid, &title, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/taskcompleted";
+        let detail_uris = [
+            ("GET", format!("{base}/manage/{own_id}")),
+            ("POST", format!("{base}/opinion/manage/{own_id}")),
+            ("POST", format!("{base}/reference/{own_id}")),
+            ("POST", format!("{base}/reference/control/{own_id}")),
+        ];
+        for (method, uri) in &detail_uris {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {method} {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                method,
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {method} {uri}");
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {method} {uri}: {body}");
+        }
+
+        // 不存在的 id：admin 过门后保持既有信封（200 + type=error），不是 404/500。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/manage/{missing}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("taskcompleted not found"), "{body}");
+
+        // count/application 按会话人计数：本人 2、他人 1、匿名 401；admin 不特赦（只数自己的行）。
+        let count_uri = format!("{base}/list/count/application");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &count_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (_, body) = call_json(
+            pool.clone(),
+            "GET",
+            &count_uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        let (status, _) = call_json(pool.clone(), "GET", &count_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 count");
+        // 并发测试也会增删 admin 行，取样重试；特赦时 admin 会拿到全表计数。
+        let mut admin_matches = false;
+        for _ in 0..3 {
+            let client = pool.get().await.unwrap();
+            let admin_rows: i64 = client
+                .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = 'admin'", &[])
+                .await
+                .unwrap()
+                .get(0);
+            drop(client);
+            let (_, body) = call_json(
+                pool.clone(),
+                "GET",
+                &count_uri,
+                Some(shared::testing::test_session("admin")),
+            )
+            .await;
+            if body["count"].as_i64() == Some(admin_rows) {
+                admin_matches = true;
+                break;
+            }
+        }
+        assert!(admin_matches, "admin 只能数到自己名下的行（不得特赦为全表）");
+
+        // process 写端：他人 403 且不得改动 xupdateTime；匿名 401；本人 200。
+        let process_uri = format!("{base}/list/count/application/{own_id}/process");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &process_uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人不可触发 process 写");
+        let client = pool.get().await.unwrap();
+        let untouched: String = client
+            .query_one("SELECT \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE xid = $1", &[&own_id])
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert_eq!(untouched, "t100-before", "403 之后 UPDATE 不得执行");
+        let (status, _) = call_json(pool.clone(), "GET", &process_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 process");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &process_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // 人员待办读端：path 里的 person 是查询主体，非 admin 查他人 403，admin 保持既有语义。
+        let task_base = "/processplatform/assemble/surface/task/list/person";
+        let own_uri = format!("{task_base}/{owner}/exclude/draft/false/manage");
+        let foreign_uri = format!("{task_base}/{other}/exclude/draft/false/manage");
+        let (status, _) = call_json(pool.clone(), "GET", &own_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名人员待办");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &own_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t100-task-own"], "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &foreign_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非 admin 查他人 person 必须 403");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &foreign_uri,
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t100-task-foreign"], "{body}");
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM PP_C_TASKCOMPLETED WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM PP_C_TASK WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+    }
 }
