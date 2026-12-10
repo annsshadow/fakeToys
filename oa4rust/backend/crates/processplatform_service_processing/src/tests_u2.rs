@@ -661,4 +661,315 @@ mod tests_u2 {
 
         cleanup_t113(&pool).await;
     }
+
+    // ──────────────────────────────────────────────────────────────────────────────
+    // t144：流程任务落库 person 为空 —— 自己发起/追加/替换/fork 出来的待办自己看不到
+    // ──────────────────────────────────────────────────────────────────────────────
+    // 缺陷（真机）：x_task 有一批 person 为空串的行，全部由 execute_process、
+    // task/v3/{id}/add、task/replace、gateway/fork 四条写路径造出来 —— INSERT 的
+    // person 绑的是空串；而 surface 的待办读端点按 t.person = $3 取数（那是契约，
+    // 不得放宽），于是发起人自己看不到刚发起的待办，空 person 行只增不减。
+    //
+    // 修法：四条路径的 person 落 work 发起人（x_work.creator）；发起人为空（脏行）时
+    // 退到触发写动作的会话人，绝不写 "system" 之类伪人员，也不改成「先插入再 UPDATE」
+    // （时序窗口内待办仍不可见）。写端 SQL 的 person 绑定是唯一改动点，读端 SQL 零改动。
+    //
+    // 本用例在真库上把四条路径各打一遍，断言：
+    //   ① 新任务 person = work 发起人（非空串、非伪人员）；
+    //   ② 发起人为空时退到会话人，而不是继续写空串；
+    //   ③ 空 person 的行数在四条路径打完后不增长（全局计数）；
+    //   ④ 四条路径匿名一律 401，且先于任何 SQL。
+
+    const T144_OWNER: &str = "t144-owner";
+    const T144_OTHER: &str = "t144-other";
+    const T144_ADMIN: &str = "t144-admin";
+    const T144_ROLE_ADMIN: &str = "t144-role-admin";
+    const T144_WORK_EXEC: &str = "t144-wk-exec";
+    const T144_WORK_ADD: &str = "t144-wk-add";
+    const T144_WORK_REPLACE: &str = "t144-wk-replace";
+    const T144_WORK_FORK: &str = "t144-wk-fork";
+    const T144_WORK_FORK_EMPTY: &str = "t144-wk-fork-empty";
+    const T144_TASK_EMPTY: &str = "t144-task-empty";
+    const T144_GW: &str = "t144-gw";
+    const T144_TS: &str = "t144-transition-1";
+    const T144_TS_EMPTY: &str = "t144-transition-2";
+
+    async fn cleanup_t144(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_task WHERE work LIKE 't144-%' OR id LIKE 't144-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_process_transition WHERE id LIKE 't144-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't144-%'", &[])
+            .await
+            .unwrap();
+        for pid in [T144_OWNER, T144_OTHER, T144_ADMIN] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .await
+                .unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = $1", &[&T144_ROLE_ADMIN])
+            .await
+            .unwrap();
+    }
+
+    /// 夹具：五个 work 覆盖「发起人非空」与「发起人为空」两种 person 兜底分支；
+    /// 另有一条 person 为空的历史任务，用来验证 replace 的继承→回退链路。
+    async fn seed_t144(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+             VALUES ($1, 't144 exec', 't144', 't144', 'pending', $2), \
+                    ($3, 't144 add', 't144', 't144', 'processing', $2), \
+                    ($4, 't144 replace', 't144', 't144', 'processing', $5), \
+                    ($6, 't144 fork', 't144', 't144', 'processing', $2), \
+                    ($7, 't144 fork empty', 't144', 't144', 'processing', '')",
+            &[
+                &T144_WORK_EXEC,
+                &T144_OWNER,
+                &T144_WORK_ADD,
+                &T144_WORK_REPLACE,
+                &T144_OTHER,
+                &T144_WORK_FORK,
+                &T144_WORK_FORK_EMPTY,
+            ],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 't144 legacy empty', $2, 'default', '', '', 'active')",
+            &[&T144_TASK_EMPTY, &T144_WORK_REPLACE],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_process_transition (id, work_id, to_activity, gateway_instance) \
+             VALUES ($1, $2, 't144-act', $3), ($4, $5, 't144-act', $3)",
+            &[
+                &T144_TS,
+                &T144_WORK_FORK,
+                &T144_GW,
+                &T144_TS_EMPTY,
+                &T144_WORK_FORK_EMPTY,
+            ],
+        )
+        .await
+        .unwrap();
+        // 真 admin：is_admin / U4_ADMIN_EXISTS 按 auth_role.name='admin' 判定。
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ($1, 'admin', false)",
+            &[&T144_ROLE_ADMIN],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, T144_ADMIN, T144_ADMIN, T144_ADMIN).await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+             VALUES ($1, $2, 't144-unit') ON CONFLICT DO NOTHING",
+            &[&T144_ADMIN, &T144_ROLE_ADMIN],
+        )
+        .await
+        .unwrap();
+    }
+
+    async fn task_person_t144(pool: &Pool, task_id: &str) -> String {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COALESCE(person, '') AS person FROM x_task WHERE id = $1",
+            &[&task_id],
+        )
+        .await
+        .unwrap()
+        .get::<_, String>("person")
+    }
+
+    /// 全局空 person 行数：这四条路径都不许把它推高。
+    async fn empty_person_count_t144(pool: &Pool) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COUNT(*) AS c FROM x_task WHERE NULLIF(BTRIM(person), '') IS NULL",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("c")
+    }
+
+    /// gateway/fork 回的是 task id 字符串数组（不是对象数组），故不能复用 ids_of。
+    fn str_array_t144(
+        res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
+    ) -> Vec<String> {
+        res.0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_array())
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|r| r.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn data_str_t144(
+        res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
+        key: &str,
+    ) -> String {
+        res.0
+            .data
+            .as_ref()
+            .and_then(|d| d.get(key))
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    #[tokio::test]
+    async fn task_inserts_never_leave_empty_person_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t144(&pool).await;
+        seed_t144(&pool).await;
+        let baseline_empty = empty_person_count_t144(&pool).await;
+
+        // ── ④ 匿名：四条写路径都必须 401，且先于任何 SQL ──
+        expect_unauthorized(
+            crate::execute_process(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T144_WORK_EXEC.to_string()),
+            )
+            .await,
+            "匿名 execute_process",
+        );
+        expect_unauthorized(
+            crate::task_v3_id_add(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T144_WORK_ADD.to_string()),
+            )
+            .await,
+            "匿名 task/v3/add",
+        );
+        expect_unauthorized(
+            crate::task_id_replace(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T144_TASK_EMPTY.to_string()),
+            )
+            .await,
+            "匿名 task/replace",
+        );
+        expect_unauthorized(
+            crate::gateway_fork(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T144_GW.to_string()),
+            )
+            .await,
+            "匿名 gateway/fork",
+        );
+
+        // ── ① execute_process：person = work 发起人 ──
+        let exec = crate::execute_process(
+            Extension(pool.clone()),
+            Some(Extension(sess(T144_OWNER))),
+            axum::extract::Path(T144_WORK_EXEC.to_string()),
+        )
+        .await
+        .expect("发起人启动流程必须成功");
+        let exec_task = data_str_t144(&exec, "taskId");
+        assert!(!exec_task.is_empty(), "execute_process 必须回 taskId");
+        assert_eq!(
+            task_person_t144(&pool, &exec_task).await,
+            T144_OWNER,
+            "execute_process 造出的待办 person 必须是 work 发起人（待办列表按 person 取数）"
+        );
+
+        // ── ① task/v3/add：person = work 发起人 ──
+        let add = crate::task_v3_id_add(
+            Extension(pool.clone()),
+            Some(Extension(sess(T144_OWNER))),
+            axum::extract::Path(T144_WORK_ADD.to_string()),
+        )
+        .await
+        .expect("发起人追加任务必须成功");
+        let add_task = data_str_t144(&add, "taskId");
+        assert!(!add_task.is_empty(), "task/v3/add 必须回 taskId");
+        assert_eq!(
+            task_person_t144(&pool, &add_task).await,
+            T144_OWNER,
+            "追加任务的 person 必须是 work 发起人"
+        );
+
+        // ── ① task/replace：旧任务 person 为空 → 回退 work 发起人（不是会话 admin）──
+        let replaced = crate::task_id_replace(
+            Extension(pool.clone()),
+            Some(Extension(sess(T144_ADMIN))),
+            axum::extract::Path(T144_TASK_EMPTY.to_string()),
+        )
+        .await
+        .expect("admin 替换历史空 person 任务必须成功");
+        let new_task = data_str_t144(&replaced, "newId");
+        assert!(!new_task.is_empty(), "task/replace 必须回 newId");
+        assert_eq!(
+            task_person_t144(&pool, &new_task).await,
+            T144_OTHER,
+            "旧任务 person 为空时必须回退 work 发起人，而不是照抄空串或写会话人"
+        );
+
+        // ── ① gateway/fork：发起人非空 → 落发起人；② 发起人为空 → 退到会话人 ──
+        let forked = crate::gateway_fork(
+            Extension(pool.clone()),
+            Some(Extension(sess(T144_ADMIN))),
+            axum::extract::Path(T144_GW.to_string()),
+        )
+        .await
+        .expect("admin 触发并行网关 fork 必须成功");
+        let forked_ids = str_array_t144(&forked);
+        assert_eq!(forked_ids.len(), 2, "该网关实例有两条 transition: {forked_ids:?}");
+        let mut owner_forked = 0;
+        let mut admin_forked = 0;
+        for id in &forked_ids {
+            let person = task_person_t144(&pool, id).await;
+            if person == T144_OWNER {
+                owner_forked += 1;
+            } else if person == T144_ADMIN {
+                admin_forked += 1;
+            } else {
+                panic!("fork 出的任务 person 既不是发起人也不是会话人: {id} -> {person:?}");
+            }
+        }
+        assert_eq!(
+            owner_forked, 1,
+            "fork 到非空发起人 work 的任务，person 必须是该发起人（不是触发 fork 的 admin）"
+        );
+        assert_eq!(
+            admin_forked, 1,
+            "发起人为空的 work，fork 出的任务 person 必须退到会话人（不写空串）"
+        );
+
+        // ── ③ 空 person 行数不增长 ──
+        let after_empty = empty_person_count_t144(&pool).await;
+        assert_eq!(
+            after_empty, baseline_empty,
+            "四条写路径打完后空 person 的行数不得增长（baseline={baseline_empty}）"
+        );
+        let stuck = task_person_t144(&pool, T144_TASK_EMPTY).await;
+        assert!(
+            stuck.is_empty(),
+            "夹具里的历史空 person 行保持原样（本单只收拾写侧，不回溯改历史数据）"
+        );
+
+        cleanup_t144(&pool).await;
+    }
 }
