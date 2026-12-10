@@ -10,12 +10,12 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2811   Tests: 2810
+// Crates: 51   Routes: 2812   Tests: 2811
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
 
-    // ── x_attendance_assemble_control → attendance_assemble_control (229 routes) ──
+    // ── x_attendance_assemble_control → attendance_assemble_control (230 routes) ──
     #[tokio::test]
     async fn parity__attendance_assemble_control__attendanceadmin_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
@@ -4084,6 +4084,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/group (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__attendance_assemble_control__v2_group_update() {
+        let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/attendance/assemble/control/v2/group")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/group (PUT)"
         );
     }
     #[tokio::test]
@@ -61914,5 +61936,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2810 > 0, "no parity tests generated — check the Python script output");
+    assert!(2811 > 0, "no parity tests generated — check the Python script output");
 }

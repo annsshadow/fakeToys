@@ -228,6 +228,7 @@ pub fn attendance_assemble_control_routes(pool: Pool) -> Router {
         .route("/attendance/assemble/control/workplace", post(crate::workplace_create))
         // v2 group
         .route("/attendance/assemble/control/v2/group", post(crate::v2_group_create))
+        .route("/attendance/assemble/control/v2/group", put(crate::v2_group_update))
         .route("/attendance/assemble/control/v2/group/list/{page}/size/{size}", post(crate::v2_group_list_page_size))
         .route("/attendance/assemble/control/v2/group/person/{person}/date/{date}", get(crate::v2_group_person_date))
         .route("/attendance/assemble/control/v2/group/{id}", get(crate::v2_group_get))
