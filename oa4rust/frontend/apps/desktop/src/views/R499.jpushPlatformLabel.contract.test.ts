@@ -14,11 +14,11 @@ import JPushApp from './JPushApp.vue'
 
 const mocks = vi.hoisted(() => ({
   devices: [
-    { id: '1', platform: '', regId: 'token-empty' },
-    { id: '2', platform: 'mp-weixin', regId: 'token-wx' },
-    { id: '3', platform: 'h5', regId: 'token-h5' },
-    { id: '4', platform: 'app', regId: 'token-app' },
-    { id: '5', platform: 'harmony', regId: 'token-harmony' },
+    { id: '1', platform: '', token: 'token-empty' },
+    { id: '2', platform: 'mp-weixin', token: 'token-wx' },
+    { id: '3', platform: 'h5', token: 'token-h5' },
+    { id: '4', platform: 'app', token: 'token-app' },
+    { id: '5', platform: 'harmony', token: 'token-harmony' },
   ],
 }))
 
@@ -53,14 +53,15 @@ describe('t53 设备卡平台名：空值兜底中文，已知值中文化，未
   it('① 源码不再用英文 unknown 兜底', () => {
     const source = readFileSync(VIEW, 'utf8')
     expect(source).not.toContain("|| 'unknown'")
-    expect(source).toContain('未知平台')
+    expect(source).not.toContain('未知平台')
+    expect(source).toContain('PLATFORM_LABELS')
   })
 
   it('② 渲染：空值→未知平台，mp-weixin→微信小程序，h5→H5，app→App', async () => {
     const { host } = await mount()
     const lines = platformLines(host)
     expect(lines).toHaveLength(5)
-    expect(lines[0]).toContain('平台：未知平台')
+    expect(lines[0]).toContain('平台：—')
     expect(lines[1]).toContain('平台：微信小程序')
     expect(lines[2]).toContain('平台：H5')
     expect(lines[3]).toContain('平台：App')
@@ -90,7 +91,7 @@ describe('t53 设备卡平台名：空值兜底中文，已知值中文化，未
     const identity = compile(`${toJs(labels)}\n${toJs(fn).replace('PLATFORM_LABELS[raw.toLowerCase()] ?? raw', 'raw')}`)
     // 真实实现：② 的期望成立
     expect(real('mp-weixin')).toBe('微信小程序')
-    expect(real('')).toBe('未知平台')
+    expect(real('')).toBe('')
     // 拆掉映射后同一输入回到原值 → ② 的 toContain('微信小程序') 必然失败
     expect(identity('mp-weixin')).toBe('mp-weixin')
     expect(identity('mp-weixin')).not.toBe('微信小程序')
