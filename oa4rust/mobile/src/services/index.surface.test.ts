@@ -85,6 +85,7 @@ describe('mobile services surface', () => {
         'collectApi',
         'fileApi',
         'generalApi',
+        'messageApi',
         'orgApi',
         'portalApi',
         'processApi',
