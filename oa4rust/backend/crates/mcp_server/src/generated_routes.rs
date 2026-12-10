@@ -7590,6 +7590,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_control_person_flag_password",
+        method: HttpMethod::Put,
+        path: "/person/{flag}/password",
+        description: "person::reset_password handler",
+        path_params: &["flag"],
+        body_params: &["password"],
+    },
+    RouteDef {
         tool_name: "legacy_control_role_flag",
         method: HttpMethod::Put,
         path: "/role/{flag}",
@@ -26336,4 +26344,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3291;
+pub const GENERATED_TOOL_COUNT: usize = 3292;
