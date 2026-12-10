@@ -53,7 +53,7 @@
     <div v-if="ccOpen" class="o2-card o2-drawer-panel cc-drawer" data-testid="started-work-cc" role="dialog" aria-label="抄送人员">
       <button type="button" class="o2-drawer-close" aria-label="关闭抄送面板" @click="closeCc">×</button>
       <h2>抄送：{{ ccWorkTitle }}</h2>
-      <p class="state cc-target">选择人员后确认，写入待阅记录；已在抄送中的人不会重复写入。</p>
+      <p class="state cc-target">选择人员后确认，写入待阅记录；已在抄送中的人不会重复写入；未关联登录账号的人会被跳过。</p>
       <OrganizationSelector v-model="ccSelected" :types="['person']" :searcher="searchCcPersons" :disabled="ccBusy" placeholder="搜索姓名后勾选要抄送的人" />
       <p v-if="ccStatus" class="state cc-status" role="status" data-testid="started-work-cc-status">{{ ccStatus }}</p>
       <div class="cc-actions">
@@ -157,6 +157,22 @@ async function searchCcPersons(_type: string, keyword: string): Promise<Organiza
     }]
   })
 }
+/** 被跳过人员姓名：最多列 5 个，超出折叠为「等 N 人」。 */
+function ccNameList(names: string[]): string {
+  const shown = names.slice(0, 5).join('、')
+  return names.length > 5 ? shown + ` 等 ${names.length} 人` : shown
+}
+/** 抄送结果文案：created/existed/unresolved 三态，unresolved>0 时明确说明被跳过。 */
+function ccResultText(created: number, existed: number, unresolved: number, names: string[]): string {
+  const who = names.length ? `（${ccNameList(names)}）` : ''
+  if (created > 0) {
+    return `已抄送 ${created} 人` + (existed > 0 ? `（${existed} 人此前已在抄送中）` : '') + (unresolved > 0 ? `；${unresolved} 人未关联登录账号，已跳过` + who : '')
+  }
+  if (unresolved > 0) {
+    return `未新增抄送：${unresolved} 人未关联登录账号，已跳过` + who + (existed > 0 ? `；${existed} 人此前已在抄送中` : '')
+  }
+  return `未新增抄送（${existed} 人此前已在抄送中）`
+}
 async function submitCc(): Promise<void> {
   if (ccBusy.value) return
   const work = ccWork.value
@@ -173,9 +189,14 @@ async function submitCc(): Promise<void> {
     if (payload?.value !== true) throw new Error(String(payload?.message ?? '服务端未确认抄送结果'))
     const created = Array.isArray(payload.createdList) ? payload.createdList.length : 0
     const existed = Array.isArray(payload.existList) ? payload.existList.length : 0
-    ccStatus.value = created > 0
-      ? `已抄送 ${created} 人` + (existed > 0 ? `（${existed} 人此前已在抄送中）` : '')
-      : `未新增抄送（${existed} 人此前已在抄送中）`
+    // t179：未关联登录账号的人会被后端跳过（unresolvedList），必须如实告知，不能再报「未新增抄送（0 人）」。
+    const unresolvedList: unknown[] = Array.isArray(payload.unresolvedList) ? payload.unresolvedList : []
+    const selectedSnapshot = ccSelected.value.slice()
+    const unresolvedNames = unresolvedList.map((entry) => {
+      const id = String((entry as Record<string, unknown>)?.id ?? entry ?? '')
+      return selectedSnapshot.find((item) => String(item.id) === id)?.name ?? id
+    })
+    ccStatus.value = ccResultText(created, existed, unresolvedList.length, unresolvedNames)
     ccSelected.value = []
     void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })
   } catch (error) {
