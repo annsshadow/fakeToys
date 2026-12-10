@@ -304,7 +304,7 @@ async function confirmWrite(): Promise<void> {
             <thead><tr><th>标题</th><th>栏目</th><th>提交人</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="(d, i) in rows" :key="String(d.id ?? i)" data-testid="content-document-row" :class="{ selected: selectedDocument === d }" @click="selectDocument(d)">
-                <td class="o2-cell-strong">{{ String(d.title ?? '—') }}</td>
+                <td class="o2-cell-strong">{{ String(d.title ?? '').trim() ? String(d.title) : '未命名文档' }}</td>
                 <td>{{ String(d.category_name ?? d.categoryName ?? '') || '—' }}</td>
                 <td>{{ String(d.creator ?? '—') }}</td>
                 <td>{{ formatBusinessDateTime(d.create_time ?? d.createTime ?? '—') }}</td>

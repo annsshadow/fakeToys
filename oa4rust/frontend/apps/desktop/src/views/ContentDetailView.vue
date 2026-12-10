@@ -106,7 +106,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
       <section class="o2-card summary-section" role="region" aria-label="文档概要">
         <h2>文档概要</h2>
         <dl class="kv">
-          <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '—') }}</dd>
+          <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '').trim() ? String(detail.title ?? detail.name ?? '') : '未命名文档' }}</dd>
           <dt>栏目</dt><dd>{{ String(detail.category_name ?? detail.category ?? detail.column ?? '—') }}</dd>
           <dt>更新人</dt><dd>{{ isDocumentSource ? '—' : String(detail.editor ?? detail.updater ?? '—') }}</dd>
           <dt>更新时间</dt><dd>{{ isDocumentSource ? '—' : (detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—') }}</dd>
