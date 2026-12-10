@@ -7767,23 +7767,20 @@ pub async fn draft_id(
     }
 }
 
-#[allow(non_snake_case)]
-pub async fn draft_id_mockdeletetoget(
-    pool: Extension<Pool>,
-    axum::extract::Path(id): axum::extract::Path<String>,
+/// 草稿删除的唯一实现：先过归属门（无会话 401、他人 403），再回读要被删的行
+/// （删除前的时间戳要回给客户端），**只删一次**。行不存在或并发被删掉时回原有
+/// \`draft not found\` 信封（200 type=error，不是 500）。
+///
+/// \`DELETE /draft/{id}\` 与 \`POST /draft/mockdeletetoget/{id}\`（及其 GET 别名）共用本函数，
+/// 两条路由的门禁与信封逐字一致；历史缺陷是 DELETE 绑了只读详情 handler（一行不删却回
+/// success），而 mockdeletetoget 删两次、第二次必然 0 行，于是恒回 not found。
+async fn draft_delete_core(
+    pool: &Pool,
     session: Option<Extension<shared::session::Session>>,
+    id: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_DRAFT WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("draft not found")));
-    }
-
+    u4_require_ppc_person(pool, session, "PP_C_DRAFT", &id).await?;
+    let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
@@ -7792,6 +7789,10 @@ pub async fn draft_id_mockdeletetoget(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    let Some(row) = row else {
+        return Ok(Json(ActionResult::error("draft not found")));
+    };
+
     let result = client
         .execute("DELETE FROM PP_C_DRAFT WHERE xid = $1", &[&id])
         .await
@@ -7801,32 +7802,46 @@ pub async fn draft_id_mockdeletetoget(
         return Ok(Json(ActionResult::error("draft not found")));
     }
 
-    match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("draft not found"))),
-    }
+    let data = Value::Object(serde_json::Map::from_iter([
+        (
+            "id".to_string(),
+            Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
+        ),
+        (
+            "createTime".to_string(),
+            Value::String(
+                row.get::<_, Option<String>>("xcreateTime")
+                    .unwrap_or_default(),
+            ),
+        ),
+        (
+            "updateTime".to_string(),
+            Value::String(
+                row.get::<_, Option<String>>("xupdateTime")
+                    .unwrap_or_default(),
+            ),
+        ),
+    ]));
+    Ok(Json(ActionResult::success(data)))
+}
+
+/// \`DELETE /draft/{id}\`：真删（不是只读详情）。
+#[allow(non_snake_case)]
+pub async fn draft_id_delete(
+    pool: Extension<Pool>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    draft_delete_core(&pool.0, session, id).await
+}
+
+#[allow(non_snake_case)]
+pub async fn draft_id_mockdeletetoget(
+    pool: Extension<Pool>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    draft_delete_core(&pool.0, session, id).await
 }
 
 /// `pp_c_draft.xstatus` 当前只有写方、无读方；值集暂为 {started}。

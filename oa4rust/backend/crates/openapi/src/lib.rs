@@ -28504,7 +28504,7 @@ async fn processplatform_assemble_surface_05d3b5_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete(
+async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete_delete(
 ) {
 }
 #[utoipa::path(delete,
@@ -48381,7 +48381,7 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_e10ac6_delete,
         processplatform_assemble_surface_b3c37f_delete,
         processplatform_assemble_surface_05d3b5_delete,
-        processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete,
+        processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete_delete,
         processplatform_assemble_surface_58deed_delete,
         processplatform_assemble_surface_2968eb_delete,
         processplatform_assemble_surface_6482f2_delete,
