@@ -40,8 +40,9 @@
           <div class="o2-row-meta done-meta">
             <span>记录时间：{{ formatBusinessDateTime(row.createTime ?? '—') }}</span>
             <span>办理人：{{ row.creatorPerson ?? '—' }}</span>
-            <span>应用：{{ row.applicationName ?? '—' }}</span>
-            <span>流程：{{ row.processName ?? '—' }}</span>
+            <span>应用：{{ row.applicationName || '—' }}</span>
+            <span>流程：{{ processLabel(row) }}</span>
+            <span v-if="processRawHint(row)" class="done-key-hint">{{ processRawHint(row) }}</span>
             <span>流水号：{{ row.serial ?? '—' }}</span>
             <span>办理结果：—</span>
           </div>
@@ -99,6 +100,21 @@ function reload(): void { void query.refetch() }
 function readableTitle(title?: string, processName?: string): string {
   const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))
   return displayTodoTitle(kept.join(' ') || title, processName, '缺省名')
+}
+/** 裸 UUID 形态的流程标识（后端历史行把 UUID 同时写进 process 与 processName）。 */
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-/i
+/** 流程名是机器键（裸 UUID）或与 process 字段同值时，不能占据主文案。 */
+function isRawProcessName(row: DoneRow): boolean {
+  const raw = String(row.processName ?? '').trim()
+  return Boolean(raw) && (UUID_LIKE.test(raw) || raw === String(row.process ?? ''))
+}
+function processLabel(row: DoneRow): string {
+  return isRawProcessName(row) ? '—' : String(row.processName || '') || '—'
+}
+/** 机器键原值只进灰字副文本（processTitle 折叠：流程 · 尾号）。 */
+function processRawHint(row: DoneRow): string {
+  const raw = String(row.processName ?? '').trim()
+  return isRawProcessName(row) ? foldRawKeySubtext(raw) || raw : ''
 }
 
 </script>
