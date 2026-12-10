@@ -9,6 +9,7 @@
         <span class="o2-panel-head__meta">只读聚合 · 组织人员名册</span>
       </div>
       <p class="am-source" role="alert">数据源：登录账号（auth_person）。部门归属来自组织名册，登录账号本身不记录部门；请在通讯录查看。缺失字段以 — 占位。</p>
+      <p class="am-source" role="note">列表按登录账号唯一标识升序，单页最多返回 100 个账号。</p>
       <form class="o2-searchbar" role="search" @submit.prevent="onSearch">
         <span class="o2-searchbar__field">
           <label class="o2-searchbar__label" for="am-q">搜索账号</label>
@@ -64,6 +65,7 @@
       <div v-if="accounts.length > 0 && !accountsQuery.isLoading.value" class="o2-table-head am-table-head" aria-hidden="true">
         <span>姓名</span><span>手机</span><span>邮箱</span><span>部门</span><span>状态</span><span>操作</span>
       </div>
+      <p v-if="accounts.length >= 100" class="am-source" data-testid="am-truncated-note" role="note">账号数量已达到单页上限，仅显示前 100 个；请在通讯录查看更完整的组织人员。</p>
       <AsyncState :loading="accountsQuery.isLoading.value" :error="accountsLoadError" @retry="reloadAccounts">
         <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：登录账号（auth_person）" />
         <ul v-else class="am-list o2-table-wrap" data-testid="am-list">

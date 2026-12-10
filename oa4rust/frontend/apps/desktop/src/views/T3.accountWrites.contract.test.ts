@@ -23,7 +23,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       H.calls.push({ method: 'get', path, body: undefined })
-      if (path === '/person/list/id/next/100') return Promise.resolve({ data: H.users })
+      if (path === '/person/list/-/next/100') return Promise.resolve({ data: H.users })
       if (path.endsWith('/person/u-1/password')) return Promise.resolve(H.resetResponse)
       return Promise.resolve({ data: [] })
     },
