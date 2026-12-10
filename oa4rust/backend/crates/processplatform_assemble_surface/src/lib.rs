@@ -18818,10 +18818,16 @@ pub async fn taskcompleted_filter_attribute_filter(
 #[allow(non_snake_case)]
 pub async fn taskcompleted_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：计数按会话人，admin 不特赦（与 t62 同口径）。
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = $1",
+            &[&sess.person_unique],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -18836,8 +18842,11 @@ pub async fn taskcompleted_list_count_application(
 #[allow(non_snake_case)]
 async fn taskcompleted_list_count_application_applicationFlag_process_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：core 里的 touch 写操作自带会话+归属门，不能靠调用方兜底。
+    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &applicationFlag).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
@@ -18893,8 +18902,8 @@ pub async fn taskcompleted_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &applicationFlag).await?;
-    taskcompleted_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    taskcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag)
+        .await
 }
 
 #[allow(non_snake_case)]
@@ -18903,8 +18912,8 @@ pub async fn taskcompleted_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &applicationFlag).await?;
-    taskcompleted_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    taskcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag)
+        .await
 }
 
 #[allow(non_snake_case)]
@@ -20249,7 +20258,10 @@ pub async fn taskcompleted_id(
 pub async fn taskcompleted_id_manage(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：已办详情按行上 xperson 校归属（无会话 401，他人 403）。
+    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -20353,7 +20365,10 @@ pub async fn taskcompleted_id_manage_mockdeletetoget(
 pub async fn taskcompleted_id_opinion_manage(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：已办详情按行上 xperson 校归属（无会话 401，他人 403）。
+    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -20452,7 +20467,10 @@ pub async fn taskcompleted_id_opinion_manage_mockputtopost(
 pub async fn taskcompleted_id_reference(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：已办详情按行上 xperson 校归属（无会话 401，他人 403）。
+    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -20494,7 +20512,10 @@ pub async fn taskcompleted_id_reference(
 pub async fn taskcompleted_id_reference_control(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t100：已办详情按行上 xperson 校归属（无会话 401，他人 403）。
+    u4_require_ppc_person(&pool.0, session, "PP_C_TASKCOMPLETED", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -29122,8 +29143,17 @@ pub async fn task_list_date_hour_exclude_draft_manage(
 #[allow(non_snake_case)]
 pub async fn task_list_person_exclude_draft_manage(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((person, is_exclude_draft)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Vec<Value>>>, AppError> {
+    // t100：path 里的 person 是查询主体，只有本人或 admin 可查；
+    // 非 admin 传他人 person 直接 403，绝不静默改成会话人。
+    let sess = u4_require_session(session)?;
+    if person != sess.person_unique
+        && !shared::middleware::is_admin(&pool.0, &sess.person_unique).await
+    {
+        return Err(AppError::Forbidden);
+    }
     let client = shared::db::acquire(&pool).await?;
     let _ = is_exclude_draft;
     let rows = client
