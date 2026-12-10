@@ -6,35 +6,32 @@
     <header class="view-header o2-card modern-hero o2-card page-shell">
       <div class="hero-copy">
         <h1>考勤管理</h1>
-        <p class="subtitle">按月查看出勤、请假与排班，更多维护操作可展开高级操作。</p>
+        <p class="subtitle">按月查看出勤、请假与排班，并维护打卡地点与考勤设置。</p>
       </div>
       <div class="hr">
         <input v-model="month" type="month" class="mi" @change="loadData" />
-        <button class="eb eb-primary" data-testid="advanced-operations-toggle" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? '收起高级操作' : '⚙ 高级操作' }}</button>
+        <button class="eb eb-primary" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
+        <button class="eb eb-primary" @click="loadAttOverview">📊 汇总</button>
       </div>
-      <div v-if="showAdvanced" class="advanced-operations" data-testid="advanced-operations-panel">
-        <div class="modern-grid advanced-groups">
-          <section class="advanced-group modern-section o2-card">
-            <h2>汇总导出</h2>
-            <div class="hr">
+      <EndpointFold :groups="advancedGroups" :total-count="84">
+        <template #group-summary>
+          <div class="hr">
               <button class="eb" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
               <button class="eb" @click="loadAttOverview">📊 汇总</button>
               <button class="eb" @click="loadAttOrg">🏢 按单位/同步</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>排班配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-schedule>
+          <div class="hr">
               <button class="eb" @click="loadV2Meta">⚙️ v2配置/控件/请假模板</button>
               <button class="eb" @click="loadV2Schedule">🗓️ v2排班/群组</button>
               <button class="eb" @click="loadV2AppealRecord">📝 v2申诉/记录</button>
               <button class="eb" @click="loadScheduleDetail">📅 排班设置明细</button>
               <button class="eb" @click="loadV2ConfigTpl">🧾 v2配置/模板/统计</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>打卡记录</h2>
-            <div class="hr">
+        </template>
+        <template #group-records>
+          <div class="hr">
               <button class="eb" @click="loadAttBase">🗂️ 打卡/周期/员工</button>
               <button class="eb" @click="loadCoreLists">🧩 核心记录/规则</button>
               <button class="eb" @click="reciveMobileDetail">📱 移动端接收考勤</button>
@@ -55,10 +52,9 @@
               <button class="eb" @click="attWrite3('detailAnalyseId')">按ID分析</button>
               <button class="eb" @click="attWrite3('detailArchive')">明细归档</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>申诉假期</h2>
-            <div class="hr">
+        </template>
+        <template #group-appeal>
+          <div class="hr">
               <button class="eb" @click="checkMyRestDate">🏖️ 我的休息日校验</button>
               <button class="eb" @click="attAppealWrite('analyseRedo')">🔁 明细重算</button>
               <button class="eb" @click="attAppealWrite('appealById')">📣 发起申诉</button>
@@ -78,10 +74,9 @@
               <button class="eb" @click="attV2Ops('appealArchive')">申诉归档(工作流)</button>
               <button class="eb" @click="attWrite3('v2AppealMgr')">v2申诉管理</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>统计</h2>
-            <div class="hr">
+        </template>
+        <template #group-stat>
+          <div class="hr">
               <button class="eb" @click="loadStatisticShow">📈 统计展示筛选</button>
               <button class="eb" @click="loadStatisticAggregates">📊 统计聚合/平台</button>
               <button class="eb" @click="loadPersonMonthStats">📈 人员月统计</button>
@@ -90,10 +85,9 @@
               <button class="eb" @click="attWrite3('statDo')">执行统计</button>
               <button class="eb" @click="attV2Ops('checkCycle')">周期核对</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>管理员与员工配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-admin>
+          <div class="hr">
               <button class="eb" @click="attWrite3('adminCreate')">建管理员</button>
               <button class="eb" @click="attWrite3('adminDelete')">删管理员</button>
               <button class="eb" @click="attWrite3('empCreate')">建员工配置</button>
@@ -112,19 +106,17 @@
               <button class="eb" @click="attV2Write('scheduleListFilter')">排班筛选</button>
               <button class="eb" @click="attV2Write('shiftUpdate')">改班次</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>导入导出</h2>
-            <div class="hr">
+        </template>
+        <template #group-import>
+          <div class="hr">
               <button class="eb" @click="importLeave">📥 批量导入请假</button>
               <button class="eb" @click="importAttV2Records('rows')">📥 导入打卡记录</button>
               <button class="eb" @click="importAttV2Records('daily')">📥 按日导入打卡</button>
               <button class="eb" @click="attWrite3('importDelete')">删导入文件</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>其它</h2>
-            <div class="hr">
+        </template>
+        <template #group-other>
+          <div class="hr">
               <button class="eb" @click="attCoreEntity('recordCreate')">建考勤记录</button>
               <button class="eb" @click="attCoreEntity('recordUpdate')">改考勤记录</button>
               <button class="eb" @click="attCoreEntity('recordDelete')">删考勤记录</button>
@@ -137,10 +129,9 @@
               <button class="eb" @click="attWrite3('v2DetailList')">v2明细列表</button>
               <button class="eb" @click="attWrite3('uuid')">UUID</button>
             </div>
-          </section>
-        </div>
-        <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
-      </div>
+        </template>
+      </EndpointFold>
+      <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
       <div v-if="attOverviewText" class="att-note">{{ attOverviewText }}</div>
     </header>
     <section class="stats-row modern-grid" data-testid="attendance-stats">
@@ -306,11 +297,21 @@ import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
+import { EndpointFold } from '../components/admin'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
 
 const session = useSession()
-const showAdvanced = ref(false)
+const advancedGroups = [
+  { key: 'summary', label: '汇总导出' },
+  { key: 'schedule', label: '排班配置' },
+  { key: 'records', label: '打卡记录' },
+  { key: 'appeal', label: '申诉假期' },
+  { key: 'stat', label: '统计' },
+  { key: 'admin', label: '管理员与员工配置' },
+  { key: 'import', label: '导入导出' },
+  { key: 'other', label: '其它' },
+]
 
 interface R {
   id: string
@@ -1739,7 +1740,15 @@ async function viewMore(it: MoreItem) {
       r = await api.get(`/attendance/assemble/control/v2/shift/${it.id}`)
     }
     const d = r.data ?? {}
-    toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    if (moreTab.value === 'v2group') {
+      const participants = String(d.participateList ?? '')
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean).length
+      toast.success(`详情: ${d.groupName || '未命名考勤组'} · 考勤类型: ${d.checkType || '未设置'} · 参与人数: ${participants} · 班次: ${d.shiftId || '未设置'}`)
+    } else {
+      toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    }
   } catch (e: any) {
     toast.error(`加载详情失败: ${e?.message ?? ''}`)
   }
@@ -1846,17 +1855,12 @@ async function deleteDetail(r: R) {
 .page-shell .stat-card{background:var(--surface);border:1px solid var(--hairline);transition:transform var(--duration-fast) var(--ease-out)}
 .page-shell .eb-primary{background:var(--brand);color:#fff}
 .page-shell .sk{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%)}
-.page-shell .advanced-groups{gap:var(--space-4)}
 .view-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;flex:0 0 auto}
 .hero-copy{min-width:0}
 .hero-copy h1{white-space:nowrap}
 .subtitle{line-height:1.5;max-width:48ch}
 .hr{flex-wrap:wrap;gap:6px}
 .eb-primary{border-color:var(--brand);color:var(--brand);font-weight:600}
-.advanced-operations{margin-top:12px;border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;flex-direction:column;gap:12px}
-.advanced-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.advanced-group{border-radius:var(--radius-md)}
-.advanced-group h2{font-size:13px;color:var(--brand);margin:0 0 8px;font-weight:600}
 .stat-card{border-radius:var(--radius-md);text-align:center}
 .modern-section{border-radius:var(--radius-md)}
 .hr{display:flex;align-items:center;gap:10px}
