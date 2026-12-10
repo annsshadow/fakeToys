@@ -828,4 +828,253 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    // ── t105：请假读族归属门（list/all、filter next/prev、selfholidaysimple）──────
+
+    /// 真库自证四类视角：本人只看本人、他人不可见/不可恢复、匿名 401、admin 不特赦。
+    ///
+    /// 夹具刻意交错（本人 05-01/03/05，他人 05-02/04）：若有人把 `person_id = $n`
+    /// 谓词去掉，游标翻页会立刻把他人行夹在中间翻出来，这条用例会红 —— 这是本单
+    /// 最灵敏的反证。admin 夹具真给了 admin 角色，因此「admin 只看到自己 0 行」
+    /// 不可能靠角色缺失蒙对（同 crate 的 owner_scope 会放行 admin，本合同要求不放行）。
+    #[tokio::test]
+    async fn t105_selfholiday_reads_are_scoped_to_session_person_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::{Extension, Path};
+
+        const OWNER: &str = "t105-owner";
+        const OTHER: &str = "t105-other";
+        const ADMIN: &str = "t105-admin";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        let owner = OWNER.to_string();
+        let other = OTHER.to_string();
+        let admin = ADMIN.to_string();
+
+        fn ids_of(
+            res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
+        ) -> Vec<String> {
+            res.0
+                .data
+                .as_ref()
+                .and_then(|d| d.as_array())
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|r| r["id"].as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+
+        // 先清后插：本用例可重复执行
+        c.execute("DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'", &[])
+            .await
+            .unwrap();
+        for pid in [&owner, &other, &admin] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't105-role-admin'", &[])
+            .await
+            .unwrap();
+
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t105-role-admin', 'admin', false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t105 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't105-role-admin', 't105-unit')",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_attendance_selfholiday (id, person_id, holiday_date, reason, doc_id, creator, create_time, update_time) \
+             VALUES ('t105-owner-1', $1, '2026-05-01', 't105 reason 1', 't105-doc-owner-1', $1, NOW()::text, NOW()::text), \
+                    ('t105-owner-2', $1, '2026-05-03', 't105 reason 2', 't105-doc-owner-2', $1, NOW()::text, NOW()::text), \
+                    ('t105-owner-3', $1, '2026-05-05', 't105 reason 3', 't105-doc-owner-3', $1, NOW()::text, NOW()::text), \
+                    ('t105-other-1', $2, '2026-05-02', 't105 other 1', 't105-doc-other-1', $2, NOW()::text, NOW()::text), \
+                    ('t105-other-2', $2, '2026-05-04', 't105 other 2', 't105-doc-other-2', $2, NOW()::text, NOW()::text)",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+
+        // ① 本人 list/all：只有本人 3 行，count 是本人总数（不是页长、更不是全库）
+        let res = crate::attendanceselfholiday_list_all(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+        )
+        .await
+        .expect("本人 list/all 必须成功");
+        assert_eq!(
+            ids_of(&res),
+            vec![
+                "t105-owner-3".to_string(),
+                "t105-owner-2".to_string(),
+                "t105-owner-1".to_string()
+            ],
+            "list/all 必须只回本人行（holiday_date DESC）: {:?}",
+            ids_of(&res)
+        );
+        assert_eq!(res.0.count, Some(3), "count 必须是本人可见总行数");
+        assert_eq!(res.0.r#type.as_deref(), Some("success"));
+
+        // ② 匿名 list/all：无会话必须 401，不许回落成全库读
+        let anon = match crate::attendanceselfholiday_list_all(Extension(pool.clone()), None).await
+        {
+            Ok(_) => panic!("无会话必须拒绝"),
+            Err(e) => e,
+        };
+        assert!(
+            matches!(anon, shared::error::AppError::Unauthorized),
+            "无会话应为 401: {anon:?}"
+        );
+
+        // ③ next 游标：本人 05-01 之后是 05-03，绝不能把他人 05-02 翻出来
+        let next = crate::attendanceselfholiday_filter_list_id_next_count(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path(("t105-owner-1".to_string(), 1i64)),
+        )
+        .await
+        .expect("本人 next 必须成功");
+        assert_eq!(
+            ids_of(&next),
+            vec!["t105-owner-2".to_string()],
+            "next 必须跳过他人的 05-02: {:?}",
+            ids_of(&next)
+        );
+        assert_eq!(next.0.count, Some(3), "next 的 count 是本人总数而非页长");
+
+        // ④ prev 游标：本人 05-03 之前是 05-01，同样不能夹带他人 05-02
+        let prev = crate::attendanceselfholiday_filter_list_id_prev_count(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path(("t105-owner-2".to_string(), 1i64)),
+        )
+        .await
+        .expect("本人 prev 必须成功");
+        assert_eq!(
+            ids_of(&prev),
+            vec!["t105-owner-1".to_string()],
+            "prev 必须跳过他人的 05-02: {:?}",
+            ids_of(&prev)
+        );
+        assert_eq!(prev.0.count, Some(3), "prev 的 count 是本人总数而非页长");
+
+        // ⑤ 匿名 next / prev：同样 401
+        let anon_next = match crate::attendanceselfholiday_filter_list_id_next_count(
+            Extension(pool.clone()),
+            None,
+            Path(("t105-owner-1".to_string(), 20i64)),
+        )
+        .await
+        {
+            Ok(_) => panic!("匿名 next 必须拒绝"),
+            Err(e) => e,
+        };
+        let anon_prev = match crate::attendanceselfholiday_filter_list_id_prev_count(
+            Extension(pool.clone()),
+            None,
+            Path(("t105-owner-2".to_string(), 20i64)),
+        )
+        .await
+        {
+            Ok(_) => panic!("匿名 prev 必须拒绝"),
+            Err(e) => e,
+        };
+        for err in [anon_next, anon_prev] {
+            assert!(
+                matches!(err, shared::error::AppError::Unauthorized),
+                "匿名游标读应为 401: {err:?}"
+            );
+        }
+
+        // ⑥ selfholidaysimple：本人 docId 可读，他人 docId 回 not found（不泄漏存在性）
+        let own_doc = crate::selfholidaysimple_docId_docId(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path("t105-doc-owner-1".to_string()),
+        )
+        .await
+        .expect("本人 docId 读必须成功");
+        assert_eq!(
+            own_doc.0.data.as_ref().and_then(|d| d.get("id")).and_then(|v| v.as_str()),
+            Some("t105-owner-1")
+        );
+        let other_doc = crate::selfholidaysimple_docId_docId(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path("t105-doc-other-1".to_string()),
+        )
+        .await
+        .expect("他人 docId 读走错误信封而不是 500");
+        assert_eq!(other_doc.0.r#type.as_deref(), Some("error"));
+        assert_eq!(other_doc.0.message.as_deref(), Some("self holiday not found"));
+        assert!(other_doc.0.data.is_none());
+        let anon_doc = match crate::selfholidaysimple_docId_docId(
+            Extension(pool.clone()),
+            None,
+            Path("t105-doc-owner-1".to_string()),
+        )
+        .await
+        {
+            Ok(_) => panic!("匿名 docId 读必须拒绝"),
+            Err(e) => e,
+        };
+        assert!(
+            matches!(anon_doc, shared::error::AppError::Unauthorized),
+            "匿名 docId 读应为 401: {anon_doc:?}"
+        );
+
+        // ⑦ admin 不特赦：真带 admin 角色，仍只看自己的行（本用例 admin 无请假行）
+        let adm = crate::attendanceselfholiday_list_all(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
+        )
+        .await
+        .expect("admin list/all 必须成功");
+        assert!(
+            ids_of(&adm).is_empty(),
+            "admin 不得读全库（不特赦）: {:?}",
+            ids_of(&adm)
+        );
+        assert_eq!(adm.0.count, Some(0), "admin 的 count 也只能是自己行数");
+        let adm_doc = crate::selfholidaysimple_docId_docId(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
+            Path("t105-doc-owner-1".to_string()),
+        )
+        .await
+        .expect("admin 读他人 docId 走错误信封");
+        assert_eq!(adm_doc.0.r#type.as_deref(), Some("error"));
+        assert_eq!(adm_doc.0.message.as_deref(), Some("self holiday not found"));
+
+        // 清理
+        c.execute("DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'", &[])
+            .await
+            .unwrap();
+        for pid in [&owner, &other, &admin] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't105-role-admin'", &[])
+            .await
+            .unwrap();
+    }
 }

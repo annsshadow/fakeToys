@@ -2451,18 +2451,33 @@ pub async fn attendanceschedulesetting_id(
 }
 
 /// GET /attendance/assemble/control/attendanceselfholiday/filter/list/{id}/next/{count}
+///
+/// t105：本端点是 keyset 游标翻页，此前无会话提取器、SQL 无人员谓词 —— 只要知道
+/// 任一条 id 就能顺着游标把全库所有人的请假翻出来。现补 require_session（无会话
+/// 401）并在既有 keyset 条件外叠加 `person_id = $3`，游标只能在本人的行之间移动。
+///
+/// 与同 crate 的 `owner_scope(&["person_id"], ...)` 口径**故意不同**：owner_scope 的
+/// 实现里带 `EXISTS(... ar.name = 'admin')` 分支，会给 admin 开读全量的旁路；本端点
+/// 是全库泄漏面，t105 明确要求 admin 不特赦（admin 会话只看到自己的行），因此这里
+/// 用最直接的等值谓词，不引入 admin 旁路。admin 若要读全量应走管理端点（当前不存在）。
+///
+/// count 也不再取页长：改为同谓词（person_id）的独立 `SELECT COUNT(*)`，
+/// 即「本人可见的总行数」。行形状（id / personId / holidayDate）与
+/// `legacy_success(data, count, 0)` 信封一字未改。
 pub async fn attendanceselfholiday_filter_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE {} AND person_id = $3 ORDER BY {} LIMIT $2",
             keyset_next_where(&date_keyset("x_attendance_selfholiday", HOLIDAY_DATE_COL)),
             date_keyset("x_attendance_selfholiday", HOLIDAY_DATE_COL).order_by(false)),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2493,27 +2508,44 @@ pub async fn attendanceselfholiday_filter_list_id_next_count(
         })
         .collect();
 
-    let count = data.len() as i64;
+    // t105：count 不再取页长（`data.len()`），改为同谓词（person_id = $1）的独立
+    // 计数，语义是「本人可见的总行数」。keyset 页长与游标无关，把它当 count 正是
+    // 本单要修的缺陷之一（真机 list/all 用页长冒充总数）。
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS total FROM x_attendance_selfholiday WHERE person_id = $1",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, i64>("total");
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
 
 /// GET /attendance/assemble/control/attendanceselfholiday/filter/list/{id}/prev/{count}
+///
+/// t105：与 next 同族同缺陷，补 require_session（无会话 401）+ `person_id = $3`
+/// 归属谓词；keyset 反向谓词与排序一字未改，游标只能在本人的行之间移动。
+/// admin 不特赦的理由见 next 端点注释（owner_scope 的 admin 旁路在此不适用）。
+/// count 同 next：同谓词独立 `SELECT COUNT(*)`，不是页长。
 pub async fn attendanceselfholiday_filter_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            &format!("SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE {} ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE {} AND person_id = $3 ORDER BY {} LIMIT $2",
             date_keyset("x_attendance_selfholiday", HOLIDAY_DATE_COL).predicate(false),
             date_keyset("x_attendance_selfholiday", HOLIDAY_DATE_COL).order_by(true)),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2544,24 +2576,40 @@ pub async fn attendanceselfholiday_filter_list_id_prev_count(
         })
         .collect();
 
-    let count = data.len() as i64;
+    // t105：同 next —— count 取同谓词独立计数（本人可见总行数），不用页长冒充。
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS total FROM x_attendance_selfholiday WHERE person_id = $1",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, i64>("total");
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
 
 /// GET /attendance/assemble/control/attendanceselfholiday/list/all
+///
+/// t105：本端点此前无会话提取器、SQL 无 WHERE、count 取页长 —— 任何过了全局门
+/// 的调用者都能读到全库所有人的请假记录（真机 admin 会话拿到 3 行全表）。
+/// 现补 require_session（无会话 401）+ `person_id = $1` 收窄到本人，
+/// count 改为同谓词独立 `SELECT COUNT(*)`（不再用 `data.len()`）。
+/// admin 不特赦：见 next 端点注释（owner_scope 的 admin 旁路不适用于本泄漏面）。
 pub async fn attendanceselfholiday_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, holiday_date, reason, creator, create_time FROM x_attendance_selfholiday ORDER BY holiday_date DESC",
-            &[],
+            "SELECT id, person_id, holiday_date, reason, creator, create_time FROM x_attendance_selfholiday WHERE person_id = $1 ORDER BY holiday_date DESC",
+            &[&actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2596,10 +2644,18 @@ pub async fn attendanceselfholiday_list_all(
         })
         .collect();
 
-    let count = data.len() as i64;
+    // t105：count 由 `data.len() as i64` 改为同谓词独立 COUNT(*)。
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS total FROM x_attendance_selfholiday WHERE person_id = $1",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, i64>("total");
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -3247,16 +3303,22 @@ pub async fn attendanceworkdayconfig_id(
 }
 
 /// GET /attendance/assemble/control/selfholidaysimple/docId/{docId}
+///
+/// t105：同族泄漏面 —— 此前按 doc_id 取行，无会话、无归属，知道 docId 就能读他人
+/// 请假。补 require_session（无会话 401）与 `person_id = $2`；admin 不特赦
+/// （理由见 attendanceselfholiday_filter_list_id_next_count 的注释）。
 pub async fn selfholidaysimple_docId_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path(doc_id): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let row = client
         .query_opt(
-            "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE doc_id = $1 LIMIT 1",
-            &[&doc_id],
+            "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE doc_id = $1 AND person_id = $2 LIMIT 1",
+            &[&doc_id, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
