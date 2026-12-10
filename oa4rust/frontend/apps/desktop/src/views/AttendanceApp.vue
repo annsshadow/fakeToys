@@ -168,6 +168,7 @@
             <button class="cfg-mini danger" @click="deleteDetail(r)">删除</button>
           </span>
         </div>
+        <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细数据源只记录出勤日期与状态；上班/下班时间与工时来自打卡记录，本页暂不提供。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
