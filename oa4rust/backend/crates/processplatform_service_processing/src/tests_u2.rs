@@ -1384,7 +1384,7 @@ mod tests_u2 {
     //   2. 无 x_data 行 / work 为空串 / data 是数组（非对象）→ formData 是空对象 {}，
     //      绝不是 null 也不是字符串；
     //   3. 既有 9 键（activity / activity_token / end_time / id / person / start_time /
-    //      task_status / title / work）键名与取值逐字保留，多出来的只有 formData 一个；
+    //      task_status / title / work）键名与取值逐字保留，多出来的只有 formData 与 due_time 两个；
     //   4. 匿名（无会话）→ 401，先于任何 SQL。
     const T165_OWNER: &str = "t165-owner";
     const T165_WORK: &str = "t165-wk-1";
@@ -1552,6 +1552,7 @@ mod tests_u2 {
             vec![
                 "activity",
                 "activity_token",
+                "due_time",
                 "end_time",
                 "formData",
                 "id",
@@ -1561,7 +1562,7 @@ mod tests_u2 {
                 "title",
                 "work",
             ],
-            "task 详情只允许在既有 9 键之外新增 formData，不得增删其它键"
+            "task 详情只允许在既有 9 键之外新增 formData 与 due_time，不得增删其它键"
         );
         for (key, want) in [
             ("id", T165_TASK),
@@ -1577,7 +1578,7 @@ mod tests_u2 {
                 .unwrap_or_else(|| panic!("{key} 必须是字符串且存在，实得 {:?}", field_t165(&full, key)));
             assert_eq!(got, want, "{key} 的取值必须逐字不变（R51/R526/R532 按这些键读）");
         }
-        for key in ["start_time", "end_time"] {
+        for key in ["start_time", "end_time", "due_time"] {
             let v = field_t165(&full, key).unwrap_or_else(|| panic!("{key} 必须是字符串且存在"));
             assert!(v.is_string(), "{key} 必须是字符串（row_to_json 时间口径），实得 {v}");
         }
@@ -1628,6 +1629,152 @@ mod tests_u2 {
         assert_eq!(af, json!({}), "非对象 data 必须归一成空对象");
 
         cleanup_t165(&pool).await;
+    }
+
+    // ── t177：任务详情必须回带真实截止时间 due_time ──
+    //
+    // 缺陷：x_task 有真截止列 due_time（迁移 119），但 task_id 的 SELECT 不投影它，
+    // 前端只能拿 end_time（完成时刻）冒充截止时间。
+    //
+    // 本用例用真库自证四件事：
+    //   1. due_time 有值 → 响应 due_time 等于写入值（row_to_json 的 TIMESTAMP 口径）；
+    //   2. due_time 为 NULL → 键仍存在且为空串（row_to_json 对 NULL 列不插键，本键必须恒在）；
+    //   3. 既有 9 键 + formData 键齐全；
+    //   4. 匿名（无会话）→ 401，先于任何 SQL。
+    const T177_OWNER: &str = "t177-owner";
+    const T177_WORK: &str = "t177-wk-1";
+    const T177_TASK_DUE: &str = "t177-task-due";
+    const T177_TASK_NULL: &str = "t177-task-null";
+    const T177_DUE: &str = "2026-01-02 03:04:05";
+
+    async fn cleanup_t177(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE id LIKE 't177-%' OR work LIKE 't177-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't177-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T177_OWNER])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&T177_OWNER])
+            .await
+            .unwrap();
+    }
+
+    /// 夹具：两行只差 due_time（一行有值、一行 NULL）。start_time / end_time 显式写入，
+    /// 好让 9 个旧键全部出现（row_to_json 对 NULL 列不插键）。
+    async fn seed_t177(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+             VALUES ($1, 't177 work', 't177', 't177', 'processing', $2)",
+            &[&T177_WORK, &T177_OWNER],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, end_time, due_time) \
+             VALUES ($1, 't177 task due', $2, 't177-activity', 't177-token', $4, 'active', NOW(), NOW(), $5::text::timestamp), \
+                    ($3, 't177 task null', $2, 't177-activity', 't177-token', $4, 'active', NOW(), NOW(), NULL)",
+            &[&T177_TASK_DUE, &T177_WORK, &T177_TASK_NULL, &T177_OWNER, &T177_DUE],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, T177_OWNER, T177_OWNER, T177_OWNER).await;
+    }
+
+    #[tokio::test]
+    async fn t177_task_detail_exposes_due_time_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool: Pool = shared::testing::test_pool();
+        cleanup_t177(&pool).await;
+        seed_t177(&pool).await;
+
+        // ── ① 匿名：401 先于任何 SQL ──
+        expect_unauthorized(
+            crate::task_id(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T177_TASK_DUE.to_string()),
+            )
+            .await,
+            "匿名 task/{id}",
+        );
+
+        // ── ② 有值行：due_time 等于写入值，旧键齐全 ──
+        let due = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T177_OWNER))),
+            axum::extract::Path(T177_TASK_DUE.to_string()),
+        )
+        .await
+        .expect("负责人读自己任务详情必须成功");
+        let due_obj = due
+            .0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_object())
+            .unwrap_or_else(|| panic!("task 详情 data 必须是 JSON 对象"));
+        assert_eq!(
+            due_obj.get("due_time").and_then(|v| v.as_str()),
+            Some(T177_DUE),
+            "due_time 有值时必须原样回带（不得拿 end_time 冒充），现有键：{:?}",
+            due_obj.keys().collect::<Vec<_>>()
+        );
+        for key in [
+            "activity",
+            "activity_token",
+            "end_time",
+            "id",
+            "person",
+            "start_time",
+            "task_status",
+            "title",
+            "work",
+            "formData",
+        ] {
+            assert!(
+                due_obj.contains_key(key),
+                "{key} 必须存在，现有键：{:?}",
+                due_obj.keys().collect::<Vec<_>>()
+            );
+        }
+
+        // ── ③ NULL 行：键存在且为空串，不是缺键 ──
+        let nul = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T177_OWNER))),
+            axum::extract::Path(T177_TASK_NULL.to_string()),
+        )
+        .await
+        .expect("due_time 为 NULL 的任务详情必须成功");
+        let nul_obj = nul
+            .0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_object())
+            .unwrap_or_else(|| panic!("task 详情 data 必须是 JSON 对象"));
+        let v = nul_obj.get("due_time").unwrap_or_else(|| {
+            panic!(
+                "due_time 为 NULL 时键仍必须存在（空串），现有键：{:?}",
+                nul_obj.keys().collect::<Vec<_>>()
+            )
+        });
+        assert_eq!(
+            v.as_str(),
+            Some(""),
+            "due_time 为 NULL 时必须给空串（与前端空值判定同口径），实得 {v}"
+        );
+
+        cleanup_t177(&pool).await;
     }
 }
 
