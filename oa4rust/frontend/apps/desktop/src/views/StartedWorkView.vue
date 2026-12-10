@@ -32,7 +32,10 @@
                 </td>
                 <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
                 <td>{{ String(w.createTime ?? w.startTime ?? "—") }}</td>
-                <td><button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="urge(w)">催办</button></td>
+                <td class="row-actions">
+                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="urge(w)">催办</button>
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -44,15 +47,27 @@
         <p v-else class="state">从列表点击「催办」推进当前节点</p>
       </section>
     </div>
+    <div v-if="ccOpen" class="o2-drawer-backdrop" @click="closeCc"></div>
+    <div v-if="ccOpen" class="o2-card o2-drawer-panel cc-drawer" data-testid="started-work-cc" role="dialog" aria-label="抄送人员">
+      <button type="button" class="o2-drawer-close" aria-label="关闭抄送面板" @click="closeCc">×</button>
+      <h2>抄送：{{ ccWorkTitle }}</h2>
+      <p class="state cc-target">选择人员后确认，写入待阅记录；已在抄送中的人不会重复写入。</p>
+      <OrganizationSelector v-model="ccSelected" :types="['person']" :searcher="searchCcPersons" :disabled="ccBusy" placeholder="搜索姓名后勾选要抄送的人" />
+      <p v-if="ccStatus" class="state cc-status" role="status" data-testid="started-work-cc-status">{{ ccStatus }}</p>
+      <div class="cc-actions">
+        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="ccBusy" @click="submitCc">{{ ccBusy ? '提交中…' : '确认抄送' }}</button>
+        <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="closeCc">取消</button>
+      </div>
+    </div>
     <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" @confirm="doUrge" @cancel="confirmOpen = false" />
   </div>
 </template>
 <script setup lang="ts">
-import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
+import { approvalTaskService, orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 const keyword = ref('')
@@ -102,6 +117,66 @@ async function doUrge(): Promise<void> {
   } catch (error) { urgeStatus.value = describeFailure('催办失败', error) }
 }
 function reload(): void { void worksQuery.refetch() }
+// t76：抄送写入口。读端 /approval/cc 的 queryKey 为 ['r29','approval','cc',page,size]，写成功后按前缀失效。
+const ccOpen = ref(false)
+const ccWork = ref<StartedRow | null>(null)
+const ccSelected = ref<OrganizationSelectorItem[]>([])
+const ccBusy = ref(false)
+const ccStatus = ref('')
+const ccWorkTitle = computed(() => displayTodoTitle(String(ccWork.value?.title ?? ccWork.value?.name ?? ''), String(ccWork.value?.processName ?? ''), '该事项'))
+function openCc(work: StartedRow): void {
+  ccWork.value = work
+  ccSelected.value = []
+  ccStatus.value = ''
+  ccOpen.value = true
+}
+function closeCc(): void {
+  if (ccBusy.value) return
+  ccOpen.value = false
+}
+// 人员来源统一走 orgPersonService（视图不直连 api）；关键字交给后端过滤。
+async function searchCcPersons(_type: string, keyword: string): Promise<OrganizationSelectorItem[]> {
+  const rows = asRows(requireSuccess(await orgPersonService.searchPeople({ name: keyword.trim() }, 1, 20)))
+  return rows.flatMap((row) => {
+    const id = String(row.id ?? row.unique ?? '')
+    if (!id) return []
+    return [{
+      id,
+      name: String(row.name ?? row.userName ?? '未命名人员'),
+      type: 'person' as const,
+      unitId: row.unitId != null ? String(row.unitId) : undefined,
+      mobile: row.mobile != null ? String(row.mobile) : undefined,
+      email: row.email != null ? String(row.email) : undefined,
+    }]
+  })
+}
+async function submitCc(): Promise<void> {
+  if (ccBusy.value) return
+  const work = ccWork.value
+  if (!work) return
+  const workId = String(work.id ?? work.workId ?? '')
+  if (!workId) { ccStatus.value = '该事项缺少可抄送标识，无法提交'; return }
+  const personList = ccSelected.value.map((item) => String(item.id))
+  if (personList.length === 0) { ccStatus.value = '请先选择要抄送的人员'; return }
+  ccBusy.value = true
+  ccStatus.value = '提交中，等待服务端确认…'
+  try {
+    const response = requireSuccess(await approvalTaskService.addCcPersons(workId, personList)) as { data?: Record<string, unknown> }
+    const payload = (response?.data ?? response) as Record<string, unknown>
+    if (payload?.value !== true) throw new Error(String(payload?.message ?? '服务端未确认抄送结果'))
+    const created = Array.isArray(payload.createdList) ? payload.createdList.length : 0
+    const existed = Array.isArray(payload.existList) ? payload.existList.length : 0
+    ccStatus.value = created > 0
+      ? `已抄送 ${created} 人` + (existed > 0 ? `（${existed} 人此前已在抄送中）` : '')
+      : `未新增抄送（${existed} 人此前已在抄送中）`
+    ccSelected.value = []
+    void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })
+  } catch (error) {
+    ccStatus.value = describeFailure('抄送失败', error)
+  } finally {
+    ccBusy.value = false
+  }
+}
 </script>
 <style scoped>
 .started-work{max-width:1100px;margin:0 auto}
@@ -114,5 +189,8 @@ function reload(): void { void worksQuery.refetch() }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .work-title{display:block}
 .work-title-raw{display:block;font-size:12px;color:var(--ink-muted)}
+.row-actions{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.cc-target{margin:0}
+.cc-actions{display:flex;gap:var(--space-2)}
 @media(max-width:900px){.started-work-master{grid-template-columns:1fr}}
 </style>
