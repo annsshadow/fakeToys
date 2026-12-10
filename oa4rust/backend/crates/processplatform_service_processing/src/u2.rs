@@ -1026,6 +1026,46 @@ async fn read_exists(
     Ok(n > 0)
 }
 
+/// t178：把抄送请求里的收件人归一化成登录账号（auth_person.unique_id）。
+///
+/// 前端搜索框可能给出两种身份：登录账号本身，或组织人员 id（x_org_person.id）。
+/// 读端 x_read.person 按登录账号过滤，写端不归一化就会静默丢数据。比较口径与
+/// is_admin / 会话一致：精确相等，不做大小写折叠。两跳都解析不到返回 None，
+/// 由调用方放进 unresolvedList，不写库。
+async fn resolve_read_person(client: &Client, value: &str) -> Result<Option<String>, AppError> {
+    let login = client
+        .query_opt(
+            "SELECT unique_id FROM auth_person WHERE unique_id = $1",
+            &[&value.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = login {
+        return Ok(Some(row.get("unique_id")));
+    }
+    let mapped = client
+        .query_opt(
+            "SELECT person FROM x_org_person WHERE id = $1 AND deleted_at IS NULL",
+            &[&value.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|row| row.get::<_, Option<String>>("person"))
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty());
+    let Some(mapped) = mapped else {
+        return Ok(None);
+    };
+    let login = client
+        .query_opt(
+            "SELECT unique_id FROM auth_person WHERE unique_id = $1",
+            &[&mapped],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(login.map(|row| row.get("unique_id")))
+}
+
 async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_table: &str) -> H {
     let mut persons = body_str_list(&body, &["personList", "persons"]);
     if persons.is_empty() {
@@ -1041,7 +1081,13 @@ async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_t
     }
     let mut created = Vec::new();
     let mut skipped = Vec::new();
-    for person in persons {
+    let mut unresolved = Vec::new();
+    for raw in persons {
+        // t178：先归一化成登录账号再判重（顺序不能反，否则同一人换个 id 形态会重复写入）。
+        let Some(person) = resolve_read_person(&client, &raw).await? else {
+            unresolved.push(json!({ "id": raw, "reason": "该人员未关联登录账号" }));
+            continue;
+        };
         if read_exists(&client, bundle, &person, scope).await? {
             skipped.push(person);
             continue;
@@ -1056,7 +1102,7 @@ async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_t
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         created.push(json!({ "id": id, "person": person }));
     }
-    ok(json!({ "value": true, "createdList": created, "existList": skipped }))
+    ok(json!({ "value": true, "createdList": created, "existList": skipped, "unresolvedList": unresolved }))
 }
 
 /// POST read/work/{workId}
