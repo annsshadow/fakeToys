@@ -286,6 +286,30 @@ mod u2_tests {
         )
     }
 
+    async fn post_json(
+        app: axum::Router,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 65536).await.unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
     fn ids(j: &serde_json::Value) -> Vec<String> {
         j["data"]
             .as_array()
@@ -751,5 +775,185 @@ mod u2_tests {
         c.execute("DELETE FROM x_message_consume WHERE id LIKE 't119-%'", &[])
             .await
             .unwrap();
+    }
+
+    /// t123：收件箱三端点的会话门必须早于任何数据库访问。
+    /// mock_pool 无法建连：若没有会话门，handler 会先 acquire 失败返回 500；
+    /// 实测 401 才证明 require_session 在 pool.get() 之前。
+    #[tokio::test]
+    async fn t123_inbox_routes_require_session_before_db() {
+        let base = "/message/assemble/communicate/message/inbox";
+        assert_eq!(
+            status_of("GET", &format!("{base}/paging/1/size/10")).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            status_of("GET", &format!("{base}/unread/count")).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            status_of_json("POST", &format!("{base}/read"), "{}".to_string()).await,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+
+    /// t123（真库）：收件箱按会话成员可见；isRead / 未读计数来自 per-person
+    /// 水位表 x_message_conversation_ext.last_read_time，不用全局 consumed 列。
+    #[tokio::test]
+    async fn t123_inbox_membership_and_read_watermark() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t123_inbox_membership_and_read_watermark: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t123-me@u2@P";
+        let other = "t123-other@u2@P";
+        let conv_a = "t123-conv-a";
+        let conv_b = "t123-conv-b";
+        let msg_a_other = "t123-msg-a-other";
+        let msg_a_me = "t123-msg-a-me";
+        let msg_b_other = "t123-msg-b-other";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't123-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        for (id, name) in [(conv_a, "t123 A"), (conv_b, "t123 B")] {
+            c.execute(
+                "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, $2, 'group', NOW()::text)",
+                &[&id, &name],
+            )
+            .await
+            .unwrap();
+        }
+        // 会话 A：me 与 other 都是成员；会话 B：只有 other。
+        for (id, conv, person) in [
+            ("t123-mem-a-me", conv_a, me),
+            ("t123-mem-a-other", conv_a, other),
+            ("t123-mem-b-other", conv_b, other),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ($1, $2, $3, NOW()::text, NOW()::text)",
+                &[&id, &conv, &person],
+            )
+            .await
+            .unwrap();
+        }
+        for (id, conv, content, sender, ts) in [
+            (msg_a_other, conv_a, "t123 content a other", other, "2000-01-01 00:00:01"),
+            (msg_a_me, conv_a, "t123 content a me", me, "2000-01-01 00:00:02"),
+            (msg_b_other, conv_b, "t123 content b other", other, "2000-01-01 00:00:03"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, 'text', $5)",
+                &[&id, &conv, &content, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate/message/inbox";
+        let inbox = format!("{base}/paging/1/size/10");
+        let unread = format!("{base}/unread/count");
+        let read = format!("{base}/read");
+
+        // ── 匿名：三端点一律 401（真库路由，不是 mock）──
+        for uri in [&inbox, &unread] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+        let (status, body) = post_json(app(None), &read, json!({})).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");
+
+        // ── 成员可见性：只回会话 A 的两条（B 只有 other，不是我的会话）──
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![msg_a_me.to_string(), msg_a_other.to_string()],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert!(!body.to_string().contains("t123 content b other"), "{body}");
+        assert_eq!(body["data"][0]["conversationId"].as_str(), Some(conv_a), "{body}");
+        assert_eq!(body["data"][0]["isRead"].as_bool(), Some(false), "{body}");
+        assert_eq!(body["data"][1]["isRead"].as_bool(), Some(false), "{body}");
+
+        // ── 未读：只算别人发的（other 在 A 发 1 条；我自己那条不算；B 不是我的会话）──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["person"].as_str(), Some(me), "{body}");
+        // other 的视角：A 里我发的那条是他未读，B 里自己发的不算 → 也是 1。
+        let (status, body) = get_json(app(Some(other)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+
+        // ── 非成员会话不得替它写水位 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({"conversationId": conv_b})).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+        // ── 标记全部：只对我的会话（A）写一行水位 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["updated"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["person"].as_str(), Some(me), "{body}");
+        let c = pool.get().await.unwrap();
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id LIKE 't123-%' AND person = $1",
+                &[&me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 1, "per-person 水位只应有一行（A）");
+
+        // ── 标记后：未读归零、两条 isRead 均为 true ──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(0), "{body}");
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        for row in body["data"].as_array().unwrap() {
+            assert_eq!(row["isRead"].as_bool(), Some(true), "{body}");
+        }
+
+        // ── 已存在水位行时走 UPDATE，不产生第二行 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({"conversationId": conv_a})).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["updated"].as_i64(), Some(1), "{body}");
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[&conv_a, &me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 1);
+
+        // ── admin 不特赦：管理员不是成员就看不到 t123 的会话 ──
+        let (status, body) = get_json(app(Some("admin")), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids(&body).iter().any(|id| id.starts_with("t123-")), "{body}");
+
+        // ── 清理 ──
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
     }
 }
