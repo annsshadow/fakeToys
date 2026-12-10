@@ -4554,14 +4554,25 @@ pub async fn personattribute_list_person_personFlag(
 #[allow(non_snake_case)]
 pub async fn loginrecord_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(stream): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = u2_helpers::require_session_opt(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
-    let rows = client
-        .query("SELECT id, person_id, login_time::text AS login_time, ip, device FROM x_org_login_record WHERE stream = $1 ORDER BY login_time DESC LIMIT 100", &[&stream])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 登录记录含 IP / 设备等审计信息：非管理员只能读自己的行（person_id 归属收窄），
+    // 管理员保留全量审计口径。归属条件写进 SQL WHERE，不做「先查后判」。
+    let rows = if shared::middleware::is_admin(&pool, &actor).await {
+        client
+            .query("SELECT id, person_id, login_time::text AS login_time, ip, device FROM x_org_login_record WHERE stream = $1 ORDER BY login_time DESC LIMIT 100", &[&stream])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    } else {
+        client
+            .query("SELECT id, person_id, login_time::text AS login_time, ip, device FROM x_org_login_record WHERE stream = $1 AND person_id = $2 ORDER BY login_time DESC LIMIT 100", &[&stream, &actor])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    };
 
     let data: Vec<Value> = rows
         .iter()
