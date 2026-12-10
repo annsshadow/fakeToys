@@ -61,7 +61,8 @@
         <div class="form-row">
           <div class="form-group">
             <label for="newPwd">新密码</label>
-            <input id="newPwd" v-model="pwdForm.newPassword" type="password" class="form-input" autocomplete="new-password" placeholder="请输入新密码" />
+            <p class="form-hint" role="note" data-testid="personal-password-hint">新密码需为 6-64 位，且同时包含字母和数字。</p>
+            <input id="newPwd" v-model="pwdForm.newPassword" type="password" class="form-input" autocomplete="new-password" placeholder="6-64 位，含字母和数字" />
           </div>
           <div class="form-group">
             <label for="confirmPwd">确认密码</label>
@@ -245,12 +246,29 @@ async function saveProfile(): Promise<void> {
 }
 
 // 修改密码
+// 与 H5（mobile/src/utils/password.ts）同一口径：6-64 位、同时含字母和数字、且新密码不得与当前密码相同。
+function validateNewPassword(oldPassword: string, newPassword: string): string | null {
+  const trimmedOld = oldPassword.trim()
+  const trimmedNew = newPassword.trim()
+  const length = Array.from(trimmedNew).length
+  if (length < 6 || length > 64) return '新密码长度需为 6-64 位'
+  if (!/\p{L}/u.test(trimmedNew) || !/\p{N}/u.test(trimmedNew)) return '新密码需同时包含字母和数字'
+  if (trimmedOld === trimmedNew) return '新密码不能与当前密码相同'
+  return null
+}
 const pwdMutation = useMutation({
   mutationFn: (data: { oldPassword: string; newPassword: string }) => api.put('/person/password', data),
   onSuccess: (resp: any) => {
     // R328 D1: HTTP 200 仍可能携带业务错误信封（type:error），不得进入成功分支
     if (resp?.type === 'error') {
-      pwdError.value = resp?.message ?? '密码修改失败'
+      // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
+      const rawMessage = resp?.message ?? '密码修改失败'
+      pwdError.value =
+        rawMessage === 'password length must be between 6 and 64'
+          ? '新密码长度需为 6-64 位'
+          : rawMessage === 'password must contain at least one letter and one digit'
+            ? '新密码需同时包含字母和数字'
+            : rawMessage
       toast.error(pwdError.value)
       return
     }
@@ -271,6 +289,11 @@ function savePassword(): void {
     pwdError.value = '两次密码不一致'
     return
   }
+  const ruleError = validateNewPassword(pwdForm.value.oldPassword, pwdForm.value.newPassword)
+  if (ruleError) {
+    pwdError.value = ruleError
+    return
+  }
   pwdSaving.value = true
   pwdMutation.mutate(
     { oldPassword: pwdForm.value.oldPassword, newPassword: pwdForm.value.newPassword },
@@ -281,7 +304,14 @@ function savePassword(): void {
       onSuccess: (resp: any) => {
         // R328 D1: 业务错误信封不得弹成功提示、不得清空表单
         if (resp?.type === 'error') {
-          pwdError.value = resp?.message ?? '密码修改失败'
+          // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
+          const rawMessage = resp?.message ?? '密码修改失败'
+          pwdError.value =
+            rawMessage === 'password length must be between 6 and 64'
+              ? '新密码长度需为 6-64 位'
+              : rawMessage === 'password must contain at least one letter and one digit'
+                ? '新密码需同时包含字母和数字'
+                : rawMessage
           toast.error(pwdError.value)
           return
         }
