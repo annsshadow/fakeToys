@@ -2235,6 +2235,129 @@ mod u2c_tests {
         client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
     }
 
+    /// t115：草稿删除双缺陷闭环（真库）。
+    ///
+    /// 缺陷 A：DELETE /draft/{id} 曾绑只读详情 handler，一行都不删却回 success；
+    /// 缺陷 B：draft_id_mockdeletetoget 删两次、第二次必然 0 行，于是恒回 draft not found。
+    /// 本用例对两条路由逐格取证：本人删一次 → 200 success 且库里行数归零；再删一次 →
+    /// 不 500（admin 过门后是 draft not found 信封，非 admin 卡在归属门 403）；
+    /// 他人 → 403 且行仍在；匿名 → 401 且行仍在。
+    #[tokio::test]
+    async fn draft_delete_routes_really_delete_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        async fn rows(pool: &deadpool_postgres::Pool, xid: &str) -> i64 {
+            let client = pool.get().await.unwrap();
+            client
+                .query_one("SELECT COUNT(*) AS n FROM pp_c_draft WHERE xid = $1", &[&xid])
+                .await
+                .unwrap()
+                .get("n")
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t115-owner@u2@P";
+        let other = "t115-other@u2@P";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't115-%'", &[]).await.unwrap();
+        for (xid, person) in [
+            ("t115-del", owner),
+            ("t115-mock", owner),
+            ("t115-other-del", other),
+            ("t115-other-mock", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\", creator_person, deleted_at) VALUES ($1,$1,$2,$3,'2026-04-01 08:00:00','2026-04-01 09:00:00',$3,NULL)",
+                    &[&xid, &format!("t115 草稿 {xid}"), &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let detail = |xid: &str| format!("/processplatform/assemble/surface/draft/{xid}");
+        let mockdel = |xid: &str| format!("/processplatform/assemble/surface/draft/mockdeletetoget/{xid}");
+
+        // 匿名：两条路由都 401 且行仍在。
+        for (method, uri) in [
+            ("DELETE", detail("t115-del")),
+            ("POST", mockdel("t115-mock")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {method} {uri}");
+        }
+        assert_eq!(rows(&pool, "t115-del").await, 1);
+        assert_eq!(rows(&pool, "t115-mock").await, 1);
+
+        // 他人：两条路由都 403 且行仍在。
+        for (method, uri) in [
+            ("DELETE", detail("t115-del")),
+            ("POST", mockdel("t115-mock")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {method} {uri}");
+        }
+        assert_eq!(rows(&pool, "t115-del").await, 1);
+        assert_eq!(rows(&pool, "t115-mock").await, 1);
+
+        // 本人 DELETE：success 信封（带删除前时间戳）且行真的没了。
+        let (status, body) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some("t115-del"), "{body}");
+        assert_eq!(body["data"]["createTime"].as_str(), Some("2026-04-01 08:00:00"), "{body}");
+        assert_eq!(body["data"]["updateTime"].as_str(), Some("2026-04-01 09:00:00"), "{body}");
+        assert_eq!(rows(&pool, "t115-del").await, 0, "DELETE 必须真删行");
+
+        // 本人 POST mockdeletetoget：同样 success 且行真的没了（不再恒回 not found）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &mockdel("t115-mock"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some("t115-mock"), "{body}");
+        assert_eq!(rows(&pool, "t115-mock").await, 0, "mockdeletetoget 必须真删行");
+
+        // 重复删除：不 500。admin 过门后回原有 draft not found 信封；
+        // 非 admin 的行已不存在，归属门按既有口径 403（u4_require_ppc_person 不另加分支）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "行已不存在时非 admin 卡归属门，不得 500");
+
+        // 他人草稿始终没被删掉。
+        assert_eq!(rows(&pool, "t115-other-del").await, 1);
+        assert_eq!(rows(&pool, "t115-other-mock").await, 1);
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't115-%'", &[]).await.unwrap();
+    }
+
     /// t99：`/data/work/{id}` 与 path0..path7 九个只读 handler 的会话门 + 归属门（真库）。
     ///
     /// 事实来源：真机 `GET /processplatform/assemble/surface/data/work/{id}` 曾让非归属者读到
