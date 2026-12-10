@@ -56,21 +56,22 @@ function timeOf(row: MessageRow): string {
   )
 }
 
-/** 列表接口不返回逐条已读状态：行上有真实字段就用它，否则按本次操作记录。 */
-function serverReadState(row: MessageRow): string {
-  for (const key of ['consumed', 'read', 'xconsumed']) {
-    const value = row[key]
-    if (value === true) return 'read'
-    if (value === false) return 'unread'
-  }
-  return ''
+function conversationIdOf(row: MessageRow): string {
+  const v = row.conversationId
+  return typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v)
 }
 
+/**
+ * 已读判定（本地乐观态与后端字段的合并规则）：
+ * 1) 后端 isRead 是权威：true 已读、false 未读（收件箱接口逐条返回）；
+ * 2) readIds 只是写成功到重拉之间的本地乐观桥接，且只能把行标成已读，不能把后端已读翻回未读；
+ * 3) 重拉成功后清空 readIds，之后完全以服务端为准；
+ * 4) 后端未给 isRead 时才退回未读总数兜底（0 表示全已读）。
+ */
 function isUnread(row: MessageRow): boolean {
-  const state = serverReadState(row)
-  if (state) return state === 'unread'
-  if (unreadTotal.value === 0) return false
-  return !readIds.value.has(idOf(row))
+  if (readIds.value.has(conversationIdOf(row))) return false
+  if (typeof row.isRead === 'boolean') return !row.isRead
+  return unreadTotal.value !== 0
 }
 
 const unreadText = computed(() => {
@@ -88,6 +89,8 @@ async function load(): Promise<void> {
     const listResp = await messageApi.listMine(20)
     if (seq !== loadSeq) return
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
+    // 重拉成功即服务器权威态：清空本地乐观桥接，之后只看后端 isRead。
+    readIds.value = new Set()
     const consume = session.user?.unique
     if (!consume) {
       unreadTotal.value = -1
@@ -114,13 +117,14 @@ async function load(): Promise<void> {
 }
 
 async function markRead(row: MessageRow): Promise<void> {
-  const id = idOf(row)
-  if (!id || markingId.value) return
-  markingId.value = id
+  const conversationId = conversationIdOf(row)
+  if (!conversationId || markingId.value) return
+  markingId.value = conversationId
   markError.value = ''
   try {
-    await messageApi.markRead(id)
-    readIds.value = new Set([...readIds.value, id])
+    // 已读水位按会话推进：标记该行 conversationId 会同时覆盖同会话的多行。
+    await messageApi.markConversationRead(conversationId)
+    readIds.value = new Set([...readIds.value, conversationId])
     feedback.success('已标记为已读')
     // 服务器权威态：写成功后重拉列表与未读数。
     await load()
@@ -151,7 +155,7 @@ onShow(async () => {
 
     <view class="unread-bar" role="status" aria-live="polite">
       <text class="unread-count">{{ unreadText }}</text>
-      <text class="unread-note">未读数由服务端统计；消息列表接口不返回逐条已读状态，行内已读标记以本次操作记录为准。</text>
+      <text class="unread-note">未读数由服务端统计；行已读态来自服务端 isRead，标记后立即重拉。</text>
     </view>
 
     <view v-if="markError" class="o2-error-banner" role="alert">
@@ -207,7 +211,7 @@ onShow(async () => {
             @tap.stop="markRead(row)"
             @keydown.enter.stop.prevent="markRead(row)"
             @keydown.space.stop.prevent="markRead(row)"
-          >{{ markingId === idOf(row) ? '标记中…' : '标记已读' }}</view>
+          >{{ markingId === conversationIdOf(row) ? '标记中…' : '标记已读' }}</view>
         </view>
       </view>
     </view>

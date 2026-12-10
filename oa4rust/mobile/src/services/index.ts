@@ -570,25 +570,35 @@ export const collectApi = {
 /** 当前登录人的即时消息行（后端已按会话人过滤）。 */
 export interface MessageRow {
   id?: string
+  conversationId?: string
   consume?: string
   content?: string
   sender?: string
+  type?: string
   createTime?: string
+  /** 收件箱逐条已读态：由后端按 per-person 水位 last_read_time 算出。 */
+  isRead?: boolean
   [key: string]: unknown
 }
 
 /**
- * 消息中心门面。
- * - consume 必须是当前登录人的 unique：本模块不依赖 store/session（session 反向依赖本模块，
- *   静态引入会成环），沿用本文件「身份由调用方传入」的既有风格；后端 require_owner 会校验
- *   它等于会话人，禁止写死消费组。
- * - 列表接口不返回逐条已读状态，行内已读标记由页面按操作结果维护。
+ * 消息中心门面（t125：接 t123 的收件箱读面）。
+ * - 收件箱 = 「我是会话成员的消息」：后端按 x_message_conversation_member 收窄、admin 不特赦；
+ *   已读态是 per-person 水位（x_message_conversation_ext.last_read_time），不是全局 consumed 列。
+ * - 本模块不依赖 store/session（session 反向依赖本模块，静态引入会成环）：身份来自后端会话。
+ * - unreadCount 的可选 consume 参数仅为兼容旧调用形态而保留，传入时忽略（禁止写死消费组）。
  */
 export const messageApi = {
-  unreadCount: (consume: string) =>
-    mapi.get<{ count?: number; consumer?: string }>(`/message/unread/count/${encodeURIComponent(consume)}`),
+  unreadCount: (_consume?: string) =>
+    mapi.get<{ count?: number; person?: string }>('/message/assemble/communicate/message/inbox/unread/count'),
   listMine: (count = 20) =>
-    mapi.get<MessageRow[]>(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),
+    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`),
+  markConversationRead: (conversationId: string) =>
+    mapi.post<{ updated?: number; person?: string }>(
+      '/message/assemble/communicate/message/inbox/read',
+      { conversationId },
+    ),
+  /** 旧 O2OA 端点：按消息 id 标记；收件箱已改按会话水位，页面不再调用它。 */
   markRead: (id: string) => mapi.post<never>(`/message/mark_read/${encodeURIComponent(id)}`, {}),
 }
 

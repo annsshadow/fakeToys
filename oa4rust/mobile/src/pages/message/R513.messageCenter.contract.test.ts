@@ -70,7 +70,7 @@ function lowContrastEntries(tabBar: TabBar): string[] {
 
 /** 写闭环：markRead 必须真调用，且成功后重拉（服务器权威态）。 */
 function hasMarkReadClosure(source: string): boolean {
-  return /await messageApi\.markRead\(id\)[\s\S]{0,240}?await load\(\)/.test(source)
+  return /await messageApi\.markConversationRead\(conversationId\)[\s\S]{0,240}?await load\(\)/.test(source)
 }
 
 /** 从 mine.vue 抽取真实徽标表达式并执行，避免测试复制一份期望实现。 */
@@ -94,14 +94,13 @@ describe('t91 R513 消息中心契约', () => {
     expect(pagesJson.tabBar).toEqual(TABBAR)
   })
 
-  it('② services 只新增 messageApi 三个真实端点，消费人由调用方传入（不写死消费组）', () => {
-    expect(services).toContain('/message/unread/count/')
-    expect(services).toContain('/message/assemble/communicate/instant/list/currentperson/count/')
-    expect(services).toContain('/message/mark_read/')
-    expect(services).toContain('unreadCount: (consume: string) =>')
-    expect(services).toContain('encodeURIComponent(consume)')
-    expect(services).toContain('markRead: (id: string) => mapi.post<never>(')
-    expect(services).toContain('encodeURIComponent(id)')
+  it('② services 接入 messageApi 三个收件箱端点，身份来自会话（不写死消费组）', () => {
+    expect(services).toContain('/message/assemble/communicate/message/inbox/paging/')
+    expect(services).toContain('/message/assemble/communicate/message/inbox/unread/count')
+    expect(services).toContain('/message/assemble/communicate/message/inbox/read')
+    expect(services).toContain('unreadCount: (_consume?: string) =>')
+    expect(services).toContain('markConversationRead: (conversationId: string) =>')
+    expect(services).toContain('{ conversationId },')
     expect(services).toContain('message: messageApi,')
     // 反证：把消费人写死成字面量必须被这条守卫命中（真实实现是 encodeURIComponent(consume)）。
     expect(services).not.toMatch(/\/message\/unread\/count\/[A-Za-z0-9_-]+['"]/)
@@ -133,8 +132,8 @@ describe('t91 R513 消息中心契约', () => {
 
   it('⑥ 未读行才显示「标记已读」：真调用、成功后刷新、失败透传后端原文', () => {
     expect(page).toMatch(/v-if="isUnread\(row\)"[\s\S]{0,600}?标记已读/)
-    expect(page).toContain('await messageApi.markRead(id)')
-    expect(page).toContain('readIds.value = new Set([...readIds.value, id])')
+    expect(page).toContain('await messageApi.markConversationRead(conversationId)')
+    expect(page).toContain('readIds.value = new Set([...readIds.value, conversationId])')
     expect(page).toContain("describeLoadError('标记已读失败', e)")
     expect(hasMarkReadClosure(page)).toBe(true)
   })
@@ -159,7 +158,7 @@ describe('t91 R513 消息中心契约', () => {
   })
 
   it('反证①：删掉 markRead 调用后写闭环判定失守', () => {
-    const mutated = page.replace('await messageApi.markRead(id)', '')
+    const mutated = page.replace('await messageApi.markConversationRead(conversationId)', '')
     expect(mutated).not.toBe(page)
     expect(hasMarkReadClosure(mutated)).toBe(false)
   })
