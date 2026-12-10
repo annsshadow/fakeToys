@@ -47,6 +47,9 @@ function goCollect() {
 function goMessages() {
   uni.navigateTo({ url: '/pages/message/message' })
 }
+function goDrafts() {
+  uni.navigateTo({ url: '/pages/draft/draft' })
+}
 
 // 未读徽标：0 条必须不渲染（v-if=unreadBadge），避免空红点或 0。
 const unreadCount = ref(0)
@@ -301,6 +304,11 @@ async function saveProfile() {
 
       <view class="card entry-card" role="button" tabindex="0" aria-label="内容审核" @tap="uni.navigateTo({ url: '/pages/review/review' })" @keydown.enter="uni.navigateTo({ url: '/pages/review/review' })" @keydown.space.prevent="uni.navigateTo({ url: '/pages/review/review' })">
         <text class="entry-k">内容审核</text>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="草稿箱" @tap="goDrafts" @keydown.enter.prevent="goDrafts" @keydown.space.prevent="goDrafts">
+        <text class="entry-k">草稿箱</text>
         <text class="entry-arrow">›</text>
       </view>
 
