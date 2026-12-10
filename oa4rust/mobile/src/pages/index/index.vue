@@ -363,6 +363,11 @@ function onQuickActionSelect(event: { index: number }) {
   align-self: flex-start;
   font-size: var(--font-size-xs);
 }
+/* 主卡是品牌实底：链接与边框跟随卡内白字，避免与父卡同色不可见（全局 .o2-cta-link 仍服务白底场景）。 */
+.focus-primary .focus-cta {
+  color: var(--surface);
+  border-color: var(--surface);
+}
 .hero {
   margin-bottom: var(--space-2);
 }
