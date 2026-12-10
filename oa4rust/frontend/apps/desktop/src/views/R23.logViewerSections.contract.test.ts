@@ -76,9 +76,10 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
     expect(idxLoading, '缺 loading 态').toBeGreaterThan(-1)
     expect(lines[idxLoading + 1], 'error 态未紧随 loading').toContain('v-else-if="items.length === 0 && loadError"')
     expect(lines[idxLoading + 2], 'empty 态未紧随 error').toContain('v-else-if="items.length === 0"')
-    expect(lines[idxLoading + 3], 'table 态未紧随 empty').toContain('v-else class="data-table"')
+    expect(lines[idxLoading + 3], '筛选后空态未紧随 empty').toContain('v-else-if="filtered.length === 0"')
+    expect(lines[idxLoading + 4], 'table 态未紧随筛选后空态').toContain('v-else class="data-table"')
     expect(result).toContain('@retry="reload"')
-    for (const col of ['item.app_id', 'item.operation_type', 'item.operation_level', 'item.person_id', 'item.ip_address', 'item.operation_detail']) {
+    for (const col of ['item.create_time', 'item.app_id', 'item.operation_type', 'item.operation_level', 'item.person_id', 'item.ip_address', 'item.operation_detail']) {
       expect(result, '列缺失 ' + col).toContain(col)
     }
     expect(result).not.toContain('item[0]')
