@@ -25671,12 +25671,151 @@ pub async fn attachment_u2_list_job_job(
     u2_att_list_shaped(&pool, "\"xjob\" = $1", &job, true).await
 }
 
+/// t194：把 x_data 表单值里的附件 id 递归收集成候选 token（逗号分隔也拆开）。
+/// 只收字符串值；数字/布尔/null 不是附件 id，直接跳过。
+fn u2_att_collect_tokens(value: &Value, out: &mut Vec<String>) {
+    match value {
+        Value::String(text) => {
+            for token in text.split(',') {
+                let token = token.trim();
+                if !token.is_empty() {
+                    out.push(token.to_string());
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                u2_att_collect_tokens(item, out);
+            }
+        }
+        Value::Object(map) => {
+            for (_, item) in map {
+                u2_att_collect_tokens(item, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// t194：x_file 行投影成与 pp_c_attachment 行同键同义的形状。
+/// x_file 没有的列一律空串 / 0 / false，不返回 null；键集与 u2_att_json 完全一致。
+fn u2_att_json_from_file(
+    row: &deadpool_postgres::tokio_postgres::Row,
+    work: &str,
+    id: &str,
+) -> Value {
+    let s = |col: &str| Value::String(row.get::<_, Option<String>>(col).unwrap_or_default());
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(id.to_string())),
+        ("job".to_string(), Value::String(String::new())),
+        ("name".to_string(), s("name")),
+        ("extension".to_string(), Value::String(String::new())),
+        (
+            "length".to_string(),
+            Value::Number(row.get::<_, Option<i64>>("size").unwrap_or_default().into()),
+        ),
+        ("site".to_string(), Value::String(String::new())),
+        ("type".to_string(), Value::String(String::new())),
+        ("work".to_string(), Value::String(work.to_string())),
+        ("workCompleted".to_string(), Value::String(String::new())),
+        ("completed".to_string(), Value::Bool(false)),
+        ("person".to_string(), s("creator")),
+        ("application".to_string(), Value::String(String::new())),
+        ("process".to_string(), Value::String(String::new())),
+        ("lastUpdatePerson".to_string(), Value::String(String::new())),
+        ("createTime".to_string(), s("create_time")),
+        ("updateTime".to_string(), s("update_time")),
+    ]))
+}
+
+/// t194：审批详情「附件」读端。
+///
+/// 发起流程上传的附件只落 x_file，附件 id 以逗号拼进 x_data 表单值；而详情读的是
+/// pp_c_attachment，该表没有写入方 ⇒ 附件面板恒空。这里在 pp_c_attachment 行之外，
+/// 追加「该 work 的 x_data 表单值里出现、且能在 x_file 命中」的行：
+///   · 同键同义（沿用 u2_att_json 的键集），缺列空串，不加信封键；
+///   · 同一 id 两表都有时只保留 pp_c_attachment 行（先收 pp_c_attachment，再按 id 去重）；
+///   · 查不到 x_file 的 token 直接忽略，不报错、不 500。
+async fn u2_att_list_work_with_files(
+    pool: &Pool,
+    work: &str,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let sql = format!(
+        "SELECT {} FROM \"pp_c_attachment\" WHERE \"xwork\" = $1 ORDER BY \"xcreateTime\" DESC",
+        U2_ATT_COLS
+    );
+    let rows = client
+        .query(&sql, &[&work])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<Value> = rows.iter().map(u2_att_json).collect();
+    let mut seen: std::collections::HashSet<String> = data
+        .iter()
+        .filter_map(|row| row.get("id").and_then(|v| v.as_str()).map(str::to_string))
+        .collect();
+
+    // 表单值 → 候选附件 id（x_data 的主键是 (scope,bundle)，一个 work 至多一行）。
+    let mut candidates: Vec<String> = Vec::new();
+    let bundle_row = client
+        .query_opt(
+            "SELECT data::text AS data FROM x_data WHERE scope = 'work' AND bundle = $1 \
+             ORDER BY create_time DESC LIMIT 1",
+            &[&work],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = bundle_row {
+        if let Some(text) = row.get::<_, Option<String>>("data") {
+            if let Ok(parsed) = serde_json::from_str::<Value>(&text) {
+                u2_att_collect_tokens(&parsed, &mut candidates);
+            }
+        }
+    }
+    let mut picked: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut wanted: Vec<String> = Vec::new();
+    for token in candidates {
+        if seen.contains(&token) {
+            continue;
+        }
+        if picked.insert(token.clone()) {
+            wanted.push(token);
+        }
+    }
+
+    if !wanted.is_empty() {
+        let wanted_refs: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        let files = client
+            .query(
+                "SELECT id, name, size, creator, create_time, update_time FROM x_file \
+                 WHERE id = ANY($1) AND deleted_at IS NULL ORDER BY create_time DESC",
+                &[&wanted_refs],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        for row in &files {
+            if let Some(id) = row.get::<_, Option<String>>("id") {
+                if seen.insert(id.clone()) {
+                    data.push(u2_att_json_from_file(row, work, &id));
+                }
+            }
+        }
+    }
+
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_work_work_id(
     pool: Extension<Pool>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u2_att_list(&pool, "\"xwork\" = $1", &work).await
+    u2_att_list_work_with_files(&pool, &work).await
 }
 
 #[allow(non_snake_case)]
