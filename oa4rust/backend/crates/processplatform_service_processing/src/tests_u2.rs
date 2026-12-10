@@ -1371,5 +1371,263 @@ mod tests_u2 {
 
         cleanup_t157(&pool, "t157-b-", T157_B_OWNER).await;
     }
+
+    // ── t165：审批详情必须回带发起时填写的表单值 ──
+    //
+    // 缺陷（真机）：GET /processplatform/service/processing/task/{id} 原先只回 x_task
+    // 的 9 列，没有 formData / form / data 任何键，前端 ApprovalTaskDetail.vue 的
+    // formFields 因此恒空，「结构化表单」区永远显示「暂无结构化表单字段」，尽管发起时
+    // 填的值真实落在 x_data(scope='work', bundle = x_task.work)。
+    //
+    // 本用例用真库自证四件事：
+    //   1. 该 work 在 x_data 有对象 → formData 等于该对象（JSON 对象，不是字符串）；
+    //   2. 无 x_data 行 / work 为空串 / data 是数组（非对象）→ formData 是空对象 {}，
+    //      绝不是 null 也不是字符串；
+    //   3. 既有 9 键（activity / activity_token / end_time / id / person / start_time /
+    //      task_status / title / work）键名与取值逐字保留，多出来的只有 formData 一个；
+    //   4. 匿名（无会话）→ 401，先于任何 SQL。
+    const T165_OWNER: &str = "t165-owner";
+    const T165_WORK: &str = "t165-wk-1";
+    const T165_WORK_BARE: &str = "t165-wk-2";
+    const T165_WORK_ARRAY: &str = "t165-wk-3";
+    const T165_TASK: &str = "t165-task-1";
+    const T165_TASK_BARE: &str = "t165-task-2";
+    const T165_TASK_NO_WORK: &str = "t165-task-3";
+    const T165_TASK_ARRAY: &str = "t165-task-4";
+
+    async fn cleanup_t165(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_data WHERE bundle LIKE 't165-%'", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE id LIKE 't165-%' OR work LIKE 't165-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't165-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T165_OWNER])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&T165_OWNER])
+            .await
+            .unwrap();
+    }
+
+    /// 夹具：三个 work（有对象表单 / 无表单 / 表单是数组）+ 四条任务（含一条 work 为空串）。
+    /// start_time / end_time 都显式写入，好让 9 个旧键全部出现在响应里（row_to_json
+    /// 对 NULL 列不插键，留空会把「键丢了」误判成「键少了」）。
+    async fn seed_t165(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        for wid in [T165_WORK, T165_WORK_BARE, T165_WORK_ARRAY] {
+            c.execute(
+                "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+                 VALUES ($1, 't165 work', 't165', 't165', 'processing', $2)",
+                &[&wid, &T165_OWNER],
+            )
+            .await
+            .unwrap();
+        }
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, end_time) \
+             VALUES ($1, 't165 task', $2, 't165-activity', 't165-token', $5, 'active', NOW(), NOW()), \
+                    ($3, 't165 task bare', $6, 't165-activity', 't165-token', $5, 'active', NOW(), NOW()), \
+                    ($4, 't165 task no work', '', 't165-activity', 't165-token', $5, 'active', NOW(), NOW()), \
+                    ($7, 't165 task array', $8, 't165-activity', 't165-token', $5, 'active', NOW(), NOW())",
+            &[
+                &T165_TASK,
+                &T165_WORK,
+                &T165_TASK_BARE,
+                &T165_TASK_NO_WORK,
+                &T165_OWNER,
+                &T165_WORK_BARE,
+                &T165_TASK_ARRAY,
+                &T165_WORK_ARRAY,
+            ],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, ($2::text)::jsonb)",
+            &[&T165_WORK, &r#"{"a": 1, "b": "x"}"#],
+        )
+        .await
+        .unwrap();
+        // 非对象（数组）的 data：契约要求落成空对象，不得原样透传成数组。
+        c.execute(
+            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, ($2::text)::jsonb)",
+            &[&T165_WORK_ARRAY, &"[1, 2, 3]"],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, T165_OWNER, T165_OWNER, T165_OWNER).await;
+    }
+
+    type T165Res = axum::Json<shared::response::ActionResult<serde_json::Value>>;
+
+    /// 取 formData 键；缺键直接打红并把现有键名打出来（缺键是本单的核心缺陷形态）。
+    fn form_data_t165(res: &T165Res) -> serde_json::Value {
+        let data = res
+            .0
+            .data
+            .as_ref()
+            .unwrap_or_else(|| panic!("task 详情响应没有 data"));
+        let obj = data
+            .as_object()
+            .unwrap_or_else(|| panic!("task 详情 data 必须是 JSON 对象，实得 {data}"));
+        obj.get("formData").cloned().unwrap_or_else(|| {
+            panic!(
+                "task 详情必须带 formData 键，现有键：{:?}",
+                obj.keys().collect::<Vec<_>>()
+            )
+        })
+    }
+
+    fn field_t165<'a>(res: &'a T165Res, key: &str) -> Option<&'a serde_json::Value> {
+        res.0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_object())
+            .and_then(|o| o.get(key))
+    }
+
+    fn sorted_keys_t165(res: &T165Res) -> Vec<String> {
+        let mut ks: Vec<String> = res
+            .0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_object())
+            .map(|o| o.keys().cloned().collect())
+            .unwrap_or_default();
+        ks.sort();
+        ks
+    }
+
+    #[tokio::test]
+    async fn t165_task_detail_exposes_form_data_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t165(&pool).await;
+        seed_t165(&pool).await;
+
+        // ── ① 匿名：401 先于任何 SQL ──
+        expect_unauthorized(
+            crate::task_id(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T165_TASK.to_string()),
+            )
+            .await,
+            "匿名 task/{id}",
+        );
+
+        // ── ② 有对象表单：formData 必须是解析后的 JSON 对象 ──
+        let full = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T165_OWNER))),
+            axum::extract::Path(T165_TASK.to_string()),
+        )
+        .await
+        .expect("负责人读自己任务详情必须成功");
+        let form = form_data_t165(&full);
+        assert!(
+            form.is_object(),
+            "formData 必须是 JSON 对象（前端 formFields 只认对象），实得 {form}"
+        );
+        assert_eq!(
+            form,
+            json!({"a": 1, "b": "x"}),
+            "formData 必须等于 x_data(scope='work', bundle=x_task.work) 里存的对象"
+        );
+
+        // ── ③ 既有 9 键逐字保留（多出来的只有 formData 一个）──
+        assert_eq!(
+            sorted_keys_t165(&full),
+            vec![
+                "activity",
+                "activity_token",
+                "end_time",
+                "formData",
+                "id",
+                "person",
+                "start_time",
+                "task_status",
+                "title",
+                "work",
+            ],
+            "task 详情只允许在既有 9 键之外新增 formData，不得增删其它键"
+        );
+        for (key, want) in [
+            ("id", T165_TASK),
+            ("title", "t165 task"),
+            ("work", T165_WORK),
+            ("activity", "t165-activity"),
+            ("activity_token", "t165-token"),
+            ("person", T165_OWNER),
+            ("task_status", "active"),
+        ] {
+            let got = field_t165(&full, key)
+                .and_then(|v| v.as_str())
+                .unwrap_or_else(|| panic!("{key} 必须是字符串且存在，实得 {:?}", field_t165(&full, key)));
+            assert_eq!(got, want, "{key} 的取值必须逐字不变（R51/R526/R532 按这些键读）");
+        }
+        for key in ["start_time", "end_time"] {
+            let v = field_t165(&full, key).unwrap_or_else(|| panic!("{key} 必须是字符串且存在"));
+            assert!(v.is_string(), "{key} 必须是字符串（row_to_json 时间口径），实得 {v}");
+        }
+
+        // ── ④ 无 x_data 行 → 空对象（不是 null）──
+        let bare = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T165_OWNER))),
+            axum::extract::Path(T165_TASK_BARE.to_string()),
+        )
+        .await
+        .expect("无表单任务详情必须成功");
+        let bare_form = form_data_t165(&bare);
+        assert_eq!(
+            bare_form,
+            json!({}),
+            "该 work 没有 x_data 行时 formData 必须是空对象"
+        );
+        assert!(bare_form.is_object(), "缺数据时 formData 仍必须是对象，不能是 null");
+
+        // ── ⑤ work 为空串 → 空对象，且不拼非法 SQL、不 panic ──
+        let no_work = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T165_OWNER))),
+            axum::extract::Path(T165_TASK_NO_WORK.to_string()),
+        )
+        .await
+        .expect("work 为空串的任务详情也必须成功");
+        assert_eq!(
+            form_data_t165(&no_work),
+            json!({}),
+            "work 为空串时 formData 必须是空对象"
+        );
+
+        // ── ⑥ data 非对象（数组）→ 空对象，不原样透传 ──
+        let array_form = crate::task_id(
+            Extension(pool.clone()),
+            Some(Extension(sess(T165_OWNER))),
+            axum::extract::Path(T165_TASK_ARRAY.to_string()),
+        )
+        .await
+        .expect("表单是数组的任务详情必须成功");
+        let af = form_data_t165(&array_form);
+        assert!(
+            af.is_object(),
+            "data 是数组时 formData 必须收成空对象（不能被前端当表单字段渲染），实得 {af}"
+        );
+        assert_eq!(af, json!({}), "非对象 data 必须归一成空对象");
+
+        cleanup_t165(&pool).await;
+    }
 }
 
