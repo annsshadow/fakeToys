@@ -322,6 +322,19 @@ export const fileAdminService = {
     guardEnvelope(api.post('/file/folder/remove', { id: folderId })),
 }
 
+// t97：草稿门面（processplatform_assemble_surface/src/routes.rs:1334/902/438/900）。
+// save 为 PUT /draft，body {title, process, processName, data}（后端仅要求 title 或 process 非空，返回 {id}）；
+// listMine 为 POST .../draft/list/my/paging/{page}/size/{size}（legacy_success：data 行 + count 总数）；
+// get 返回 {id, createTime, updateTime, data}；remove 为 DELETE .../draft/{id}。
+export const draftService = {
+  save: (title: string, process: string, processName: string, data: Record<string, unknown>) =>
+    guardEnvelope(api.put(`${SURFACE}/draft`, { title, process, processName, data })),
+  listMine: (page: number, size: number) =>
+    guardEnvelope(api.post(`${SURFACE}/draft/list/my/paging/${page}/size/${size}`)),
+  get: (id: string) => guardEnvelope(api.get(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
+  remove: (id: string) => guardEnvelope(api.delete(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
+}
+
 // t94：个人收藏门面（program_center_core_entity/src/handlers/collect.rs:29-35 注册）。
 // list 无服务端分页，返回 legacy_success 信封（data 数组 + count）；
 // create 同 person+url 幂等（created:false 表示已存在）；remove 为软删除。
@@ -342,4 +355,5 @@ Object.assign(apis, {
   columnAdmin: columnAdminService,
   fileAdmin: fileAdminService,
   collect: collectService,
+  draft: draftService,
 })

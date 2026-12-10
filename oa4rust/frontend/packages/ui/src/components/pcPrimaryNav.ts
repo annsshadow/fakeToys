@@ -29,6 +29,7 @@ export const TARGET_IA_ROUTES = [
   '/approval/done',
   '/approval/started',
   '/approval/start',
+  '/approval/draft',
   '/approval/cc',
   '/approval/detail/:id',
   '/org/directory',
@@ -68,6 +69,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
       { path: '/approval/started', label: '我发起的', icon: 'briefcase' },
       { path: '/approval/cc', label: '抄送我的', icon: 'messages' },
       { path: '/approval/start', label: '发起流程', icon: 'check-square' },
+      { path: '/approval/draft', label: '草稿箱', icon: 'note' },
     ],
   },
   {
