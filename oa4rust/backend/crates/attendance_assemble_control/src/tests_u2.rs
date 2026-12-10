@@ -1935,7 +1935,7 @@ mod u2_tests {
         .unwrap();
 
         // ① admin 视角：既有四键逐字不变，只在末尾多一个 personName
-        let res = crate::attendancedetail_filter_list(Extension(pool.clone()), admin_sess())
+        let res = crate::attendancedetail_filter_list(Extension(pool.clone()), admin_sess(), axum::extract::Query(std::collections::HashMap::new()))
             .await
             .expect("admin 明细列表必须成功");
         let all = res
@@ -1957,8 +1957,8 @@ mod u2_tests {
         assert_eq!(hit["status"], serde_json::json!("normal"), "status 键必须原样: {hit:?}");
         assert_eq!(
             hit.as_object().map(|o| o.len()),
-            Some(5),
-            "每行只应有既有四键 + personName 一个新键: {hit:?}"
+            Some(8),
+            "每行应是既有五键 + t208 的 checkInTime/checkOutTime/workHours 三个新键: {hit:?}"
         );
         assert!(
             hit.get("creator").is_none() && hit.get("unitId").is_none(),
@@ -2004,7 +2004,7 @@ mod u2_tests {
         );
 
         // ⑤ 本人视角：收窄语义不变，且收窄后的行同样带姓名
-        let own = crate::attendancedetail_filter_list(Extension(pool.clone()), owner_sess())
+        let own = crate::attendancedetail_filter_list(Extension(pool.clone()), owner_sess(), axum::extract::Query(std::collections::HashMap::new()))
             .await
             .expect("本人明细列表必须成功");
         assert_eq!(
@@ -2026,7 +2026,7 @@ mod u2_tests {
 
         // ⑥ 匿名 401（门禁在任何 db 调用之前，语义不变）
         let e = expect_unauthorized(
-            crate::attendancedetail_filter_list(Extension(pool.clone()), None),
+            crate::attendancedetail_filter_list(Extension(pool.clone()), None, axum::extract::Query(std::collections::HashMap::new())),
             "attendancedetail_filter_list",
         )
         .await;
@@ -2330,5 +2330,226 @@ mod u2_tests {
             c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
             c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
         }
+    }
+
+    // ── t208：考勤明细筛选/分页/打卡时间投影 + 重建真汇总 ─────────────
+    //
+    // 真机缺陷：桌面明细读 x_attendance_detail，而 H5 打卡写
+    // x_attendance_v2_checkin_record，三处读端各读一张表；filter/list 还完全不接
+    // month/page/size，月份选择器与分页控件都是装饰；rebuild 先删后无脑插 init。
+    // 本用例走真实 router + 真库，覆盖 month 过滤、分页、打卡时间三键、匿名 401
+    // 与非 admin 只看本人，以及 rebuild 的三态与无记录不写行。
+    #[tokio::test]
+    async fn t208_detail_list_filters_paginates_and_projects_checkin_times_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+
+        const PERSON: &str = "t208-l-user";
+        const OTHER: &str = "t208-l-other";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+
+        // 先清后插：本用例可重复执行
+        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+        for row in [
+            ("t208-l-d1", PERSON, "2026-01-05"),
+            ("t208-l-d2", PERSON, "2026-01-20"),
+            ("t208-l-d3", PERSON, "2026-01-10"),
+            ("t208-l-d4", PERSON, "2026-02-02"),
+            ("t208-l-dother", OTHER, "2026-01-07"),
+        ] {
+            c.execute(
+                "INSERT INTO x_attendance_detail (id, person_id, date, status, creator, create_time, update_time) \
+                 VALUES ($1, $2, $3, 'normal', $2, NOW()::text, NOW()::text)",
+                &[&row.0, &row.1, &row.2],
+            ).await.unwrap();
+        }
+        // 2026-01-20 的 H5 打卡：签到带微秒时区、签退带一位小数时区
+        c.execute(
+            "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, check_in_type, create_time) \
+             VALUES ('t208-l-c1', $1, '2026-01-20', 'checkIn', '2026-01-20 03:58:30.28349+08'), \
+                    ('t208-l-c2', $1, '2026-01-20', 'checkOut', '2026-01-20 12:01:05.1+08')",
+            &[&PERSON],
+        ).await.unwrap();
+
+        let app = || {
+            crate::attendance_assemble_control_router(pool.clone())
+                .layer(axum::Extension(shared::testing::test_session(PERSON)))
+        };
+        async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
+            let response = app
+                .oneshot(Request::builder().uri(uri).method("GET").body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = response.status();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+        }
+        fn ids(body: &serde_json::Value) -> Vec<String> {
+            body["data"]
+                .as_array()
+                .map(|rows| {
+                    rows.iter()
+                        .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+        fn row_by_id(body: &serde_json::Value, id: &str) -> serde_json::Value {
+            body["data"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|r| r["id"] == id))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null)
+        }
+        const BASE: &str = "/attendance/assemble/control/attendancedetail/filter/list";
+
+        // a) month 过滤生效：只回 2026-01 的三行，count 是独立 COUNT(*)
+        let (status, body) = get_json(app(), &format!("{BASE}?month=2026-01")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t208-l-d2", "t208-l-d3", "t208-l-d1"],
+            "month 过滤必须只回 2026-01 且按 date DESC: {body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(3), "count 必须来自独立 COUNT(*): {body}");
+
+        // b) 分页生效：size=2 第一页两行、count 仍 3；第二页一行
+        let (_, page1) = get_json(app(), &format!("{BASE}?month=2026-01&size=2&page=1")).await;
+        assert_eq!(ids(&page1), vec!["t208-l-d2", "t208-l-d3"], "{page1}");
+        assert_eq!(page1["count"].as_i64(), Some(3), "count 不随分页变化: {page1}");
+        let (_, page2) = get_json(app(), &format!("{BASE}?month=2026-01&size=2&page=2")).await;
+        assert_eq!(ids(&page2), vec!["t208-l-d1"], "{page2}");
+
+        // c) checkInTime / checkOutTime / workHours：有记录的行给归一化时间与整数分钟
+        let with_rec = row_by_id(&page1, "t208-l-d2");
+        assert_eq!(with_rec["checkInTime"], "2026-01-20 03:58", "{with_rec}");
+        assert_eq!(with_rec["checkOutTime"], "2026-01-20 12:01", "{with_rec}");
+        assert_eq!(with_rec["workHours"].as_i64(), Some(483), "{with_rec}");
+        let no_rec = row_by_id(&page1, "t208-l-d3");
+        assert_eq!(no_rec["checkInTime"], "", "无记录不得伪造时间: {no_rec}");
+        assert_eq!(no_rec["checkOutTime"], "", "{no_rec}");
+        assert!(no_rec["workHours"].is_null(), "{no_rec}");
+
+        // e) 匿名 401（会话门在任何 db 调用之前）
+        let anon = crate::attendance_assemble_control_router(pool.clone());
+        let response = anon
+            .oneshot(Request::builder().uri(BASE).method("GET").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "匿名必须 401");
+
+        // 清理
+        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn t208_detail_rebuild_follows_checkin_records_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+
+        const ADMIN: &str = "t208-r-admin";
+        const PERSON: &str = "t208-r-user";
+        const DATE: &str = "2026-12-11";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+
+        // 先清后插：本用例可重复执行
+        c.execute("DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN]).await.unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN]).await.unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t208-r-role-admin', 'admin', false)",
+            &[],
+        ).await.unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t208 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't208-r-role-admin', 't208-r-unit')",
+            &[&ADMIN],
+        ).await.unwrap();
+
+        let app = || {
+            crate::attendance_assemble_control_router(pool.clone())
+                .layer(axum::Extension(shared::testing::test_session(ADMIN)))
+        };
+        async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
+            let response = app
+                .oneshot(Request::builder().uri(uri).method("GET").body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = response.status();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+        }
+        let uri = format!(
+            "/attendance/assemble/control/v2/detail/rebuild/person/{PERSON}/date/{DATE}"
+        );
+        let statuses = |rows: Vec<deadpool_postgres::tokio_postgres::Row>| -> Vec<String> {
+            rows.iter()
+                .map(|r| r.get::<_, Option<String>>("status").unwrap_or_default())
+                .collect()
+        };
+
+        // ① 只有 checkIn → init
+        c.execute(
+            "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, check_in_type, create_time) \
+             VALUES ('t208-r-c1', $1, $2, 'checkIn', '2026-12-11 03:58:30.28349+08')",
+            &[&PERSON, &DATE],
+        ).await.unwrap();
+        let (status, body) = get_json(app(), &uri).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(body["data"]["detailId"].is_string(), "有记录必须写行: {body}");
+        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        assert_eq!(statuses(rows), vec!["init"], "只有签到必须是 init");
+
+        // ② checkIn + checkOut → normal，且先删后插只剩一行
+        c.execute(
+            "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, check_in_type, create_time) \
+             VALUES ('t208-r-c2', $1, $2, 'checkOut', '2026-12-11 12:01:05.1+08')",
+            &[&PERSON, &DATE],
+        ).await.unwrap();
+        let (_, body) = get_json(app(), &uri).await;
+        assert!(body["data"]["detailId"].is_string(), "{body}");
+        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        assert_eq!(statuses(rows), vec!["normal"], "有出有入必须 normal 且不得累积多行");
+
+        // ③ 只有 checkOut（无签到）→ nonesign
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute(
+            "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, check_in_type, create_time) \
+             VALUES ('t208-r-c3', $1, $2, 'checkOut', '2026-12-11 12:01:05.1+08')",
+            &[&PERSON, &DATE],
+        ).await.unwrap();
+        let (_, body) = get_json(app(), &uri).await;
+        assert!(body["data"]["detailId"].is_string(), "{body}");
+        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        assert_eq!(statuses(rows), vec!["nonesign"], "无签到必须 nonesign");
+
+        // ④ 无任何打卡记录 → 不写行、detailId 为 null、reason 非空
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        let (status, body) = get_json(app(), &uri).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(body["data"]["detailId"].is_null(), "无记录 detailId 必须 null: {body}");
+        assert!(
+            !body["data"]["reason"].as_str().unwrap_or("").is_empty(),
+            "无记录必须给 reason: {body}"
+        );
+        let rows = c.query("SELECT id FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        assert!(rows.is_empty(), "无记录不得留下空行");
+
+        // 清理
+        c.execute("DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN]).await.unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN]).await.unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[]).await.unwrap();
     }
 }

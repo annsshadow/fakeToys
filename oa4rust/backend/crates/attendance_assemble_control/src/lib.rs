@@ -3,7 +3,7 @@
 
 #![allow(dead_code, non_snake_case)]
 use axum::{
-    extract::{Extension, Path},
+    extract::{Extension, Path, Query},
     Json, Router,
 };
 use deadpool_postgres::Pool;
@@ -161,6 +161,42 @@ async fn resolve_person_names(
     }
 
     Ok(names)
+}
+
+/// t208：把打卡记录的 create_time（如 2026-12-11 03:58:30.28349+08）归一化为
+/// 分钟级 YYYY-MM-DD HH:MM：去掉秒、微秒与时区后缀；形状不识别时原样返回。
+fn normalize_minute_time(raw: &str) -> String {
+    let s = raw.trim().replace('T', " ");
+    let b = s.as_bytes();
+    if b.len() >= 16 && b[4] == b'-' && b[7] == b'-' && b[10] == b' ' && b[13] == b':' {
+        return s.get(..16).unwrap_or(s.as_str()).to_string();
+    }
+    s
+}
+
+/// t208：YYYY-MM-DD HH:MM → 自 1970-01-01 起的分钟数（用于算工时差）。
+/// 纯日历算法（Howard Hinnant days_from_civil），不引入时区。
+fn minutes_since_epoch(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 16 {
+        return None;
+    }
+    let year: i64 = s.get(0..4)?.parse().ok()?;
+    let month: i64 = s.get(5..7)?.parse().ok()?;
+    let day: i64 = s.get(8..10)?.parse().ok()?;
+    let hour: i64 = s.get(11..13)?.parse().ok()?;
+    let minute: i64 = s.get(14..16)?.parse().ok()?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 {
+        return None;
+    }
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    Some(days * 1440 + hour * 60 + minute)
 }
 
 /// 读归属谓词（写进 SQL `WHERE`，NULL fail-closed）：行的任一带归属列命中本人，
@@ -1410,22 +1446,55 @@ pub async fn attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth(
 }
 
 /// GET /attendance/assemble/control/attendancedetail/filter/list
+///
+/// t208：支持 query 参数 month（YYYY-MM，空/缺省不限）、page（默认 1）、
+/// size（默认 20，clamp 1..=200）：SQL 真过滤真分页，count 是同一谓词的独立
+/// COUNT(*)（不再是本页行数）。明细行在既有五键之后追加
+/// checkInTime / checkOutTime / workHours：来源是本页 (person_id, date)
+/// 对应的 H5 打卡记录（x_attendance_v2_checkin_record，一次组合 ANY 查询）。
 pub async fn attendancedetail_filter_list(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let session = require_session(session)?;
     let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
+    let month = query.get("month").map(|m| m.trim()).unwrap_or("").to_string();
+    let page = query
+        .get("page")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .unwrap_or(1)
+        .max(1);
+    let size = query
+        .get("size")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .unwrap_or(20)
+        .clamp(1, 200);
+    let offset = page.saturating_sub(1).saturating_mul(size);
+
     let rows = client
         .query(
             "SELECT id, person_id, date, status, creator FROM x_attendance_detail \
-             WHERE ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
-            &[&scope],
+             WHERE ($1::text IS NULL OR person_id = $1::text) \
+               AND ($2 = '' OR date LIKE $2 || '%') \
+             ORDER BY date DESC, id LIMIT $3 OFFSET $4",
+            &[&scope, &month, &size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let count: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS n FROM x_attendance_detail \
+             WHERE ($1::text IS NULL OR person_id = $1::text) \
+               AND ($2 = '' OR date LIKE $2 || '%')",
+            &[&scope, &month],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("n");
 
     // t168：先把本页 person_id 批量解析成姓名（一次或两次 ANY 查询，不逐行查库）。
     let person_ids: Vec<String> = rows
@@ -1434,10 +1503,73 @@ pub async fn attendancedetail_filter_list(
         .collect();
     let names = resolve_person_names(&client, &person_ids).await?;
 
+    // t208：本页 (person_id, date) 的打卡记录一次批量查出，按人+日期归并。
+    // 不逐行查库；无记录的人/日期在三键上给空串/null，绝不伪造时间。
+    let mut user_ids: Vec<String> = Vec::new();
+    let mut dates: Vec<String> = Vec::new();
+    for row in rows.iter() {
+        let pid = row.get::<_, Option<String>>("person_id").unwrap_or_default();
+        let day = row.get::<_, Option<String>>("date").unwrap_or_default();
+        if !pid.is_empty() && !user_ids.contains(&pid) {
+            user_ids.push(pid);
+        }
+        if !day.is_empty() && !dates.contains(&day) {
+            dates.push(day);
+        }
+    }
+    let mut checkins: std::collections::HashMap<(String, String), Vec<(String, String)>> =
+        std::collections::HashMap::new();
+    if !user_ids.is_empty() && !dates.is_empty() {
+        let rec_rows = client
+            .query(
+                "SELECT user_id, record_date_string, check_in_type, create_time \
+                 FROM x_attendance_v2_checkin_record \
+                 WHERE user_id = ANY($1) AND record_date_string = ANY($2)",
+                &[&user_ids, &dates],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        for rec in rec_rows.iter() {
+            let key = (
+                rec.get::<_, Option<String>>("user_id").unwrap_or_default(),
+                rec.get::<_, Option<String>>("record_date_string").unwrap_or_default(),
+            );
+            checkins.entry(key).or_default().push((
+                rec.get::<_, Option<String>>("check_in_type").unwrap_or_default(),
+                rec.get::<_, Option<String>>("create_time").unwrap_or_default(),
+            ));
+        }
+    }
+
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
             let person_id = row.get::<_, Option<String>>("person_id").unwrap_or_default();
+            let day = row.get::<_, Option<String>>("date").unwrap_or_default();
+            let mut check_in_time = String::new();
+            let mut check_out_time = String::new();
+            if let Some(records) = checkins.get(&(person_id.clone(), day)) {
+                for (kind, raw) in records {
+                    let minute = normalize_minute_time(raw);
+                    if minute.is_empty() {
+                        continue;
+                    }
+                    if kind.eq_ignore_ascii_case("checkIn") {
+                        if check_in_time.is_empty() || minute < check_in_time {
+                            check_in_time = minute;
+                        }
+                    } else if kind.eq_ignore_ascii_case("checkOut") && minute > check_out_time {
+                        check_out_time = minute;
+                    }
+                }
+            }
+            let work_hours = match (
+                minutes_since_epoch(&check_in_time),
+                minutes_since_epoch(&check_out_time),
+            ) {
+                (Some(start), Some(end)) => Value::Number(serde_json::Number::from(end - start)),
+                _ => Value::Null,
+            };
             Value::Object(serde_json::Map::from_iter([
                 (
                     "id".to_string(),
@@ -1464,11 +1596,14 @@ pub async fn attendancedetail_filter_list(
                     "personName".to_string(),
                     Value::String(names.get(&person_id).cloned().unwrap_or_default()),
                 ),
+                // t208：打卡时间归一化为分钟级 YYYY-MM-DD HH:MM，无记录时空串/null。
+                ("checkInTime".to_string(), Value::String(check_in_time)),
+                ("checkOutTime".to_string(), Value::String(check_out_time)),
+                ("workHours".to_string(), work_hours),
             ]))
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         count,
@@ -8588,6 +8723,12 @@ pub async fn v2_appeal_end_process(
 // ── v2 detail（4 个） ──────────────────────────────────────────────
 
 /// GET /attendance/assemble/control/v2/detail/rebuild/person/{person}/date/{date}
+///
+/// t208：按当日打卡记录真汇总，不再无脑写 init：
+/// - 有 checkIn 且有 checkOut → normal；
+/// - 有 checkIn 无 checkOut → init（当日流程未完成，既不判正常也不判缺卡）；
+/// - 无 checkIn → nonesign；
+/// - 当日无任何打卡记录 → 不写行，返回 {value:true, detailId:null, reason:...}。
 pub async fn v2_detail_rebuild_person_date(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
@@ -8616,12 +8757,52 @@ pub async fn v2_detail_rebuild_person_date(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    let records = client
+        .query(
+            "SELECT check_in_type, create_time FROM x_attendance_v2_checkin_record \
+             WHERE user_id = $1 AND record_date_string = $2",
+            &[&person, &date],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut has_check_in = false;
+    let mut has_check_out = false;
+    for rec in records.iter() {
+        let kind: String = rec
+            .get::<_, Option<String>>("check_in_type")
+            .unwrap_or_default();
+        if kind.eq_ignore_ascii_case("checkIn") {
+            has_check_in = true;
+        } else if kind.eq_ignore_ascii_case("checkOut") {
+            has_check_out = true;
+        }
+    }
+    if records.is_empty() {
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("value".to_string(), Value::Bool(true)),
+                ("detailId".to_string(), Value::Null),
+                (
+                    "reason".to_string(),
+                    Value::String("当日无打卡记录，未生成考勤明细".to_string()),
+                ),
+            ]),
+        ))));
+    }
+    let status = if has_check_in && has_check_out {
+        "normal"
+    } else if has_check_in {
+        "init"
+    } else {
+        "nonesign"
+    };
+
     let new_id = uuid::Uuid::new_v4().to_string();
     client
         .execute(
             "INSERT INTO x_attendance_detail (id, person_id, date, status, creator_person, creator, create_time, update_time) \
-             VALUES ($1, $2, $3, 'init', $4, $5, NOW(), NOW())",
-            &[&new_id, &person, &date, &session.person_unique, &session.person_unique],
+             VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())",
+            &[&new_id, &person, &date, &status, &session.person_unique, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
