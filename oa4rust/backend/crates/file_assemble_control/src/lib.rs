@@ -5104,7 +5104,8 @@ async fn u2_read_multipart_upload(
             .bytes()
             .await
             .map_err(|_| AppError::BadRequest("unreadable upload field".to_string()))?;
-        if field_name.as_deref() == Some("folderId") {
+        // t42：前端 FormData 有 folderId / folder_id 两种写法，同义都认。
+        if matches!(field_name.as_deref(), Some("folderId") | Some("folder_id")) {
             let value = String::from_utf8_lossy(&data).trim().to_string();
             if !value.is_empty() {
                 folder_id = Some(value);

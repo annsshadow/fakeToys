@@ -766,22 +766,23 @@ mod u2_tests {
 
     // ── t47：上传接受 multipart folderId 并落真实目录（x_file.folder_id）──────────
 
-    fn multipart_upload(folder_id: Option<&str>) -> Body {
+    fn multipart_upload_named(field: &str, folder_id: Option<&str>) -> Body {
         let mut body = String::from(
             "--xboundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"t47-upload.txt\"\r\nContent-Type: text/plain\r\n\r\nhello t47\r\n",
         );
         // folderId 故意放在文件字段之后：读取端必须遍历完整个 multipart。
         if let Some(fid) = folder_id {
             body.push_str(&format!(
-                "--xboundary\r\nContent-Disposition: form-data; name=\"folderId\"\r\n\r\n{fid}\r\n"
+                "--xboundary\r\nContent-Disposition: form-data; name=\"{field}\"\r\n\r\n{fid}\r\n"
             ));
         }
         body.push_str("--xboundary--\r\n");
         Body::from(body)
     }
 
-    async fn upload_call(
+    async fn upload_call_named(
         pool: deadpool_postgres::Pool,
+        field: &str,
         folder_id: Option<&str>,
     ) -> (StatusCode, serde_json::Value) {
         let response = crate::router(pool)
@@ -791,7 +792,7 @@ mod u2_tests {
                     .method("POST")
                     .header("content-type", "multipart/form-data; boundary=xboundary")
                     .extension(test_session())
-                    .body(multipart_upload(folder_id))
+                    .body(multipart_upload_named(field, folder_id))
                     .unwrap(),
             )
             .await
@@ -804,6 +805,13 @@ mod u2_tests {
             status,
             serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
         )
+    }
+
+    async fn upload_call(
+        pool: deadpool_postgres::Pool,
+        folder_id: Option<&str>,
+    ) -> (StatusCode, serde_json::Value) {
+        upload_call_named(pool, "folderId", folder_id).await
     }
 
     #[tokio::test]
@@ -830,21 +838,56 @@ mod u2_tests {
         let (status, body) = upload_call(pool.clone(), None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "root");
+        eprintln!("① 不传 folderId: status={status} folderId={}", body["data"]["folderId"]);
         let root_file_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // ② 传自己的自建目录 → 落该目录 id。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-own")).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "t47-folder-own");
+        eprintln!("② 自建目录: status={status} folderId={}", body["data"]["folderId"]);
         let own_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ②' folder_id 同义字段名（FormData 两种写法都认）→ 同样落该目录。
+        let (status, body) = upload_call_named(pool.clone(), "folder_id", Some("t47-folder-own")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["folderId"], "t47-folder-own");
+        eprintln!("②' folder_id 同义字段: status={status} folderId={}", body["data"]["folderId"]);
+        let alias_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ②'' 该目录 list 能读到刚上传的文件（读端同一 x_file.folder_id 口径）。
+        let response = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/list/t47-folder-own")
+                    .method("GET")
+                    .extension(test_session())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let list_status = response.status();
+        let list_bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let list: serde_json::Value = serde_json::from_slice(&list_bytes).unwrap_or(serde_json::Value::Null);
+        let listed: Vec<String> = list["data"]
+            .as_array()
+            .map(|rows| rows.iter().filter_map(|r| r["id"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        assert_eq!(list_status, StatusCode::OK, "{list}");
+        assert!(listed.contains(&own_file_id), "目录 list 必须能读到 folderId 上传的文件: {list}");
+        assert!(listed.contains(&alias_file_id), "目录 list 必须能读到 folder_id 上传的文件: {list}");
+        eprintln!("②'' 目录 list: status={list_status} ids={listed:?}");
 
         // ③ 传他人目录 → 403（复用 require_owner，不另写归属门）。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-other")).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        eprintln!("③ 他人目录: status={status} body={body}");
 
         // ④ 传不存在的目录 → 404。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-missing")).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+        eprintln!("④ 不存在目录: status={status} body={body}");
 
         // 落库值核对：folder_id 是真实目录 id，不再常量。
         let row = client
@@ -865,7 +908,7 @@ mod u2_tests {
         );
 
         // 清理：上传行、blob 行与目录夹具。
-        for id in [&root_file_id, &own_file_id] {
+        for id in [&root_file_id, &own_file_id, &alias_file_id] {
             let _ = client
                 .execute(
                     "DELETE FROM x_blob_storage WHERE key LIKE $1",
