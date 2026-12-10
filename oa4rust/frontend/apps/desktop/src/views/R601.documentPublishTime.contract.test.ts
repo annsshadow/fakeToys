@@ -210,3 +210,79 @@ describe('R601 文档详情发布时间：反证', () => {
     expect(() => guardDocumentOnly(publishAlways)).toThrow()
   })
 })
+
+describe('R601 文档详情发布时间：snake_case 回归（真机失败复现）', () => {
+  /** 真实后端只给 snake_case 时也必须渲染；两个键并存时以 publish_time 为准。 */
+  function guardSnakeCaseFirst(src = SRC): void {
+    const only = evalPublish({ publish_time: '2026-12-10 21:41:46.34207' }, src)
+    if (only !== '2026-12-10 21:41') throw new Error('snake_case publish_time 未渲染：' + only)
+    const both = evalPublish({ publish_time: '2026-12-10 21:41:46.34207', publishTime: '2026-12-11 08:05:03.123456' }, src)
+    if (both !== '2026-12-10 21:41') throw new Error('两个键并存时未优先 publish_time：' + both)
+  }
+
+  it('⑨只给 snake_case publish_time：必须渲染该时间（真机失败回归）', async () => {
+    H.documentDetail = { ...H.documentDetail, publish_time: '2026-12-10 21:41:46.34207' }
+    const { host, app } = await mountView()
+    expect(ddFor(host, '发布时间')).toBe('2026-12-10 21:41')
+    app.unmount(); host.remove()
+  })
+
+  it('⑩只给 camelCase publishTime：仍渲染（兼容保留）', async () => {
+    H.documentDetail = { ...H.documentDetail, publishTime: '2026-12-11 08:05:03.123456' }
+    const { host, app } = await mountView()
+    expect(ddFor(host, '发布时间')).toBe('2026-12-11 08:05')
+    app.unmount(); host.remove()
+  })
+
+  it('⑪两个键都缺失或空串：显示「—」，不回退成创建时间', async () => {
+    const first = await mountView()
+    expect(ddFor(first.host, '发布时间')).toBe('—')
+    expect(ddFor(first.host, '创建时间')).toBe('2026-12-01 10:00')
+    first.app.unmount(); first.host.remove()
+    H.documentDetail = { ...H.documentDetail, publish_time: '', publishTime: '' }
+    const second = await mountView()
+    expect(ddFor(second.host, '发布时间')).toBe('—')
+    second.app.unmount(); second.host.remove()
+  })
+
+  it('⑫反证：取键改回只认 camelCase → snake_case 回归用例必红', () => {
+    expect(() => guardSnakeCaseFirst(SRC)).not.toThrow()
+    const camelCaseOnly = SRC.replace('detail.publish_time ? formatBusinessDateTime(detail.publish_time) : ', '')
+    expect(() => guardSnakeCaseFirst(camelCaseOnly)).toThrow()
+  })
+})
+
+describe('R601 文档详情栏目：空串回落（真机空白单元格复现）', () => {
+  function categoryExpr(src = SRC): string {
+    const m = src.match(/<dt>栏目<\/dt><dd>\{\{ (.*?) \}\}<\/dd>/)
+    if (!m) throw new Error('找不到栏目行')
+    return m[1]
+  }
+
+  function evalCategory(detail: Record<string, unknown>, src = SRC): string {
+    const fn = new Function('detail', 'return (' + categoryExpr(src) + ')')
+    return String(fn(detail))
+  }
+
+  /** 空串/纯空白必须回落「—」；有值原样显示且不经时间格式化。 */
+  function guardCategoryEmptyIsDash(src = SRC): void {
+    for (const detail of [{ category_name: '' }, { category_name: '   ' }, { category_name: '　' }, { category: '' }, { column: '' }]) {
+      const v = evalCategory(detail, src)
+      if (v !== '—') throw new Error('栏目空值未回落「—」：' + JSON.stringify(v))
+    }
+    const named = evalCategory({ category_name: '研发文档', category: '旧栏目' }, src)
+    if (named !== '研发文档') throw new Error('栏目有值未原样显示：' + named)
+    const raw = evalCategory({ category_name: '2026-12-10 21:41:46' }, src)
+    if (raw !== '2026-12-10 21:41:46') throw new Error('栏目被当作时间格式化：' + raw)
+  }
+
+  it('⑬category_name 为空串/空白：栏目必须显示「—」而不是空白', () => {
+    expect(() => guardCategoryEmptyIsDash(SRC)).not.toThrow()
+  })
+
+  it('⑭反证：兜底改回纯 ?? → 栏目回归用例必红', () => {
+    expect(() => guardCategoryEmptyIsDash(SRC)).not.toThrow()
+    const plainNullish = SRC.replace(").trim() || '—'", ')')
+    expect(() => guardCategoryEmptyIsDash(plainNullish)).toThrow()
+  })
+})
