@@ -508,6 +508,137 @@ pub(crate) async fn resolve_application_name<C: deadpool_postgres::GenericClient
     Ok(name)
 }
 
+/// t113：把「审批完成 → 已办投影 `pp_c_taskcompleted`」收成单一写入口，三条完成路径共用。
+///
+/// 此前只有 `task_complete` 写这张表；`work_complete` 与 u2 `work_processing_signal`
+/// 完成工作/信号处理后不留痕，导致「已办」列表为空，而 surface 的撤回门禁
+/// （`assemble_surface` 按 xjob + xperson 查该表）依赖这一行判定持有关系 ——
+/// 缺投影等于撤回校验可绕过。三条路径统一在本函数落一行。
+///
+/// 列映射（032 migration 既有列）：`xid`=`task_id`，`xjob`/`job_id`=任务所属 work，
+/// `xtitle`/`xstartTime`/`xcreateTime`/`xapplication`/`xprocess`/`creator_person` 取自
+/// `x_work`（`creator_person` = `x_work.creator`），`xperson`=任务负责人（`x_task.person`），
+/// `xactivityUnique`=`x_task.activity_token`，`xcreatorPerson`/`creator`=传入的会话操作人，
+/// `xcompletedTime`/`xupdateTime`/`update_time`=传入的 `completed_time`。
+///
+/// 名称列不伪造：`xapplicationName` 走 `resolve_application_name`，`xprocessName` 查
+/// `x_process_definition.name`（按 `xprocess` 的 id 匹配、`deleted_at IS NULL`）；
+/// 解析不到一律落空串，**绝不回退成裸 id**（真机旧行 `xprocessName` 直接是 UUID）。
+/// `xserial` 当前 = 任务 id，不是真流水号（全仓无流水号生成者）。
+/// `xcreatorIdentity`/`xcreatorUnit`/`xapplicationAlias` 保持空值，不伪造身份/别名。
+///
+/// 幂等：该表唯一索引全部非唯一，重复调用会插重复行；幂等由调用方保证
+/// （`work_complete` 先 `SELECT ... task_status <> 'completed'` 再逐条投影，最后才批量 UPDATE；
+/// 另外两条路径本身只处理单个未完成任务）。
+pub(crate) async fn insert_taskcompleted_projection<C: deadpool_postgres::GenericClient>(
+    db: &C,
+    task_id: &str,
+    actor: &str,
+    completed_time: &str,
+    task_status: &str,
+) -> Result<String, AppError> {
+    let task_row = db
+        .query_opt(
+            "SELECT work, person, activity_token FROM x_task WHERE id = $1",
+            &[&task_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    let work_id: String = task_row
+        .get::<_, Option<String>>("work")
+        .unwrap_or_default();
+    let task_person: String = task_row
+        .get::<_, Option<String>>("person")
+        .unwrap_or_default();
+    let activity_token: String = task_row
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
+    let work_row = db
+        .query_opt(
+            "SELECT title, create_time, start_time, application, process, creator FROM x_work WHERE id = $1",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let work_title: String = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<String>>("title"))
+        .unwrap_or_default();
+    let work_process: String = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<String>>("process"))
+        .unwrap_or_default();
+    let work_app: String = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<String>>("application"))
+        .unwrap_or_default();
+    let work_creator: String = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<String>>("creator"))
+        .unwrap_or_default();
+    let fmt_ts = |t: chrono::NaiveDateTime| t.to_string();
+    let start_time = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<chrono::NaiveDateTime>>("start_time"))
+        .map(fmt_ts)
+        .unwrap_or_default();
+    let create_time = work_row
+        .as_ref()
+        .and_then(|r| r.get::<_, Option<chrono::NaiveDateTime>>("create_time"))
+        .map(fmt_ts)
+        .unwrap_or_default();
+    let application_name = resolve_application_name(db, &work_id)
+        .await?
+        .unwrap_or_default();
+    let process_name: String = db
+        .query_opt(
+            "SELECT name FROM x_process_definition WHERE id = $1 AND deleted_at IS NULL LIMIT 1",
+            &[&work_process],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("name"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_default();
+    let completed_id = Uuid::new_v4().to_string();
+    db.execute(
+        "INSERT INTO pp_c_taskcompleted \
+         (xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \
+          xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xserial, xperson, \
+          \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", id, create_time, update_time, creator, creator_person, task_status, job_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)",
+        &[
+            &task_id,
+            &work_id,
+            &work_title,
+            &start_time,
+            &completed_time,
+            &actor,
+            &work_app,
+            &application_name,
+            &work_process,
+            &process_name,
+            &task_id,
+            &task_person,
+            &activity_token,
+            &create_time,
+            &completed_time,
+            &completed_id,
+            &create_time,
+            &completed_time,
+            &actor,
+            &work_creator,
+            &task_status,
+            &work_id,
+        ],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(completed_id)
+}
+
 /// 从流程定义 JSON 中按 activity id 解析业务名：name 去空白非空则用之，否则回退 id；
 /// 定义 JSON 缺失/不可解析/找不到 activity 返回 None（由投影 fallback 兜底）。
 pub(crate) fn resolve_activity_name_from_definition(
@@ -3789,6 +3920,28 @@ pub async fn work_complete(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t113：归档前先取「仍未完成」的任务 id（判据与下面那条批量 UPDATE 完全一致：
+    // `task_status != 'completed'`），逐条在同一事务内补写已办投影，最后才批量置完成。
+    // 顺序不能反：先 UPDATE 再查会查不到任何行 —— 「已办」仍为空；反过来先查后改，
+    // 重复调用时第二次查不到未完成任务，也不会给同一任务插第二行。
+    let pending_task_ids: Vec<String> = tx
+        .query(
+            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2",
+            &[&id, &"completed"],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .iter()
+        .map(|r| r.get::<_, String>("id"))
+        .collect();
+    let completed_time = chrono::Local::now()
+        .naive_local()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    for pending_id in &pending_task_ids {
+        insert_taskcompleted_projection(&tx, pending_id, &session.person_unique, &completed_time, "completed")
+            .await?;
+    }
     tx.execute(
         "UPDATE x_task SET task_status = $1 WHERE work = $2 AND task_status != $3",
         &[&"completed", &id, &"completed"],
@@ -3954,82 +4107,15 @@ pub async fn task_complete(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    // R314 D1：已办列表读端点查 pp_c_taskcompleted（assemble_surface），此前写侧只写
-    // x_task / x_record / x_work，导致审批完成后「已办」仍为空。这里在同一个事务内
-    // 补写一条已办记录，字段映射到该表既有列（032 migration 定义），xperson 存任务负责人，
-    // xcreatorPerson 用会话操作人（真实审批人，与 x_record.creator 同口径）。
-    let completed_id = Uuid::new_v4().to_string();
-    let work_row = tx
-        .query_opt(
-            "SELECT title, process, application, creator, create_time, start_time FROM x_work WHERE id = $1",
-            &[&work_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let work_title: String = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<String>>("title"))
-        .unwrap_or_default();
-    let work_process: String = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<String>>("process"))
-        .unwrap_or_default();
-    let work_app: String = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<String>>("application"))
-        .unwrap_or_default();
-    let work_creator: String = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<String>>("creator"))
-        .unwrap_or_default();
-    let fmt_ts = |t: chrono::NaiveDateTime| t.to_string();
-    let start_time = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<chrono::NaiveDateTime>>("start_time"))
-        .map(fmt_ts)
-        .unwrap_or_default();
-    let create_time = work_row
-        .as_ref()
-        .and_then(|r| r.get::<_, Option<chrono::NaiveDateTime>>("create_time"))
-        .map(fmt_ts)
-        .unwrap_or_default();
+    // R314 D1 + t113：已办投影统一走 insert_taskcompleted_projection（同一事务内补写），
+    // 三条完成路径共用一份列映射；xapplicationName / xprocessName 由 helper 解析成可读名，
+    // xperson 存任务负责人，xcreatorPerson 用会话操作人（真实审批人，与 x_record.creator 同口径）。
     let completed_time = chrono::Local::now()
         .naive_local()
         .format("%Y-%m-%d %H:%M:%S")
         .to_string();
-    tx.execute(
-        "INSERT INTO pp_c_taskcompleted \
-         (xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \
-          xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xserial, xperson, \
-          \"xactivityUnique\", \"xcreateTime\", \"xupdateTime\", id, create_time, update_time, creator, creator_person, task_status, job_id) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)",
-        &[
-            &id.clone(),
-            &work_id.to_string(),
-            &work_title,
-            &start_time,
-            &completed_time,
-            &session.person_unique,
-            &work_app.clone(),
-            &work_app,
-            &work_process.clone(),
-            &work_process,
-            &id,
-            &task_person,
-            &activity_token,
-            &create_time,
-            &completed_time,
-            &completed_id,
-            &create_time,
-            &completed_time,
-            &creator,
-            &work_creator,
-            &"completed",
-            &work_id.to_string(),
-        ],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    insert_taskcompleted_projection(&tx, &id, &session.person_unique, &completed_time, "completed")
+        .await?;
     // FOR UPDATE 防并发双取：两个审批人同时 complete 时各自事务都认领同一 pending
     // 任务（后写覆盖前写）；加行锁后后者阻塞至前者提交，EvalPlanQual 重估发现
     // task_status 已非 pending → 正确走终点分支。
