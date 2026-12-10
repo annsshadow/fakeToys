@@ -1092,7 +1092,7 @@ mod u2_tests {
         assert_eq!(proc_row["name"], "T88SRCH Process");
         assert_eq!(proc_row["category"], "t88srch-cat");
 
-        // ── 组织域：id/name/category 三键，绝不带 PII ──
+        // ── 组织域：id/name/category/unitName 四键，绝不带 PII ──
         let person_rows = data["personList"].as_array().unwrap();
         let by_name_row = person_rows
             .iter()
@@ -1106,7 +1106,12 @@ mod u2_tests {
             .keys()
             .map(String::as_str)
             .collect();
-        assert_eq!(row_keys.len(), 3, "person row must only carry id/name/category: {by_name_row}");
+        assert_eq!(
+            row_keys.len(),
+            4,
+            "person row must only carry id/name/category/unitName: {by_name_row}"
+        );
+        assert!(row_keys.contains(&"unitName"), "unitName key required: {by_name_row}");
         assert!(!row_keys.contains(&"mobile"), "personList must not leak mobile: {by_name_row}");
         assert!(!row_keys.contains(&"email"), "personList must not leak email: {by_name_row}");
         // mobile 参与匹配（只命中不投影）。
@@ -1423,6 +1428,143 @@ mod u2_tests {
                 extra,
                 vec!["category_name"],
                 "only category_name may be added: {manager_row}"
+            );
+        }
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
+
+
+    /// t188：全局搜索 POST /queryview/search 的 docList / personList 带可展示副标题来源：
+    /// docList 追加 categoryName（x_cms_column.name，软删/空 id → 空串），
+    /// personList 追加 unitName（x_org_unit.name，空 unit → 空串）；既有键逐字不变。
+    #[tokio::test]
+    async fn t188_search_subtitle_sources_real_db() {
+        if !is_db_available().await {
+            eprintln!("skipping t188_search_subtitle_sources_real_db: db not reachable");
+            return;
+        }
+        const DOC_HIT: &str = "t188-doc-hit";
+        const DOC_GONE: &str = "t188-doc-gone";
+        const DOC_EMPTY: &str = "t188-doc-empty";
+        const COL: &str = "t188-col";
+        const COL_GONE: &str = "t188-col-gone";
+        const PERSON_HIT: &str = "t188-person-hit";
+        const PERSON_EMPTY: &str = "t188-person-empty";
+        const UNIT: &str = "t188-unit";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t188-doc-hit', 't188-doc-gone', 't188-doc-empty')",
+            "DELETE FROM x_cms_column WHERE id IN ('t188-col', 't188-col-gone')",
+            "DELETE FROM x_org_person WHERE id IN ('t188-person-hit', 't188-person-empty')",
+            "DELETE FROM x_org_unit WHERE id = 't188-unit'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) VALUES ($1, 't188 栏目', 'active'), ($2, 't188 已删栏目', 'active')",
+                    &[&COL, &COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1",
+                    &[&COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't188 hit', 't188 body', $4, $2, $4, 'draft'), \
+                            ($5, 't188 gone', 't188 body', $4, $3, $4, 'draft'), \
+                            ($6, 't188 empty', 't188 body', $4, '', $4, 'draft')",
+                    &[&DOC_HIT, &COL, &COL_GONE, &OWNER, &DOC_GONE, &DOC_EMPTY],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_unit (id, name) VALUES ($1, 't188 部门')",
+                    &[&UNIT],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, unit_id) VALUES ($1, 't188 person hit', $3), ($2, 't188 person empty', NULL)",
+                    &[&PERSON_HIT, &PERSON_EMPTY, &UNIT],
+                )
+                .await
+                .unwrap();
+        }
+
+        let (status, json) = call(
+            "POST",
+            "/queryview/search",
+            Some(json!({ "key": "t188" })),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "search: {json}");
+        let docs = json["data"]["docList"]
+            .as_array()
+            .expect("docList array")
+            .clone();
+        let find_doc = |id: &str| {
+            docs.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("doc {id} not in docList: {json}"))
+        };
+        let hit = find_doc(DOC_HIT);
+        assert_eq!(hit["categoryName"], "t188 栏目");
+        assert_eq!(
+            hit["category"], "",
+            "existing category key must stay empty string"
+        );
+        assert_eq!(hit["title"], "t188 hit");
+        assert_eq!(hit["status"], "draft");
+        assert_eq!(
+            find_doc(DOC_GONE)["categoryName"],
+            "",
+            "soft-deleted column must not resolve"
+        );
+        assert_eq!(find_doc(DOC_EMPTY)["categoryName"], "");
+
+        let persons = json["data"]["personList"]
+            .as_array()
+            .expect("personList array")
+            .clone();
+        let find_person = |id: &str| {
+            persons
+                .iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("person {id} not in personList: {json}"))
+        };
+        let p = find_person(PERSON_HIT);
+        assert_eq!(p["unitName"], "t188 部门");
+        assert_eq!(
+            p["category"], UNIT,
+            "existing category key must stay the raw unit_id"
+        );
+        assert_eq!(p["name"], "t188 person hit");
+        let pe = find_person(PERSON_EMPTY);
+        assert_eq!(pe["unitName"], "");
+        assert_eq!(pe["category"], "");
+
+        // 匿名：三组仍是空数组且不报错（既有行为不得弱化）。
+        let (status, json) =
+            call("POST", "/queryview/search", Some(json!({ "key": "t188" })), None).await;
+        assert_eq!(status, StatusCode::OK, "anonymous: {json}");
+        for key in ["docList", "processList", "personList"] {
+            assert_eq!(
+                json["data"][key],
+                json!([]),
+                "anonymous {key} must stay empty: {json}"
             );
         }
 
