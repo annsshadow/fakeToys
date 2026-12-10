@@ -43,6 +43,11 @@
           <h2>{{ selectedProcessId ? selectedProcessName : '流程表单' }}</h2>
           <span class="o2-panel-head__meta">{{ selectedProcessId ? '按绑定表单填报' : '未选择流程' }}</span>
         </div>
+        <div v-if="draftError" role="alert" class="sp-state sp-error" data-testid="start-draft-error">{{ draftError }}</div>
+        <div v-if="draftNotice" class="sp-draft-notice" role="status" data-testid="start-draft-notice">
+          <NoticeBar tone="info" :text="draftNotice" />
+          <router-link to="/approval/draft">前往草稿箱</router-link>
+        </div>
         <p v-if="!selectedProcessId" role="status" class="sp-state">从左侧选择要发起的流程</p>
         <p v-else-if="detailQuery.isLoading.value" role="status" class="sp-state">流程定义加载中...</p>
         <div v-else-if="detailError" role="alert" class="sp-state sp-error">
@@ -83,11 +88,6 @@
           </template>
           <div v-if="submitError" role="alert" class="sp-state sp-error" data-testid="start-submit-error">{{ submitError }}</div>
           <p v-if="submitNotice" role="status" class="sp-state">{{ submitNotice }}</p>
-          <div v-if="draftError" role="alert" class="sp-state sp-error" data-testid="start-draft-error">{{ draftError }}</div>
-          <div v-if="draftNotice" class="sp-draft-notice" role="status" data-testid="start-draft-notice">
-            <NoticeBar tone="info" :text="draftNotice" />
-            <router-link to="/approval/draft">前往草稿箱</router-link>
-          </div>
           <div class="sp-actions">
             <button
               type="button"
@@ -354,13 +354,36 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+const draftProcessId = ref('')
+const draftProcessName = ref('')
+const draftAutoSelected = ref(false)
+/** 草稿记录的流程只在已加载清单里匹配成功时自动选中；匹配不到只如实提示，不凭空造流程。 */
+function selectDraftProcess(): void {
+  const target = draftProcessId.value
+  if (!target || draftAutoSelected.value) return
+  const matched = processes.value.find((p) => p.id === target)
+  if (!matched) {
+    // 流程清单还在加载时先不下结论，等 watch(processes) 加载完再来一次。
+    if (processesQuery.isLoading.value) return
+    draftNotice.value = '已载入草稿，但草稿记录的流程当前不可发起，请重新选择流程'
+    return
+  }
+  draftAutoSelected.value = true
+  selectedProcessId.value = matched.id
+  selectedProcessName.value = matched.displayName || draftProcessName.value
+  draftNotice.value = '已载入草稿，已按草稿记录选中流程，请核对内容后发起'
+  // 表单定义已就绪时立即叠加草稿值；否则由 watch(definition) 在定义到达后叠加。
+  if (definition.value) applyDraftToForm()
+}
+watch(processes, selectDraftProcess)
+
 async function loadDraft(id: string): Promise<void> {
   if (!id) return
   draftError.value = ''
   draftNotice.value = ''
   try {
-    const response = (await draftService.get(id)) as { data?: { title?: string; xtitle?: string; data?: unknown } }
-    const payload: { title?: string; xtitle?: string; data?: unknown } = response?.data ?? {}
+    const response = (await draftService.get(id)) as { data?: { title?: string; xtitle?: string; process?: string; xprocess?: string; processName?: string; xprocessName?: string; data?: unknown } }
+    const payload = response?.data ?? {}
     const raw = payload.data
     const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, FormValue>) : {}
     const draftTitle = String(payload.title ?? payload.xtitle ?? '')
@@ -368,7 +391,9 @@ async function loadDraft(id: string): Promise<void> {
     if (draftTitle) title.value = draftTitle
     if (definition.value) applyDraftToForm()
     else values.value = data
-    draftNotice.value = '已载入草稿，请选择对应流程后核对内容'
+    draftProcessId.value = String(payload.process ?? payload.xprocess ?? '')
+    draftProcessName.value = String(payload.processName ?? payload.xprocessName ?? '')
+    selectDraftProcess()
   } catch (error) {
     draftError.value = describeFailure('草稿加载失败', error)
   }
