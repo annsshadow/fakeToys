@@ -105,6 +105,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { StatusTag } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
+import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
 import { TASK_STATUS_LABELS, TASK_STATUS_TONES, isTaskStatusActionable, taskStatusBlockReason } from '../utils/taskStatus'
 import { describeFailure, requireSuccess } from './envelopeGuard'
@@ -169,16 +170,22 @@ function displayTaskTitle(title: unknown): string {
   return displayTodoTitle(stripped, undefined, '新审批')
 }
 
-const formFields = computed<Array<{ key: string; label: string }>>(() => {
+/** 表单值 → 可编辑文本：布尔/数字走 String()；null/undefined 视为无值（不把字面量 "null" 回写）；对象/数组不进入表单。 */
+function formValueText(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return ''
+  return String(value)
+}
+const formFields = computed<Array<{ key: string; label: string; value: string }>>(() => {
   const raw = basic.value.formData ?? basic.value.form ?? basic.value.data
   if (!raw || typeof raw !== 'object') return []
   return Object.entries(raw as Record<string, unknown>)
     .filter(([, value]) => typeof value !== 'object' || value === null)
-    .map(([key]) => ({ key, label: key }))
+    .map(([key, value]) => ({ key, label: formFieldLabel(key), value: formValueText(value) }))
 })
 const formValues = reactive<Record<string, string>>({})
 watch(formFields, (fields) => {
-  for (const field of fields) if (!(field.key in formValues)) formValues[field.key] = ''
+  for (const field of fields) if (!(field.key in formValues)) formValues[field.key] = field.value
 }, { immediate: true })
 const formLoading = computed(() => query.isLoading.value)
 const formError = computed(() => loadError.value)
