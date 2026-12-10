@@ -1227,4 +1227,257 @@ mod u2_tests {
             let _ = client.execute(sql, &[]).await;
         }
     }
+
+    // ── t116：file 域根目录哨兵收敛 + 目录树会话门/归属 ──────────────────────
+    //
+    // 根因①：list_files 把路径值当字面量等值比较（folder_id = $1），而上传端恒落
+    //   "root"、桌面端用 '0' 作根目录哨兵、H5 用 ''/"root" —— 同一个根目录有三种
+    //   写法却只有 "root" 能命中，桌面根目录页因此永远空。
+    // 根因②：folder / folder2 四个目录 handler 无会话门、无归属谓词，任意匿名或
+    //   他人用户都能枚举全库目录树（IDOR）。
+    // 本用例断言：三种写法归一后同批行；非根目录 id 行为不变；他人目录不可见；
+    //   admin 全量；匿名 401。
+
+    const T116_OWNER: &str = "t116-owner@u2@P";
+    const T116_OTHER: &str = "t116-other@u2@P";
+    const T116_ADMIN: &str = "t116-admin@u2@P";
+
+    fn ids_of(body: &serde_json::Value) -> Vec<String> {
+        body["data"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|row| row["id"].as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    async fn cleanup_t116(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't116-%'",
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't116-fd-%'",
+            "DELETE FROM auth_person_role WHERE person_id = 't116-person'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+        let _ = client
+            .execute(
+                "DELETE FROM auth_person WHERE id = 't116-person' OR unique_id = $1",
+                &[&T116_ADMIN],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_role WHERE id = 't116-role'", &[])
+            .await;
+    }
+
+    async fn seed_t116(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        // x_file：根目录三种真实落库形态（'root' / 空串 / NULL）+ 子目录 + 他人目录内的文件
+        let rows: [(&str, &str, &str, Option<&str>, &str); 6] = [
+            ("t116-f-root-1", "root-1.txt", T116_OWNER, Some("root"), "2026-05-01 00:00:01"),
+            ("t116-f-root-empty", "root-empty.txt", T116_OWNER, Some(""), "2026-05-01 00:00:02"),
+            ("t116-f-root-null", "root-null.txt", T116_OWNER, None, "2026-05-01 00:00:03"),
+            ("t116-f-sub-1", "sub-1.txt", T116_OWNER, Some("t116-sub-a"), "2026-05-01 00:00:04"),
+            ("t116-f-other-root", "other-root.txt", T116_OTHER, Some("root"), "2026-05-01 00:00:05"),
+            ("t116-f-other-sub", "other-sub.txt", T116_OTHER, Some("t116-sub-a"), "2026-05-01 00:00:06"),
+        ];
+        for (id, name, creator, folder_id, create_time) in rows {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time, folder_id) \
+                     VALUES ($1, $2, 1, $3, $4, $5)",
+                    &[&id, &name, &creator, &create_time, &folder_id],
+                )
+                .await
+                .unwrap();
+        }
+        // FILE_FOLDER：本人根目录 / 他人根目录 / 本人子目录 / 同一 superior 下的他人子目录
+        let folders: [(&str, &str, Option<&str>); 5] = [
+            ("t116-fd-own", T116_OWNER, None),
+            ("t116-fd-other", T116_OTHER, None),
+            ("t116-fd-own-child", T116_OWNER, Some("t116-fd-own")),
+            ("t116-fd-other-child", T116_OTHER, Some("t116-fd-own")),
+            ("t116-fd-other-root-child", T116_OTHER, Some("t116-fd-other")),
+        ];
+        for (id, person, superior) in folders {
+            client
+                .execute(
+                    "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES ($1, $2, $3, $4)",
+                    &[&id, &id, &person, &superior],
+                )
+                .await
+                .unwrap();
+        }
+        // admin 夹具（口径同 b56-cfg 用例：专用 role/person，不动共享 test_session）
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name, disable) VALUES ('t116-role','admin',false) \
+                 ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ('t116-person', $1, 't116 admin', 'x')",
+                &[&T116_ADMIN],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ('t116-person','t116-role','t116-unit')",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn t116_root_sentinel_and_folder_ownership_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t116(&pool).await;
+        seed_t116(&pool).await;
+
+        // ① 匿名：根目录列举与四个目录端点都必须 401（门位于首个 DB 访问之前）
+        for uri in [
+            "/file/assemble/control/file/list/0",
+            "/file/assemble/control/file/list/root",
+            "/folder/list/top",
+            "/folder/list/t116-fd-own",
+            "/folder2/list/top",
+            "/folder2/list/t116-fd-own",
+        ] {
+            let (status, body) = call_router(crate::router(pool.clone()), "GET", uri).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "无会话必须 401: {uri} -> {body}"
+            );
+        }
+
+        // ② 根目录三种写法（'0' / 'root' / 空白）必须归一到同一批根目录行
+        let mut root_sets: Vec<Vec<String>> = Vec::new();
+        for uri in [
+            "/file/assemble/control/file/list/0",
+            "/file/assemble/control/file/list/root",
+            "/file/assemble/control/file/list/%20",
+        ] {
+            let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} -> {body}");
+            let ids = ids_of(&body);
+            for want in ["t116-f-root-1", "t116-f-root-empty", "t116-f-root-null"] {
+                assert!(
+                    ids.contains(&want.to_string()),
+                    "{uri} 缺根目录行 {want}: {body}"
+                );
+            }
+            assert!(
+                !ids.contains(&"t116-f-other-root".to_string()),
+                "{uri} 越权读到他人根目录文件: {body}"
+            );
+            assert!(
+                !ids.contains(&"t116-f-sub-1".to_string()),
+                "{uri} 不该混入子目录行: {body}"
+            );
+            assert_eq!(
+                body["count"].as_i64(),
+                Some(ids.len() as i64),
+                "{uri} count 必须等于本批行数: {body}"
+            );
+            root_sets.push(ids);
+        }
+        assert_eq!(root_sets[0], root_sets[1], "'0' 与 'root' 必须同批行");
+        assert_eq!(root_sets[1], root_sets[2], "'root' 与空白必须同批行");
+
+        // ③ 非根目录 id：字面量等值 + 归属谓词 + deleted_at 过滤，行为不变
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/file/assemble/control/file/list/t116-sub-a",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let sub_ids = ids_of(&body);
+        assert_eq!(sub_ids, vec!["t116-f-sub-1".to_string()], "{body}");
+        assert!(
+            !sub_ids.contains(&"t116-f-other-sub".to_string()),
+            "子目录列举越权读到他人文件: {body}"
+        );
+
+        // ④ admin 全量：根目录含他人文件
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_ADMIN),
+            "GET",
+            "/file/assemble/control/file/list/0",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_ids = ids_of(&body);
+        assert!(
+            admin_ids.contains(&"t116-f-other-root".to_string()),
+            "admin 应看到全部根目录文件: {body}"
+        );
+
+        // ⑤ 目录树：非 admin 只看自己的目录；admin 全量；匿名已在上方 401
+        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let top_ids = ids_of(&body);
+        assert!(top_ids.contains(&"t116-fd-own".to_string()), "{body}");
+        assert!(!top_ids.contains(&"t116-fd-other".to_string()), "他人目录泄漏: {body}");
+
+        // 同一 superior 下的他人子目录也必须被归属谓词挡住
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let child_ids = ids_of(&body);
+        assert_eq!(child_ids, vec!["t116-fd-own-child".to_string()], "{body}");
+
+        // folder2 是同一 FILE_FOLDER 表的另一入口，口径必须与 folder 一致
+        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder2/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let top2_ids = ids_of(&body);
+        assert!(top2_ids.contains(&"t116-fd-own".to_string()), "{body}");
+        assert!(!top2_ids.contains(&"t116-fd-other".to_string()), "folder2 他人目录泄漏: {body}");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder2/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t116-fd-own-child".to_string()], "{body}");
+
+        // admin 全量（含他人根目录与同 superior 下的他人子目录）
+        let (status, body) = call_router(with_session(pool.clone(), T116_ADMIN), "GET", "/folder/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_top = ids_of(&body);
+        assert!(admin_top.contains(&"t116-fd-other".to_string()), "{body}");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_ADMIN),
+            "GET",
+            "/folder/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_child = ids_of(&body);
+        assert!(admin_child.contains(&"t116-fd-other-child".to_string()), "{body}");
+
+        cleanup_t116(&pool).await;
+    }
 }

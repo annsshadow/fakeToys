@@ -286,15 +286,23 @@ pub async fn list_files(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // t116：根目录哨兵归一 —— '0' / '' / 'root' 是同一根目录的三种写法。
+    // 上传端恒落字面量 "root"（见 upload_file 的 folder_id 归一），桌面
+    // ContentFilesView 用 '0' 作根哨兵、H5 用 ''/root；读端三者必须等价，
+    // 否则桌面根目录页永远空列表（真机 GET /file/list/0 → 200 空 data）。
+    let root_token = folder_id.trim();
+    let is_root = root_token.is_empty() || root_token == "0" || root_token == "root";
     // 读侧归属：本人 OR 管理员；creator 为空的历史行仅管理员可见（fail-closed）。
     let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
 
     let rows = client
         .query(
             "SELECT id, name, path, size, creator, create_time, update_time, folder_id \
-              FROM x_file WHERE folder_id = $1 AND deleted_at IS NULL \
+              FROM x_file WHERE deleted_at IS NULL \
+              AND (($4::bool AND (folder_id = 'root' OR folder_id IS NULL OR TRIM(folder_id) = '')) \
+                   OR (NOT $4::bool AND folder_id = $1)) \
               AND ($2::bool OR LOWER(TRIM(creator)) = LOWER(TRIM($3))) ORDER BY create_time::timestamp DESC",
-            &[&folder_id, &admin, &sess.person_unique],
+            &[&folder_id, &admin, &sess.person_unique, &is_root],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3810,10 +3818,22 @@ pub async fn file_id_download_stream(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn folder_list_top(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：目录树是他人资产，无会话先 401（读侧与写侧同档，门在首个 DB 访问之前）。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // 归属：非 admin 只回自己的目录（person = 会话人），admin 全量。
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
-        .query("SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name", &[])
+        .query(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+              WHERE (superior IS NULL OR superior = '') \
+                AND ($1::bool OR LOWER(TRIM(person)) = LOWER(TRIM($2))) ORDER BY name",
+            &[&admin, &sess.person_unique],
+        )
         .await?;
     let data: Vec<Value> = rows
         .iter()
@@ -3849,13 +3869,18 @@ pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<
 #[allow(non_snake_case)]
 pub async fn folder_list_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：子目录列表同样带会话门 + owner 过滤，非 admin 只见自己的子目录。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
         .query(
-            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 ORDER BY name",
-            &[&id],
+            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 \
+              AND ($2::bool OR LOWER(TRIM(person)) = LOWER(TRIM($3))) ORDER BY name",
+            &[&id, &admin, &sess.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3956,10 +3981,19 @@ pub async fn folder2_batch_download(
 #[allow(non_snake_case)]
 pub async fn folder2_list_top(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：folder2 与 folder 同一 FILE_FOLDER 表，门禁口径必须一致。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
-        .query("SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name LIMIT 20", &[])
+        .query(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+              WHERE (superior IS NULL OR superior = '') \
+                AND ($1::bool OR LOWER(TRIM(person)) = LOWER(TRIM($2))) ORDER BY name LIMIT 20",
+            &[&admin, &sess.person_unique],
+        )
         .await?;
     let data: Vec<Value> = rows
         .iter()
@@ -3995,9 +4029,10 @@ pub async fn folder2_list_top(
 #[allow(non_snake_case)]
 pub async fn folder2_list_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    folder_list_id(pool, axum::extract::Path(id)).await
+    folder_list_id(pool, session, axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
