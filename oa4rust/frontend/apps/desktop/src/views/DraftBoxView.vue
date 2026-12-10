@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { AsyncState, ConfirmDialog, DataTable, EmptyState, NoticeBar, PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
 import type { TableColumn } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * 审批与任务 · 草稿箱：列表 / 继续编辑 / 删除全部走 /processplatform/assemble/surface/draft 真端点。
@@ -56,7 +57,9 @@ function draftProcessName(row: Record<string, unknown>): string {
   return raw || '—'
 }
 function draftTime(row: Record<string, unknown>): string {
-  return String(row.createTime ?? row.xcreateTime ?? '').trim() || '—'
+  // 后端时间戳带微秒与时区后缀：统一到分钟（YYYY-MM-DD HH:mm），空值保留「—」。
+  const raw = String(row.createTime ?? row.xcreateTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '—'
 }
 const DRAFT_STATUS_LABELS: Record<string, string> = { draft: '草稿', started: '已发起' }
 function draftStatus(row: Record<string, unknown>): string {

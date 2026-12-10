@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { computed, ref } from 'vue'
-import { parseServerDate } from '../utils/date'
+import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -281,9 +281,8 @@ async function emptyRecycle() {
 }
 
 function formatDate(d?: string) {
-  if (!d) return '-'
-  const date = parseServerDate(d)
-  return date ? date.toLocaleString('zh-CN') : String(d)
+  // 与全站列表一致：YYYY-MM-DD HH:mm（不再用 toLocaleString 的斜杠格式）；空值保留「-」。
+  return d ? formatBusinessDateTime(d) : '-'
 }
 
 loadItems()
