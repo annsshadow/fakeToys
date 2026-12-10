@@ -1469,20 +1469,36 @@ pub async fn task_id_urge(
     u4_require_actors(&pool.0, &session, U4ActorKey::Task, &id).await?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE id = $2",
-        &[&"urged", &id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let row = tx
         .query_opt(
-            "SELECT id, title, work, activity, activity_token, person FROM x_task WHERE id = $1",
+            "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // t157：催办只留痕，绝不改任务状态。
+    // 原实现在事务里 UPDATE x_task SET task_status='urged'，而待办谓词是
+    // task_status IN ('active','pending','processing') → 一催办待办就消失，
+    // 详情页也因「已催办」不可办理。催办的语义只是「通知办理人尽快处理」，
+    // 不得改变任务可办理性；状态痕迹由下面的 x_record 承担。
+    // 已结束的任务没有可催办的办理人，显式拒绝且不写 x_record。
+    let task_status: String = row
+        .get::<_, Option<String>>("task_status")
+        .unwrap_or_default();
+    let finished_label = match task_status.as_str() {
+        "completed" => Some("已完成"),
+        "rejected" => Some("已拒绝"),
+        "expired" => Some("已过期"),
+        "cancelled" | "canceled" => Some("已取消"),
+        _ => None,
+    };
+    if let Some(label) = finished_label {
+        tx.commit().await?;
+        return Err(AppError::BadRequest(format!(
+            "该任务已结束（当前状态：{label}），无需催办"
+        )));
+    }
     // t148：催办必须能按 work 维度读到 —— 原先只落 task_id、work_id 留 NULL，而审批详情
     // 的「流转记录/工作日志」按 work_id 读 x_record（t140 口径），于是催办永不出现。
     // work 取本任务所属 x_work（上面 SELECT 已取出该列）；work 为空（历史脏行）时允许

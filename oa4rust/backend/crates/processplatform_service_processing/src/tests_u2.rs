@@ -984,8 +984,8 @@ mod tests_u2 {
     //
     // 修法（只动这一处写端）：复用事务内已有的 SELECT 取到的 x_task.work 补 work_id
     // 列（该列为空串时绑 NULL，不伪造 UUID）；creator 改记触发催办的会话人。content
-    // 文案 "task urged" 与 x_task.task_status='urged' 的语义都不变 —— 这是读端口径
-    // 对齐，不是状态机改动。
+    // 文案 "task urged" 不变；t157 起催办不再改 x_task.task_status（原先写 'urged'），
+    // 本单只校 x_record 的 work_id / creator，不涉及状态机。
     //
     // 红线：touch_touchdelay / touch_urge（另两条 x_record 写路径）、routes.rs、
     // DDL、读端 SQL 一行未改（本用例只能看到 task_id_urge 的效果）。
@@ -1174,6 +1174,202 @@ mod tests_u2 {
         );
 
         cleanup_t148(&pool).await;
+    }
+
+    // ── t157：催办不得改变任务状态（否则待办从「待我审批」消失、详情不可办理） ──
+
+    const T157_A_OWNER: &str = "t157-a-owner";
+    const T157_A_WORK: &str = "t157-a-wk";
+    const T157_A_ACTIVE: &str = "t157-a-task-active";
+    const T157_A_PRESSED: &str = "t157-a-task-pressed";
+
+    const T157_B_OWNER: &str = "t157-b-owner";
+    const T157_B_WORK: &str = "t157-b-wk";
+    const T157_B_DONE: &str = "t157-b-task-completed";
+
+    /// 两个用例各自一套前缀（t157-a- / t157-b-）：并行跑时互不清理对方夹具。
+    async fn cleanup_t157(pool: &Pool, prefix: &str, owner: &str) {
+        let c = pool.get().await.unwrap();
+        let like = format!("{prefix}%");
+        c.execute("DELETE FROM x_record WHERE task_id LIKE $1 OR work_id LIKE $1", &[&like])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_task WHERE id LIKE $1 OR work LIKE $1", &[&like])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE $1", &[&like])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&owner.to_string()])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&owner.to_string()])
+            .await
+            .unwrap();
+    }
+
+    async fn seed_t157(pool: &Pool, work: &str, owner: &str, tasks: &[(&str, &str)]) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+             VALUES ($1, 't157 work', 't157', 't157', 'processing', $2)",
+            &[&work.to_string(), &owner.to_string()],
+        )
+        .await
+        .unwrap();
+        for (task_id, status) in tasks {
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+                 VALUES ($1, 't157 task', $2, 'default', 't157-token', $3, $4)",
+                &[
+                    &task_id.to_string(),
+                    &work.to_string(),
+                    &owner.to_string(),
+                    &status.to_string(),
+                ],
+            )
+            .await
+            .unwrap();
+        }
+        shared::testing::upsert_fixture_person(&c, owner, owner, owner).await;
+    }
+
+    async fn task_status_t157(pool: &Pool, task_id: &str) -> String {
+        let c = pool.get().await.unwrap();
+        c.query_one("SELECT task_status FROM x_task WHERE id = $1", &[&task_id.to_string()])
+            .await
+            .unwrap()
+            .get::<_, Option<String>>("task_status")
+            .unwrap_or_default()
+    }
+
+    async fn record_rows_t157(pool: &Pool, task_id: &str) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one("SELECT COUNT(*) AS n FROM x_record WHERE task_id = $1", &[&task_id.to_string()])
+            .await
+            .unwrap()
+            .get::<_, i64>("n")
+    }
+
+    async fn todo_predicate_hits_t157(pool: &Pool, task_id: &str) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COUNT(*) AS n FROM x_task WHERE id = $1 AND task_status IN ('active','pending','processing')",
+            &[&task_id.to_string()],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("n")
+    }
+
+    /// ①③：未结束任务催办后 task_status 逐字不变（active 与 pressed 各验一次），
+    /// 且仍在待办谓词命中集合内；顺带复核 t148 的 work_id / creator 不回退。
+    #[tokio::test]
+    async fn t157_urge_keeps_task_status_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t157(&pool, "t157-a-", T157_A_OWNER).await;
+        seed_t157(
+            &pool,
+            T157_A_WORK,
+            T157_A_OWNER,
+            &[(T157_A_ACTIVE, "active"), (T157_A_PRESSED, "pressed")],
+        )
+        .await;
+
+        for (task_id, expected) in [(T157_A_ACTIVE, "active"), (T157_A_PRESSED, "pressed")] {
+            let before = task_status_t157(&pool, task_id).await;
+            assert_eq!(before, expected, "夹具状态应为 {expected}");
+            let _ = crate::task_id_urge(
+                Extension(pool.clone()),
+                Some(Extension(sess(T157_A_OWNER))),
+                axum::extract::Path(task_id.to_string()),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("未结束任务（{expected}）必须允许催办，实得 {e:?}"));
+            assert_eq!(
+                task_status_t157(&pool, task_id).await,
+                before,
+                "催办不得改变任务状态（{expected}）"
+            );
+            if expected == "active" {
+                // 待办谓词只收 active/pending/processing（pressed 本就不在其中），
+                // 故这条只对 active 夹具断言「催办后待办不消失」。
+                assert_eq!(
+                    todo_predicate_hits_t157(&pool, task_id).await,
+                    1,
+                    "催办后任务必须仍在待办谓词（active/pending/processing）命中集合内"
+                );
+            }
+        }
+
+        // t148 不回退：催办行按 work 维度可读，creator 是会话人，content 不变。
+        let c = pool.get().await.unwrap();
+        let rec = c
+            .query_one(
+                "SELECT work_id, creator, content FROM x_record WHERE task_id = $1 AND record_type = 'urge' ORDER BY create_time DESC LIMIT 1",
+                &[&T157_A_ACTIVE.to_string()],
+            )
+            .await
+            .expect("催办必须写 x_record");
+        assert_eq!(
+            rec.get::<_, Option<String>>("work_id").as_deref(),
+            Some(T157_A_WORK),
+            "催办记录 work_id 必须是任务所属 work"
+        );
+        assert_eq!(
+            rec.get::<_, Option<String>>("creator").unwrap_or_default(),
+            T157_A_OWNER,
+            "催办记录 creator 必须是会话人"
+        );
+        assert_eq!(
+            rec.get::<_, Option<String>>("content").unwrap_or_default(),
+            "task urged"
+        );
+
+        cleanup_t157(&pool, "t157-a-", T157_A_OWNER).await;
+    }
+
+    /// ②：已结束任务催办返回 BadRequest（中文提示），且不写 x_record、不改状态。
+    #[tokio::test]
+    async fn t157_urge_rejects_finished_task_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t157(&pool, "t157-b-", T157_B_OWNER).await;
+        seed_t157(&pool, T157_B_WORK, T157_B_OWNER, &[(T157_B_DONE, "completed")]).await;
+
+        match crate::task_id_urge(
+            Extension(pool.clone()),
+            Some(Extension(sess(T157_B_OWNER))),
+            axum::extract::Path(T157_B_DONE.to_string()),
+        )
+        .await
+        {
+            Err(AppError::BadRequest(msg)) => {
+                assert!(msg.contains("已完成"), "中文提示应带当前状态，实得：{msg}");
+                assert!(msg.contains("无需催办"), "中文提示应说明无需催办，实得：{msg}");
+            }
+            Err(other) => panic!("已完成任务催办应返回 BadRequest，实得错误 {other:?}"),
+            Ok(_) => panic!("已完成任务催办必须被拒绝，实得成功"),
+        }
+        assert_eq!(
+            record_rows_t157(&pool, T157_B_DONE).await,
+            0,
+            "已结束任务不得写 x_record"
+        );
+        assert_eq!(
+            task_status_t157(&pool, T157_B_DONE).await,
+            "completed",
+            "被拒绝时更不得改状态"
+        );
+
+        cleanup_t157(&pool, "t157-b-", T157_B_OWNER).await;
     }
 }
 
