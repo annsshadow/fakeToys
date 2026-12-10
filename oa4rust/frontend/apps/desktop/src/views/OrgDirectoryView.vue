@@ -16,7 +16,7 @@
             </span>
           </div>
           <p class="orgchart-hint">展开 / 折叠层级，点击部门按部门筛选名册。</p>
-          <p class="orgchart-hint" data-testid="org-dept-parent-hint">父部门：{{ selectedUnitId ? selectedUnitId : '顶级' }}</p>
+          <p class="orgchart-hint" data-testid="org-dept-parent-hint">父部门：{{ deptParentLabel }}<template v-if="selectedUnitId"> · 当前选中：{{ selectedUnitName ? selectedUnitName + '（' + selectedUnitId + '）' : selectedUnitId }}</template></p>
           <form v-if="deptForm === 'create' || deptForm === 'rename'" class="o2-searchbar" data-testid="org-dept-form" @submit.prevent="submitDeptForm">
             <span class="o2-searchbar__field">
               <label class="o2-searchbar__label" for="org-dept-name">{{ deptForm === 'create' ? '新部门名称' : '部门新名称' }}</label>
@@ -28,7 +28,7 @@
             </span>
           </form>
           <div v-if="deptForm === 'delete'" class="o2-searchbar" data-testid="org-dept-delete-confirm">
-            <span class="o2-searchbar__field">确认删除部门 {{ selectedUnitId }}？（后端软删，人员不随删）</span>
+            <span class="o2-searchbar__field">确认删除部门「{{ findUnitName(selectedUnitId) || selectedUnitId }}」？（后端软删，人员不随删）</span>
             <span class="o2-searchbar__actions">
               <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="deptSaving" @click="confirmDeptDelete">确认删除</button>
               <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelDeptForm">取消</button>
@@ -279,6 +279,30 @@ function findUnitName(id: string): string {
   walk(departments.value)
   return found
 }
+/** 选中部门在树里的原始行：用于读 parentId/parent_id，而不是把选中 id 当父部门。 */
+function findUnitRow(id: string): Record<string, unknown> | null {
+  let found: Record<string, unknown> | null = null
+  function walk(rows: Record<string, unknown>[]): void {
+    for (const row of rows) {
+      if (found) return
+      if (String(row.id ?? row.name ?? '') === id) { found = row; return }
+      const children = row.children
+      if (Array.isArray(children)) walk(children as Record<string, unknown>[])
+    }
+  }
+  walk(departments.value)
+  return found
+}
+const selectedUnitName = computed(() => findUnitName(selectedUnitId.value))
+/** 父部门：未选中或选中顶级 → 「顶级」；否则父部门名，查不到回落 parentId 本身（绝不回落选中部门自己的 id）。 */
+const deptParentLabel = computed(() => {
+  const id = selectedUnitId.value
+  if (!id) return '顶级'
+  const row = findUnitRow(id)
+  const parentId = String(row?.parentId ?? row?.parent_id ?? '')
+  if (!parentId) return '顶级'
+  return findUnitName(parentId) || parentId
+})
 function openDeptCreate(): void { deptForm.value = 'create'; deptName.value = ''; deptError.value = ''; deptMessage.value = '' }
 function openDeptRename(): void {
   if (!selectedUnitId.value) { deptError.value = '请先在部门树中选中部门'; return }
@@ -320,8 +344,9 @@ async function confirmDeptDelete(): Promise<void> {
   deptSaving.value = true
   try {
     const removedId = selectedUnitId.value
+    const removedName = findUnitName(removedId) || removedId
     await orgPersonService.deleteUnit(removedId)
-    deptMessage.value = '已删除部门 ' + removedId
+    deptMessage.value = '已删除部门 ' + removedName
     selectedUnitId.value = ''
     deptForm.value = ''
     await treeQuery.refetch()
