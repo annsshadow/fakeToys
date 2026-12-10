@@ -413,6 +413,10 @@ function statText(): string {
   font-size: 24rpx;
   color: var(--color-success-text);
 }
+/* 暗色：亮底的 success-text 在深色卡上仅 3.52:1，改用暗色成功令牌（实测 10.36:1）。 */
+[data-theme='dark'] .rec-result {
+  color: var(--dark-success);
+}
 .rec-meta {
   font-size: 24rpx;
   color: var(--color-text-secondary);
