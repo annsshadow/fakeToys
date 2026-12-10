@@ -266,4 +266,131 @@ mod u2_tests {
         .await;
         assert!(matches!(client_err, Err(AppError::Unavailable(_))));
     }
+
+    async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 65536).await.unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    fn ids(j: &serde_json::Value) -> Vec<String> {
+        j["data"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// t85：近期消息/未读读端按会话人过滤，count 是独立总数而不是当前页行数。
+    #[tokio::test]
+    async fn t85_currentperson_instant_reads_filter_by_session_person() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t85-owner@u2@P";
+        let other = "t85-other@u2@P";
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't85-%'", &[])
+            .await
+            .unwrap();
+        for (id, consume, consumed, mtype, ts) in [
+            ("t85-own-unread", owner, false, "text", "2026-04-01 00:00:01"),
+            ("t85-own-read", owner, true, "text", "2026-04-01 00:00:02"),
+            ("t85-own-im", owner, false, "im", "2026-04-01 00:00:03"),
+            ("t85-other-unread", other, false, "text", "2026-04-01 00:00:04"),
+            ("t85-other-read", other, true, "text", "2026-04-01 00:00:05"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$3,'t85-sender',$4,$5,$6,$6)",
+                &[&id, &consume, &format!("t85 {id}"), &consumed, &mtype, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let base = "/message/assemble/communicate/instant/list/currentperson";
+        let owner_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session(owner)))
+        };
+        let other_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session(other)))
+        };
+        let admin_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session("admin")))
+        };
+
+        let cases: Vec<(String, usize, Vec<&str>)> = vec![
+            (format!("{base}/count/100/asc"), 3, vec!["t85-own-unread", "t85-own-read", "t85-own-im"]),
+            (format!("{base}/count/100/desc"), 3, vec!["t85-own-im", "t85-own-read", "t85-own-unread"]),
+            (format!("{base}/consumed/count/100/asc"), 1, vec!["t85-own-read"]),
+            (format!("{base}/consumed/count/100/desc"), 1, vec!["t85-own-read"]),
+            (format!("{base}/noim/count/100/desc"), 2, vec!["t85-own-read", "t85-own-unread"]),
+            (format!("{base}/not/consumed/count/100/asc"), 2, vec!["t85-own-unread", "t85-own-im"]),
+            (format!("{base}/not/consumed/count/100/desc"), 2, vec!["t85-own-im", "t85-own-unread"]),
+        ];
+        for (uri, expected_count, expected_ids) in &cases {
+            let (status, body) = get_json(owner_app(), uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} {body}");
+            let expected: Vec<String> = expected_ids.iter().map(|s| s.to_string()).collect();
+            assert_eq!(ids(&body), expected, "{uri} {body}");
+            assert_eq!(body["count"].as_i64(), Some(*expected_count as i64), "{uri} {body}");
+            assert!(!ids(&body).iter().any(|id| id.starts_with("t85-other")), "{uri} {body}");
+        }
+
+        // count 独立于分页：LIMIT 1 时 data 只有 1 行，count 仍是本人总数 3。
+        let (status, body) = get_json(owner_app(), &format!("{base}/count/1/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body).len(), 1, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(3), "count 必须是总数: {body}");
+
+        // 双视角互换：他人只看到自己的行。
+        let (status, body) = get_json(other_app(), &format!("{base}/count/100/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t85-other-unread", "t85-other-read"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (status, body) = get_json(other_app(), &format!("{base}/not/consumed/count/100/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t85-other-unread"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：只看自己 consume 的行，看不到 t85 种子。
+        for uri in [format!("{base}/count/100/asc"), format!("{base}/consumed/count/100/desc")] {
+            let (status, body) = get_json(admin_app(), &uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} {body}");
+            assert!(!ids(&body).iter().any(|id| id.starts_with("t85-")), "admin 不特赦: {uri} {body}");
+        }
+
+        // 7 条路由无会话一律 401。
+        for (uri, _, _) in &cases {
+            let (status, _) = get_json(crate::router(pool.clone()), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri}");
+        }
+
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't85-%'", &[])
+            .await
+            .unwrap();
+    }
 }
