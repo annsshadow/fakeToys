@@ -40,6 +40,10 @@ const pagedRows = computed(() =>
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 function reload(): void { void qc.invalidateQueries({ queryKey: ['collect', 'list'] }) }
+/** 只有绝对 http(s) 链接才可点：H5 写入的是站内相对深链（/pages/...），在桌面站点打开只会 404。 */
+function isExternalUrl(value: unknown): boolean {
+  return /^https?:\/\//i.test(String(value ?? '').trim())
+}
 
 const columns: TableColumn[] = [
   { key: 'title', label: '标题', width: '180px' },
@@ -175,7 +179,8 @@ async function confirmDelete(): Promise<void> {
               <span class="collect-title">{{ String(row.title ?? '') || '未命名收藏' }}</span>
             </template>
             <template #cell-url="{ row }">
-              <a v-if="String(row.url ?? '')" :href="String(row.url)" target="_blank" rel="noopener noreferrer" class="collect-link" :title="String(row.url)">{{ String(row.url) }}</a>
+              <a v-if="isExternalUrl(row.url)" :href="String(row.url)" target="_blank" rel="noopener noreferrer" class="collect-link" :title="String(row.url)">{{ String(row.url) }}</a>
+              <span v-else-if="String(row.url ?? '').trim()" class="collect-internal" :title="String(row.url)"><span class="collect-internal__tag">移动端页面</span><span class="collect-internal__path">{{ String(row.url) }}</span></span>
               <span v-else>—</span>
             </template>
             <template #cell-createTime="{ row }">{{ formatBusinessDateTime(row.createTime ?? row.create_time ?? '') || '—' }}</template>
@@ -208,6 +213,9 @@ async function confirmDelete(): Promise<void> {
 .collect-form-actions { display: flex; gap: var(--space-2); }
 .collect-title { display: inline-block; min-width: 140px; white-space: nowrap; font-weight: var(--font-weight-semibold); color: var(--ink); }
 .collect-link { display: inline-block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--brand); }
+.collect-internal { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 320px; color: var(--ink-muted); }
+.collect-internal__tag { flex: none; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border-subtle); font-size: var(--font-size-xs); }
+.collect-internal__path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 窄屏下让表格在 o2-table-wrap 内横向滚动，而不是把标题列压成一字一行 */
 .collect-panel :deep(.o2-table) { min-width: 560px; }
 </style>
