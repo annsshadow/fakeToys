@@ -59,7 +59,16 @@
       <p v-if="flowError" class="flow-readonly" role="alert">{{ flowError }}</p>
       <p v-else-if="!flowLogs.length" class="flow-readonly">暂无流转记录（已办记录与流转记录暂无法对应，数据源暂不提供映射）</p>
       <ol v-else class="flow-log-list">
-        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)">{{ formatBusinessDateTime(log.createTime ?? '—') }} · {{ log.id ?? '—' }}</li>
+        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)" class="flow-row" data-testid="done-flow-log-row">
+          <span class="flow-index">{{ i + 1 }}.</span>
+          <span class="flow-action">{{ flowAction(log) }}</span>
+          <span class="flow-person">办理人：{{ String(log.person ?? '').trim() || '—' }}</span>
+          <span class="flow-time">
+            <time v-if="log.createTime" :datetime="String(log.createTime)">{{ flowTime(log) }}</time>
+            <template v-else>时间未知</template>
+          </span>
+          <span v-if="flowContent(log)" class="flow-content">意见：{{ flowContent(log) }}</span>
+        </li>
       </ol>
       <p class="flow-readonly">只读展示，本页不提供审批/编辑操作。</p>
       <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="closeFlow">关闭</button>
@@ -95,6 +104,24 @@ function openFlow(row: DoneRow): void {
   void approvalTaskService.listFlowLog(jobId).then((response: any) => { const list = response?.data?.data ?? response?.data ?? []; flowLogs.value = Array.isArray(list) ? list : [] }).catch((e: any) => { flowError.value = e instanceof Error ? e.message : '流转日志加载失败' })
 }
 function closeFlow(): void { selectedFlow.value = null }
+/** 流转行动作：后端 action 已中文化；缺省用环节名，两者皆空才回落标题。 */
+function flowAction(log: Record<string, unknown>): string {
+  const action = String(log.action ?? '').trim()
+  if (action) return action
+  const activity = String(log.activityName || log.activity || '').trim()
+  if (activity) return activity
+  const title = String(log.title ?? '').trim()
+  return title || '动作未知'
+}
+/** 流转行时间：服务端时间截到分钟；缺值如实说未知，不伪造时间。 */
+function flowTime(log: Record<string, unknown>): string {
+  const raw = String(log.createTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '时间未知'
+}
+/** 流转行意见：后端 content 原文；空值返回空串，模板据此整段隐藏。 */
+function flowContent(log: Record<string, unknown>): string {
+  return String(log.content ?? '').trim()
+}
 function reload(): void { void query.refetch() }
 /** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
 function readableTitle(title?: string, processName?: string): string {
@@ -136,4 +163,7 @@ function processRawHint(row: DoneRow): string {
 .done-time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .done-meta,.flow-readonly{font-size:12px;color:var(--ink-muted)}
 .approval-done-flow{padding:var(--space-4)}
+.flow-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.flow-index{color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.flow-content{flex-basis:100%;color:var(--ink-secondary)}
 </style>
