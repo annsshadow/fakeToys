@@ -6,6 +6,7 @@ import { StatusTag } from '@oa4rust/ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * P4-05：/content/detail/:id 专属内容详情页。
@@ -108,11 +109,11 @@ function reloadAudit(): void { void auditQuery.refetch() }
           <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '—') }}</dd>
           <dt>栏目</dt><dd>{{ String(detail.category ?? detail.column ?? '—') }}</dd>
           <dt>更新人</dt><dd>{{ String(detail.editor ?? detail.updater ?? '—') }}</dd>
-          <dt>更新时间</dt><dd>{{ String(detail.updateTime ?? detail.time ?? '—') }}</dd>
+          <dt>更新时间</dt><dd>{{ detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—' }}</dd>
           <dt v-if="isDocumentSource">状态</dt>
           <dd v-if="isDocumentSource"><StatusTag v-if="documentStatus" :status="documentStatus" /><span v-else>—</span></dd>
           <dt v-if="isDocumentSource">创建时间</dt>
-          <dd v-if="isDocumentSource">{{ String(detail.create_time ?? detail.createTime ?? '—') }}</dd>
+          <dd v-if="isDocumentSource">{{ detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—' }}</dd>
         </dl>
       </section>
 
@@ -144,7 +145,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
             <StatusTag :status="auditAction(row)" :label-map="AUDIT_ACTION_LABELS" :tone-map="AUDIT_ACTION_TONES" />
             <p class="audit-opinion">{{ String(row.opinion ?? '（无审核意见）') }}</p>
             <p class="audit-meta">
-              操作人：{{ String(row.operatorName ?? row.operator ?? '—') }} · 时间：{{ String(row.createTime ?? '—') }}
+              操作人：{{ String(row.operatorName ?? row.operator ?? '—') }} · 时间：{{ row.createTime ? formatBusinessDateTime(row.createTime) : '—' }}
             </p>
           </li>
         </ul>
