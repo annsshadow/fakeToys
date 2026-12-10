@@ -12358,7 +12358,50 @@ pub async fn document_filter_paging_manager_u3(
     u2_require_admin(&pool, &session).await?;
     let (where_clause, params) = document_filter_where(body);
     let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await
+    let Json(mut result) =
+        list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await?;
+    // 栏目名投影：SELECT * 行里只有 category_id，这里批量解析 x_cms_column 注入
+    // category_name（只增键、既有键逐字不变）。软删栏目 / 空 id / 解析不到一律空串，
+    // 绝不回退裸 category_id（t164：审核列表「栏目」列直出 UUID）。
+    if let Some(Value::Array(rows)) = result.data.as_mut() {
+        let ids: Vec<String> = rows
+            .iter()
+            .filter_map(|row| row.get("category_id").and_then(Value::as_str))
+            .filter(|id| !id.is_empty())
+            .map(str::to_string)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let mut names: HashMap<String, String> = HashMap::new();
+        if !ids.is_empty() {
+            let client = shared::db::acquire(&pool).await?;
+            let column_rows = client
+                .query(
+                    "SELECT id, name FROM x_cms_column WHERE id = ANY($1) AND deleted_at IS NULL",
+                    &[&ids],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            for column in column_rows {
+                names.insert(
+                    column.get::<_, String>("id"),
+                    column.get::<_, Option<String>>("name").unwrap_or_default(),
+                );
+            }
+        }
+        for row in rows.iter_mut() {
+            if let Some(object) = row.as_object_mut() {
+                let name = object
+                    .get("category_id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| names.get(id))
+                    .cloned()
+                    .unwrap_or_default();
+                object.insert("category_name".to_string(), Value::String(name));
+            }
+        }
+    }
+    Ok(Json(result))
 }
 
 #[axum::debug_handler]
