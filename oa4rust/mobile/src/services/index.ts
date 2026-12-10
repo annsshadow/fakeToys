@@ -405,6 +405,12 @@ export const calendarApi = {
     mapi.post<CalendarEventRow>('/calendar/event/create', payload),
   /** 删除事件（core calendar，body: id）。 */
   coreEventRemove: (id: string) => mapi.post<CalendarEventRow>('/calendar/event/remove', { id }),
+  // 与 myCalendars 的 list/my 同源（CAL_CALENDAR）：改名/删除都走 calendar crate 的 update/remove，
+  // 不绕 calendar_assemble_control 控制面（该处 update 是 405、ismanager 是 404）。
+  /** 改名个人日历（body: id/name；后端按 createor 校验属主）。 */
+  rename: (calendarId: string, name: string) => mapi.post<CalendarRow>('/calendar/calendar/update', { id: calendarId, name }),
+  /** 删除个人日历（body: id；后端把 status 置 CLOSED）。 */
+  remove: (calendarId: string) => mapi.post<CalendarRow>('/calendar/calendar/remove', { id: calendarId }),
 }
 
 // ─────────────────────────────────────────────────────────────
