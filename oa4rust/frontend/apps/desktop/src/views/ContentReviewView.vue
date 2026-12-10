@@ -106,7 +106,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
             <tbody>
               <tr v-for="row in pendingReviews" :key="String(row.id ?? '')" data-testid="content-review-row" :class="{ selected: selectedReviewId === String(row.id ?? '') }" @click="selectReview(row)">
                 <td class="o2-cell-strong">{{ String(row.title ?? row.name ?? '').trim() ? String(row.title ?? row.name ?? '') : '未命名文档' }}</td>
-                <td>{{ String(row.categoryName ?? row.category_title ?? row.category_id ?? '—') }}</td>
+                <td>{{ String(row.category_name ?? row.categoryName ?? row.category_title ?? row.category_id ?? '—').trim() || '—' }}</td>
                 <td>{{ String(row.creatorName ?? row.submitter ?? row.creator ?? '—') }}</td>
                 <td>{{ row.create_time ? formatBusinessDateTime(row.create_time) : '—' }}</td>
                 <td><StatusTag :status="String(row.status ?? '')" :labelMap="reviewLabelMap" /></td>
