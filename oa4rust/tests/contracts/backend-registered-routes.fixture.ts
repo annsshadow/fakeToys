@@ -7,6 +7,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/ai/assemble/control/ann/create',
   '/ai/assemble/control/ann/delete/{id}',
   '/ai/assemble/control/ann/list',
+  '/ai/assemble/control/ann/update',
   '/andfx/moa/sso/token/{token}/enter/{enterId}',
   '/anonymous/document/filter/list/{id}/next/{count}',
   '/anonymous/document/filter/list/{id}/next/{count}/mockputtopost',
