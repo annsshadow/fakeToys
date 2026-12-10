@@ -21182,6 +21182,7 @@ async fn work_list_my_paging_page_size_size_core(
             "SELECT id, title, process, application, \
              to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time, \
              current_node AS \"currentNode\", \
+             COALESCE(work_status, '') AS work_status, \
              COALESCE((SELECT t.activity FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL ORDER BY t.create_time DESC LIMIT 1), '') AS activity_name \
              FROM x_work WHERE deleted_at IS NULL AND creator = $3 ORDER BY create_time DESC \
              LIMIT $1::bigint OFFSET $2::bigint",
@@ -21224,6 +21225,12 @@ async fn work_list_my_paging_page_size_size_core(
                             .filter(|v| !v.is_empty())
                             .or_else(|| row.get::<_, Option<String>>("activity_name"))
                             .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "workStatus".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("work_status").unwrap_or_default(),
                     ),
                 ),
             ]))
