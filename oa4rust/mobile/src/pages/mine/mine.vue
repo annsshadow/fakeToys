@@ -112,6 +112,92 @@ async function changePassword() {
     pwdSaving.value = false
   }
 }
+
+// ── 个人资料自助编辑（GET /personal/info / PUT /personal/update，对齐桌面 Personal.vue）──
+// 后端 Option 语义：请求里省略的字段保留原值，传空串才是清空；因此只提交脏字段。
+const profileOpen = ref(false)
+const profileSaving = ref(false)
+const profileError = ref('')
+const profileOriginal = ref({ name: '', mobile: '', email: '' })
+const profileForm = ref({ name: '', mobile: '', email: '' })
+
+// 校验只提示、不阻断保存：手机非空时形如 11 位数字，邮箱非空时含 @。
+const profileWarnings = computed(() => {
+  const warnings: string[] = []
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile && !/^\d{11}$/.test(mobile)) warnings.push('手机号通常为 11 位数字')
+  const email = profileForm.value.email.trim()
+  if (email && !email.includes('@')) warnings.push('邮箱通常包含 @')
+  return warnings
+})
+
+async function toggleProfileEdit() {
+  if (profileOpen.value) {
+    profileOpen.value = false
+    profileError.value = ''
+    return
+  }
+  profileError.value = ''
+  let info: any = null
+  try {
+    info = await authApi.info()
+  } catch {
+    // 读不到服务器原始值就退回会话身份，不阻断编辑；保存时后端仍会校验。
+    info = null
+  }
+  const body = info?.data ?? info ?? {}
+  profileOriginal.value = {
+    name: typeof body.name === 'string' ? body.name : (session.user?.name ?? ''),
+    mobile: typeof body.mobile === 'string' ? body.mobile : (session.user?.mobile ?? ''),
+    email: typeof body.email === 'string' ? body.email : (session.user?.email ?? ''),
+  }
+  profileForm.value = { ...profileOriginal.value }
+  profileOpen.value = true
+}
+
+// 只收集被改动的字段：把未改字段也发过去会覆盖原值（尤其空串会清空）。
+function dirtyProfileFields(): Record<string, string> {
+  const original = profileOriginal.value
+  const patch: Record<string, string> = {}
+  const name = profileForm.value.name.trim()
+  if (name !== (original.name ?? '')) patch.name = name
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile !== (original.mobile ?? '')) patch.mobile = mobile
+  const email = profileForm.value.email.trim()
+  if (email !== (original.email ?? '')) patch.email = email
+  return patch
+}
+
+const profileDirty = computed(() => Object.keys(dirtyProfileFields()).length > 0)
+
+async function saveProfile() {
+  if (profileSaving.value) return
+  profileError.value = ''
+  const patch = dirtyProfileFields()
+  if (Object.keys(patch).length === 0) {
+    profileError.value = '没有改动需要保存'
+    return
+  }
+  profileSaving.value = true
+  try {
+    const resp: any = await authApi.updateProfile(patch)
+    // HTTP 200 也可能带业务错误信封，不得进入成功分支。
+    if (resp?.type === 'error' || resp?.success === false) {
+      profileError.value = resp?.message || '资料保存失败'
+      return
+    }
+    // 服务器权威态：强制刷新会话身份，档案区读的是 session.user。
+    await session.init(true)
+    refreshGroups()
+    profileOriginal.value = { ...profileForm.value }
+    profileOpen.value = false
+    feedback.success('资料已更新')
+  } catch (e: unknown) {
+    profileError.value = e instanceof Error ? e.message : '资料保存失败'
+  } finally {
+    profileSaving.value = false
+  }
+}
 </script>
 
 
@@ -144,6 +230,24 @@ async function changePassword() {
           <text class="k">所属部门</text>
           <text class="v">{{ groups.length ? groups.join('、') : '—' }}</text>
         </view>
+      </view>
+
+      <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="编辑资料" @tap="toggleProfileEdit" @keydown.enter="toggleProfileEdit" @keydown.space.prevent="toggleProfileEdit">
+        <text class="entry-k">编辑资料</text>
+        <text class="entry-arrow">{{ profileOpen ? '⌃' : '›' }}</text>
+      </view>
+
+      <view v-if="profileOpen" class="card profile-card" role="form" aria-label="编辑个人资料">
+        <view class="pwd-title">编辑资料</view>
+        <input v-model="profileForm.name" class="pwd-input" type="text" placeholder="姓名" aria-label="姓名" />
+        <input v-model="profileForm.mobile" class="pwd-input" type="text" placeholder="手机号（留空表示清除）" aria-label="手机号" />
+        <input v-model="profileForm.email" class="pwd-input" type="text" placeholder="邮箱（留空表示清除）" aria-label="邮箱" />
+        <view class="profile-hint">留空并保存表示清除该字段；未改动的字段不会提交。</view>
+        <view v-if="profileWarnings.length" class="profile-warn" role="note">{{ profileWarnings.join('；') }}</view>
+        <view v-if="profileError" class="profile-error" role="alert">{{ profileError }}</view>
+        <button class="pwd-btn" :disabled="profileSaving || !profileDirty" @tap="saveProfile">
+          {{ profileSaving ? '保存中…' : '保存资料' }}
+        </button>
       </view>
     </view>
 
@@ -306,6 +410,25 @@ async function changePassword() {
   flex: 1;
   color: var(--color-text-primary);
   font-size: 28rpx;
+}
+.profile-card {
+  display: block;
+  padding: 32rpx 40rpx;
+}
+.profile-hint {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.profile-warn {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.profile-error {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: var(--color-error);
 }
 .theme-card { margin-top: var(--space-2); }
 .theme-state {

@@ -17,8 +17,9 @@ import { describe, expect, it } from 'vitest'
 const src = readFileSync(resolve(import.meta.dirname, 'mine.vue'), 'utf8')
 const pagesJson = readFileSync(resolve(import.meta.dirname, '../../pages.json'), 'utf8')
 const LINES = src.split('\n')
-const TPL_START = 114
-const TPL_END = 209
+// t83 在档案区新增了编辑资料表单，template 不再是固定行号：用锚点推导区间，避免行号漂移误判。
+const TPL_START = src.slice(0, src.indexOf('<template>')).split('\n').length
+const TPL_END = src.slice(0, src.indexOf('</template>')).split('\n').length
 
 function linesWith(needle: string): { line: number; text: string }[] {
   return LINES.map((text, i) => ({ line: i + 1, text })).filter((x) => x.text.includes(needle))
@@ -67,8 +68,11 @@ describe('R66 mine.vue 收藏入口键盘可达契约', () => {
     expect(attr(text, '@keydown.space.prevent'), 'space 须复用 @tap').toBe(tap)
   })
 
-  it('④ 全页 keydown 行数精确 5（原 :188/:197 两处范式 + R7 团队/审核入口未误改）', () => {
-    expect(linesWith('@keydown').length, 'keydown 行数应=5').toBe(5)
+  it('④ 全页 keydown 行数精确 6（原 5 处范式 + t83 编辑资料入口）', () => {
+    expect(linesWith('@keydown').length, 'keydown 行数应=6').toBe(6)
+    const profile = linesWith('@tap="toggleProfileEdit"')[0]
+    expect(profile?.text, 't83 编辑资料入口 enter 范式').toContain('@keydown.enter="toggleProfileEdit"')
+    expect(profile?.text, 't83 编辑资料入口 space 范式').toContain('@keydown.space.prevent="toggleProfileEdit"')
     const theme = linesWith('@tap="toggleTheme"')[0]
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.enter="toggleTheme"')
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.space.prevent="toggleTheme"')
