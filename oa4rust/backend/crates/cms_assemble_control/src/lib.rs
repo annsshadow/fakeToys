@@ -8501,10 +8501,14 @@ pub async fn document_search(
 /// POST /queryview/search —— F2 断裂点修复：前端 SearchApp.vue:80、domainFacades.ts:500、
 /// mobile services/index.ts:417 均以 POST {key} 调用并读取信封 data.designList / data.viewList；
 /// 端点 URL 与请求/响应形状保持不变，数据来自真实表 x_process_surface / x_query_view。
+/// t88：信封只增不改 —— 在 designList/viewList 之外追加 docList（x_cms_data_document，
+/// 读门同 CMS_DOCUMENT_READ_ALLOWED_SQL）、processList（x_process_definition）、
+/// personList（x_org_person，只投影 id/name/category，绝不回 mobile/email）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn queryview_search(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(payload): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let key = payload
@@ -8576,9 +8580,117 @@ pub async fn queryview_search(
         })
         .collect();
 
+    // ── 文档 / 流程 / 组织三域投影（信封只增不改）────────────────────────────
+    // 匿名或空 key：三组一律空数组 —— 不 500、不 403，也不触碰这三张表。
+    let mut doc_list: Vec<Value> = Vec::new();
+    let mut process_list: Vec<Value> = Vec::new();
+    let mut person_list: Vec<Value> = Vec::new();
+    if let Some(sess) = opt_session(&session) {
+        if !key.is_empty() {
+            let person: Option<String> = Some(sess.person_unique.clone());
+            let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
+
+            // 文档域：正文只在 WHERE 里参与匹配，绝不投影到响应；读门与
+            // CMS_DOCUMENT_READ_ALLOWED_SQL 同口径（published 全员、draft 仅
+            // creator/author_id 本人、管理员全可读）。
+            let doc_rows = client
+                .query(
+                    "SELECT id, title, status FROM x_cms_data_document \
+                     WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
+                     AND (status = 'published' \
+                     OR ($2::text IS NOT NULL AND (creator = $2::text OR author_id = $2::text)) \
+                     OR $3::boolean) \
+                     ORDER BY create_time DESC LIMIT $4::bigint",
+                    &[&pattern, &person, &admin, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            doc_list = doc_rows
+                .iter()
+                .map(|row| {
+                    let id = row.get::<_, String>("id");
+                    let title = row.get::<_, Option<String>>("title").unwrap_or_default();
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(id.clone())),
+                        // 标题为空时回退 id，避免搜索结果出现空行。
+                        (
+                            "title".to_string(),
+                            Value::String(if title.is_empty() { id } else { title }),
+                        ),
+                        (
+                            "status".to_string(),
+                            Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
+                        ),
+                        // x_cms_data_document 无 category 列（category_id 指向
+                        // x_cms_categoryinfo），按合同给空串，不编造分类名。
+                        ("category".to_string(), Value::String(String::new())),
+                    ]))
+                })
+                .collect();
+
+            // 流程域：category 是 x_process_definition 的真实列。
+            let process_rows = client
+                .query(
+                    "SELECT id, name, category FROM x_process_definition \
+                     WHERE deleted_at IS NULL AND name ILIKE $1 \
+                     ORDER BY create_time DESC LIMIT $2::bigint",
+                    &[&pattern, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            process_list = process_rows
+                .iter()
+                .map(|row| {
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                        (
+                            "name".to_string(),
+                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                        ),
+                        (
+                            "category".to_string(),
+                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                        ),
+                    ]))
+                })
+                .collect();
+
+            // 组织域：全公司可见面，只回 id/name/category(=unit_id)。mobile 仅参与
+            // 匹配、绝不投影；email 连查都不查 —— 避免 PII 进搜索结果。
+            let person_rows = client
+                .query(
+                    "SELECT id, name, COALESCE(unit_id, '') AS category FROM x_org_person \
+                     WHERE deleted_at IS NULL AND (name ILIKE $1 OR mobile ILIKE $1) \
+                     ORDER BY create_time DESC LIMIT $2::bigint",
+                    &[&pattern, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            person_list = person_rows
+                .iter()
+                .map(|row| {
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                        (
+                            "name".to_string(),
+                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                        ),
+                        (
+                            "category".to_string(),
+                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                        ),
+                    ]))
+                })
+                .collect();
+        }
+    }
+
     let data = Value::Object(serde_json::Map::from_iter([
         ("designList".to_string(), Value::Array(design_list)),
         ("viewList".to_string(), Value::Array(view_list)),
+        ("docList".to_string(), Value::Array(doc_list)),
+        ("processList".to_string(), Value::Array(process_list)),
+        ("personList".to_string(), Value::Array(person_list)),
     ]));
     Ok(Json(ActionResult::success(data)))
 }
