@@ -1823,4 +1823,211 @@ mod u2_tests {
 
         cleanup_t116(&pool).await;
     }
+
+    // ── t193：回收站覆盖文件空间域（x_file）──────────────────────────────
+
+    #[tokio::test]
+    async fn t193_recycle_covers_file_space_domain_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        // t193 专用身份：本用例会调 /recycle/empty，不能与 t51 等并发用例共用 person。
+        let person = "t193-owner@u2@P";
+        let other = "t193-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't193-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't193-%'",
+            "DELETE FROM x_file WHERE id LIKE 't193-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        for (id, name, creator, deleted) in [
+            ("t193-file-1", "t193-file-1.txt", person, true),
+            ("t193-file-other", "t193-file-other.txt", other, true),
+            ("t193-file-live", "t193-file-live.txt", person, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, creator, size, folder_id, create_time, update_time, deleted_at) \
+                     VALUES ($1, $2, $3, 17, 'root', '2026-01-01 00:00:00', '2026-01-01 00:00:00', \
+                             CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[&id, &name, &creator, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // ② 列表：x_file 软删行可见，referenceType=file，扩展名/大小投影；他人与未删除行不可见。
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows = body["data"].as_array().expect("data array");
+        let row = rows
+            .iter()
+            .find(|r| r["id"] == "t193-file-1")
+            .expect("recycle/list must include the soft-deleted x_file row");
+        assert_eq!(row["referenceType"], "file");
+        assert_eq!(row["name"], "t193-file-1.txt");
+        assert_eq!(row["person"], person);
+        assert_eq!(row["extension"], "txt");
+        assert_eq!(row["length"], 17);
+        assert_eq!(row["mimeType"], "");
+        assert!(row["deletedAt"].as_str().unwrap_or_default().len() >= 19);
+        assert!(
+            !rows.iter().any(|r| r["id"] == "t193-file-other"),
+            "他人 x_file 泄漏: {body}"
+        );
+        assert!(
+            !rows.iter().any(|r| r["id"] == "t193-file-live"),
+            "未删除 x_file 不应在回收站: {body}"
+        );
+
+        // ③ 详情 → 恢复 → 列表消失 → 再软删 → 永久删除。
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-file-1").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["referenceType"], "file");
+        assert_eq!(body["data"]["name"], "t193-file-1.txt");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "POST",
+            "/recycle/t193-file-1/resume",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["resumed"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_file WHERE id = 't193-file-1' AND deleted_at IS NULL",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 1);
+        drop(client);
+        let (_, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert!(!body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == "t193-file-1"));
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE x_file SET deleted_at = NOW() WHERE id = 't193-file-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/t193-file-1/delete",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_file WHERE id = 't193-file-1'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+        drop(client);
+
+        // ④ 他人软删 x_file：恢复/永久删除均 403。
+        for (method, uri) in [
+            ("POST", "/recycle/t193-file-other/resume"),
+            ("DELETE", "/recycle/t193-file-other/delete"),
+        ] {
+            let (status, body) =
+                call_router(with_session(pool.clone(), person), method, uri).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{method} {uri}: {body}");
+        }
+
+        // ⑤ 命中顺序：同 id 同时在文档域与 x_file 时，文档域优先（既有顺序）。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t193-order-1','t193 顺序文档',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, creator, size, folder_id, deleted_at) VALUES ('t193-order-1','t193-order-1.txt',$1,1,'root',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-order-1").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["referenceType"], "document", "{body}");
+
+        // ⑥ 清空回收站：文件域、文档域、文件空间域三域同清，返回 value=true。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content, deleted_at) VALUES ('t193-empty-ff','ff.txt',$1,'Zg==',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t193-empty-doc','空文档',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, creator, size, folder_id, deleted_at) VALUES ('t193-empty-file','t193-empty-file.txt',$1,1,'root',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "DELETE", "/recycle/empty").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["value"], true);
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "SELECT COUNT(*) FROM FILE_FILE WHERE id = 't193-empty-ff'",
+            "SELECT COUNT(*) FROM x_cms_data_document WHERE id LIKE 't193-%' AND deleted_at IS NOT NULL",
+            "SELECT COUNT(*) FROM x_file WHERE id IN ('t193-empty-file', 't193-order-1') AND deleted_at IS NOT NULL",
+        ] {
+            let n: i64 = client.query_one(sql, &[]).await.unwrap().get(0);
+            assert_eq!(n, 0, "{sql}");
+        }
+        drop(client);
+
+        // ⑦ 匿名：回收站列表必须 401（会话门先于 DB，不能是 500）。
+        let (status, body) = call_router(crate::router(pool.clone()), "GET", "/recycle/list").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401: {body}");
+
+        // 清理夹具。
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't193-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't193-%'",
+            "DELETE FROM x_file WHERE id LIKE 't193-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
 }
