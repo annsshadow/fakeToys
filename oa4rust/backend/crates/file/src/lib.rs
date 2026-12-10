@@ -592,19 +592,16 @@ pub async fn folder_create(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 第六十一批：新建文件夹收会话存在档（无会话 401）；person 仍取 body（冒名残留记 §五）。
-    require_session(session)?;
+    // R628b：归属人取会话，body 的 person 不再采信，收敛冒名残留。
+    let sess = require_session(session)?;
     let name = body
         .get("name")
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
     let superior = body.get("superior").and_then(|v| v.as_str());
-    let person = body
-        .get("person")
-        .and_then(|v| v.as_str())
-        .unwrap_or("system")
-        .to_string();
+    // R628b：归属人只认会话身份；body 的 person 即使传入也不影响落库值。
+    let person = sess.person_unique.clone();
 
     validate_required("name", &name).map_err(|e| e.to_app_error())?;
     validate_length("name", &name, 1, 255).map_err(|e| e.to_app_error())?;

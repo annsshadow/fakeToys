@@ -581,4 +581,172 @@ mod tests {
             c.execute(stmt, &[]).await.unwrap();
         }
     }
+
+    // t219：新建文件夹的归属人必须来自会话身份，body 的 person 不再影响落库值。
+    #[tokio::test]
+    async fn t219_folder_create_owner_from_session_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        const ALICE: &str = "t219-alice";
+        const BOB: &str = "t219-bob";
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM FILE_FOLDER WHERE name LIKE 't219-%'", &[])
+            .await
+            .unwrap();
+
+        // ① 会话 alice 建目录 → 库 person = alice。
+        let created = folder_create(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ALICE))),
+            Json(serde_json::json!({"name": "t219-alice-folder"})),
+        )
+        .await
+        .expect("alice 建目录成功");
+        let created_json = serde_json::to_value(&created.0).unwrap();
+        let id = created_json["data"]["id"].as_str().unwrap().to_string();
+        let person: String = c
+            .query_one("SELECT person FROM FILE_FOLDER WHERE id = $1", &[&id])
+            .await
+            .unwrap()
+            .get("person");
+        assert_eq!(person, ALICE, "新建目录归属人必须是会话身份");
+
+        // ② 会话 alice 但 body 带 person=bob → 不报错，仍落 alice。
+        let spoof = folder_create(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ALICE))),
+            Json(serde_json::json!({"name": "t219-spoof-folder", "person": BOB})),
+        )
+        .await
+        .expect("带 person 的建目录请求不得报错");
+        let spoof_json = serde_json::to_value(&spoof.0).unwrap();
+        let spoof_id = spoof_json["data"]["id"].as_str().unwrap().to_string();
+        let spoof_person: String = c
+            .query_one("SELECT person FROM FILE_FOLDER WHERE id = $1", &[&spoof_id])
+            .await
+            .unwrap()
+            .get("person");
+        assert_eq!(spoof_person, ALICE, "body 的 person 不得影响落库值");
+
+        // ③ 匿名 → 401，且不得落库。
+        let anon = folder_create(
+            Extension(pool.clone()),
+            None,
+            Json(serde_json::json!({"name": "t219-anon-folder"})),
+        )
+        .await;
+        assert!(
+            matches!(anon, Err(AppError::Unauthorized)),
+            "匿名建目录必须 401: {:?}",
+            anon.err()
+        );
+        let anon_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) AS n FROM FILE_FOLDER WHERE name = 't219-anon-folder'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get("n");
+        assert_eq!(anon_rows, 0, "匿名请求不得落库");
+
+        c.execute("DELETE FROM FILE_FOLDER WHERE name LIKE 't219-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    // t219：/file/folder/list/top 同名路由的生效方证据。
+    // file crate 的 routes.rs 并未注册 folder_list_top；单file router 内该路径由动态段
+    // /file/folder/list/{id} 命中（folder_list_with_folder，id=top）。合并进 create_app 后，
+    // file_assemble_control 的静态路由与参数段并存，axum/matchit 静态段优先，
+    // 因此生产生效的是 assemble 侧（带会话门 + 非 admin 只回本人），folder_list_top 是死代码。
+    #[tokio::test]
+    async fn t219_list_top_route_resolution_evidence() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use tower::ServiceExt;
+
+        // ① file::router 单独：/file/folder/list/top 命中动态段（superior = "top"）。
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "DELETE FROM FILE_FOLDER WHERE id IN ('t219-list-top-static','t219-list-top-param')",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO FILE_FOLDER (id, name, person, superior) \
+             VALUES ('t219-list-top-static','t219-static','t219-alice',NULL), \
+                    ('t219-list-top-param','t219-param','t219-alice','top')",
+            &[],
+        )
+        .await
+        .unwrap();
+        let app = file_router(pool.clone());
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri("/file/folder/list/top")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: Value = serde_json::from_slice(&bytes).unwrap();
+        let names: Vec<String> = json["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap_or_default().to_string())
+            .collect();
+        assert!(
+            names.iter().any(|n| n == "t219-param"),
+            "file::router 内该路径必须由 /file/folder/list/{{id}} 动态段命中: {json}"
+        );
+        assert!(
+            !names.iter().any(|n| n == "t219-static"),
+            "file::router 内没有静态 folder_list_top 路由: {json}"
+        );
+
+        // ② axum 合并静态段与参数段：静态段优先（生产里 assemble 的静态路由生效）。
+        async fn dynamic() -> &'static str {
+            "dynamic"
+        }
+        async fn stat() -> &'static str {
+            "static"
+        }
+        let merged = axum::Router::new()
+            .route("/probe/list/{id}", axum::routing::get(dynamic))
+            .merge(axum::Router::new().route("/probe/list/top", axum::routing::get(stat)));
+        let resp = merged
+            .oneshot(
+                Request::builder()
+                    .uri("/probe/list/top")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(&bytes[..], b"static", "合并后静态段必须优先于参数段");
+
+        c.execute(
+            "DELETE FROM FILE_FOLDER WHERE id IN ('t219-list-top-static','t219-list-top-param')",
+            &[],
+        )
+        .await
+        .unwrap();
+    }
 }
