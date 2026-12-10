@@ -93,9 +93,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/calendar/calendar/update',
   '/calendar/calendar/remove',
   // 组织增强：单位 / 群组 / 身份 / 角色——F1
-  '/unit/list/all',
+  '/unit/list/all/object',
   '/unit/list/unit/tree',
-  '/organization/assemble/control/group/list/like',
+  '/organization/assemble/control/group/list/like/mockputtopost',
   '/organization/assemble/control/group/list/{flag}/sub/nested',
   '/organization/assemble/control/identity/list/person/{personFlag}',
   '/organization/assemble/control/role/list/person/{personFlag}',
