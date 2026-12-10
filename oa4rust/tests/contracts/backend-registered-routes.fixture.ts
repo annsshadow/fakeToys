@@ -1512,6 +1512,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/person/signature/save',
   '/person/signature/upload',
   '/person/{flag}',
+  '/person/{flag}/password',
   '/personal/detail/{id}',
   '/personal/face/create',
   '/personal/face/delete/{id}',
