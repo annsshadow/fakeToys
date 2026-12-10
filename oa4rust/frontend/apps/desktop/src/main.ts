@@ -161,6 +161,12 @@ const router = createRouter({
           meta: { title: '内容中心 · 搜索' },
         },
         {
+          path: '/content/collect',
+          name: 'CollectView',
+          component: () => import('./views/CollectView.vue'),
+          meta: { title: '内容中心 · 我的收藏' },
+        },
+        {
           path: '/content/recycle',
           name: 'ContentRecycle',
           component: () => import('./views/RecycleApp.vue'),

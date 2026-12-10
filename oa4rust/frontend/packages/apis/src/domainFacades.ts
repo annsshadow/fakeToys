@@ -322,6 +322,15 @@ export const fileAdminService = {
     guardEnvelope(api.post('/file/folder/remove', { id: folderId })),
 }
 
+// t94：个人收藏门面（program_center_core_entity/src/handlers/collect.rs:29-35 注册）。
+// list 无服务端分页，返回 legacy_success 信封（data 数组 + count）；
+// create 同 person+url 幂等（created:false 表示已存在）；remove 为软删除。
+export const collectService = {
+  list: () => guardEnvelope(api.get('/program/collect/list')),
+  create: (body: { title: string; url: string }) => guardEnvelope(api.post('/program/collect', body)),
+  remove: (id: string) => guardEnvelope(api.delete(`/program/collect/delete/${encodeURIComponent(id)}`)),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -332,4 +341,5 @@ Object.assign(apis, {
   processStart: processStartService,
   columnAdmin: columnAdminService,
   fileAdmin: fileAdminService,
+  collect: collectService,
 })
