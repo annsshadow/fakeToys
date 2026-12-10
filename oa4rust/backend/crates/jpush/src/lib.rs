@@ -37,12 +37,19 @@ pub async fn hello() -> Result<Json<ActionResult<Value>>, AppError> {
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn device_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn device_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面只回本人设备（t103）：归属取会话身份，admin 不特赦；推送 token 是
+    // 敏感凭据，最小权限优先。无会话 401 先于任何读库。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, user_id, platform, token FROM x_jpush_device ORDER BY create_time DESC LIMIT 20",
-            &[],
+            "SELECT id, user_id, platform, token FROM x_jpush_device \
+             WHERE NULLIF(BTRIM(user_id), '') = $1 ORDER BY create_time DESC LIMIT 20",
+            &[&sess.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
