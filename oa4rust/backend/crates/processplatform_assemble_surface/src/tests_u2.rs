@@ -1968,7 +1968,7 @@ mod u2c_tests {
         assert_eq!(body["count"].as_i64(), Some(1), "{body}");
         assert_eq!(ids_of(&body), vec!["t80-rc-other"], "{body}");
 
-        // 分页时 count 不随页变化（page 直接当 OFFSET 是本端点既有约定，故从 0 起）。
+        // 分页时 count 不随页变化；page 从 1 起（page_window 换算 offset=(page-1)*size）。
         let (_, p0) = call_json(
             pool.clone(),
             "GET",
@@ -1983,10 +1983,19 @@ mod u2c_tests {
             Some(shared::testing::test_session(owner)),
         )
         .await;
+        let (_, p2) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/2/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
         assert_eq!(p0["count"].as_i64(), Some(2), "{p0}");
         assert_eq!(p1["count"].as_i64(), Some(2), "{p1}");
+        assert_eq!(p2["count"].as_i64(), Some(2), "{p2}");
         assert_eq!(ids_of(&p0), vec!["t80-rc-own-2"], "{p0}");
-        assert_eq!(ids_of(&p1), vec!["t80-rc-own-1"], "{p1}");
+        assert_eq!(ids_of(&p1), vec!["t80-rc-own-2"], "第 1 页从最新一条起: {p1}");
+        assert_eq!(ids_of(&p2), vec!["t80-rc-own-1"], "{p2}");
 
         // 两个 count 端点按会话人计数。
         let (status, body) = call_json(
