@@ -24,17 +24,19 @@
           <dt>任务 ID</dt><dd>{{ taskId }}</dd>
           <dt>标题</dt><dd>{{ displayTaskTitle(basic.title) }}</dd>
           <dt>当前环节</dt><dd>{{ displayActivity(basic.activity) }}</dd>
-          <dt>处理人</dt><dd>{{ basic.person ?? '—' }}</dd>
+          <dt>处理人</dt><dd data-testid="task-person">{{ displayPerson(basic.person) }}</dd>
           <dt>任务状态</dt>
-          <dd>
-            <template v-if="basic.task_status">
-              <StatusTag :status="String(basic.task_status)" />
-              <span class="raw-token">{{ basic.task_status }}</span>
-            </template>
+          <dd data-testid="task-status">
+            <StatusTag
+              v-if="basic.task_status"
+              :status="String(basic.task_status)"
+              :label-map="TASK_STATUS_LABELS"
+              :tone-map="TASK_STATUS_TONES"
+            />
             <template v-else>—</template>
           </dd>
-          <dt>开始时间</dt><dd>{{ basic.start_time ?? '—' }}</dd>
-          <dt>截止时间</dt><dd>{{ basic.end_time ?? '—' }}</dd>
+          <dt>开始时间</dt><dd data-testid="task-start-time">{{ displayDateTime(basic.start_time) }}</dd>
+          <dt>截止时间</dt><dd data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</dd>
           <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
         </dl>
       </section>
@@ -74,9 +76,10 @@
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
         <p v-if="actionError" class="state error-state" role="alert">{{ actionError }}</p>
+        <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
-          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting" @click="submit('reject')">驳回</button>
-          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting" @click="submit('approve')">审批通过</button>
+          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
+          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
         </div>
       </section>
     </template>
@@ -89,7 +92,9 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { StatusTag } from '@oa4rust/ui'
+import { formatBusinessDateTime } from '../utils/date'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
+import { TASK_STATUS_LABELS, TASK_STATUS_TONES, isTaskStatusActionable, taskStatusBlockReason } from '../utils/taskStatus'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
@@ -118,6 +123,19 @@ function asRows(value: unknown): Record<string, unknown>[] {
 const basic = computed<Record<string, unknown>>(() => query.data.value ?? {})
 const workId = computed(() => String(basic.value.work || basic.value.workId || basic.value.id || taskId.value))
 const loadError = computed(() => (query.error.value as Error | null)?.message ?? '')
+const actionable = computed(() => isTaskStatusActionable(basic.value.task_status))
+const blockReason = computed(() => (actionable.value ? '' : taskStatusBlockReason(basic.value.task_status)))
+
+/** 处理人空值（含空串）统一占位，不留空行。 */
+function displayPerson(person: unknown): string {
+  return String(person ?? '').trim() || '—'
+}
+
+/** 服务端时间可能带秒/微秒：业务时间统一截到分（YYYY-MM-DD HH:mm），空值占位。 */
+function displayDateTime(value: unknown): string {
+  const text = String(value ?? '').trim()
+  return text ? formatBusinessDateTime(text) : '—'
+}
 
 /** 活动 token → 可读名：已知 token 中文化，未登记的 token 原样保留，别把真实活动名吞掉。 */
 const ACTIVITY_LABELS: Record<string, string> = { start: '起始环节', end: '结束环节' }
@@ -189,6 +207,10 @@ function flowText(row: Record<string, unknown>): string {
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
   if (!taskId.value || submitting.value) return
+  if (!actionable.value) {
+    actionError.value = blockReason.value
+    return
+  }
   submitting.value = true
   actionError.value = ''
   const payload = { opinion: opinion.value }
@@ -217,6 +239,6 @@ function reload(): void {
 .approval-detail { display: flex; flex-direction: column; gap: var(--space-4); max-width: 1180px; }
 .opinion { box-sizing: border-box; width: 100%; min-height: 84px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
 .opinion:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
-/* 中文状态标签旁的原始枚举：保留可追踪的原值，视觉上弱化。 */
-.raw-token { margin-left: 6px; color: var(--ink-muted); font-size: var(--font-size-sm); }
+/* 不可办理状态的原因提示：与错误态区分，用告警色。 */
+.blocked-note { color: var(--color-warning); }
 </style>
