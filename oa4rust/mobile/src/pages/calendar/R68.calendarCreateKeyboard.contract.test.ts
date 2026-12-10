@@ -16,8 +16,8 @@ const here = import.meta.dirname
 const src = readFileSync(resolve(here, 'calendar.vue'), 'utf8')
 const pages = resolve(here, '..')
 const LINES = src.split('\n')
-const TPL_START = 284
-const TPL_END = 365
+const TPL_START = LINES.indexOf('<template>') + 1
+const TPL_END = LINES.indexOf('</template>') + 1
 const NEW_TAG = '<text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">'
 const GUARDS = [
   'R540.h5PressableKeyboard.contract.test.ts',

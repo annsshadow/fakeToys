@@ -89,6 +89,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/calendar/event/list/{calendarId}',
   '/calendar/event/create',
   '/calendar/event/remove',
+  // 日历本体改名/删除（calendar/routes.rs:25-26，t210 H5 入口；后端按 createor 校验属主）
+  '/calendar/calendar/update',
+  '/calendar/calendar/remove',
   // 组织增强：单位 / 群组 / 身份 / 角色——F1
   '/unit/list/all',
   '/unit/list/unit/tree',
