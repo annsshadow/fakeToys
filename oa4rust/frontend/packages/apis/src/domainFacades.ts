@@ -9,7 +9,7 @@
  * S0：所有门面方法统一经 guardEnvelope 拦截 type=error 响应信封——
  * 后端 2xx + error 信封不再被当成功数据渲染；成功信封原样透传，C1 双信封链不变。
  */
-import { api, ApiError, extractErrorMessage, useSession } from '@oa4rust/sdk'
+import { api, ApiError, extractErrorMessage } from '@oa4rust/sdk'
 import { apis } from './index'
 
 /**
@@ -62,32 +62,31 @@ function pickUrgeTask(rows: unknown, _workId: string): unknown[] {
 
 const SURFACE = '/processplatform/assemble/surface'
 
-// 当前登录人唯一标识：未读数按 xconsumer 归属统计，禁止将消费组硬编码为固定值。
-function currentPersonUnique(): string {
-  const session = typeof useSession === 'function' ? useSession?.() : undefined
-  const state = session?.state as { value?: { user?: { unique?: string } }; user?: { unique?: string } } | undefined
-  return state?.value?.user?.unique ?? state?.user?.unique ?? ''
+// t124：收件箱已读按会话维度（POST inbox/read { conversationId }）。
+function markConversationReadRequest(conversationId: string) {
+  return guardEnvelope(api.post('/message/assemble/communicate/message/inbox/read', { conversationId }))
 }
 
 export const workbenchService = {
   countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
   countCompleted: () => guardEnvelope(api.get(`${SURFACE}/work/count/completedperson`)),
-  // 路径参数 consume = 当前登录人 unique（x_msg_message.xconsumer），禁用固定消费组。
+  // t124：收件箱未读由后端按会话人统计；consume 形参仅为兼容旧调用保留（R27 锁签名），传值时忽略。
   unreadCount: (consume?: string) => {
-    const consumer = encodeURIComponent(consume ?? currentPersonUnique())
-    return guardEnvelope(api.get(`/message/unread/count/${consumer}`))
+    void consume
+    return guardEnvelope(api.get('/message/assemble/communicate/message/inbox/unread/count'))
   },
   listMyTodos: (page: number, size: number) =>
     guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R14 P1-02：跨类型聚合待办入口，复用已注册 GET /processplatform/assemble/surface/task/list/my/paging/{}/size/{}（fixture L2987），只追加不改既有。
   getMyTodos: (page: number, size: number) =>
     guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
-  // R3 R2-F1：count 作为路径参数走已注册 .../count/{}/desc（后端 fixture L1437 GET）。
+  // t124：收件箱列表；门面入参是条数，后端为 {page}/size/{size}，故 page 固定 1、count 作 size。
   listRecentMessages: (count = 20) =>
-    guardEnvelope(api.get(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`)),
-  // F-01：逐条已读闭环，后端 POST /message/mark_read/{id}（require_session + require_owner，
-  // UPDATE x_msg_message SET xconsumed=true WHERE xid=$1 AND xconsumer=$2），只包裹既有端点。
-  markMessageRead: (id: string) => guardEnvelope(api.post(`/message/mark_read/${encodeURIComponent(id)}`, {})),
+    guardEnvelope(api.get(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`)),
+  // t124：收件箱按会话已读（POST inbox/read { conversationId }）；形参名 id 为兼容 R27 门面签名契约保留，
+  // 语义是该行的 conversationId。
+  markMessageRead: (id: string) => markConversationReadRequest(id),
+  markConversationRead: (conversationId: string) => markConversationReadRequest(conversationId),
 }
 
 export const approvalTaskService = {
