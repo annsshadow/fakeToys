@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { contentCenterService, fileAdminService } from '../../../../packages/apis/src/domainFacades'
+import { api, extractErrorMessage } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
+import { downloadBlob } from '../utils/download'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
@@ -40,6 +42,40 @@ async function onUpload(event?: Event): Promise<void> {
   catch (error) { if (isForbiddenError(error)) forbidden.value = true; uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
+// ── 下载：带鉴权的同源请求取字节，再交给 downloadBlob 落盘 ──
+// SDK 没有导出 baseUrl：main.ts 在入口统一用 api.setBase 注入前缀。
+// 这里读同一 api 实例的运行时 base（TS private 只是编译期修饰），不另存一份前缀字面量。
+function apiBaseUrl(): string {
+  const base = (api as unknown as { base?: string }).base ?? ''
+  return base.replace(/\/+$/, '')
+}
+async function downloadFile(target?: Record<string, unknown>): Promise<void> {
+  resetWriteState()
+  const file = target ?? selectedFile.value
+  if (!file) { writeError.value = '请先选择要下载的文件'; return }
+  const id = String(file.id ?? file.fileId ?? '')
+  if (!id) { writeError.value = '该文件没有服务端 ID，无法下载'; return }
+  if (busy.value) return
+  const fileName = String(file.name ?? file.fileName ?? id)
+  busy.value = true
+  try {
+    const response = await fetch(apiBaseUrl() + '/file/assemble/control/file/' + encodeURIComponent(id) + '/download', { credentials: 'include' })
+    if (!response.ok) {
+      if (response.status === 403) forbidden.value = true
+      const text = await response.text()
+      let detail = text
+      try { detail = extractErrorMessage(JSON.parse(text)) || text } catch { /* 非 JSON 错误体：保留原文 */ }
+      throw new Error(detail || 'HTTP ' + response.status)
+    }
+    downloadBlob(await response.blob(), fileName)
+    writeNotice.value = '已开始下载：' + fileName
+  } catch (error) {
+    if (isForbiddenError(error)) forbidden.value = true
+    writeError.value = describeFailure('下载失败', error)
+  } finally {
+    busy.value = false
+  }
+}
 // ── 写操作：新建文件夹 / 删除文件，均二次确认 + 失败原文 + 成功刷新 ──
 type WriteKind = 'folder' | 'delete' | 'rename' | 'folderDelete'
 const qc = useQueryClient()
@@ -207,7 +243,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                     <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
                     <td class="align-right">{{ String(f.size ?? '—') }}</td>
                     <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
-                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
+                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -238,6 +274,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
         <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
         <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
+        <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="downloadFile()">下载</button>
         <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden" @click="askDeleteFile()">删除该文件</button>
       </div>
     </AsyncState>
