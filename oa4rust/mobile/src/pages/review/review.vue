@@ -11,6 +11,7 @@ import { computed, ref } from 'vue'
 import { contentCenter } from '@/services'
 import { statusLabel } from '@/services/statusLabels'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 
 type Row = Record<string, unknown>
 
@@ -45,8 +46,11 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await contentCenter.listForReview()
-    rows.value = Array.isArray(result) ? (result as Row[]) : []
+    const payload = await contentCenter.listForReview()
+    // 后端返回 ActionEnvelope（{ success, data, ... }），旧代码按裸数组解包导致列表恒空；
+    // 同时保留裸数组分支，服务层以后若直接返回数组也不会崩。
+    const rowsRaw = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
+    rows.value = rowsRaw as Row[]
   } catch (e) {
     error.value = e instanceof Error ? e.message : '待审列表加载失败'
   } finally {
@@ -177,7 +181,7 @@ async function reject(row: Row) {
         <view class="o2-kv-row"><text class="k">作者</text><text class="v">{{ String(selected.author ?? selected.creatorPerson ?? selected.creator ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">栏目</text><text class="v">{{ String(selected.channelName ?? selected.categoryName ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ statusLabel(selected.status ?? selected.taskStatus) || '—' }}</text></view>
-        <view class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ String(selected.updateTime ?? selected.createTime ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ formatDateTime(String(selected.updateTime ?? selected.createTime ?? '')) || '—' }}</text></view>
       </view>
       <view class="o2-form-field">
         <text class="field-label">退回意见（退回时必填）</text>
