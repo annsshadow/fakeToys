@@ -1432,3 +1432,411 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
             .unwrap();
     }
 }
+
+/// t203: 组织人员 person 关联列（登录账号）——写入面、读面与负责人解析优先链。
+#[tokio::test]
+async fn t203_person_login_link_write_read_and_leader_resolution() {
+    async fn t203_call(
+        pool: deadpool_postgres::Pool,
+        method: Method,
+        uri: &str,
+        session: Option<shared::session::Session>,
+        body: Option<serde_json::Value>,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut builder = Request::builder().method(method).uri(uri);
+        if body.is_some() {
+            builder = builder.header("content-type", "application/json");
+        }
+        if let Some(sess) = session {
+            builder = builder.extension(sess);
+        }
+        let request = builder
+            .body(Body::from(body.map(|b| b.to_string()).unwrap_or_default()))
+            .unwrap();
+        let response = crate::router(pool).oneshot(request).await.unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        (status, json)
+    }
+
+    async fn t203_person_of(client: &deadpool_postgres::Client, id: &str) -> Option<String> {
+        client
+            .query_opt("SELECT person FROM x_org_person WHERE id = $1", &[&id])
+            .await
+            .unwrap()
+            .and_then(|row| row.get::<_, Option<String>>(0))
+    }
+
+    if !shared::testing::is_db_available().await {
+        eprintln!(
+            "skipping t203_person_login_link_write_read_and_leader_resolution: DATABASE_URL not reachable"
+        );
+        return;
+    }
+    let pool = shared::testing::test_pool();
+    let client = pool.get().await.unwrap();
+
+    const ADMIN: &str = "t203-admin";
+    const ADMIN_ROLE: &str = "t203-role-admin";
+    const ACCOUNT: &str = "t203-account";
+    const ACCOUNT2: &str = "t203-account-2";
+    const ORG_LEADER: &str = "t203-org-leader";
+    const ORG_FALLBACK: &str = "t203-org-fallback";
+    const GHOST_ACCOUNT: &str = "t203-ghost-account";
+
+    // 幂等清理：只动 t203- 前缀。
+    for sql in [
+        "DELETE FROM x_org_person WHERE id LIKE 't203-%' OR name LIKE 't203%'",
+        "DELETE FROM auth_person_role WHERE person_id LIKE 't203-%'",
+        "DELETE FROM auth_role WHERE id LIKE 't203-%'",
+        "DELETE FROM auth_person WHERE unique_id LIKE 't203-%'",
+    ] {
+        client.execute(sql, &[]).await.unwrap();
+    }
+
+    for uid in [ADMIN, ACCOUNT, ACCOUNT2] {
+        shared::testing::upsert_fixture_person(&client, uid, uid, "t203 账号夹具").await;
+    }
+    client
+        .execute(
+            "UPDATE auth_person SET mobile = 't203-tel-2' WHERE unique_id = $1",
+            &[&ACCOUNT2],
+        )
+        .await
+        .unwrap();
+    client
+        .execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ($1, 'admin', false) \
+             ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+            &[&ADMIN_ROLE],
+        )
+        .await
+        .unwrap();
+    client
+        .execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, $2, 't203-unit') \
+             ON CONFLICT DO NOTHING",
+            &[&ADMIN, &ADMIN_ROLE],
+        )
+        .await
+        .unwrap();
+
+    let admin = shared::testing::test_session(ADMIN);
+    let non_admin = shared::testing::test_session(ACCOUNT2);
+    let create_uri = format!("{BASE}/person");
+
+    // a) create 带合法 person：落库为该账号。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::POST,
+        &create_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"name": "t203 人员甲", "person": ACCOUNT})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "create 带合法 person 必须成功：{json}");
+    let pid = json["data"]["id"].as_str().expect("create 必须回 id").to_string();
+    assert_eq!(
+        t203_person_of(&client, &pid).await.as_deref(),
+        Some(ACCOUNT),
+        "create 必须把 person 关联列落库"
+    );
+
+    // a) create 带不存在账号：400 且不落行。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::POST,
+        &create_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"name": "t203 人员乙", "person": GHOST_ACCOUNT})),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "person 指向不存在的登录账号必须 400：{json}"
+    );
+    let leaked: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_org_person WHERE name = $1",
+            &[&"t203 人员乙"],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(leaked, 0, "person 校验失败必须不落行");
+
+    // a) create 不传 person：person 列为 NULL。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::POST,
+        &create_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"name": "t203 人员丙"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "create 不带 person 必须成功：{json}");
+    let pid_plain = json["data"]["id"].as_str().expect("create 必须回 id").to_string();
+    assert_eq!(
+        t203_person_of(&client, &pid_plain).await,
+        None,
+        "create 不传 person 时关联列必须为 NULL"
+    );
+
+    // c) person_get 已关联时投影出 person 键。
+    let get_uri = format!("{BASE}/person/{pid}");
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::GET,
+        &get_uri,
+        Some(admin.clone()),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "person_get 必须成功：{json}");
+    assert_eq!(
+        json["data"]["person"].as_str(),
+        Some(ACCOUNT),
+        "person_get 已关联时必须投影出 person 键：{json}"
+    );
+
+    // b) edit 传 person=null：解除关联。
+    let edit_uri = format!("{BASE}/person/{pid}");
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"person": null})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "edit 传 person=null 必须成功：{json}");
+    assert_eq!(
+        t203_person_of(&client, &pid).await,
+        None,
+        "edit 显式传 null 必须解除关联"
+    );
+
+    // c) 未关联时 person 键缺省。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::GET,
+        &get_uri,
+        Some(admin.clone()),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        json["data"].get("person").is_none() || json["data"]["person"].is_null(),
+        "未关联时 person 键必须缺省或 null：{json}"
+    );
+
+    // b) edit 传合法账号：写成功。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"person": ACCOUNT2})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "edit 传合法账号必须成功：{json}");
+    assert_eq!(
+        t203_person_of(&client, &pid).await.as_deref(),
+        Some(ACCOUNT2),
+        "edit 必须写入 person 关联列"
+    );
+
+    // b) edit 传不存在账号：400 且原值不变。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"person": GHOST_ACCOUNT})),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "edit 传不存在账号必须 400：{json}"
+    );
+    assert_eq!(
+        t203_person_of(&client, &pid).await.as_deref(),
+        Some(ACCOUNT2),
+        "edit 校验失败时 person 原值必须不变"
+    );
+
+    // b) edit 不传 person 键：原值不变（最关键的防退化断言）。
+    let (status, json) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        Some(admin.clone()),
+        Some(serde_json::json!({"name": "t203 人员甲改"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "edit 不带 person 键必须成功：{json}");
+    assert_eq!(
+        t203_person_of(&client, &pid).await.as_deref(),
+        Some(ACCOUNT2),
+        "edit 不传 person 键时关联列原值必须保持不变"
+    );
+    let renamed: Option<String> = client
+        .query_opt("SELECT name FROM x_org_person WHERE id = $1", &[&pid])
+        .await
+        .unwrap()
+        .and_then(|row| row.get::<_, Option<String>>(0));
+    assert_eq!(
+        renamed.as_deref(),
+        Some("t203 人员甲改"),
+        "edit 不带 person 键时其余字段语义必须不变"
+    );
+
+    // d) resolve_team_leader：person 关联列优先于 mobile/email。
+    client
+        .execute(
+            "INSERT INTO x_org_person (id, name, mobile, email, person, creator) \
+             VALUES ($1, $2, NULL, NULL, $3, $4)",
+            &[&ORG_LEADER, &"t203 负责人", &ACCOUNT, &ADMIN],
+        )
+        .await
+        .unwrap();
+    let resolved = crate::u2_person::resolve_team_leader(&client, ORG_LEADER)
+        .await
+        .expect("person 关联列有值时必须解析成功");
+    assert_eq!(
+        resolved,
+        Some((ACCOUNT.to_string(), Some(ORG_LEADER.to_string()))),
+        "mobile/email 都为空时也必须靠 person 关联列解析出 unique_id"
+    );
+
+    // d) person 未命中 auth_person 时回落 mobile/email 链。
+    client
+        .execute(
+            "INSERT INTO x_org_person (id, name, mobile, email, person, creator) \
+             VALUES ($1, $2, $3, NULL, $4, $5)",
+            &[&ORG_FALLBACK, &"t203 回落", &"t203-tel-2", &GHOST_ACCOUNT, &ADMIN],
+        )
+        .await
+        .unwrap();
+    let fallback = crate::u2_person::resolve_team_leader(&client, ORG_FALLBACK)
+        .await
+        .expect("person 未命中时必须回落 mobile/email 而不是 400");
+    assert_eq!(
+        fallback,
+        Some((ACCOUNT2.to_string(), Some(ORG_FALLBACK.to_string()))),
+        "person 未命中 auth_person 时必须回落 mobile/email 映射"
+    );
+
+    // e) 匿名：生产路径由全局 auth_middleware 在进 handler 前 401（下方另建挂载该层的
+    //    Router 断言）；handler 直调时必需 Extension 提取器先拒（非 2xx）。两条都不落行。
+    let (status, _) = t203_call(
+        pool.clone(),
+        Method::POST,
+        &create_uri,
+        None,
+        Some(serde_json::json!({"name": "t203 匿名"})),
+    )
+    .await;
+    assert!(
+        !status.is_success(),
+        "匿名 create 必须被拒（不得 2xx），实得 {status}"
+    );
+    let (status, _) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        None,
+        Some(serde_json::json!({"name": "t203 匿名改"})),
+    )
+    .await;
+    assert!(
+        !status.is_success(),
+        "匿名 edit 必须被拒（不得 2xx），实得 {status}"
+    );
+    // 生产路径：挂全局 auth_middleware 后无 token 必须 401（与端点参数无关）。
+    let state = shared::middleware::SecurityState {
+        session_manager: shared::SessionManager::new(),
+        rate_limiter: shared::RateLimiter::new(),
+        pool: pool.clone(),
+    };
+    // 注意：这里刻意不用 .route()——生成器会把 src/tests_u2.rs 里的 .route() 当成产品路由
+    // 扫描（is_test_source 只排除 tests.rs / _tests / tests/ 目录），闭包 handler 会顶掉
+    // 真实登记的 u2_person::person_create。用 fallback + 同一层中间件即可验证路径级 401。
+    let guarded = axum::Router::new()
+        .fallback(|| async { "ok" })
+        .layer(axum::middleware::from_fn_with_state(
+            state,
+            shared::middleware::auth_middleware,
+        ));
+    for (method, uri) in [
+        (Method::POST, create_uri.clone()),
+        (Method::PUT, edit_uri.clone()),
+    ] {
+        let req = Request::builder()
+            .method(method)
+            .uri(uri.clone())
+            .body(Body::empty())
+            .unwrap();
+        let resp = guarded.clone().oneshot(req).await.unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::UNAUTHORIZED,
+            "{uri} 无 token 必须在中间件层 401"
+        );
+    }
+    let (status, _) = t203_call(
+        pool.clone(),
+        Method::POST,
+        &create_uri,
+        Some(non_admin.clone()),
+        Some(serde_json::json!({"name": "t203 非管理员"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "非管理员 create 必须 403");
+    let (status, _) = t203_call(
+        pool.clone(),
+        Method::PUT,
+        &edit_uri,
+        Some(non_admin),
+        Some(serde_json::json!({"name": "t203 非管理员改"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "非管理员 edit 必须 403");
+    let unauthorized_rows: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_org_person WHERE name LIKE 't203 匿名%' OR name LIKE 't203 非管理员%'",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(unauthorized_rows, 0, "401/403 请求不得落行");
+
+    // 清理并断言无残留。
+    for sql in [
+        "DELETE FROM x_org_person WHERE id LIKE 't203-%' OR name LIKE 't203%'",
+        "DELETE FROM auth_person_role WHERE person_id LIKE 't203-%'",
+        "DELETE FROM auth_role WHERE id LIKE 't203-%'",
+        "DELETE FROM auth_person WHERE unique_id LIKE 't203-%'",
+    ] {
+        client.execute(sql, &[]).await.unwrap();
+    }
+    let residual: i64 = client
+        .query_one(
+            "SELECT (SELECT COUNT(*) FROM x_org_person WHERE id LIKE 't203-%' OR name LIKE 't203%') \
+                  + (SELECT COUNT(*) FROM auth_person WHERE unique_id LIKE 't203-%') \
+                  + (SELECT COUNT(*) FROM auth_role WHERE id LIKE 't203-%') \
+                  + (SELECT COUNT(*) FROM auth_person_role WHERE person_id LIKE 't203-%')",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(residual, 0, "t203 夹具必须清理干净");
+}
