@@ -290,12 +290,12 @@ export const orgApi = {
     list(mapi.post<PersonRow[]>('/organization/assemble/control/person/list/like/mockputtopost', { key })),
   /** 人员详情。 */
   personDetail: (flag: string) => mapi.get<PersonRow>(`/organization/assemble/control/person/${flag}`),
-  /** 单位清单（阶段 G / F1：通讯录组织维度）。 */
-  unitList: () => list(mapi.get<UnitRow[]>('/unit/list/all')),
+  /** 单位清单（对象数组 id/name/parentId/level；/unit/list/all 只回裸 id 字符串，无法渲染名称）。 */
+  unitList: () => list(mapi.get<UnitRow[]>('/unit/list/all/object')),
   /** 单位树（后端此路由仅注册 POST）。 */
   unitTree: () => list(mapi.post<UnitRow[]>('/unit/list/unit/tree', {})),
-  /** 群组清单（group/list/like 返回全部群组，无需 flag）。 */
-  groupList: () => list(mapi.get<NamedRow[]>('/organization/assemble/control/group/list/like')),
+  /** 群组清单（走 o2 mockputtopost 别名 GET；直连 /group/list/like 需要 JSON body，GET 会 415）。 */
+  groupList: () => list(mapi.get<NamedRow[]>('/organization/assemble/control/group/list/like/mockputtopost')),
   /** 某群组的下级（嵌套）。 */
   groupSubNested: (flag: string) =>
     list(mapi.get<NamedRow[]>(`/organization/assemble/control/group/list/${flag}/sub/nested`)),
