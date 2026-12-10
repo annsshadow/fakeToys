@@ -7360,16 +7360,18 @@ pub async fn documentversion_id(
 #[allow(non_snake_case)]
 async fn draft_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     page: i64,
     size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xtitle, xperson, xidentity, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", \"xprocessAlias\", xactivity, \"xactivityName\", \"xactivityType\", \"xactivityToken\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            r#"SELECT d.id AS xid, COALESCE(w.title, '') AS xtitle, COALESCE(d.creator, '') AS xperson, '' AS xidentity, COALESCE(w.application, '') AS xapplication, '' AS "xapplicationName", COALESCE(w.process, '') AS xprocess, '' AS "xprocessName", '' AS "xprocessAlias", '' AS xactivity, '' AS "xactivityName", '' AS "xactivityType", '' AS "xactivityToken", to_char(d.create_time, 'YYYY-MM-DD HH24:MI:SS') AS "xcreateTime", to_char(d.create_time, 'YYYY-MM-DD HH24:MI:SS') AS "xupdateTime" FROM x_draft d LEFT JOIN x_work w ON w.id = d.work_id WHERE d.creator = $3 AND d.deleted_at IS NULL ORDER BY d.create_time DESC NULLS LAST, d.id LIMIT $1::bigint OFFSET $2::bigint"#,
+            &[&size, &page, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -7400,30 +7402,37 @@ async fn draft_list_my_paging_page_size_size_core(
         })
         .collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_draft d WHERE d.creator = $1 AND d.deleted_at IS NULL",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn draft_list_my_paging_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    draft_list_my_paging_page_size_size_core(pool, page, size).await
+    draft_list_my_paging_page_size_size_core(pool, session, page, size).await
 }
 
 #[allow(non_snake_case)]
 pub async fn draft_list_my_paging_page_size_size_p3(
     pool: Extension<Pool>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    draft_list_my_paging_page_size_size_core(pool, page, size).await
+    draft_list_my_paging_page_size_size_core(pool, session, page, size).await
 }
 
 #[allow(non_snake_case)]
@@ -8406,16 +8415,18 @@ pub async fn form_flag_mobile(
 #[allow(non_snake_case)]
 async fn handover_list_paging_page_size_size_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     page: i64,
     size: i64,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xtitle, xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_HANDOVER WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            r#"SELECT xid, xtitle, xperson, xidentity, "xcreateTime", "xupdateTime" FROM PP_C_HANDOVER WHERE xperson = $3 ORDER BY "xcreateTime" DESC LIMIT $1::bigint OFFSET $2::bigint"#,
+            &[&size, &page, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -8446,30 +8457,37 @@ async fn handover_list_paging_page_size_size_core(
         })
         .collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM PP_C_HANDOVER WHERE xperson = $1",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn handover_list_paging_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    handover_list_paging_page_size_size_core(pool, page, size).await
+    handover_list_paging_page_size_size_core(pool, session, page, size).await
 }
 
 #[allow(non_snake_case)]
 pub async fn handover_list_paging_page_size_size_p3(
     pool: Extension<Pool>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    handover_list_paging_page_size_size_core(pool, page, size).await
+    handover_list_paging_page_size_size_core(pool, session, page, size).await
 }
 
 #[allow(non_snake_case)]

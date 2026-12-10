@@ -1996,4 +1996,106 @@ mod u2c_tests {
             .await
             .unwrap();
     }
+
+    // ── t82：草稿读真源 x_draft、移交读 pp_c_handover，均按会话人过滤 ──
+
+    #[tokio::test]
+    async fn draft_and_handover_my_lists_filter_by_session_person_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t82-owner@u2@P";
+        let other = "t82-other@u2@P";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_draft WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM x_work WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        for (wid, person) in [("t82-work-own", owner), ("t82-work-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, application, creator) VALUES ($1,$2,'t82-process','t82-app',$3)",
+                    &[&wid, &format!("t82 标题 {person}"), &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, work, person, deleted) in [
+            ("t82-draft-own", "t82-work-own", owner, false),
+            ("t82-draft-own-deleted", "t82-work-own", owner, true),
+            ("t82-draft-other", "t82-work-other", other, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_draft (id, work_id, creator, create_time, deleted_at) VALUES ($1,$2,$3, NOW(), CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[&id, &work, &person, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t82-hv-own", owner), ("t82-hv-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_handover (\"xid\", \"xtitle\", \"xperson\", \"xcreateTime\", \"id\") VALUES ($1,$2,$3,'2026-03-01 00:00:00',$4)",
+                    &[&xid, &format!("t82 移交 {person}"), &person, &format!("{xid}-row")],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let draft_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
+        let draft_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let hand_get = "/processplatform/assemble/surface/handover/list/paging/0/20/20";
+        let hand_post = "/processplatform/assemble/surface/handover/list/paging/0/size/20";
+
+        // 无会话一律 401（在任何 pool.get 之前）。
+        for (method, uri) in [
+            ("GET", draft_get),
+            ("POST", draft_post),
+            ("GET", hand_get),
+            ("POST", hand_post),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+        }
+
+        // 草稿：本人只看到自己未删的那条；count 是本人总数而不是当前页行数。
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-draft-own"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        assert!(body["data"][0]["createTime"].as_str().is_some(), "{body}");
+        assert!(body["data"][0]["updateTime"].as_str().is_some(), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "POST", draft_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-draft-other"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：看不到他人的 t82 草稿。
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session("admin"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
+
+        // 移交：保留幽灵表 pp_c_handover，但必须按 xperson 过滤且 count 独立。
+        let (status, body) = call_json(pool.clone(), "GET", hand_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-hv-own"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "POST", hand_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-hv-other"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "GET", hand_get, Some(shared::testing::test_session("admin"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_draft WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM x_work WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
+    }
 }
