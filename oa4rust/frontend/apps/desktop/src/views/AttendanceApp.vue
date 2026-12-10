@@ -340,6 +340,10 @@
           <div class="cfg-main"><span class="cfg-name">{{ it.name || it.ruleName || it.id }}</span><span class="cfg-sub">{{ it.id }}</span></div>
           <div class="cfg-act" v-if="moreTab==='v2group' || moreTab==='v2shift'">
             <button class="cfg-mini" @click="viewMore(it)">详情</button>
+            <template v-if="moreTab==='v2group'">
+              <button class="cfg-mini" data-testid="att-group-edit" @click="openGroupEdit(it)">编辑</button>
+              <button class="cfg-mini" data-testid="att-group-refresh" @click="refreshGroupParticipate(it)">刷新参与人</button>
+            </template>
             <button class="cfg-mini danger" @click="deleteMore(it)">删除</button>
           </div>
           <div class="cfg-act" v-else-if="moreTab==='admin' || moreTab==='employee' || moreTab==='workday'">
@@ -350,6 +354,48 @@
           </div>
         </div>
       </div>
+      <p v-if="moreTab==='v2group' && groupUnresolved.length" class="cfg-note" data-testid="att-group-unresolved" role="note">
+        {{ groupUnresolved.length }} 个组织人员未关联登录账号，已跳过：{{ groupUnresolved.slice(0, 5).join('、') }}<template v-if="groupUnresolved.length > 5"> 等 {{ groupUnresolved.length }} 个</template>
+      </p>
+      <form
+        v-if="moreTab==='v2group' && groupEdit.open && configForm.kind !== 'group'"
+        class="o2-searchbar cfg-form cfg-group-form"
+        data-testid="att-group-form"
+        @submit.prevent="submitGroupEdit"
+      >
+        <div class="cfg-field">
+          <label for="att-group-name">考勤组名称</label>
+          <input id="att-group-name" v-model="groupEdit.groupName" class="cfg-input" placeholder="必填" />
+        </div>
+        <div class="cfg-field cfg-field-wide">
+          <label for="att-group-units">参与单位</label>
+          <textarea id="att-group-units" v-model="groupUnitsText" class="cfg-input" rows="2" placeholder="多个单位用逗号分隔；也可在下方列表勾选"></textarea>
+          <select id="att-group-unit-picker" v-model="groupUnitSelection" multiple class="cfg-input cfg-multi" aria-label="选择参与单位">
+            <option v-for="u in groupUnits" :key="u.id" :value="u.id">{{ u.name || '未命名单位' }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-shift">班次</label>
+          <select id="att-group-shift" v-model="groupEdit.shiftId" class="cfg-input">
+            <option value="">不设班次</option>
+            <option v-for="s in groupShiftOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-start">生效开始日期</label>
+          <input id="att-group-start" v-model="groupEdit.startDate" type="date" class="cfg-input" />
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-end">生效结束日期</label>
+          <input id="att-group-end" v-model="groupEdit.endDate" type="date" class="cfg-input" />
+        </div>
+        <p v-if="groupLookupError" class="cfg-error">{{ groupLookupError }}</p>
+        <p v-if="groupEdit.error" class="cfg-error" data-testid="att-group-error" role="alert">{{ groupEdit.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">保存考勤组</button>
+          <button type="button" class="cfg-cancel" @click="closeGroupEdit">取消编辑</button>
+        </div>
+      </form>
     </section>
     <section class="modern-section o2-card content-panel" data-testid="attendance-external-sync">
       <div class="pt cfg-pt"><span>外部考勤同步（钉钉/企微，管理员）</span></div>
@@ -381,7 +427,7 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
 
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
 import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
@@ -390,6 +436,7 @@ import ListLoadError from './ListLoadError.vue'
 import { EndpointFold } from '../components/admin'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
+import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 
 const session = useSession()
 const advancedGroups = [
@@ -1922,6 +1969,160 @@ async function deleteMore(it: MoreItem) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
+// t207：v2 考勤组的编辑与「刷新参与人」。后端已有 PUT /attendance/assemble/control/v2/group 与
+// GET /attendance/assemble/control/v2/group/{id}/refresh/participate（只注册 GET，POST 会 405）；
+// 前端此前零调用。刷新结果里的 reason 必须原样透出，不得用自造文案覆盖。
+type GroupEditValues = { groupName: string; unitIds: string[]; shiftId: string; startDate: string; endDate: string }
+type GroupRefreshResult = { refreshed?: unknown; written?: unknown; matched?: unknown; reason?: unknown }
+const groupEdit = ref({ open: false, id: '', groupName: '', unitIds: [] as string[], shiftId: '', startDate: '', endDate: '', error: '' })
+const groupOriginal = ref<GroupEditValues>({ groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' })
+const groupUnits = ref<Array<{ id: string; name: string }>>([])
+const groupShifts = ref<Array<{ id: string; name: string }>>([])
+const groupLookupError = ref('')
+const groupUnresolved = ref<string[]>([])
+const groupUnitsText = computed({
+  get: () => groupEdit.value.unitIds.join(','),
+  set: (value: string) => { groupEdit.value.unitIds = String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean) },
+})
+const groupUnitSelection = computed({
+  get: () => groupEdit.value.unitIds.filter((id) => groupUnits.value.some((u) => u.id === id)),
+  set: (ids: string[]) => {
+    const known = new Set(groupUnits.value.map((u) => u.id))
+    const hidden = groupEdit.value.unitIds.filter((id) => !known.has(id))
+    groupEdit.value.unitIds = [...hidden, ...ids]
+  },
+})
+const groupShiftOptions = computed(() => {
+  const rows = [...groupShifts.value]
+  if (groupEdit.value.shiftId && !rows.some((s) => s.id === groupEdit.value.shiftId)) {
+    rows.unshift({ id: groupEdit.value.shiftId, name: '当前班次（不在前 50 个班次中）' })
+  }
+  return rows
+})
+watch(moreTab, () => { groupEdit.value.open = false; groupEdit.value.error = ''; groupUnresolved.value = [] })
+
+function unitIdsOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean)
+  return String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+}
+function dateInputValue(value: unknown): string {
+  const text = String(value ?? '').trim()
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : ''
+}
+async function loadGroupUnits() {
+  try {
+    const r: any = await orgPersonService.getDepartmentTree()
+    const rows = (r?.data?.data ?? r?.data ?? r ?? []) as Array<Record<string, unknown>>
+    const flat: Array<{ id: string; name: string }> = []
+    const walk = (nodes: Array<Record<string, unknown>>) => {
+      for (const row of nodes) {
+        const id = String(row.id ?? row.unitId ?? '')
+        const name = String(row.name ?? row.unitName ?? '')
+        if (id) flat.push({ id, name: name || id })
+        const children = row.children
+        if (Array.isArray(children)) walk(children as Array<Record<string, unknown>>)
+      }
+    }
+    walk(rows)
+    groupUnits.value = flat
+  } catch (e: any) {
+    groupUnits.value = []
+    groupLookupError.value = '单位列表加载失败，可直接在多行文本中填写单位标识：' + String(e?.message ?? '')
+  }
+}
+async function loadGroupShifts() {
+  try {
+    const r: any = await api.post('/attendance/assemble/control/v2/shift/list/1/size/50', { name: '' })
+    const rows = (r.data?.data ?? r.data ?? []) as Array<Record<string, unknown>>
+    groupShifts.value = rows.map((row) => ({ id: String(row.id ?? ''), name: String(row.shiftName ?? row.name ?? '未命名班次') })).filter((s) => s.id)
+  } catch (e: any) {
+    groupShifts.value = []
+    groupLookupError.value = '班次列表加载失败，可留空不设班次：' + String(e?.message ?? '')
+  }
+}
+async function openGroupEdit(it: MoreItem) {
+  configForm.value.kind = ''
+  groupUnresolved.value = []
+  groupLookupError.value = ''
+  groupOriginal.value = { groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' }
+  groupEdit.value = { open: true, id: it.id, groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '', error: '' }
+  try {
+    const r: any = await api.get(`/attendance/assemble/control/v2/group/${it.id}`)
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const values: GroupEditValues = {
+      groupName: String(d.groupName ?? it.name ?? ''),
+      unitIds: unitIdsOf(d.unitList),
+      shiftId: String(d.shiftId ?? ''),
+      startDate: dateInputValue(d.startDate),
+      endDate: dateInputValue(d.endDate),
+    }
+    groupOriginal.value = values
+    groupEdit.value = { open: true, id: it.id, ...values, error: '' }
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '考勤组详情加载失败')
+  }
+  await Promise.all([loadGroupUnits(), loadGroupShifts()])
+}
+function closeGroupEdit() {
+  groupEdit.value.open = false
+  groupEdit.value.error = ''
+}
+function buildGroupUpdateBody(id: string, original: GroupEditValues, draft: GroupEditValues): Record<string, unknown> {
+  const body: Record<string, unknown> = { id }
+  const name = String(draft.groupName ?? '').trim()
+  if (name !== String(original.groupName ?? '').trim()) body.groupName = name
+  if (draft.unitIds.join(',') !== original.unitIds.join(',')) body.unitList = draft.unitIds
+  if (draft.shiftId !== original.shiftId) body.shiftId = draft.shiftId
+  if (draft.startDate !== original.startDate) body.startDate = draft.startDate
+  if (draft.endDate !== original.endDate) body.endDate = draft.endDate
+  return body
+}
+function groupRefreshOutcome(res: GroupRefreshResult): { kind: 'success' | 'info'; text: string } {
+  if (res?.refreshed === true) {
+    return { kind: 'success', text: `已刷新参与人：新增 ${Number(res.written ?? 0)} 人，匹配 ${Number(res.matched ?? 0)} 人` }
+  }
+  const reason = String(res?.reason ?? '').trim()
+  return { kind: 'info', text: reason || '没有可新增的参与人' }
+}
+async function submitGroupEdit() {
+  groupEdit.value.error = ''
+  const draft: GroupEditValues = {
+    groupName: groupEdit.value.groupName,
+    unitIds: [...groupEdit.value.unitIds],
+    shiftId: groupEdit.value.shiftId,
+    startDate: groupEdit.value.startDate,
+    endDate: groupEdit.value.endDate,
+  }
+  if (!String(draft.groupName ?? '').trim()) { groupEdit.value.error = '考勤组名称不能为空'; return }
+  const body = buildGroupUpdateBody(groupEdit.value.id, groupOriginal.value, draft)
+  if (Object.keys(body).length === 1) { toast.info('没有改动需要保存'); return }
+  try {
+    await guardedWrite(api.put('/attendance/assemble/control/v2/group', body))
+    toast.success('考勤组已更新')
+    groupEdit.value.open = false
+    await switchMore('v2group')
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '保存失败')
+  }
+}
+async function refreshGroupParticipate(it: MoreItem) {
+  groupUnresolved.value = []
+  try {
+    const r: any = await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(it.id)}/refresh/participate`))
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const outcome = groupRefreshOutcome(d)
+    if (outcome.kind === 'success') {
+      toast.success(outcome.text)
+      await switchMore('v2group')
+    } else {
+      toast.info(outcome.text)
+    }
+    const unresolved = Array.isArray(d?.unresolved) ? d.unresolved.map((v: unknown) => String(v)) : []
+    if (unresolved.length > 0) groupUnresolved.value = unresolved
+  } catch (e: any) {
+    toast.error(String(e?.message ?? '刷新参与人失败'))
+  }
+}
 async function addCycle() {
   const cycleYear = String(configForm.value.cycleYear ?? '').trim()
   const cycleMonth = String(configForm.value.cycleMonth ?? '').trim()
@@ -2078,5 +2279,8 @@ async function deleteDetail(r: R) {
 .cfg-form-actions{display:flex;gap:8px;margin-left:auto}
 .cfg-submit{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer;font-size:13px}
 .cfg-cancel{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:13px}
+.cfg-note{margin:0;font-size:12px;color:var(--ink-muted)}
+.cfg-field-wide{flex-basis:100%}
+.cfg-multi{min-width:220px;min-height:72px}
 .att-note{margin:8px 0;padding:6px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink-secondary)}
 </style>
