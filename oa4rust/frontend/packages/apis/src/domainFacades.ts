@@ -139,6 +139,14 @@ export const approvalTaskService = {
   // 只新增，不改 listMyReads 与其它既有方法。
   markCcRead: (id: string) =>
     guardEnvelope(api.put(`/processplatform/service/processing/read/${encodeURIComponent(id)}/processing`)),
+  // t81：抄送已办列表。GET /processplatform/assemble/surface/readcompleted/list/my/paging/{page}/size/{size}
+  // （routes.rs:980 → readcompleted_list_my_paging_page_size_size；t80 已改读真源 x_readcompleted 并按会话人过滤）。
+  listMyReadCompleted: (page: number, size: number) =>
+    guardEnvelope(api.get(`${SURFACE}/readcompleted/list/my/paging/${page}/size/${size}`)),
+  // t81：抄送已办总数。GET /processplatform/assemble/surface/readcompleted/list/count/application
+  // （routes.rs:972 → readcompleted_list_count_application，legacy_success(data=[], count, size=0)：数字在信封 count 字段，不在 data）。
+  countMyReadCompleted: () =>
+    guardEnvelope(api.get(`${SURFACE}/readcompleted/list/count/application`)),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
