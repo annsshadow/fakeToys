@@ -40,7 +40,7 @@
           <span>截止：{{ row.dueTime || '—' }}</span>
         </div>
         <div class="o2-row-sub">
-          <span>状态：<StatusTag :status="row.status ?? ''" /></span><span>创建：{{ row.createTime || '—' }}</span><span>任务：<StatusTag v-if="row.taskStatus" :status="row.taskStatus" /><template v-else>—</template></span><span>流程标识：{{ row.jobId || '—' }}</span><span>当前节点：{{ row.currentNode || '—' }}</span>
+          <span>状态：<StatusTag :status="row.status ?? ''" /></span><span>创建：{{ row.createTime ? formatBusinessDateTime(row.createTime) : '—' }}</span><span>任务：<StatusTag v-if="row.taskStatus" :status="row.taskStatus" /><template v-else>—</template></span><span>流程标识：{{ row.jobId || '—' }}</span><span>当前节点：{{ row.currentNode || '—' }}</span>
         </div>
         <div class="o2-row-actions">
           <router-link v-if="detailPath(row)" class="o2-cta-link" :to="detailPath(row)">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
@@ -57,6 +57,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, Pagination, StatusTag } from '@oa4rust/ui'
 import { requireSuccess } from './envelopeGuard'
+import { formatBusinessDateTime } from '../utils/date'
 interface TodoRow { id: string; title?: string; source?: string; dueTime?: string; status?: string; work?: string; processName?: string; taskStatus?: string; createTime?: string; applicationName?: string; activityName?: string; jobId?: string; currentNode?: string }
 const TODO_STATUS_TONES: Record<string, string> = { '待处理': 'warning', '已审批': 'success', '已退回': 'danger' }
 const QUERY_KEY = ['r14', 'workbench', 'todo']

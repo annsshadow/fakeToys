@@ -31,7 +31,7 @@
                   <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
                 </td>
                 <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
-                <td>{{ String(w.createTime ?? w.startTime ?? "—") }}</td>
+                <td>{{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}</td>
                 <td class="row-actions">
                   <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="urge(w)">催办</button>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
@@ -70,6 +70,7 @@ import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
+import { formatBusinessDateTime } from '../utils/date'
 const keyword = ref('')
 const appliedKeyword = ref('')
 const urgeStatus = ref('')

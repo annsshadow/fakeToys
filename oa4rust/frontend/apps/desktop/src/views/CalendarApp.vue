@@ -168,7 +168,7 @@
           <div class="event-info">
             <div class="event-title">{{ m.title || '未命名留言' }}</div>
             <div class="event-body">{{ m.body || '（无正文）' }}</div>
-            <div class="event-time">{{ m.createTime || '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
+            <div class="event-time">{{ m.createTime ? formatBusinessDateTime(m.createTime) : '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
           </div>
         </div>
       </div>
@@ -191,6 +191,7 @@ import { api } from '@oa4rust/sdk'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
+import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'

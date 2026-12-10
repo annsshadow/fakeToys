@@ -33,7 +33,7 @@
               @click="pickProcess(p)"
             >
               <span class="process-name">{{ p.displayName }}</span>
-              <span class="process-time">{{ p.createTime || '—' }}</span>
+              <span class="process-time">{{ p.createTime ? formatBusinessDateTime(p.createTime) : '—' }}</span>
             </button>
           </li>
         </ul>
@@ -124,6 +124,7 @@ import { initialFormValues, parseFormDefinition, validateFormValues } from '../c
 import type { FormValue, XformDefinition, XformLayout, XformModule } from '../contracts/xform'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 import { displayProcessName } from '../utils/processTitle'
+import { formatBusinessDateTime } from '../utils/date'
 
 interface ProcessRow { id: string; displayName: string; createTime: string }
 interface AttachmentRef { id: string; name: string }
@@ -131,11 +132,6 @@ interface AttachmentRef { id: string; name: string }
 const router = useRouter()
 const route = useRoute()
 const qc = useQueryClient()
-
-/** 后端时间戳带微秒（2026-11-20 17:26:42.776359）：列表展示统一截到秒。 */
-function toSecond(value: string): string {
-  return String(value ?? '').replace(/\.\d+/, '')
-}
 
 function asRows(value: unknown): Record<string, unknown>[] {
   const list = (value as { data?: { data?: unknown } } | undefined)?.data?.data ?? (value as { data?: unknown } | undefined)?.data ?? value
@@ -153,7 +149,7 @@ const processes = computed<ProcessRow[]>(() =>
     .map((row) => ({
       id: String(row.id ?? ''),
       displayName: displayProcessName(String(row.name ?? row.processName ?? '')),
-      createTime: toSecond(String(row.createTime ?? '')),
+      createTime: row.createTime ? formatBusinessDateTime(row.createTime) : '',
     }))
     .filter((p) => p.id),
 )
