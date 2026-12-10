@@ -83,6 +83,7 @@ describe('mobile services surface', () => {
         'cmsApi',
         'contentCenter',
         'collectApi',
+        'draftApi',
         'fileApi',
         'generalApi',
         'messageApi',

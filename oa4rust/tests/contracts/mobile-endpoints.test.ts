@@ -149,6 +149,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/message/unread/count/{consume}',
   '/message/mark_read/{id}',
   '/message/assemble/communicate/instant/list/currentperson/count/{count}/desc',
+  // t110 H5 草稿箱（processplatform_assemble_surface/src/routes.rs:438/:900/:902 真实注册）
+  '/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/draft/{id}',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
