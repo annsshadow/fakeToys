@@ -28,6 +28,7 @@
           <span class="rs-total">共 {{ results.length }} 条</span>
           <span class="rs-domains">文档 {{ countOf('doc') }} · 流程 {{ countOf('process') }} · 组织 {{ countOf('org') }} · 设计 {{ countOf('design') }} · 视图 {{ countOf('view') }}</span>
         </div>
+        <p class="result-limit-note" role="note" data-testid="search-limit-note">每个来源最多返回前 {{ SEARCH_PER_DOMAIN_LIMIT }} 条；结果不全时请细化关键词。</p>
         <div class="result-tabs" role="tablist" aria-label="结果分类" data-testid="search-results-tabs">
           <details class="result-tab" open>
             <summary role="tab">全部结果</summary>
@@ -40,6 +41,7 @@
           </details>
           <details class="result-tab">
             <summary role="tab">文档</summary>
+            <p v-if="atLimit('doc')" class="tab-limit-hint" role="note" data-testid="tab-limit-doc">文档 {{ countOf('doc') }}（已达上限）</p>
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='doc')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📄</div>
@@ -49,6 +51,7 @@
           </details>
           <details class="result-tab">
             <summary role="tab">流程</summary>
+            <p v-if="atLimit('process')" class="tab-limit-hint" role="note" data-testid="tab-limit-process">流程 {{ countOf('process') }}（已达上限）</p>
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='process')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">⚡</div>
@@ -58,6 +61,7 @@
           </details>
           <details class="result-tab">
             <summary role="tab">组织</summary>
+            <p v-if="atLimit('org')" class="tab-limit-hint" role="note" data-testid="tab-limit-org">组织 {{ countOf('org') }}（已达上限）</p>
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='org')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">🏢</div>
@@ -67,6 +71,7 @@
           </details>
           <details class="result-tab">
             <summary role="tab">查询设计</summary>
+            <p v-if="atLimit('design')" class="tab-limit-hint" role="note" data-testid="tab-limit-design">查询设计 {{ countOf('design') }}（已达上限）</p>
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='design')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📐</div>
@@ -76,6 +81,7 @@
           </details>
           <details class="result-tab">
             <summary role="tab">查询视图</summary>
+            <p v-if="atLimit('view')" class="tab-limit-hint" role="note" data-testid="tab-limit-view">查询视图 {{ countOf('view') }}（已达上限）</p>
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='view')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📊</div>
@@ -106,6 +112,9 @@ const searchError = ref('')
 const router = useRouter()
 // R145：连续按回车/连点搜索时旧请求会晚到，这里只让最后一次结果落地。
 const searchRun = createSearchRunner()
+// 对齐后端 queryview_search 的默认 limit：每个来源最多返回 20 条且不返回总数
+//（oa4rust/backend/crates/cms_assemble_control/src/lib.rs 五域各 LIMIT $2，默认 20、clamp 1..200）。
+const SEARCH_PER_DOMAIN_LIMIT = 20
 async function doSearch() {
   if (!query.value.trim()) return
   loading.value = true
@@ -143,15 +152,19 @@ async function doSearch() {
     searchError.value = describeListError('搜索失败', e)
   }
 }
-// 结果行去向：doc 有详情页；流程定义无独立详情页，落到待办页；组织落到账号管理。
+// 结果行去向：doc 有详情页；流程定义无独立详情页，落到待办页；组织落到该人员详情页。
 // design/view 暂无可跳页面，保持原样（不新增假路由）。
 function openResult(r: any) {
   if (r?.type === 'doc') router.push(`/content/detail/${encodeURIComponent(String(r.id))}?source=document`)
   else if (r?.type === 'process') router.push('/workbench/todo')
-  else if (r?.type === 'org') router.push('/org/accounts')
+  else if (r?.type === 'org') router.push('/org/person/' + encodeURIComponent(String(r.id)))
 }
 function countOf(type: string) {
   return results.value.filter((r) => r.type === type).length
+}
+// 后端单域截断到 SEARCH_PER_DOMAIN_LIMIT 时，页签要明说「已达上限」，不能让用户以为结果完整。
+function atLimit(type: string): boolean {
+  return countOf(type) === SEARCH_PER_DOMAIN_LIMIT
 }
 // t189：副标题只展示后端真实给出的可读来源；没有内容就返回空串，由模板决定不渲染。
 const DOC_STATUS_LABELS: Record<string, string> = { published: '已发布', draft: '草稿' }
@@ -188,6 +201,8 @@ function orgDesc(p: any): string {
 .loading-state .ai-skeleton-line{height:12px;border-radius:var(--radius-md);background:var(--surface-2)}
 .empty-hint{margin:8px 0 0;color:var(--ink-secondary);font-size:13px}
 .result-summary{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:baseline;color:var(--ink-secondary);font-size:var(--font-size-sm)}
+.result-limit-note{margin:0;color:var(--ink-muted);font-size:var(--font-size-xs)}
+.tab-limit-hint{margin:var(--space-1) 0 0;color:var(--ink-muted);font-size:var(--font-size-xs)}
 .rs-total{font-weight:600;color:var(--ink)}
 .result-item:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 </style>
