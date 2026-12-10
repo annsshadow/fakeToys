@@ -160,20 +160,31 @@ mod u2_tests {
             ("POST", "/mode/list"),
             ("POST", "/process/list/ids"),
             ("POST", "/read/count/filter"),
-            ("GET", "/read/list/count/application"),
             ("POST", "/read/v2/list"),
             ("POST", "/review/v2/count"),
             ("PUT", "/route/list"),
             ("POST", "/task/count/filter"),
-            ("GET", "/task/list/count/application"),
             ("POST", "/task/v2/list"),
             ("POST", "/taskcompleted/v2/list"),
             ("POST", "/work/v2/list"),
-            ("GET", "/workcompleted/list/count/application"),
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
                 StatusCode::SERVICE_UNAVAILABLE,
+                "route not reachable: {} {}",
+                method,
+                path
+            );
+        }
+        // t102：计数端点先过会话门，无会话 401 同样证明路由已接线（mock pool 到不了）。
+        for (method, path) in [
+            ("GET", "/read/list/count/application"),
+            ("GET", "/task/list/count/application"),
+            ("GET", "/workcompleted/list/count/application"),
+        ] {
+            assert_eq!(
+                status_of(method, &format!("{}{}", base, path)).await,
+                StatusCode::UNAUTHORIZED,
                 "route not reachable: {} {}",
                 method,
                 path
@@ -2576,5 +2587,208 @@ mod u2c_tests {
         let client = pool.get().await.unwrap();
         client.execute("DELETE FROM PP_C_TASKCOMPLETED WHERE xid LIKE 't100-%'", &[]).await.unwrap();
         client.execute("DELETE FROM PP_C_TASK WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+    }
+
+    // ── t102：core UPDATE 族的会话门与归属门（read / work / workcompleted） ──
+
+    #[tokio::test]
+    async fn t102_process_core_updates_require_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t102-owner@u2@P";
+        let other = "t102-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for t in ["PP_C_READ", "PP_C_WORK", "PP_C_WORKCOMPLETED"] {
+            client.execute(&format!("DELETE FROM {t} WHERE xid LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for (xid, person) in [("t102-read-own", owner), ("t102-read-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_READ (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, '2026-06-01 00:00:00', 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson, \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t102-work-own", owner), ("t102-work-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORK (id, xid, \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, '2026-06-01 00:00:00', 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t102-wc-own", owner), ("t102-wc-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORKCOMPLETED (id, xid, \"xcreatorPerson\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface";
+        let cases = [
+            (format!("{base}/read/list/application/process/1/t102-read-own"), "PP_C_READ", "t102-read-own"),
+            (format!("{base}/work/list/application/process/1/t102-work-own"), "PP_C_WORK", "t102-work-own"),
+            (format!("{base}/workcompleted/list/application/process/1/t102-wc-own"), "PP_C_WORKCOMPLETED", "t102-wc-own"),
+        ];
+        for (uri, table, xid) in &cases {
+            let (status, _) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+            let client = pool.get().await.unwrap();
+            let untouched: String = client
+                .query_one(&format!("SELECT \"xupdateTime\" FROM {table} WHERE xid = $1"), &[&*xid])
+                .await
+                .unwrap()
+                .get(0);
+            drop(client);
+            assert_eq!(untouched, "t102-before", "403 之后 UPDATE 不得执行：{uri}");
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {uri}: {body}");
+        }
+
+
+        // count/application 与 list/my 同源同谓词：x_read.person、x_task.person（+未完成状态）、
+        // x_work.creator、x_readcompleted.person，均排除软删；admin 不特赦。
+        let client = pool.get().await.unwrap();
+        for t in ["x_read", "x_task", "x_work", "x_readcompleted"] {
+            client.execute(&format!("DELETE FROM {t} WHERE id LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for (id, person, deleted) in [
+            ("t102-xr-own", owner, false),
+            ("t102-xr-own-del", owner, true),
+            ("t102-xr-other", other, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_read (id, work_id, person, deleted_at) \
+                     VALUES ($1, 't102-work', $2, CASE WHEN $3 THEN NOW() ELSE NULL END) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, deleted_at = EXCLUDED.deleted_at",
+                    &[&id, &person, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person, task_status) in [
+            ("t102-xt-own-a", owner, "active"),
+            ("t102-xt-own-done", owner, "completed"),
+            ("t102-xt-other", other, "active"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_task (id, work, person, task_status) VALUES ($1, 't102-work', $2, $3) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, task_status = EXCLUDED.task_status",
+                    &[&id, &person, &task_status],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person) in [("t102-xw-own", owner), ("t102-xw-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't102', 't102', $2) \
+                     ON CONFLICT (id) DO UPDATE SET creator = EXCLUDED.creator",
+                    &[&id, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person) in [("t102-xrc-own", owner), ("t102-xrc-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_readcompleted (id, work_id, person) VALUES ($1, 't102-work', $2) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person",
+                    &[&id, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let count_base = "/processplatform/assemble/surface";
+        async fn count_of(pool: &deadpool_postgres::Pool, uri: &str, person: &str) -> i64 {
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(person)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{uri}: {body}");
+            body["count"].as_i64().unwrap_or(-1)
+        }
+        let count_uris = [
+            format!("{count_base}/read/list/count/application"),
+            format!("{count_base}/task/list/count/application"),
+            format!("{count_base}/work/list/count/application"),
+            format!("{count_base}/workcompleted/list/count/application"),
+        ];
+        for uri in &count_uris {
+            let (status, _) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+        }
+        assert_eq!(count_of(&pool, &count_uris[0], owner).await, 1, "x_read 只数未删行");
+        assert_eq!(count_of(&pool, &count_uris[1], owner).await, 1, "x_task 只数未完成状态");
+        assert_eq!(count_of(&pool, &count_uris[2], owner).await, 1, "x_work.creator");
+        assert_eq!(count_of(&pool, &count_uris[3], owner).await, 1, "x_readcompleted.person");
+        assert_eq!(count_of(&pool, &count_uris[0], other).await, 1, "他人只数自己的待阅");
+        // admin 不特赦：四个计数等于 admin 自己名下的行数（并发测试会增删，取样重试）。
+        let mut admin_ok = false;
+        for _ in 0..3 {
+            let client = pool.get().await.unwrap();
+            let mut expect: Vec<i64> = Vec::new();
+            for sql in [
+                "SELECT COUNT(*) FROM x_read WHERE person = 'admin' AND deleted_at IS NULL",
+                "SELECT COUNT(*) FROM x_task WHERE person = 'admin' AND deleted_at IS NULL AND task_status IN ('active','pending','processing')",
+                "SELECT COUNT(*) FROM x_work WHERE creator = 'admin' AND deleted_at IS NULL",
+                "SELECT COUNT(*) FROM x_readcompleted WHERE person = 'admin' AND deleted_at IS NULL",
+            ] {
+                expect.push(client.query_one(sql, &[]).await.unwrap().get::<_, i64>(0));
+            }
+            drop(client);
+            let mut got: Vec<i64> = Vec::new();
+            for uri in &count_uris {
+                got.push(count_of(&pool, uri, "admin").await);
+            }
+            if got == expect {
+                admin_ok = true;
+                break;
+            }
+        }
+        assert!(admin_ok, "admin 只能数到自己名下的行（不得特赦为全表）");
+
+        let client = pool.get().await.unwrap();
+        for t in ["PP_C_READ", "PP_C_WORK", "PP_C_WORKCOMPLETED"] {
+            client.execute(&format!("DELETE FROM {t} WHERE xid LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for t in ["x_read", "x_task", "x_work", "x_readcompleted"] {
+            client.execute(&format!("DELETE FROM {t} WHERE id LIKE 't102-%'"), &[]).await.unwrap();
+        }
     }
 }
