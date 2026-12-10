@@ -114,7 +114,7 @@
           <div class="event-color" :style="{ background: evt.color || 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}</div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}</div>
           </div>
         </div>
       </div>
@@ -144,7 +144,7 @@
           <div class="event-color" :style="{ background: 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
           </div>
           <button class="evt-del" title="结束日程" :disabled="finishingEvent" @click="finishEvent(evt)">✓ 结束</button>
           <button class="evt-del" title="删除日程" :disabled="removingEvent" @click="removeEvent(evt)">✕</button>
@@ -445,13 +445,23 @@ function closeCalendar(): void {
   calEvents.value = []
 }
 
+/** legacy /calendar/event/list 的行是 snake_case（后端 CalendarEvent 无 serde rename）：归一时间键名；id/title/location 与未知键原样保留。 */
+function normalizeCalendarEvent(row: any): CalendarEvent {
+  return {
+    ...row,
+    startTime: String(row.startTime ?? row.start_time ?? ''),
+    endTime: String(row.endTime ?? row.end_time ?? ''),
+  }
+}
+
 async function loadCalEvents(): Promise<void> {
   if (!activeCal.value) return
   calEventsError.value = ''
   try {
     // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
     const r: any = await api.get(`/calendar/event/list/${activeCal.value.id}`)
-    calEvents.value = (r?.data ?? []) as CalendarEvent[]
+    const rows: any[] = Array.isArray(r?.data) ? r.data : []
+    calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
   } catch (e) {
     // 失败保留旧事件并显式报错，不能和「该日历确实没有事件」混成同一种空态。
     calEventsError.value = describeListError('日历事件加载失败', e)
