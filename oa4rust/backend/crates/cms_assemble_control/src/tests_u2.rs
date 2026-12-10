@@ -1269,4 +1269,163 @@ mod u2_tests {
 
         cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
     }
+
+    /// t164：document/filter/list/{page}/size/{size}/manager 的每行带 category_name，
+    /// 由 x_cms_column 批量解析（软删栏目与空 category_id 都为空串、绝不回退裸 id），
+    /// 且只增键；同路径的非 manager 端点仍返回 SELECT * 原样行。
+    #[tokio::test]
+    async fn t164_document_filter_manager_projects_category_name_real_db() {
+        if !is_db_available().await {
+            eprintln!(
+                "skipping t164_document_filter_manager_projects_category_name_real_db: db not reachable"
+            );
+            return;
+        }
+        const ADMIN: &str = "t164-admin";
+        const HIT: &str = "t164-doc-hit";
+        const GONE: &str = "t164-doc-gone";
+        const EMPTY: &str = "t164-doc-empty";
+        const COL: &str = "t164-col";
+        const COL_GONE: &str = "t164-col-gone";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t164-doc-hit', 't164-doc-gone', 't164-doc-empty')",
+            "DELETE FROM x_cms_column WHERE id IN ('t164-col', 't164-col-gone')",
+            "DELETE FROM auth_person_role WHERE person_id = 't164-admin'",
+            "DELETE FROM auth_person WHERE id = 't164-admin'",
+            "DELETE FROM auth_role WHERE id = 't164-admin-role'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            // is_admin 依据 auth_person + auth_person_role + auth_role.name = 'admin'。
+            client
+                .execute(
+                    "INSERT INTO auth_role (id, name) VALUES ('t164-admin-role', 'admin')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                     VALUES ($1, $1, 'T164 Admin', 't164-fixture-noop')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                     VALUES ($1, 't164-admin-role', 't164-unit')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) \
+                     VALUES ($1, 't164 栏目', 'active'), ($2, 't164 已删栏目', 'active')",
+                    &[&COL, &COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1",
+                    &[&COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't164 hit', 't164 body', $4, $2, $4, 'draft'), \
+                            ($5, 't164 gone', 't164 body', $4, $3, $4, 'draft'), \
+                            ($6, 't164 empty', 't164 body', $4, '', $4, 'draft')",
+                    &[&HIT, &COL, &COL_GONE, &ADMIN, &GONE, &EMPTY],
+                )
+                .await
+                .unwrap();
+        }
+
+        // manager 筛选列表：每行都带 category_name，命中/软删/空串三种解析结果正确。
+        let (status, json) = call(
+            "POST",
+            "/document/filter/list/1/size/50/manager",
+            Some(json!({})),
+            Some(session(ADMIN)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "manager filter: {json}");
+        let rows = json["data"].as_array().expect("manager data array").clone();
+        assert!(
+            rows.iter().all(|r| r.get("category_name").is_some()),
+            "every row must carry category_name: {json}"
+        );
+        let find = |id: &str| {
+            rows.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("row {id} not in manager list: {json}"))
+        };
+        let hit = find(HIT);
+        assert_eq!(hit["category_name"], "t164 栏目");
+        assert_eq!(hit["category_id"], COL, "category_id must stay the raw value");
+        assert_eq!(hit["title"], "t164 hit");
+        assert_eq!(hit["status"], "draft");
+        assert!(hit.get("create_time").is_some(), "create_time key kept");
+        let gone = find(GONE);
+        assert_eq!(
+            gone["category_name"], "",
+            "soft-deleted column must not resolve"
+        );
+        assert_eq!(gone["category_id"], COL_GONE, "raw id still returned");
+        let empty = find(EMPTY);
+        assert_eq!(empty["category_name"], "");
+        assert_eq!(empty["category_id"], "");
+
+        // 非 manager 端点不在本单范围：仍返回 SELECT * 原样行；
+        // manager 行必须 = 原行全部键值 + 仅新增的 category_name。
+        let (status, json) = call(
+            "PUT",
+            "/document/filter/list/1/size/50",
+            Some(json!({})),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "plain filter: {json}");
+        let plain = json["data"].as_array().expect("plain data array").clone();
+        for id in [HIT, GONE, EMPTY] {
+            let plain_row = plain
+                .iter()
+                .find(|r| r["id"] == id)
+                .unwrap_or_else(|| panic!("row {id} not in plain list: {json}"));
+            assert!(
+                plain_row.get("category_name").is_none(),
+                "plain document_filter_paging_u3 must stay untouched: {plain_row}"
+            );
+            let manager_row = find(id);
+            for (key, value) in plain_row.as_object().unwrap() {
+                assert_eq!(
+                    manager_row.get(key),
+                    Some(value),
+                    "existing key {key} changed for {id}: {manager_row}"
+                );
+            }
+            let extra: Vec<&str> = manager_row
+                .as_object()
+                .unwrap()
+                .keys()
+                .filter(|k| plain_row.get(*k).is_none())
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                extra,
+                vec!["category_name"],
+                "only category_name may be added: {manager_row}"
+            );
+        }
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
 }
