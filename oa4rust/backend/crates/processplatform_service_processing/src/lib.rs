@@ -244,10 +244,14 @@ pub async fn execute_process(
 
     let task_id = Uuid::new_v4().to_string();
     let app_name = resolve_application_name(&tx, &id).await?;
+    // t144：首个待办的负责人原写空串，导致 task_list_my 一类按 person 取数的端点永远看不到
+    // 自己刚发起的任务（真机 person='' 行只增不减）。此处落 work 发起人；creator 为空（脏行）
+    // 时退到会话人，绝不写 "system" 之类的伪人员。
+    let task_person: String = creator.clone().unwrap_or_default();
     tx.execute(
         "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, start_time) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())",
-        &[&task_id, &"Process Task", &id, &"start", &"", &"", &app_name],
+        &[&task_id, &"Process Task", &id, &"start", &"", &task_person, &app_name],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1509,7 +1513,23 @@ pub async fn task_id_replace(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work: String = row.get("work");
-    let person: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+    // t144：新任务负责人原样继承旧任务 person；旧任务 person 为空（历史脏行 / 引擎早期写空的
+    // 任务）时若继续照抄空串，替换后新待办同样谁都看不到 → 回退 work 发起人，再退到会话人。
+    let mut person: String = row
+        .get::<_, Option<String>>("person")
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+        .unwrap_or_default();
+    if person.is_empty() {
+        person = tx
+            .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&work])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .and_then(|r| r.get::<_, Option<String>>("creator"))
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| session.person_unique.clone());
+    }
     tx.execute(
         "UPDATE x_task SET task_status = $1 WHERE id = $2",
         &[&"replaced", &id],
@@ -1711,12 +1731,14 @@ pub async fn task_v3_id_add(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 第五十三批：给 work 追加任务，按 work 发起人校归属。
-    u4_require_work_owner(&pool.0, session, &id).await?;
+    // t144：会话既用于归属判定，也用于 person 兜底，故先取出再 clone 传入（Session: Clone）。
+    let session = u4_session(session)?;
+    u4_require_work_owner(&pool.0, Some(Extension(session.clone())), &id).await?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
     let row = tx
         .query_opt(
-            "SELECT id, title, process, application, work_status FROM x_work WHERE id = $1",
+            "SELECT id, title, process, application, work_status, creator FROM x_work WHERE id = $1",
             &[&id],
         )
         .await
@@ -1724,9 +1746,15 @@ pub async fn task_v3_id_add(
         .ok_or(AppError::NotFound)?;
     let new_task_id = Uuid::new_v4().to_string();
     let app_name = resolve_application_name(&tx, &id).await?;
+    // t144：追加任务的负责人原写空串（person='' 行只增不减），落 work 发起人，空则会话人。
+    let task_person: String = row
+        .get::<_, Option<String>>("creator")
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty())
+        .unwrap_or_else(|| session.person_unique.clone());
     tx.execute(
             "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())",
-            &[&new_task_id, &row.get::<_, String>("title"), &id, &"default", &"", &"", &app_name, &"pending"],
+            &[&new_task_id, &row.get::<_, String>("title"), &id, &"default", &"", &task_person, &app_name, &"pending"],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4399,11 +4427,21 @@ pub async fn gateway_fork(
         let title = format!("Fork Task: {}", to_activity);
         let app_name = resolve_application_name(&client, &work_id).await?;
         let activity_name = resolve_activity_name(&client, &work_id, &to_activity).await?;
+        // t144：fork 出的任务负责人原写空串 → 与 work_start_impl 同口径落 work 发起人，
+        // 发起人为空（脏行）时退到触发 fork 的 admin 会话人，不写伪人员。
+        let fork_person: String = client
+            .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .and_then(|r| r.get::<_, Option<String>>("creator"))
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| session.person_unique.clone());
         client
             .execute(
                 "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, activity_name, task_status) \
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-                &[&task_id, &title, &work_id, &to_activity, &token_id.to_string(), &"", &app_name, &activity_name, &"pending"],
+                &[&task_id, &title, &work_id, &to_activity, &token_id.to_string(), &fork_person, &app_name, &activity_name, &"pending"],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
