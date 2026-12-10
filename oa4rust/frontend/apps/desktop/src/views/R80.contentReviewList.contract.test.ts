@@ -101,7 +101,7 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
       const rows = host.querySelectorAll('[data-testid="content-review-row"]')
       expect(rows.length, '三条 draft 待审行必须进 DOM、published 排除').toBe(3)
       const text = host.querySelector('[data-testid="content-review-list"]')?.textContent ?? ''
-      for (const v of ['年度规划稿', '产品白皮书', '技术规范', '张三', '李四', '王五', '综合', '产品', '技术', '2026-12-01 09:00:00', '2026-12-02 10:00:00', '2026-12-03 11:00:00']) {
+      for (const v of ['年度规划稿', '产品白皮书', '技术规范', '张三', '李四', '王五', '综合', '产品', '技术', '2026-12-01 09:00', '2026-12-02 10:00', '2026-12-03 11:00']) {
         expect(text, '真列字段未进 DOM：' + v).toContain(v)
       }
       expect(text, '已发布稿不得出现在待审列表').not.toContain('已发布稿')
