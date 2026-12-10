@@ -564,6 +564,34 @@ export const collectApi = {
     mapi.post<{ created?: boolean; id?: string } & Record<string, unknown>>('/program/collect', payload),
 }
 
+// ─────────────────────────────────────────────────────────────
+// 消息中心（message / message_assemble_communicate；t91 H5）
+// ─────────────────────────────────────────────────────────────
+/** 当前登录人的即时消息行（后端已按会话人过滤）。 */
+export interface MessageRow {
+  id?: string
+  consume?: string
+  content?: string
+  sender?: string
+  createTime?: string
+  [key: string]: unknown
+}
+
+/**
+ * 消息中心门面。
+ * - consume 必须是当前登录人的 unique：本模块不依赖 store/session（session 反向依赖本模块，
+ *   静态引入会成环），沿用本文件「身份由调用方传入」的既有风格；后端 require_owner 会校验
+ *   它等于会话人，禁止写死消费组。
+ * - 列表接口不返回逐条已读状态，行内已读标记由页面按操作结果维护。
+ */
+export const messageApi = {
+  unreadCount: (consume: string) =>
+    mapi.get<{ count?: number; consumer?: string }>(`/message/unread/count/${encodeURIComponent(consume)}`),
+  listMine: (count = 20) =>
+    mapi.get<MessageRow[]>(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),
+  markRead: (id: string) => mapi.post<never>(`/message/mark_read/${encodeURIComponent(id)}`, {}),
+}
+
 /**
  * 内容审核门面（与桌面端 ContentReviewView 同口径）：
  * 列表 POST /document/filter/list/1/size/50/manager；
@@ -601,6 +629,7 @@ export const apis = {
   statistics: statisticsApi,
   push: pushApi,
   collect: collectApi,
+  message: messageApi,
   contentCenter,
 }
 

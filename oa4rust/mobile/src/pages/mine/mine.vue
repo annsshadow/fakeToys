@@ -4,7 +4,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { authApi, clientDeviceToken, pushApi } from '@/services'
+import { authApi, clientDeviceToken, messageApi, pushApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated, LOGIN_PAGE } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
@@ -33,6 +33,7 @@ function refreshGroups() {
 onShow(async () => {
   if (!(await ensureAuthenticated())) return
   refreshGroups()
+  await refreshUnread()
 })
 
 async function logout() {
@@ -42,6 +43,34 @@ async function logout() {
 
 function goCollect() {
   uni.navigateTo({ url: '/pages/collect/collect' })
+}
+function goMessages() {
+  uni.navigateTo({ url: '/pages/message/message' })
+}
+
+// 未读徽标：0 条必须不渲染（v-if=unreadBadge），避免空红点或 0。
+const unreadCount = ref(0)
+
+function unreadBadgeText(count: number): string {
+  return count > 0 ? String(count) : ''
+}
+
+const unreadBadge = computed(() => unreadBadgeText(unreadCount.value))
+
+async function refreshUnread() {
+  const unique = session.user?.unique
+  if (!unique) {
+    unreadCount.value = 0
+    return
+  }
+  try {
+    const resp = await messageApi.unreadCount(unique)
+    const count = resp?.data?.count
+    unreadCount.value = typeof count === 'number' && count > 0 ? count : 0
+  } catch {
+    // 徽标只是增强：未读数读取失败不阻断我的页，也不伪造数字。
+    unreadCount.value = 0
+  }
 }
 
 // MOB-SCOPE-1：仅管理员显示只读系统概览，不暴露任何管理编辑页或设计器。
@@ -252,6 +281,14 @@ async function saveProfile() {
     </view>
 
     <view class="profile-section" role="region" aria-label="快捷设置">
+      <view class="card entry-card" role="button" tabindex="0" aria-label="消息中心" @tap="goMessages" @keydown.enter.prevent="goMessages" @keydown.space.prevent="goMessages">
+        <text class="entry-k">消息中心</text>
+        <view class="entry-right">
+          <text v-if="unreadBadge" class="entry-badge">{{ unreadBadge }}</text>
+          <text class="entry-arrow">›</text>
+        </view>
+      </view>
+
       <view class="card entry-card" role="button" tabindex="0" aria-label="我的收藏" @tap="goCollect" @keydown.enter.prevent="goCollect" @keydown.space.prevent="goCollect">
         <text class="entry-k">我的收藏</text>
         <text class="entry-arrow">›</text>
@@ -449,6 +486,23 @@ async function saveProfile() {
 .entry-arrow {
   color: var(--color-text-secondary);
   font-size: 32rpx;
+}
+.entry-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.entry-badge {
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 10rpx;
+  border-radius: 999rpx;
+  background: var(--color-error);
+  color: var(--color-surface);
+  font-size: 22rpx;
+  line-height: 36rpx;
+  text-align: center;
+  box-sizing: border-box;
 }
 .overview-card {
   margin-bottom: 24rpx;
