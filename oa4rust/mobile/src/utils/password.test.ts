@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { validateNewPassword } from './password'
 
 describe('validateNewPassword 新密码本地预校验（R291）', () => {
-  it('不足 10 位的新密码被拦截，不必等后端报错', () => {
-    expect(validateNewPassword('oldPass12', '123456789')).toBe('新密码至少 10 位')
+  it('不足 6 位的新密码被拦截，不必等后端报错', () => {
+    expect(validateNewPassword('oldPass12', 'ab123')).toBe('新密码长度需为 6-64 位')
   })
 
   it('刚好 10 位的新密码通过校验', () => {
@@ -27,8 +27,8 @@ describe('validateNewPassword 新密码本地预校验（R291）', () => {
 
   it('可达链：mine.vue 提交前调用预校验并使用其文案，避免弱密码发到后端', () => {
     const src = readFileSync(resolve(import.meta.dirname, '../pages/mine/mine.vue'), 'utf8')
-    expect(src).toContain('新密码（至少 10 位）')
-    expect(src).not.toContain('6-64')
+    expect(src).toContain('新密码（6-64 位，含字母和数字）')
+    expect(src).not.toContain('至少 10 位')
     expect(src).toContain("import { validateNewPassword } from '@/utils/password'")
     expect(src).toContain('const pwdError = validateNewPassword(pwdForm.value.oldPassword, pwdForm.value.newPassword)')
     expect(src).toContain("uni.showToast({ title: pwdError, icon: 'none' })")
