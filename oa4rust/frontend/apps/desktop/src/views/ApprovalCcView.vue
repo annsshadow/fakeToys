@@ -3,7 +3,7 @@
     <PageHeader title="抄送我的" subtitle="这里只列出抄送给我的待阅记录，审批办理请到待我审批。" />
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
       <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ totalCount }} 条</span></div>
-      <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；已读状态按记录 xread 显示；仅列出抄送给我的待阅记录。</p>
+      <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；本列表只含未处理的待阅记录，标记已读后将从列表移出。</p>
     </section>
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
       <div class="o2-panel-head"><h2>待阅列表</h2><span class="o2-panel-head__meta">共 {{ totalCount }} 条</span></div>
@@ -23,9 +23,15 @@
             <span class="cc-id">记录号：{{ row.id }}</span>
             <span class="cc-time">记录时间：{{ row.createTime ?? row.updateTime ?? '—' }}</span>
           </div>
-          <router-link class="o2-cta-link cc-row-action" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+          <div class="cc-row-actions">
+            <router-link class="o2-cta-link" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+            <button type="button" class="o2-btn o2-btn--ghost cc-mark" :disabled="!!markingId" @click="markRead(row)">
+              {{ markingId === row.id ? '标记中…' : '标记已读' }}
+            </button>
+          </div>
         </li>
       </ul>
+      <p v-if="markError" role="alert" class="cc-state cc-error">{{ markError }}</p>
     </section>
     <Pagination :page="page" :page-size="pageSize" :total="totalCount" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
     <section class="o2-card back-section" role="region" aria-label="返回审批">
@@ -63,6 +69,25 @@ const totalCount = computed<number>(() => query.data.value?.total ?? 0)
 const loadError = computed(() => { const e = query.error.value; return e ? describeListError('待阅记录加载失败', e) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }) }
+const markingId = ref('')
+const markError = ref('')
+/** t79：标记已读。成功后重拉列表（后端把该记录移出待阅），失败读后端原文，不伪造成功。 */
+async function markRead(row: CcRow): Promise<void> {
+  if (markingId.value) return
+  const id = String(row.id ?? '')
+  if (!id) return
+  markingId.value = id
+  markError.value = ''
+  try {
+    const response: any = requireSuccess(await approvalTaskService.markCcRead(id))
+    if (response?.data?.value !== true) throw new Error('后端未确认标记已读（value !== true）')
+    await qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })
+  } catch (error) {
+    markError.value = describeListError('标记已读失败', error)
+  } finally {
+    markingId.value = ''
+  }
+}
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 /** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
@@ -87,6 +112,7 @@ function readableTitle(title?: string, processName?: string): string {
 .cc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .cc-title-raw { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: 400; }
 .cc-row-meta { display: flex; grid-column: 1; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
-.cc-row-action { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-@media (max-width: 720px) { .cc-row { grid-template-columns: minmax(0, 1fr); } .cc-row-action { grid-column: 1; grid-row: auto; justify-self: start; } }
+.cc-row-actions { display: flex; grid-column: 2; grid-row: 1 / span 2; align-items: center; align-self: center; gap: var(--space-2); }
+.cc-mark { white-space: nowrap; }
+@media (max-width: 720px) { .cc-row { grid-template-columns: minmax(0, 1fr); } .cc-row-actions { grid-column: 1; grid-row: auto; justify-self: start; } }
 </style>
