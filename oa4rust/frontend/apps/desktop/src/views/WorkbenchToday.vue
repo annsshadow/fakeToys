@@ -31,7 +31,7 @@
       <ul class="o2-list" data-testid="workbench-today-notices">
         <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row">
           <div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div>
-          <div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ?? '—' }}</span></div>
+          <div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ? formatBusinessDateTime(item.createTime) : '—' }}</span></div>
         </li>
       </ul>
     </section>
@@ -45,6 +45,7 @@ import { workbenchService, contentCenterService } from '../../../../packages/api
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { describeListError } from './listQuery'
+import { formatBusinessDateTime } from '../utils/date'
 
 type RoleKey = '员工' | '主管' | '管理员' | 'IT'
 const session = useSession()

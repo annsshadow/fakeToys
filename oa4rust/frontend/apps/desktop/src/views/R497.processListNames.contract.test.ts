@@ -70,8 +70,10 @@ describe('t50 发起流程列表：流程名与时间戳去内部键（渲染级
     const times = listText(html, 'process-time')
     expect(names).toEqual(['S3 流程', '未命名流程', '报销审批流程'])
     for (const name of names) expect(name, '流程名仍含内部键：' + name).not.toMatch(RAW_KEY)
-    expect(times).toEqual(['2026-11-20 17:26:42', '2026-11-20 17:26:02', '2026-11-20 17:25:11'])
+    // t143：时间列统一到分钟（formatBusinessDateTime，YYYY-MM-DD HH:mm），不再截到秒。
+    expect(times).toEqual(['2026-11-20 17:26', '2026-11-20 17:26', '2026-11-20 17:25'])
     for (const time of times) expect(time, '时间戳仍带微秒：' + time).not.toMatch(/\.\d+/)
+    for (const time of times) expect(time, '时间戳仍有秒级三连：' + time).not.toMatch(/\d{2}:\d{2}:\d{2}/)
   })
 
   it('④反证：displayProcessName 换成恒等函数后，③的流程名断言必须变红', async () => {
