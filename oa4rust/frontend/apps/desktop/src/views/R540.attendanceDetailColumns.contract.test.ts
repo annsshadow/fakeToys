@@ -4,7 +4,7 @@
 /**
  * R540（t169）考勤明细列诚实性契约：
  *  - 姓名列保持 personName||name||'—'（t168 后端已回填 personName）；
- *  - 上班/下班/工时三列在本数据源下无值：保留 '—'，不伪造；
+ *  - 上班/下班/工时三列渲染后端真实值：无值时保留 '—'，不伪造（工时带中文单位）；
  *  - 有明细行时出现一条 role=note + data-testid 的说明，空态不出现。
  * 正向 5 条 + 变异反证 3 条（每条反证断言真实的失败输出）。
  */
@@ -42,9 +42,9 @@ vi.mock('@tanstack/vue-query', () => ({
 
 const VIEW = resolve(import.meta.dirname, 'AttendanceApp.vue')
 const SRC = readFileSync(VIEW, 'utf8')
-const NOTE_TEXT = '考勤明细数据源只记录出勤日期与状态；上班/下班时间与工时来自打卡记录，本页暂不提供。'
+const NOTE_TEXT = '考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。'
 const NOTE_TESTID = 'attendance-detail-source-note'
-const COLUMNS = ["{{r.checkInTime||'—'}}", "{{r.checkOutTime||'—'}}", "{{r.workHours??'—'}}"]
+const COLUMNS = ["{{r.checkInTime||'—'}}", "{{r.checkOutTime||'—'}}", "{{workHoursText(r.workHours)}}"]
 
 function noteLine(src: string): string {
   return src.split('\n').find((line) => line.includes(NOTE_TESTID)) ?? ''

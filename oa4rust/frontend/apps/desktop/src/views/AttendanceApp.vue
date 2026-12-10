@@ -9,7 +9,7 @@
         <p class="subtitle">按月查看出勤、请假与排班，并维护打卡地点与考勤设置。</p>
       </div>
       <div class="hr">
-        <input v-model="month" type="month" class="mi" @change="loadData" />
+        <input v-model="month" type="month" class="mi" @change="onMonthChange" />
         <button class="eb eb-primary" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
         <button class="eb eb-primary" @click="loadAttOverview">📊 汇总</button>
       </div>
@@ -150,7 +150,7 @@
           <span class="td" role="cell">{{fmtDate(r.date)}}</span>
           <span class="td cit" role="cell">{{r.checkInTime||'—'}}</span>
           <span class="td cot" role="cell">{{r.checkOutTime||'—'}}</span>
-          <span class="td hw" role="cell">{{r.workHours??'—'}}</span>
+          <span class="td hw" role="cell">{{workHoursText(r.workHours)}}</span>
           <span class="td" role="cell"><span class="badge" :class="statusClass(r.status)">{{statusTxt(r.status)}}</span></span>
           <span class="td rec-act" role="cell">
             <button class="cfg-mini" @click="detailInfo(r)">详情</button>
@@ -159,7 +159,8 @@
             <button class="cfg-mini danger" @click="deleteDetail(r)">删除</button>
           </span>
         </div>
-        <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细数据源只记录出勤日期与状态；上班/下班时间与工时来自打卡记录，本页暂不提供。</p>
+        <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。</p>
+        <p v-if="totalCount>0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
@@ -476,6 +477,7 @@ const month = ref(businessTodayYM()),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
+  totalCount = ref(0),
   appealsError = ref(''),
   qc = useQueryClient()
 /**
@@ -529,6 +531,7 @@ useQuery({
         // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
         const safePage = clampPage(page.value, totalPages.value)
         if (safePage !== page.value) page.value = safePage
+        totalCount.value = total
         return r
       }),
 })
@@ -539,6 +542,15 @@ useQuery({
 })
 function loadData() {
   void reloadListQueries(qc, ['att', 'recs', month.value, page.value])
+}
+function onMonthChange() {
+  // 换月必须回到第 1 页，否则会停在越界页看到空表。
+  page.value = 1
+  loadData()
+}
+function workHoursText(value?: number | null): string {
+  if (value === null || value === undefined) return '—'
+  return `${value} 分钟`
 }
 function fmtDate(d?: string) {
   if (!d) return '—'
