@@ -2062,4 +2062,273 @@ mod u2_tests {
         }
         assert_eq!(residual, 0, "t168 清理后残留行数必须为 0");
     }
+
+    // ── t200：考勤组编辑端点 + 刷新参与人真实重算 ─────────────────────
+    //
+    // 真机缺陷：考勤组只有 create/get/delete/refresh 四个端点，建成后无法修改任何
+    // 配置；桌面「v2群组刷新参与」按钮调 refresh，旧实现只 UPDATE update_time 却恒
+    // 回 participateRefreshed=true，成员名单一字未变，H5 打卡因此永远「未加入考勤组」。
+    // 本用例走真实 router + 真库：编辑端点必须真写库且只写显式给出的键；刷新必须真
+    // 把参与单位名册里能映射到登录账号的人写进 participate_list，并在展开不出成员时
+    // 诚实返回 refreshed=false + 中文 reason，且不得清空既有名单。
+    #[tokio::test]
+    async fn t200_group_update_endpoint_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+
+        const ADMIN: &str = "t200-upd-admin";
+        const PLAIN: &str = "t200-upd-plain";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+
+        // 先清后插：本用例可重复执行
+        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'", &[]).await.unwrap();
+        for pid in [ADMIN, PLAIN] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't200-upd-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t200-upd-role-admin', 'admin', false)",
+            &[],
+        ).await.unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t200 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't200-upd-role-admin', 't200-upd-unit')",
+            &[&ADMIN.to_string()],
+        ).await.unwrap();
+        shared::testing::upsert_fixture_person(&c, PLAIN, PLAIN, "t200 plain").await;
+        c.execute(
+            "INSERT INTO x_attendance_v2_group (id, group_name, participate_list, status, creator_person, create_time, update_time) \
+             VALUES ('t200-upd-group-1', 't200 原名', 't200-upd-keep', 1, $1, NOW()::text, NOW()::text)",
+            &[&ADMIN.to_string()],
+        ).await.unwrap();
+
+        let admin_app = || {
+            crate::attendance_assemble_control_router(pool.clone())
+                .layer(axum::Extension(shared::testing::test_session(ADMIN)))
+        };
+        let plain_app = || {
+            crate::attendance_assemble_control_router(pool.clone())
+                .layer(axum::Extension(shared::testing::test_session(PLAIN)))
+        };
+        let anon_app = || crate::attendance_assemble_control_router(pool.clone());
+
+        async fn put(app: axum::Router, body: serde_json::Value) -> (StatusCode, serde_json::Value) {
+            let response = app
+                .oneshot(
+                    Request::builder()
+                        .uri("/attendance/assemble/control/v2/group")
+                        .method(axum::http::Method::PUT)
+                        .header("content-type", "application/json")
+                        .body(Body::from(body.to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            let status = response.status();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+        }
+
+        // a) 管理员改 participateList / groupName / status：响应与库都一致
+        let (status, body) = put(
+            admin_app(),
+            serde_json::json!({
+                "id": "t200-upd-group-1",
+                "groupName": "  t200 新名  ",
+                "participateList": ["t200-a", "t200-b"],
+                "status": 2
+            }),
+        ).await;
+        assert_eq!(status, StatusCode::OK, "PUT v2/group 必须已注册可用: {body}");
+        assert_eq!(body["type"], "success", "成功信封: {body}");
+        for key in [
+            "id", "groupName", "checkType", "unitList", "shiftId", "status", "participateList",
+            "startDate", "endDate",
+        ] {
+            assert!(
+                body["data"].get(key).is_some(),
+                "返回必须与 v2_group_get 同形（缺 {key}）: {body}"
+            );
+        }
+        assert_eq!(body["data"]["groupName"], "t200 新名", "groupName 必须 trim 后写: {body}");
+        assert_eq!(body["data"]["participateList"], "t200-a,t200-b", "{body}");
+        assert_eq!(body["data"]["status"], 2, "{body}");
+        let row = c
+            .query_one(
+                "SELECT group_name, participate_list, status FROM x_attendance_v2_group WHERE id = 't200-upd-group-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(row.get::<_, Option<String>>("group_name").unwrap_or_default(), "t200 新名");
+        assert_eq!(row.get::<_, Option<String>>("participate_list").unwrap_or_default(), "t200-a,t200-b");
+        assert_eq!(row.get::<_, Option<i32>>("status").unwrap_or_default(), 2);
+
+        // b) 只传 groupName：participateList 等未给出的键保持原值
+        let (status, body) = put(
+            admin_app(),
+            serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 只改名" }),
+        ).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["groupName"], "t200 只改名");
+        assert_eq!(body["data"]["participateList"], "t200-a,t200-b", "未给出的键不得被清空: {body}");
+        let row = c
+            .query_one(
+                "SELECT group_name, participate_list FROM x_attendance_v2_group WHERE id = 't200-upd-group-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(row.get::<_, Option<String>>("group_name").unwrap_or_default(), "t200 只改名");
+        assert_eq!(row.get::<_, Option<String>>("participate_list").unwrap_or_default(), "t200-a,t200-b");
+
+        // c) 非管理员 403、匿名 401
+        let (status, _) = put(
+            plain_app(),
+            serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 越权" }),
+        ).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非管理员必须 403");
+        let (status, _) = put(
+            anon_app(),
+            serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 匿名" }),
+        ).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名必须 401");
+
+        // d) 行不存在 404；groupName 显式空串 400 且不写库
+        let (status, _) = put(
+            admin_app(),
+            serde_json::json!({ "id": "t200-upd-missing", "groupName": "t200" }),
+        ).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "行不存在必须 404");
+        let (status, _) = put(
+            admin_app(),
+            serde_json::json!({ "id": "t200-upd-group-1", "groupName": "   " }),
+        ).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "groupName 显式空串必须 400");
+        let row = c
+            .query_one(
+                "SELECT group_name FROM x_attendance_v2_group WHERE id = 't200-upd-group-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            row.get::<_, Option<String>>("group_name").unwrap_or_default(),
+            "t200 只改名",
+            "400 不得写库"
+        );
+
+        // 清理
+        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'", &[]).await.unwrap();
+        for pid in [ADMIN, PLAIN] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't200-upd-role-admin'", &[]).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn t200_group_refresh_recomputes_participate_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::{Extension, Path};
+
+        const OWNER: &str = "t200-ref-owner";
+        const KEEP: &str = "t200-ref-keep";
+        const ACCOUNT: &str = "t200-ref-account";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+
+        // 先清后插：本用例可重复执行
+        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        for pid in [OWNER, KEEP, ACCOUNT] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+        }
+        shared::testing::upsert_fixture_person(&c, OWNER, OWNER, "t200 owner").await;
+        shared::testing::upsert_fixture_person(&c, KEEP, KEEP, "t200 keep").await;
+        c.execute(
+            "INSERT INTO x_attendance_v2_group (id, group_name, unit_list, participate_list, creator_person, update_time) \
+             VALUES ('t200-ref-group', 't200 刷新组', 't200-ref-unit', $1, $2, 't200-ref-sentinel')",
+            &[&KEEP.to_string(), &OWNER.to_string()],
+        ).await.unwrap();
+        // 名册里 unit_id 命中参与单位，但 person（登录账号）为空
+        c.execute(
+            "INSERT INTO x_org_person (id, name, unit_id, person, deleted_at) \
+             VALUES ('t200-ref-roster-1', 't200 名册人', 't200-ref-unit', NULL, NULL)",
+            &[],
+        ).await.unwrap();
+
+        // d) 展开不出登录账号：诚实 false + 中文 reason，既有名单不得被清空
+        let res = crate::v2_group_refresh_participate(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path("t200-ref-group".to_string()),
+        ).await.expect("刷新必须成功返回信封");
+        let data = res.0.data.clone().expect("data");
+        assert_eq!(data["id"], "t200-ref-group");
+        assert_eq!(data["refreshed"], false, "无可映射账号时必须诚实回 false: {data}");
+        assert!(!data["reason"].as_str().unwrap_or("").is_empty(), "必须有中文 reason: {data}");
+        assert_eq!(data["matched"], 0, "{data}");
+        assert_eq!(data["written"], 0, "{data}");
+        assert!(
+            data["unresolved"].as_array().map(|a| !a.is_empty()).unwrap_or(false),
+            "名册里映射不出账号的人要计入 unresolved: {data}"
+        );
+        let plist: String = c
+            .query_one(
+                "SELECT participate_list FROM x_attendance_v2_group WHERE id = 't200-ref-group'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get::<_, Option<String>>("participate_list")
+            .unwrap_or_default();
+        assert_eq!(plist, KEEP, "刷新失败不得清空既有名单");
+
+        // e) 名册人绑定登录账号后：真实重算并写回
+        c.execute(
+            "UPDATE x_org_person SET person = $1 WHERE id = 't200-ref-roster-1'",
+            &[&ACCOUNT.to_string()],
+        ).await.unwrap();
+        shared::testing::upsert_fixture_person(&c, ACCOUNT, ACCOUNT, "t200 account").await;
+        let res = crate::v2_group_refresh_participate(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(OWNER))),
+            Path("t200-ref-group".to_string()),
+        ).await.expect("刷新必须成功返回信封");
+        let data = res.0.data.clone().expect("data");
+        assert_eq!(data["refreshed"], true, "映射到登录账号后必须回 true: {data}");
+        assert!(data["matched"].as_i64().unwrap_or(0) >= 1, "{data}");
+        assert!(data["written"].as_i64().unwrap_or(0) >= 1, "{data}");
+        assert_eq!(data["reason"], "", "{data}");
+        let plist: String = c
+            .query_one(
+                "SELECT participate_list FROM x_attendance_v2_group WHERE id = 't200-ref-group'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get::<_, Option<String>>("participate_list")
+            .unwrap_or_default();
+        let accounts: Vec<&str> = plist.split(',').collect();
+        assert!(accounts.contains(&ACCOUNT), "participate_list 必须真的含 {ACCOUNT}: {plist}");
+        assert!(accounts.contains(&KEEP), "既有有效账号必须保留: {plist}");
+
+        // 清理：名册 person 改回 NULL，删测试账号 / 组 / 名册
+        c.execute("UPDATE x_org_person SET person = NULL WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        for pid in [OWNER, KEEP, ACCOUNT] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+        }
+    }
 }

@@ -240,7 +240,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/attendance/assemble/control/v2/detail/statistic/export/filter': ['POST'],
   '/attendance/assemble/control/v2/detail/statistic/filter': ['POST'],
   '/attendance/assemble/control/v2/detail/statistic/{}/list/record': ['GET'],
-  '/attendance/assemble/control/v2/group': ['POST'],
+  '/attendance/assemble/control/v2/group': ['POST', 'PUT'],
   '/attendance/assemble/control/v2/group/list/{}/size/{}': ['POST'],
   '/attendance/assemble/control/v2/group/person/{}/date/{}': ['GET'],
   '/attendance/assemble/control/v2/group/rebuild/detail/group/{}/date/{}': ['GET'],
