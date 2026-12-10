@@ -23,7 +23,7 @@
         <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" action-label="去发起流程" @action="goStart" />
         <div v-else class="table-wrap">
           <table class="o2-table works-table">
-            <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>操作</th></tr></thead>
+            <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
                 <td>
@@ -32,8 +32,10 @@
                 </td>
                 <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
                 <td>{{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}</td>
+                <td data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</td>
                 <td class="row-actions">
-                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="urge(w)">催办</button>
+                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
+                  <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
                 </td>
               </tr>
@@ -71,6 +73,7 @@ import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, Organizat
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
+import { taskStatusText as statusLabel } from '../utils/taskStatus'
 const keyword = ref('')
 const appliedKeyword = ref('')
 const urgeStatus = ref('')
@@ -89,6 +92,9 @@ function displayNodeName(value: unknown): string {
   if (isRawProcessKey(raw) || !/[\u4e00-\u9fa5]/.test(raw)) return '—'
   return raw
 }
+// t162：work_status 只回 completed / pending / 空串；中文字典唯一来源是 utils/taskStatus.ts，本页不建第二份。
+function workStatusOf(w: StartedRow): string { return String(w.workStatus ?? w.work_status ?? '') }
+function isWorkCompleted(w: StartedRow): boolean { return workStatusOf(w).trim().toLowerCase() === 'completed' }
 const qc = useQueryClient()
 const router = useRouter()
 function goStart(): void { void router.push('/approval/start') }
@@ -191,6 +197,7 @@ async function submitCc(): Promise<void> {
 .work-title{display:block}
 .work-title-raw{display:block;font-size:12px;color:var(--ink-muted)}
 .row-actions{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.work-status-hint{font-size:12px;color:var(--ink-muted);align-self:center}
 .cc-target{margin:0}
 .cc-actions{display:flex;gap:var(--space-2)}
 @media(max-width:900px){.started-work-master{grid-template-columns:1fr}}
