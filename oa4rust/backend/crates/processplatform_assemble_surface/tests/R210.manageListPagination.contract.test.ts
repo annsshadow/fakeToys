@@ -7,7 +7,7 @@
  * 这些 manage list 端点的路由语义是「o2 manage filter 翻页列表」，但当前 core 实现是
  * query_opt 按 xid 查单行 + error("read not found")，并把 page 绑成 page.to_string()——
  * 这是占位错乱而非契约行为。正确语义由同 crate 的 read_list_my_filter_page_size_size_core
- * 给出：page_size/page_offset 归一化后 WHERE 1=1 ... LIMIT $1::bigint OFFSET $2::bigint，
+ * 给出：page_window(page, size) 归一化后（page 从 1 起，offset=(page-1)*size）WHERE 1=1 ... LIMIT $1::bigint OFFSET $2::bigint，
  * 返回 legacy_success 数组。传 page>=1 时应得到多条记录，而非 read not found。
  *
  * 判定口径：可修 ⟺ 9 处 manage core 函数体不再含 xid 单行查询 / page.to_string()；
@@ -74,9 +74,10 @@ const allDefectiveCores = (src: string): string[] => MANAGE_CORES.filter(n => de
 
 // ── 受保护字面量 ───────────────────────────────────────────
 const REF_CORE = 'read_list_my_filter_page_size_size_core'
+// 参照实现的口径是页码换算：page_window(page, size) + OFFSET 绑定，而不是把 page 当 OFFSET。
 const referenceImplPresent = (src: string): boolean => {
   const body = functionBody(src, REF_CORE)
-  return body.includes('page_size(size)') && body.includes('page_offset(page)') &&
+  return body.includes('page_window(page, size)') &&
     body.includes('LIMIT $1::bigint OFFSET $2::bigint') && body.includes('legacy_success')
 }
 const PROTECTED_ROUTES = [
@@ -135,9 +136,11 @@ describe('R210 manage list 分页错乱修复：缺陷归零 + 受保护项保�
 
   it('CAS4 反向：误删/误改参照实现须被受保护断言捕捉（内存注入，不写工作树）', () => {
     // why：证明「受保护」断言不是恒真——删掉 OFFSET 就会失守。
-    const cleanRef = `async fn ${REF_CORE}() { let _ = "page_size(size) page_offset(page) legacy_success LIMIT $1::bigint OFFSET $2::bigint"; }`
-    const brokenRef = `async fn ${REF_CORE}() { let _ = "page_size(size) page_offset(page) legacy_success LIMIT $1::bigint"; }`
+    const cleanRef = `async fn ${REF_CORE}() { let _ = "page_window(page, size) legacy_success LIMIT $1::bigint OFFSET $2::bigint"; }`
+    const brokenRef = `async fn ${REF_CORE}() { let _ = "page_window(page, size) legacy_success LIMIT $1::bigint"; }`
+    const legacyOffsetRef = `async fn ${REF_CORE}() { let _ = "page_size(size) page_offset(page) legacy_success LIMIT $1::bigint OFFSET $2::bigint"; }`
     expect(referenceImplPresent(cleanRef), 'CAS4 干净参照须为 true').toBe(true)
     expect(referenceImplPresent(brokenRef), 'CAS4 误改参照实现须被保护断言捕捉').toBe(false)
+    expect(referenceImplPresent(legacyOffsetRef), 'CAS4 旧 page_offset 形态须被判红').toBe(false)
   })
 })
