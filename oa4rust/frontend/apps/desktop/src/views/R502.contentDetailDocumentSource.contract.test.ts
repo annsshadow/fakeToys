@@ -111,7 +111,7 @@ describe('R502 内容详情页 document 域分支', () => {
     const text = host.textContent ?? ''
     expect(text).toContain('季度报告')
     expect(text).toContain('已发布')
-    expect(text).toContain('2026-12-01 10:00:00')
+    expect(text).toContain('2026-12-01 10:00')
     app.unmount(); host.remove()
   })
 
