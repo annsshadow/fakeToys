@@ -259,6 +259,8 @@ page {
   --dark-overlay: rgba(0, 0, 0, 0.68);
   --dark-brand: #818cf8;
   --dark-error: #f87171;
+  /* 暗色下的成功文字：亮底 success-text 在 #111623 上仅 3.52:1，此值实测 10.36:1。 */
+  --dark-success: #4ade80;
   --dark-glass-bg: rgba(23, 30, 46, 0.72);
   --dark-elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --dark-elev-2: 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -654,6 +656,8 @@ body .ai-surface-gradient.ai-surface-gradient {
   --wot-color-text: var(--dark-ink);
   --wot-color-secondary: var(--dark-ink-secondary);
   --wot-color-border-light: var(--dark-hairline);
+  /* 占位符：:110 的 #c0c4cc 是亮底值，暗色下提亮到 --dark-ink-muted（配合下方 .uni-input-placeholder 覆写）。 */
+  --color-placeholder: var(--dark-ink-muted);
 }
 [data-theme='dark'].ai-surface-gradient,
 [data-theme='dark'] .ai-surface-gradient {
@@ -661,5 +665,18 @@ body .ai-surface-gradient.ai-surface-gradient {
 }
 [data-theme='dark'] .ai-brand-fill {
   background: var(--dark-brand) !important;
+}
+/* H5 实测（390 宽 headless Chromium）：暗色实心 .o2-cta-btn 的文字是 --surface #111623，
+   落在 --brand→--brand-strong 渐变深端 #4f46e5 上仅 2.87:1（浅端 6.05:1）。
+   暗色下按钮改用深一档渐变 + 白字（#4f46e5 6.29:1、#3730a3 9.93:1），
+   只影响实心 CTA 按钮，不动 --color-primary 语义（仍 #818cf8）。 */
+[data-theme='dark'] uni-page-body .o2-cta-btn.o2-cta-btn:not(.is-ghost):not(.is-danger):not(.is-muted) {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: #ffffff;
+}
+/* uni-app H5 的占位符是 div.uni-input-placeholder（不是 input::placeholder），
+   默认 #808080 在暗色卡上仅 4.57:1；暗色统一到提亮后的 --color-placeholder（7.04:1，考勤页底 7.68:1）。 */
+[data-theme='dark'] .uni-input-placeholder {
+  color: var(--color-placeholder);
 }
 </style>
