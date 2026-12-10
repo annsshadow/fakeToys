@@ -9857,10 +9857,17 @@ pub async fn read_filter_attribute_filter(
 #[allow(non_snake_case)]
 pub async fn read_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：计数与 /read/list/my 同源同谓词（x_read.person + 软删排除，read_my_total 同式），
+    // 不再数 PP_C_READ 快照表；admin 不特赦。
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_READ WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM x_read WHERE person = $1 AND deleted_at IS NULL",
+            &[&sess.person_unique],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -9875,8 +9882,11 @@ pub async fn read_list_count_application(
 #[allow(non_snake_case)]
 async fn read_list_count_application_applicationFlag_process_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：core 里的 touch 写操作自带会话+归属门，不靠调用方兜底。
+    u4_require_ppc_person(&pool.0, session, "PP_C_READ", &applicationFlag).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
@@ -9932,8 +9942,7 @@ pub async fn read_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_person(&pool.0, session, "PP_C_READ", &applicationFlag).await?;
-    read_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    read_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
@@ -9942,8 +9951,7 @@ pub async fn read_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_person(&pool.0, session, "PP_C_READ", &applicationFlag).await?;
-    read_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    read_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
@@ -16204,10 +16212,17 @@ pub async fn task_filter_attribute_filter(
 #[allow(non_snake_case)]
 pub async fn task_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：计数与 /task/list/my 同源同谓词（x_task.person + 软删排除 + 未完成状态），
+    // 与 task_list_count_application_applicationFlag_process_core 口径一致；admin 不特赦。
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_TASK WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM x_task WHERE person = $1 AND deleted_at IS NULL AND task_status IN ('active','pending','processing')",
+            &[&sess.person_unique],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -20827,10 +20842,16 @@ pub async fn work_filter_attribute_application_applicationFlag_manage(
 #[allow(non_snake_case)]
 pub async fn work_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：计数与 /work/list/my 同源同谓词（x_work.creator + 软删排除）；admin 不特赦。
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_WORK WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM x_work WHERE creator = $1 AND deleted_at IS NULL",
+            &[&sess.person_unique],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -20845,8 +20866,11 @@ pub async fn work_list_count_application(
 #[allow(non_snake_case)]
 async fn work_list_count_application_applicationFlag_process_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：core 里的 touch 写操作自带会话+归属门，不靠调用方兜底。
+    u4_require_ppc_actor(&pool.0, session, "PP_C_WORK", &applicationFlag).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
@@ -20902,8 +20926,7 @@ pub async fn work_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_actor(&pool.0, session, "PP_C_WORK", &applicationFlag).await?;
-    work_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    work_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
@@ -20912,8 +20935,7 @@ pub async fn work_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_actor(&pool.0, session, "PP_C_WORK", &applicationFlag).await?;
-    work_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    work_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
@@ -23732,10 +23754,17 @@ pub async fn workcompleted_filter_list_id_prev_count_application_applicationFlag
 #[allow(non_snake_case)]
 pub async fn workcompleted_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：计数与 /readcompleted/list/my 同源同谓词（x_readcompleted.person + 软删排除）；
+    // pp_c_workcompleted 无 xperson，快照表不作为分母。admin 不特赦。
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_WORKCOMPLETED WHERE 1=1", &[])
+        .query_one(
+            "SELECT COUNT(*) FROM x_readcompleted WHERE person = $1 AND deleted_at IS NULL",
+            &[&sess.person_unique],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
@@ -23750,8 +23779,11 @@ pub async fn workcompleted_list_count_application(
 #[allow(non_snake_case)]
 async fn workcompleted_list_count_application_applicationFlag_process_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     applicationFlag: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t102：core 里的 touch 写操作自带会话+归属门，不靠调用方兜底。
+    u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &applicationFlag).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
@@ -23807,8 +23839,7 @@ pub async fn workcompleted_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &applicationFlag).await?;
-    workcompleted_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    workcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
@@ -23817,8 +23848,7 @@ pub async fn workcompleted_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &applicationFlag).await?;
-    workcompleted_list_count_application_applicationFlag_process_core(pool, applicationFlag).await
+    workcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
 }
 
 #[allow(non_snake_case)]
