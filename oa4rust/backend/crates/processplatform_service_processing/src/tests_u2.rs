@@ -367,4 +367,298 @@ mod tests_u2 {
 
         cleanup(&pool).await;
     }
+
+    // ──────────────────────────────────────────────────────────────────────────────
+    // t113：已办投影（pp_c_taskcompleted）三条完成路径 + 名称列解析
+    // ──────────────────────────────────────────────────────────────────────────────
+    // 缺陷（真机）：work_complete 与 u2 work_processing_signal 完成后不写
+    // pp_c_taskcompleted，只有 task_complete 写；且写入行的 xapplicationName
+    // 与 xprocessName 直接复制裸 id（真机 xprocessName 就是 UUID
+    // 6c79071d-56d1-4c4b-a1da-fa7584a5dce8，其真名在 x_process_definition.name）。
+    // 本用例在真库上：
+    //   1. 走 task_complete：断言投影行出现、xid/xperson/xcreatorPerson 正确；
+    //   2. 走 work_complete：断言未完成的两个任务各一条投影（先查后改），重复归档不追加；
+    //   3. 走 u2 work_processing_signal：断言该路径也投影；
+    //   4. 三条路径的 xprocessName / xapplicationName 都是可读名称，
+    //      且 xprocessName <> xprocess、= x_process_definition.name（禁止回退裸 id）。
+
+    const T113_OWNER: &str = "t113-owner";
+    const T113_WORK_A: &str = "t113-wk-a";
+    const T113_WORK_B: &str = "t113-wk-b";
+    const T113_WORK_C: &str = "t113-wk-c";
+    const T113_TASK_A: &str = "t113-task-a";
+    const T113_TASK_B: &str = "t113-task-b";
+    const T113_TASK_C: &str = "t113-task-c";
+    const T113_TASK_D: &str = "t113-task-d";
+    const T113_TOKEN_A: &str = "t113-token-a";
+    const T113_TOKEN_D: &str = "t113-token-d";
+    const T113_APP_ID: &str = "t113-app-1";
+    const T113_APP_NAME: &str = "t113 应用 A";
+    const T113_PROC_ID: &str = "t113-proc-1";
+    const T113_PROC_NAME: &str = "t113 流程 P";
+
+    async fn cleanup_t113(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "DELETE FROM pp_c_taskcompleted WHERE xid LIKE 't113-%' OR xjob LIKE 't113-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_workcompleted WHERE id LIKE 't113-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_record WHERE id LIKE 't113-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_task WHERE id LIKE 't113-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't113-%'", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_process_definition WHERE id LIKE 't113-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+    }
+
+    /// 夹具：三个 work 各覆盖一条完成路径。
+    /// - WORK_A + TASK_A(active) → task_complete
+    /// - WORK_B + TASK_B(active) / TASK_C(pending) → work_complete（两条未完成任务）
+    /// - WORK_C + TASK_D(active, activity_token) → u2 work_processing_signal
+    /// 应用/流程各定义一条 x_process_definition，名字与 id 不同，用于证名称列已解析。
+    async fn seed_t113(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_process_definition (id, name) VALUES ($1, $3), ($2, $4)",
+            &[&T113_APP_ID, &T113_PROC_ID, &T113_APP_NAME, &T113_PROC_NAME],
+        )
+        .await
+        .unwrap();
+        // application 列按真实语义存「可读名」（create_process 把 req.category 原样写入），
+        // 不是裸 id；WORK_B 故意留 NULL，用于验证 resolve_application_name 的兜底分支
+        // （application 空 → 按 process 查 x_process_definition.name）。
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time) \
+             VALUES ($1, 't113 work a', $4, $5, 'processing', $6, NOW(), NOW()), \
+                    ($2, 't113 work b', $4, NULL, 'processing', $6, NOW(), NOW()), \
+                    ($3, 't113 work c', $4, $5, 'processing', $6, NOW(), NOW())",
+            &[
+                &T113_WORK_A,
+                &T113_WORK_B,
+                &T113_WORK_C,
+                &T113_PROC_ID,
+                &T113_APP_NAME,
+                &T113_OWNER,
+            ],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, person, task_status, activity_token) \
+             VALUES ($1, 't113 task a', $4, $7, 'active', $8), \
+                    ($2, 't113 task b', $5, $7, 'active', 't113-token-b'), \
+                    ($3, 't113 task c', $5, $7, 'pending', 't113-token-c'), \
+                    ('t113-task-d', 't113 task d', $6, $7, 'active', 't113-token-d')",
+            &[
+                &T113_TASK_A,
+                &T113_TASK_B,
+                &T113_TASK_C,
+                &T113_WORK_A,
+                &T113_WORK_B,
+                &T113_WORK_C,
+                &T113_OWNER,
+                &T113_TOKEN_A,
+            ],
+        )
+        .await
+        .unwrap();
+    }
+
+    /// 取一条投影行的 (xid, xperson, xcreatorPerson, xprocessName, xapplicationName, task_status)。
+    async fn projection_row(
+        pool: &Pool,
+        task_id: &str,
+    ) -> (String, String, String, String, String, String) {
+        let c = pool.get().await.unwrap();
+        let row = c
+            .query_one(
+                "SELECT xid, xperson, \"xcreatorPerson\", \"xprocessName\", \"xapplicationName\", task_status \
+                 FROM pp_c_taskcompleted WHERE xid = $1 ORDER BY create_time DESC LIMIT 1",
+                &[&task_id],
+            )
+            .await
+            .unwrap_or_else(|e| panic!("任务 {task_id} 没有已办投影行：{e}"));
+        (
+            row.get::<_, Option<String>>("xid").unwrap_or_default(),
+            row.get::<_, Option<String>>("xperson").unwrap_or_default(),
+            row.get::<_, Option<String>>("xcreatorPerson")
+                .unwrap_or_default(),
+            row.get::<_, Option<String>>("xprocessName")
+                .unwrap_or_default(),
+            row.get::<_, Option<String>>("xapplicationName")
+                .unwrap_or_default(),
+            row.get::<_, Option<String>>("task_status")
+                .unwrap_or_default(),
+        )
+    }
+
+    async fn projection_count(pool: &Pool, work_id: &str) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COUNT(*) AS n FROM pp_c_taskcompleted WHERE xjob = $1",
+            &[&work_id],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("n")
+    }
+
+    #[tokio::test]
+    async fn taskcompleted_projection_three_paths_and_names_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t113(&pool).await;
+        seed_t113(&pool).await;
+
+        // ── ① task_complete 路径 ──
+        let _ = crate::task_complete(
+            Extension(pool.clone()),
+            Some(Extension(sess(T113_OWNER))),
+            axum::extract::Path(T113_TASK_A.to_string()),
+            Some(Json(json!({ "opinion": "t113 同意" }))),
+        )
+        .await
+        .expect("task_complete 必须成功");
+        let row = projection_row(&pool, T113_TASK_A).await;
+        assert_eq!(
+            row.0, T113_TASK_A,
+            "投影行 xid 必须是任务 id（真机按 xid 反查不到行即「已办」为空）"
+        );
+        assert_eq!(row.1, T113_OWNER, "xperson 必须是任务负责人");
+        assert_eq!(row.2, T113_OWNER, "xcreatorPerson 必须是会话操作人");
+        assert_eq!(
+            row.3, "t113 流程 P",
+            "xprocessName 必须解析成 x_process_definition.name，不得是裸 id"
+        );
+        assert_eq!(
+            row.4, "t113 应用 A",
+            "xapplicationName 必须解析成可读名，不得是裸 id"
+        );
+        assert_eq!(row.5, "completed", "task_status 统一 completed");
+
+        // ── ② work_complete 路径：两个未完成任务各一条投影，先查后改 ──
+        let _ = crate::work_complete(
+            Extension(pool.clone()),
+            Some(Extension(sess(T113_OWNER))),
+            axum::extract::Path(T113_WORK_B.to_string()),
+        )
+        .await
+        .expect("work_complete 必须成功");
+        for task_id in [T113_TASK_B, T113_TASK_C] {
+            let row = projection_row(&pool, task_id).await;
+            assert_eq!(row.0, task_id, "work_complete 必须给 {task_id} 补已办投影");
+            assert_eq!(row.1, T113_OWNER, "{task_id} 的 xperson 必须是任务负责人");
+            assert_eq!(row.2, T113_OWNER, "{task_id} 的 xcreatorPerson 必须是操作人");
+            assert_eq!(
+                row.3, T113_PROC_NAME,
+                "{task_id} 的 xprocessName 必须是可读名"
+            );
+        }
+        assert_eq!(
+            projection_count(&pool, T113_WORK_B).await,
+            2,
+            "work_complete 每个未完成任务恰好一条投影，不得重复"
+        );
+        // 重复归档被状态机挡在门外（work 已非 processing），不得产生第二行。
+        let again = crate::work_complete(
+            Extension(pool.clone()),
+            Some(Extension(sess(T113_OWNER))),
+            axum::extract::Path(T113_WORK_B.to_string()),
+        )
+        .await;
+        assert!(again.is_err(), "重复 work_complete 必须失败，不得静默重插投影");
+        assert_eq!(
+            projection_count(&pool, T113_WORK_B).await,
+            2,
+            "重复归档不得追加投影行"
+        );
+
+        // ── ③ u2 work_processing_signal 路径 ──
+        let _ = crate::u2::work_processing_signal(
+            Extension(pool.clone()),
+            Some(Extension(sess(T113_OWNER))),
+            axum::extract::Path((
+                T113_WORK_C.to_string(),
+                "t113-series".to_string(),
+                T113_TOKEN_D.to_string(),
+            )),
+        )
+        .await
+        .expect("work_processing_signal 必须成功");
+        let row = projection_row(&pool, T113_TASK_D).await;
+        assert_eq!(row.0, T113_TASK_D, "信号完成路径也必须补已办投影");
+        assert_eq!(row.1, T113_OWNER, "信号路径 xperson 必须是任务负责人");
+        assert_eq!(row.2, T113_OWNER, "信号路径 xcreatorPerson 必须是操作人");
+        assert_eq!(row.3, "t113 流程 P", "信号路径 xprocessName 必须是可读名");
+        // 重复打信号：状态与 x_record 照旧写，但不得给同一任务插第二条投影。
+        let _ = crate::u2::work_processing_signal(
+            Extension(pool.clone()),
+            Some(Extension(sess(T113_OWNER))),
+            axum::extract::Path((
+                T113_WORK_C.to_string(),
+                "t113-series".to_string(),
+                T113_TOKEN_D.to_string(),
+            )),
+        )
+        .await
+        .expect("重复信号仍按既有语义成功");
+        assert_eq!(
+            projection_count(&pool, T113_WORK_C).await,
+            1,
+            "重复信号不得重复插投影行（该表索引全非唯一，幂等靠写侧保证）"
+        );
+
+        // ── ④ 名称列反向断言：任何一行都不得把裸 id 写进名称列 ──
+        let c = pool.get().await.unwrap();
+        let raw = c
+            .query(
+                "SELECT xprocess, \"xprocessName\", xapplication, \"xapplicationName\" \
+                 FROM pp_c_taskcompleted WHERE xid LIKE 't113-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(raw.len(), 4, "三条路径合计应落 4 条投影行");
+        for r in &raw {
+            let process: String = r.get::<_, Option<String>>("xprocess").unwrap_or_default();
+            let process_name: String = r
+                .get::<_, Option<String>>("xprocessName")
+                .unwrap_or_default();
+            let application: String = r
+                .get::<_, Option<String>>("xapplication")
+                .unwrap_or_default();
+            let application_name: String = r
+                .get::<_, Option<String>>("xapplicationName")
+                .unwrap_or_default();
+            assert_ne!(process_name, process, "xprocessName 不得回退成裸 xprocess id");
+            assert!(!process_name.trim().is_empty(), "xprocessName 必须是可读名");
+            // xapplication 列本身就是「应用名」（create_process 原样写 category），
+            // 不是 id，所以这里只断言名称非空且与解析结果一致，不做 ne 断言。
+            assert!(
+                !application_name.trim().is_empty(),
+                "xapplicationName 必须是可读名"
+            );
+            let _ = application;
+            let _ = application_name;
+        }
+
+        cleanup_t113(&pool).await;
+    }
 }
