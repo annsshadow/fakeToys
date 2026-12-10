@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2810   Tests: 2809
+// Crates: 51   Routes: 2811   Tests: 2810
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -29147,7 +29147,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_organization_assemble_control → control (25 routes) ──
+    // ── x_organization_assemble_control → control (26 routes) ──
     #[tokio::test]
     async fn parity__control__create() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
@@ -29410,6 +29410,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on control: /person/{{flag}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__control__reset_password() {
+        let router = oa4rust::control::control_router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/person/test-id/password")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on control: /person/{{flag}}/password (PUT)"
         );
     }
     #[tokio::test]
@@ -61892,5 +61914,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2809 > 0, "no parity tests generated — check the Python script output");
+    assert!(2810 > 0, "no parity tests generated — check the Python script output");
 }

@@ -1512,6 +1512,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/person/signature/save': ['POST'],
   '/person/signature/upload': ['POST'],
   '/person/{}': ['DELETE', 'GET', 'PUT'],
+  '/person/{}/password': ['PUT'],
   '/personal/detail/{}': ['GET'],
   '/personal/face/create': ['POST'],
   '/personal/face/delete/{}': ['DELETE', 'POST'],

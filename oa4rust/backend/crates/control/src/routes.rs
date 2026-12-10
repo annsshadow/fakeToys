@@ -30,6 +30,9 @@ pub fn control_router(pool: Pool) -> Router {
         .route("/person", post(person::create))
         .route("/person/{flag}", get(person::get))
         .route("/person/{flag}", put(person::update))
+        // 管理员重置他人登录密码：/person 写操作由全局 rbac 要求 admin，
+        // 仅 /person/password 精确自服务前缀豁免（见 shared::middleware::security）。
+        .route("/person/{flag}/password", put(person::reset_password))
         .route("/person/{flag}", delete(person::delete))
         .route(
             "/person/list/{flag}/next/{count}",
