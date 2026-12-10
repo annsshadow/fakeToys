@@ -114,6 +114,8 @@ function reloadAudit(): void { void auditQuery.refetch() }
           <dd v-if="isDocumentSource"><StatusTag v-if="documentStatus" :status="documentStatus" /><span v-else>—</span></dd>
           <dt v-if="isDocumentSource">创建时间</dt>
           <dd v-if="isDocumentSource">{{ detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—' }}</dd>
+          <dt v-if="isDocumentSource">发布时间</dt>
+          <dd v-if="isDocumentSource">{{ detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '—' }}</dd>
         </dl>
         <p v-if="isDocumentSource" class="domain-note" role="note" data-testid="document-update-note">
           文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。
