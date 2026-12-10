@@ -32,7 +32,7 @@ const LABEL_CHANGES: ReadonlyArray<[string, string, string]> = [
   ['/approval/done', '已办', '我已办理'],
   ['/content/documents', '文档', '我的文档'],
   ['/admin/log-viewer', '日志与审计', '日志'],
-  ['/admin/notifications', '通知设置', '通知配置'],
+  ['/admin/notifications', '推送运维', '通知设置'],
   ['/org/directory', '通讯录', '人员目录'],
   ['/workbench/messages', '消息', '消息与通知'],
   ['/content/channels', '栏目', '频道'],

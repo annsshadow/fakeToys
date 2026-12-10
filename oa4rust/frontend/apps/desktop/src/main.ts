@@ -216,7 +216,7 @@ const router = createRouter({
           path: '/admin/notifications',
           name: 'AdminNotifications',
           component: () => import('./views/JPushApp.vue'),
-          meta: { title: '通知设置' },
+          meta: { title: '推送运维' },
         },
         {
           path: '/admin/announcements',

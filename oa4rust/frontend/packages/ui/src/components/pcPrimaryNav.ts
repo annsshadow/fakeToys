@@ -100,7 +100,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     icon: 'settings',
     items: [
       { path: '/admin/settings', label: '系统设置', icon: 'settings' },
-      { path: '/admin/notifications', label: '通知设置', icon: 'bell' },
+      { path: '/admin/notifications', label: '推送运维', icon: 'bell' },
       { path: '/admin/announcements', label: '公告管理', icon: 'messages' },
     ],
   },
