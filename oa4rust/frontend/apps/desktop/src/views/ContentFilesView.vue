@@ -162,7 +162,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                 @click="selectFolder(folder)"
               >
                 <span class="folder-icon" aria-hidden="true">▤</span>
-                <span class="folder-name">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
+                <span class="folder-name" :title="String(folder.name ?? folder.folderName ?? '未命名目录')">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
               </button>
               <span class="folder-ops">
                 <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'重命名目录「' + String(folder.name ?? folder.folderName ?? '未命名目录') + '」'" :disabled="busy || forbidden" @click="beginRename(folder)">重命名</button>
