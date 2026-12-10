@@ -108,11 +108,12 @@
           <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">详情加载失败</p>
           <dl v-else-if="personDetail" class="kv o2-kv">
             <dt>姓名</dt><dd>{{ String(personDetail.name ?? personDetail.userName ?? '—') }}</dd>
-            <dt>账号</dt><dd>{{ String(personDetail.credential ?? personDetail.id ?? '—') }}</dd>
+            <dt>账号</dt><dd>{{ textOrDash(personDetail.person ?? personDetail.credential) }}</dd>
             <dt>部门</dt><dd>{{ String(personDetail.unitName ?? personDetail.unit ?? '—') }}</dd>
             <dt>手机号</dt><dd>{{ String(personDetail.cell ?? personDetail.phone ?? '—') }}</dd>
             <dt>邮箱</dt><dd>{{ String(personDetail.email ?? '—') }}</dd>
           </dl>
+          <p v-if="personDetail && textOrDash(personDetail.person ?? personDetail.credential) === '—'" class="detail-note" role="note" data-testid="org-person-account-note">组织人员未关联登录账号；账号由账号体系单独维护。</p>
           <div class="detail-actions o2-cell-actions" data-testid="org-person-actions">
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-edit-toggle" @click="openPersonEdit">编辑</button>
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-lock-toggle" @click="togglePersonLock">{{ selectedPersonLocked ? '解锁' : '锁定' }}</button>
@@ -158,6 +159,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, defineComponent, h, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { PageHeader, NoticeBar, EmptyState, AsyncState } from '@oa4rust/ui'
+import { textOrDash } from '../utils/display'
 
 const DeptTreeNode = defineComponent({
   name: 'DeptTreeNode',
@@ -457,6 +459,7 @@ function toggleDept(id: string): void {
 .detail-head h2 { margin: 0; }
 .detail-avatar { width: 44px; height: 44px; font-size: var(--font-size-md); }
 .detail-sub { margin: 2px 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.detail-note { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 
 @media (max-width: 1040px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 220px minmax(240px, 1fr); } }
 @media (max-width: 720px) { .org-master-detail.has-selection, .org-master-detail.has-detail { grid-template-columns: 1fr; } .tree-panel { position: static; max-height: none; } }
