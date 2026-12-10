@@ -145,10 +145,12 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/publish/{id}/cancel',
   // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
   '/document/publish/{id}/cancel/review',
-  // t91 消息中心（message/src/routes.rs:21-22、message_assemble_communicate/src/routes.rs:33/:58 真实注册）
-  '/message/unread/count/{consume}',
+  // t91 消息中心（message/src/routes.rs:21-22 真实注册；页面已不再调用，门面的 markRead 保留）
   '/message/mark_read/{id}',
-  '/message/assemble/communicate/instant/list/currentperson/count/{count}/desc',
+  // t125 收件箱读面（t123：message_assemble_communicate/src/routes.rs:80-82 真实注册）
+  '/message/assemble/communicate/message/inbox/paging/{page}/size/{size}',
+  '/message/assemble/communicate/message/inbox/unread/count',
+  '/message/assemble/communicate/message/inbox/read',
   // t110 H5 草稿箱（processplatform_assemble_surface/src/routes.rs:438/:900/:902 真实注册）
   '/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/draft/{id}',
