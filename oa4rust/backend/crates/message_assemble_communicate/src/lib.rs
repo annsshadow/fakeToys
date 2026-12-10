@@ -2152,12 +2152,14 @@ pub async fn instant_currentperson_consumed_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_consumed_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $2 ORDER BY consume_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2192,10 +2194,17 @@ pub async fn instant_list_currentperson_consumed_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = true AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2203,12 +2212,14 @@ pub async fn instant_list_currentperson_consumed_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_consumed_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $2 ORDER BY consume_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2243,10 +2254,17 @@ pub async fn instant_list_currentperson_consumed_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = true AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2254,12 +2272,14 @@ pub async fn instant_list_currentperson_consumed_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume ORDER BY create_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consume = $2 ORDER BY create_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2294,10 +2314,17 @@ pub async fn instant_list_currentperson_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2305,12 +2332,14 @@ pub async fn instant_list_currentperson_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2345,10 +2374,17 @@ pub async fn instant_list_currentperson_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2356,12 +2392,14 @@ pub async fn instant_list_currentperson_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_noim_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE type != 'im' ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE type != 'im' AND consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2396,10 +2434,17 @@ pub async fn instant_list_currentperson_noim_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE type != 'im' AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2407,12 +2452,14 @@ pub async fn instant_list_currentperson_noim_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_not_consumed_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false ORDER BY create_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false AND consume = $2 ORDER BY create_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2447,10 +2494,17 @@ pub async fn instant_list_currentperson_not_consumed_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = false AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2458,12 +2512,14 @@ pub async fn instant_list_currentperson_not_consumed_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_not_consumed_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false AND consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2498,10 +2554,17 @@ pub async fn instant_list_currentperson_not_consumed_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = false AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
