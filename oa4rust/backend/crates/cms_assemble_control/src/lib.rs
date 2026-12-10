@@ -8660,7 +8660,7 @@ pub async fn queryview_search(
             // creator/author_id 本人、管理员全可读）。
             let doc_rows = client
                 .query(
-                    "SELECT id, title, status FROM x_cms_data_document \
+                    "SELECT id, title, status, category_id FROM x_cms_data_document \
                      WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
                      AND (status = 'published' \
                      OR ($2::text IS NOT NULL AND (creator = $2::text OR author_id = $2::text)) \
@@ -8670,6 +8670,29 @@ pub async fn queryview_search(
                 )
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let doc_category_ids: Vec<String> = doc_rows
+                .iter()
+                .filter_map(|row| row.get::<_, Option<String>>("category_id"))
+                .filter(|id| !id.is_empty())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            let mut doc_category_names: HashMap<String, String> = HashMap::new();
+            if !doc_category_ids.is_empty() {
+                let column_rows = client
+                    .query(
+                        "SELECT id, name FROM x_cms_column WHERE id = ANY($1) AND deleted_at IS NULL",
+                        &[&doc_category_ids],
+                    )
+                    .await
+                    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+                for column in column_rows {
+                    doc_category_names.insert(
+                        column.get::<_, String>("id"),
+                        column.get::<_, Option<String>>("name").unwrap_or_default(),
+                    );
+                }
+            }
             doc_list = doc_rows
                 .iter()
                 .map(|row| {
@@ -8686,9 +8709,18 @@ pub async fn queryview_search(
                             "status".to_string(),
                             Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
                         ),
-                        // x_cms_data_document 无 category 列（category_id 指向
-                        // x_cms_categoryinfo），按合同给空串，不编造分类名。
+                        // x_cms_data_document 无 category 列，既有 category 键保持空串；
+                        // 新增 categoryName 由 category_id 批量解析 x_cms_column（t188）。
                         ("category".to_string(), Value::String(String::new())),
+                        (
+                            "categoryName".to_string(),
+                            Value::String(
+                                doc_category_names
+                                    .get(&row.get::<_, Option<String>>("category_id").unwrap_or_default())
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            ),
+                        ),
                     ]))
                 })
                 .collect();
@@ -8731,6 +8763,29 @@ pub async fn queryview_search(
                 )
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let unit_ids: Vec<String> = person_rows
+                .iter()
+                .filter_map(|row| row.get::<_, Option<String>>("category"))
+                .filter(|id| !id.is_empty())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            let mut unit_names: HashMap<String, String> = HashMap::new();
+            if !unit_ids.is_empty() {
+                let unit_rows = client
+                    .query(
+                        "SELECT id, name FROM x_org_unit WHERE id = ANY($1) AND deleted_at IS NULL",
+                        &[&unit_ids],
+                    )
+                    .await
+                    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+                for unit in unit_rows {
+                    unit_names.insert(
+                        unit.get::<_, String>("id"),
+                        unit.get::<_, Option<String>>("name").unwrap_or_default(),
+                    );
+                }
+            }
             person_list = person_rows
                 .iter()
                 .map(|row| {
@@ -8743,6 +8798,16 @@ pub async fn queryview_search(
                         (
                             "category".to_string(),
                             Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                        ),
+                        // unitName：unit_id 批量解析 x_org_unit.name（软删/空 → 空串，t188）。
+                        (
+                            "unitName".to_string(),
+                            Value::String(
+                                unit_names
+                                    .get(&row.get::<_, Option<String>>("category").unwrap_or_default())
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            ),
                         ),
                     ]))
                 })
