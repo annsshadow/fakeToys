@@ -1483,10 +1483,19 @@ pub async fn task_id_urge(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // t148：催办必须能按 work 维度读到 —— 原先只落 task_id、work_id 留 NULL，而审批详情
+    // 的「流转记录/工作日志」按 work_id 读 x_record（t140 口径），于是催办永不出现。
+    // work 取本任务所属 x_work（上面 SELECT 已取出该列）；work 为空（历史脏行）时允许
+    // NULL，不伪造 UUID。creator 记触发催办的会话人，不再硬编码 "system" —— 伪人员在
+    // 流转记录里无法归属到任何人，也无法按人过滤。content 文案保持不变。
+    let work_id: Option<String> = row
+        .get::<_, Option<String>>("work")
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty());
     let id2 = Uuid::new_v4().to_string();
     tx.execute(
-            "INSERT INTO x_record (id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-            &[&id2, &id, &"urge", &"task urged", &"system"],
+            "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
+            &[&id2, &work_id, &id, &"urge", &"task urged", &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
