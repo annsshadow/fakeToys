@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { downloadBlob } from '../utils/download'
+import { formatBusinessDateTime } from '../utils/date'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
@@ -25,6 +26,11 @@ const currentFolderName = computed(() => {
 // 上传落点文案：根目录直说；子目录用真实目录名（currentFolderName 已回退目录 ID，不臆造名称）。
 const uploadTargetLabel = computed(() => (selectedFolderId.value === '0' ? '根目录' : '「' + currentFolderName.value + '」'))
 const selectedFile = ref<Record<string, unknown> | null>(null)
+// 更新时间统一分钟级展示：去掉微秒与时区后缀；空串 / 纯空白 / 缺字段都显示「—」，不留空白单元格。
+function fileTimeText(row: Record<string, unknown>): string {
+  const raw = String(row.updateTime ?? row.uploadTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '—'
+}
 function openPreview(file: Record<string, unknown>): void { selectedFile.value = file }
 function closePreview(): void { selectedFile.value = null }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
@@ -242,7 +248,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                   <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
                     <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
                     <td class="align-right">{{ String(f.size ?? '—') }}</td>
-                    <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
+                    <td>{{ fileTimeText(f) }}</td>
                     <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
                   </tr>
                 </tbody>
@@ -273,7 +279,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
         <button type="button" class="o2-drawer-close" aria-label="关闭预览" @click="closePreview">×</button>
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
         <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
-        <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
+        <p>更新时间：{{ selectedFile ? fileTimeText(selectedFile) : '—' }}</p>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="downloadFile()">下载</button>
         <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden" @click="askDeleteFile()">删除该文件</button>
       </div>

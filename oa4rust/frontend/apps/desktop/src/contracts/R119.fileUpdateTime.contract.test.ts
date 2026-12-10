@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { formatBusinessDateTime } from '../utils/date'
 
 const ROOT = resolve(import.meta.dirname, '../../../../../backend')
 const VUE = resolve(import.meta.dirname, '../views/ContentFilesView.vue')
@@ -32,14 +33,16 @@ function templateSha(t: string): string {
   return createHash('sha256').update(tpl).digest('hex')
 }
 
+// 模板改为调用 fileTimeText 后，契约不再锁死内联表达式，而是抽取该函数体并真执行：
+// 定位失败直接报错（不许放水成恒真），执行时注入真实的 formatBusinessDateTime。
 function cellExpr(): string {
   const src = vue()
-  const m = src.match(/String\(\s*f\.updateTime[^)]*'—'\s*\)/)
-  expect(m, '视图「更新时间」表达式须可定位').not.toBeNull()
-  return m![0]
+  const m = src.match(/function fileTimeText\([^)]*\)[^{]*\{([\s\S]*?)\n\}/)
+  expect(m, '视图 fileTimeText 函数体须可定位').not.toBeNull()
+  return m![1]
 }
 function render(f: any): string {
-  return new Function('f', 'return ' + cellExpr())(f) as string
+  return new Function('row', 'formatBusinessDateTime', cellExpr())(f, formatBusinessDateTime) as string
 }
 function listFilesBody(): string {
   const src = lib()
@@ -73,9 +76,9 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
 
   it('前端渲染 UPDATE_TIME 真值（旧代码两 key 落空恒—，新代码显示真值）', () => {
     if (strict()) {
-      expect(render({ updateTime: '2026-12-03 09:20:00' }), '后端 updateTime 须渲染').toBe('2026-12-03 09:20:00')
-      expect(render({ updateTime: null, uploadTime: '2026-12-02' }), 'uploadTime 兼容').toBe('2026-12-02')
-      expect(render({ updateTime: '' }), '空串按 ?? 语义原样返回').toBe('')
+      expect(render({ updateTime: '2026-12-03 09:20:00' }), '后端 updateTime 须渲染为分钟级').toBe('2026-12-03 09:20')
+      expect(render({ updateTime: null, uploadTime: '2026-12-02 08:00:00' }), 'uploadTime 兼容').toBe('2026-12-02 08:00')
+      expect(render({ updateTime: '' }), '空串须显示「—」').toBe('—')
       expect(render({}), '缺字段兜底—').toBe('—')
     }
   })
@@ -93,9 +96,9 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
     expect(hm3, 'CAS3 须命中键名注入点').not.toBe(h)
     expect(hm3.includes(UPDATE_PAIR), 'CAS3 漂移后须失守').toBe(false)
     const expr = cellExpr()
-    const em = expr.replace('f.updateTime', 'f.__absent__')
+    const em = expr.replace('row.updateTime', 'row.__absent__')
     expect(em, 'CAS4 须命中前端更新列注入点').not.toBe(expr)
-    expect(new Function('f', 'return ' + em)({ updateTime: 'T' }), '前端 CAS 须失守').toBe('—')
+    expect(new Function('row', 'formatBusinessDateTime', em)({ updateTime: 'T' }, formatBusinessDateTime), '前端 CAS 须失守').toBe('—')
     }
   })
 
