@@ -4012,4 +4012,257 @@ mod u2c_tests {
             .get(0);
         assert_eq!(remaining, 0, "t190 测试数据必须清理干净");
     }
+
+    /// t194：审批详情「附件」读端必须把 x_data 表单值里的附件 id 解析成 x_file 行。
+    /// 覆盖：命中（逗号分隔 + 嵌套数组）、无附件 id（空数组 count=0）、指向不存在
+    /// x_file 的 id 被忽略、同 id 两表都有时只留 pp_c_attachment 行、匿名 401。
+    #[tokio::test]
+    async fn t194_attachment_work_list_merges_x_file_rows_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t194-owner";
+        let work_hit = "t194-work-hit";
+        let work_empty = "t194-work-empty";
+        let work_blank = "t194-work-blank";
+        let client = pool.get().await.unwrap();
+        // 先清后建：三张表一律按 t194- 前缀收口，避免历史残留污染断言。
+        for sql in [
+            "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
+            "DELETE FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        // x_file 三行：甲/乙只存在于 x_file（验新增），dup 同时存在于 pp_c_attachment（验去重）。
+        for (id, name, size, ctime) in [
+            ("t194-file-a", "t194-附件甲.txt", 1024_i64, "2026-07-01 10:00:00"),
+            ("t194-file-b", "t194-附件乙.pdf", 2048_i64, "2026-07-01 10:01:00"),
+            ("t194-file-dup", "t194-xfile-dup.bin", 4096_i64, "2026-07-01 10:02:00"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time, update_time) \
+                     VALUES ($1,$2,$3,$4,$5,$5)",
+                    &[&id, &name, &size, &owner, &ctime],
+                )
+                .await
+                .unwrap();
+        }
+        // pp_c_attachment 一行：与 x_file 同 id 但名字不同 ⇒ 去重后必须保留这一行。
+        let dup_id = "t194-file-dup";
+        let dup_name = "t194-附件-既有行";
+        let dup_ext = "bin";
+        let dup_len: i64 = 4096;
+        let dup_store = "t194-store";
+        let dup_site = "t194-site";
+        let dup_time = "2026-07-01 10:05:00";
+        client
+            .execute(
+                "INSERT INTO pp_c_attachment \
+                 (\"xid\",\"xname\",\"xextension\",\"xlength\",\"xstorage\",\"xsite\",\"xjob\", \
+                  \"xwork\",\"xperson\",\"xlastUpdatePerson\",\"xcreateTime\",\"xupdateTime\", \
+                  id,\"creator\",\"creator_person\",\"create_time\",\"update_time\") \
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$8,$9,$9,$1,$8,$8,$9,$9)",
+                &[
+                    &dup_id, &dup_name, &dup_ext, &dup_len, &dup_store, &dup_site, &work_hit,
+                    &owner, &dup_time,
+                ],
+            )
+            .await
+            .unwrap();
+        // x_data 表单值：命中臂把 id 分散在逗号分隔字符串与嵌套数组里，另夹一个不存在的 id。
+        let data_hit = "{\"attachmentField\":\"t194-file-a,t194-file-b\",\
+                         \"nested\":{\"files\":[\"t194-file-dup\",\"t194-file-missing\"]},\"count\":3}";
+        let data_empty = "{\"comment\":\"t194-无附件\"}";
+        for (bundle, payload) in [(work_hit, data_hit), (work_empty, data_empty)] {
+            client
+                .execute(
+                    "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, $2::text::jsonb) \
+                     ON CONFLICT (scope, bundle) DO UPDATE SET data = EXCLUDED.data",
+                    &[&bundle, &payload],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/attachment/list/work/";
+        let uri_hit = format!("{base}{work_hit}");
+        let uri_empty = format!("{base}{work_empty}");
+        let uri_blank = format!("{base}{work_blank}");
+
+        // ① 命中臂：x_file 行必须被追加进来，且与 pp_c_attachment 同键同义。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_hit,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows = body["data"].as_array().expect("data 必须是数组");
+        let ids = ids_of(&body);
+        assert!(
+            ids.contains(&"t194-file-a".to_string()),
+            "x_data 逗号分隔的附件 id 必须解析出 x_file 行：{body}"
+        );
+        assert!(
+            ids.contains(&"t194-file-b".to_string()),
+            "逗号分隔里的第二个 id 同样必须命中：{body}"
+        );
+        assert!(
+            ids.contains(&"t194-file-dup".to_string()),
+            "嵌套数组里的附件 id 也必须命中：{body}"
+        );
+        assert!(
+            !ids.contains(&"t194-file-missing".to_string()),
+            "指向不存在 x_file 的 id 必须被忽略：{body}"
+        );
+        assert_eq!(
+            ids.iter().filter(|id| id.as_str() == "t194-file-dup").count(),
+            1,
+            "同一 id 两表都有时只能出现一次：{body}"
+        );
+        assert_eq!(ids.len(), 3, "命中臂应只有 3 行（甲/乙/去重后的既有行）：{body}");
+        let pick = |want: &str| {
+            rows.iter()
+                .find(|r| r["id"].as_str() == Some(want))
+                .cloned()
+                .unwrap_or_else(|| panic!("附件列表里找不到 {want}：{body}"))
+        };
+        let file_a = pick("t194-file-a");
+        assert_eq!(
+            file_a["name"].as_str(),
+            Some("t194-附件甲.txt"),
+            "x_file 行必须回带 name：{file_a}"
+        );
+        assert_eq!(
+            file_a["length"].as_i64(),
+            Some(1024),
+            "x_file 行 length 必须取 x_file.size：{file_a}"
+        );
+        assert_eq!(
+            file_a["work"].as_str(),
+            Some(work_hit),
+            "追加行必须回带 work：{file_a}"
+        );
+        assert_eq!(
+            file_a["person"].as_str(),
+            Some(owner),
+            "追加行 person 必须取 x_file.creator：{file_a}"
+        );
+        for key in [
+            "id",
+            "job",
+            "name",
+            "extension",
+            "length",
+            "site",
+            "type",
+            "work",
+            "workCompleted",
+            "completed",
+            "person",
+            "application",
+            "process",
+            "lastUpdatePerson",
+            "createTime",
+            "updateTime",
+        ] {
+            assert!(
+                file_a.get(key).is_some(),
+                "追加行必须与 pp_c_attachment 同键同义，缺键 {key}：{file_a}"
+            );
+        }
+        let dup = pick("t194-file-dup");
+        assert_eq!(
+            dup["name"].as_str(),
+            Some("t194-附件-既有行"),
+            "同 id 必须保留 pp_c_attachment 行：{dup}"
+        );
+        assert_eq!(
+            body["count"].as_i64(),
+            Some(rows.len() as i64),
+            "count 必须是合并后的真实行数：{body}"
+        );
+
+        // ② 无附件 id 的 work：空数组 + count=0，不得因查询报错。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_empty,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(0), "无附件 id 时 count 必须是 0：{body}");
+        assert!(
+            ids_of(&body).is_empty(),
+            "无附件 id 时必须返回空数组：{body}"
+        );
+
+        // ③ 连 x_data 行都没有的 work：同样空数组，不 500。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_blank,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(0), "无表单行时 count 必须是 0：{body}");
+        assert!(ids_of(&body).is_empty(), "无表单行时必须返回空数组：{body}");
+
+        // ④ 匿名 401：401 由全局 auth_middleware 提供，直调 router 不经过该层，
+        // 故另建挂同一中间件的 Router，无 token 必须在中间件层被拒（与端点参数无关）。
+        let state = shared::middleware::SecurityState {
+            session_manager: shared::SessionManager::new(),
+            rate_limiter: shared::RateLimiter::new(),
+            pool: pool.clone(),
+        };
+        let guarded = axum::Router::new()
+            .route(
+                "/processplatform/assemble/surface/attachment/list/work/{workId}",
+                axum::routing::get(crate::attachment_u2_list_work_work_id),
+            )
+            .layer(axum::middleware::from_fn_with_state(
+                state,
+                shared::middleware::auth_middleware,
+            ));
+        let resp = guarded
+            .oneshot(
+                Request::builder()
+                    .uri(uri_hit.as_str())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::UNAUTHORIZED,
+            "附件列表匿名必须 401"
+        );
+
+        // ⑤ 清理并贴残留计数。
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
+            "DELETE FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        let mut residual: i64 = 0;
+        for sql in [
+            "SELECT COUNT(*) FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "SELECT COUNT(*) FROM x_data WHERE bundle LIKE 't194-%'",
+            "SELECT COUNT(*) FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            residual += client.query_one(sql, &[]).await.unwrap().get::<_, i64>(0);
+        }
+        assert_eq!(residual, 0, "t194 测试数据必须清理干净");
+    }
 }
