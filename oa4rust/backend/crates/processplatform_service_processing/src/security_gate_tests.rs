@@ -2448,7 +2448,12 @@ mod security_gate_tests {
         .await
         .map(|_| ());
         assert!(r.is_ok(), "发起人催办自己单据上的待办应放行（实际 {r:?}）");
-        assert_eq!(task_status(&pool, &task_id).await, "urged");
+        // t157：催办只留痕，不得改变任务状态（上一步 task_id_press 已置为 pressed）。
+        assert_eq!(
+            task_status(&pool, &task_id).await,
+            "pressed",
+            "催办不得改变任务状态"
+        );
         assert_eq!(
             count_by(
                 &pool,
