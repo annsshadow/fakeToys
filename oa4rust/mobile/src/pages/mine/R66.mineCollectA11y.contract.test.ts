@@ -68,11 +68,14 @@ describe('R66 mine.vue 收藏入口键盘可达契约', () => {
     expect(attr(text, '@keydown.space.prevent'), 'space 须复用 @tap').toBe(tap)
   })
 
-  it('④ 全页 keydown 行数精确 6（原 5 处范式 + t83 编辑资料入口）', () => {
-    expect(linesWith('@keydown').length, 'keydown 行数应=6').toBe(6)
+  it('④ 全页 keydown 行数精确 7（原 5 处范式 + t83 编辑资料入口 + t91 消息中心入口）', () => {
+    expect(linesWith('@keydown').length, 'keydown 行数应=7').toBe(7)
     const profile = linesWith('@tap="toggleProfileEdit"')[0]
     expect(profile?.text, 't83 编辑资料入口 enter 范式').toContain('@keydown.enter="toggleProfileEdit"')
     expect(profile?.text, 't83 编辑资料入口 space 范式').toContain('@keydown.space.prevent="toggleProfileEdit"')
+    const messages = linesWith('@tap="goMessages"')[0]
+    expect(messages?.text, 't91 消息中心入口 enter 范式').toContain('@keydown.enter.prevent="goMessages"')
+    expect(messages?.text, 't91 消息中心入口 space 范式').toContain('@keydown.space.prevent="goMessages"')
     const theme = linesWith('@tap="toggleTheme"')[0]
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.enter="toggleTheme"')
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.space.prevent="toggleTheme"')

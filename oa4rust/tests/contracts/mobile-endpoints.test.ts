@@ -145,6 +145,10 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/publish/{id}/cancel',
   // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
   '/document/publish/{id}/cancel/review',
+  // t91 消息中心（message/src/routes.rs:21-22、message_assemble_communicate/src/routes.rs:33/:58 真实注册）
+  '/message/unread/count/{consume}',
+  '/message/mark_read/{id}',
+  '/message/assemble/communicate/instant/list/currentperson/count/{count}/desc',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
