@@ -4308,10 +4308,25 @@ pub async fn data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockpu
 pub async fn data_work_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     // W12/E2E：读新栈数据 bundle（x_data，与 service_processing 的写侧同轨），
     // 返回 {data: <表单键值对象>}；无 bundle 时返回空对象。
     let client = shared::db::acquire(&pool).await?;
+    // 门过了但 work 不存在（PP_C_WORK 无行且 x_data 无 bundle）→ work not found，不再回空对象。
+    let exists = client
+        .query_opt(
+            "SELECT 1 AS one FROM PP_C_WORK WHERE xid = $1 UNION ALL SELECT 1 AS one FROM x_data WHERE scope = 'work' AND bundle = $1 LIMIT 1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if exists.is_none() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
     let row = client
         .query_opt(
             "SELECT data::text AS data FROM x_data WHERE scope = 'work' AND bundle = $1 ORDER BY create_time DESC LIMIT 1",
@@ -4458,7 +4473,11 @@ pub async fn data_work_id_mockputtopost(
 pub async fn data_work_id_path0(
     pool: Extension<Pool>,
     axum::extract::Path((id, _path0)): axum::extract::Path<(String, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4467,6 +4486,10 @@ pub async fn data_work_id_path0(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -4626,7 +4649,11 @@ pub async fn data_work_id_path0_mockputtopost(
 pub async fn data_work_id_path0_path1(
     pool: Extension<Pool>,
     axum::extract::Path((id, _path0, _path1)): axum::extract::Path<(String, String, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4635,6 +4662,10 @@ pub async fn data_work_id_path0_path1(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -4799,7 +4830,11 @@ pub async fn data_work_id_path0_path1_path2(
         String,
         String,
     )>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4808,6 +4843,10 @@ pub async fn data_work_id_path0_path1_path2(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -4983,7 +5022,11 @@ pub async fn data_work_id_path0_path1_path2_path3(
         String,
         String,
     )>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4992,6 +5035,10 @@ pub async fn data_work_id_path0_path1_path2_path3(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -5170,7 +5217,11 @@ pub async fn data_work_id_path0_path1_path2_path3_path4(
         String,
         String,
     )>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -5179,6 +5230,10 @@ pub async fn data_work_id_path0_path1_path2_path3_path4(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -5354,7 +5409,11 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5(
     axum::extract::Path((id, _path0, _path1, _path2, _path3, _path4, _path5)): axum::extract::Path<
         (String, String, String, String, String, String, String),
     >,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -5363,6 +5422,10 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -5526,7 +5589,11 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost(
 pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6(
     pool: Extension<Pool>,
     axum::extract::Path((id, _path0, _path1, _path2, _path3, _path4, _path5, _path6)): axum::extract::Path<(String, String, String, String, String, String, String, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -5535,6 +5602,10 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
@@ -5694,7 +5765,11 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopos
 pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_path7(
     pool: Extension<Pool>,
     axum::extract::Path((id, _path0, _path1, _path2, _path3, _path4, _path5, _path6, _path7)): axum::extract::Path<(String, String, String, String, String, String, String, String, String)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
+    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -5703,6 +5778,10 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_path7(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if rows.is_empty() {
+        return Ok(Json(ActionResult::error("work not found")));
+    }
 
     let data: Vec<Value> = rows
         .iter()
