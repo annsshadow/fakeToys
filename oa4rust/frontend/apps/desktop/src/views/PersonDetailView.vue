@@ -37,11 +37,12 @@ function listText(value: unknown): string { return Array.isArray(value) && value
           <h2>基本信息</h2>
           <dl class="kv o2-kv">
             <dt>姓名</dt><dd>{{ textOrDash(detail.name ?? detail.userName) }}</dd>
-            <dt>账号</dt><dd>{{ textOrDash(detail.credential ?? detail.id) }}</dd>
+            <dt>账号</dt><dd>{{ textOrDash(detail.person ?? detail.credential) }}</dd>
             <dt>部门</dt><dd>{{ textOrDash(detail.unitName ?? detail.unit) }}</dd>
             <dt>手机号</dt><dd>{{ textOrDash(detail.cell ?? detail.phone) }}</dd>
             <dt>邮箱</dt><dd>{{ textOrDash(detail.email) }}</dd>
           </dl>
+          <p v-if="textOrDash(detail.person ?? detail.credential) === '—'" class="detail-note" role="note" data-testid="person-account-note">组织人员未关联登录账号；账号由账号体系单独维护。</p>
         </section>
         <section class="o2-card identity-section" role="region" aria-label="身份与角色">
           <h2>身份与角色</h2>
@@ -67,5 +68,6 @@ function listText(value: unknown): string { return Array.isArray(value) && value
 .kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
 .kv dt { color: var(--ink-muted); }
 .kv dd { margin: 0; }
+.detail-note { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 @media (max-width: 860px) { .person-detail-body { grid-template-columns: 1fr; } }
 </style>

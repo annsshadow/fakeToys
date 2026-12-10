@@ -36,7 +36,7 @@ function nonScriptSha(t: string): string {
     .digest('hex')
 }
 // 基线更新原因：t15 R2-B 令牌化仅给两视图 </template> 之后追加 <style scoped> 令牌块；模板与邮箱渲染 String(detail.email ?? '—') / String(personDetail.email ?? '—') 零改，活断言（CAS1-4/STRICT）未软化。
-const BASE_PERSON_DETAIL_SHA = '10bf55afe6709e295fb7ce3a2e29dd887b7d3ad4cba63a5c1dcf0afbfb7e0420' // 基线更新原因：t64 人员详情五字段由 String(x ?? '—') 改为 textOrDash（空串/全空白也回退「—」），仅替换渲染表达式；emailExpr 同步兼容 textOrDash 形状，email 真值断言与 CAS1-5/STRICT 反证未软化
+const BASE_PERSON_DETAIL_SHA = '1777b2bee629e56c15f0dd2af81e92282684ad5cbae0f70cdc67a0c37a052e25' // 基线更新原因：t64 人员详情五字段由 String(x ?? '—') 改为 textOrDash（空串/全空白也回退「—」），仅替换渲染表达式；emailExpr 同步兼容 textOrDash 形状，email 真值断言与 CAS1-5/STRICT 反证未软化
 // 基线锁定替换为语义断言：t6 通讯录按用户决策渐进三栏 + 可关闭抽屉；邮件真值激活断言/CAS/后端断言保留。
 function orgTemplateHasSemantics(t: string): boolean {
   return t.includes('data-testid="org-master-detail"') && t.includes('data-testid="org-person-detail"') && t.includes('String(personDetail.email') && t.includes('v-if="selectedPersonId"') && t.includes('@click="closeDetail"')
