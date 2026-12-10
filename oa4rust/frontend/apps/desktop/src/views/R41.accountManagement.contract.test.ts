@@ -37,7 +37,7 @@ function between(start: string, end: string): string {
   return src.slice(a, b + end.length)
 }
 
-// R41b 运行时 mock：GET /person/list/id/next/100 返回 auth_person 真实字段形状（含服务端 locked）。
+// R41b 运行时 mock：GET /person/list/-/next/100 返回 auth_person 真实字段形状（含服务端 locked）。
 // usersResponse 为可变开关，用于同一测试内切换真实数据/空数据两态。
 const REAL_USERS = [
   { id: 'u-1', uniqueId: 'zhangsan', name: '张三', mobile: '13800000001', email: 'zhang@example.test', locked: false },
@@ -47,7 +47,7 @@ let usersResponse: unknown[] = REAL_USERS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/person/list/id/next/100') return { data: usersResponse }; return { data: [] } }),
+    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/person/list/-/next/100') return { data: usersResponse }; return { data: [] } }),
     post: vi.fn(async (path: string) => { calls.push({ verb: 'post', path }); return { data: null } }),
     put: vi.fn(async () => ({ data: [] })),
     delete: vi.fn(async () => ({ data: [] })),
@@ -122,7 +122,7 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     const aEnd = facade.indexOf('\n}', aStart)
     const aBlock = facade.slice(aStart, aEnd)
     expect(aBlock, 'listLoginAccounts 缺失').toMatch(/listLoginAccounts:\s*\(\)\s*=>/)
-    expect(aBlock, 'listLoginAccounts 端点/动词被改').toMatch(/api\.get\('\/person\/list\/id\/next\/100'\)/)
+    expect(aBlock, 'listLoginAccounts 端点/动词被改').toMatch(/api\.get\('\/person\/list\/-\/next\/100'\)/)
     for (const m of ['getDepartmentTree', 'searchPeople', 'getPersonDetail']) expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
   })
@@ -153,7 +153,7 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     usersResponse = REAL_USERS
     const { host, app } = await mountAccounts()
     await flush()
-    expect(calls.some((c) => c.verb === 'get' && c.path === '/person/list/id/next/100'), '未调 GET /person/list/id/next/100').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === '/person/list/-/next/100'), '未调 GET /person/list/-/next/100').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), 'R41-F1 空 body POST 未清零').toBe(false)
     const text = host.textContent ?? ''
     for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.locked ? '已锁定' : '启用'])) {
