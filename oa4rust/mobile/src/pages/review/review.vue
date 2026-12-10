@@ -25,21 +25,83 @@ const error = ref('')
 const actionError = ref('')
 const busy = ref(false)
 
+const REVIEW_FILTERS = [
+  { key: 'draft', label: '待审' },
+  { key: 'pending', label: '审核中' },
+  { key: 'published', label: '已发布' },
+  { key: 'canceled', label: '已退回' },
+  { key: 'all', label: '全部' },
+] as const
+type ReviewFilter = (typeof REVIEW_FILTERS)[number]['key']
+// 与桌面 ContentReviewView 一致：默认停在「待审」，不把已发布/已退回文档当待审。
+const statusFilter = ref<ReviewFilter>('draft')
+const filterLabel = computed(() => REVIEW_FILTERS.find((f) => f.key === statusFilter.value)?.label ?? '待审')
+
+/** 行状态统一小写；后端未给状态时为空串（桌面端同样按「待审」处理）。 */
+function statusOf(row: Row): string {
+  const raw = row.status ?? row.taskStatus
+  return typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+}
+
+/** 与桌面 ContentReviewView.vue:24-29 同口径：待审 = draft 或空状态；其余精确匹配；all 不过滤。 */
+function reviewMatches(status: string, filter: ReviewFilter): boolean {
+  if (filter === 'all') return true
+  if (filter === 'draft') return status === 'draft' || status === ''
+  return status === filter
+}
+
+function matchesFilter(row: Row): boolean {
+  return reviewMatches(statusOf(row), statusFilter.value)
+}
+
+/** 计数与列表用同一个谓词，切换筛选或刷新列表后两者天然同步。 */
+function countOf(key: ReviewFilter): number {
+  if (key === 'all') return rows.value.length
+  return rows.value.filter((row) => reviewMatches(statusOf(row), key)).length
+}
+
+const statusRows = computed(() => rows.value.filter((row) => matchesFilter(row)))
+
 const filtered = computed(() => {
   const q = keyword.value.trim().toLowerCase()
-  if (!q) return rows.value
-  return rows.value.filter((r) => {
+  if (!q) return statusRows.value
+  return statusRows.value.filter((r) => {
     const title = String(r.title ?? r.name ?? '')
     const id = String(r.id ?? '')
     return title.toLowerCase().includes(q) || id.includes(q)
   })
 })
 
+/** 空态文案随筛选变化：搜索无命中优先说明搜索，否则说明当前筛选为空。 */
+function emptyTextFor(keywordText: string, label: string): string {
+  return keywordText.trim() ? '没有匹配的文档' : `「${label}」筛选下暂无文档`
+}
+const emptyFilterText = computed(() => emptyTextFor(keyword.value, filterLabel.value))
+
+function switchFilter(key: ReviewFilter): void {
+  statusFilter.value = key
+}
+
 function idOf(row: Row): string {
   return String(row.id ?? '')
 }
 function titleOf(row: Row): string {
-  return String(row.title ?? row.name ?? '未命名文档')
+  const raw = row.title ?? row.name
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  return text || '未命名文档'
+}
+
+/** 状态标签显示服务端真实状态（单一映射），空状态按筛选口径视为待审。 */
+function statusTextOf(row: Row): string {
+  const status = statusOf(row)
+  return statusLabel(status) || '待审'
+}
+
+function tagClassOf(row: Row): string {
+  const status = statusOf(row)
+  if (status === 'published') return 'is-success'
+  if (status === 'canceled' || status === 'rejected') return 'is-danger'
+  return 'is-warn'
 }
 
 async function load() {
@@ -143,6 +205,25 @@ async function reject(row: Row) {
     <view class="o2-searchbar">
       <input v-model="keyword" type="text" placeholder="搜索文档标题 / ID" aria-label="搜索待审文档" />
     </view>
+    <view class="status-filter" role="region" aria-label="审核状态筛选">
+      <view class="o2-tabs" role="tablist" aria-label="文档状态">
+        <view
+          v-for="f in REVIEW_FILTERS"
+          :key="f.key"
+          class="o2-tab"
+          :class="{ 'is-active': statusFilter === f.key }"
+          role="tab"
+          :aria-selected="statusFilter === f.key"
+          tabindex="0"
+          :aria-label="f.label + ' ' + countOf(f.key) + ' 条'"
+          @tap="switchFilter(f.key)"
+          @keydown.enter="switchFilter(f.key)"
+          @keydown.space.prevent="switchFilter(f.key)"
+        >
+          {{ f.label }} {{ countOf(f.key) }}
+        </view>
+      </view>
+    </view>
     <text v-if="error" class="o2-error-banner">{{ error }}</text>
     <view v-if="loading" class="ai-skeleton-list" aria-label="加载中">
       <view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view><view class="ai-skeleton-line"></view>
@@ -152,18 +233,25 @@ async function reject(row: Row) {
       <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载待审列表" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
     </view>
     <view v-else-if="!rows.length" class="o2-empty-guide">
-      <text>暂无待审文档</text>
-      <text class="o2-empty-hint">来源：内容中心待审列表</text>
+      <block v-if="statusFilter === 'draft'">
+        <text>暂无待审文档</text>
+        <text class="o2-empty-hint">来源：内容中心待审列表</text>
+      </block>
+      <block v-else>
+        <text>「{{ filterLabel }}」筛选下暂无文档</text>
+        <text class="o2-empty-hint">当前筛选：{{ filterLabel }}</text>
+      </block>
     </view>
     <view v-else-if="!filtered.length" class="o2-empty-guide">
-      <text>没有匹配的文档</text>
-      <view class="o2-retry" role="button" tabindex="0" aria-label="清除搜索" @tap="keyword = ''" @keydown.enter="keyword = ''" @keydown.space.prevent="keyword = ''">清除搜索</view>
+      <text>{{ emptyFilterText }}</text>
+      <view v-if="keyword.trim()" class="o2-retry" role="button" tabindex="0" aria-label="清除搜索" @tap="keyword = ''" @keydown.enter="keyword = ''" @keydown.space.prevent="keyword = ''">清除搜索</view>
+      <text v-else class="o2-empty-hint">切换上方状态筛选查看其它文档</text>
     </view>
     <view v-else class="o2-list" role="region" aria-label="待审文档列表">
       <view v-for="(r, i) in filtered" :key="idOf(r) || i" class="o2-list-row is-actionable" role="button" tabindex="0" :aria-label="'查看' + titleOf(r) + '详情'" @tap="openDetail(r)" @keydown.enter="openDetail(r)" @keydown.space.prevent="openDetail(r)">
         <view class="o2-row-main">
           <text class="o2-row-title">{{ titleOf(r) }}</text>
-          <text class="o2-status-tag is-warn">待审</text>
+          <text class="o2-status-tag" :class="tagClassOf(r)">{{ statusTextOf(r) }}</text>
         </view>
         <text class="o2-row-meta">ID：{{ idOf(r) || '—' }}</text>
       </view>
