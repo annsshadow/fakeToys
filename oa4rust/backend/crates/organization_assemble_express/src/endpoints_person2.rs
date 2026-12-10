@@ -256,6 +256,7 @@ pub async fn person_detail_flag(
     let person_rows = client
         .query(
             "SELECT p.id, p.name, p.unit_id, p.mobile, p.email, \
+                    COALESCE(p.person, '') AS \"person\", \
                     COALESCE(u.name, '') AS \"unitName\" FROM x_org_person p \
              LEFT JOIN x_org_unit u ON u.id = p.unit_id AND u.deleted_at IS NULL \
              WHERE p.deleted_at IS NULL AND (p.id = $1 OR p.name = $1) ORDER BY p.id LIMIT 1",
@@ -810,3 +811,134 @@ person_unit_endpoint!(
     true,
     true
 );
+
+// t171：人员详情须把 x_org_person.person（组织人员与登录账号的关联列）透出为
+// 恒存在的键。未关联时为空串而不是键缺失，前端据此显示「未关联账号」，
+// 不能拿 x_org_person.id（UUID）冒充账号。x_org_person.person 是真列
+// （migrations/033_add_missing_assemble_columns.sql:61）。
+#[cfg(test)]
+mod t171_tests {
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use axum::Extension;
+    use serde_json::Value;
+    use shared::testing::{is_db_available, test_pool, test_session};
+    use tower::util::ServiceExt;
+
+    async fn detail(
+        pool: &deadpool_postgres::Pool,
+        flag: &str,
+        with_session: bool,
+    ) -> (StatusCode, Value) {
+        let mut app = crate::router(pool.clone());
+        if with_session {
+            // express router 不挂认证中间件；t114 起 handler 自己要求会话。
+            app = app.layer(Extension(test_session("t171-session")));
+        }
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri(format!("/person/detail/{flag}"))
+                    .header("content-type", "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice::<Value>(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn t171_person_detail_exposes_person_account_column() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_org_person WHERE id LIKE 't171-%'", &[])
+            .await
+            .unwrap();
+        // 已关联账号的人：所有既有投影列都有值（unit_id 故意指向不存在的部门，
+        // unitName 仍以空串存在，不影响键齐全断言）。
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name, mobile, email, unit_id, person) \
+                 VALUES ($1, $2, $3, $4, $5, $6)",
+                &[
+                    &"t171-linked",
+                    &"t171-linked-name",
+                    &"t171-mobile",
+                    &"t171@example.com",
+                    &"t171-unit",
+                    &"t171-account",
+                ],
+            )
+            .await
+            .unwrap();
+        // 未关联账号的人：person 为 NULL。
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name) VALUES ($1, $2)",
+                &[&"t171-unlinked", &"t171-unlinked-name"],
+            )
+            .await
+            .unwrap();
+
+        // 匿名一律 401。
+        let (anon_status, _) = detail(&pool, "t171-linked", false).await;
+        assert_eq!(anon_status, StatusCode::UNAUTHORIZED);
+
+        let (status, linked) = detail(&pool, "t171-linked", true).await;
+        assert_eq!(status, StatusCode::OK);
+        let linked = &linked["data"];
+        assert_eq!(linked["person"], Value::String("t171-account".into()));
+        for key in [
+            "id",
+            "name",
+            "unit_id",
+            "mobile",
+            "email",
+            "unitName",
+            "distinguishedName",
+            "identityList",
+            "unitList",
+            "unitDutyList",
+            "groupList",
+            "roleList",
+            "personAttributeList",
+        ] {
+            assert!(linked.get(key).is_some(), "missing existing key {key}: {linked}");
+        }
+
+        let (status, unlinked) = detail(&pool, "t171-unlinked", true).await;
+        assert_eq!(status, StatusCode::OK);
+        let unlinked = &unlinked["data"];
+        assert!(
+            unlinked.get("person").is_some(),
+            "person key must exist even when the column is NULL: {unlinked}"
+        );
+        assert_eq!(unlinked["person"], Value::String(String::new()));
+
+        client
+            .execute("DELETE FROM x_org_person WHERE id LIKE 't171-%'", &[])
+            .await
+            .unwrap();
+        assert_eq!(
+            client
+                .query_one("SELECT COUNT(*) FROM x_org_person WHERE id LIKE 't171-%'", &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0),
+            0
+        );
+    }
+}
