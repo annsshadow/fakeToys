@@ -393,4 +393,206 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    /// t106：keyset 翻页族（instant/mass × next/prev）必须有会话门与归属谓词。
+    ///
+    /// 修复前三处失守（真机已复现）：无会话也能顺着任意 id 游标把全库消息翻出来。
+    /// 本用例三类断言：
+    ///   1. 本人会话只看到自己的行（instant 按 consume，mass 按 sender）；
+    ///   2. 匿名（无会话）一律 401，并且在任何 DB 读之前就挡下；
+    ///   3. 反向：mass 族对 admin 会话放开全量（MESSAGE_SENDER_OWNER_PREDICATE 语义），
+    ///      instant 族**不特赦**——consume 是收件人列，管理员身份不构成读他人收件箱的理由。
+    #[tokio::test]
+    async fn t106_keyset_paging_requires_session_and_owner() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t106-owner@u2@P";
+        let other = "t106-other";
+        let admin = "t106-admin@u2@P";
+        let c = pool.get().await.unwrap();
+
+        // 清干净本轮夹具（含上一轮残留）
+        for sql in [
+            "DELETE FROM x_message WHERE id LIKE 't106-%'",
+            "DELETE FROM x_message_consume WHERE id LIKE 't106-%'",
+        ] {
+            c.execute(sql, &[]).await.unwrap();
+        }
+
+        // x_message：本人 3 条（sender=owner）+ 他人 2 条（sender=t106-other），create_time 递增
+        for (id, sender, ts) in [
+            ("t106-m-own-1", owner, "2026-05-01 00:00:01"),
+            ("t106-m-own-2", owner, "2026-05-01 00:00:02"),
+            ("t106-m-own-3", owner, "2026-05-01 00:00:03"),
+            ("t106-m-other-1", other, "2026-05-01 00:00:04"),
+            ("t106-m-other-2", other, "2026-05-01 00:00:05"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, mass_id, content, sender, create_time) VALUES ($1,'t106-mass',$1,$2,$3)",
+                &[&id, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+
+        // x_message_consume：本人 2 条（consume=owner）+ 他人 2 条（consume=other）
+        for (id, consume, sender, ts) in [
+            ("t106-c-own-1", owner, "t106-sender-a", "2026-05-02 00:00:01"),
+            ("t106-c-own-2", owner, "t106-sender-a", "2026-05-02 00:00:02"),
+            ("t106-c-other-1", other, "t106-sender-b", "2026-05-02 00:00:03"),
+            ("t106-c-other-2", other, "t106-sender-b", "2026-05-02 00:00:04"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$1,$3,false,'text',$4,$4)",
+                &[&id, &consume, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+
+        // admin 夹具：auth_role(admin) + auth_person(unique_id=admin) + auth_person_role
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t106-role-admin', 'admin', false) \
+             ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, admin, admin, "t106 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't106-role-admin', 't106-unit')",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let mass_next = "/message/assemble/communicate/mass/list/t106-m-own-1/next/10";
+        let mass_prev = "/message/assemble/communicate/mass/list/t106-m-own-3/prev/10";
+        let instant_next = "/message/assemble/communicate/instant/list/t106-c-own-1/next/10";
+        let instant_prev = "/message/assemble/communicate/instant/list/t106-c-own-2/prev/10";
+
+        // ── 匿名：四个端点一律 401 ──
+        for uri in [mass_next, mass_prev, instant_next, instant_prev] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "无会话必须 401，不得顺游标读他人消息: {uri} {body}"
+            );
+        }
+
+        // ── 本人会话：只看得到自己的行 ──
+        let (status, body) = get_json(app(Some(owner)), mass_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert!(
+            seen.contains(&"t106-m-own-2".to_string())
+                && seen.contains(&"t106-m-own-3".to_string()),
+            "本人游标之后的消息必须可达: {body}"
+        );
+        assert!(
+            !seen.iter().any(|id| id.contains("other")),
+            "mass next 不得返回他人消息: {body}"
+        );
+        // count 语义保持「本批行数」，不是总数
+        assert_eq!(body["count"].as_i64(), Some(seen.len() as i64), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), mass_prev).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert!(
+            seen.contains(&"t106-m-own-1".to_string())
+                && seen.contains(&"t106-m-own-2".to_string()),
+            "本人游标之前的消息必须可达: {body}"
+        );
+        assert!(
+            !seen.iter().any(|id| id.contains("other")),
+            "mass prev 不得返回他人消息: {body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert_eq!(
+            seen,
+            vec!["t106-c-own-2".to_string()],
+            "instant next 只看本人 consume: {body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), instant_prev).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t106-c-own-1".to_string()],
+            "instant prev 只看本人 consume: {body}"
+        );
+
+        // 他人会话视角互换：只看到他人自己的行，看不到 owner 的
+        let (status, body) = get_json(app(Some(other)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert_eq!(
+            seen,
+            vec![
+                "t106-c-other-1".to_string(),
+                "t106-c-other-2".to_string()
+            ],
+            "他人会话沿同一游标只翻到自己的两行: {body}"
+        );
+        assert!(!seen.iter().any(|id| id.contains("own")), "{body}");
+
+        // ── 反向：admin 在 mass 族读全量（sender-or-admin 语义），instant 族不特赦 ──
+        let (status, body) = get_json(app(Some(admin)), mass_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(
+            ids(&body).contains(&"t106-m-other-1".to_string()),
+            "admin 在 mass 族应可读他人行（MESSAGE_SENDER_OWNER_PREDICATE 语义）: {body}"
+        );
+
+        let (status, body) = get_json(app(Some(admin)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(
+            !ids(&body).iter().any(|id| id.starts_with("t106-")),
+            "instant 族不特赦：管理员身份不构成读他人收件箱的理由: {body}"
+        );
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_message WHERE id LIKE 't106-%'",
+            "DELETE FROM x_message_consume WHERE id LIKE 't106-%'",
+        ] {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't106-role-admin'", &[])
+            .await
+            .unwrap();
+    }
 }
