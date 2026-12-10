@@ -3,6 +3,34 @@
 
 <script setup lang="ts">
 // uni-app 应用级生命周期组件（无渲染内容）。
+import { onLaunch } from '@dcloudio/uni-app'
+
+const THEME_KEY = 'oa_theme'
+const THEME_EVENT = 'oa-theme-change'
+let currentTheme: 'dark' | 'light' = 'light'
+
+/**
+ * 主题只挂全局容器：<html> 与每个 uni-page-body（page 选择器声明所在元素）。
+ * 旧别名在 page 选择器上已做值替换，必须由同层的 [data-theme='dark'] 覆写才能生效。
+ */
+function applyTheme(theme: unknown): void {
+  if (typeof document === 'undefined') return
+  currentTheme = theme === 'dark' ? 'dark' : 'light'
+  document.documentElement.dataset.theme = currentTheme
+  document.querySelectorAll('uni-page-body').forEach((el) => {
+    if ((el as HTMLElement).dataset.theme !== currentTheme) (el as HTMLElement).dataset.theme = currentTheme
+  })
+}
+
+onLaunch(() => {
+  applyTheme(uni.getStorageSync(THEME_KEY))
+  uni.$on(THEME_EVENT, applyTheme)
+  const body = document.body
+  if (body) {
+    // H5 每个页面有自己的 uni-page-body：新增时补挂主题，各页不再复制 data-theme。
+    new MutationObserver(() => applyTheme(currentTheme)).observe(body, { childList: true, subtree: true })
+  }
+})
 </script>
 
 <template></template>
@@ -189,6 +217,8 @@ page {
   --dark-hairline: rgba(255, 255, 255, 0.1);
   --dark-overlay: rgba(0, 0, 0, 0.68);
   --dark-brand: #818cf8;
+  --dark-error: #f87171;
+  --dark-glass-bg: rgba(23, 30, 46, 0.72);
   --dark-elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --dark-elev-2: 0 4px 16px rgba(0, 0, 0, 0.5);
   --dark-elev-3: 0 16px 48px rgba(0, 0, 0, 0.62);
@@ -555,16 +585,26 @@ body .ai-surface-gradient.ai-surface-gradient {
   --color-text-primary: var(--dark-ink);
   --color-text-secondary: var(--dark-ink-secondary);
   --color-text-muted: var(--dark-ink-muted);
+  --color-text-body: var(--dark-ink-secondary);
   --color-border: var(--dark-hairline);
   --color-border-strong: var(--dark-hairline);
   --color-divider: var(--dark-hairline);
   --color-primary-soft: var(--dark-surface-2);
   --color-error-tint: var(--dark-surface-2);
+  --color-error: var(--dark-error);
+  --color-error-bg: rgba(248, 113, 113, 0.12);
   --surface-2: var(--dark-surface-2);
   --canvas: var(--dark-canvas);
   --hairline: var(--dark-hairline);
   --overlay: var(--dark-overlay);
+  --ai-glass-bg: var(--dark-glass-bg);
+  --ai-glass-border: rgba(255, 255, 255, 0.12);
   --brand: var(--dark-brand);
+  --ink: var(--dark-ink);
+  --ink-secondary: var(--dark-ink-secondary);
+  --ink-muted: var(--dark-ink-muted);
+  --surface: var(--dark-surface);
+  --brand-soft: var(--dark-surface-2);
   --elev-1: var(--dark-elev-1);
   --elev-2: var(--dark-elev-2);
   --elev-3: var(--dark-elev-3);
