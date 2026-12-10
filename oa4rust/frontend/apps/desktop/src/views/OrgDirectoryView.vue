@@ -114,10 +114,11 @@
             <dt>邮箱</dt><dd>{{ String(personDetail.email ?? '—') }}</dd>
           </dl>
           <p v-if="personDetail && textOrDash(personDetail.person ?? personDetail.credential) === '—'" class="detail-note" role="note" data-testid="org-person-account-note">组织人员未关联登录账号；账号由账号体系单独维护。</p>
+          <p v-if="personDetail" class="detail-note" data-testid="org-person-login-state" role="status"><template v-if="loginLinked">登录账号 {{ loginLinked }}：{{ loginLoading ? '状态读取中…' : loginError ? '状态读取失败' : loginLocked ? '已锁定' : '未锁定' }}</template><template v-else>未关联登录账号：锁定只更新组织名册，无法限制登录。</template></p>
           <div class="detail-actions o2-cell-actions" data-testid="org-person-actions">
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-edit-toggle" @click="openPersonEdit">编辑</button>
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-lock-toggle" @click="togglePersonLock">{{ selectedPersonLocked ? '解锁' : '锁定' }}</button>
-            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-reset-password" @click="resetSelectedPassword">重置密码</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-reset-password" :disabled="!loginLinked" :title="loginLinked ? undefined : '该人员未关联登录账号，无法重置登录密码'" @click="openPasswordReset">重置密码</button>
             <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" data-testid="org-person-delete-toggle" @click="personDeleteOpen = true">删除</button>
           </div>
           <form v-if="personEditOpen" class="o2-searchbar" data-testid="org-person-edit" @submit.prevent="submitPersonEdit">
@@ -138,6 +139,21 @@
               <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelPersonEdit">取消</button>
             </span>
           </form>
+          <form v-if="resetOpen" class="o2-searchbar" data-testid="org-person-reset" @submit.prevent="submitPasswordReset">
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-reset-password">新密码</label>
+              <input id="org-person-reset-password" v-model="resetForm.password" type="password" autocomplete="new-password" placeholder="6-64 位，含字母与数字" />
+            </span>
+            <span class="o2-searchbar__field">
+              <label class="o2-searchbar__label" for="org-person-reset-confirm">确认新密码</label>
+              <input id="org-person-reset-confirm" v-model="resetForm.confirm" type="password" autocomplete="new-password" placeholder="再次输入" />
+            </span>
+            <span class="o2-searchbar__actions">
+              <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="personSaving">{{ personSaving ? '保存中…' : '确认重置' }}</button>
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelPasswordReset">取消</button>
+            </span>
+          </form>
+          <p v-if="resetError" class="state error-state" role="alert">{{ resetError }}</p>
           <div v-if="personDeleteOpen" class="o2-searchbar" data-testid="org-person-delete-confirm">
             <span class="o2-searchbar__field">确认删除人员 {{ selectedPersonId }}？（后端软删）</span>
             <span class="o2-searchbar__actions">
@@ -156,7 +172,7 @@
 <script setup lang="ts">
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { PageHeader, NoticeBar, EmptyState, AsyncState } from '@oa4rust/ui'
 import { textOrDash } from '../utils/display'
@@ -357,7 +373,39 @@ async function confirmDeptDelete(): Promise<void> {
   }
 }
 const selectedPersonRow = computed<Record<string, unknown> | null>(() => people.value.find((p) => String(p.id ?? p.unique ?? '') === selectedPersonId.value) ?? null)
-const selectedPersonLocked = computed(() => String(selectedPersonRow.value?.status ?? '').toLowerCase().includes('lock'))
+// t192：登录账号域（auth_person）真值。关联键是组织人员的 person 列（登录 unique_id），未关联为空串。
+const loginAccount = ref<Record<string, unknown> | null>(null)
+const loginLoading = ref(false)
+const loginError = ref('')
+const loginLinked = computed(() => String(personDetail.value?.person ?? '').trim())
+const loginLocked = computed(() => loginAccount.value?.locked === true)
+const orgPersonLocked = computed(() => String(selectedPersonRow.value?.status ?? '').toLowerCase().includes('lock'))
+/** 已关联读登录域 locked 真值；未关联才退回组织名册 status（并在文案上说明）。 */
+const selectedPersonLocked = computed(() => (loginLinked.value ? loginLocked.value : orgPersonLocked.value))
+function accountPayload(response: unknown): Record<string, unknown> | null {
+  const envelope = response as { data?: unknown } | null | undefined
+  const outer = envelope?.data
+  const inner = outer && typeof outer === 'object' && !Array.isArray(outer) && 'data' in (outer as Record<string, unknown>)
+    ? (outer as Record<string, unknown>).data
+    : outer
+  return inner && typeof inner === 'object' && !Array.isArray(inner) ? (inner as Record<string, unknown>) : null
+}
+async function refreshLoginAccount(): Promise<void> {
+  const person = loginLinked.value
+  loginError.value = ''
+  if (!person) { loginAccount.value = null; return }
+  loginLoading.value = true
+  try {
+    loginAccount.value = accountPayload(await orgPersonService.getLoginAccount(person))
+  } catch (e) {
+    loginAccount.value = null
+    loginError.value = e instanceof Error ? e.message : '登录账号状态读取失败'
+  } finally {
+    loginLoading.value = false
+  }
+}
+// personDetail 到手 / 切换人员时拉取登录域真值，禁止用 x_org_person.status 冒充登录态。
+watch(loginLinked, () => { void refreshLoginAccount() }, { immediate: true })
 const personEditOpen = ref(false)
 const personDeleteOpen = ref(false)
 const personSaving = ref(false)
@@ -392,31 +440,68 @@ async function submitPersonEdit(): Promise<void> {
 async function togglePersonLock(): Promise<void> {
   if (!selectedPersonId.value || personSaving.value) return
   personActionError.value = ''
+  personActionMessage.value = ''
   personSaving.value = true
+  const person = loginLinked.value
+  const targetLocked = !selectedPersonLocked.value
   try {
-    if (selectedPersonLocked.value) {
-      await orgPersonService.unlockPerson(selectedPersonId.value)
-      personActionMessage.value = '已解锁账号'
+    if (person) {
+      // 登录域为主：失败即抛错，不继续写组织名册、不提示成功。
+      await orgPersonService.setLoginAccountLocked(person, targetLocked)
+      if (targetLocked) {
+        await orgPersonService.lockPerson(selectedPersonId.value, { desc: '管理员在通讯录锁定', lockExpiredTime: '' })
+      } else {
+        await orgPersonService.unlockPerson(selectedPersonId.value)
+      }
+      personActionMessage.value = targetLocked ? '已锁定登录账号与组织名册' : '已解锁登录账号与组织名册'
     } else {
-      await orgPersonService.lockPerson(selectedPersonId.value, { desc: '管理员在通讯录锁定', lockExpiredTime: '' })
-      personActionMessage.value = '已锁定账号'
+      if (targetLocked) {
+        await orgPersonService.lockPerson(selectedPersonId.value, { desc: '管理员在通讯录锁定', lockExpiredTime: '' })
+      } else {
+        await orgPersonService.unlockPerson(selectedPersonId.value)
+      }
+      personActionMessage.value = '该人员未关联登录账号，仅更新组织名册状态；无法限制登录'
     }
     await refreshPersonViews()
+    await refreshLoginAccount()
   } catch (e) {
     personActionError.value = e instanceof Error ? e.message : '锁定状态变更失败'
   } finally {
     personSaving.value = false
   }
 }
-async function resetSelectedPassword(): Promise<void> {
-  if (!selectedPersonId.value || personSaving.value) return
+const resetOpen = ref(false)
+const resetForm = ref({ password: '', confirm: '' })
+const resetError = ref('')
+function openPasswordReset(): void {
+  if (!loginLinked.value) return
+  resetOpen.value = true
+  resetForm.value = { password: '', confirm: '' }
+  resetError.value = ''
   personActionError.value = ''
+  personActionMessage.value = ''
+}
+function cancelPasswordReset(): void { resetOpen.value = false; resetError.value = '' }
+function passwordRuleError(password: string): string {
+  if (password.length < 6 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return '密码需 6-64 位且同时包含字母与数字'
+  return ''
+}
+async function submitPasswordReset(): Promise<void> {
+  const person = loginLinked.value
+  if (!person || personSaving.value) return
+  resetError.value = ''
+  const { password, confirm } = resetForm.value
+  if (password !== confirm) { resetError.value = '两次输入的密码不一致'; return }
+  const rule = passwordRuleError(password)
+  if (rule) { resetError.value = rule; return }
   personSaving.value = true
   try {
-    await orgPersonService.resetPersonPassword(selectedPersonId.value)
-    personActionMessage.value = '密码已重置（后端置空，需重新设置）'
+    await orgPersonService.resetLoginAccountPassword(person, password)
+    personActionMessage.value = '密码已重置，可用新密码登录'
+    resetOpen.value = false
+    resetForm.value = { password: '', confirm: '' }
   } catch (e) {
-    personActionError.value = e instanceof Error ? e.message : '重置密码失败'
+    resetError.value = e instanceof Error ? e.message : '重置密码失败'
   } finally {
     personSaving.value = false
   }

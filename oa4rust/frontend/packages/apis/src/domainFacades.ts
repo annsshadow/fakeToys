@@ -207,6 +207,9 @@ export const orgPersonService = {
     guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, { locked })),
   resetLoginAccountPassword: (flag: string, password: string) =>
     guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}/password`, { password })),
+  // t192：单个登录账号（auth_person）真值，含服务端 locked；flag 可为 id / unique_id / name。
+  getLoginAccount: (flag: string) =>
+    guardEnvelope(api.get(`/person/${encodeURIComponent(flag)}`)),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
