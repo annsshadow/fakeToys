@@ -220,14 +220,16 @@ mod u2_tests {
                 | StatusCode::UNAUTHORIZED
                 | StatusCode::INTERNAL_SERVER_ERROR
         ));
-        assert_eq!(
+        // t109 起该读端点补了会话门：无会话先 401（仍在死池之前拦下），
+        // 因此 401 与 503 都只证明路由已注册，两个都算通行。
+        assert!(matches!(
             status_of(
                 "POST",
                 "/attendance/assemble/control/v2/record/list/1/size/20"
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
-        );
+            StatusCode::SERVICE_UNAVAILABLE | StatusCode::UNAUTHORIZED
+        ));
     }
 
     #[tokio::test]
@@ -322,9 +324,10 @@ mod u2_tests {
                 StatusCode::UNAUTHORIZED,
             ),
             (
+                // t109 起 statisticshow 各族补会话门：无会话先 401，仍证明 PUT 链送达 handler
                 "PUT",
                 "/attendance/assemble/control/statisticshow/filter/unitDay/list/x/next/5",
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
@@ -546,6 +549,9 @@ mod u2_tests {
         // 读端 1：/statisticshow/person/{name}/{year}/{month}
         let read = crate::statisticshow_person_name_year_month(
             Extension(pool.clone()),
+            // t109：读端补了会话门，此处用 admin 会话（scope=None＝全公司口径），
+            // 否则跨人夹具在本人收窄下不可见。
+            Some(Extension(shared::testing::test_session(ADMIN))),
             Path((person.clone(), "2026".to_string(), "8".to_string())),
         )
         .await
@@ -562,6 +568,7 @@ mod u2_tests {
         // 读端 2：/statisticshow/persons/unit/{name}/{year}/{month}（unit_id 非空行）
         let unit_read = crate::statisticshow_persons_unit_name_year_month(
             Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
             Path((
                 "t14-unit-x".to_string(),
                 "2026".to_string(),
@@ -1073,7 +1080,778 @@ mod u2_tests {
                 .await
                 .unwrap();
         }
-        c.execute("DELETE FROM auth_role WHERE id = 't105-role-admin'", &[])
+    }
+
+    // ── t109：6 个 PII 读族的会话门与本人/admin 两级收窄 ────────────────────────
+    //
+    // 四视角自证：本人只看本人、他人对话不可见（且不能用游标/业务键反向摸出来）、
+    // 匿名 401、admin 仍看全公司（与 t105 的「admin 不特赦」相反：本合同明确复用
+    // detail_person_scope 的二级口径）。夹具刻意交错 person_id 与排序键，若有人把
+    // `($n::text IS NULL OR person_id = $n)` 谓词删掉，下面的反向断言立刻变红。
+    #[tokio::test]
+    async fn t109_pii_read_families_are_session_gated_and_person_scoped_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        use axum::extract::{Extension, Json, Path};
+
+        const OWNER: &str = "t109-owner";
+        const OTHER: &str = "t109-other";
+        const ADMIN: &str = "t109-admin";
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        let owner = OWNER.to_string();
+        let other = OTHER.to_string();
+        let admin = ADMIN.to_string();
+        let owner_sess = || Some(Extension(shared::testing::test_session(OWNER)));
+        let other_sess = || Some(Extension(shared::testing::test_session(OTHER)));
+        let admin_sess = || Some(Extension(shared::testing::test_session(ADMIN)));
+
+        fn ids_of(
+            res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
+        ) -> Vec<String> {
+            res.0
+                .data
+                .as_ref()
+                .and_then(|d| d.as_array())
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|r| r["id"].as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+
+        async fn expect_unauthorized<F, T>(fut: F, label: &str) -> shared::error::AppError
+        where
+            F: std::future::Future<Output = Result<T, shared::error::AppError>>,
+        {
+            match fut.await {
+                Ok(_) => panic!("{label}: 无会话必须拒绝"),
+                Err(e) => e,
+            }
+        }
+
+        // 先清后插，保证用例可重复执行
+        for stmt in [
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_appeal_info WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_statisticshow WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_record WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_workday_config WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_admin WHERE id LIKE 't109-%'",
+        ] {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+        for pid in [&owner, &other, &admin] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't109-role-admin'", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t109-role-admin', 'admin', false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, ADMIN, ADMIN, "t109 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't109-role-admin', 't109-unit')",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        // 非 admin 的两个人也要有 auth_person 行（is_admin 查库，缺行即 false，不会被误判为 admin）
+        shared::testing::upsert_fixture_person(&c, OWNER, OWNER, "t109 owner").await;
+        shared::testing::upsert_fixture_person(&c, OTHER, OTHER, "t109 other").await;
+
+        // 考勤明细：本人 2 行（1 行 unit_id NULL、1 行非 NULL）+ 他人 2 行，日期交错
+        c.execute(
+            "INSERT INTO x_attendance_detail (id, person_id, date, status, unit_id, file_id, creator, create_time, update_time) \
+             VALUES ('t109-detail-owner-1', $1, '2026-06-01', 'nonesign', NULL, 't109-file-owner', $1, NOW()::text, NOW()::text), \
+                    ('t109-detail-owner-2', $1, '2026-06-02', 'signed', 't109-unit-owner', 't109-file-owner', $1, NOW()::text, NOW()::text), \
+                    ('t109-detail-other-1', $2, '2026-06-03', 'nonesign', NULL, 't109-file-other', $2, NOW()::text, NOW()::text), \
+                    ('t109-detail-other-2', $2, '2026-06-04', 'signed', 't109-unit-other', 't109-file-other', $2, NOW()::text, NOW()::text)",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+        // 申诉：本人 1 行 + 他人 1 行，creator 刻意都写 'manager'，
+        // 这样 manager/list 端点的 creator = 'manager' 过滤不会自己把行滤掉，
+        // 能否看到别人的行只取决于 person_id 归属谓词。
+        c.execute(
+            "INSERT INTO x_attendance_appeal_info (id, person_id, appeal_status, creator, create_time, update_time) \
+             VALUES ('t109-appeal-owner', $1, 'pending', 'manager', '2026-06-02 00:00:00', '2026-06-02 00:00:00'), \
+                    ('t109-appeal-other', $2, 'pending', 'manager', '2026-06-03 00:00:00', '2026-06-03 00:00:00')",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+        // 统计：本人 2 行（1 行 unit_id NULL 供 topUnit 族）+ 他人 1 行，同 unit/年月
+        c.execute(
+            "INSERT INTO x_attendance_statisticshow (id, person_id, year, month, status, unit_id, work_date, creator, create_time) \
+             VALUES ('t109-stat-owner', $1, '2026', '6', 'normal', 't109-unit-stat', '2026-06-01', $1, NOW()::text), \
+                    ('t109-stat-top', $1, '2026', '6', 'normal', NULL, '2026-06-03', $1, NOW()::text), \
+                    ('t109-stat-other', $2, '2026', '6', 'normal', 't109-unit-stat', '2026-06-02', $2, NOW()::text)",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+        // 打卡记录：本人 1 行 + 他人 1 行（列用 user_id，admin 保留 body.userId 过滤，其他人强制本人）
+        c.execute(
+            "INSERT INTO x_attendance_record (id, user_id, check_in_time, check_out_time, status, create_time) \
+             VALUES ('t109-rec-owner', $1, '2026-06-01 09:00', '2026-06-01 18:00', 'normal', '2026-06-01 09:00'), \
+                    ('t109-rec-other', $2, '2026-06-02 09:00', '2026-06-02 18:00', 'normal', '2026-06-02 09:00')",
+            &[&owner, &other],
+        )
+        .await
+        .unwrap();
+        // 工作日配置（无 person 归属列）：只验证会话门
+        c.execute(
+            "INSERT INTO x_attendance_workday_config (id, work_date, is_workday, creator, create_time) \
+             VALUES ('t109-wd-1', '2026-06-06', false, $1, NOW()::text)",
+            &[&owner],
+        )
+        .await
+        .unwrap();
+        // 管理配置（无 person 归属语义）：只验证会话门
+        c.execute(
+            "INSERT INTO x_attendance_admin (id, person_id, unit_id, creator, create_time) \
+             VALUES ('t109-admin-row-1', $1, 't109-unit', $1, NOW()::text)",
+            &[&owner],
+        )
+        .await
+        .unwrap();
+
+        // ① 匿名 401 遍历：点名族每个端点无会话都必须 401，不许回落全表
+        let e = expect_unauthorized(crate::list_statistics(Extension(pool.clone()), None), "list_statistics").await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "list_statistics 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceadmin_list_all(Extension(pool.clone()), None),
+            "attendanceadmin_list_all",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "attendanceadmin 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendancedetail_filter_list_topUnit(Extension(pool.clone()), None),
+            "detail_filter_list_topUnit",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnit 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendancedetail_filter_list_unit(Extension(pool.clone()), None),
+            "detail_filter_list_unit",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendancedetail_filter_list_user(Extension(pool.clone()), None),
+            "detail_filter_list_user",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "user 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), None),
+            "detail_list_persons_nonesign",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "nonesign 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendancedetail_list_file_id(Extension(pool.clone()), None, Path("t109-file-owner".to_string())),
+            "detail_list_file_id",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "file_id 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceappealInfo_filter_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
+            "appeal next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceappealInfo_filter_list_id_prev_count(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-appeal-owner".to_string(), 20i64)),
+            ),
+            "appeal prev",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal prev 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceappealInfo_manager_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
+            "appeal manager next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal manager 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceworkdayconfig_filter(
+                Extension(pool.clone()),
+                None,
+                Json(serde_json::json!({"startDate": "2026-06-01", "endDate": "2026-06-30"})),
+            ),
+            "workdayconfig_filter",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "workdayconfig filter 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::attendanceworkdayconfig_list_all(Extension(pool.clone()), None),
+            "workdayconfig_list_all",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "workdayconfig list 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::v2_record_list_page_size(Extension(pool.clone()), None, Path((1i64, 20i64)), None),
+            "v2_record_list",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "v2 record 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::v2_my_rest_date_check(
+                Extension(pool.clone()),
+                None,
+                Some(Json(serde_json::json!({"date": "2026-06-06"}))),
+            ),
+            "v2_my_rest_date_check",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "v2 rest 匿名: {e:?}");
+        // statisticshow：10 个 keyset 端 + 抽样业务键端，全部匿名 401
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_personMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            "stat personMonth next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "personMonth next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_personMonth_list_id_prev_count(Extension(pool.clone()), None, Path(("t109-stat-owner".to_string(), 20i64))),
+            "stat personMonth prev",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "personMonth prev 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_topUnitDay_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            "stat topUnitDay next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnitDay next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_unitDay_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            "stat unitDay next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unitDay next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_unitMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            "stat unitMonth next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unitMonth next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_filter_topUnitMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            "stat topUnitMonth next",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnitMonth next 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_person_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path((owner.clone(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat person_name_year_month",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "person_name 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_persons_unit_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat persons_unit",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "persons_unit 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_unit_day_name_date(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026-06-02".to_string())),
+            ),
+            "stat unit_day_name_date",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_day_name_date 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_unit_sum_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat unit_sum",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_sum 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_unit_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat unit_name_year_month",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_name 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_unit_subnested_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat unit_subnested",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_subnested 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::statisticshow_unit_topUnit_name_year_month(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            ),
+            "stat unit_topUnit",
+        )
+        .await;
+        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_topUnit 匿名: {e:?}");
+
+        // ② 考勤明细四族：本人只看本人，admin 看全公司
+        let user_read = crate::attendancedetail_filter_list_user(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人 user 列表必须成功");
+        assert_eq!(
+            ids_of(&user_read),
+            vec!["t109-detail-owner-2".to_string(), "t109-detail-owner-1".to_string()],
+            "filter/list/user 只回本人行（date DESC）: {:?}",
+            ids_of(&user_read)
+        );
+        assert_eq!(user_read.0.count, Some(2), "count 是本批行数");
+        assert_eq!(user_read.0.r#type.as_deref(), Some("success"));
+
+        let user_admin = crate::attendancedetail_filter_list_user(Extension(pool.clone()), admin_sess())
+            .await
+            .expect("admin user 列表必须成功");
+        assert!(
+            ids_of(&user_admin).contains(&"t109-detail-other-1".to_string()),
+            "admin 必须能看到他人行: {:?}",
+            ids_of(&user_admin)
+        );
+        // 真库里还有别的考勤行，admin 的 count 只能断言「不少于本用例 4 行」，
+        // 不能写死等值（等值只在本人收窄下成立）。
+        assert!(
+            user_admin.0.count.unwrap_or(0) >= 4,
+            "admin count 至少应含本用例 4 行: {:?}",
+            user_admin.0.count
+        );
+
+        let top_owner = crate::attendancedetail_filter_list_topUnit(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人 topUnit 列表必须成功");
+        assert_eq!(
+            ids_of(&top_owner),
+            vec!["t109-detail-owner-1".to_string()],
+            "topUnit（unit_id IS NULL）只回本人那行: {:?}",
+            ids_of(&top_owner)
+        );
+        let unit_owner = crate::attendancedetail_filter_list_unit(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人 unit 列表必须成功");
+        assert_eq!(
+            ids_of(&unit_owner),
+            vec!["t109-detail-owner-2".to_string()],
+            "unit（unit_id IS NOT NULL）只回本人那行: {:?}",
+            ids_of(&unit_owner)
+        );
+        let nonsign_owner = crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人 nonesign 列表必须成功");
+        assert_eq!(
+            ids_of(&nonsign_owner),
+            vec!["t109-detail-owner-1".to_string()],
+            "nonesign 只回本人那行: {:?}",
+            ids_of(&nonsign_owner)
+        );
+        let nonsign_admin = crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), admin_sess())
+            .await
+            .expect("admin nonesign 列表必须成功");
+        assert!(
+            ids_of(&nonsign_admin).contains(&"t109-detail-other-1".to_string()),
+            "admin nonesign 必须能看到他人: {:?}",
+            ids_of(&nonsign_admin)
+        );
+
+        // ③ file_id 维度：本人用他人 file_id 查必须空（反向断言），admin 能查到
+        let file_owner = crate::attendancedetail_list_file_id(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path("t109-file-owner".to_string()),
+        )
+        .await
+        .expect("本人 file 列表必须成功");
+        assert_eq!(ids_of(&file_owner).len(), 2, "本人 file 应回 2 行: {:?}", ids_of(&file_owner));
+        let file_cross = crate::attendancedetail_list_file_id(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path("t109-file-other".to_string()),
+        )
+        .await
+        .expect("跨人 file 查询必须成功但为空");
+        assert!(ids_of(&file_cross).is_empty(), "本人不得用 file_id 摸到他人行: {:?}", ids_of(&file_cross));
+        let file_admin = crate::attendancedetail_list_file_id(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path("t109-file-other".to_string()),
+        )
+        .await
+        .expect("admin file 列表必须成功");
+        assert_eq!(ids_of(&file_admin).len(), 2, "admin 应能查到他人 file 2 行: {:?}", ids_of(&file_admin));
+
+        // ④ 考勤按日统计（聚合面）：本人 2 个日期组，admin 4 个
+        let stat_owner = crate::list_statistics(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("本人 list/statistics 必须成功");
+        let owner_rows = stat_owner.0.data.as_ref().and_then(|d| d.as_array()).cloned().unwrap_or_default();
+        assert_eq!(owner_rows.len(), 2, "本人应只有 2 个日期组: {owner_rows:?}");
+        assert_eq!(stat_owner.0.count, Some(2), "count 应是本人日期组数（独立 COUNT(*)）");
+        let stat_admin = crate::list_statistics(Extension(pool.clone()), admin_sess())
+            .await
+            .expect("admin list/statistics 必须成功");
+        assert!(
+            stat_admin.0.count.unwrap_or(0) >= 4,
+            "admin 应是全公司聚合（至少含本用例 4 个日期组）: {:?}",
+            stat_admin.0.count
+        );
+
+        // ⑤ 申诉三族：本人只回本人；用他人 id 当游标也翻不出他人行
+        let appeal_next = crate::attendanceappealInfo_filter_list_id_next_count(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path((String::new(), 20i64)),
+        )
+        .await
+        .expect("本人 appeal next 必须成功");
+        assert_eq!(
+            ids_of(&appeal_next),
+            vec!["t109-appeal-owner".to_string()],
+            "appeal next 只回本人行: {:?}",
+            ids_of(&appeal_next)
+        );
+        let appeal_prev_cross = crate::attendanceappealInfo_filter_list_id_prev_count(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path(("t109-appeal-other".to_string(), 20i64)),
+        )
+        .await
+        .expect("跨人游标 prev 必须成功但只回本人行");
+        assert!(
+            !ids_of(&appeal_prev_cross).contains(&"t109-appeal-other".to_string()),
+            "游标不得把他人行翻出来: {:?}",
+            ids_of(&appeal_prev_cross)
+        );
+        let appeal_manager = crate::attendanceappealInfo_manager_list_id_next_count(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path((String::new(), 20i64)),
+        )
+        .await
+        .expect("本人 manager next 必须成功");
+        assert_eq!(
+            ids_of(&appeal_manager),
+            vec!["t109-appeal-owner".to_string()],
+            "manager next 只回本人行（creator='manager' 不再豁免归属）: {:?}",
+            ids_of(&appeal_manager)
+        );
+        let appeal_manager_admin = crate::attendanceappealInfo_manager_list_id_next_count(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path((String::new(), 20i64)),
+        )
+        .await
+        .expect("admin manager next 必须成功");
+        assert!(
+            ids_of(&appeal_manager_admin).contains(&"t109-appeal-other".to_string()),
+            "admin 必须能看到他人申诉: {:?}",
+            ids_of(&appeal_manager_admin)
+        );
+
+        // ⑥ 统计六族：personMonth keyset + 业务键族抽样（same unit/year/month 交错，最容易漏谓词）
+        let pm_next = crate::statisticshow_filter_personMonth_list_id_next_count(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path((String::new(), 50i64)),
+        )
+        .await
+        .expect("本人 personMonth next 必须成功");
+        let pm_ids = ids_of(&pm_next);
+        assert!(!pm_ids.contains(&"t109-stat-other".to_string()), "personMonth 不得含他人行: {pm_ids:?}");
+        assert!(pm_ids.contains(&"t109-stat-owner".to_string()), "personMonth 必须含本人行: {pm_ids:?}");
+        let pm_admin = crate::statisticshow_filter_personMonth_list_id_next_count(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path((String::new(), 50i64)),
+        )
+        .await
+        .expect("admin personMonth next 必须成功");
+        assert!(
+            ids_of(&pm_admin).contains(&"t109-stat-other".to_string()),
+            "admin 必须能看到他人统计行: {:?}",
+            ids_of(&pm_admin)
+        );
+
+        // 业务键端点用他人 name/person 反查：本人会话下必须查不到（红→绿的关键断言）
+        let cross_person = crate::statisticshow_person_name_year_month(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path((other.clone(), "2026".to_string(), "6".to_string())),
+        )
+        .await
+        .expect("跨人 person 查询走错误信封");
+        assert_eq!(cross_person.0.r#type.as_deref(), Some("error"), "跨人 person 读必须查不到");
+        assert_eq!(cross_person.0.message.as_deref(), Some("statisticshow not found"));
+        let cross_person_admin = crate::statisticshow_person_name_year_month(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path((other.clone(), "2026".to_string(), "6".to_string())),
+        )
+        .await
+        .expect("admin person 查询必须成功");
+        assert_eq!(cross_person_admin.0.r#type.as_deref(), Some("success"), "admin 应能读到他人统计行");
+
+        for (ids, label) in [
+            (
+                ids_of(
+                    &crate::statisticshow_persons_unit_subnested_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("unit_subnested 本人查询"),
+                ),
+                "persons_unit_subnested",
+            ),
+            (
+                ids_of(
+                    &crate::statisticshow_persons_unit_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("persons_unit 本人查询"),
+                ),
+                "persons_unit",
+            ),
+            (
+                ids_of(
+                    &crate::statisticshow_unit_subnested_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("unit_subnested 本人查询"),
+                ),
+                "unit_subnested",
+            ),
+            (
+                ids_of(
+                    &crate::statisticshow_unit_day_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("unit_day_name_year_month 本人查询"),
+                ),
+                "unit_day_name_year_month",
+            ),
+            (
+                ids_of(
+                    &crate::statisticshow_unit_topUnit_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("unit_topUnit 本人查询"),
+                ),
+                "unit_topUnit",
+            ),
+            (
+                ids_of(
+                    &crate::statisticshow_unit_name_year_month(
+                        Extension(pool.clone()),
+                        owner_sess(),
+                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                    )
+                    .await
+                    .expect("unit_name 本人查询"),
+                ),
+                "unit_name_year_month",
+            ),
+        ] {
+            assert!(
+                !ids.contains(&"t109-stat-other".to_string()),
+                "{label} 本人会话下不得含他人行: {ids:?}"
+            );
+            assert!(ids.contains(&"t109-stat-owner".to_string()), "{label} 应含本人行: {ids:?}");
+        }
+        // 他人 work_date 反查：本人会话下必须空（admin 才看得到）
+        let cross_day = crate::statisticshow_unit_day_name_date(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path(("t109-unit-stat".to_string(), "2026-06-02".to_string())),
+        )
+        .await
+        .expect("跨人 unit_day 查询必须成功但为空");
+        assert!(ids_of(&cross_day).is_empty(), "本人不得按他人 work_date 摸到行: {:?}", ids_of(&cross_day));
+        let cross_day_admin = crate::statisticshow_unit_day_name_date(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path(("t109-unit-stat".to_string(), "2026-06-02".to_string())),
+        )
+        .await
+        .expect("admin unit_day 查询必须成功");
+        assert_eq!(
+            ids_of(&cross_day_admin),
+            vec!["t109-stat-other".to_string()],
+            "admin 应查到他人那行: {:?}",
+            ids_of(&cross_day_admin)
+        );
+        let sum_owner = crate::statisticshow_unit_sum_name_year_month(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+        )
+        .await
+        .expect("unit_sum 本人查询必须成功");
+        assert_eq!(sum_owner.0.r#type.as_deref(), Some("success"), "unit_sum 应回信封");
+        assert_eq!(
+            sum_owner.0.data.as_ref().and_then(|d| d.get("id")).and_then(|v| v.as_str()),
+            Some("t109-stat-owner"),
+            "unit_sum 命中行必须是自己那行: {:?}",
+            sum_owner.0.data
+        );
+
+        // ⑦ 打卡记录：其他人被强制收窄到本人（body.userId 不生效），admin 保留 userId 过滤
+        let rec_owner = crate::v2_record_list_page_size(
+            Extension(pool.clone()),
+            owner_sess(),
+            Path((1i64, 20i64)),
+            Some(Json(serde_json::json!({"userId": other.clone()}))),
+        )
+        .await
+        .expect("本人 record 列表必须成功");
+        assert_eq!(
+            ids_of(&rec_owner),
+            vec!["t109-rec-owner".to_string()],
+            "非 admin 的 body.userId 必须被忽略，只回本人: {:?}",
+            ids_of(&rec_owner)
+        );
+        assert_eq!(rec_owner.0.count, Some(1), "count 也必须按本人收窄");
+        let rec_admin = crate::v2_record_list_page_size(
+            Extension(pool.clone()),
+            admin_sess(),
+            Path((1i64, 20i64)),
+            Some(Json(serde_json::json!({"userId": other.clone()}))),
+        )
+        .await
+        .expect("admin record 列表必须成功");
+        assert_eq!(
+            ids_of(&rec_admin),
+            vec!["t109-rec-other".to_string()],
+            "admin 的 body.userId 过滤应生效: {:?}",
+            ids_of(&rec_admin)
+        );
+
+        // ⑧ 配置类三端：只验会话门（无 person 归属列）
+        let wd_all = crate::attendanceworkdayconfig_list_all(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("workdayconfig list/all 必须成功");
+        assert!(
+            ids_of(&wd_all).contains(&"t109-wd-1".to_string()),
+            "工作日配置列表应回配置行: {:?}",
+            ids_of(&wd_all)
+        );
+        let wd_filter = crate::attendanceworkdayconfig_filter(
+            Extension(pool.clone()),
+            owner_sess(),
+            Json(serde_json::json!({"startDate": "2026-06-01", "endDate": "2026-06-30"})),
+        )
+        .await
+        .expect("workdayconfig filter 必须成功");
+        assert!(
+            ids_of(&wd_filter).contains(&"t109-wd-1".to_string()),
+            "工作日配置过滤应回配置行: {:?}",
+            ids_of(&wd_filter)
+        );
+        let rest = crate::v2_my_rest_date_check(
+            Extension(pool.clone()),
+            other_sess(),
+            Some(Json(serde_json::json!({"date": "2026-06-06"}))),
+        )
+        .await
+        .expect("v2/my/rest/date/check 必须成功");
+        assert_eq!(
+            rest.0.data.as_ref().and_then(|d| d.get("restDay")).and_then(|v| v.as_bool()),
+            Some(true),
+            "配置 2026-06-06 为休息日: {:?}",
+            rest.0.data
+        );
+        let adm_rows = crate::attendanceadmin_list_all(Extension(pool.clone()), owner_sess())
+            .await
+            .expect("attendanceadmin list/all 必须成功");
+        assert!(
+            ids_of(&adm_rows).contains(&"t109-admin-row-1".to_string()),
+            "管理配置列表应回配置行: {:?}",
+            ids_of(&adm_rows)
+        );
+
+        // 清理
+        for stmt in [
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_appeal_info WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_statisticshow WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_record WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_workday_config WHERE id LIKE 't109-%'",
+            "DELETE FROM x_attendance_admin WHERE id LIKE 't109-%'",
+        ] {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+        for pid in [&owner, &other, &admin] {
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[pid])
+                .await
+                .unwrap();
+        }
+        c.execute("DELETE FROM auth_role WHERE id = 't109-role-admin'", &[])
             .await
             .unwrap();
     }

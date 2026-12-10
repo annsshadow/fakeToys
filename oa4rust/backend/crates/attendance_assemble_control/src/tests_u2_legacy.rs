@@ -293,10 +293,12 @@ mod u2_legacy_tests {
             );
         }
         // rest/date/check 缺 body 时 handler 校验日期返回 400（≠404 证明路由命中）
-        assert_eq!(
+        // 会话门在日期/body 校验之前（t109：先鉴权后处理），无会话因此先得 401；
+        // 两者都只证明路由已注册，故都接受。
+        assert!(matches!(
             status_of("POST", &format!("{}/v2/my/rest/date/check", BASE)).await,
-            StatusCode::BAD_REQUEST
-        );
+            StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED
+        ));
     }
 
     #[tokio::test]
