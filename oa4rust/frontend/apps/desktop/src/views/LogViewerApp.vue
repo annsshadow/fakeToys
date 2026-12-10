@@ -44,7 +44,7 @@
         <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
         <div v-else-if="items.length === 0" class="empty-state"><div class="empty-icon">📜</div><p>暂无日志</p></div>
         <table v-else class="data-table">
-          <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情</th></tr></thead>
+          <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情（未收录原文按原样展示）</th></tr></thead>
           <tbody>
             <tr v-for="item in paged" :key="item.id">
               <td class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</td>
@@ -52,10 +52,11 @@
               <td class="mono">{{ item.operation_level||'—' }}</td>
               <td class="mono">{{ item.person_id||'—' }}</td>
               <td class="mono">{{ columnLabel(item.ip_address, '未采集客户端 IP', 'IP 为空') }}</td>
-              <td class="val-cell">{{ item.operation_detail||'—' }}</td>
+              <td class="val-cell" :class="{ 'val-unmapped': item.operation_detail && !isLogOperationMapped(item.operation_detail) }">{{ logOperationText(item.operation_detail) }}</td>
             </tr>
           </tbody>
         </table>
+        <p v-if="!loading && items.length > 0" class="log-note">应用与 IP 列按服务端写入情况区分：字段缺失标注「未采集应用 / 未采集客户端 IP」，空串标注「未关联应用 / IP 为空」；未收录的操作原文按原样展示。</p>
         <nav v-if="!loading && items.length > 0" class="log-pagination" aria-label="日志分页">
           <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="page <= 1" @click="prevPage">上一页</button>
           <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ filtered.length }} 条</span>
@@ -79,6 +80,7 @@ import { computed, ref, watch } from 'vue'
 import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
 import { liveQueryItems } from './liveQueryItems'
+import { isLogOperationMapped, logOperationText } from '../utils/logOperation'
 
 interface Item {
   id: string
@@ -224,6 +226,8 @@ function exportCsv(): void {
 .data-table th{color:var(--ink-muted);font-weight:600;font-size:12px;text-transform:uppercase}
 .data-table tr:hover{background:var(--bg-hover)}
 .val-cell{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val-unmapped{color:var(--ink-muted);font-size:12px}
+.log-note{margin-top:8px;font-size:12px;color:var(--ink-muted)}
 .mono{font-family:'Fira Code',monospace;font-size:12px;color:var(--ink-secondary)}
 .loading-state,.empty-state{padding:40px;text-align:center;color:var(--ink-muted)}
 .empty-icon{font-size:32px;margin-bottom:8px}
