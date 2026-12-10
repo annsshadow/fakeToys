@@ -2622,12 +2622,51 @@ pub async fn correlation_update_doc_docId(
 
 // ─── data_document_* stubs ──────────────────────────────────────────────────
 
+/// GET data/document/{id} —— 按 id 读单篇文档（含正文）。
+///
+/// 安全口径（t101 收口）：本端点此前**完全忽略** path 里的 id，直接
+/// `list_from_table_filtered_legacy(.., "x_cms_data_document", "deleted_at IS NULL", &[])`
+/// 全表返回——任意登录用户一次请求即可读走所有人的草稿与正文（真机 200 返回全表 8 行，
+/// 含 creator=e2e_test / person-u3 的他人草稿）。现改为：按 id 单篇 + 会话门 + CMS 文档 ACL。
+///
+/// 与同文件 `cms_gate_document_read` 的既有调用（document_* 族，已发布可匿名读）相比，
+/// 这里**更严一档**：先用 `require_session` 把匿名请求直接判 401，已发布文档也不向匿名开放。
+/// 可以更严的依据：/data/document 一族在桌面端与 H5 均无调用点（桌面走 /document/{id}，
+/// 移动端 SDK 仅定义未调用），收紧不影响既有业务；且 t101 合同点名匿名必须 401。
+/// 后来的维护者注意：这不是漏对齐 ACL，而是有意收紧，改回匿名可读会重新打开该泄漏面。
+///
+/// 不存在（含软删）返回 `ActionResult::error("document not found")` 错误信封，
+/// **不再**用空数组/全表掩盖；非属主草稿由 ACL 判 403。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_opt(
+            "SELECT * FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 门与读之间可能被并发删除：仍按「不存在」给错误信封，不回空数组。
+    let Some(row) = row else {
+        return Ok(Json(ActionResult::error("document not found")));
+    };
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(vec![row_to_json(&row)]),
+        1,
+        0,
+    )))
 }
 
 // ─── data/document 通配族共享 helpers（o2server DataAction 对齐） ────────────────
@@ -2918,15 +2957,30 @@ async fn write_doc_field_path(
     }
 }
 
+/// 路径级读端点族（{id}/{path0}..{path7}）的宏生成器。
+///
+/// 安全口径（t101 收口）：这些端点此前既不看会话也不校验文档归属，任何已认证用户
+/// （甚至匿名，因为路由是 Public）都能按任意 doc_id 读出他人文档的字段值。现统一
+/// 在查字段之前：① `require_session` 无会话 → 401（比 `cms_gate_document_read` 的
+/// 匿名放行更严，理由见 `data_document_id` 的文档注释：/data/document 一族零前端调用点）；
+/// ② `cms_gate_document_read` 按 id 判 CMS 文档 ACL —— 不存在 → `document not found`
+/// 错误信封，非属主草稿 → 403，其余放行。
 macro_rules! data_path_read_handler {
     ($name:ident, $arity:literal) => {
         #[axum::debug_handler]
         pub async fn $name(
             pool: Extension<Pool>,
+            session: Option<Extension<shared::session::Session>>,
             axum::extract::Path(paths): axum::extract::Path<[String; $arity]>,
         ) -> Result<Json<ActionResult<Value>>, AppError> {
             let (doc_id, rest) = paths.split_first().expect("non-empty path tuple");
             let field_name = compose_field_path(rest);
+            let actor = require_session(session)?;
+            match cms_gate_document_read(&pool, Some(&actor), doc_id).await? {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let data = query_doc_fields_by_name(&pool, doc_id, &field_name).await?;
             let count = data.len() as i64;
             Ok(Json(ActionResult::legacy_success(
@@ -3321,12 +3375,23 @@ pub async fn data_document_id_mockputtopost(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Update).await
 }
 
+/// GET data/document/{id}/{path0} —— 读单字段值（与宏族同口径）。
+///
+/// 同 `data_document_id`：先 `require_session`（匿名 401）再 `cms_gate_document_read`
+/// 按 id 判 ACL（不存在 → document not found 错误信封、非属主草稿 → 403）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_path0(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((doc_id, path0)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
