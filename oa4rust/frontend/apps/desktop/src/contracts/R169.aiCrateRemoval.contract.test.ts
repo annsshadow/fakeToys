@@ -41,10 +41,12 @@ const hasAi = (t: string) => MARKERS.some((m) => compact(t).includes(compact(m))
 
 // R8-E/R169 精确豁免：公告域是 search crate 的真实注册业务端点（x_ai_ann，migration 096），
 // 属公告业务而非被删的 ai 三 crate 残留；t145 在 ann/list 之外新增 ann/create 与 ann/delete。
+// t196 又新增 ann/update（公告编辑），同属公告业务。
 // 删除会破坏正常业务，故仅在判定前精确剔除这几个合法字面，其余 marker 与断言保持原样。
 const ANN_BUSINESS = [
   '/ai/assemble/control/ann/list',
   '/ai/assemble/control/ann/create',
+  '/ai/assemble/control/ann/update',
   '/ai/assemble/control/ann/delete/',
 ]
 const stripBusinessExempt = (t: string) =>
