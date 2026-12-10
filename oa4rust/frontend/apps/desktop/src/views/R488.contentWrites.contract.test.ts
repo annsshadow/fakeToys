@@ -93,4 +93,19 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
     expect(FILES, '403 未置禁用态').toContain(':disabled="busy || forbidden')
     expect(FILES, '403 未识别').toContain('if (isForbiddenError(error)) forbidden.value = true')
   })
+
+  it('5 文件夹重命名/删除：门面 POST 已注册路径 + 视图入口', async () => {
+    const facade = await import(FACADE)
+    const svc = facade.fileAdminService as any
+    await svc.renameFolder({ id: 'd 1', name: '新名' })
+    await svc.removeFolder('d/2')
+    expect(calls).toEqual([
+      { verb: 'post', path: '/file/folder/update', body: { id: 'd 1', name: '新名' } },
+      { verb: 'post', path: '/file/folder/remove', body: { id: 'd/2' } },
+    ])
+    expect(FACADE_SRC, '门面缺 /file/folder/update 字面量').toContain('/file/folder/update')
+    expect(FACADE_SRC, '门面缺 /file/folder/remove 字面量').toContain('/file/folder/remove')
+    expect(FILES, '目录重命名未走门面').toContain('fileAdminService.renameFolder(')
+    expect(FILES, '目录删除未走门面').toContain('fileAdminService.removeFolder(')
+  })
 })
