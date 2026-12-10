@@ -3675,4 +3675,186 @@ mod u2c_tests {
         eprintln!("t149 清理后残留行数 = {remaining}");
         assert_eq!(remaining, 0, "t149 测试数据必须清理干净");
     }
+    // ── t161：「我发起的审批」列表必须回带事项状态 workStatus ────────────
+    //
+    // 缺陷：work_list_my_paging_page_size_size_core 只投影 6 个键
+    //（id/title/processName/applicationName/createTime/currentNode），
+    // 前端拿不到 x_work.work_status，列表里所有事项状态都显示不出来。
+    // 修法：SELECT 增列 COALESCE(work_status,'') AS work_status，投影末尾
+    // 增键 workStatus；既有 6 键顺序与取值一律不动（形状只增不改）。
+    #[tokio::test]
+    async fn t161_my_work_list_exposes_work_status_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t161-owner";
+        let other = "t161-other";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_work WHERE id LIKE 't161-%'", &[]).await.unwrap();
+        // 两行业务状态各一（completed / pending），外加一行他人数据验归属过滤。
+        for (id, title, status, creator) in [
+            ("t161-wk-done", "t161 已办结事项", "completed", owner),
+            ("t161-wk-pending", "t161 进行中事项", "pending", owner),
+            ("t161-wk-other", "t161 他人事项", "completed", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, application, work_status, create_time, creator) VALUES ($1,$2,'t161-process','t161-app',$3,NOW(),$4)",
+                    &[&id, &title, &status, &creator],
+                )
+                .await
+                .unwrap();
+        }
+
+        // ① 匿名一律 401（会话门先于读库）。
+        let (s_anon_post, _) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            None,
+        )
+        .await;
+        assert_eq!(s_anon_post, StatusCode::UNAUTHORIZED, "匿名读我发起的列表必须 401");
+        let (s_anon_get, _) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            None,
+        )
+        .await;
+        assert_eq!(s_anon_get, StatusCode::UNAUTHORIZED, "p3 变体匿名也必须 401");
+
+        // ② 本人读：只回本人工单，且每行都带 workStatus。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读我发起的列表必须 200：{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id == "t161-wk-done"), "必须含本人工单：{body}");
+        assert!(ids.iter().any(|id| id == "t161-wk-pending"), "必须含本人工单：{body}");
+        assert!(!ids.iter().any(|id| id == "t161-wk-other"), "不得跨人可见：{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "count 必须是本人工单数：{body}");
+
+        let row_of = |want: &str| {
+            body["data"]
+                .as_array()
+                .and_then(|rows| {
+                    rows.iter()
+                        .find(|r| r["id"].as_str() == Some(want))
+                        .cloned()
+                })
+                .unwrap_or_else(|| panic!("列表里找不到工单 {want}：{body}"))
+        };
+        let done = row_of("t161-wk-done");
+        let pending = row_of("t161-wk-pending");
+
+        // ③ 缺陷本身：workStatus 必须存在且等于 x_work.work_status。
+        assert_eq!(
+            done["workStatus"].as_str(),
+            Some("completed"),
+            "已办结工单必须回带 workStatus=completed：{body}"
+        );
+        assert_eq!(
+            pending["workStatus"].as_str(),
+            Some("pending"),
+            "进行中工单必须回带 workStatus=pending：{body}"
+        );
+
+        // ④ 行形状只增不改：既有 6 键必须全部还在，取值口径不变。
+        for key in [
+            "id",
+            "title",
+            "processName",
+            "applicationName",
+            "createTime",
+            "currentNode",
+        ] {
+            assert!(
+                done.get(key).is_some(),
+                "行必须含既有键 {key}（形状只增不改）：{body}"
+            );
+        }
+        assert_eq!(
+            done["title"].as_str(),
+            Some("t161 已办结事项"),
+            "title 必须仍来自 x_work.title：{body}"
+        );
+        assert_eq!(
+            done["processName"].as_str(),
+            Some("t161-process"),
+            "processName 必须仍来自 x_work.process：{body}"
+        );
+        assert_eq!(
+            done["applicationName"].as_str(),
+            Some("t161-app"),
+            "applicationName 必须仍来自 x_work.application：{body}"
+        );
+        assert!(
+            !done["createTime"].as_str().unwrap_or("").is_empty(),
+            "createTime 必须仍由 to_char 出文本：{body}"
+        );
+
+        // ⑤ p3 变体走同一个 core，也必须回带 workStatus（不改 p3 函数体）。
+        let (status, body_p3) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "p3 变体必须 200：{body_p3}");
+        let done_p3 = body_p3["data"]
+            .as_array()
+            .and_then(|rows| {
+                rows.iter().find(|r| r["id"].as_str() == Some("t161-wk-done")).cloned()
+            })
+            .unwrap_or_else(|| panic!("p3 变体里找不到工单：{body_p3}"));
+        assert_eq!(
+            done_p3["workStatus"].as_str(),
+            Some("completed"),
+            "p3 变体必须同样回带 workStatus：{body_p3}"
+        );
+
+        // ⑥ work_status 为空的行不得崩，兜底空串。
+        client
+            .execute(
+                "UPDATE x_work SET work_status = '' WHERE id = 't161-wk-pending'",
+                &[],
+            )
+            .await
+            .unwrap();
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let blank = body["data"]
+            .as_array()
+            .and_then(|rows| {
+                rows.iter().find(|r| r["id"].as_str() == Some("t161-wk-pending")).cloned()
+            })
+            .unwrap_or_else(|| panic!("列表里找不到工单：{body}"));
+        assert_eq!(
+            blank["workStatus"].as_str(),
+            Some(""),
+            "work_status 为空时必须兜底空串而不是省略键：{body}"
+        );
+
+        // 清理并贴计数。
+        client.execute("DELETE FROM x_work WHERE id LIKE 't161-%'", &[]).await.unwrap();
+        let remaining: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_work WHERE id LIKE 't161-%'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(remaining, 0, "t161 测试数据必须清理干净");
+    }
 }
