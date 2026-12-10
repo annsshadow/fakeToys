@@ -11614,6 +11614,22 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_paging_page_size_size",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/message/inbox/paging/{page}/size/{size}",
+        description: "message_inbox_paging_page_size_size handler",
+        path_params: &["page", "size"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_unread_count",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/message/inbox/unread/count",
+        description: "message_inbox_unread_count handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/message/list/paging/{page}/size/{size}",
@@ -11714,6 +11730,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/message/custom/create",
         description: "message_custom_create handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_read",
+        method: HttpMethod::Post,
+        path: "/message/assemble/communicate/message/inbox/read",
+        description: "message_inbox_mark_read handler",
         path_params: &[],
         body_params: &[],
     },
@@ -26296,4 +26320,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3286;
+pub const GENERATED_TOOL_COUNT: usize = 3289;

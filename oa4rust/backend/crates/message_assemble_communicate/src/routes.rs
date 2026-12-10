@@ -22,7 +22,8 @@ use crate::{
     instant_list_currentperson_not_consumed_count_count_desc, instant_list_id_next_count,
     instant_list_id_prev_count, mark_read, mass_create, mass_enable_type, mass_enable_type_get,
     mass_id, mass_id_mockdeletetoget, mass_list_id_next_count, mass_list_id_prev_count,
-    message_custom_create, message_list_paging_page_size_size, receive_list, send_message,
+    message_custom_create, message_inbox_mark_read, message_inbox_paging_page_size_size,
+    message_inbox_unread_count, message_list_paging_page_size_size, receive_list, send_message,
     ws_count_person, ws_create, ws_list_person, ws_list_person_current_node,
 };
 
@@ -75,5 +76,9 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/message/custom/create", post(message_custom_create))
         .route("/message/assemble/communicate/message/list/paging/{page}/size/{size}", get(message_list_paging_page_size_size))
         .route("/message/assemble/communicate/message/list/paging/{page}/size/{size}", post(message_list_paging_page_size_size))
+        // inbox（t123：按会话成员可见 + per-person 已读水位）
+        .route("/message/assemble/communicate/message/inbox/paging/{page}/size/{size}", get(message_inbox_paging_page_size_size))
+        .route("/message/assemble/communicate/message/inbox/unread/count", get(message_inbox_unread_count))
+        .route("/message/assemble/communicate/message/inbox/read", post(message_inbox_mark_read))
         .layer(Extension(pool))
 }

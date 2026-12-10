@@ -3082,6 +3082,204 @@ pub async fn message_list_paging_page_size_size(
     )))
 }
 
+// ── t123：收件箱读面（列表 / 未读计数）与 per-person 已读水位 ──────────
+//
+// 语义：收件箱 = 「我是会话成员的消息」，不是「我发的消息」。因此刻意不复用
+// MESSAGE_SENDER_OWNER_PREDICATE（那条谓词按 sender 判归属、且 admin 特赦全表），
+// 改按 x_message_conversation_member 的成员关系收窄；admin 不特赦（同 t106/t119）。
+// 已读状态按人存储：x_message_conversation_ext.last_read_time（现成的 per-person
+// 水位表），不使用 x_message.consumed 这个全局布尔列。
+
+/// GET /message/inbox/paging/{page}/size/{size} — 我所在会话的消息（真分页）。
+#[allow(non_snake_case)]
+pub async fn message_inbox_paging_page_size_size(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 会话门先于任何 pool.get()：无会话直接 401（离线可证）。
+    let actor = require_session(session)?.person_unique;
+    let (limit, offset) = shared::response::page_window(page, size)?;
+    let client = shared::db::acquire(&pool).await?;
+
+    let rows = client
+        .query(
+            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
+            &[&limit, &offset, &actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
+                (
+                    "id".to_string(),
+                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
+                ),
+                (
+                    "conversationId".to_string(),
+                    Value::String(row.get::<_, Option<String>>("conversation_id").unwrap_or_default()),
+                ),
+                (
+                    "content".to_string(),
+                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
+                ),
+                (
+                    "sender".to_string(),
+                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
+                ),
+                (
+                    "type".to_string(),
+                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
+                ),
+                (
+                    "createTime".to_string(),
+                    Value::String(row.get::<_, Option<String>>("create_time").unwrap_or_default()),
+                ),
+                (
+                    "isRead".to_string(),
+                    Value::Bool(row.get::<_, Option<bool>>("is_read").unwrap_or(false)),
+                ),
+            ]))
+        })
+        .collect();
+
+    // count 与既有 message_list 同口径：本批行数（不是全表总数）。
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        size,
+    )))
+}
+
+/// GET /message/inbox/unread/count — 我所在会话里「别人发给我且未读」的条数。
+#[allow(non_snake_case)]
+pub async fn message_inbox_unread_count(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let client = shared::db::acquire(&pool).await?;
+
+    let row = client
+        .query_one(
+            "SELECT COUNT(*) AS count FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $1 WHERE m.deleted_at IS NULL AND m.sender <> $1 AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $1) AND (e.last_read_time IS NULL OR m.create_time > e.last_read_time)",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let count: i64 = row.get("count");
+
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            (
+                "count".to_string(),
+                Value::Number(serde_json::Number::from(count)),
+            ),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}
+
+/// POST /message/inbox/read — 推进我的已读水位；body 里的 conversationId 可选，
+/// 缺省表示我所在的全部会话。
+#[allow(non_snake_case)]
+pub async fn message_inbox_mark_read(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    body: Option<Json<Value>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let mut client = shared::db::acquire(&pool).await?;
+
+    let requested = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("conversationId"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+
+    // 会话枚举与所有水位写入在同一事务内：要么全部推进，要么一个都不动。
+    let tx = client.transaction().await?;
+    let conversations: Vec<String> = match requested {
+        Some(conversation_id) => {
+            let member = tx
+                .query_opt(
+                    "SELECT 1 FROM x_message_conversation_member WHERE conversation_id = $1 AND person_id = $2 LIMIT 1",
+                    &[&conversation_id, &actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            if member.is_none() {
+                // 非成员不得替该会话写水位（私人面，admin 不特赦）。
+                return Err(AppError::Forbidden);
+            }
+            vec![conversation_id]
+        }
+        None => tx
+            .query(
+                "SELECT DISTINCT conversation_id FROM x_message_conversation_member WHERE person_id = $1",
+                &[&actor],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .iter()
+            .filter_map(|row| row.get::<_, Option<String>>("conversation_id"))
+            .collect(),
+    };
+
+    let mut updated: i64 = 0;
+    for conversation_id in &conversations {
+        // x_message_conversation_ext 的主键是 id，没有 (conversation_id, person) 唯一约束：
+        // 先取既有行再决定 UPDATE / INSERT，不依赖 ON CONFLICT。
+        let existing = tx
+            .query_opt(
+                "SELECT id FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[conversation_id, &actor],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        match existing {
+            Some(row) => {
+                let id: String = row.get("id");
+                tx.execute(
+                    "UPDATE x_message_conversation_ext SET last_read_time = NOW(), update_time = NOW() WHERE id = $1",
+                    &[&id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            }
+            None => {
+                let id = Uuid::new_v4().to_string();
+                tx.execute(
+                    "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_read_time, create_time, update_time) VALUES ($1, $2, $3, false, NOW(), NOW(), NOW())",
+                    &[&id, conversation_id, &actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            }
+        }
+        updated += 1;
+    }
+    tx.commit()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            (
+                "updated".to_string(),
+                Value::Number(serde_json::Number::from(updated)),
+            ),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}
+
 // ══════════════════════════════════════════════════════════════════
 // plan002 U2 — o2server 对齐缺口端点（connector / ws / mass 家族 + 动词补齐）
 //
