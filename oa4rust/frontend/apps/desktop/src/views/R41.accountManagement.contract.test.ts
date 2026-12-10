@@ -37,17 +37,17 @@ function between(start: string, end: string): string {
   return src.slice(a, b + end.length)
 }
 
-// R41b 运行时 mock：GET /users/list 返回后端 u2_org.rs 真实字段形状。
+// R41b 运行时 mock：GET /person/list/id/next/100 返回 auth_person 真实字段形状（含服务端 locked）。
 // usersResponse 为可变开关，用于同一测试内切换真实数据/空数据两态。
 const REAL_USERS = [
-  { id: 'u-1', name: '张三', mobile: '13800000001', email: 'zhang@example.test', unitId: 'd-1' },
-  { id: 'u-2', name: '李四', mobile: '13800000002', email: 'li@example.test', unitId: 'd-2' },
+  { id: 'u-1', uniqueId: 'zhangsan', name: '张三', mobile: '13800000001', email: 'zhang@example.test', locked: false },
+  { id: 'u-2', uniqueId: 'lisi', name: '李四', mobile: '13800000002', email: 'li@example.test', locked: true },
 ]
 let usersResponse: unknown[] = REAL_USERS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/users/list') return { data: usersResponse }; return { data: [] } }),
+    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/person/list/id/next/100') return { data: usersResponse }; return { data: [] } }),
     post: vi.fn(async (path: string) => { calls.push({ verb: 'post', path }); return { data: null } }),
     put: vi.fn(async () => ({ data: [] })),
     delete: vi.fn(async () => ({ data: [] })),
@@ -111,18 +111,18 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
 
   it('④字段按真实列按名取值禁位置拆分；门面复用+真端点', () => {
     const list = between(B_OPEN, C_OPEN)
-    for (const f of ['row.name', 'row.mobile', 'row.email', 'row.unitId']) expect(list, '缺真实字段 ' + f).toContain(f)
+    for (const f of ['row.name', 'row.mobile', 'row.email', 'row.locked']) expect(list, '缺真实字段 ' + f).toContain(f)
     expect(list).toContain('accountKey(row)')
     for (const bad of ['.split(', '.parts[', '[0]', '[1]']) expect(src).not.toContain(bad)
-    expect(src).toContain('orgPersonService.listUsers()')
+    expect(src).toContain('orgPersonService.listLoginAccounts()')
     expect(src).not.toContain('searchPeople({})')
     expect(src).not.toContain('api.get(')
     expect(src).not.toContain('api.post(')
     const aStart = facade.indexOf('export const orgPersonService')
     const aEnd = facade.indexOf('\n}', aStart)
     const aBlock = facade.slice(aStart, aEnd)
-    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>/)
-    expect(aBlock, 'listUsers 端点/动词被改').toMatch(/api\.get\('\/users\/list'\)/)
+    expect(aBlock, 'listLoginAccounts 缺失').toMatch(/listLoginAccounts:\s*\(\)\s*=>/)
+    expect(aBlock, 'listLoginAccounts 端点/动词被改').toMatch(/api\.get\('\/person\/list\/id\/next\/100'\)/)
     for (const m of ['getDepartmentTree', 'searchPeople', 'getPersonDetail']) expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
   })
@@ -131,7 +131,7 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     const list = between(B_OPEN, C_OPEN)
     expect(list).toContain(':key="accountKey(row)"')
     expect(src).toContain('function accountKey(row: Row): string')
-    expect(src).toContain('String(row.id ?? row.unique ?? row.name ??')
+    expect(src).toContain('String(row.id ?? row.uniqueId ?? row.name ??')
   })
 
   it('⑥诚实占位与真链接，真消费无死控件', () => {
@@ -153,10 +153,10 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     usersResponse = REAL_USERS
     const { host, app } = await mountAccounts()
     await flush()
-    expect(calls.some((c) => c.verb === 'get' && c.path === '/users/list'), '未调 GET /users/list').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === '/person/list/id/next/100'), '未调 GET /person/list/id/next/100').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), 'R41-F1 空 body POST 未清零').toBe(false)
     const text = host.textContent ?? ''
-    for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.unitId])) {
+    for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.locked ? '已锁定' : '启用'])) {
       expect(text, '真实字段 ' + value + ' 未渲染进 DOM').toContain(value)
     }
     app.unmount(); host.remove()

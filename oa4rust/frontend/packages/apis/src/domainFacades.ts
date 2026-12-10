@@ -198,6 +198,15 @@ export const orgPersonService = {
   // 只新增方法，不改上面任何既有端点。
   listTeamAttendanceExceptions: () =>
     guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list')),
+  // t184：登录账号域（auth_person）。账号管理页只读写这里，锁定/重置密码才对真实登录生效。
+  // 列表是 unique_id 游标分页（flag '-' 表示从头），一次取 100 行供前端分页；行含服务端 locked 真值。
+  listLoginAccounts: () => guardEnvelope(api.get('/person/list/id/next/100')),
+  updateLoginAccount: (flag: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, body)),
+  setLoginAccountLocked: (flag: string, locked: boolean) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, { locked })),
+  resetLoginAccountPassword: (flag: string, password: string) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}/password`, { password })),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
