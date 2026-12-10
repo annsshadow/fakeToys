@@ -1832,4 +1832,168 @@ mod u2c_tests {
             .await
             .unwrap();
     }
+
+    // ── t80：抄送已办读真源 x_readcompleted，按登录人过滤 ─────────────────
+
+    #[tokio::test]
+    async fn readcompleted_my_lists_and_counts_read_x_readcompleted_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t80-owner@u2@P";
+        let other = "t80-other@u2@P";
+        let work = "t80-work-1";
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_readcompleted WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, application, creator) VALUES ($1,$2,$3,$4,$5)",
+                &[&work, &"t80 抄送工作", &"t80-process", &"t80-app", &owner],
+            )
+            .await
+            .unwrap();
+        for (id, person, ts, deleted) in [
+            ("t80-rc-own-1", owner, "2026-02-01 10:00:00", false),
+            ("t80-rc-own-2", owner, "2026-02-02 10:00:00", false),
+            ("t80-rc-other", other, "2026-02-03 10:00:00", false),
+            ("t80-rc-deleted", owner, "2026-02-04 10:00:00", true),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_readcompleted (id, work_id, person, completed_time, deleted_at) \
+                     VALUES ($1,$2,$3,$4::text::timestamp, CASE WHEN $5 THEN NOW() ELSE NULL END)",
+                    &[&id, &work, &person, &ts, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/readcompleted";
+
+        // 两族 list/my 都只回本人未删行，count 是本人总数；展示字段来自 x_work，时间取 completed_time。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/20"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body), vec!["t80-rc-own-2", "t80-rc-own-1"], "{body}");
+        let first = &body["data"][0];
+        assert_eq!(first["title"].as_str(), Some("t80 抄送工作"), "{body}");
+        assert_eq!(first["application"].as_str(), Some("t80-app"), "{body}");
+        assert_eq!(first["process"].as_str(), Some("t80-process"), "{body}");
+        assert_eq!(first["person"].as_str(), Some(owner), "{body}");
+        assert_eq!(first["work"].as_str(), Some(work), "{body}");
+        assert_eq!(first["workCompleted"].as_str(), Some(work), "{body}");
+        assert_eq!(first["createTime"].as_str(), Some("2026-02-02 10:00:00"), "{body}");
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/list/my/filter/0/size/20"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body).len(), 2, "{body}");
+        assert!(!ids_of(&body).contains(&"t80-rc-deleted".to_string()), "{body}");
+        assert!(!ids_of(&body).contains(&"t80-rc-other".to_string()), "{body}");
+
+        // 他人视角互换：只看到自己的 1 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/20"),
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        assert_eq!(ids_of(&body), vec!["t80-rc-other"], "{body}");
+
+        // 分页时 count 不随页变化（page 直接当 OFFSET 是本端点既有约定，故从 0 起）。
+        let (_, p0) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        let (_, p1) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/1/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(p0["count"].as_i64(), Some(2), "{p0}");
+        assert_eq!(p1["count"].as_i64(), Some(2), "{p1}");
+        assert_eq!(ids_of(&p0), vec!["t80-rc-own-2"], "{p0}");
+        assert_eq!(ids_of(&p1), vec!["t80-rc-own-1"], "{p1}");
+
+        // 两个 count 端点按会话人计数。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/count/application"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/v2/count"),
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：看不到他人的 t80 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/100"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t80-")), "{body}");
+
+        // 无会话一律 401（在任何 pool.get 之前）。
+        for (method, uri) in [
+            ("GET", format!("{base}/list/my/paging/0/size/20")),
+            ("POST", format!("{base}/list/my/filter/0/size/20")),
+            ("GET", format!("{base}/list/count/application")),
+            ("POST", format!("{base}/v2/count")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+        }
+
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_readcompleted WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+    }
 }

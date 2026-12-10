@@ -11854,13 +11854,11 @@ pub async fn readcompleted_filter_attribute_filter(
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_count_application(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_READCOMPLETED WHERE 1=1", &[])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+    let count = readcompleted_my_total(&client, &sess.person_unique).await?;
 
     Ok(Json(ActionResult::legacy_success(
         Value::Array(vec![]),
@@ -12109,68 +12107,47 @@ async fn readcompleted_list_my_filter_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
+    let total = readcompleted_my_total(&client, &person).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, \"xstartTime\", \"xviewTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_READCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            "SELECT rc.id AS \"xid\", ''::text AS \"xjob\", rc.work_id AS \"xwork\", rc.work_id AS \"xworkCompleted\", ''::text AS \"xread\", COALESCE(w.title, '') AS \"xtitle\", COALESCE(w.application, '') AS \"xapplication\", COALESCE(w.application, '') AS \"xapplicationName\", ''::text AS \"xapplicationAlias\", COALESCE(w.process, '') AS \"xprocess\", COALESCE((SELECT pd.name FROM x_process_definition pd WHERE pd.id = w.process OR pd.name = w.process LIMIT 1), w.process, '') AS \"xprocessName\", ''::text AS \"xserial\", rc.person AS \"xperson\", ''::text AS \"xidentity\", ''::text AS \"xunit\", COALESCE(to_char(rc.completed_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(rc.completed_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_readcompleted rc LEFT JOIN x_work w ON w.id = rc.work_id WHERE rc.person = $3 AND rc.deleted_at IS NULL ORDER BY rc.completed_time DESC NULLS LAST, rc.id LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_my_filter_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    readcompleted_list_my_filter_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    readcompleted_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_my_filter_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    readcompleted_list_my_filter_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    readcompleted_list_my_filter_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
@@ -12178,68 +12155,62 @@ async fn readcompleted_list_my_paging_page_size_size_core(
     pool: Extension<Pool>,
     page: i64,
     size: i64,
+    person: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let size = shared::response::page_size(size)?;
     let page = shared::response::page_offset(page)?;
     let client = shared::db::acquire(&pool).await?;
+    let total = readcompleted_my_total(&client, &person).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xcompleted, xtitle, \"xstartTime\", \"xviewTime\", xapplication, \"xapplicationName\", \"xapplicationAlias\", xprocess, \"xprocessName\", xserial, xperson, xidentity, xunit, xopinion, \"xopinionLob\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_READCOMPLETED WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
-            &[&size, &page],
+            "SELECT rc.id AS \"xid\", ''::text AS \"xjob\", rc.work_id AS \"xwork\", rc.work_id AS \"xworkCompleted\", ''::text AS \"xread\", COALESCE(w.title, '') AS \"xtitle\", COALESCE(w.application, '') AS \"xapplication\", COALESCE(w.application, '') AS \"xapplicationName\", ''::text AS \"xapplicationAlias\", COALESCE(w.process, '') AS \"xprocess\", COALESCE((SELECT pd.name FROM x_process_definition pd WHERE pd.id = w.process OR pd.name = w.process LIMIT 1), w.process, '') AS \"xprocessName\", ''::text AS \"xserial\", rc.person AS \"xperson\", ''::text AS \"xidentity\", ''::text AS \"xunit\", COALESCE(to_char(rc.completed_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(rc.completed_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_readcompleted rc LEFT JOIN x_work w ON w.id = rc.work_id WHERE rc.person = $3 AND rc.deleted_at IS NULL ORDER BY rc.completed_time DESC NULLS LAST, rc.id LIMIT $1::bigint OFFSET $2::bigint",
+            &[&size, &page, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<Value> = rows.iter().map(u2_read_list_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        0,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_my_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    readcompleted_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    readcompleted_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
 }
 
 #[allow(non_snake_case)]
 pub async fn readcompleted_list_my_paging_page_size_size_p3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    readcompleted_list_my_paging_page_size_size_core(pool, page, size).await
+    let sess = u4_require_session(session)?;
+    readcompleted_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
+}
+
+/// 抄送已办总数：与列表同一谓词（登录人 + 未删除），独立 COUNT(*) 而非本页 data.len()。
+async fn readcompleted_my_total<C: deadpool_postgres::GenericClient>(
+    client: &C,
+    person: &str,
+) -> Result<i64, AppError> {
+    let row = client
+        .query_one(
+            "SELECT COUNT(*)::bigint FROM x_readcompleted rc WHERE rc.person = $1 AND rc.deleted_at IS NULL",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(row.get(0))
 }
 
 #[allow(non_snake_case)]
@@ -12745,13 +12716,11 @@ pub async fn readcompleted_list_id_prev_count_process_processFlag(
 #[allow(non_snake_case)]
 pub async fn readcompleted_v2_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
-        .query_one("SELECT COUNT(*) FROM PP_C_READCOMPLETED WHERE 1=1", &[])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+    let count = readcompleted_my_total(&client, &sess.person_unique).await?;
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
