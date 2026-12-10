@@ -108,7 +108,7 @@ describe('R511 全局搜索三域（文档/流程/组织）', () => {
     for (const row of rows) expect(isClickableAttributes(row), row).toBe(true)
   })
 
-  it('③ 去向按类型分发：doc → 文档详情、process → 待办、org → 账号管理，不新增假路由', () => {
+  it('③ 去向按类型分发：doc → 文档详情、process → 待办、org → 人员详情，不新增假路由', () => {
     expect(code).toContain("import { useRouter } from 'vue-router'")
     const body = code.slice(code.indexOf('function openResult'), code.indexOf('function countOf'))
     const targets = body.split('\n').filter((l) => l.includes('router.push('))
@@ -116,7 +116,7 @@ describe('R511 全局搜索三域（文档/流程/组织）', () => {
     expect(targets[0]).toContain('/content/detail/')
     expect(targets[0]).toContain('?source=document')
     expect(targets[1]).toContain("'/workbench/todo'")
-    expect(targets[2]).toContain("'/org/accounts'")
+    expect(targets[2]).toContain("'/org/person/'")
   })
 
   it('④ doSearch 解包 docList/processList/personList，并用 Array.isArray 兜底缺键', () => {
@@ -194,7 +194,7 @@ describe('R511 运行时：三域结果可查可点', () => {
         { path: '/content/search', component: Blank },
         { path: '/content/detail/:id', component: Blank },
         { path: '/workbench/todo', component: Blank },
-        { path: '/org/accounts', component: Blank },
+        { path: '/org/person/:id', component: Blank },
       ],
     })
     await router.push('/content/search')
@@ -248,11 +248,12 @@ describe('R511 运行时：三域结果可查可点', () => {
     expect(router.currentRoute.value.fullPath).toBe('/workbench/todo')
     row('组织').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flush()
-    expect(router.currentRoute.value.fullPath).toBe('/org/accounts')
+    expect(router.currentRoute.value.fullPath).toBe('/org/person/u1')
+    const afterOrg = router.currentRoute.value.fullPath
     // design/view 没有去向：点击后路由不变
     row('查询设计').dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flush()
-    expect(router.currentRoute.value.fullPath).toBe('/org/accounts')
+    expect(router.currentRoute.value.fullPath).toBe(afterOrg)
   })
 })
 
