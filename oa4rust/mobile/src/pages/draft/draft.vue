@@ -88,6 +88,16 @@ function goPage(delta: number) {
   void load()
 }
 
+/** 「继续编辑」把草稿 id 带回发起页；缺标识时留在列表页提示，不跳空页。 */
+function continueEdit(row: DraftRow): void {
+  const id = idOf(row)
+  if (!id) {
+    uni.showToast({ title: '该草稿缺少标识，无法继续编辑', icon: 'none' })
+    return
+  }
+  uni.navigateTo({ url: '/pages/process/start?draft=' + encodeURIComponent(id) })
+}
+
 async function removeRow(row: DraftRow) {
   if (removingId.value) return
   const id = idOf(row)
@@ -135,7 +145,7 @@ onShow(async () => {
     <view class="o2-page-head">
       <view class="o2-eyebrow">内容</view>
       <view class="o2-title">草稿箱</view>
-      <view class="o2-subtitle">已保存的流程草稿，可查看或删除</view>
+      <view class="o2-subtitle">已保存的流程草稿，可继续编辑或删除</view>
     </view>
 
     <view v-if="loadError" class="o2-error-banner" role="alert">
@@ -174,6 +184,15 @@ onShow(async () => {
         <text class="o2-row-meta">流程：{{ processNameOf(row) }}</text>
         <text class="o2-row-meta">更新时间：{{ timeOf(row) }}</text>
         <view class="o2-row-actions">
+          <view
+            class="o2-cta-btn"
+            role="button"
+            tabindex="0"
+            :aria-label="'继续编辑草稿 ' + titleOf(row)"
+            @tap="continueEdit(row)"
+            @keydown.enter.prevent="continueEdit(row)"
+            @keydown.space.prevent="continueEdit(row)"
+          >继续编辑</view>
           <view
             class="o2-cta-btn is-danger"
             role="button"
