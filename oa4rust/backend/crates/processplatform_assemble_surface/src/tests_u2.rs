@@ -960,23 +960,24 @@ mod u2b_tests {
         // 四轮 R4-10：本族 8 格里 5 格是 mock* 别名写，现已加归属门。
         // 门在 Path 提取之后、`pool.get()` 之前，所以「形状契约」仍成立，只是读数
         // 从 500（无库时触库失败）换成 401（无会话被门拦）——两者都排除 400/404。
-        // 逐格点名期望码：别名格必须 401，只读格必须仍是 500。
+        // t99：9 把只读 handler 也补了会话门，8 格现在全部被门拦在 `pool.get()` 之前，
+        // 逐格点名期望码：别名格与只读格都必须 401。
         let base = "/processplatform/assemble/surface/data/work";
         for (method, path, expect) in [
             (
                 "GET",
                 &format!("{base}/w-1/p0"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 &format!("{base}/w-1/p0/p1/p2/p3"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 &format!("{base}/w-1/p0/p1/p2/p3/p4/p5/p6/p7"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
@@ -2212,5 +2213,168 @@ mod u2c_tests {
         let client = pool.get().await.unwrap();
         client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't82-%' OR xperson LIKE 't82-%'", &[]).await.unwrap();
         client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
+    }
+
+    /// t99：`/data/work/{id}` 与 path0..path7 九个只读 handler 的会话门 + 归属门（真库）。
+    ///
+    /// 事实来源：真机 `GET /processplatform/assemble/surface/data/work/{id}` 曾让非归属者读到
+    /// x_data bundle，PUT/DELETE 也照读照回同一份数据。本用例覆盖五格：① 归属人读到非空 bundle
+    /// 且 pathN 读到该 work 行；② 他人 403；③ 匿名 401；④ 不存在的 id 得 `work not found` 信封
+    /// （admin 过门后，200 + type=error，不是空对象/500）；⑤ admin 仍可读。附：PUT/DELETE 走同一把
+    /// 只读壳，**不改数据**（写后重读 bundle 与 work 行都不变）。
+    #[tokio::test]
+    async fn u2r_data_work_read_family_enforces_work_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t99-wk-owner";
+        let other = "t99-wk-other";
+        let own_work = "t99-wk-own";
+        let foreign_work = "t99-wk-foreign";
+        let missing = "t99-wk-missing";
+
+        async fn seed_work(pool: &deadpool_postgres::Pool, xid: &str, creator: &str) {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "INSERT INTO pp_c_work (\"id\", \"xid\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ($1, $1, $2, '2026-01-01 00:00:00', 't99-before') \
+                 ON CONFLICT (\"id\") DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \
+                 \"xupdateTime\" = 't99-before'",
+                &[&xid.to_string(), &creator.to_string()],
+            )
+            .await
+            .unwrap();
+        }
+        async fn seed_bundle(pool: &deadpool_postgres::Pool, bundle: &str) {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{\"comment\":\"t99-bundle\"}'::jsonb) \
+                 ON CONFLICT (scope, bundle) DO UPDATE SET data = EXCLUDED.data",
+                &[&bundle.to_string()],
+            )
+            .await
+            .unwrap();
+        }
+        async fn wipe(pool: &deadpool_postgres::Pool) {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM pp_c_work WHERE xid LIKE 't99-wk-%'", &[]).await.unwrap();
+            c.execute("DELETE FROM x_data WHERE scope = 'work' AND bundle LIKE 't99-wk-%'", &[]).await.unwrap();
+        }
+        wipe(&pool).await;
+        seed_work(&pool, own_work, owner).await;
+        seed_work(&pool, foreign_work, other).await;
+        seed_bundle(&pool, own_work).await;
+
+        const BASE: &str = "/processplatform/assemble/surface/data/work";
+
+        // ① 归属人：base 读到非空 bundle；pathN 读到该 work 行（id ← xid）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}/p0"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"][0]["id"].as_str(), Some(own_work), "{body}");
+
+        // ② 他人：同一把门 → base / path0 / 最深 path7 三格全部 403。
+        for uri in [
+            format!("{BASE}/{own_work}"),
+            format!("{BASE}/{own_work}/p0"),
+            format!("{BASE}/{own_work}/p0/p1/p2/p3/p4/p5/p6/p7"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+        }
+
+        // ③ 匿名：同一组路径 401（门在 SQL 之前）。
+        for uri in [
+            format!("{BASE}/{own_work}"),
+            format!("{BASE}/{own_work}/p0"),
+            format!("{BASE}/{own_work}/p0/p1/p2/p3/p4/p5/p6/p7"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+        }
+
+        // ④ 不存在的 id：admin 过门后是 work not found 信封（200 + type=error），
+        //    普通会话拿不到行归属 → 403，两种都不泄露存在性、都不回空对象。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("work not found"), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}/p0"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("work not found"), "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "不存在 id 对普通会话仍是 403");
+
+        // ⑤ admin 仍可读同一行（不写特赦分支，走同一把 u4_require_work_actor）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "{body}");
+
+        // ⑥ 写动词映射到同一把只读壳 → 不改数据（PUT/DELETE 后重读 bundle 与行不变）。
+        let (status, _) = call_json(pool.clone(), "PUT", &format!("{BASE}/{own_work}"), Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "PUT 走只读壳");
+        let (status, _) = call_json(pool.clone(), "DELETE", &format!("{BASE}/{own_work}"), Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "DELETE 走只读壳");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "写动词不得改动 bundle：{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}/p0"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"][0]["updateTime"].as_str(), Some("t99-before"), "写动词不得改动 work 行：{body}");
+
+        wipe(&pool).await;
     }
 }
