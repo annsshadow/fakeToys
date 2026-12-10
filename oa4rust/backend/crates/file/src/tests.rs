@@ -355,4 +355,230 @@ mod tests {
             c.execute(stmt, &[]).await.unwrap();
         }
     }
+
+    /// t92：FILE_PERMISSION 真正生效——readers 授权读面、fail closed、ACL 读不放宽。
+    #[tokio::test]
+    async fn file_read_allowed_honors_readers_and_fails_closed_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::extract::Query;
+        use std::collections::HashMap;
+
+        const ADMIN: &str = "t92-admin";
+        const OWNER: &str = "t92-owner";
+        const READER: &str = "t92-reader";
+        const STRANGER: &str = "t92-stranger";
+        const FOLDER_READER: &str = "t92-folder-reader";
+        const FILE: &str = "t92-file-1";
+        const FILE2: &str = "t92-file-2";
+        const DELETED: &str = "t92-file-deleted";
+        const FOLDER: &str = "t92-folder-1";
+        const FOLDER2: &str = "t92-folder-2";
+
+        async fn set(
+            pool: deadpool_postgres::Pool,
+            target_type: &str,
+            target_id: &str,
+            permissions: serde_json::Value,
+        ) {
+            let r = crate::permission_set(
+                Extension(pool),
+                Some(Extension(shared::testing::test_session("t92-admin"))),
+                Json(serde_json::json!({
+                    "targetType": target_type,
+                    "targetId": target_id,
+                    "permissions": permissions,
+                })),
+            )
+            .await;
+            assert!(r.is_ok(), "admin 权限写必须成功: {:?}", r.err());
+        }
+
+        async fn allowed(
+            pool: deadpool_postgres::Pool,
+            person: &str,
+            file_id: &str,
+            owner: &str,
+            superior: &str,
+        ) -> bool {
+            let session = shared::testing::test_session(person);
+            crate::file_read_allowed(&pool, &session, file_id, owner, superior)
+                .await
+                .expect("授权判定不应报错")
+        }
+
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        let cleanup: [&str; 6] = [
+            "DELETE FROM FILE_PERMISSION WHERE target_id LIKE 't92-%'",
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't92-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't92-%'",
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't92-%'",
+            "DELETE FROM auth_person WHERE id LIKE 't92-%'",
+            "DELETE FROM auth_role WHERE id = 't92-role-admin'",
+        ];
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t92-role-admin','admin',false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        for pid in [ADMIN, OWNER, READER, STRANGER, FOLDER_READER] {
+            shared::testing::upsert_fixture_person(&c, pid, pid, pid).await;
+        }
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1,'t92-role-admin','t92-unit')",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        for (fid, sup) in [(FOLDER, None::<&str>), (FOLDER2, None)] {
+            c.execute(
+                "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES ($1,$2,$3,$4)",
+                &[&fid, &format!("t92 folder {fid}"), &OWNER, &sup],
+            )
+            .await
+            .unwrap();
+        }
+        for (file_id, sup, deleted) in [
+            (FILE, FOLDER, false),
+            (FILE2, FOLDER2, false),
+            (DELETED, FOLDER, true),
+        ] {
+            c.execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, superior, deleted_at) VALUES ($1,$2,$3,'file','txt',3,$4, CASE WHEN $5 THEN NOW() ELSE NULL END)",
+                &[&file_id, &format!("t92 {file_id}"), &OWNER, &sup, &deleted],
+            )
+            .await
+            .unwrap();
+        }
+
+        // A：文件级 readers 放行；未授权的他人仍不可读；owner/admin 照旧。
+        set(
+            pool.clone(),
+            "file",
+            FILE,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        assert!(allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+        assert!(!allowed(pool.clone(), STRANGER, FILE, OWNER, FOLDER).await);
+        assert!(allowed(pool.clone(), ADMIN, FILE, OWNER, FOLDER).await);
+        assert!(allowed(pool.clone(), OWNER, FILE, OWNER, FOLDER).await);
+
+        // B：目录级 readers（folder target = file.superior）放行；目录不匹配不放行。
+        set(
+            pool.clone(),
+            "folder",
+            FOLDER,
+            serde_json::json!({"readers": [FOLDER_READER]}),
+        )
+        .await;
+        set(
+            pool.clone(),
+            "folder",
+            FOLDER2,
+            serde_json::json!({"readers": ["t92-folder2-reader"]}),
+        )
+        .await;
+        assert!(allowed(pool.clone(), FOLDER_READER, FILE, OWNER, FOLDER).await);
+        assert!(!allowed(pool.clone(), FOLDER_READER, FILE2, OWNER, FOLDER2).await);
+        assert!(!allowed(pool.clone(), FOLDER_READER, FILE, OWNER, FOLDER2).await);
+
+        // C：{}、空数组、非数组、非法 JSON 文本一律 fail closed，且 owner 不受影响。
+        for perms in [
+            serde_json::json!({}),
+            serde_json::json!({"readers": []}),
+            serde_json::json!({"readers": READER}),
+            serde_json::json!({"readers": "t92-reader"}),
+        ] {
+            set(pool.clone(), "file", FILE, perms).await;
+            assert!(!allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+            assert!(allowed(pool.clone(), OWNER, FILE, OWNER, FOLDER).await);
+        }
+        c.execute(
+            r#"UPDATE FILE_PERMISSION SET permissions = '"not-json"'::jsonb WHERE target_type = 'file' AND target_id = $1"#,
+            &[&FILE],
+        )
+        .await
+        .unwrap();
+        assert!(!allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+
+        // E：ACL 读不放宽给读者（readers 只获得读文件本身的能力）。
+        set(
+            pool.clone(),
+            "file",
+            FILE,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        let mut params = HashMap::new();
+        params.insert("targetType".to_string(), "file".to_string());
+        params.insert("targetId".to_string(), FILE.to_string());
+        let acl = crate::permission_get(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(READER))),
+            Query(params),
+        )
+        .await;
+        assert!(
+            matches!(acl, Err(AppError::Forbidden)),
+            "读者不得读 ACL: {:?}",
+            acl.err()
+        );
+
+        // D：软删文件不因授权复活（读面仍走 not found 信封）。
+        set(
+            pool.clone(),
+            "file",
+            DELETED,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        let deleted = file_download(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(READER)),
+            axum::extract::Path(DELETED.to_string()),
+        )
+        .await
+        .expect("软删文件走 not found 信封");
+        let deleted_json = serde_json::to_value(&deleted.0).unwrap();
+        assert_eq!(deleted_json["type"], "error", "{deleted_json}");
+
+        // 读面端到端：授权 reader 可下载；未授权者 403；owner/admin 照旧。
+        let ok = file_download(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(READER)),
+            axum::extract::Path(FILE.to_string()),
+        )
+        .await
+        .expect("授权 reader 应可读");
+        assert_eq!(serde_json::to_value(&ok.0).unwrap()["type"], "success");
+        assert!(matches!(
+            file_download(
+                Extension(pool.clone()),
+                Extension(shared::testing::test_session(STRANGER)),
+                axum::extract::Path(FILE.to_string()),
+            )
+            .await,
+            Err(AppError::Forbidden)
+        ));
+        for person in [OWNER, ADMIN] {
+            let r = file_download(
+                Extension(pool.clone()),
+                Extension(shared::testing::test_session(person)),
+                axum::extract::Path(FILE.to_string()),
+            )
+            .await;
+            assert!(r.is_ok(), "{person} 应可读");
+        }
+
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+    }
 }

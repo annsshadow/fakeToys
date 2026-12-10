@@ -1259,18 +1259,65 @@ pub async fn attachment_upload_folder_callback_callback_legacy(
     attachment_upload_folder_folderId(pool, session, axum::extract::Path(folder_id), form).await
 }
 
-/// O9：FILE_FILE 读面归属闸——与写侧 `attachment_id_update` / `office_preview`
-/// 同口径（require_owner：本人或 admin，否则 403）。读面各 handler 拿到行后调用；
-/// `person` 为空（历史脏数据）按非本人处理（fail-closed）。
-/// 此前读面（元数据/base64/下载/图片变体）完全无校验：任何登录用户可读
-/// 任意附件内容（IDOR 穷举矩阵以 canary 夹具实证，2026-11-03）。
+/// O9/t92：FILE_FILE 读面授权闸——owner、admin 或 FILE_PERMISSION.readers 显式授权，
+/// 否则 403。与 file crate 的 `file_read_allowed` 同口径（本 crate 不依赖 file，故等价实现）：
+/// permissions 约定 `{ "readers": ["<personUnique>", ...] }`，缺字段/空数组/非数组/非法
+/// JSON 一律按无授权处理（fail closed）。目录级授权查 FILE_FILE.superior 指向的 folder。
+/// `person` 为空（历史脏数据）时只有 admin 或显式 readers 可读。
 async fn require_file_read_owner(
     pool: &Pool,
     session: &shared::session::Session,
     row: &deadpool_postgres::tokio_postgres::Row,
 ) -> Result<(), AppError> {
     let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(pool, session, &owner).await
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(());
+    }
+    if session.person_unique == owner {
+        return Ok(());
+    }
+    let file_id: String = row.get::<_, Option<String>>("id").unwrap_or_default();
+    let superior: String = row.get::<_, Option<String>>("superior").unwrap_or_default();
+    let superior = superior.trim().to_string();
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT target_type, target_id, permissions::text FROM FILE_PERMISSION \
+             WHERE (target_type = 'file' AND target_id = $1) \
+                OR (target_type = 'folder' AND target_id = $2)",
+            &[&file_id, &superior],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    for perm in rows {
+        let target_type: String = perm
+            .get::<_, Option<String>>("target_type")
+            .unwrap_or_default();
+        let target_id: String = perm
+            .get::<_, Option<String>>("target_id")
+            .unwrap_or_default();
+        let Some(text) = perm.get::<_, Option<String>>("permissions") else {
+            continue;
+        };
+        let parsed: serde_json::Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!(target_type = %target_type, target_id = %target_id, error = %e, "FILE_PERMISSION.permissions 解析失败，按无授权处理");
+                continue;
+            }
+        };
+        let readers = match parsed.get("readers") {
+            Some(serde_json::Value::Array(items)) => items,
+            _ => continue,
+        };
+        if readers
+            .iter()
+            .any(|v| v.as_str() == Some(session.person_unique.as_str()))
+        {
+            return Ok(());
+        }
+    }
+    Err(AppError::Forbidden)
 }
 
 #[axum::debug_handler]
@@ -1282,7 +1329,7 @@ pub async fn attachment_id(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
-        .query_opt("SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
+        .query_opt("SELECT id, name, person, superior, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
         Some(row) => {
@@ -1349,7 +1396,7 @@ pub async fn attachment_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -1382,7 +1429,7 @@ pub async fn attachment_id_download(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2097,7 +2144,7 @@ pub async fn attachment2_id(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
-        .query_opt("SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
+        .query_opt("SELECT id, name, person, superior, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
         Some(row) => {
@@ -2164,7 +2211,7 @@ pub async fn attachment2_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2197,7 +2244,7 @@ pub async fn attachment2_id_download(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -3685,7 +3732,7 @@ pub async fn file_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -3718,7 +3765,7 @@ pub async fn file_id_download(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
