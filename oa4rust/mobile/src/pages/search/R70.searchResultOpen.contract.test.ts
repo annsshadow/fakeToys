@@ -79,11 +79,12 @@ describe('R70 全局搜索结果卡片死交互修复契约', () => {
     expect(cardBlock).not.toMatch(/\br\.\w+\s*=\s*['"]/)
   })
 
-  it('决定性：placeholder 删无源「文档」承诺，文案对齐真实来源', () => {
+  it('决定性：placeholder 对齐真实来源（t88 后文档已有源）', () => {
     const ph = lineWith('placeholder=')
-    expect(ph.text).not.toContain('文档')
+    expect(ph.text).toContain('文档')
+    expect(ph.text).toContain('流程')
+    expect(ph.text).toContain('人员')
     expect(ph.text).not.toContain('数据')
-    expect(ph.text).toMatch(/主题|设计|视图/)
   })
 
   it('决定性：展开区不新增 keydown，全页恰3行，卡片原三属性保留', () => {
