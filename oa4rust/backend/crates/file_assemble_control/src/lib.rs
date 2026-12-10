@@ -473,8 +473,8 @@ pub async fn upload_file(
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &creator, &folder_id],
         )
         .await
@@ -529,8 +529,8 @@ pub async fn create_file(
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &creator, &folder_id],
         )
         .await
@@ -618,8 +618,8 @@ pub async fn create_file_entity(
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &sess.person_unique, &folder_id],
         )
         .await
