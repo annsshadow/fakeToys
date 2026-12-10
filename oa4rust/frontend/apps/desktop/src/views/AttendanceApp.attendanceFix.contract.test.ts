@@ -98,7 +98,7 @@ async function runCreate(): Promise<number> {
   return refresh
 }
 async function runDelete(): Promise<number> {
-  const body = sliceBetween('async function deleteDetail(', '// rev476')
+  const body = sliceBetween('async function deleteDetail(', '</script>')
   const factory = new Function(
     'confirmMsg',
     'api',
