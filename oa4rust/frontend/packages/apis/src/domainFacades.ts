@@ -129,6 +129,11 @@ export const approvalTaskService = {
   // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
   listMyReads: (page: number, size: number) =>
     guardEnvelope(api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`)),
+  // t76：抄送写端。POST /processplatform/service/processing/read/work/{workId}（routes.rs:157 →
+  // u2::read_create_with_work）：后端按 work 发起人校归属（非发起人 403），body { personList }，
+  // 返回 { value, createdList, existList }。只新增，不改 listMyReads 与其它既有方法。
+  addCcPersons: (workId: string, personList: string[]) =>
+    guardEnvelope(api.post(`/processplatform/service/processing/read/work/${encodeURIComponent(workId)}`, { personList })),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
