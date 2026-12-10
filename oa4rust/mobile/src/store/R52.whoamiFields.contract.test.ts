@@ -4,7 +4,7 @@
  * R52（t189）行为级契约：whoami 字段错配修复。
  * 后端 GET /authentication/who 返回 roleList/mail/mobile/unique/id/name；
  * R127 后 whoami 亦从 DDL 001_create_auth_tables.sql:9 email 真列返回 email 真值，
- * 但 mobile session.restoreCurrentUser 仍按 mail 兼容归一映射到 O2User.email，兼容降级行为不变。
+ * mobile session.restoreCurrentUser 以 email 真列为先、空串按缺失，缺失才回退 mail 兼容列，两列皆空为 undefined。
  * roles/groups 仍需归一化映射以恢复被 roles 恒空吞掉的管理员只读系统概览。
  * topUnitList→groups 语义不等价，按 R16c 诚实降级不映射、禁造假。
  * mock 不含 email/roles/groups（保持 mobile 由 mail 降级的运行时断言有效）；运行时活断言；
@@ -79,7 +79,7 @@ describe('R52 whoami 字段错配修复（运行时活断言）', () => {
     expect(AUTH_LIB).toContain('"mail"')
     expect(AUTH_LIB).toContain('"topUnitList"')
     // email 来自 DDL 001_create_auth_tables.sql:9 auth_person.email 真列（对照 login :229/:243）
-    // mail 空串保留用于 O2OA 对齐，mobile 仍按 mail 兼容降级，行为不变
+    // mail 空串保留用于 O2OA 对齐；mobile 真列优先、空串按缺失回退 mail（t87）
     expect(AUTH_LIB).toMatch(/map\.insert\(\s*"email"/)
   })
 
@@ -118,11 +118,11 @@ describe('R52 whoami 字段错配修复（运行时活断言）', () => {
     expect(session.user?.groups).toBeUndefined()
   })
 
-  it('mail 恒空时 email 保留空串非造假，roleList 非数组时 roles 安全降级为空数组', async () => {
+  it('mail 恒空且无 email 真列时 email 为 undefined 非空串（空串按缺失），roleList 非数组时 roles 安全降级为空数组', async () => {
     mocked.who.mockReturnValue(ok(realWhoPayload({ mail: '', roleList: null })))
     const session = useSession()
     await session.init()
-    expect(session.user?.email).toBe('')
+    expect(session.user?.email).toBeUndefined()
     expect(session.user?.roles).toEqual([])
   })
 

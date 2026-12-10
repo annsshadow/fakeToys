@@ -39,7 +39,14 @@ export const useSessionStore = defineStore('mobile-session', () => {
             roles: Array.isArray(raw.roleList)
               ? raw.roleList.filter((role: unknown): role is string => typeof role === 'string')
               : [],
-            email: typeof raw.mail === 'string' ? raw.mail : undefined,
+            // R127 后 who() 从 auth_person.email 真列返回 email；mail 仅用于 O2OA 兼容（常见空串）。
+            // 空串按缺失处理：真列优先，缺失时回退兼容列，两列皆空则 undefined（不把空串当有效邮箱）。
+            email:
+              typeof raw.email === 'string' && raw.email
+                ? raw.email
+                : typeof raw.mail === 'string' && raw.mail
+                  ? raw.mail
+                  : undefined,
           }
         : null
       // topUnitList（顶级单位）与 O2User.groups（群组/部门）语义不等价，按 R16c 诚实降级不映射。
