@@ -3857,4 +3857,159 @@ mod u2c_tests {
             .get(0);
         assert_eq!(remaining, 0, "t161 测试数据必须清理干净");
     }
+
+    /// t190：草稿列表与草稿详情必须把库里已有的标题 / 流程标识 / 流程名 / 状态投影出来。
+    /// 缺值一律空串（列表 SQL 用 COALESCE，详情投影用 unwrap_or_default），不写占位文案。
+    #[tokio::test]
+    async fn t190_draft_lists_and_detail_expose_title_process_status_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t190-owner";
+        let other = "t190-other";
+        let full_id = "t190-draft-full";
+        let blank_id = "t190-draft-blank";
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 两行夹具：一行各字段有值，一行标题/流程标识/流程名/状态全 NULL（验缺值兜底空串）。
+        for (xid, title, process, process_name, status, data, create_time) in [
+            (
+                full_id,
+                Some("t190-草稿标题"),
+                Some("t190-flow"),
+                Some("t190-流程名"),
+                Some("started"),
+                Some("{\"a\":1}"),
+                "2026-05-02 00:00:00",
+            ),
+            (blank_id, None, None, None, None, None, "2026-05-01 00:00:00"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, xprocess, \"xprocessName\", xstatus, xdata, \"xcreateTime\", \"xupdateTime\", creator_person) VALUES ($1,$1,$2,$3,$4,$5,$6,$7,$8,$8,$3)",
+                    &[&xid, &title, &owner, &process, &process_name, &status, &data, &create_time],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let list_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
+        let list_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let detail_full = format!("/processplatform/assemble/surface/draft/{full_id}");
+        let detail_blank = format!("/processplatform/assemble/surface/draft/{blank_id}");
+
+        // ① 匿名一律 401（会话门先于读库），不得弱化。
+        for (method, uri) in [
+            ("GET", list_get),
+            ("POST", list_post),
+            ("GET", detail_full.as_str()),
+            ("GET", detail_blank.as_str()),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri} 匿名必须 401");
+        }
+
+        // ② 列表：有值行四新键带真实值，既有三键仍在（GET p3 与 POST 同 core，两条都验）。
+        for (method, uri) in [("POST", list_post), ("GET", list_get)] {
+            let (status, body) =
+                call_json(pool.clone(), method, uri, Some(shared::testing::test_session(owner))).await;
+            assert_eq!(status, StatusCode::OK, "{body}");
+            assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+            let rows = body["data"].as_array().expect("data 必须是数组");
+            let pick = |want: &str| {
+                rows.iter()
+                    .find(|r| r["id"].as_str() == Some(want))
+                    .cloned()
+                    .unwrap_or_else(|| panic!("{method} {uri} 列表里找不到草稿 {want}：{body}"))
+            };
+            let full = pick(full_id);
+            assert_eq!(full["title"].as_str(), Some("t190-草稿标题"), "列表必须回带标题：{full}");
+            assert_eq!(full["process"].as_str(), Some("t190-flow"), "列表必须回带流程标识：{full}");
+            assert_eq!(
+                full["processName"].as_str(),
+                Some("t190-流程名"),
+                "列表必须回带流程名：{full}"
+            );
+            assert_eq!(full["status"].as_str(), Some("started"), "列表必须回带状态：{full}");
+            assert_eq!(full["id"].as_str(), Some(full_id), "{full}");
+            assert!(full["createTime"].as_str().is_some(), "{full}");
+            assert!(full["updateTime"].as_str().is_some(), "{full}");
+
+            let blank = pick(blank_id);
+            assert_eq!(blank["title"].as_str(), Some(""), "缺标题必须兜底空串而不是省略键：{blank}");
+            assert_eq!(blank["process"].as_str(), Some(""), "缺流程标识必须兜底空串：{blank}");
+            assert_eq!(blank["processName"].as_str(), Some(""), "缺流程名必须兜底空串：{blank}");
+            assert_eq!(blank["status"].as_str(), Some(""), "缺状态必须兜底空串：{blank}");
+        }
+
+        // ③ 详情：三新键有值、data 仍解析成对象（解析失败才回落空对象）。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &detail_full, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["title"].as_str(), Some("t190-草稿标题"), "详情必须回带标题：{body}");
+        assert_eq!(body["data"]["process"].as_str(), Some("t190-flow"), "详情必须回带流程标识：{body}");
+        assert_eq!(
+            body["data"]["processName"].as_str(),
+            Some("t190-流程名"),
+            "详情必须回带流程名：{body}"
+        );
+        assert!(
+            body["data"]["data"].is_object(),
+            "data 仍必须是对象，不许因为加键退化成字符串：{body}"
+        );
+        assert_eq!(body["data"]["data"]["a"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some(full_id), "{body}");
+        assert!(body["data"]["createTime"].as_str().is_some(), "{body}");
+        assert!(body["data"]["updateTime"].as_str().is_some(), "{body}");
+
+        // ④ 详情：全 NULL 行三新键为空串，且 data 回落空对象不报错。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &detail_blank, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["title"].as_str(), Some(""), "{body}");
+        assert_eq!(body["data"]["process"].as_str(), Some(""), "{body}");
+        assert_eq!(body["data"]["processName"].as_str(), Some(""), "{body}");
+        assert!(body["data"]["data"].is_object(), "{body}");
+
+        // ⑤ 归属门行为不变：他人读详情 403，行不存在仍是 200 + draft not found 信封。
+        let (status, _) =
+            call_json(pool.clone(), "GET", &detail_full, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿详情必须 403");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/draft/t190-does-not-exist",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+
+        // ⑥ 清理并贴计数。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        let remaining: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(remaining, 0, "t190 测试数据必须清理干净");
+    }
 }
