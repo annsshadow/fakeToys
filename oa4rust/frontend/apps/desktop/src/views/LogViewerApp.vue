@@ -14,7 +14,7 @@
         <div class="toolbar o2-searchbar">
           <span class="o2-searchbar__field">
             <label class="o2-searchbar__label" for="log-search">关键字</label>
-            <input id="log-search" v-model="search" placeholder="搜索应用 / 操作 / 成员..." class="search-input" aria-label="搜索日志" />
+            <input id="log-search" v-model="search" placeholder="搜索应用 / 操作 / 成员 / 详情…" class="search-input" aria-label="搜索日志" />
           </span>
           <span class="o2-searchbar__field o2-searchbar__field--compact">
             <label class="o2-searchbar__label" for="log-date-from">起始</label>
@@ -43,10 +43,12 @@
         <div v-if="loading" class="loading-state"><div class="skel" v-for="i in 8" :key="i"></div></div>
         <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
         <div v-else-if="items.length === 0" class="empty-state"><div class="empty-icon">📜</div><p>暂无日志</p></div>
+        <div v-else-if="filtered.length === 0" class="empty-state" data-testid="log-empty-filtered"><div class="empty-icon">🔍</div><p>当前筛选条件下没有日志</p><p class="empty-hint">已加载 {{ items.length }} 条日志，均不满足当前筛选。</p><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearFilters">清空筛选</button></div>
         <table v-else class="data-table">
-          <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情（未收录原文按原样展示）</th></tr></thead>
+          <thead><tr><th>时间</th><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情（未收录原文按原样展示）</th></tr></thead>
           <tbody>
             <tr v-for="item in paged" :key="item.id">
+              <td class="mono">{{ item.create_time ? formatBusinessDateTime(item.create_time) : '—' }}</td>
               <td class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</td>
               <td>{{ item.operation_type||'—' }}</td>
               <td class="mono">{{ item.operation_level||'—' }}</td>
@@ -56,7 +58,7 @@
             </tr>
           </tbody>
         </table>
-        <p v-if="!loading && items.length > 0" class="log-note">应用与 IP 列按服务端写入情况区分：字段缺失标注「未采集应用 / 未采集客户端 IP」，空串标注「未关联应用 / IP 为空」；未收录的操作原文按原样展示。</p>
+        <p v-if="!loading && items.length > 0" class="log-note">应用与 IP 列按服务端写入情况区分：字段缺失标注「未采集应用 / 未采集客户端 IP」，空串标注「未关联应用 / IP 为空」；未收录的操作原文按原样展示。导出的是当前筛选结果（跨页全部），不是当前页。</p>
         <nav v-if="!loading && items.length > 0" class="log-pagination" aria-label="日志分页">
           <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="page <= 1" @click="prevPage">上一页</button>
           <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ filtered.length }} 条</span>
@@ -81,6 +83,7 @@ import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
 import { liveQueryItems } from './liveQueryItems'
 import { isLogOperationMapped, logOperationText } from '../utils/logOperation'
+import { formatBusinessDateTime } from '../utils/date'
 
 interface Item {
   id: string
@@ -141,12 +144,17 @@ const filtered = computed(() => {
   const kw = search.value.trim().toLowerCase()
   let rows = items.value
   if (kw) {
-    rows = rows.filter(
-      (i) =>
+    rows = rows.filter((i) => {
+      const detail = String(i.operation_detail ?? '')
+      const detailZh = detail ? logOperationText(detail) : ''
+      return (
         (i.app_id || '').toLowerCase().includes(kw) ||
         (i.operation_type || '').toLowerCase().includes(kw) ||
-        (i.person_id || '').toLowerCase().includes(kw),
-    )
+        (i.person_id || '').toLowerCase().includes(kw) ||
+        detail.toLowerCase().includes(kw) ||
+        detailZh.toLowerCase().includes(kw)
+      )
+    })
   }
   if (levelFilter.value) {
     rows = rows.filter((i) => (i.operation_level || '') === levelFilter.value)
@@ -173,6 +181,7 @@ const paged = computed(() => {
 })
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
 watch(filtered, () => { page.value = 1 })
+function clearFilters(): void { search.value = ''; dateFrom.value = ''; dateTo.value = ''; levelFilter.value = ''; page.value = 1 }
 function prevPage(): void { if (page.value > 1) page.value -= 1 }
 function nextPage(): void { if (page.value < totalPages.value) page.value += 1 }
 function onPageSizeChange(): void { page.value = 1 }
@@ -231,6 +240,7 @@ function exportCsv(): void {
 .mono{font-family:'Fira Code',monospace;font-size:12px;color:var(--ink-secondary)}
 .loading-state,.empty-state{padding:40px;text-align:center;color:var(--ink-muted)}
 .empty-icon{font-size:32px;margin-bottom:8px}
+.empty-hint{margin:4px 0 12px;font-size:12px}
 .skel{height:16px;background:var(--surface-2);border-radius:4px;margin-bottom:8px;animation:pulse 1.5s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 /* R300 B5: AI 令牌统一视觉，仅覆盖样式，不改变数据绑定与接口。 */

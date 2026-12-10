@@ -57,7 +57,8 @@ async function mountViewer() {
   return { host, app }
 }
 function detailCells(host: HTMLElement): HTMLElement[] {
-  return Array.from(host.querySelectorAll('tbody tr')).map((tr) => tr.querySelectorAll('td')[5] as HTMLElement)
+  // 时间列插到第一列后，详情列索引从 5 后移到 6。
+  return Array.from(host.querySelectorAll('tbody tr')).map((tr) => tr.querySelectorAll('td')[6] as HTMLElement)
 }
 
 describe('R521 日志操作详情中文化：正向', () => {

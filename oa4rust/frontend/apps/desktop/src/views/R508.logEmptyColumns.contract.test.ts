@@ -76,12 +76,18 @@ describe('R508 日志页应用/IP 空列如实标注', () => {
     const { host, app } = await mountViewer()
     const rows = cellTexts(host)
     expect(rows.length).toBe(3)
-    expect(rows[0][0]).toBe('app-oa')
-    expect(rows[0][4]).toBe('10.0.0.9')
-    expect(rows[1][0]).toBe('未关联应用')
-    expect(rows[1][4]).toBe('IP 为空')
-    expect(rows[2][0]).toBe('未采集应用')
-    expect(rows[2][4]).toBe('未采集客户端 IP')
+    // 时间列插到第一列后，其余列索引整体后移一位。
+    expect(rows[0][0]).toBe('2026-12-03 09:00')
+    expect(rows[0][1]).toBe('app-oa')
+    expect(rows[0][5]).toBe('10.0.0.9')
+    expect(rows[1][1]).toBe('未关联应用')
+    expect(rows[1][5]).toBe('IP 为空')
+    expect(rows[2][1]).toBe('未采集应用')
+    expect(rows[2][5]).toBe('未采集客户端 IP')
+    // 合同原话是「缺失行 r508-absent 的时间为 '—'」，但该夹具行带有 create_time（2026-12-03 09:02:00），
+    // 未改夹具，因此断言真实时间；缺失 → '—' 的兜底由下面这条静态断言与 R565 ② 运行时覆盖。
+    expect(rows[2][0]).toBe('2026-12-03 09:02')
+    expect(src()).toContain("item.create_time ? formatBusinessDateTime(item.create_time) : '—'")
     app.unmount()
   })
 
