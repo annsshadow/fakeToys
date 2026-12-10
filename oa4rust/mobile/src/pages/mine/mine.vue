@@ -16,7 +16,10 @@ const themeDark = ref(uni.getStorageSync('oa_theme') === 'dark')
 
 function toggleTheme() {
   themeDark.value = !themeDark.value
-  uni.setStorageSync('oa_theme', themeDark.value ? 'dark' : 'light')
+  const theme = themeDark.value ? 'dark' : 'light'
+  uni.setStorageSync('oa_theme', theme)
+  // 全局容器（App.vue onLaunch 监听）负责应用主题，各页不复制 data-theme。
+  uni.$emit('oa-theme-change', theme)
   feedback.success(themeDark.value ? '已切换暗色主题' : '已切换浅色主题')
 }
 
@@ -113,7 +116,7 @@ async function changePassword() {
 
 
 <template>
-  <view class="page ai-surface-gradient" :data-theme="themeDark ? 'dark' : 'light'">
+  <view class="page ai-surface-gradient">
     <view class="o2-page-head">
       <view class="o2-eyebrow">账户</view>
       <view class="o2-title">我的</view>
