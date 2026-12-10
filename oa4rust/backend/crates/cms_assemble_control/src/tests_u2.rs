@@ -1171,4 +1171,102 @@ mod u2_tests {
         )
         .await;
     }
+
+    /// t151：文档列表/详情的 category_name 由 x_cms_column 解析（LEFT JOIN + 软删），
+    /// 解析不到给空串、绝不回退裸 category_id。
+    #[tokio::test]
+    async fn t151_document_category_name_projection_real_db() {
+        if !is_db_available().await {
+            eprintln!("skipping t151_document_category_name_projection_real_db: db not reachable");
+            return;
+        }
+        const HIT: &str = "t151-doc-hit";
+        const MISS: &str = "t151-doc-miss";
+        const COL: &str = "t151-col";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t151-doc-hit', 't151-doc-miss')",
+            "DELETE FROM x_cms_column WHERE id = 't151-col'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) VALUES ($1, 't151 栏目', 'active')",
+                    &[&COL],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't151 hit', 't151 body', $3, $2, $3, 'draft'), ($4, 't151 miss', 't151 body', $3, '', $3, 'draft')",
+                    &[&HIT, &COL, &OWNER, &MISS],
+                )
+                .await
+                .unwrap();
+        }
+
+        // 列表：命中解析出栏目名；空 category_id 给空串；既有键原样保留。
+        let (status, json) = call(
+            "GET",
+            "/document/list/mine?page=1&size=50",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "list: {json}");
+        let rows = json["data"].as_array().expect("list data array").clone();
+        let find = |id: &str| {
+            rows.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("row {id} not in list: {json}"))
+        };
+        let hit = find(HIT);
+        assert_eq!(hit["category_name"], "t151 栏目");
+        assert_eq!(hit["category_id"], COL, "category_id must stay the raw value");
+        assert_eq!(hit["title"], "t151 hit");
+        assert_eq!(hit["status"], "draft");
+        assert!(hit.get("create_time").is_some(), "create_time key kept");
+        assert!(hit.get("publish_time").is_some(), "publish_time key kept");
+        let miss = find(MISS);
+        assert_eq!(miss["category_name"], "");
+        assert_eq!(miss["category_id"], "");
+
+        // 详情 /document/{id}：同样带 category_name，既有列都还在。
+        let (status, json) = call("GET", &format!("/document/{HIT}"), None, Some(session(OWNER))).await;
+        assert_eq!(status, StatusCode::OK, "detail: {json}");
+        assert_eq!(json["data"]["category_name"], "t151 栏目");
+        assert_eq!(json["data"]["id"], HIT);
+        assert_eq!(json["data"]["category_id"], COL);
+        assert_eq!(json["data"]["title"], "t151 hit");
+        assert_eq!(json["data"]["content"], "t151 body", "content key kept");
+        assert_eq!(json["data"]["author_id"], OWNER, "author_id key kept");
+        assert!(json["data"].get("create_time").is_some(), "create_time key kept");
+
+        // 栏目软删：LEFT JOIN 的 deleted_at 条件生效 → 变空串，绝不回退裸 id。
+        test_pool()
+            .get()
+            .await
+            .unwrap()
+            .execute("UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1", &[&COL])
+            .await
+            .unwrap();
+        let (_, json) = call(
+            "GET",
+            "/document/list/mine?page=1&size=50",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let rows = json["data"].as_array().unwrap().clone();
+        let hit = rows.iter().find(|r| r["id"] == HIT).expect("hit row present");
+        assert_eq!(hit["category_name"], "", "soft-deleted column must not resolve");
+        assert_eq!(hit["category_id"], COL, "raw id still returned");
+        let (_, json) = call("GET", &format!("/document/{HIT}"), None, Some(session(OWNER))).await;
+        assert_eq!(json["data"]["category_name"], "");
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
 }
