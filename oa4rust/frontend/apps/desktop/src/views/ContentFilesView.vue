@@ -7,6 +7,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, C
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { downloadBlob } from '../utils/download'
 import { formatBusinessDateTime } from '../utils/date'
+import { formatFileSize } from '../utils/formatSize'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
@@ -247,7 +248,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                 <tbody>
                   <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
                     <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
-                    <td class="align-right">{{ String(f.size ?? '—') }}</td>
+                    <td class="align-right">{{ formatFileSize(f.size) }}</td>
                     <td>{{ fileTimeText(f) }}</td>
                     <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
                   </tr>
@@ -278,7 +279,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
       <div v-if="selectedFile" class="o2-card o2-drawer-panel preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
         <button type="button" class="o2-drawer-close" aria-label="关闭预览" @click="closePreview">×</button>
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
-        <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
+        <p>大小：{{ formatFileSize(selectedFile.size) }}</p>
         <p>更新时间：{{ selectedFile ? fileTimeText(selectedFile) : '—' }}</p>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="downloadFile()">下载</button>
         <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden" @click="askDeleteFile()">删除该文件</button>
