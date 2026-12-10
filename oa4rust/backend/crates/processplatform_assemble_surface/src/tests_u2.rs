@@ -3461,4 +3461,218 @@ mod u2c_tests {
         eprintln!("t140 清理后残留行数 = {remaining}");
         assert_eq!(remaining, 0, "t140 测试数据必须清理干净");
     }
+
+    // ── t149：流转记录行可读（content 原文 / action 动作中文 / activityName 中文映射）──
+    #[tokio::test]
+    async fn t149_worklog_rows_expose_content_action_and_readable_activity_name_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t149-owner@u2@P";
+        let base = "/processplatform/assemble/surface";
+
+        // 幂等清理：先删上次残留，再插本次夹具。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM x_record WHERE id LIKE 't149-%'", &[]).await.unwrap();
+            for t in ["x_work", "x_task"] {
+                c.execute(&format!("DELETE FROM {t} WHERE id LIKE 't149-%'"), &[])
+                    .await
+                    .unwrap();
+            }
+
+            c.execute(
+                "INSERT INTO x_work (id, title, process, creator) VALUES ('t149-work-own', 't149 工单标题', 't149-process', $1)                      ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, creator = EXCLUDED.creator",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+            // 两个任务：begin token 无 activity_name（必须映射成中文「起始环节」）；
+            // 未登记 token（未登记节点）必须原样透出，不得被翻译成别的名字。
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status)                  VALUES ('t149-task-begin', 't149 任务', 't149-work-own', 'act-t149', 'begin', $1, 'completed')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_token = EXCLUDED.activity_token",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status)                  VALUES ('t149-task-raw', 't149 任务', 't149-work-own', 'act-t149-raw', 'activity_t149_未登记', $1, 'completed')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_token = EXCLUDED.activity_token",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+
+            // 三条真事件：complete（带审批意见原文）、urge（意见为空串兜底）、未登记 record_type。
+            let rows: [(&str, &str, i32, Option<&str>, &str); 3] = [
+                ("t149-rec-complete", "complete", 1, Some("t149-task-begin"), "同意，按此方案执行。"),
+                ("t149-rec-urge", "urge", 2, Some("t149-task-begin"), ""),
+                ("t149-rec-unknown", "t149_unregistered_type", 3, Some("t149-task-raw"), "未登记动作的原文"),
+            ];
+            for (rid, rtype, sec, task, content) in rows {
+                c.execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time)                      VALUES ($1, 't149-work-own', $2, $3, $4, $5, $6::text::timestamp)                      ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type, content = EXCLUDED.content",
+                    &[
+                        &rid,
+                        &task,
+                        &rtype,
+                        &content,
+                        &owner,
+                        &format!("2026-08-01 00:00:0{}", sec),
+                    ],
+                )
+                .await
+                .unwrap();
+            }
+        }
+
+        let worklog_uri = format!("{base}/worklog/list/workorworkcompleted/t149-work-own");
+
+        // 门禁不变：匿名仍 401（在任何 db 调用之前）。
+        let (status, body) = call_json(pool.clone(), "GET", &worklog_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{worklog_uri} -> {body}");
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        // 白名单外的未登记 record_type 不出现，故本次只有两条。
+        assert_eq!(
+            ids_of(&body),
+            vec!["t149-rec-urge".to_string(), "t149-rec-complete".to_string()],
+            "worklog 族仍只放白名单 8 类事件：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 2, "count 必须为本批行数：{body}");
+
+        // ① content 原文透出（不再是没有意见的破折号）。
+        let complete = &body["data"][1];
+        assert_eq!(
+            complete["content"].as_str().unwrap_or(""),
+            "同意，按此方案执行。",
+            "content 必须透出 x_record.content 原文：{body}"
+        );
+        // ② action 按 record_type 映射中文动作语义。
+        assert_eq!(
+            complete["action"].as_str().unwrap_or(""),
+            "审批通过",
+            "complete 必须映射为审批通过：{body}"
+        );
+        assert_eq!(
+            body["data"][0]["action"].as_str().unwrap_or(""),
+            "催办",
+            "urge 必须映射为催办：{body}"
+        );
+        assert_eq!(
+            complete["activityType"].as_str().unwrap_or(""),
+            "complete",
+            "activityType 必须仍取 record_type 原值：{body}"
+        );
+        // ③ begin token 映射成中文可读活动名；content 空串兜底。
+        assert_eq!(
+            complete["activityName"].as_str().unwrap_or(""),
+            "起始环节",
+            "begin token 必须映射为起始环节：{body}"
+        );
+        assert_eq!(
+            body["data"][0]["content"].as_str().unwrap_or("x"),
+            "",
+            "content 为空时必须兜底空串而不是省略键：{body}"
+        );
+        // ④ 行形状只增不改：14 个键全部存在。
+        for key in [
+            "id",
+            "job",
+            "work",
+            "workCompleted",
+            "title",
+            "person",
+            "identity",
+            "activity",
+            "activityName",
+            "activityType",
+            "createTime",
+            "updateTime",
+            "content",
+            "action",
+        ] {
+            assert!(
+                complete.get(key).is_some(),
+                "行必须含键 {key}（形状只增不改）：{body}"
+            );
+        }
+        assert_eq!(
+            complete["work"].as_str().unwrap_or(""),
+            "t149-work-own",
+            "既有键取值必须不变：{body}"
+        );
+        assert_eq!(
+            complete["createTime"].as_str().unwrap_or(""),
+            "2026-08-01 00:00:01",
+            "createTime 必须仍来自 x_record.create_time：{body}"
+        );
+
+        // ⑤ 未登记 record_type：白名单外不出现；把同一条行换成白名单内的 rollback 验证未登记 token 原样透出。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "UPDATE x_record SET record_type = 'rollback' WHERE id = 't149-rec-unknown'",
+                &[],
+            )
+            .await
+            .unwrap();
+        }
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        let unknown = body["data"]
+            .as_array()
+            .and_then(|a| a.iter().find(|r| r["id"].as_str() == Some("t149-rec-unknown")))
+            .cloned()
+            .unwrap_or_else(|| panic!("未登记 record_type 换成 rollback 后必须可读：{body}"));
+        assert_eq!(
+            unknown["action"].as_str().unwrap_or(""),
+            "回滚",
+            "rollback 必须映射为回滚：{body}"
+        );
+        assert_eq!(
+            unknown["activityName"].as_str().unwrap_or(""),
+            "activity_t149_未登记",
+            "未登记 activity token 必须原样透出：{body}"
+        );
+
+        // 清理并贴计数：t149- 前缀必须归零。
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_record WHERE id LIKE 't149-%'", &[]).await.unwrap();
+        for t in ["x_work", "x_task"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't149-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM x_record WHERE id LIKE 't149-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        for t in ["x_work", "x_task"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't149-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t149 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t149 测试数据必须清理干净");
+    }
 }
