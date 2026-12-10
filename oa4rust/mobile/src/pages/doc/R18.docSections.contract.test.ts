@@ -79,7 +79,7 @@ describe('t72 R18 内容页三分区契约', () => {
       `const rows = ref`, `const attachRows = ref`,
       `filesView = computed`, `attachView = computed`,
       `async function load()`,
-      `fileApi.fileList(unique)`, `fileApi.attachmentList(unique)`,
+      `fileApi.fileList(myFolder())`, `fileApi.attachmentList(unique)`,
       `async function downloadAndOpen(row: Record<string, unknown>)`,
       `async function downloadAttachment(row: Record<string, unknown>)`,
       `async function doUpload(filePath: string, fileName: string): Promise<void>`,
