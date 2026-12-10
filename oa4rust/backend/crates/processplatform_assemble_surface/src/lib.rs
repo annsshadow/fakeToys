@@ -7532,7 +7532,7 @@ async fn draft_list_my_paging_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            r#"SELECT d.xid AS xid, COALESCE(d.xtitle, '') AS xtitle, COALESCE(d.xperson, '') AS xperson, COALESCE(d.xidentity, '') AS xidentity, COALESCE(d.xapplication, '') AS xapplication, COALESCE(d."xapplicationName", '') AS "xapplicationName", COALESCE(d.xprocess, '') AS xprocess, COALESCE(d."xprocessName", '') AS "xprocessName", COALESCE(d."xprocessAlias", '') AS "xprocessAlias", COALESCE(d.xactivity, '') AS xactivity, COALESCE(d."xactivityName", '') AS "xactivityName", COALESCE(d."xactivityType", '') AS "xactivityType", COALESCE(d."xactivityToken", '') AS "xactivityToken", COALESCE(d."xcreateTime", '') AS "xcreateTime", COALESCE(d."xupdateTime", '') AS "xupdateTime" FROM pp_c_draft d WHERE d.xperson = $3 AND d.deleted_at IS NULL ORDER BY d."xcreateTime" DESC NULLS LAST, d.xid LIMIT $1::bigint OFFSET $2::bigint"#,
+            r#"SELECT d.xid AS xid, COALESCE(d.xtitle, '') AS xtitle, COALESCE(d.xperson, '') AS xperson, COALESCE(d.xidentity, '') AS xidentity, COALESCE(d.xapplication, '') AS xapplication, COALESCE(d."xapplicationName", '') AS "xapplicationName", COALESCE(d.xprocess, '') AS xprocess, COALESCE(d."xprocessName", '') AS "xprocessName", COALESCE(d."xprocessAlias", '') AS "xprocessAlias", COALESCE(d.xactivity, '') AS xactivity, COALESCE(d."xactivityName", '') AS "xactivityName", COALESCE(d."xactivityType", '') AS "xactivityType", COALESCE(d."xactivityToken", '') AS "xactivityToken", COALESCE(d."xcreateTime", '') AS "xcreateTime", COALESCE(d."xupdateTime", '') AS "xupdateTime", COALESCE(d.xstatus, '') AS xstatus FROM pp_c_draft d WHERE d.xperson = $3 AND d.deleted_at IS NULL ORDER BY d."xcreateTime" DESC NULLS LAST, d.xid LIMIT $1::bigint OFFSET $2::bigint"#,
             &[&size, &offset, &session.person_unique],
         )
         .await
@@ -7559,6 +7559,22 @@ async fn draft_list_my_paging_page_size_size_core(
                         row.get::<_, Option<String>>("xupdateTime")
                             .unwrap_or_default(),
                     ),
+                ),
+                (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
+                ),
+                (
+                    "process".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default()),
+                ),
+                (
+                    "processName".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()),
+                ),
+                (
+                    "status".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xstatus").unwrap_or_default()),
                 ),
             ]))
         })
@@ -7843,6 +7859,18 @@ pub async fn draft_id(
                     row.get::<_, Option<String>>("xdata")
                         .and_then(|s| serde_json::from_str::<Value>(&s).ok())
                         .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+                ),
+                (
+                    "title".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
+                ),
+                (
+                    "process".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default()),
+                ),
+                (
+                    "processName".to_string(),
+                    Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()),
                 ),
             ]));
             Ok(Json(ActionResult::success(data)))
