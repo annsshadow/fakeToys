@@ -37,6 +37,11 @@ export const authApi = {
   captcha: () => mapi.get<{ image: string; id: string }>('/authentication/captcha', { requireAuth: false }),
   // PUT /person/password（o2server PasswordAction 契约，desktop Personal.vue 同端点）
   changePassword: (data: { oldPassword: string; newPassword: string }) => mapi.put<never>('/person/password', data),
+  // GET /personal/info：个人资料原始值（personal_extend routes.rs:34 → personal::get_info）
+  info: () => mapi.get<{ name?: string; mobile?: string; email?: string; icon?: string }>('/personal/info'),
+  // PUT /personal/update：省略字段保留原值、空串才是清空（personal.rs update_info），调用方只传脏字段
+  updateProfile: (data: { name?: string; mobile?: string; email?: string }) =>
+    mapi.put<never>('/personal/update', data),
 }
 
 // ─────────────────────────────────────────────────────────────
