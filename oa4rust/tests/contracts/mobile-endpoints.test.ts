@@ -23,6 +23,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/authentication/captcha',
   // 改密（personal crate PUT /person/password，mine 页与桌面 Personal 同端点）
   '/person/password',
+  // 自助资料（personal_extend routes.rs：GET /personal/info 读原始值、PUT /personal/update 写；t83 H5 我的页接入）
+  '/personal/info',
+  '/personal/update',
   // 流程 surface 列表（processplatform_assemble_surface/routes.rs，GET/POST 见后端注册）
   '/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
