@@ -75,12 +75,12 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
   it('基本信息按名取自门面数据，禁位置拆分（R11-F1）', () => {
     expect(has()).toBe(true)
     const s = basic()
-    for (const field of ['detail.name', 'detail.userName', 'detail.credential', 'detail.id', 'detail.unitName', 'detail.unit', 'detail.cell', 'detail.phone', 'detail.email']) {
+    for (const field of ['detail.name', 'detail.userName', 'detail.credential', 'detail.person', 'detail.unitName', 'detail.unit', 'detail.cell', 'detail.phone', 'detail.email']) {
       expect(s, '基本信息缺按名字段 ' + field).toContain(field)
     }
     expect(s, '禁 split/parts 位置拆分').not.toMatch(/\.split\(|parts\[\d+\]/)
     // t64：占位不再写成裸 '—'，由 textOrDash 统一提供；锁「五字段都被它包裹」且「它确实回退 '—'」。
-    for (const expr of ['textOrDash(detail.name', 'textOrDash(detail.credential', 'textOrDash(detail.unitName', 'textOrDash(detail.cell', 'textOrDash(detail.email']) {
+    for (const expr of ['textOrDash(detail.name', 'textOrDash(detail.person', 'textOrDash(detail.unitName', 'textOrDash(detail.cell', 'textOrDash(detail.email']) {
       expect(s, '字段未经统一空值兜底 ' + expr).toContain(expr)
     }
     expect(s, "不应再有裸 ?? '—'").not.toContain("?? '—'")
