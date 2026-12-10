@@ -9155,6 +9155,13 @@ async fn document_u2_status_response(
 /// 文档写操作审计日志：x_cms_log 的唯一生产入口（/log/list 只读消费）。
 ///
 /// doc_id 取文档 id，person 取会话身份，level/type/detail 由调用点按动作给出；
+/// app_id/category_id 由 doc_id 从 x_cms_data_document 读取后一并写入：
+/// 单点采集，全部调用点自动覆盖，调用点无需重复取值。
+/// ip_address 暂留空：可用的客户端 IP 提取只在
+/// shared::middleware::security::client_ip（&Request、pub(crate)、依赖
+/// TRUSTED_PROXY_IPS 白名单）里，cms handler 没有 request 上下文；直接写 socket
+/// 对端地址会在反代后记成代理地址而不是真实客户端。待反代/网关补齐 XFF 白名单、
+/// shared 把解析后的客户端 IP 透出（如请求扩展）后再接，当前不写、不造值。
 /// 写入失败必须上抛（不许吞错），避免「操作成功但没有审计」的静默缺口。
 async fn write_operation_log(
     pool: &Pool,
@@ -9165,11 +9172,36 @@ async fn write_operation_log(
     detail: &str,
 ) -> Result<(), AppError> {
     let client = shared::db::acquire(pool).await?;
+    // 分两条语句而不是在 INSERT 里复用 $1 做标量子查询：x_cms_log.doc_id 与
+    // x_cms_data_document.id 两处上下文会把 $1 推导成不同类型（实测
+    // "inconsistent types deduced for parameter $1: text versus character varying"）。
+    // 审计写入量很小，多一次往返换来与列类型无关的稳定行为。
+    let document = client
+        .query_opt(
+            "SELECT app_id, category_id FROM x_cms_data_document WHERE id = $1",
+            &[&doc_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let app_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("app_id"));
+    let category_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("category_id"));
     client
         .execute(
-            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail) \
-             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5)",
-            &[&doc_id, &person, &level, &operation_type, &detail],
+            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail, app_id, category_id) \
+             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7)",
+            &[
+                &doc_id,
+                &person,
+                &level,
+                &operation_type,
+                &detail,
+                &app_id,
+                &category_id,
+            ],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -12186,15 +12218,15 @@ pub async fn document_notify_u3(
         U2Gate::NotFound => Ok(Json(ActionResult::error("document not found"))),
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
-            let client = shared::db::acquire(&pool).await?;
-            client
-                .execute(
-                    "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail) \
-                     VALUES (gen_random_uuid()::text, $1, $2, 'info', 'notify', 'publish notify')",
-                    &[&id, &session.person_unique],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            write_operation_log(
+                &pool,
+                &id,
+                &session.person_unique,
+                "info",
+                "notify",
+                "publish notify",
+            )
+            .await?;
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::from_iter([
                     ("id".to_string(), Value::String(id)),

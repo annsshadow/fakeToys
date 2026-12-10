@@ -47,11 +47,11 @@
           <thead><tr><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情</th></tr></thead>
           <tbody>
             <tr v-for="item in paged" :key="item.id">
-              <td class="mono">{{ item.app_id||'—' }}</td>
+              <td class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</td>
               <td>{{ item.operation_type||'—' }}</td>
               <td class="mono">{{ item.operation_level||'—' }}</td>
               <td class="mono">{{ item.person_id||'—' }}</td>
-              <td class="mono">{{ item.ip_address||'—' }}</td>
+              <td class="mono">{{ columnLabel(item.ip_address, '未采集客户端 IP', 'IP 为空') }}</td>
               <td class="val-cell">{{ item.operation_detail||'—' }}</td>
             </tr>
           </tbody>
@@ -92,6 +92,14 @@ interface Item {
   ip_address?: string
   // R55 十真列之一：create_time 由 /log/list 原样返回，只读消费用于时间范围筛选与 CSV 导出。
   create_time?: string
+}
+
+// t75：三种状态必须分开显示，禁止用 || 把它们混成一个「—」：
+//   字段缺失（老日志 / 写端未采集）→ absent；字段有值但为空 → empty；有值 → 原值。
+function columnLabel(value: unknown, absent: string, empty: string): string {
+  if (value === undefined || value === null) return absent
+  const text = String(value).trim()
+  return text === '' ? empty : text
 }
 
 const listEp = '/log/list'

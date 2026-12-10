@@ -1258,11 +1258,17 @@ mod u3_tests {
         let pool = test_pool();
         let client = pool.get().await.unwrap();
 
-        // create 走真实写端点，doc id 由后端生成。
+        // create 走真实写端点，doc id 由后端生成；带 appId/categoryId 才能验证日志列。
+        let app_id = "u3-log-app";
+        let category_id = "u3-log-cat";
         let (status, body) = call(
             "POST",
             "/document",
-            Some(json!({"title": "u3 log doc"})),
+            Some(json!({
+                "title": "u3 log doc",
+                "appId": app_id,
+                "categoryId": category_id,
+            })),
             Some(session(OWNER)),
         )
         .await;
@@ -1289,6 +1295,17 @@ mod u3_tests {
             created[0]["create_time"].is_string(),
             "create_time must stay raw: {logs}"
         );
+        // app_id/category_id 由 doc_id 从文档表带回；ip_address 当前链路取不到，必须保持空。
+        assert_eq!(
+            created[0]["app_id"],
+            json!(app_id),
+            "create log app_id must match document: {logs}"
+        );
+        assert_eq!(created[0]["category_id"], json!(category_id), "{logs}");
+        assert!(
+            created[0].get("ip_address").is_none() || created[0]["ip_address"].is_null(),
+            "ip_address must stay empty (no client IP is reliably available): {logs}"
+        );
 
         // update
         let (status, body) = call(
@@ -1311,11 +1328,13 @@ mod u3_tests {
         assert_eq!(status, StatusCode::OK, "{body}");
         let (_, logs) = call("GET", "/log/list", None, None).await;
         let rows = logs["data"].as_array().unwrap();
+        let published = pick(rows, "publish");
         assert_eq!(
-            pick(rows, "publish").len(),
+            published.len(),
             1,
             "publish must add exactly one row: {logs}"
         );
+        assert_eq!(published[0]["app_id"], json!(app_id), "{logs}");
 
         // review（带审核意见）
         let (status, body) = call(
@@ -1331,6 +1350,16 @@ mod u3_tests {
         let (status, body) = call(
             "PUT",
             &format!("/document/publish/{doc_id}/cancel"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // notify 也是 x_cms_log 的写路径，必须统一走 write_operation_log。
+        let (status, body) = call(
+            "POST",
+            &format!("/document/{doc_id}/notify"),
             None,
             Some(session(OWNER)),
         )
@@ -1362,6 +1391,22 @@ mod u3_tests {
         assert_eq!(deletes.len(), 1, "{logs}");
         assert_eq!(deletes[0]["operation_level"], json!("warn"));
         assert_eq!(deletes[0]["person_id"], json!(OWNER));
+
+        // 每条文档写路径都必须带上文档的 app_id/category_id，不能只覆盖一部分。
+        for ty in [
+            "create",
+            "update",
+            "publish",
+            "publish_cancel",
+            "review",
+            "delete",
+            "notify",
+        ] {
+            let rows_of = pick(rows, ty);
+            assert_eq!(rows_of.len(), 1, "{ty} rows: {logs}");
+            assert_eq!(rows_of[0]["app_id"], json!(app_id), "{ty}: {logs}");
+            assert_eq!(rows_of[0]["category_id"], json!(category_id), "{ty}: {logs}");
+        }
 
         // 清理：审计日志、审核留痕与文档本身（delete 是软删，测试用硬删）。
         let _ = client
