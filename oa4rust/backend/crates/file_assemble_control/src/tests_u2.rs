@@ -881,6 +881,213 @@ mod u2_tests {
             .await;
     }
 
+    // ── t141：文件空间（x_file）删除与下载真的可用；FILE_FILE 附件域回退不回归 ──────
+
+    /// 经真实 router 发一次请求，返回 (状态码, 响应头 Content-Type, body 字节)。
+    async fn t141_call(
+        pool: deadpool_postgres::Pool,
+        person: Option<&str>,
+        method: &str,
+        uri: &str,
+    ) -> (StatusCode, Option<String>, Vec<u8>) {
+        let mut router = crate::router(pool);
+        if let Some(person) = person {
+            router = router.layer(axum::extract::Extension(shared::testing::test_session(person)));
+        }
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap()
+            .to_vec();
+        (status, content_type, bytes)
+    }
+
+    #[tokio::test]
+    async fn t141_file_space_delete_and_download_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "tester@u2@P"; // 与本文件 test_session() 一致
+        let other = "t141-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't141-%'",
+            "DELETE FROM x_blob_storage WHERE storage_key LIKE 'attachment/t141-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't141-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+        // 文件空间域两行：本人 / 他人。
+        for (id, creator) in [("t141-xfile-own", me), ("t141-xfile-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time) \
+                     VALUES ($1, 't141.txt', 5, $2, NOW()::text)",
+                    &[&id, &creator],
+                )
+                .await
+                .unwrap();
+        }
+        // 同一个 id 同时在两表：走 x_file 分支时不得触碰 FILE_FILE 行。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content) \
+                 VALUES ('t141-dual', 'dual.txt', $1, 'ZHVhbA==')",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, size, creator, create_time) \
+                 VALUES ('t141-dual', 'dual-x.txt', 4, $1, NOW()::text)",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        // 附件域一行：回退分支必须仍可删。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content) \
+                 VALUES ('t141-legacy', 'legacy.txt', $1, 'bGVnYWN5')",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let del_uri = |id: &str| format!("/file/assemble/control/file/{id}");
+        let dl_uri = |id: &str| format!("/file/assemble/control/file/{id}/download");
+
+        // ⑤ 匿名：删除与下载都必须 401（会话门先于 DB，不是 500/404）。
+        for (method, uri) in [
+            ("DELETE", del_uri("t141-xfile-own")),
+            ("GET", dl_uri("t141-xfile-own")),
+        ] {
+            let (status, _, _) = t141_call(pool.clone(), None, method, &uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous {method} {uri}");
+        }
+
+        // ① 文件空间行 DELETE 同路径真删（不再是 file not found）。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-own")).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "success");
+        assert_eq!(json["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT deleted_at::text AS deleted_at FROM x_file WHERE id = 't141-xfile-own'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(row.get::<_, Option<String>>("deleted_at").is_some());
+
+        // ② 重复删除：200 信封 file not found，不 500。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-own")).await;
+        assert_eq!(status, StatusCode::OK);
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "error");
+        assert_eq!(json["message"], "file not found");
+
+        // 双表同 id：删 x_file 后 FILE_FILE 行必须原样（deleted_at 仍 NULL）。
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-dual")).await;
+        assert_eq!(status, StatusCode::OK);
+        let row = client
+            .query_one(
+                "SELECT (SELECT deleted_at::text FROM x_file WHERE id = 't141-dual') AS xdel, \
+                        (SELECT deleted_at::text FROM FILE_FILE WHERE id = 't141-dual') AS fdel",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(
+            row.get::<_, Option<String>>("xdel").is_some(),
+            "x_file must be soft-deleted"
+        );
+        assert!(
+            row.get::<_, Option<String>>("fdel").is_none(),
+            "FILE_FILE row with the same id must stay untouched"
+        );
+
+        // ③ 附件域 FILE_FILE 行：同一 DELETE 路径回退分支仍可删。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-legacy")).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "success");
+        let row = client
+            .query_one(
+                "SELECT deleted_at::text AS deleted_at FROM FILE_FILE WHERE id = 't141-legacy'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(row.get::<_, Option<String>>("deleted_at").is_some());
+        drop(client);
+
+        // ⑥ 他人 x_file 行：下载与会话删除均 403。
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "GET", &dl_uri("t141-xfile-other")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-other")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        // ④ 真上传 → 下载：字节与上传一致（x_file.path 经 BlobStorage 读）。
+        let (status, body) = upload_call(pool.clone(), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let uploaded_id = body["data"]["id"].as_str().unwrap().to_string();
+        let (status, content_type, bytes) =
+            t141_call(pool.clone(), Some(me), "GET", &dl_uri(&uploaded_id)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            bytes,
+            b"hello t47".to_vec(),
+            "downloaded bytes must equal uploaded bytes"
+        );
+        assert_eq!(content_type.as_deref(), Some("text/plain; charset=utf-8"));
+
+        // 清理：上传行与 blob、夹具行与 blob。
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_blob_storage WHERE storage_key LIKE $1",
+                &[&format!("attachment/{uploaded_id}/%")],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_file WHERE id = $1", &[&uploaded_id])
+            .await;
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't141-%'",
+            "DELETE FROM x_blob_storage WHERE storage_key LIKE 'attachment/t141-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't141-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
+
     // ── t51：回收站覆盖文档域（x_cms_data_document）与双域恢复/清理──────────
 
     fn with_session(pool: deadpool_postgres::Pool, person: &str) -> axum::Router {
