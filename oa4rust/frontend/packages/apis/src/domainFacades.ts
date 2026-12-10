@@ -134,6 +134,11 @@ export const approvalTaskService = {
   // 返回 { value, createdList, existList }。只新增，不改 listMyReads 与其它既有方法。
   addCcPersons: (workId: string, personList: string[]) =>
     guardEnvelope(api.post(`/processplatform/service/processing/read/work/${encodeURIComponent(workId)}`, { personList })),
+  // t79：抄送标记已读。PUT /processplatform/service/processing/read/{id}/processing（routes.rs:160 →
+  // u2::read_processing）：事务内把 x_read 行迁到 x_readcompleted 并软删源行，返回 { id, readCompletedId, value }。
+  // 只新增，不改 listMyReads 与其它既有方法。
+  markCcRead: (id: string) =>
+    guardEnvelope(api.put(`/processplatform/service/processing/read/${encodeURIComponent(id)}/processing`)),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
