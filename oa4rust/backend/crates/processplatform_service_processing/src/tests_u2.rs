@@ -972,4 +972,208 @@ mod tests_u2 {
 
         cleanup_t144(&pool).await;
     }
+// ──────────────────────────────────────────────────────────────────────────────
+    // t148：催办不进流转记录 —— task/{id}/urge 写 x_record 只落 task_id、creator 硬编码 system
+    // ──────────────────────────────────────────────────────────────────────────────
+    // 缺陷（真机）：task_id_urge 在事务里 UPDATE x_task.task_status='urged' 后，插
+    // x_record 时只绑 task_id，work_id 留 NULL；creator 写死 "system"。而审批详情的
+    // 「流转记录 / 工作日志」按 work 维度读 x_record（t140 口径），于是用户催办之后
+    // 详情里永远看不到这条记录；伪人员 "system" 也无法归属到任何人、无法按人过滤。
+    // 真库现状：x_record 721 行 work_id 全 NULL，6 条 urge 行 work_id 全 NULL、
+    // creator 全 "system"。
+    //
+    // 修法（只动这一处写端）：复用事务内已有的 SELECT 取到的 x_task.work 补 work_id
+    // 列（该列为空串时绑 NULL，不伪造 UUID）；creator 改记触发催办的会话人。content
+    // 文案 "task urged" 与 x_task.task_status='urged' 的语义都不变 —— 这是读端口径
+    // 对齐，不是状态机改动。
+    //
+    // 红线：touch_touchdelay / touch_urge（另两条 x_record 写路径）、routes.rs、
+    // DDL、读端 SQL 一行未改（本用例只能看到 task_id_urge 的效果）。
+
+    const T148_OWNER: &str = "t148-owner";
+    const T148_WORK: &str = "t148-wk-1";
+    const T148_TASK: &str = "t148-task-1";
+    const T148_TASK_NO_WORK: &str = "t148-task-2";
+
+    async fn cleanup_t148(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "DELETE FROM x_record WHERE id LIKE 't148-%' OR task_id LIKE 't148-%' OR work_id LIKE 't148-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_task WHERE id LIKE 't148-%' OR work LIKE 't148-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't148-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T148_OWNER])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&T148_OWNER])
+            .await
+            .unwrap();
+    }
+
+    /// 夹具：一个 work + 一个正常任务（work 指向该 work），另加一个 work 为空串的
+    /// 历史脏任务 —— 后者的催办行 work_id 必须是 NULL，不能是空串也不能伪造 UUID。
+    async fn seed_t148(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+             VALUES ($1, 't148 work', 't148', 't148', 'processing', $2)",
+            &[&T148_WORK, &T148_OWNER],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 't148 task', $2, 'default', 't148-token', $3, 'active'), \
+                    ($4, 't148 task no work', '', 'default', 't148-token-2', $3, 'active')",
+            &[&T148_TASK, &T148_WORK, &T148_OWNER, &T148_TASK_NO_WORK],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, T148_OWNER, T148_OWNER, T148_OWNER).await;
+    }
+
+    /// 某条催办记录的三元组：(work_id, creator, content)；work_id 为 NULL 时给 None。
+    async fn urge_record_t148(
+        pool: &Pool,
+        task_id: &str,
+    ) -> (Option<String>, String, String) {
+        let c = pool.get().await.unwrap();
+        let rows = c
+            .query(
+                "SELECT id, work_id, record_type, content, creator FROM x_record \
+                 WHERE task_id = $1 ORDER BY create_time DESC",
+                &[&task_id],
+            )
+            .await
+            .unwrap_or_else(|e| panic!("查询任务 {task_id} 的记录失败：{e}"));
+        if rows.is_empty() {
+            panic!("任务 {task_id} 没有任何 x_record 行");
+        }
+        let row = rows
+            .iter()
+            .find(|r| r.get::<_, Option<String>>("record_type").as_deref() == Some("urge"))
+            .unwrap_or_else(|| {
+                let dump: Vec<String> = rows
+                    .iter()
+                    .map(|r| {
+                        format!(
+                            "id={:?} type={:?} creator={:?} work_id={:?}",
+                            r.get::<_, Option<String>>("id"),
+                            r.get::<_, Option<String>>("record_type"),
+                            r.get::<_, Option<String>>("creator"),
+                            r.get::<_, Option<String>>("work_id"),
+                        )
+                    })
+                    .collect();
+                panic!("任务 {task_id} 没有 urge 记录，现有行：{dump:?}");
+            });
+        (
+            row.get::<_, Option<String>>("work_id"),
+            row.get::<_, Option<String>>("creator").unwrap_or_default(),
+            row.get::<_, Option<String>>("content").unwrap_or_default(),
+        )
+    }
+
+    async fn urge_count_by_task_t148(pool: &Pool, task_id: &str) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COUNT(*) AS n FROM x_record WHERE record_type = 'urge' AND task_id = $1",
+            &[&task_id],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("n")
+    }
+
+    async fn urge_count_by_work_t148(pool: &Pool, work_id: &str) -> i64 {
+        let c = pool.get().await.unwrap();
+        c.query_one(
+            "SELECT COUNT(*) AS n FROM x_record WHERE record_type = 'urge' AND work_id = $1",
+            &[&work_id],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("n")
+    }
+
+    #[tokio::test]
+    async fn t148_task_urge_records_work_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t148(&pool).await;
+        seed_t148(&pool).await;
+
+        // ── ① 匿名：先于任何 SQL 401 ──
+        expect_unauthorized(
+            crate::task_id_urge(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Path(T148_TASK.to_string()),
+            )
+            .await,
+            "匿名 task/{id}/urge",
+        );
+        assert_eq!(
+            urge_count_by_task_t148(&pool, T148_TASK).await,
+            0,
+            "匿名催办必须在任何 SQL 之前被 401 挡下，不得留下催办记录"
+        );
+
+        // ── ② 会话人催办：work_id 必须落该任务所属 work，creator 必须是会话人 ──
+        let _urged = crate::task_id_urge(
+            Extension(pool.clone()),
+            Some(Extension(sess(T148_OWNER))),
+            axum::extract::Path(T148_TASK.to_string()),
+        )
+        .await
+        .expect("负责人催办自己的待办必须成功");
+
+        let (work_id, creator, content) = urge_record_t148(&pool, T148_TASK).await;
+        assert_eq!(
+            work_id.as_deref(),
+            Some(T148_WORK),
+            "催办记录必须带上任务所属 work（work_id 原先留 NULL，审批详情按 work 读不到）"
+        );
+        assert_eq!(
+            creator, T148_OWNER,
+            "催办记录的 creator 必须是触发催办的会话人，不能是 'system' 伪人员"
+        );
+        assert_eq!(content, "task urged", "content 文案本单不改");
+        assert_eq!(
+            urge_count_by_work_t148(&pool, T148_WORK).await,
+            1,
+            "按 work 维度应恰好读到一条催办记录（读端就是这么取的）"
+        );
+
+        // ── ③ work 为空串的历史脏任务：work_id 允许 NULL，但不许写成空串/UUID ──
+        let _orphan_urged = crate::task_id_urge(
+            Extension(pool.clone()),
+            Some(Extension(sess(T148_OWNER))),
+            axum::extract::Path(T148_TASK_NO_WORK.to_string()),
+        )
+        .await
+        .expect("work 为空的脏任务催办仍需成功（只收拾写侧口径）");
+        let (orphan_work, orphan_creator, _) = urge_record_t148(&pool, T148_TASK_NO_WORK).await;
+        assert!(
+            orphan_work.is_none(),
+            "task.work 为空串时必须绑 NULL，不得写空串或伪造 work id，实得 {orphan_work:?}"
+        );
+        assert_eq!(
+            orphan_creator, T148_OWNER,
+            "脏任务的催办记录同样记会话人，不写 'system'"
+        );
+
+        cleanup_t148(&pool).await;
+    }
 }
+
