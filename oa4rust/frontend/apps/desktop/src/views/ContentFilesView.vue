@@ -41,7 +41,7 @@ async function onUpload(event?: Event): Promise<void> {
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
 // ── 写操作：新建文件夹 / 删除文件，均二次确认 + 失败原文 + 成功刷新 ──
-type WriteKind = 'folder' | 'delete'
+type WriteKind = 'folder' | 'delete' | 'rename' | 'folderDelete'
 const qc = useQueryClient()
 const newFolderName = ref('')
 const busy = ref(false)
@@ -52,14 +52,14 @@ function isForbiddenError(error: unknown): boolean {
 }
 const writeError = ref('')
 const writeNotice = ref('')
-const confirm = ref({ open: false, kind: 'folder' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger', fileId: '' })
+const confirm = ref({ open: false, kind: 'folder' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger', fileId: '', folderId: '', nextName: '' })
 function resetWriteState(): void { writeError.value = ''; writeNotice.value = '' }
 function askCreateFolder(): void {
   resetWriteState()
   const name = newFolderName.value.trim()
   if (!name) { writeError.value = '请先填写文件夹名称'; return }
   const parent = selectedFolderId.value === '0' ? '根目录' : '目录 ' + selectedFolderId.value
-  confirm.value = { open: true, kind: 'folder', title: '新建文件夹', message: '确认在 ' + parent + ' 下新建文件夹「' + name + '」？', confirmText: '确认新建', tone: 'primary', fileId: '' }
+  confirm.value = { open: true, kind: 'folder', title: '新建文件夹', message: '确认在 ' + parent + ' 下新建文件夹「' + name + '」？', confirmText: '确认新建', tone: 'primary', fileId: '', folderId: '', nextName: '' }
 }
 function askDeleteFile(target?: Record<string, unknown>): void {
   resetWriteState()
@@ -67,8 +67,33 @@ function askDeleteFile(target?: Record<string, unknown>): void {
   if (!file) { writeError.value = '请先选择要删除的文件'; return }
   const id = String(file.id ?? file.fileId ?? '')
   if (!id) { writeError.value = '该文件没有服务端 ID，无法删除'; return }
-  confirm.value = { open: true, kind: 'delete', title: '删除文件', message: '确认删除文件「' + String(file.name ?? file.fileName ?? id) + '」？删除后不可恢复。', confirmText: '确认删除', tone: 'danger', fileId: id }
+  confirm.value = { open: true, kind: 'delete', title: '删除文件', message: '确认删除文件「' + String(file.name ?? file.fileName ?? id) + '」？删除后不可恢复。', confirmText: '确认删除', tone: 'danger', fileId: id, folderId: '', nextName: '' }
 }
+// 重命名目标：目录行「重命名」→ 页内输入 → 同名二次确认链（不用 window.prompt）。
+const renameTarget = ref<Record<string, unknown> | null>(null)
+const renameTargetId = computed(() => String(renameTarget.value?.id ?? renameTarget.value?.folderId ?? ''))
+const renameTargetName = computed(() => String(renameTarget.value?.name ?? renameTarget.value?.folderName ?? renameTargetId.value))
+const renameName = ref('')
+function beginRename(folder: Record<string, unknown>): void { resetWriteState(); renameTarget.value = folder; renameName.value = String(folder.name ?? folder.folderName ?? '') }
+function cancelRename(): void { renameTarget.value = null; renameName.value = '' }
+function askRenameFolder(): void {
+  resetWriteState()
+  const id = renameTargetId.value
+  if (!id) { writeError.value = '该目录没有服务端 ID，无法重命名'; return }
+  const oldName = renameTargetName.value
+  const name = renameName.value.trim()
+  if (!name) { writeError.value = '请先填写新的文件夹名称'; return }
+  if (name === oldName) { writeError.value = '新名称与旧名称相同，无需重命名'; return }
+  confirm.value = { open: true, kind: 'rename', title: '重命名文件夹', message: '确认把文件夹「' + oldName + '」重命名为「' + name + '」？', confirmText: '确认重命名', tone: 'primary', fileId: '', folderId: id, nextName: name }
+}
+function askDeleteFolder(folder: Record<string, unknown>): void {
+  resetWriteState()
+  const id = String(folder.id ?? folder.folderId ?? '')
+  if (!id) { writeError.value = '该目录没有服务端 ID，无法删除'; return }
+  const name = String(folder.name ?? folder.folderName ?? id)
+  confirm.value = { open: true, kind: 'folderDelete', title: '删除文件夹', message: '确认删除文件夹「' + name + '」？目录内文件不会被删除，但目录将从列表移除。', confirmText: '确认删除', tone: 'danger', fileId: '', folderId: id, nextName: '' }
+}
+function writeErrorLabel(kind: WriteKind): string { return kind === 'rename' ? '重命名文件夹失败' : kind === 'folderDelete' ? '删除文件夹失败' : '' }
 function cancelWrite(): void { if (!busy.value) confirm.value = { ...confirm.value, open: false } }
 async function runWrite(): Promise<void> {
   if (busy.value) return
@@ -83,6 +108,18 @@ async function runWrite(): Promise<void> {
       await fileAdminService.createFolder(body)
       writeNotice.value = '文件夹已创建：' + body.name
       newFolderName.value = ''
+    } else if (kind === 'rename') {
+      const name = confirm.value.nextName
+      await fileAdminService.renameFolder({ id: confirm.value.folderId, name })
+      writeNotice.value = '文件夹已重命名：' + name
+      // 目录 id 未变：选中态保留，不重置 selectedFolderId。
+      cancelRename()
+    } else if (kind === 'folderDelete') {
+      const folderId = confirm.value.folderId
+      await fileAdminService.removeFolder(folderId)
+      writeNotice.value = '文件夹已删除'
+      if (selectedFolderId.value === folderId) selectedFolderId.value = '0'
+      // 删除的是当前目录时必须复位到根目录，否则页面停在已消失目录上。
     } else {
       await fileAdminService.deleteFile(confirm.value.fileId)
       writeNotice.value = '文件已删除'
@@ -92,7 +129,8 @@ async function runWrite(): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r8', 'content'] })
   } catch (error) {
     if (isForbiddenError(error)) forbidden.value = true
-    writeError.value = describeFailure(kind === 'folder' ? '新建文件夹失败' : '删除文件失败', error)
+    const label = writeErrorLabel(kind)
+    writeError.value = label ? describeFailure(label, error) : describeFailure(kind === 'folder' ? '新建文件夹失败' : '删除文件失败', error)
   } finally {
     busy.value = false
   }
@@ -115,7 +153,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
           </div>
           <EmptyState v-if="folders.length === 0" title="暂无目录" description="可联系管理员创建目录" />
           <ul v-else class="folder-list">
-            <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)">
+            <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)" class="folder-row">
               <button
                 type="button"
                 class="folder-link"
@@ -126,12 +164,22 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                 <span class="folder-icon" aria-hidden="true">▤</span>
                 <span class="folder-name">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
               </button>
+              <span class="folder-ops">
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'重命名目录「' + String(folder.name ?? folder.folderName ?? '未命名目录') + '」'" :disabled="busy || forbidden" @click="beginRename(folder)">重命名</button>
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'删除目录「' + String(folder.name ?? folder.folderName ?? '未命名目录') + '」'" :disabled="busy || forbidden" @click="askDeleteFolder(folder)">删除</button>
+              </span>
             </li>
           </ul>
           <div class="folder-write">
             <label class="sr-only" for="new-folder-name">新建文件夹名称</label>
             <input id="new-folder-name" v-model="newFolderName" class="folder-write-input" placeholder="新建文件夹名称" aria-label="新建文件夹名称" />
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="askCreateFolder">新建文件夹</button>
+          </div>
+          <div v-if="renameTarget" class="folder-write rename-write" data-testid="rename-folder">
+            <label class="sr-only" for="rename-folder-name">重命名文件夹名称</label>
+            <input id="rename-folder-name" v-model="renameName" class="folder-write-input" placeholder="新文件夹名称" aria-label="新文件夹名称" />
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="askRenameFolder">保存名称</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelRename">取消</button>
           </div>
         </section>
         <div class="files-main">
@@ -231,6 +279,11 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .upload-hint { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .error-state { color: var(--color-error); }
 .folder-write { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.folder-row { display: flex; align-items: center; gap: var(--space-1); }
+.folder-row .folder-link { flex: 1 1 auto; width: auto; min-width: 0; }
+.folder-ops { display: flex; flex: none; gap: 2px; }
+.folder-ops .o2-btn--sm { padding: 2px 6px; font-size: var(--font-size-xs); }
+.rename-write { flex-wrap: wrap; }
 .folder-write-input { box-sizing: border-box; flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
 .file-row-actions { white-space: nowrap; }
 .preview-drawer { display: flex; flex-direction: column; gap: var(--space-2); }
