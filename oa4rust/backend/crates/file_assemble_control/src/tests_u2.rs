@@ -2073,4 +2073,100 @@ mod u2_tests {
             let _ = client.execute(sql, &[]).await;
         }
     }
+
+    // ── t218：「我的附件」排序 —— create_time 为 NULL 的历史空壳行必须排最后 ─────────
+    // 缺陷：ORDER BY create_time::timestamp DESC 在 PostgreSQL 下默认 NULLS FIRST，真库
+    // 17 条早期只写元数据（content 为 NULL、length 0）的空壳附件恒占首屏，新上传的真实
+    // 附件被压到第 18 位。修法只给这一条 SQL 补 NULLS LAST，不删不回填历史行。
+    const T218_PERSON: &str = "t218-owner@u2@P";
+    const T218_DATED: &str = "t218-att-dated";
+    const T218_SHELL: &str = "t218-att-shell";
+
+    #[tokio::test]
+    async fn t218_attachment_list_editor_orders_null_create_time_last_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute("DELETE FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await;
+        // ① 历史空壳行：create_time 为 NULL、length 0（真库 17 条的形态，content 为空）。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, create_time)                  VALUES ($1,'t218-shell.txt',$2,'file','txt',0,'text/plain',NULL)",
+                &[&T218_SHELL, &T218_PERSON],
+            )
+            .await
+            .unwrap();
+        // ② 真实新上传行：create_time 为现在、length 7。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, create_time)                  VALUES ($1,'t218-dated.txt',$2,'file','txt',7,'text/plain',NOW())",
+                &[&T218_DATED, &T218_PERSON],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        // ③ 走真实路由：GET /attachment/list/editor/{owner}（会话人 = 夹具 owner）。
+        let (status, body) = call_router(
+            with_session(pool.clone(), T218_PERSON),
+            "GET",
+            "/attachment/list/editor/t218-owner",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows: Vec<serde_json::Value> = body["data"]
+            .as_array()
+            .expect("data 必须是数组")
+            .clone();
+        let ids: Vec<String> = rows
+            .iter()
+            .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+            .collect();
+        // ④ 不丢行：两行夹具都必须出现在列表里，count 与数组长度一致。
+        assert_eq!(rows.len(), 2, "两行夹具都必须出现在列表里: {ids:?}");
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 2, "{body}");
+        // ⑤ 排序：有时间的真实附件在前，create_time 为 NULL 的空壳行必须在最后。
+        assert_eq!(
+            ids,
+            vec![T218_DATED.to_string(), T218_SHELL.to_string()],
+            "create_time 为 NULL 的空壳附件必须排在最后（NULLS LAST）: {ids:?}"
+        );
+        // ⑥ 投影八键原样：排序改动不得增减任何键。
+        let mut keys: Vec<String> = rows[0].as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        assert_eq!(
+            keys,
+            vec![
+                "createTime",
+                "extension",
+                "id",
+                "length",
+                "mimeType",
+                "name",
+                "person",
+                "referenceType"
+            ],
+            "投影键必须仍是八键: {keys:?}"
+        );
+        // ⑦ 空壳行的 createTime 仍为空串、length 仍为 0（不改数据、不伪造时间）。
+        let shell = rows.iter().find(|r| r["id"] == T218_SHELL).unwrap();
+        assert_eq!(shell["createTime"].as_str().unwrap_or("<null>"), "");
+        assert_eq!(shell["length"].as_i64().unwrap_or(-1), 0);
+
+        // 清理夹具。
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute("DELETE FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await;
+        let n: i64 = client
+            .query_one("SELECT COUNT(*) FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+    }
 }
