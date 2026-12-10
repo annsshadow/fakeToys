@@ -7370,7 +7370,7 @@ async fn draft_list_my_paging_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            r#"SELECT d.id AS xid, COALESCE(w.title, '') AS xtitle, COALESCE(d.creator, '') AS xperson, '' AS xidentity, COALESCE(w.application, '') AS xapplication, '' AS "xapplicationName", COALESCE(w.process, '') AS xprocess, '' AS "xprocessName", '' AS "xprocessAlias", '' AS xactivity, '' AS "xactivityName", '' AS "xactivityType", '' AS "xactivityToken", to_char(d.create_time, 'YYYY-MM-DD HH24:MI:SS') AS "xcreateTime", to_char(d.create_time, 'YYYY-MM-DD HH24:MI:SS') AS "xupdateTime" FROM x_draft d LEFT JOIN x_work w ON w.id = d.work_id WHERE d.creator = $3 AND d.deleted_at IS NULL ORDER BY d.create_time DESC NULLS LAST, d.id LIMIT $1::bigint OFFSET $2::bigint"#,
+            r#"SELECT d.xid AS xid, COALESCE(d.xtitle, '') AS xtitle, COALESCE(d.xperson, '') AS xperson, COALESCE(d.xidentity, '') AS xidentity, COALESCE(d.xapplication, '') AS xapplication, COALESCE(d."xapplicationName", '') AS "xapplicationName", COALESCE(d.xprocess, '') AS xprocess, COALESCE(d."xprocessName", '') AS "xprocessName", COALESCE(d."xprocessAlias", '') AS "xprocessAlias", COALESCE(d.xactivity, '') AS xactivity, COALESCE(d."xactivityName", '') AS "xactivityName", COALESCE(d."xactivityType", '') AS "xactivityType", COALESCE(d."xactivityToken", '') AS "xactivityToken", COALESCE(d."xcreateTime", '') AS "xcreateTime", COALESCE(d."xupdateTime", '') AS "xupdateTime" FROM pp_c_draft d WHERE d.xperson = $3 AND d.deleted_at IS NULL ORDER BY d."xcreateTime" DESC NULLS LAST, d.xid LIMIT $1::bigint OFFSET $2::bigint"#,
             &[&size, &page, &session.person_unique],
         )
         .await
@@ -7404,7 +7404,7 @@ async fn draft_list_my_paging_page_size_size_core(
 
     let total: i64 = client
         .query_one(
-            "SELECT COUNT(*) FROM x_draft d WHERE d.creator = $1 AND d.deleted_at IS NULL",
+            "SELECT COUNT(*) FROM pp_c_draft d WHERE d.xperson = $1 AND d.deleted_at IS NULL",
             &[&session.person_unique],
         )
         .await
@@ -7439,7 +7439,9 @@ pub async fn draft_list_my_paging_page_size_size_p3(
 pub async fn draft_list_id_next_count(
     pool: Extension<Pool>,
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -7489,7 +7491,9 @@ pub async fn draft_list_id_next_count(
 pub async fn draft_list_id_prev_count(
     pool: Extension<Pool>,
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -7539,7 +7543,9 @@ pub async fn draft_list_id_prev_count(
 pub async fn draft_mockputtopost(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
@@ -7593,7 +7599,9 @@ pub async fn draft_mockputtopost(
 pub async fn draft_process_processFlag(
     pool: Extension<Pool>,
     axum::extract::Path(processFlag): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &processFlag).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -7635,11 +7643,13 @@ pub async fn draft_process_processFlag(
 pub async fn draft_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xtitle, xperson, xidentity, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", \"xprocessAlias\", xactivity, \"xactivityName\", \"xactivityType\", \"xactivityToken\", \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, xtitle, xperson, xidentity, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", \"xprocessAlias\", xactivity, \"xactivityName\", \"xactivityType\", \"xactivityToken\", \"xcreateTime\", \"xupdateTime\", \"xdata\" FROM PP_C_DRAFT WHERE xid = $1",
             &[&id],
         )
         .await
@@ -7665,6 +7675,12 @@ pub async fn draft_id(
                         row.get::<_, Option<String>>("xupdateTime")
                             .unwrap_or_default(),
                     ),
+                ),
+                (
+                    "data".to_string(),
+                    row.get::<_, Option<String>>("xdata")
+                        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+                        .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
                 ),
             ]));
             Ok(Json(ActionResult::success(data)))
