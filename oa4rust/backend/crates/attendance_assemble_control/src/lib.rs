@@ -5836,10 +5836,145 @@ pub async fn v2_group_refresh_participate(
         return Ok(Json(ActionResult::error("attendance group not found")));
     }
 
+
+    // ── 真实重算参与人名单 ────────────────────────────────────────────
+    // 旧实现只 UPDATE update_time 就回 participateRefreshed=true，名单一字未变，
+    // H5 打卡永远命中不到考勤组。现在：unit_list（参与单位）→ x_org_person 名册
+    // （unit_id 命中且未删）→ 取其 person（登录账号）列，只保留 auth_person 里
+    // unique_id 命中且未删的账号；与既有名单中仍有效的账号并集去重后写回。
+    let cfg = client
+        .query_opt(
+            "SELECT unit_list, participate_list FROM x_attendance_v2_group WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let (unit_list, current_list) = match cfg {
+        Some(row) => (
+            row.get::<_, Option<String>>("unit_list").unwrap_or_default(),
+            row.get::<_, Option<String>>("participate_list").unwrap_or_default(),
+        ),
+        None => (String::new(), String::new()),
+    };
+    let split_ids = |raw: &str| -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for part in raw.split(',') {
+            let p = part.trim();
+            if !p.is_empty() && !out.iter().any(|x| x == p) {
+                out.push(p.to_string());
+            }
+        }
+        out
+    };
+    let unit_ids = split_ids(&unit_list);
+    let existing = split_ids(&current_list);
+
+    let mut matched: Vec<String> = Vec::new();
+    let mut unresolved: Vec<String> = Vec::new();
+    if !unit_ids.is_empty() {
+        let roster = client
+            .query(
+                "SELECT id, person FROM x_org_person WHERE unit_id = ANY($1) AND deleted_at IS NULL",
+                &[&unit_ids],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let mut candidates: Vec<String> = Vec::new();
+        for row in roster.iter() {
+            match row.get::<_, Option<String>>("person") {
+                Some(p) if !p.trim().is_empty() => {
+                    let p = p.trim().to_string();
+                    if !candidates.contains(&p) {
+                        candidates.push(p);
+                    }
+                }
+                // person 为空的名册行映射不出登录账号：记名册 id 便于定位
+                _ => unresolved.push(row.get::<_, String>("id")),
+            }
+        }
+        if !candidates.is_empty() {
+            let valid_rows = client
+                .query(
+                    "SELECT unique_id FROM auth_person WHERE unique_id = ANY($1) AND deleted_at IS NULL",
+                    &[&candidates],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let valid: Vec<String> = valid_rows
+                .iter()
+                .map(|r| r.get::<_, String>("unique_id"))
+                .collect();
+            for cand in candidates {
+                if valid.contains(&cand) {
+                    matched.push(cand);
+                } else {
+                    unresolved.push(cand);
+                }
+            }
+        }
+    }
+
+    // 既有名单里仍能解析到 auth_person 的账号保留，新映射到的账号并集去重
+    let mut merged: Vec<String> = Vec::new();
+    if !existing.is_empty() {
+        let rows = client
+            .query(
+                "SELECT unique_id FROM auth_person WHERE unique_id = ANY($1) AND deleted_at IS NULL",
+                &[&existing],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let valid: Vec<String> = rows.iter().map(|r| r.get::<_, String>("unique_id")).collect();
+        for e in existing {
+            if valid.contains(&e) && !merged.contains(&e) {
+                merged.push(e);
+            }
+        }
+    }
+    let mut written = 0i64;
+    for m in &matched {
+        if !merged.contains(m) {
+            merged.push(m.clone());
+            written += 1;
+        }
+    }
+    if written > 0 {
+        let merged_join = merged.join(",");
+        client
+            .execute(
+                "UPDATE x_attendance_v2_group SET participate_list = $2, update_time = NOW() WHERE id = $1",
+                &[&id, &merged_join],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    }
+
+    let reason = if written > 0 {
+        String::new()
+    } else if unit_ids.is_empty() {
+        "考勤组未配置参与单位，无可展开成员".to_string()
+    } else if matched.is_empty() {
+        "参与单位下的人员未关联登录账号".to_string()
+    } else {
+        "参与单位下可映射的登录账号均已在名单中".to_string()
+    };
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
-            ("participateRefreshed".to_string(), Value::Bool(true)),
+            ("refreshed".to_string(), Value::Bool(written > 0)),
+            (
+                "matched".to_string(),
+                Value::Number(serde_json::Number::from(matched.len())),
+            ),
+            (
+                "written".to_string(),
+                Value::Number(serde_json::Number::from(written)),
+            ),
+            (
+                "unresolved".to_string(),
+                Value::Array(unresolved.iter().cloned().map(Value::String).collect()),
+            ),
+            ("reason".to_string(), Value::String(reason)),
         ]),
     ))))
 }
@@ -5955,6 +6090,96 @@ pub async fn v2_group_create(
             ("created".to_string(), Value::Bool(true)),
         ]),
     ))))
+}
+
+/// PUT /attendance/assemble/control/v2/group
+///
+/// 考勤组编辑：只写请求体里显式给出的键，未给出的列保持原值。
+/// 鉴权同 v2_group_create（require_admin）；会话提取用 Option 只为让无会话回 401
+/// 而不是 axum 缺扩展时的 500（路由层在全局认证中间件之后，生产中不会缺会话）。
+pub async fn v2_group_update(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(payload): Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    require_admin(&pool, sess).await?;
+
+    let id = json_str(&payload, "id").trim().to_string();
+    if id.is_empty() {
+        return Err(AppError::BadRequest("id is required".to_string()));
+    }
+    let group_name = if payload.get("groupName").is_some() {
+        let trimmed = json_str(&payload, "groupName").trim().to_string();
+        if trimmed.is_empty() {
+            return Err(AppError::BadRequest("groupName is required".to_string()));
+        }
+        Some(trimmed)
+    } else {
+        None
+    };
+    let check_type = payload.get("checkType").map(|_| json_str(&payload, "checkType"));
+    let top_unit = json_opt_str(&payload, "topUnit");
+    let unit_list = payload.get("unitList").map(|_| json_join(&payload, "unitList"));
+    let shift_id = json_opt_str(&payload, "shiftId");
+    let participate_list = payload
+        .get("participateList")
+        .map(|_| json_join(&payload, "participateList"));
+    let assist_admin_list = payload
+        .get("assistAdminList")
+        .map(|_| json_join(&payload, "assistAdminList"));
+    let work_place_id_list = payload
+        .get("workPlaceIdList")
+        .map(|_| json_join(&payload, "workPlaceIdList"));
+    let work_date_list = payload.get("workDateList").map(|_| json_str(&payload, "workDateList"));
+    let start_date = json_opt_str(&payload, "startDate");
+    let end_date = json_opt_str(&payload, "endDate");
+    let status = payload.get("status").and_then(|v| v.as_i64()).map(|v| v as i32);
+
+    let client = shared::db::acquire(&pool).await?;
+    let n = client
+        .execute(
+            "UPDATE x_attendance_v2_group SET \
+               group_name = COALESCE($2, group_name), \
+               check_type = COALESCE($3, check_type), \
+               top_unit = COALESCE($4, top_unit), \
+               unit_list = COALESCE($5, unit_list), \
+               shift_id = COALESCE($6, shift_id), \
+               participate_list = COALESCE($7, participate_list), \
+               assist_admin_list = COALESCE($8, assist_admin_list), \
+               work_place_id_list = COALESCE($9, work_place_id_list), \
+               work_date_list = COALESCE($10, work_date_list), \
+               start_date = COALESCE($11, start_date), \
+               end_date = COALESCE($12, end_date), \
+               status = COALESCE($13, status), \
+               update_time = NOW() \
+             WHERE id = $1",
+            &[
+                &id,
+                &group_name,
+                &check_type,
+                &top_unit,
+                &unit_list,
+                &shift_id,
+                &participate_list,
+                &assist_admin_list,
+                &work_place_id_list,
+                &work_date_list,
+                &start_date,
+                &end_date,
+                &status,
+            ],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if n == 0 {
+        return Err(AppError::NotFound);
+    }
+
+    // 回读复用 v2_group_get，保证返回与读端同形（9 键）。
+    v2_group_get(pool, Path(id)).await
 }
 
 /// POST /attendance/assemble/control/v2/group/list/{page}/size/{size}

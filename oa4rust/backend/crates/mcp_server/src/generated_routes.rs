@@ -1910,6 +1910,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group",
+        method: HttpMethod::Put,
+        path: "/attendance/assemble/control/v2/group",
+        description: "crate::v2_group_update handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_attendance_core_entity_attendance_core_entity_record_list",
         method: HttpMethod::Get,
         path: "/attendance/core/entity/record/list",
@@ -26352,4 +26360,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3293;
+pub const GENERATED_TOOL_COUNT: usize = 3294;
