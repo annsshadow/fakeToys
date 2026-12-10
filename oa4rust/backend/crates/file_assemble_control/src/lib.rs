@@ -4136,6 +4136,15 @@ pub async fn recycle_empty(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let _ = result;
+    // t193：文件空间域（x_file）软删行同清，口径按 creator。
+    let result = client
+        .execute(
+            "DELETE FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let _ = result;
     // W12 收敛：对齐 o2server ActionEmpty——Wo extends WrapBoolean，成功路径恒回 value=true
     // （即便回收站为空，o2server 也先 setValue(true) 再短路返回）
     Ok(Json(ActionResult::success(Value::Object(
@@ -4147,8 +4156,9 @@ pub async fn recycle_empty(
 #[allow(non_snake_case)]
 pub async fn recycle_list(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4158,6 +4168,11 @@ pub async fn recycle_list(
              SELECT id, COALESCE(NULLIF(title, ''), id) AS name, creator AS person, 'document' AS reference_type, \
                     '' AS extension, 0::bigint AS length, '' AS mime_type, deleted_at::text AS deleted_at \
              FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1 \
+             UNION ALL \
+             SELECT id, name, creator AS person, 'file' AS reference_type, \
+                    COALESCE(substring(name from '\\.([^.]+)$'), '') AS extension, \
+                    COALESCE(size, 0)::bigint AS length, '' AS mime_type, deleted_at::text AS deleted_at \
+             FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1 \
              ORDER BY deleted_at DESC",
             &[&session.person_unique],
         )
@@ -4286,6 +4301,39 @@ pub async fn recycle_id(
             ]),
         ))));
     }
+    // t193：文件空间域（x_file）第三支，归属校 creator。
+    let row = client
+        .query_opt(
+            "SELECT id, name, creator AS person, deleted_at::text AS deleted_at \
+             FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await?;
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "referenceType".to_string(),
+                    Value::String("file".to_string()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
+    }
     Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
@@ -4354,6 +4402,34 @@ pub async fn recycle_id_delete(
             ]),
         ))));
     }
+    // t193：文件空间域（x_file）第三支，归属校 creator，永久删除 = 物理删行。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
     Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
@@ -4405,6 +4481,31 @@ pub async fn recycle_id_resume(
         client
             .execute(
                 "UPDATE x_cms_data_document SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // t193：文件空间域（x_file）第三支，恢复即 deleted_at 归 NULL（update_time 是 text 列，不写）。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE x_file SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
                 &[&id],
             )
             .await
