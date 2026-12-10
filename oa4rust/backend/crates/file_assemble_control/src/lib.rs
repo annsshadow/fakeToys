@@ -3767,10 +3767,39 @@ pub async fn file_id_binary_base64(
 #[allow(non_snake_case)]
 pub async fn file_id_download(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    // t141：x_file（文件空间域）的字节在 BlobStorage（x_file.path 即 storage key），
+    // 先按 x_file 归属读取；未命中再回退 FILE_FILE.content（附件域）分支。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let x_row = client
+        .query_opt(
+            "SELECT id, name, path, creator FROM x_file WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = x_row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        // 与 delete_file 同一归属口径：本人或 admin，否则 403。
+        shared::middleware::require_owner(&pool, &sess, &creator).await?;
+        let name: String = row.get::<_, Option<String>>("name").unwrap_or_default();
+        let key: String = row.get::<_, Option<String>>("path").unwrap_or_default();
+        let storage = shared::storage::storage_with_pool(pool.0.clone());
+        // 元数据在、字节读不到：如实 404，绝不回空 body 200。
+        let bytes = u2_read_blob(storage.as_ref(), &key).await?;
+        return Ok(axum::response::Response::builder()
+            .status(axum::http::StatusCode::OK)
+            .header("Content-Type", mime_for_file_name(&name))
+            .header(
+                "Content-Disposition",
+                shared::response::attachment_disposition(&name),
+            )
+            .body(axum::body::Body::from(bytes))
+            .unwrap());
+    }
     let row = client
         .query_opt(
             "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
@@ -3780,7 +3809,7 @@ pub async fn file_id_download(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            require_file_read_owner(&pool, &session, &row).await?;
+            require_file_read_owner(&pool, &sess, &row).await?;
             let content: Option<String> = row.get("content");
             let mime: String = row
                 .get::<_, Option<String>>("mime_type")
@@ -3813,7 +3842,7 @@ pub async fn file_id_download_stream(
     session: Extension<shared::session::Session>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    file_id_download(pool, session, axum::extract::Path(id)).await
+    file_id_download(pool, Some(session), axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
@@ -4864,6 +4893,45 @@ fn u2_ext_of(filename: &str) -> String {
     filename.rsplit('.').next().unwrap_or("bin").to_string()
 }
 
+/// t141：x_file 只存文件名（无 mime 列），下载时按后缀给 Content-Type。
+fn mime_for_file_name(name: &str) -> &'static str {
+    match u2_ext_of(name).to_ascii_lowercase().as_str() {
+        "txt" | "log" => "text/plain; charset=utf-8",
+        "md" => "text/markdown; charset=utf-8",
+        "csv" => "text/csv; charset=utf-8",
+        "json" => "application/json",
+        "xml" => "application/xml",
+        "html" | "htm" => "text/html; charset=utf-8",
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "zip" => "application/zip",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "mp3" => "audio/mpeg",
+        "mp4" => "video/mp4",
+        _ => "application/octet-stream",
+    }
+}
+
+/// 读取 BlobStorage 字节；读不到如实 404（元数据行存在 ≠ 字节存在）。
+async fn u2_read_blob(
+    storage: &dyn shared::storage::BlobStorage,
+    key: &str,
+) -> Result<Vec<u8>, AppError> {
+    storage.get(key).await.map_err(|e| {
+        tracing::warn!(key, error = %e, "blob read failed");
+        AppError::NotFound
+    })
+}
+
 /// put + 回读校验。DB 占位后端 put 无副作用且 get 必然 Err —— 在此显式失败，
 /// 避免产生"上传成功但内容丢失"的假成功响应。
 async fn u2_persist_verified(
@@ -5282,10 +5350,39 @@ pub async fn u2_attachment2_delete(
 #[allow(non_snake_case)]
 pub async fn u2_file_delete_by_id(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t141：先按 x_file（文件空间域）归属软删；未命中再回退 FILE_FILE（附件域）。
+    // 两个域各自可删，删 x_file 时绝不触碰 FILE_FILE 的同名 id 行。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let x_row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = x_row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &creator).await?;
+        let deleted = client
+            .execute(
+                "UPDATE x_file SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL",
+                &[&id],
+            )
+            .await?;
+        if deleted == 0 {
+            return Ok(Json(ActionResult::error("file not found")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
@@ -5297,7 +5394,7 @@ pub async fn u2_file_delete_by_id(
         return Ok(Json(ActionResult::error("file not found")));
     };
     let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &owner).await?;
+    shared::middleware::require_owner(&pool, &sess, &owner).await?;
     client
         .execute("UPDATE FILE_FILE SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
