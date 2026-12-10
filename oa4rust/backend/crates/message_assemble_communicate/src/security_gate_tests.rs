@@ -640,7 +640,11 @@ mod security_gate_tests {
             }
         }
 
-        let out = crate::receive_list(Extension(pool.clone()), p(consume))
+        let out = crate::receive_list(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(consume))),
+            p(consume),
+        )
             .await
             .unwrap();
         let data = out.0.data.expect("成功信封必有 data");
