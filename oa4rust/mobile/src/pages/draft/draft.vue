@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { type DraftRow, draftApi } from '@/services'
 import { readableProcessName } from '@/services/processDisplayName'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { describeLoadError } from '@/utils/loadList'
 
 /** 后端 page_window：page 从 1 开始；列表接口的 count 是总数，不是页长。 */
@@ -45,10 +46,11 @@ function processNameOf(row: DraftRow): string {
   return cleaned === '未命名流程' ? '—' : cleaned
 }
 
-/** 列表只投影 id/createTime/updateTime：缺失显示「—」，不把字段名当值。 */
+/** 列表只投影 id/createTime/updateTime：缺失显示「—」，不把字段名当值；有值统一到分钟精度（复用 t128 的 formatDateTime）。 */
 function timeOf(row: DraftRow): string {
   const raw = row.updateTime || row.createTime
-  return typeof raw === 'string' && raw.trim() ? raw : '—'
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  return text ? formatDateTime(text) : '—'
 }
 
 async function load() {
