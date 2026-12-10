@@ -71,6 +71,21 @@ function countFrom(source: string): number {
 function detailEntries(r: Row): Array<[string, unknown]> {
   return Object.entries(r).filter(([key]) => !/^(?:mobile|email)$/i.test(key))
 }
+const FIELD_LABELS: Record<string, string> = {
+  id: '标识',
+  name: '名称',
+  title: '标题',
+  category: '分类',
+  categoryName: '栏目',
+  status: '状态',
+  _from: '来源',
+  unitName: '部门',
+  query_type: '类型',
+}
+/** 详情区键名中文化；未登记键原样返回，不隐藏字段、不改写值。 */
+function fieldLabel(key: string): string {
+  return FIELD_LABELS[key] ?? key
+}
 </script>
 
 
@@ -122,11 +137,11 @@ function detailEntries(r: Row): Array<[string, unknown]> {
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       <view v-if="r._from === '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
-        <view v-for="(val, key) in r" :key="key" class="o2-kv-row"><text class="expand-key">{{ key }}</text><text class="expand-val">{{ val }}</text></view>
+        <view v-for="(val, key) in r" :key="key" class="o2-kv-row"><text class="expand-key">{{ fieldLabel(key) }}</text><text class="expand-val">{{ val }}</text></view>
       </view>
       <view v-if="r._from === '全局'" class="o2-cta-link">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
       <view v-if="r._from !== '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
-        <view v-for="entry in detailEntries(r)" :key="entry[0]" class="o2-kv-row"><text class="expand-key">{{ entry[0] }}</text><text class="expand-val">{{ entry[1] }}</text></view>
+        <view v-for="entry in detailEntries(r)" :key="entry[0]" class="o2-kv-row"><text class="expand-key">{{ fieldLabel(entry[0]) }}</text><text class="expand-val">{{ entry[1] }}</text></view>
       </view>
       <view v-if="r._from !== '全局'" class="o2-cta-link">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
     </view>

@@ -74,7 +74,7 @@ describe('R70 全局搜索结果卡片死交互修复契约', () => {
   it('决定性：展开区遍历真实行字段（按名取值）不硬编码伪造字段', () => {
     const cardBlock = tpl.slice(tpl.indexOf('class="card"'))
     expect(cardBlock).toContain('v-for="(val, key) in r"')
-    expect(cardBlock).toContain('{{ key }}')
+    expect(cardBlock).toContain('{{ fieldLabel(key) }}')
     expect(cardBlock).toContain('{{ val }}')
     expect(cardBlock).not.toMatch(/\br\.\w+\s*=\s*['"]/)
   })
