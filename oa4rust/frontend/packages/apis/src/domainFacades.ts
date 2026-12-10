@@ -242,6 +242,9 @@ export const contentCenterService = {
     ),
   // R31：内容栏目列表 GET /cms/core/entity/column/list（fixture L661、backend lib.rs:890）。
   listColumns: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
+  // t152：文档编辑器的栏目下拉选项。与 listColumns 同一读端，但独立成方法：
+  // listColumns 被 R31 契约锁定，其字面量一字节不改。
+  listColumnOptions: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
   // t23/R486：文档域读写门面（cms routes.rs:549-553、563、573）。只追加，不改上面
   // 被 R31/R21/R15/R80 锁定的既有方法；article 域端点不再扩展。
   // t22/R486：当前会话人可见的文档真分页列表。GET /document/list/mine?page=&size=&keyword=&status=
