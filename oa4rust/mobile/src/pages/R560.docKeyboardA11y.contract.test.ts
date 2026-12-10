@@ -61,7 +61,7 @@ describe('R560 doc.vue 8类@tap伪按钮键盘可达修复', () => {
     expect(source).toContain('async function load()')
     expect(source).toContain('async function downloadAttachment(row: Record<string, unknown>)')
     expect(source).toContain('async function downloadAndOpen(row: Record<string, unknown>)')
-    expect(source).toContain('fileApi.fileList(unique)')
+    expect(source).toContain('fileApi.fileList(myFolder())')
     expect(source).toContain('fileApi.attachmentList(unique)')
   })
   it('同页5处原生<button>零改（uni-button另一族排除）；无全局增强器/他页污染', () => {

@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { fileApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { listState } from '@/utils/loadList'
 import { docMetaSize, loadDocLists } from './docFeed'
 
@@ -26,7 +27,9 @@ const attachView = computed(() =>
 )
 
 function myFolder(): string {
-  return session.user?.unique ?? ''
+  // 后端上传端把缺省/空/root 一律落根目录字面量 "root"（file_assemble_control/src/lib.rs），
+  // 人的 unique 不是目录 id，拿它查文档库只会恒空。
+  return 'root'
 }
 
 function nameOf(row: Record<string, unknown>): string {
@@ -39,7 +42,7 @@ function metaOf(row: Record<string, unknown>): string {
   if (sizeText) parts.push(sizeText)
   for (const k of ['createTime', 'creator']) {
     const v = row[k]
-    if (typeof v === 'string' && v) parts.push(v)
+    if (typeof v === 'string' && v) parts.push(k === 'createTime' ? formatDateTime(v) : v)
   }
   return parts.join(' · ')
 }
@@ -51,7 +54,7 @@ async function load() {
   filesError.value = ''
   attachError.value = ''
   const { files, attachments } = await loadDocLists(
-    { fileList: () => fileApi.fileList(unique), attachmentList: () => fileApi.attachmentList(unique) },
+    { fileList: () => fileApi.fileList(myFolder()), attachmentList: () => fileApi.attachmentList(unique) },
     { files: rows.value, attachments: attachRows.value },
   )
   rows.value = files.rows
@@ -402,5 +405,12 @@ function pickFromFilePicker(): void {
 .attach-section,
 .files-section {
   margin-bottom: 24rpx;
+}
+
+/* 暗色：uni-app 原生按钮仍是浅色底，用既有主题令牌覆写（不新增色值）。
+   亮色侧由 App.vue 的 .o2-btn 规则保持不变。 */
+[data-theme='dark'] .o2-btn {
+  background: var(--dark-surface-2);
+  color: var(--color-text-primary);
 }
 </style>
