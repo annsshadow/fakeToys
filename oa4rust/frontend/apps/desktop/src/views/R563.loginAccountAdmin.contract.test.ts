@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R563：账号管理页必须读写登录账号（auth_person）：列表走 /person/list/id/next/100，
+ * R563：账号管理页必须读写登录账号（auth_person）：列表走 /person/list/-/next/100，
  * 锁定态只读服务端 locked，锁定/解锁/重置密码都 PUT /person/**，且重置密码要填新密码并校验。
  * 反证：数据源换回 /users/list、锁定态换回前端 Set、重置密码换回无参 GET，本契约必红。
  */
@@ -22,7 +22,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       H.calls.push({ method: 'get', path, body: undefined })
-      if (path === '/person/list/id/next/100') return Promise.resolve({ data: H.users })
+      if (path === '/person/list/-/next/100') return Promise.resolve({ data: H.users })
       return Promise.resolve({ data: [] })
     },
     post: (path: string, body?: unknown) => { H.calls.push({ method: 'post', path, body }); return Promise.resolve({ data: [] }) },
@@ -76,8 +76,8 @@ const GUARDS: Array<{ id: string; run: (source: string) => string }> = [
   },
   {
     id: '④门面端点与动词',
-    run: () => (!/listLoginAccounts:\s*\(\)\s*=>\s*guardEnvelope\(api\.get\('\/person\/list\/id\/next\/100'\)\)/.test(FACADE_SRC)
-      ? '列表端点不是 GET /person/list/id/next/100'
+    run: () => (!/listLoginAccounts:\s*\(\)\s*=>\s*guardEnvelope\(api\.get\('\/person\/list\/-\/next\/100'\)\)/.test(FACADE_SRC)
+      ? '列表端点不是 GET /person/list/-/next/100'
       : !/setLoginAccountLocked:[\s\S]{0,240}?api\.put\(`\/person\/\$\{encodeURIComponent\(flag\)\}`, \{ locked \}\)/.test(FACADE_SRC)
         ? '锁定未 PUT /person/{flag} {locked}'
         : !/resetLoginAccountPassword:[\s\S]{0,240}?api\.put\(`\/person\/\$\{encodeURIComponent\(flag\)\}\/password`, \{ password \}\)/.test(FACADE_SRC)
@@ -135,7 +135,7 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
 
   it('②运行时：列表走 auth_person 端点，状态列读服务端 locked', async () => {
     const { host, app } = await mountView()
-    expect(H.calls.some((c) => c.method === 'get' && c.path === '/person/list/id/next/100'), '未调登录账号列表端点').toBe(true)
+    expect(H.calls.some((c) => c.method === 'get' && c.path === '/person/list/-/next/100'), '未调登录账号列表端点').toBe(true)
     expect(host.querySelector('[data-testid="am-status"]')?.textContent ?? '', '状态列未显示已锁定').toContain('已锁定')
     app.unmount(); host.remove()
   })

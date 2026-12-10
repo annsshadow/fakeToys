@@ -200,7 +200,7 @@ export const orgPersonService = {
     guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list')),
   // t184：登录账号域（auth_person）。账号管理页只读写这里，锁定/重置密码才对真实登录生效。
   // 列表是 unique_id 游标分页（flag '-' 表示从头），一次取 100 行供前端分页；行含服务端 locked 真值。
-  listLoginAccounts: () => guardEnvelope(api.get('/person/list/id/next/100')),
+  listLoginAccounts: () => guardEnvelope(api.get('/person/list/-/next/100')),
   updateLoginAccount: (flag: string, body: Record<string, unknown> = {}) =>
     guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, body)),
   setLoginAccountLocked: (flag: string, locked: boolean) =>
