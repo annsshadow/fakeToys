@@ -1458,6 +1458,38 @@ mod u2c_tests {
         )
     }
 
+    async fn call_json_body(
+        pool: deadpool_postgres::Pool,
+        method: &str,
+        uri: &str,
+        session: Option<shared::session::Session>,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut app = router(pool);
+        if let Some(sess) = session {
+            app = app.layer(axum::extract::Extension(sess));
+        }
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
     fn ids_of(body: &serde_json::Value) -> Vec<String> {
         body["data"]
             .as_array()
@@ -1997,7 +2029,7 @@ mod u2c_tests {
             .unwrap();
     }
 
-    // ── t82：草稿读真源 x_draft、移交读 pp_c_handover，均按会话人过滤 ──
+    // ── t82：草稿读真源 pp_c_draft（t96 修正读写分表）、移交读 pp_c_handover，均按会话人过滤 ──
 
     #[tokio::test]
     async fn draft_and_handover_my_lists_filter_by_session_person_real_db() {
@@ -2008,27 +2040,17 @@ mod u2c_tests {
         let owner = "t82-owner@u2@P";
         let other = "t82-other@u2@P";
         let client = pool.get().await.unwrap();
-        client.execute("DELETE FROM x_draft WHERE id LIKE 't82-%'", &[]).await.unwrap();
-        client.execute("DELETE FROM x_work WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't82-%' OR xperson LIKE 't82-%'", &[]).await.unwrap();
         client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
-        for (wid, person) in [("t82-work-own", owner), ("t82-work-other", other)] {
-            client
-                .execute(
-                    "INSERT INTO x_work (id, title, process, application, creator) VALUES ($1,$2,'t82-process','t82-app',$3)",
-                    &[&wid, &format!("t82 标题 {person}"), &person],
-                )
-                .await
-                .unwrap();
-        }
-        for (id, work, person, deleted) in [
-            ("t82-draft-own", "t82-work-own", owner, false),
-            ("t82-draft-own-deleted", "t82-work-own", owner, true),
-            ("t82-draft-other", "t82-work-other", other, false),
+        for (xid, person, deleted) in [
+            ("t82-draft-own", owner, false),
+            ("t82-draft-own-deleted", owner, true),
+            ("t82-draft-other", other, false),
         ] {
             client
                 .execute(
-                    "INSERT INTO x_draft (id, work_id, creator, create_time, deleted_at) VALUES ($1,$2,$3, NOW(), CASE WHEN $4 THEN NOW() ELSE NULL END)",
-                    &[&id, &work, &person, &deleted],
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\", creator_person, deleted_at) VALUES ($1,$1,$2,$3,'2026-03-01 00:00:00','2026-03-01 00:00:00',$3, CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[&xid, &format!("t82 草稿 {person}"), &person, &deleted],
                 )
                 .await
                 .unwrap();
@@ -2078,6 +2100,100 @@ mod u2c_tests {
         assert_eq!(status, StatusCode::OK, "{body}");
         assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
 
+        // t96 闭环：保存端写的表必须就是列表端读的表。
+        let (status, body) = call_json_body(
+            pool.clone(),
+            "PUT",
+            "/processplatform/assemble/surface/draft",
+            Some(shared::testing::test_session(owner)),
+            serde_json::json!({"title": "t96 草稿闭环", "process": "t96-process", "data": {"form": "t96", "amount": 42}}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let saved_id = body["data"]["id"].as_str().expect("saved id").to_string();
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(ids_of(&body).contains(&saved_id), "保存的草稿必须出现在我的草稿里: {body}");
+        // 列表读端按 xperson 过滤：保存行对他人不可见。
+        let (status, body) = call_json(pool.clone(), "POST", draft_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).contains(&saved_id), "{body}");
+        // count 是总数而不是当前页行数：owner 现有 2 条未删草稿，page=1&size=1 只返回 1 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/draft/list/my/paging/1/size/1",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body).len(), 1, "{body}");
+        // 详情读端同门：本人 200、他人 403、匿名 401。
+        let detail = format!("/processplatform/assemble/surface/draft/{saved_id}");
+        let (status, body) = call_json(pool.clone(), "GET", &detail, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some(saved_id.as_str()), "{body}");
+        // t96：draft_id 返回保存时的 data（JSON 对象），写端存什么详情就取回什么。
+        assert_eq!(body["data"]["data"]["form"].as_str(), Some("t96"), "{body}");
+        assert_eq!(body["data"]["data"]["amount"].as_i64(), Some(42), "{body}");
+        let (status, _) = call_json(pool.clone(), "GET", &detail, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿详情必须 403");
+        let (status, _) = call_json(pool.clone(), "GET", &detail, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名草稿详情必须 401");
+        let (status, _) = call_json(pool.clone(), "DELETE", &detail, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿不可被删");
+
+        // t96：详情族 4 个可达 handler 的会话门与归属门（draft_mockputtopost 见下）。
+        for uri in [
+            detail.clone(),
+            format!("/processplatform/assemble/surface/draft/list/{saved_id}/next/5"),
+            format!("/processplatform/assemble/surface/draft/list/{saved_id}/prev/5"),
+            format!("/processplatform/assemble/surface/draft/process/{saved_id}"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+            let (status, _) = call_json(pool.clone(), "GET", &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+        }
+        // draft_mockputtopost 的注册路径没有 {id} 段（axum 在进 handler 前就 400），
+        // 直接从 handler 入口验证同一个门。
+        let res = crate::draft_mockputtopost(
+            axum::Extension(pool.clone()),
+            axum::extract::Path(saved_id.clone()),
+            None,
+        )
+        .await;
+        assert!(matches!(res, Err(shared::error::AppError::Unauthorized)), "匿名 mockputtopost 必须 401");
+        let res = crate::draft_mockputtopost(
+            axum::Extension(pool.clone()),
+            axum::extract::Path(saved_id.clone()),
+            Some(axum::Extension(shared::testing::test_session(other))),
+        )
+        .await;
+        assert!(matches!(res, Err(shared::error::AppError::Forbidden)), "他人 mockputtopost 必须 403");
+
+        // 不存在的草稿：admin 过门后仍是原有 draft not found 信封（200 type=error，不是 500）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/draft/t96-does-not-exist",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+
+        // 软删的草稿不出现在 list/my，count 同步减少。
+        let client = pool.get().await.unwrap();
+        client.execute("UPDATE pp_c_draft SET deleted_at = NOW() WHERE xid = $1", &[&saved_id]).await.unwrap();
+        drop(client);
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).contains(&saved_id), "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
         // 移交：保留幽灵表 pp_c_handover，但必须按 xperson 过滤且 count 独立。
         let (status, body) = call_json(pool.clone(), "GET", hand_get, Some(shared::testing::test_session(owner))).await;
         assert_eq!(status, StatusCode::OK, "{body}");
@@ -2094,8 +2210,7 @@ mod u2c_tests {
         assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
 
         let client = pool.get().await.unwrap();
-        client.execute("DELETE FROM x_draft WHERE id LIKE 't82-%'", &[]).await.unwrap();
-        client.execute("DELETE FROM x_work WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't82-%' OR xperson LIKE 't82-%'", &[]).await.unwrap();
         client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
     }
 }
