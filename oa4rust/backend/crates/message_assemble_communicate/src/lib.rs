@@ -3104,7 +3104,7 @@ pub async fn message_inbox_paging_page_size_size(
 
     let rows = client
         .query(
-            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
+            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $3 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
             &[&limit, &offset, &actor],
         )
         .await

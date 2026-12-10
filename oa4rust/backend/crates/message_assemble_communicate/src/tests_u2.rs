@@ -889,7 +889,8 @@ mod u2_tests {
         assert_eq!(body["count"].as_i64(), Some(2), "{body}");
         assert!(!body.to_string().contains("t123 content b other"), "{body}");
         assert_eq!(body["data"][0]["conversationId"].as_str(), Some(conv_a), "{body}");
-        assert_eq!(body["data"][0]["isRead"].as_bool(), Some(false), "{body}");
+        // t138 口径：data[0] 是我发的（恒已读），data[1] 是他人发的且无水位（未读）。
+        assert_eq!(body["data"][0]["isRead"].as_bool(), Some(true), "{body}");
         assert_eq!(body["data"][1]["isRead"].as_bool(), Some(false), "{body}");
 
         // ── 未读：只算别人发的（other 在 A 发 1 条；我自己那条不算；B 不是我的会话）──
@@ -952,6 +953,146 @@ mod u2_tests {
         assert!(!ids(&body).iter().any(|id| id.starts_with("t123-")), "{body}");
 
         // ── 清理 ──
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t138（真库）：列表 isRead 与未读计数必须同口径——自发消息恒为已读。
+    ///
+    /// 缺陷现场：会话没有 x_message_conversation_ext 水位行时，列表 is_read 只判水位，
+    /// 把自己发的消息也标成未读，而 unread/count 有 sender<>actor 返回 0，同屏矛盾。
+    /// 本用例断言三态：自发无水位 → isRead=true 且不计未读；他人无水位 → isRead=false
+    /// 且计未读；匿名 → 401。
+    #[tokio::test]
+    async fn t138_inbox_isread_matches_unread_count() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t138_inbox_isread_matches_unread_count: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t138-me@u2@P";
+        let other = "t138-other@u2@P";
+        let conv = "t138-conv";
+        let msg_me = "t138-msg-me";
+        let msg_other = "t138-msg-other";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't138-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, 't138 conv', 'group', NOW()::text)",
+            &[&conv],
+        )
+        .await
+        .unwrap();
+        for (id, person) in [("t138-mem-me", me), ("t138-mem-other", other)] {
+            c.execute(
+                "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ($1, $2, $3, NOW()::text, NOW()::text)",
+                &[&id, &conv, &person],
+            )
+            .await
+            .unwrap();
+        }
+        // 刻意不写 x_message_conversation_ext：无水位行是本缺陷的现场条件。
+        for (id, content, sender, ts) in [
+            (msg_me, "t138 content me", me, "2000-01-01 00:00:01"),
+            (msg_other, "t138 content other", other, "2000-01-01 00:00:02"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, 'text', $5)",
+                &[&id, &conv, &content, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[&conv, &me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 0, "前置条件：会话无水位行");
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate/message/inbox";
+        let inbox = format!("{base}/paging/1/size/10");
+        let unread = format!("{base}/unread/count");
+
+        // ── 匿名：401 ──
+        for uri in [&inbox, &unread] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+
+        // ── 自发无水位 = 已读；他人无水位 = 未读 ──
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let row_of = |body: &serde_json::Value, id: &str| {
+            body["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["id"].as_str() == Some(id))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null)
+        };
+        assert_eq!(
+            row_of(&body, msg_me)["isRead"].as_bool(),
+            Some(true),
+            "自发消息恒为已读: {body}"
+        );
+        assert_eq!(
+            row_of(&body, msg_other)["isRead"].as_bool(),
+            Some(false),
+            "他人消息无水位应为未读: {body}"
+        );
+        // 行字段形状零变化：既有键都在。
+        for key in [
+            "id",
+            "conversationId",
+            "content",
+            "sender",
+            "type",
+            "createTime",
+            "isRead",
+        ] {
+            assert!(row_of(&body, msg_me).get(key).is_some(), "缺字段 {key}: {body}");
+        }
+        let list_unread_rows = body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["isRead"].as_bool() == Some(false))
+            .count() as i64;
+
+        // ── 未读计数：只算他人发的（self 不计）──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let count = body["data"]["count"].as_i64().unwrap();
+        assert_eq!(count, 1, "只应计他人那 1 条: {body}");
+        assert_eq!(
+            list_unread_rows, count,
+            "顶部未读数必须等于列表里 isRead=false 的行数"
+        );
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
         for sql in cleanup {
             c.execute(sql, &[]).await.unwrap();
         }
