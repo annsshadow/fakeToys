@@ -4,7 +4,7 @@
 <template>
   <div class="search-view page-shell" data-testid="search-business-view">
     <div class="view-header o2-card search-header" data-testid="search-header">
-      <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索</p></div>
+      <div><h1>全局搜索</h1><p class="subtitle">跨查询设计与查询视图的统一检索，并已接入文档、流程与组织</p></div>
     </div>
     <div class="search-panel o2-card" data-testid="search-panel">
       <form class="search-form o2-searchbar" @submit.prevent="doSearch" data-testid="search-form">
@@ -24,12 +24,43 @@
       <div v-else-if="results.length===0&&queried" class="empty-state"><p>未找到结果，请尝试其它关键词</p></div>
       <div v-else-if="results.length>0" class="results" data-testid="search-results">
         <ListLoadError v-if="searchError" mode="banner" :message="searchError" @retry="doSearch" />
+        <div class="result-summary" data-testid="search-result-summary">
+          <span class="rs-total">共 {{ results.length }} 条</span>
+          <span class="rs-domains">文档 {{ countOf('doc') }} · 流程 {{ countOf('process') }} · 组织 {{ countOf('org') }} · 设计 {{ countOf('design') }} · 视图 {{ countOf('view') }}</span>
+        </div>
         <div class="result-tabs" role="tablist" aria-label="结果分类" data-testid="search-results-tabs">
           <details class="result-tab" open>
             <summary role="tab">全部结果</summary>
             <ul class="result-list">
-              <li v-for="r in results" :key="r.id" class="result-item">
+              <li v-for="r in results" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">{{ r.type==='doc'?'📄':r.type==='process'?'⚡':r.type==='org'?'🏢':'📋' }}</div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+              </li>
+            </ul>
+          </details>
+          <details class="result-tab">
+            <summary role="tab">文档</summary>
+            <ul class="result-list">
+              <li v-for="r in results.filter(x=>x.type==='doc')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
+                <div class="ri-icon">📄</div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+              </li>
+            </ul>
+          </details>
+          <details class="result-tab">
+            <summary role="tab">流程</summary>
+            <ul class="result-list">
+              <li v-for="r in results.filter(x=>x.type==='process')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
+                <div class="ri-icon">⚡</div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+              </li>
+            </ul>
+          </details>
+          <details class="result-tab">
+            <summary role="tab">组织</summary>
+            <ul class="result-list">
+              <li v-for="r in results.filter(x=>x.type==='org')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
+                <div class="ri-icon">🏢</div>
                 <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
@@ -37,7 +68,7 @@
           <details class="result-tab">
             <summary role="tab">查询设计</summary>
             <ul class="result-list">
-              <li v-for="r in results.filter(x=>x.type==='design')" :key="r.id" class="result-item">
+              <li v-for="r in results.filter(x=>x.type==='design')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📐</div>
                 <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
               </li>
@@ -46,7 +77,7 @@
           <details class="result-tab">
             <summary role="tab">查询视图</summary>
             <ul class="result-list">
-              <li v-for="r in results.filter(x=>x.type==='view')" :key="r.id" class="result-item">
+              <li v-for="r in results.filter(x=>x.type==='view')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📊</div>
                 <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
               </li>
@@ -61,6 +92,7 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -71,6 +103,7 @@ const results = ref<any[]>([])
 const loading = ref(false)
 const queried = ref(false)
 const searchError = ref('')
+const router = useRouter()
 // R145：连续按回车/连点搜索时旧请求会晚到，这里只让最后一次结果落地。
 const searchRun = createSearchRunner()
 async function doSearch() {
@@ -87,9 +120,16 @@ async function doSearch() {
         const envelope = r?.data ?? {}
         const designList: any[] = Array.isArray(envelope.designList) ? envelope.designList : []
         const viewList: any[] = Array.isArray(envelope.viewList) ? envelope.viewList : []
+        // t89：后端 t88 新增三域分组（信封只增不改）；旧后端缺键时按空数组兜底，不抛错。
+        const docList: any[] = Array.isArray(envelope.docList) ? envelope.docList : []
+        const processList: any[] = Array.isArray(envelope.processList) ? envelope.processList : []
+        const personList: any[] = Array.isArray(envelope.personList) ? envelope.personList : []
         results.value = [
           ...designList.map((d: any) => ({ id: d.id, title: d.name, type: 'design', desc: d.category })),
           ...viewList.map((v: any) => ({ id: v.id, title: v.name, type: 'view', desc: v.category })),
+          ...docList.map((d: any) => ({ id: d.id, title: d.title, type: 'doc', desc: d.category })),
+          ...processList.map((p: any) => ({ id: p.id, title: p.name, type: 'process', desc: p.category })),
+          ...personList.map((p: any) => ({ id: p.id, title: p.name, type: 'org', desc: p.category })),
         ]
       },
       {
@@ -102,6 +142,16 @@ async function doSearch() {
     // 旧实现无 catch：失败时列表原样不动且无任何提示，用户以为「搜到 0 条」。
     searchError.value = describeListError('搜索失败', e)
   }
+}
+// 结果行去向：doc 有详情页；流程定义无独立详情页，落到待办页；组织落到账号管理。
+// design/view 暂无可跳页面，保持原样（不新增假路由）。
+function openResult(r: any) {
+  if (r?.type === 'doc') router.push(`/content/detail/${encodeURIComponent(String(r.id))}?source=document`)
+  else if (r?.type === 'process') router.push('/workbench/todo')
+  else if (r?.type === 'org') router.push('/org/accounts')
+}
+function countOf(type: string) {
+  return results.value.filter((r) => r.type === type).length
 }
 </script>
 <style scoped>
@@ -123,4 +173,7 @@ async function doSearch() {
 .loading-state,.empty-state{padding:40px;text-align:center;color:var(--ink-muted)}
 .loading-state .ai-skeleton-line{height:12px;border-radius:var(--radius-md);background:var(--surface-2)}
 .empty-hint{margin:8px 0 0;color:var(--ink-secondary);font-size:13px}
+.result-summary{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:baseline;color:var(--ink-secondary);font-size:var(--font-size-sm)}
+.rs-total{font-weight:600;color:var(--ink)}
+.result-item:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 </style>
