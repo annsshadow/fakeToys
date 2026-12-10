@@ -36,12 +36,16 @@
             <template v-else>—</template>
           </dd>
           <dt>开始时间</dt><dd data-testid="task-start-time">{{ displayDateTime(basic.start_time) }}</dd>
-          <dt>截止时间</dt><dd data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</dd>
+          <dt>截止时间</dt><dd data-testid="task-due-time">{{ displayDateTime(basic.due_time) }}</dd>
           <template v-if="taskCompleted">
-            <dt>完成时间</dt><dd data-testid="task-completed-time">{{ displayDateTime(basic.end_time) }}</dd>
+            <dt>完成时间</dt><dd data-testid="task-completed-time"><span data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</span></dd>
+          </template>
+          <template v-else-if="basic.end_time">
+            <dt>结束时间</dt><dd data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</dd>
           </template>
           <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
         </dl>
+        <p v-if="displayDateTime(basic.due_time) === '—'" class="detail-note" role="note" data-testid="task-due-note">任务未设置截止时间；完成后显示的是完成时间。</p>
       </section>
 
       <section class="o2-card detail-section" data-testid="task-form-attachments">
@@ -285,4 +289,5 @@ function reload(): void {
 .flow-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .flow-index { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .flow-content { flex-basis: 100%; color: var(--ink-secondary); }
+.detail-note { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 </style>
