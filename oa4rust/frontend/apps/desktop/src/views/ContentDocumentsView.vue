@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, ConfirmDialog } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * 内容中心 · 文档页：列表/详情全部走 document 域真实读写端点，
@@ -247,7 +248,7 @@ async function confirmWrite(): Promise<void> {
                 <td class="o2-cell-strong">{{ String(d.title ?? '—') }}</td>
                 <td>{{ String(d.category_id ?? d.categoryId ?? '—') }}</td>
                 <td>{{ String(d.creator ?? '—') }}</td>
-                <td>{{ String(d.create_time ?? d.createTime ?? '—') }}</td>
+                <td>{{ formatBusinessDateTime(d.create_time ?? d.createTime ?? '—') }}</td>
                 <td><StatusTag :status="String(d.status ?? '')" :label-map="STATUS_LABELS" /></td>
                 <td class="o2-cell-actions">
                   <button v-if="canEdit(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="openEdit(d)">编辑</button>
@@ -274,7 +275,7 @@ async function confirmWrite(): Promise<void> {
           <dt>标题</dt><dd>{{ String(documentDetail.title ?? '—') }}</dd>
           <dt>栏目</dt><dd>{{ String(documentDetail.categoryId ?? '') || '—' }}</dd>
           <dt>提交人</dt><dd>{{ String(documentDetail.creator ?? '—') }}</dd>
-          <dt>创建时间</dt><dd>{{ String(documentDetail.create_time ?? documentDetail.createTime ?? '—') }}</dd>
+          <dt>创建时间</dt><dd>{{ formatBusinessDateTime(documentDetail.create_time ?? documentDetail.createTime ?? '—') }}</dd>
           <dt>状态</dt><dd>{{ String(documentDetail.status ?? '—') }}</dd>
         </dl>
       </section>
