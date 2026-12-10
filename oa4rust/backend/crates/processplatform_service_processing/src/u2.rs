@@ -2537,7 +2537,7 @@ pub async fn work_processing_signal(
     let tx = client.transaction().await?;
     let row = tx
         .query_opt(
-            "SELECT id, person FROM x_task \
+            "SELECT id, person, task_status FROM x_task \
              WHERE work = $1 AND activity_token = $2 AND deleted_at IS NULL FOR UPDATE",
             &[&id, &activity_token],
         )
@@ -2548,6 +2548,9 @@ pub async fn work_processing_signal(
     };
     let task_id: String = row.get("id");
     let assignee = opt_str(&row, "person");
+    // 投影幂等：只对「此前未完成」的任务落已办行。重复打信号仍然照旧刷新状态与写 signal 记录
+    // （既有语义不动），但不会给同一任务插第二行 pp_c_taskcompleted（该表索引全非唯一）。
+    let was_completed = opt_str(&row, "task_status") == "completed";
     u4_require_actor_of(&pool.0, &session, Some(&assignee)).await?;
     tx.execute(
         "UPDATE x_task SET task_status = 'completed', end_time = NOW() WHERE id = $1",
@@ -2555,6 +2558,22 @@ pub async fn work_processing_signal(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t113：完成信号同样是审批完成的一种，必须补已办投影 —— 否则这条路径完成的
+    // 任务在「已办」列表里缺席，surface 的撤回门禁（按 xjob + xperson 查该表）随之失效。
+    if !was_completed {
+        let completed_time = chrono::Local::now()
+            .naive_local()
+            .format("%Y-%m-%d %H:%M:%S")
+            .to_string();
+        crate::insert_taskcompleted_projection(
+            &tx,
+            &task_id,
+            &session.person_unique,
+            &completed_time,
+            "completed",
+        )
+        .await?;
+    }
     record_insert_tx(
         &tx,
         &id,
