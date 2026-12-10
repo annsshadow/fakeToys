@@ -4,6 +4,8 @@
 // 后端 .route() 注册路径快照（含 API_BASE/fmt、format! 前缀还原）。desktop 端点守卫用。
 
 export const REGISTERED_BACKEND_ROUTES: string[] = [
+  '/ai/assemble/control/ann/create',
+  '/ai/assemble/control/ann/delete/{id}',
   '/ai/assemble/control/ann/list',
   '/andfx/moa/sso/token/{token}/enter/{enterId}',
   '/anonymous/document/filter/list/{id}/next/{count}',

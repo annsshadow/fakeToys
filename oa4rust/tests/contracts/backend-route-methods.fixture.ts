@@ -4,6 +4,8 @@
 // path(归一 {} 占位、小写、去尾斜杠) -> 后端注册的 HTTP 方法集。前端方法契约守卫用。
 
 export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
+  '/ai/assemble/control/ann/create': ['POST'],
+  '/ai/assemble/control/ann/delete/{}': ['POST'],
   '/ai/assemble/control/ann/list': ['GET'],
   '/andfx/moa/sso/token/{}/enter/{}': ['GET'],
   '/anonymous/document/filter/list/{}/next/{}': ['PUT'],

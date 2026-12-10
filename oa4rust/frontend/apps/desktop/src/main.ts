@@ -218,6 +218,12 @@ const router = createRouter({
           component: () => import('./views/JPushApp.vue'),
           meta: { title: '通知设置' },
         },
+        {
+          path: '/admin/announcements',
+          name: 'AdminAnnouncements',
+          component: () => import('./views/AnnouncementAdmin.vue'),
+          meta: { title: '公告管理' },
+        },
 
         // 日志与审计：独立一级域，唯一权威路径，不再内嵌系统管理或保留 /admin/logs 别名。
         {
