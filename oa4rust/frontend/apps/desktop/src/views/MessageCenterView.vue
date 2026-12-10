@@ -12,7 +12,7 @@
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">未读 {{ unreadValue ?? '—' }} 条</span></div>
       <ul class="o2-list notice-digest" aria-label="近期消息">
-        <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ?? '—' }}</span></div></li>
+        <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime }}</span></div></li>
       </ul>
     </section>
     <section class="o2-card list-section" role="region" aria-label="消息列表">
@@ -24,7 +24,7 @@
       <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
       <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
       <ul v-else class="o2-list message-rows">
-        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="isUnread(row)" class="o2-pill o2-pill--danger">●未读</span><span v-else class="o2-pill">已读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>会话 {{ conversationLabel(row) }}</span><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ row.createTime ?? '—' }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ row.createTime ?? '—' }}</p></div></li>
+        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="isUnread(row)" class="o2-pill o2-pill--danger">●未读</span><span v-else class="o2-pill">已读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>会话 {{ conversationLabel(row) }}</span><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ timeText(row.createTime) }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ timeText(row.createTime) }}</p></div></li>
       </ul>
     </section>
   </div>
@@ -35,6 +35,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
+import { formatBusinessDateTime, parseServerDate } from '../utils/date'
 import { describeListError } from './listQuery'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 const size = ref(20)
@@ -46,7 +47,10 @@ function noticeText(item: unknown): string { const row = item as Record<string, 
 // t124：已读状态来自后端 per-person 水位的 isRead 字段；缺失时不谎报未读。
 function isUnread(row: any): boolean { return row.isRead === false }
 function conversationLabel(row: any): string { const id = String(row.conversationId ?? ''); return id ? id.slice(0, 8) : '—' }
-const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: row.createTime ?? null })))
+// 时间展示统一为 YYYY-MM-DD HH:mm：先判可解析，再交给既有 formatBusinessDateTime。
+// 该函数解析失败时回落原始值，而本页要求空值/脏值显示「—」，故这里先判一次（不新建格式化逻辑）。
+function timeText(value: unknown): string { return parseServerDate(value) ? formatBusinessDateTime(value) : '—' }
+const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: timeText(row.createTime) })))
 const loadError = computed(() => { const f = [unread, messages].find((q) => q.isError.value); return f ? describeListError('消息中心数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
