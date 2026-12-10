@@ -55,8 +55,9 @@
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
-            <input v-model="formValues[field.key]" :aria-label="field.label" />
+            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="!actionable" />
           </label>
+          <p v-if="!actionable" class="detail-note" role="note" data-testid="task-form-readonly-note">任务不可办理时表单为只读展示。</p>
         </form>
         <p v-else class="state">该任务暂无结构化表单字段，审批动作仍可提交处理意见。</p>
         <h3>附件</h3>
@@ -188,9 +189,20 @@ const formFields = computed<Array<{ key: string; label: string; value: string }>
     .map(([key, value]) => ({ key, label: formFieldLabel(key), value: formValueText(value) }))
 })
 const formValues = reactive<Record<string, string>>({})
+/** 加载时的字段值基线：提交时只回写与基线不同的键，避免把未改动的值再写一遍。 */
+const formBaseline = reactive<Record<string, string>>({})
 watch(formFields, (fields) => {
-  for (const field of fields) if (!(field.key in formValues)) formValues[field.key] = field.value
+  for (const field of fields) {
+    if (!(field.key in formValues)) formValues[field.key] = field.value
+    if (!(field.key in formBaseline)) formBaseline[field.key] = field.value
+  }
 }, { immediate: true })
+/** 用户真正改过的键：与加载基线不同才算脏，未改动返回空对象。 */
+function dirtyFormValues(): Record<string, string> {
+  const changed: Record<string, string> = {}
+  for (const [key, value] of Object.entries(formValues)) if (value !== formBaseline[key]) changed[key] = value
+  return changed
+}
 const formLoading = computed(() => query.isLoading.value)
 const formError = computed(() => loadError.value)
 
@@ -261,7 +273,7 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
   try {
     if (action === 'approve') requireSuccess(await approvalTaskService.approveTask(taskId.value, payload))
     else requireSuccess(await approvalTaskService.rejectTask(taskId.value, payload))
-    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
+    await saveChangedFormValues()
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
@@ -270,6 +282,21 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     actionError.value = describeFailure('提交失败', error)
   } finally {
     submitting.value = false
+  }
+}
+
+/**
+ * 只回写脏字段：先把 formValues 临时收窄为脏键、复用既有回写调用，再恢复界面状态；
+ * 无改动时完全跳过 saveFormData。
+ */
+async function saveChangedFormValues(): Promise<void> {
+  const snapshot = { ...formValues }
+  const changed = dirtyFormValues()
+  for (const key of Object.keys(formValues)) if (!(key in changed)) delete formValues[key]
+  try {
+    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
+  } finally {
+    Object.assign(formValues, snapshot)
   }
 }
 
