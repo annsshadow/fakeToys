@@ -1088,6 +1088,142 @@ mod u2_tests {
         }
     }
 
+    // ── t147：x_file 三处创建/上传 INSERT 必须写 update_time ─────────────────────
+
+    /// t147：multipart 上传（文件名可控，便于按 t147- 前缀清理）。
+    async fn t147_upload(pool: deadpool_postgres::Pool) -> (StatusCode, serde_json::Value) {
+        let body = Body::from(
+            "--xboundary\r\n\
+             Content-Disposition: form-data; name=\"file\"; filename=\"t147-upload.txt\"\r\n\
+             Content-Type: text/plain\r\n\r\nhello t147\r\n--xboundary--\r\n",
+        );
+        let response = crate::router(pool)
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/upload")
+                    .method("POST")
+                    .header("content-type", "multipart/form-data; boundary=xboundary")
+                    .extension(test_session())
+                    .body(body)
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    /// t147：经真实 router 发 JSON 请求（带会话）。
+    async fn t147_call(
+        pool: deadpool_postgres::Pool,
+        uri: &str,
+        body: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let response = crate::router(pool)
+            .layer(axum::extract::Extension(test_session()))
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn t147_x_file_create_sets_update_time_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        // 上次（红跑失败的）残留也一并清掉：按 name 前缀定位，再按元数据推出 blob key。
+        for sql in [
+            "DELETE FROM x_blob_storage WHERE storage_key IN \
+             (SELECT 'attachment/' || id || '/t147-upload.txt' FROM x_file WHERE name = 't147-upload.txt')",
+            "DELETE FROM x_file WHERE name LIKE 't147-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+
+        // ① multipart 上传路径（lib.rs upload_file）。
+        let (status, body) = t147_upload(pool.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let upload_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ② file/create 路径（lib.rs create_file）。
+        let (status, body) = t147_call(
+            pool.clone(),
+            "/file/assemble/control/file/create",
+            r#"{"name":"t147-create.txt","path":"t147/create.txt","size":3,"folderId":"root"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let create_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ③ core entity create 路径（lib.rs create_file_entity）。
+        let (status, body) = t147_call(
+            pool.clone(),
+            "/file/core/entity/file/create",
+            r#"{"name":"t147-entity.txt","path":"t147/entity.txt","size":3,"folderId":"root"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let entity_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        for (label, id) in [
+            ("upload", &upload_id),
+            ("create", &create_id),
+            ("entity", &entity_id),
+        ] {
+            let row = client
+                .query_one(
+                    "SELECT update_time::text AS ut, \
+                            (update_time IS NOT NULL AND btrim(update_time) <> '') AS has_update, \
+                            (update_time::timestamptz >= create_time::timestamptz) AS not_before \
+                     FROM x_file WHERE id = $1",
+                    &[id],
+                )
+                .await
+                .unwrap();
+            let ut: Option<String> = row.get("ut");
+            assert!(
+                row.get::<_, Option<bool>>("has_update").unwrap_or(false),
+                "{label}: update_time must be non-empty, got {ut:?}"
+            );
+            assert!(
+                row.get::<_, Option<bool>>("not_before").unwrap_or(false),
+                "{label}: update_time must be >= create_time"
+            );
+        }
+
+        // 清理：按 name 前缀删 blob 与元数据行。
+        for sql in [
+            "DELETE FROM x_blob_storage WHERE storage_key IN \
+             (SELECT 'attachment/' || id || '/t147-upload.txt' FROM x_file WHERE name = 't147-upload.txt')",
+            "DELETE FROM x_file WHERE name LIKE 't147-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
+
     // ── t51：回收站覆盖文档域（x_cms_data_document）与双域恢复/清理──────────
 
     fn with_session(pool: deadpool_postgres::Pool, person: &str) -> axum::Router {
