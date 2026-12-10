@@ -1244,3 +1244,191 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
             .unwrap();
     }
 }
+
+// ═══ t108：登录记录读端点必须过会话门 + person_id 归属收窄 ═══
+// 缺陷：GET /organization/assemble/control/loginrecord/{stream} 曾无会话门且只按 stream
+// 过滤，任何登录用户可读全库他人登录 IP；修复后非 admin 只看自己，admin 保留审计全量。
+
+async fn t108_read(
+    pool: deadpool_postgres::Pool,
+    person_unique: Option<&str>,
+    stream: &str,
+) -> Result<shared::response::ActionResult<serde_json::Value>, shared::error::AppError> {
+    let session = person_unique.map(|p| axum::Extension(shared::testing::test_session(p)));
+    crate::loginrecord_stream(
+        axum::Extension(pool),
+        session,
+        axum::extract::Path(stream.to_string()),
+    )
+    .await
+    .map(|axum::Json(v)| v)
+}
+
+#[tokio::test]
+async fn loginrecord_stream_requires_session_before_db() {
+    // dead pool：会话门必须插在读库之前，否则这里会得到 Internal/500 而不是 401。
+    let result = t108_read(build_test_pool(), None, "t108-stream").await;
+    assert!(
+        matches!(result, Err(shared::error::AppError::Unauthorized)),
+        "无会话必须 401，实得 {:?}",
+        result.err()
+    );
+}
+
+#[tokio::test]
+async fn loginrecord_stream_narrows_to_self_unless_admin() {
+    if !shared::testing::is_db_available().await {
+        eprintln!(
+            "skipping loginrecord_stream_narrows_to_self_unless_admin: DATABASE_URL not reachable"
+        );
+        return;
+    }
+    let pool = shared::testing::test_pool();
+    let client = pool.get().await.unwrap();
+
+    const SELF: &str = "t108-self";
+    const OTHER: &str = "t108-other";
+    const ADMIN: &str = "t108-admin";
+    const ADMIN_ROLE: &str = "t108-role-admin";
+    const STREAM: &str = "t108-stream";
+    const REAL_STREAM: &str = "e2e-org-seed";
+    const SEEDED_E2E_ID: &str = "t108-e2e-seed";
+
+    // 清理（幂等）：只动 t108- 前缀数据。
+    client
+        .execute("DELETE FROM x_org_login_record WHERE stream = $1", &[&STREAM.to_string()])
+        .await
+        .unwrap();
+    client
+        .execute("DELETE FROM x_org_login_record WHERE id = $1", &[&SEEDED_E2E_ID.to_string()])
+        .await
+        .unwrap();
+
+    // 夹具人：本人 / 他人 / admin（admin 判定口径：unique_id 命中 + admin 角色）。
+    for uid in [SELF, OTHER, ADMIN] {
+        client
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid.to_string()])
+            .await
+            .unwrap();
+        shared::testing::upsert_fixture_person(&client, uid, uid, "t108 登录记录夹具").await;
+    }
+    client
+        .execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ($1, 'admin', false) \
+             ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+            &[&ADMIN_ROLE.to_string()],
+        )
+        .await
+        .unwrap();
+    client
+        .execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, $2, 't108-unit') \
+             ON CONFLICT DO NOTHING",
+            &[&ADMIN.to_string(), &ADMIN_ROLE.to_string()],
+        )
+        .await
+        .unwrap();
+
+    // 同一 stream：本人 2 行 + 他人 2 行。
+    for (id, person, ip) in [
+        ("t108-login-self-1", SELF, "10.108.0.1"),
+        ("t108-login-self-2", SELF, "10.108.0.2"),
+        ("t108-login-other-1", OTHER, "10.108.0.3"),
+        ("t108-login-other-2", OTHER, "10.108.0.4"),
+    ] {
+        client
+            .execute(
+                "INSERT INTO x_org_login_record (id, person_id, stream, login_time, ip, device) \
+                 VALUES ($1, $2, $3, NOW(), $4, 't108-device')",
+                &[&id.to_string(), &person.to_string(), &STREAM.to_string(), &ip.to_string()],
+            )
+            .await
+            .unwrap();
+    }
+
+    // 本人会话：只看得到自己的 2 行（含 IP），看不到他人。
+    let mine = t108_read(pool.clone(), Some(SELF), STREAM).await.unwrap();
+    let mine_value = mine.data.expect("缺 data");
+    let arr = mine_value.as_array().expect("data array");
+    assert_eq!(arr.len(), 2, "非 admin 只应看到本人 2 行，实得 {arr:?}");
+    assert!(arr.iter().all(|r| r["personId"] == SELF));
+    assert!(
+        arr.iter().all(|r| r["personId"] != OTHER),
+        "不得跨人读他人登录记录"
+    );
+    let mut ips: Vec<&str> = arr.iter().filter_map(|r| r["ip"].as_str()).collect();
+    ips.sort();
+    assert_eq!(ips, vec!["10.108.0.1", "10.108.0.2"], "只能出现本人 IP");
+
+    // 他人会话：同样只看得到自己的。
+    let theirs = t108_read(pool.clone(), Some(OTHER), STREAM).await.unwrap();
+    let theirs_value = theirs.data.expect("缺 data");
+    let theirs_arr = theirs_value.as_array().unwrap();
+    assert_eq!(theirs_arr.len(), 2);
+    assert!(theirs_arr.iter().all(|r| r["personId"] == OTHER));
+
+    // admin：保留审计全量（4 行）。
+    let all = t108_read(pool.clone(), Some(ADMIN), STREAM).await.unwrap();
+    assert_eq!(
+        all.data.expect("缺 data").as_array().unwrap().len(),
+        4,
+        "admin 必须看到该 stream 的全部 4 行"
+    );
+
+    // 真实 stream 双视角：非 admin → 0 行；admin → 全部（真机 21 行；本地库为空时补种 1 行）。
+    let real_before: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_org_login_record WHERE stream = $1",
+            &[&REAL_STREAM.to_string()],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    let seeded = real_before == 0;
+    if seeded {
+        client
+            .execute(
+                "INSERT INTO x_org_login_record (id, person_id, stream, login_time, ip, device) \
+                 VALUES ($1, 'e2e-org-seed-001', $2, NOW(), '127.0.0.1', 'e2e-seed')",
+                &[&SEEDED_E2E_ID.to_string(), &REAL_STREAM.to_string()],
+            )
+            .await
+            .unwrap();
+    }
+    let real_total = real_before + if seeded { 1 } else { 0 };
+    let non_admin_real = t108_read(pool.clone(), Some(SELF), REAL_STREAM).await.unwrap();
+    assert!(
+        non_admin_real.data.expect("缺 data").as_array().unwrap().is_empty(),
+        "非 admin 读真实 stream 必须 0 行（跨人不可读）"
+    );
+    let admin_real = t108_read(pool.clone(), Some(ADMIN), REAL_STREAM).await.unwrap();
+    assert_eq!(
+        admin_real.data.expect("缺 data").as_array().unwrap().len() as i64,
+        real_total.min(100),
+        "admin 必须保留真实 stream 的审计全量"
+    );
+
+    // 清理。
+    client
+        .execute("DELETE FROM x_org_login_record WHERE stream = $1", &[&STREAM.to_string()])
+        .await
+        .unwrap();
+    client
+        .execute("DELETE FROM x_org_login_record WHERE id = $1", &[&SEEDED_E2E_ID.to_string()])
+        .await
+        .unwrap();
+    client
+        .execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN.to_string()])
+        .await
+        .unwrap();
+    client
+        .execute("DELETE FROM auth_role WHERE id = $1", &[&ADMIN_ROLE.to_string()])
+        .await
+        .unwrap();
+    for uid in [SELF, OTHER, ADMIN] {
+        client
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid.to_string()])
+            .await
+            .unwrap();
+    }
+}

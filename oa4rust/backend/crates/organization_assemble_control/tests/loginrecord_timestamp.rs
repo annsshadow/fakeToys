@@ -93,6 +93,7 @@ async fn loginrecord_stream_decodes_timestamp_login_time() {
     let pool = fresh_scratch().await;
     let res = organization_assemble_control::loginrecord_stream(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("o37e-person"))),
         Path(STREAM.to_string()),
     )
     .await
