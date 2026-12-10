@@ -2881,16 +2881,32 @@ pub async fn readcompleted_id(
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
+/// 流转记录（`GET record/{job}/{job}`，PSP-R7 无门读族）。
+///
+/// **语义判断（不改现状）**：路径里的 `job_id` 在本端点被当作 **`x_record.record_type`**
+/// 的过滤值使用（`WHERE record_type = $1`），不是实体 ID，也不是 `x_job` 的主键。
+/// 这与 `record/job/{job}/manage` 等按 job 实体取数的端点不同；是否应当改为按 work /
+/// 实体 job 取数属行为对齐问题，超出本次「补门」范围，故保留原谓词。
+/// 因为它没有可跳转的属主，本端点只能按 `x_record.creator` 这一行级归属收窄：
+/// 无会话 401（先于任何 SQL，可离线证）；有会话时本人记录或 admin
+/// （与同文件 `record_id` 同口径：`creator` 为空/空白的历史脏行只留给 admin，
+/// 不把数据缺陷洗成「人人可读」）。
 #[allow(non_snake_case)]
 pub async fn record_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _s1)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, work_id, task_id, record_type, content, creator, create_time FROM x_record WHERE record_type = $1",
-            &[&job_id],
+            &format!(
+                "SELECT id, work_id, task_id, record_type, content, creator, create_time FROM x_record \
+                  WHERE record_type = $1 \
+                    AND (NULLIF(BTRIM(creator), '') = $2 OR {U4_ADMIN_EXISTS})"
+            ),
+            &[&job_id, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2903,11 +2919,20 @@ pub async fn record_job_job(
     )))
 }
 
+/// 流转记录（`POST record/task/processing`）：body 里只有 `taskId`，没有 work。
+///
+/// 归属：先按 task 取「流程双方」——`x_task.person`（负责人）或 `x_work.creator`
+/// （发起人），admin 兜底；复用第十六批的 `u4_task_read_row`，与 task 族 GET 面同口径。
+/// 有 task 归属后才查 `x_record`：任一登录用户凭 taskId 就能读到他人审批记录正文
+/// （真机 `record/complete/complete` 曾一次返回 718 行）的路径到此为止。
+/// 空 `taskId` 无可判归属，维持旧的空列表成功信封（不引入 404 噪点）。
 #[allow(non_snake_case)]
 pub async fn record_task_processing(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let task_id = body
         .get("taskId")
@@ -2915,6 +2940,19 @@ pub async fn record_task_processing(
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
+    if task_id.trim().is_empty() {
+        return Ok(Json(ActionResult::legacy_success(
+            Value::Array(Vec::new()),
+            0,
+            0,
+        )));
+    }
+    if u4_task_read_row(&client, &task_id, &session.person_unique)
+        .await?
+        .is_none()
+    {
+        return Err(u4_row_exists_error(&client, "x_task", &task_id).await);
+    }
     let rows = client
         .query(
             "SELECT id, work_id, task_id, record_type, content, creator, create_time FROM x_record WHERE task_id = $1 AND record_type = $2 ORDER BY create_time DESC",
@@ -2931,11 +2969,20 @@ pub async fn record_task_processing(
     )))
 }
 
+/// 流转记录（`POST record/processing/{work}`）。
+///
+/// 归属：work 键沿用 `u4_require_work_owner`（严格校 `x_work.creator`，admin 旁路，
+/// 空发起人/无 work 行只允许 admin）——先判 work 归属再读 `x_record`，无会话 401。
+/// 不再额外叠 `x_record.creator = 本人`：work 下的 processing 记录本来就由流程双方
+/// 各自写入（handler 写、发起人看），按 creator 过滤会把发起人自己的审批轨迹滤掉，
+/// 属语义倒退；这里收的是「谁能读这个 work 的记录」，不是「谁写的记录」。
 #[allow(non_snake_case)]
 pub async fn record_work_processing(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -2953,11 +3000,17 @@ pub async fn record_work_processing(
     )))
 }
 
+/// 流转记录（`GET record/terminate/{work}`，GET 上挂的只读族）。
+///
+/// 归属口径同 `record_work_processing`：`u4_require_work_owner` 校 `x_work.creator`，
+/// admin 旁路，无 work 行/空发起人只允许 admin；无会话 401（先于任何 SQL）。
 #[allow(non_snake_case)]
 pub async fn record_work_terminate(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4608,3 +4661,5 @@ mod tests_generated;
 mod tests_manual;
 #[cfg(test)]
 mod tests_projection_backfill;
+#[cfg(test)]
+mod tests_u2;
