@@ -958,4 +958,217 @@ mod u2_tests {
         )
         .await;
     }
+
+    /// t88：POST /queryview/search 要真正覆盖文档 / 流程 / 组织三域。
+    /// 信封只增不改 —— designList/viewList 保持既有形状，新增 docList/processList/personList。
+    #[tokio::test]
+    async fn u2_queryview_search_covers_document_process_person_real_db() {
+        use shared::testing::test_pool as tp;
+        if !is_db_available().await {
+            eprintln!("skipping u2_queryview_search_covers_document_process_person_real_db: db not reachable");
+            return;
+        }
+        // 唯一检索词，避免与库里既有数据互相干扰。
+        const KEY: &str = "t88srch";
+        let pub_doc = "t88srch-doc-published";
+        let draft_doc = "t88srch-doc-draft";
+        let dead_doc = "t88srch-doc-deleted";
+        let proc_id = "t88srch-proc";
+        let person_by_name = "t88srch-person-name";
+        let person_by_mobile = "t88srch-person-mobile";
+        // 只用于证明「mobile 参与匹配」，不属于任何真实号码段。
+        let mobile_token = "t88srch-mobile-token";
+
+        {
+            let client = tp().get().await.unwrap();
+            cleanup(
+                &client,
+                &[
+                    "DELETE FROM x_cms_data_document WHERE id LIKE 't88srch-doc-%'",
+                    "DELETE FROM x_process_definition WHERE id = 't88srch-proc'",
+                    "DELETE FROM x_org_person WHERE id LIKE 't88srch-person-%'",
+                ],
+            )
+            .await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status)                      VALUES ($1, $2, '', $3, 'published')",
+                    &[&pub_doc, &"T88SRCH Published Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status)                      VALUES ($1, $2, '', $3, 'draft')",
+                    &[&draft_doc, &"T88SRCH Draft Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status, deleted_at)                      VALUES ($1, $2, '', $3, 'published', NOW())",
+                    &[&dead_doc, &"T88SRCH Deleted Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_process_definition (id, name, category) VALUES ($1, $2, $3)",
+                    &[&proc_id, &"T88SRCH Process", &"t88srch-cat"],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
+                    &[&person_by_name, &"T88SRCH Person", &"00000000000", &"t88srch-unit"],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
+                    &[&person_by_mobile, &"Ordinary Name", &mobile_token, &"t88srch-unit"],
+                )
+                .await
+                .unwrap();
+        }
+
+        let search = |sess: Option<Session>| async move {
+            call(
+                "POST",
+                "/queryview/search",
+                Some(json!({ "key": KEY })),
+                sess,
+            )
+            .await
+        };
+        let ids = |list: &serde_json::Value| -> Vec<String> {
+            match list.as_array() {
+                Some(rows) => rows
+                    .iter()
+                    .filter_map(|r| r.get("id").and_then(|v| v.as_str()).map(str::to_string))
+                    .collect(),
+                None => Vec::new(),
+            }
+        };
+
+        // ── 属主视角：published + 自己的 draft 可见，软删文档不可见 ──
+        let (status, json) = search(Some(session(OWNER))).await;
+        assert_eq!(status, StatusCode::OK, "owner search: {json}");
+        let data = &json["data"];
+        assert!(data["docList"].is_array(), "docList must be an array");
+        assert!(data["processList"].is_array(), "processList must be an array");
+        assert!(data["personList"].is_array(), "personList must be an array");
+        // 信封只增不改：designList/viewList 仍是数组。
+        assert!(data["designList"].is_array());
+        assert!(data["viewList"].is_array());
+        // 匿名与登录两种视角下 designList/viewList 必须逐字一致（既有行为不变）。
+        let owner_design = data["designList"].clone();
+        let owner_views = data["viewList"].clone();
+
+        let own_docs = ids(&data["docList"]);
+        assert!(own_docs.contains(&pub_doc.to_string()), "published doc: {json}");
+        assert!(own_docs.contains(&draft_doc.to_string()), "own draft doc: {json}");
+        assert!(!own_docs.contains(&dead_doc.to_string()), "soft-deleted doc must not match: {json}");
+        let pub_row = data["docList"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == pub_doc)
+            .expect("published doc row");
+        assert_eq!(pub_row["title"], "T88SRCH Published Doc");
+        assert_eq!(pub_row["status"], "published");
+        assert_eq!(pub_row["category"], "");
+        assert!(pub_row.get("content").is_none(), "doc body must never be projected");
+
+        // ── 流程域：真实 category 列透出 ──
+        let proc_row = data["processList"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == proc_id)
+            .unwrap_or_else(|| panic!("process row missing: {json}"));
+        assert_eq!(proc_row["name"], "T88SRCH Process");
+        assert_eq!(proc_row["category"], "t88srch-cat");
+
+        // ── 组织域：id/name/category 三键，绝不带 PII ──
+        let person_rows = data["personList"].as_array().unwrap();
+        let by_name_row = person_rows
+            .iter()
+            .find(|r| r["id"] == person_by_name)
+            .unwrap_or_else(|| panic!("person row missing: {json}"));
+        assert_eq!(by_name_row["name"], "T88SRCH Person");
+        assert_eq!(by_name_row["category"], "t88srch-unit");
+        let row_keys: Vec<&str> = by_name_row
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(row_keys.len(), 3, "person row must only carry id/name/category: {by_name_row}");
+        assert!(!row_keys.contains(&"mobile"), "personList must not leak mobile: {by_name_row}");
+        assert!(!row_keys.contains(&"email"), "personList must not leak email: {by_name_row}");
+        // mobile 参与匹配（只命中不投影）。
+        assert!(
+            person_rows.iter().any(|r| r["id"] == person_by_mobile),
+            "mobile should participate in matching: {json}"
+        );
+        let serialized = data["personList"].to_string();
+        assert!(
+            !serialized.contains(mobile_token),
+            "matched mobile value must never surface: {serialized}"
+        );
+
+        // ── 他人视角：draft 不可见，published 仍可见 ──
+        let (status, json) = search(Some(session(STRANGER))).await;
+        assert_eq!(status, StatusCode::OK, "stranger search: {json}");
+        let stranger_docs = ids(&json["data"]["docList"]);
+        assert!(stranger_docs.contains(&pub_doc.to_string()), "published doc visible to all: {json}");
+        assert!(
+            !stranger_docs.contains(&draft_doc.to_string()),
+            "draft doc must stay hidden from others: {json}"
+        );
+
+        // ── 匿名：三组空数组、不 500 不 403，designList/viewList 行为不变 ──
+        let (anon_status, anon_json) = search(None).await;
+        assert_eq!(anon_status, StatusCode::OK, "anonymous search: {anon_json}");
+        assert_eq!(anon_json["type"], "success");
+        for field in ["docList", "processList", "personList"] {
+            assert_eq!(
+                anon_json["data"][field].as_array().map(Vec::len),
+                Some(0),
+                "anonymous {field} must be empty: {anon_json}"
+            );
+        }
+        assert_eq!(anon_json["data"]["designList"], owner_design);
+        assert_eq!(anon_json["data"]["viewList"], owner_views);
+
+        // ── 空 key：三组空数组，不因 %% 把全库搜出来 ──
+        let (empty_key_status, empty_key_json) = call(
+            "POST",
+            "/queryview/search",
+            Some(json!({ "key": "   " })),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(empty_key_status, StatusCode::OK, "empty key: {empty_key_json}");
+        for field in ["docList", "processList", "personList"] {
+            assert_eq!(
+                empty_key_json["data"][field].as_array().map(Vec::len),
+                Some(0),
+                "empty key must yield empty {field}: {empty_key_json}"
+            );
+        }
+
+        cleanup(
+            &tp().get().await.unwrap(),
+            &[
+                "DELETE FROM x_cms_data_document WHERE id LIKE 't88srch-doc-%'",
+                "DELETE FROM x_process_definition WHERE id = 't88srch-proc'",
+                "DELETE FROM x_org_person WHERE id LIKE 't88srch-person-%'",
+            ],
+        )
+        .await;
+    }
 }
