@@ -1776,5 +1776,183 @@ mod tests_u2 {
 
         cleanup_t177(&pool).await;
     }
+
+    // ── t178：抄送写入必须把收件人归一化成登录账号 ──
+    //
+    // 缺陷（真机）：x_read.person 落的是 x_org_person.id，而读端按登录账号
+    // unique_id 过滤，收件人永远读不到抄送记录（静默丢数据）。
+    //
+    // 本用例用真库自证四件事：
+    //   1. 传 auth_person.unique_id → 落库仍是该 unique_id，createdList 长度 1；
+    //   2. 传 x_org_person.id 且 person 列有值 → 落库是其 person 值；
+    //   3. 传 x_org_person.id 且 person 为 NULL → 不写库，进 unresolvedList，其余人照写；
+    //   4. 同一人重复抄送 → existList 命中，x_read 不增行。
+    const T178_OWNER: &str = "t178-owner";
+    const T178_WORK: &str = "t178-wk-1";
+    const T178_UID: &str = "t178-login";
+    const T178_AUTH_ID: &str = "t178-auth-1";
+    const T178_ORG_LINKED: &str = "t178-org-linked";
+    const T178_ORG_NULL: &str = "t178-org-null";
+
+    type T178Res = axum::Json<shared::response::ActionResult<serde_json::Value>>;
+
+    async fn cleanup_t178(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_read WHERE work_id LIKE 't178-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_work WHERE id LIKE 't178-%'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't178-%'", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM auth_person WHERE id LIKE 't178-%' OR unique_id LIKE 't178-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+    }
+
+    async fn seed_t178(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator) \
+             VALUES ($1, 't178 work', 't178', 't178', 'processing', $2)",
+            &[&T178_WORK, &T178_OWNER],
+        )
+        .await
+        .unwrap();
+        // 登录账号：id 与 unique_id 不同，才能证明归一化不是拿 id 冒充。
+        shared::testing::upsert_fixture_person(&c, T178_AUTH_ID, T178_UID, T178_UID).await;
+        shared::testing::upsert_fixture_person(&c, T178_OWNER, T178_OWNER, T178_OWNER).await;
+        // 组织人员：一行 person 指向登录账号，一行 person 为 NULL。
+        c.execute(
+            "INSERT INTO x_org_person (id, name, person) VALUES ($1, 't178 linked', $2), ($3, 't178 null', NULL)",
+            &[&T178_ORG_LINKED, &T178_UID, &T178_ORG_NULL],
+        )
+        .await
+        .unwrap();
+    }
+
+    async fn read_persons_t178(pool: &Pool) -> Vec<String> {
+        let c = pool.get().await.unwrap();
+        c.query(
+            "SELECT person FROM x_read WHERE work_id = $1 AND deleted_at IS NULL ORDER BY person",
+            &[&T178_WORK],
+        )
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| r.get::<_, String>("person"))
+        .collect()
+    }
+
+    async fn clear_read_t178(pool: &Pool) {
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_read WHERE work_id = $1", &[&T178_WORK])
+            .await
+            .unwrap();
+    }
+
+    async fn read_create_t178(pool: &Pool, persons: &[&str]) -> T178Res {
+        crate::u2::read_create_with_work(
+            Extension(pool.clone()),
+            Some(Extension(sess(T178_OWNER))),
+            axum::extract::Path(T178_WORK.to_string()),
+            axum::Json(json!({ "personList": persons })),
+        )
+        .await
+        .expect("抄送写入必须成功（个体解析失败不得整体失败）")
+    }
+
+    fn data_t178(res: &T178Res) -> &serde_json::Value {
+        res.0
+            .data
+            .as_ref()
+            .unwrap_or_else(|| panic!("抄送响应没有 data"))
+    }
+
+    #[tokio::test]
+    async fn t178_read_create_normalizes_person_to_login_account_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool: Pool = shared::testing::test_pool();
+        cleanup_t178(&pool).await;
+        seed_t178(&pool).await;
+
+        // ── ① 传登录账号 unique_id：原样落库，createdList 长度 1 ──
+        let r = read_create_t178(&pool, &[T178_UID]).await;
+        assert_eq!(
+            read_persons_t178(&pool).await,
+            vec![T178_UID.to_string()],
+            "登录账号形态必须原样落库"
+        );
+        assert_eq!(
+            data_t178(&r)["createdList"].as_array().map(|a| a.len()),
+            Some(1),
+            "createdList 必须恰好一条"
+        );
+        // ── ② 传 x_org_person.id 且 person 有值：落库是 person（登录账号）──
+        clear_read_t178(&pool).await;
+        let r = read_create_t178(&pool, &[T178_ORG_LINKED]).await;
+        assert_eq!(
+            read_persons_t178(&pool).await,
+            vec![T178_UID.to_string()],
+            "组织人员 id 必须经 x_org_person.person 归一化成登录账号，而不是原样落库"
+        );
+        assert_eq!(
+            data_t178(&r)["createdList"].as_array().map(|a| a.len()),
+            Some(1)
+        );
+        assert_eq!(
+            data_t178(&r)["unresolvedList"],
+            json!([]),
+            "全部解析成功时 unresolvedList 必须是空数组"
+        );
+
+        // ── ③ 传 x_org_person.id 且 person 为 NULL：不写库，进 unresolvedList，其余人照写 ──
+        clear_read_t178(&pool).await;
+        let r = read_create_t178(&pool, &[T178_ORG_NULL, T178_UID]).await;
+        assert_eq!(
+            read_persons_t178(&pool).await,
+            vec![T178_UID.to_string()],
+            "未关联登录账号的人不得写入 x_read，其余人必须照常写入"
+        );
+        let unresolved = data_t178(&r)["unresolvedList"]
+            .as_array()
+            .unwrap_or_else(|| panic!("unresolvedList 必须是数组，实得 {}", data_t178(&r)));
+        assert_eq!(unresolved.len(), 1, "恰好一个人未解析：{unresolved:?}");
+        assert_eq!(unresolved[0]["id"], T178_ORG_NULL);
+        assert_eq!(unresolved[0]["reason"], "该人员未关联登录账号");
+        assert_eq!(
+            data_t178(&r)["createdList"].as_array().map(|a| a.len()),
+            Some(1),
+            "其余人仍要写入"
+        );
+
+        // ── ④ 同一人重复抄送：existList 命中，x_read 不增行 ──
+        let before = read_persons_t178(&pool).await.len();
+        let r = read_create_t178(&pool, &[T178_UID]).await;
+        assert_eq!(
+            read_persons_t178(&pool).await.len(),
+            before,
+            "重复抄送不得新增 x_read 行"
+        );
+        assert_eq!(
+            data_t178(&r)["existList"],
+            json!([T178_UID]),
+            "existList 必须命中已存在的人"
+        );
+        assert_eq!(
+            data_t178(&r)["createdList"].as_array().map(|a| a.len()),
+            Some(0)
+        );
+
+        cleanup_t178(&pool).await;
+    }
 }
 
