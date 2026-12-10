@@ -192,7 +192,7 @@
     <section class="modern-section o2-card content-panel" data-testid="attendance-workplaces">
       <div class="pt cfg-pt">
         <span>打卡地点</span>
-        <button class="mini-add" @click="addWorkplace">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('workplace')">+ 新增</button>
       </div>
       <ListLoadError v-if="workplaces.length > 0 && workplaceError" mode="banner" :message="workplaceError" @retry="loadWorkplaces" />
       <ListLoadError v-else-if="workplaces.length === 0 && workplaceError" mode="empty" :message="workplaceError" @retry="loadWorkplaces" />
@@ -207,7 +207,7 @@
     <section class="modern-section o2-card content-panel" data-testid="attendance-settings">
       <div class="pt cfg-pt">
         <span>考勤设置项</span>
-        <button class="mini-add" @click="addSetting">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('setting')">+ 新增</button>
       </div>
       <ListLoadError v-if="settings.length > 0 && settingError" mode="banner" :message="settingError" @retry="loadSettings" />
       <ListLoadError v-else-if="settings.length === 0 && settingError" mode="empty" :message="settingError" @retry="loadSettings" />
@@ -235,12 +235,102 @@
           <button class="cfg-tab" :aria-pressed="moreTab==='v2shift'" :class="{on:moreTab==='v2shift'}" @click="switchMore('v2shift')">v2班次</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='v2leave'" :class="{on:moreTab==='v2leave'}" @click="switchMore('v2leave')">v2请假</button>
         </span>
-        <button class="mini-add" v-if="moreTab==='cycle'" @click="addCycle">+ 新建周期</button>
-        <button class="mini-add" v-if="moreTab==='holiday'" @click="addSelfHoliday">+ 申请假期</button>
-        <button class="mini-add" v-if="moreTab==='v2group'" @click="addGroup">+ 新建考勤组</button>
-        <button class="mini-add" v-if="moreTab==='v2shift'" @click="addShift">+ 新建班次</button>
-        <button class="mini-add" v-if="moreTab==='v2leave'" @click="addLeave">+ 新建请假</button>
+        <button class="mini-add" v-if="moreTab==='cycle'" @click="openConfigForm('cycle')">+ 新建周期</button>
+        <button class="mini-add" v-if="moreTab==='holiday'" @click="openConfigForm('holiday')">+ 申请假期</button>
+        <button class="mini-add" v-if="moreTab==='v2group'" @click="openConfigForm('group')">+ 新建考勤组</button>
+        <button class="mini-add" v-if="moreTab==='v2shift'" @click="openConfigForm('shift')">+ 新建班次</button>
+        <button class="mini-add" v-if="moreTab==='v2leave'" @click="openConfigForm('leave')">+ 新建请假</button>
       </div>
+      <form
+        v-if="configForm.kind"
+        class="o2-searchbar cfg-form"
+        data-testid="attendance-config-form"
+        @submit.prevent="submitConfigForm"
+      >
+        <template v-if="configForm.kind==='workplace'">
+          <div class="cfg-field">
+            <label for="att-name">打卡地点名称</label>
+            <input id="att-name" v-model="configForm.name" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-address">地址（可选）</label>
+            <input id="att-address" v-model="configForm.address" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='setting'">
+          <div class="cfg-field">
+            <label for="att-code">设置项编码</label>
+            <input id="att-code" v-model="configForm.code" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-setting-name">名称（可选）</label>
+            <input id="att-setting-name" v-model="configForm.settingName" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-value">值（可选）</label>
+            <input id="att-value" v-model="configForm.value" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='group'">
+          <div class="cfg-field">
+            <label for="att-group-name">考勤组名称</label>
+            <input id="att-group-name" v-model="configForm.groupName" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='shift'">
+          <div class="cfg-field">
+            <label for="att-shift-name">班次名称</label>
+            <input id="att-shift-name" v-model="configForm.shiftName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-on-duty">上班时间</label>
+            <input id="att-on-duty" v-model="configForm.onDutyTime" type="time" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-off-duty">下班时间</label>
+            <input id="att-off-duty" v-model="configForm.offDutyTime" type="time" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='leave'">
+          <div class="cfg-field">
+            <label for="att-leave-type">请假类型</label>
+            <input id="att-leave-type" v-model="configForm.leaveType" class="cfg-input" placeholder="必填，如 事假/病假" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-start">开始时间</label>
+            <input id="att-leave-start" v-model="configForm.leaveStart" type="datetime-local" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-end">结束时间</label>
+            <input id="att-leave-end" v-model="configForm.leaveEnd" type="datetime-local" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='holiday'">
+          <div class="cfg-field">
+            <label for="att-holiday-date">假期日期</label>
+            <input id="att-holiday-date" v-model="configForm.holidayDate" type="date" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-holiday-reason">事由</label>
+            <input id="att-holiday-reason" v-model="configForm.holidayReason" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='cycle'">
+          <div class="cfg-field">
+            <label for="att-cycle-year">年份</label>
+            <input id="att-cycle-year" v-model="configForm.cycleYear" type="number" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-cycle-month">月份</label>
+            <input id="att-cycle-month" v-model="configForm.cycleMonth" type="number" class="cfg-input" />
+          </div>
+        </template>
+        <p v-if="configForm.error" class="cfg-error" data-testid="attendance-config-error" role="alert">{{ configForm.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">{{ configSubmitText }}</button>
+          <button type="button" class="cfg-cancel" @click="closeConfigForm">取消</button>
+        </div>
+      </form>
       <p class="sync-note">导入记录：当前系统无导入文件产生方，该能力未启用（导入接口只接收行数组，不产生导入文件）。</p>
       <ListLoadError v-if="moreItems.length > 0 && moreError" mode="banner" :message="moreError" @retry="switchMore(moreTab)" />
       <ListLoadError v-else-if="moreItems.length === 0 && moreError" mode="empty" :message="moreError" @retry="switchMore(moreTab)" />
@@ -1458,13 +1548,66 @@ async function loadWorkplaces() {
     workplaceError.value = describeListError('打卡地点加载失败', e)
   }
 }
+type ConfigFormKind = '' | 'workplace' | 'setting' | 'group' | 'shift' | 'leave' | 'holiday' | 'cycle'
+const configForm = ref({
+  kind: '' as ConfigFormKind,
+  error: '',
+  name: '',
+  address: '',
+  code: '',
+  settingName: '',
+  value: '',
+  groupName: '',
+  shiftName: '',
+  onDutyTime: '09:00',
+  offDutyTime: '18:00',
+  leaveType: '',
+  leaveStart: '',
+  leaveEnd: '',
+  holidayDate: '',
+  holidayReason: '',
+  cycleYear: String(new Date().getFullYear()),
+  cycleMonth: String(new Date().getMonth() + 1),
+})
+function openConfigForm(kind: ConfigFormKind) {
+  configForm.value.kind = kind
+  configForm.value.error = ''
+}
+function closeConfigForm() {
+  configForm.value.kind = ''
+  configForm.value.error = ''
+}
+const configSubmitText = computed(() => {
+  const texts: Record<string, string> = {
+    workplace: '新增打卡地点',
+    setting: '新增设置项',
+    group: '新建考勤组',
+    shift: '新建班次',
+    leave: '新建请假',
+    holiday: '提交假期申请',
+    cycle: '新建统计周期',
+  }
+  return texts[configForm.value.kind] ?? '提交'
+})
+async function submitConfigForm() {
+  const kind = configForm.value.kind
+  if (kind === 'workplace') await addWorkplace()
+  else if (kind === 'setting') await addSetting()
+  else if (kind === 'group') await addGroup()
+  else if (kind === 'shift') await addShift()
+  else if (kind === 'leave') await addLeave()
+  else if (kind === 'holiday') await addSelfHoliday()
+  else if (kind === 'cycle') await addCycle()
+}
 async function addWorkplace() {
-  const name = await prompt('打卡地点名称:')
-  if (!name) return
-  const address = await prompt('地址（可选）:', '') ?? ''
+  const name = String(configForm.value.name ?? '').trim()
+  if (!name) { configForm.value.error = '请输入打卡地点名称'; return }
+  const address = String(configForm.value.address ?? '').trim()
   try {
     // 后端 workplace_create 读取 name(必填)/address(可选)，creator 取自会话
-    await api.post('/attendance/assemble/control/workplace', { name, address })
+    await guardedWrite(api.post('/attendance/assemble/control/workplace', { name, address }))
+    toast.success('已新增打卡地点')
+    configForm.value.kind = ''
     loadWorkplaces()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1490,13 +1633,15 @@ async function loadSettings() {
   }
 }
 async function addSetting() {
-  const code = await prompt('设置项编码 (code):')
-  if (!code) return
-  const name = await prompt('名称（可选）:', '') ?? ''
-  const value = await prompt('值（可选）:', '') ?? ''
+  const code = String(configForm.value.code ?? '').trim()
+  if (!code) { configForm.value.error = '请输入设置项编码'; return }
+  const name = String(configForm.value.settingName ?? '').trim()
+  const value = String(configForm.value.value ?? '').trim()
   try {
     // 后端 attendancesetting_create 读取 code(必填)/name/value
-    await api.post('/attendance/assemble/control/attendancesetting', { code, name, value })
+    await guardedWrite(api.post('/attendance/assemble/control/attendancesetting', { code, name, value }))
+    toast.success('已新增设置项')
+    configForm.value.kind = ''
     loadSettings()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1539,6 +1684,8 @@ const moreEndpoints: Record<string, string> = {
 async function switchMore(t: MoreTabKey) {
   moreTab.value = t
   moreError.value = ''
+  configForm.value.kind = ''
+  configForm.value.error = ''
   if (t === 'cycle') {
     // 统计周期无 list/all 端点，仅支持按 id 建/删；切到该标签清空列表，由新建后展示
     moreItems.value = []
@@ -1589,13 +1736,14 @@ async function switchMore(t: MoreTabKey) {
 
 // v2 考勤组：新建（groupName 必填，admin 门禁，落 x_attendance_v2_group）
 async function addGroup() {
-  const groupName = await prompt('考勤组名称 (groupName):', '')
-  if (!groupName) return
+  const groupName = String(configForm.value.groupName ?? '').trim()
+  if (!groupName) { configForm.value.error = '请输入考勤组名称'; return }
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
     )
     toast.success('已新建考勤组')
+    configForm.value.kind = ''
     switchMore('v2group')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1603,10 +1751,10 @@ async function addGroup() {
 }
 // v2 班次：新建（shiftName 必填，admin 门禁，落 x_attendance_v2_shift）
 async function addShift() {
-  const shiftName = await prompt('班次名称 (shiftName):', '')
-  if (!shiftName) return
-  const onDutyTime = await prompt('上班时间 (onDutyTime, 如 09:00):', '09:00') || ''
-  const offDutyTime = await prompt('下班时间 (offDutyTime, 如 18:00):', '18:00') || ''
+  const shiftName = String(configForm.value.shiftName ?? '').trim()
+  if (!shiftName) { configForm.value.error = '请输入班次名称'; return }
+  const onDutyTime = String(configForm.value.onDutyTime ?? '')
+  const offDutyTime = String(configForm.value.offDutyTime ?? '')
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/shift/create', {
@@ -1617,6 +1765,7 @@ async function addShift() {
       }),
     )
     toast.success('已新建班次')
+    configForm.value.kind = ''
     switchMore('v2shift')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1624,14 +1773,15 @@ async function addShift() {
 }
 // v2 请假：新建（leaveType 必填，person 缺省取会话，落 x_attendance_v2_leave）
 async function addLeave() {
-  const leaveType = await prompt('请假类型 (leaveType，如 事假/病假):', '')
-  if (!leaveType) return
-  const startTime = await prompt('开始时间 (startTime, 如 2026-09-22 09:00):', '') || ''
-  const endTime = await prompt('结束时间 (endTime, 如 2026-09-22 18:00):', '') || ''
+  const leaveType = String(configForm.value.leaveType ?? '').trim()
+  if (!leaveType) { configForm.value.error = '请输入请假类型'; return }
+  const startTime = String(configForm.value.leaveStart ?? '')
+  const endTime = String(configForm.value.leaveEnd ?? '')
   try {
     // POST v2/leave —— 新建请假
     await guardedWrite(api.post('/attendance/assemble/control/v2/leave', { leaveType, startTime, endTime }))
     toast.success('已新建请假')
+    configForm.value.kind = ''
     switchMore('v2leave')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1641,12 +1791,13 @@ async function addLeave() {
 // ── 十类功能7：自助假期申请 + 外部考勤同步 ─────────────────────────────────
 // 申请假期（POST attendanceselfholiday，INSERT x_attendance_selfholiday；personId 缺省取会话）
 async function addSelfHoliday() {
-  const holidayDate = await prompt('假期日期 (holidayDate, 如 2026-10-09):', '')
-  if (!holidayDate) return
-  const reason = await prompt('事由 (reason):', '') || ''
+  const holidayDate = String(configForm.value.holidayDate ?? '').trim()
+  if (!holidayDate) { configForm.value.error = '请选择假期日期'; return }
+  const reason = String(configForm.value.holidayReason ?? '').trim()
   try {
     await guardedWrite(api.post('/attendance/assemble/control/attendanceselfholiday', { holidayDate, reason }))
     toast.success('假期申请已提交')
+    configForm.value.kind = ''
     switchMore('holiday')
   } catch (e: any) {
     toast.error(`申请失败: ${e?.message ?? ''}`)
@@ -1772,10 +1923,9 @@ async function deleteMore(it: MoreItem) {
   }
 }
 async function addCycle() {
-  const cycleYear = await prompt('周期年份 (cycleYear):', String(new Date().getFullYear()))
-  if (!cycleYear) return
-  const cycleMonth = await prompt('周期月份 (cycleMonth):', String(new Date().getMonth() + 1))
-  if (!cycleMonth) return
+  const cycleYear = String(configForm.value.cycleYear ?? '').trim()
+  const cycleMonth = String(configForm.value.cycleMonth ?? '').trim()
+  if (!cycleYear || !cycleMonth) { configForm.value.error = '请填写统计周期年份和月份'; return }
   try {
     // 后端 attendancestatisticalcycle_create 读 cycleYear/cycleMonth(必填)/topUnitName/unitName/description
     const r: any = await guardedWrite(
@@ -1785,6 +1935,8 @@ async function addCycle() {
       }),
     )
     const id = r.data?.id
+    configForm.value.kind = ''
+    await switchMore('cycle')
     if (id) {
       // 回读一次确认（GET {id}）
       const g: any = await guardedWrite(api.get(`/attendance/assemble/control/attendancestatisticalcycle/${id}`))
@@ -1918,5 +2070,13 @@ async function deleteDetail(r: R) {
 .cfg-tabs{display:flex;gap:4px}
 .cfg-tab{padding:2px 10px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
 .cfg-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cfg-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;padding:12px;margin:8px 0}
+.cfg-field{display:flex;flex-direction:column;gap:4px}
+.cfg-field label{font-size:12px;color:var(--ink-muted)}
+.cfg-input{min-width:150px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:13px}
+.cfg-error{flex-basis:100%;margin:0;font-size:12px;color:var(--color-error)}
+.cfg-form-actions{display:flex;gap:8px;margin-left:auto}
+.cfg-submit{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer;font-size:13px}
+.cfg-cancel{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:13px}
 .att-note{margin:8px 0;padding:6px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink-secondary)}
 </style>
