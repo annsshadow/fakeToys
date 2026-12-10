@@ -37,6 +37,9 @@
           </dd>
           <dt>开始时间</dt><dd data-testid="task-start-time">{{ displayDateTime(basic.start_time) }}</dd>
           <dt>截止时间</dt><dd data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</dd>
+          <template v-if="taskCompleted">
+            <dt>完成时间</dt><dd data-testid="task-completed-time">{{ displayDateTime(basic.end_time) }}</dd>
+          </template>
           <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
         </dl>
       </section>
@@ -67,7 +70,16 @@
         <h2>流转记录</h2>
         <p v-if="flowLogs.length === 0" class="state">暂无流转记录</p>
         <ol v-else class="flow-log">
-          <li v-for="(row, i) in flowLogs" :key="i">{{ flowText(row) }}</li>
+          <li v-for="(row, i) in flowLogs" :key="i" class="flow-row" data-testid="flow-log-row" :title="flowText(row)">
+            <span class="flow-index">{{ i + 1 }}.</span>
+            <span class="flow-action">{{ flowAction(row) }}</span>
+            <span class="flow-person">办理人：{{ displayPerson(row.person) }}</span>
+            <span class="flow-time">
+              <time v-if="row.createTime" :datetime="String(row.createTime)">{{ flowTime(row) }}</time>
+              <template v-else>时间未知</template>
+            </span>
+            <span v-if="flowContent(row)" class="flow-content">意见：{{ flowContent(row) }}</span>
+          </li>
         </ol>
       </section>
 
@@ -125,6 +137,8 @@ const workId = computed(() => String(basic.value.work || basic.value.workId || b
 const loadError = computed(() => (query.error.value as Error | null)?.message ?? '')
 const actionable = computed(() => isTaskStatusActionable(basic.value.task_status))
 const blockReason = computed(() => (actionable.value ? '' : taskStatusBlockReason(basic.value.task_status)))
+/** 已完成任务的 end_time 是完成时间：追加「完成时间」行，原「截止时间」行按契约保留。 */
+const taskCompleted = computed(() => String(basic.value.task_status ?? '').trim().toLowerCase() === 'completed')
 
 /** 处理人空值（含空串）统一占位，不留空行。 */
 function displayPerson(person: unknown): string {
@@ -199,10 +213,29 @@ function fileUrl(file: Record<string, unknown>): string {
     return ''
   }
 }
+/** 流转行摘要（悬浮提示）：动作（缺省环节名，再缺省标题）· 办理人；空值占位。 */
 function flowText(row: Record<string, unknown>): string {
-  if (row.title) return displayTaskTitle(row.title)
-  const raw = String(row.activityName || row.person || row.activity || '')
-  return raw ? displayActivity(raw) : '—'
+  const head = String(row.action || row.activityName || row.title || row.activity || '').trim()
+  const who = String(row.person || '').trim()
+  return [head, who].filter(Boolean).join(' · ') || '—'
+}
+/** 流转行动作：后端 action 已中文化；缺省用环节名，两者皆空才回落标题。 */
+function flowAction(row: Record<string, unknown>): string {
+  const action = String(row.action ?? '').trim()
+  if (action) return action
+  const activity = String(row.activityName || row.activity || '').trim()
+  if (activity) return displayActivity(activity)
+  const title = String(row.title ?? '').trim()
+  return title ? displayTaskTitle(title) : '动作未知'
+}
+/** 流转行时间：服务端时间截到分钟；缺值如实说未知，不伪造时间。 */
+function flowTime(row: Record<string, unknown>): string {
+  const raw = String(row.createTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '时间未知'
+}
+/** 流转行意见：后端 content 原文；空值返回空串，模板据此整段隐藏。 */
+function flowContent(row: Record<string, unknown>): string {
+  return String(row.content ?? '').trim()
 }
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
@@ -241,4 +274,8 @@ function reload(): void {
 .opinion:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
 /* 不可办理状态的原因提示：与错误态区分，用告警色。 */
 .blocked-note { color: var(--color-warning); }
+/* 流转行：四要素在同一行内可换行；意见独占一行以便长文本阅读。 */
+.flow-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.flow-index { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.flow-content { flex-basis: 100%; color: var(--ink-secondary); }
 </style>
