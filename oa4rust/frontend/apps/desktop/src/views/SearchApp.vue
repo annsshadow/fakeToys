@@ -34,7 +34,7 @@
             <ul class="result-list">
               <li v-for="r in results" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">{{ r.type==='doc'?'📄':r.type==='process'?'⚡':r.type==='org'?'🏢':'📋' }}</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -43,7 +43,7 @@
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='doc')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📄</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -52,7 +52,7 @@
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='process')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">⚡</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -61,7 +61,7 @@
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='org')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">🏢</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -70,7 +70,7 @@
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='design')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📐</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -79,7 +79,7 @@
             <ul class="result-list">
               <li v-for="r in results.filter(x=>x.type==='view')" :key="r.id" class="result-item" role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)">
                 <div class="ri-icon">📊</div>
-                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div class="ri-desc">{{ r.desc }}</div></div>
+                <div class="ri-body"><div class="ri-title">{{ r.title }}</div><div v-if="r.desc" class="ri-desc">{{ r.desc }}</div></div>
               </li>
             </ul>
           </details>
@@ -127,9 +127,9 @@ async function doSearch() {
         results.value = [
           ...designList.map((d: any) => ({ id: d.id, title: d.name, type: 'design', desc: d.category })),
           ...viewList.map((v: any) => ({ id: v.id, title: v.name, type: 'view', desc: v.category })),
-          ...docList.map((d: any) => ({ id: d.id, title: d.title, type: 'doc', desc: d.category })),
+          ...docList.map((d: any) => ({ id: d.id, title: d.title, type: 'doc', desc: docDesc(d) })),
           ...processList.map((p: any) => ({ id: p.id, title: p.name, type: 'process', desc: p.category })),
-          ...personList.map((p: any) => ({ id: p.id, title: p.name, type: 'org', desc: p.category })),
+          ...personList.map((p: any) => ({ id: p.id, title: p.name, type: 'org', desc: orgDesc(p) })),
         ]
       },
       {
@@ -152,6 +152,20 @@ function openResult(r: any) {
 }
 function countOf(type: string) {
   return results.value.filter((r) => r.type === type).length
+}
+// t189：副标题只展示后端真实给出的可读来源；没有内容就返回空串，由模板决定不渲染。
+const DOC_STATUS_LABELS: Record<string, string> = { published: '已发布', draft: '草稿' }
+function docStatusLabel(status: string): string {
+  return DOC_STATUS_LABELS[status.toLowerCase()] ?? status
+}
+function docDesc(d: any): string {
+  const categoryName = String(d?.categoryName ?? '').trim()
+  if (categoryName) return categoryName
+  const status = String(d?.status ?? '').trim()
+  return status ? docStatusLabel(status) : ''
+}
+function orgDesc(p: any): string {
+  return String(p?.unitName ?? '').trim()
 }
 </script>
 <style scoped>
