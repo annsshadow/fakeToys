@@ -77,7 +77,7 @@ const guarded: (p: Promise<any>) => Promise<any> = gwSrc
   ? new Function('writeSucceeded', `${stripTs(gwSrc)}\nreturn guardedWrite`)(succeeded)
   : async (p: Promise<any>) => await p
 
-type Opts = { prompts?: string[]; confirm?: boolean; moreTab?: string }
+type Opts = { prompts?: string[]; confirm?: boolean; moreTab?: string; form?: Record<string, string> }
 function makeCtx(resp: any, opts: Opts = {}) {
   const calls: any = { api: [], toast: [], loadAppeals: 0, loadData: 0, switchMore: 0, confirm: null, prompts: [] }
   const api: any = new Proxy(
@@ -111,7 +111,8 @@ function makeCtx(resp: any, opts: Opts = {}) {
   calls.rows = rows
   const moreItems = { value: [] }
   const moreTab = { value: opts.moreTab ?? 'v2group' }
-  const params = [api, toast, prompt, confirmMsg, succeeded, guarded, calls, rows, moreItems, moreTab]
+  const configForm = { value: { kind: '', error: '', ...(opts.form ?? {}) } }
+  const params = [api, toast, prompt, confirmMsg, succeeded, guarded, calls, rows, moreItems, moreTab, configForm]
   const names = [
     '__api',
     '__toast',
@@ -123,6 +124,7 @@ function makeCtx(resp: any, opts: Opts = {}) {
     '__rows',
     '__moreItems',
     '__moreTab',
+    '__configForm',
   ]
   const prelude = `
     const api = __api, toast = __toast, prompt = __prompt, confirmMsg = __confirmMsg,
@@ -131,7 +133,7 @@ function makeCtx(resp: any, opts: Opts = {}) {
       loadData = () => { __calls.loadData++ },
       loadRules = () => {}, loadWorkplaces = () => {}, loadSettings = () => {},
       switchMore = () => { __calls.switchMore++ },
-      records = __rows, moreItems = __moreItems, moreTab = __moreTab,
+      records = __rows, moreItems = __moreItems, moreTab = __moreTab, configForm = __configForm,
       businessTodayYMD = () => '2026-11-22',
       qc = { invalidateQueries() {} }, am = { mutate() {} };
   `
@@ -149,6 +151,7 @@ const CASES: Array<{
   fn: string
   args: any[]
   prompts: string[]
+  form?: Record<string, string>
   confirm?: boolean
   moreTab?: string
   ok: string
@@ -332,7 +335,8 @@ const CASES: Array<{
     sig: 'async function addGroup()',
     fn: 'addGroup',
     args: [],
-    prompts: ['R371组'],
+    prompts: [],
+    form: { groupName: 'R371组' },
     ok: '已新建考勤组',
     eff: 'switchMore',
   },
@@ -341,7 +345,8 @@ const CASES: Array<{
     sig: 'async function addShift()',
     fn: 'addShift',
     args: [],
-    prompts: ['R371班', '09:00', '18:00'],
+    prompts: [],
+    form: { shiftName: 'R371班', onDutyTime: '09:00', offDutyTime: '18:00' },
     ok: '已新建班次',
     eff: 'switchMore',
   },
@@ -350,7 +355,8 @@ const CASES: Array<{
     sig: 'async function addLeave()',
     fn: 'addLeave',
     args: [],
-    prompts: ['事假', '2026-11-22 09:00', '2026-11-22 18:00'],
+    prompts: [],
+    form: { leaveType: '事假', leaveStart: '2026-11-22 09:00', leaveEnd: '2026-11-22 18:00' },
     ok: '已新建请假',
     eff: 'switchMore',
   },
@@ -359,7 +365,8 @@ const CASES: Array<{
     sig: 'async function addSelfHoliday()',
     fn: 'addSelfHoliday',
     args: [],
-    prompts: ['2026-11-22', 'R371'],
+    prompts: [],
+    form: { holidayDate: '2026-11-22', holidayReason: 'R371' },
     ok: '假期申请已提交',
     eff: 'switchMore',
   },
@@ -414,7 +421,8 @@ const CASES: Array<{
     sig: 'async function addCycle()',
     fn: 'addCycle',
     args: [],
-    prompts: ['2026', '11'],
+    prompts: [],
+    form: { cycleYear: '2026', cycleMonth: '11' },
     ok: '已新建统计周期',
     eff: '',
   },
@@ -444,7 +452,7 @@ describe('R371 真实写函数 200+type:error 不误报成功', () => {
     it(`${c.id}: type:error → toast.error 透传 message 且不落态`, async () => {
       const ctx = makeCtx(
         { type: 'error', message: 'R371 backend error' },
-        { prompts: c.prompts, confirm: (c as any).confirm, moreTab: (c as any).moreTab },
+        { prompts: c.prompts, form: (c as any).form, confirm: (c as any).confirm, moreTab: (c as any).moreTab },
       )
       const fn = ctx.compile(c.sig, c.fn)
       await fn(...c.args)
@@ -468,7 +476,7 @@ describe('R371 真实写函数 200+type:error 不误报成功', () => {
     it(`${c.id}: type:success → 成功 toast 与副作用保持`, async () => {
       const ctx = makeCtx(
         { type: 'success', data: { id: 'R371-NEW', inserted: 1, count: 1 } },
-        { prompts: c.prompts, confirm: (c as any).confirm, moreTab: (c as any).moreTab },
+        { prompts: c.prompts, form: (c as any).form, confirm: (c as any).confirm, moreTab: (c as any).moreTab },
       )
       const fn = ctx.compile(c.sig, c.fn)
       await fn(...c.args)
