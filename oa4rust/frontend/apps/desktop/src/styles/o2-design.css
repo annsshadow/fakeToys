@@ -266,3 +266,19 @@ html.dark,
 [data-theme="light"] [data-testid="recycle-business-view"] .btn-primary {
   color: var(--on-brand);
 }
+
+/* ===== 视觉节奏统一（t133 / R525） =====
+   背景：卡片基准内边距是 var(--space-5)（见上方 @layer base 的 .o2-card），但各视图的
+   scoped 规则把它压成 12/16/20/32px 并存；表格单元格也被 ui 主题与视图规则改成 12px 16px。
+   上述视图大多不在本任务可改范围，故在此用覆盖层收敛：
+   - .o2-card 默认 24px；密集的列表行 / 检索条 / 回收站表格行用 16px（内容密度例外）；
+   - ≤1040px 一律 16px，与既有响应式规则保持同一档；
+   - 表格单元格统一 8px 12px 纵向节奏 + 1.5 行高，不用 height 钉行高。 */
+.o2-card { padding: var(--space-5) !important; }
+.o2-card.o2-list-row,
+.o2-card.o2-searchbar,
+.o2-card.table-row { padding: var(--space-4) !important; }
+.o2-table th, .o2-table td { padding: var(--space-2) var(--space-3) !important; line-height: 1.5; }
+@media (max-width: 1040px) {
+  .o2-card { padding: var(--space-4) !important; }
+}

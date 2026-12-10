@@ -101,7 +101,8 @@ const noticeItems = computed(() => (notices.data.value ?? []).slice(0, 3).map((r
 <style scoped>
 .workbench-today { max-width: 1180px; margin: 0 auto; }
 .today-hero { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-.today-hero h1 { font-size: var(--font-size-2xl); margin: 0 0 var(--space-2); }
+/* 与全站 .view-header h1 同档：20px/700，不再单独放大到 2xl */
+.today-hero h1 { margin: 0 0 var(--space-2); font-size: 20px; font-weight: 700; }
 .today-subtitle { margin: 0; color: var(--text-secondary); }
 .mc-error-banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); }
