@@ -9,6 +9,7 @@ import { readableProcessName } from '@/services/processDisplayName'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
+import { formatDateTime } from '@/utils/datetime'
 import {
   computeGroupOrder,
   initialValues,
@@ -65,7 +66,8 @@ async function loadProcesses() {
         .map((row) => ({
           id: String(row.id ?? ''),
           name: readableProcessName(row.name),
-          createTime: String(row.createTime ?? ''),
+          // 服务端时间带微秒（2026-11-20 17:26:42.776359），统一格式化为分钟精度（R522）。
+          createTime: formatDateTime(String(row.createTime ?? '')),
         }))
         .filter((p) => p.id)
     },
