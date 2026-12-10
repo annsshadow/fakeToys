@@ -16649,7 +16649,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/draft/{id}",
-        description: "draft_id handler",
+        description: "draft_id_delete handler",
         path_params: &["id"],
         body_params: &[],
     },

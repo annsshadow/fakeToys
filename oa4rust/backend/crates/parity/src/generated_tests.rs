@@ -42559,7 +42559,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__draft_id() {
+    async fn parity__processplatform_assemble_surface__draft_id_delete() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42581,7 +42581,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__draft_id_1() {
+    async fn parity__processplatform_assemble_surface__draft_id() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(

@@ -92,7 +92,7 @@ use crate::{
     documentversion_list_job_job, documentversion_list_job_job_category_category,
     documentversion_list_workorworkcompleted_workOrWorkCompleted,
     documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category,
-    documentversion_work_work, draft_id, draft_id_mockdeletetoget, draft_id_start,
+    documentversion_work_work, draft_id, draft_id_delete, draft_id_mockdeletetoget, draft_id_start,
     draft_list_id_next_count, draft_list_id_prev_count, draft_list_my_paging_page_size_size,
     draft_mockputtopost, draft_process_processFlag, file_flag_application_applicationFlag_content,
     file_flag_application_applicationFlag_download, file_list_application_applicationFlag,
@@ -897,7 +897,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/documentversion/list/job/{job}/category/{category}", get(documentversion_list_job_job_category_category))
         .route("/processplatform/assemble/surface/documentversion/work/{work}", post(documentversion_work_work))
         .route("/processplatform/assemble/surface/draft/process/{processFlag}", post(draft_process_processFlag))
-        .route("/processplatform/assemble/surface/draft/{id}", delete(draft_id))
+        .route("/processplatform/assemble/surface/draft/{id}", delete(draft_id_delete))
         .route("/processplatform/assemble/surface/draft/{id}/mockdeletetoget", get(draft_id_mockdeletetoget))
         .route("/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}", post(draft_list_my_paging_page_size_size))
         .route("/processplatform/assemble/surface/draft/list/{id}/next/{count}", get(draft_list_id_next_count))
