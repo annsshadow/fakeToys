@@ -101,9 +101,9 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     const facade = await import(FACADE)
     const svc = facade.workbenchService as any
     await svc.unreadCount()
-    expect(calls[0], '未读数按当前登录人 unique 查询').toEqual({ verb: 'get', path: '/message/unread/count/current-user' })
+    expect(calls[0], '未读数接收件箱未读端点').toEqual({ verb: 'get', path: '/message/assemble/communicate/message/inbox/unread/count' })
     await svc.listRecentMessages(20)
-    expect(calls[1]).toEqual({ verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' })
+    expect(calls[1]).toEqual({ verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' })
   })
 
   it('5 消息列表四态严格相邻链 + 错误态重试 + 正常态 v-for（R24-F1）', () => {
@@ -145,7 +145,7 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
 
   it('7 F-01 已读闭环：门面走真实 mark_read 端点，查看就地展开且无坏路由 href', async () => {
     expect(FACADE_SRC, '门面缺 markMessageRead').toMatch(/markMessageRead:\s*\(id:\s*string\)/)
-    expect(FACADE_SRC, 'mark_read 端点错').toContain("`/message/mark_read/${encodeURIComponent(id)}`")
+    expect(FACADE_SRC, 'inbox/read 端点错').toContain("'/message/assemble/communicate/message/inbox/read'")
     const text = src()
     expect(text, '未调用门面 markMessageRead').toMatch(/workbenchService\.markMessageRead\(/)
     expect(text, '查看不得指向未注册详情路由').not.toMatch(/markReadPath|workbench\/messages\//)
@@ -153,6 +153,6 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(tpl(), '失败须 role=alert 真实错误').toMatch(/v-if="markReadError"[^>]*role="alert"/)
     const facade = await import(FACADE)
     await (facade.workbenchService as any).markMessageRead('m-7')
-    expect(calls[0]).toEqual({ verb: 'post', path: '/message/mark_read/m-7' })
+    expect(calls[0]).toEqual({ verb: 'post', path: '/message/assemble/communicate/message/inbox/read' })
   })
 })
