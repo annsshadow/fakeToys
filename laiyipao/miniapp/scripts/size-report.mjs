@@ -2,31 +2,30 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * 小程序包体积报告 / 闸门（P6-9）。
+ * H5 产物体积报告 / 闸门。
  *
- * ## 为什么小程序要单独量
+ * ## 量的是什么
  *
- * admin 的 `size-report.mjs` 量的是「首屏」—— 那是 SPA 的概念
- * （路由懒加载，首屏只等 index.html 的静态 import 闭包）。
+ * 本项目是 H5-only（package.json 只有 build:h5），产物在 dist/build/h5。
+ * 这里量**整个产物目录**的总字节数（index.html + assets/*.js/css + static/），
+ * 也就是实际部署出去的全部内容。
  *
- * 小程序不是 SPA：它按**包**分发。本项目**没有分包配置**，
- * 所以 `dist/build/mp-weixin` 里的**全部**文件都进「主包」，
- * 而微信主包上限是 **2 MB**。
+ * ## 预算从哪来
  *
- * 所以这里的指标是：**主包总大小**（而不是首屏）。
- * 换句话说：微信的 2 MB 闸门对我们是「全量」的，
- * 任何新增页面/依赖都会**立刻**吃掉这个预算。
+ * 预算必须是**实测**出来的：2026-12-10 实测（pnpm build:h5 后跑本脚本）
+ * 产物 1008273 B / 70 个文件 = 985 KB，预算取 1080 KB（约 +10% 余量）。
+ * 改动依赖或新增页面后重测再决定是否调预算 —— 不要从提交信息里抄数字，
+ * 抄错就会得到一道「永远绿」的闸门（比没有闸门更坏）。
  *
  * ## 用法
  *
- *   pnpm build:mp-weixin && pnpm size         # 只报告
- *   pnpm build:mp-weixin && pnpm size:check   # 超预算则退出码 1
+ *   pnpm build:h5 && pnpm size         # 只报告
+ *   pnpm build:h5 && pnpm size:check   # 超预算则退出码 1
  *
  * ## 为什么是独立脚本而不是一个 vitest 用例
  *
- * 与 admin 同款理由：它需要先有 `dist`，而构建要十几秒 ——
- * 把构建塞进单元测试会让整个测试套件依赖打包器。
- * 源码层的结构性格���（比如「不许整包注册」）由单元测试守，
+ * 它需要先有 dist，而构建要十几秒 —— 把构建塞进单元测试会让整个测试套件
+ * 依赖打包器。源码层的结构性规则（比如「不许整包注册」）由单元测试守，
  * 本脚本负责**量**。
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
@@ -34,25 +33,24 @@ import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = join(root, 'dist', 'build', 'mp-weixin')
+const dist = join(root, 'dist', 'build', 'h5')
 
 /**
- * 预算。
+ * 预算（KB）。
  *
- * 微信主包硬上限是 2 MB —— 我们把闸门设在 **1.5 MB**：
- * 留 25% 余量，让正常加功能不会误报，
- * 而一次「整包塞进一个大依赖」的回归会必红。
+ * 2026-12-10 实测：pnpm build:h5 产物 1008273 B（70 个文件）= 985 KB。
+ * 1080 KB 约留 10% 余量：正常加功能不误报，
+ * 一次「整包塞进一个大依赖」的回归会必红。
  *
- * ⚠️ 这个数字必须**由本脚本实测**、改动后**重测**，
- * 不要从提交信息里抄一个数过来 —— 基线抄错就会变成一道
- * 「永远绿」的闸门（那比没有闸门更坏）。
+ * ⚠️ 这个数字必须由本脚本实测、改动后重测，
+ * 不要从提交信息里抄一个数过来。
  */
 export const BUDGET = {
-  mainPackageKB: 1536, // 1.5 MB；微信硬上限 2 MB，实测当前约 232 KB
+  h5BundleKB: 1080,
 }
 
 if (!existsSync(dist)) {
-  console.error('找不到 dist/build/mp-weixin —— 请先 `pnpm build:mp-weixin`。')
+  console.error('找不到 dist/build/h5 —— 请先 `pnpm build:h5`。')
   process.exit(2)
 }
 
@@ -87,14 +85,14 @@ function newestMtime(dir, skip = new Set()) {
   return { newest, newestRel }
 }
 
-const distMtime = statSync(join(dist, 'app.json')).mtimeMs
+const distMtime = statSync(join(dist, 'index.html')).mtimeMs
 const src = newestMtime(join(root, 'src'), new Set(['components.d.ts']))
 const cfg = newestMtime(root, new Set(['node_modules', 'dist', '.git', 'coverage', 'scripts']))
 const newestSrc = Math.max(src.newest, cfg.newest)
 if (distMtime < newestSrc) {
   console.error('*** 产物比源文件旧 —— 这份产物是上一次构建的，报告会是错的。***')
   console.error(`    最新的源文件：${src.newestRel || cfg.newestRel}`)
-  console.error('    请先 `pnpm build:mp-weixin`。')
+  console.error('    请先 `pnpm build:h5`。')
   process.exit(2)
 }
 
@@ -116,13 +114,13 @@ for (const f of files) {
   byExt.set(ext, (byExt.get(ext) ?? 0) + f.size)
 }
 
-console.log('=== 小程序主包（dist/build/mp-weixin，本项目未分包 → 全部进主包）===')
+console.log('=== H5 产物（dist/build/h5）===')
 for (const [ext, size] of [...byExt.entries()].sort((a, b) => b[1] - a[1])) {
   console.log(`  .${ext.padEnd(8)} ${kb(size).toString().padStart(6)} KB`)
 }
 console.log('  ' + '-'.repeat(30))
 console.log(
-  `  合计 ${kb(total)} KB（${files.length} 个文件）  预算 ${BUDGET.mainPackageKB} KB（微信硬上限 2048 KB）`,
+  `  合计 ${kb(total)} KB（${files.length} 个文件）  预算 ${BUDGET.h5BundleKB} KB`,
 )
 
 console.log('')
@@ -132,13 +130,12 @@ for (const f of files.sort((a, b) => b.size - a.size).slice(0, 5)) {
 }
 
 if (process.argv.includes('--check')) {
-  if (kb(total) > BUDGET.mainPackageKB) {
+  if (kb(total) > BUDGET.h5BundleKB) {
     console.error('')
-    console.error(`主包超预算：${kb(total)} KB > ${BUDGET.mainPackageKB} KB`)
-    console.error('（微信硬上限 2048 KB —— 撞上就传不上去。）')
-    console.error('先看是不是新加了什么大依赖；必要时改成分包（pages.json 的 subPackages）。')
+    console.error(`产物超预算：${kb(total)} KB > ${BUDGET.h5BundleKB} KB`)
+    console.error('先看是不是新加了什么大依赖；确认合理再按实测更新预算。')
     process.exit(1)
   }
   console.log('')
-  console.log('主包在预算内。')
+  console.log('产物在预算内。')
 }
