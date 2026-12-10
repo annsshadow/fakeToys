@@ -230,9 +230,12 @@ pub async fn person_list_pair_identity(
 /// 职务/群组(含递归上级)/角色/个人属性。fetch* 开关默认 true，显式 false 时清空对应列表。
 pub async fn person_detail_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path(flag): Path<String>,
     body: Option<Json<Value>>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
+    // t114：本端点投影 mobile/email，必须凭会话；匿名一律 401（列/JOIN/投影不变）。
+    crate::require_session(session)?;
     let fetch = |k: &str| {
         body.as_ref()
             .map(|Json(b)| bool_field(b, k, true))

@@ -338,14 +338,20 @@ pub async fn person_mobile_flag(
 
 async fn person_batch(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: Value,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
     let flags = string_list(&body, "personList");
     capped(&flags)?;
+    // includePii 是 PII 面开关：无会话一律 401。/person/list 本身仍匿名可达，
+    // 但匿名只能拿到 id/name/unit_id（person_cols(false)）。
+    let pii = include_pii(&body);
+    if pii && session.is_none() {
+        return Err(AppError::Unauthorized);
+    }
     if flags.is_empty() {
         return ok_legacy_list(0, vec![]);
     }
-    let pii = include_pii(&body);
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -365,18 +371,20 @@ async fn person_batch(
 /// POST /person/list: batch person flag lookup (o2server ActionList).
 pub async fn person_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
-    person_batch(pool, body).await
+    person_batch(pool, session, body).await
 }
 
 /// POST /person/list/object: batch person objects (o2server ActionListObject);
 /// mobile/email excluded by default, enabled explicitly via includePii=true.
 pub async fn person_list_object(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
-    person_batch(pool, body).await
+    person_batch(pool, session, body).await
 }
 
 /// GET /person/list/all: all person ids (PII-free).
