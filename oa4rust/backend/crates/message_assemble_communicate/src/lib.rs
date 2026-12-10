@@ -2572,18 +2572,21 @@ pub async fn instant_list_currentperson_not_consumed_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} AND consume = $3 ORDER BY {} LIMIT $2",
                 next_where(&created_at_keyset("x_message_consume")),
                 created_at_keyset("x_message_consume").order_by(false),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2630,18 +2633,21 @@ pub async fn instant_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn instant_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} AND consume = $3 ORDER BY {} LIMIT $2",
                 created_at_keyset("x_message_consume").predicate(false),
                 created_at_keyset("x_message_consume").order_by(true),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2719,18 +2725,21 @@ pub async fn mass_enable_type(
 #[allow(non_snake_case)]
 pub async fn mass_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
                 next_where(&created_at_keyset("x_message")),
                 created_at_keyset("x_message").order_by(false),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2777,18 +2786,21 @@ pub async fn mass_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn mass_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
                 created_at_keyset("x_message").predicate(false),
                 created_at_keyset("x_message").order_by(true),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
