@@ -1809,7 +1809,40 @@ pub async fn task_id(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
-    Ok(Json(ActionResult::success(row_to_json(&row))))
+    // t165：既有 9 键（activity / activity_token / end_time / id / person /
+    // start_time / task_status / title / work）的键名与取值逐字保留，另补一个
+    // `formData` 键：该任务发起时填写的表单值，来源 `x_data`（scope='work'，
+    // bundle = 本任务行的 work 列）。缺行、work 取不到、data 为 NULL、解析失败
+    // 或解析结果不是 JSON 对象时一律给空对象 `{}` —— 前端 ApprovalTaskDetail.vue
+    // 的 formFields 只认对象，给 null / 字符串都会让「结构化表单」区恒空。
+    let mut payload = row_to_json(&row);
+    let work = row
+        .get::<_, Option<String>>("work")
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty());
+    let form_data: Value = match &work {
+        Some(bundle) => {
+            let raw: Option<String> = client
+                .query_opt(
+                    "SELECT data::text AS data FROM x_data WHERE scope = 'work' AND bundle = $1 ORDER BY create_time DESC LIMIT 1",
+                    &[bundle],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+                .and_then(|r| r.get::<_, Option<String>>("data"));
+            match raw.map(|t| serde_json::from_str::<Value>(&t)) {
+                Some(Ok(Value::Object(map))) => Value::Object(map),
+                // 解析失败 / 非对象（数组、标量）/ 无行 / data 为 NULL → 空对象。
+                _ => Value::Object(serde_json::Map::new()),
+            }
+        }
+        // work 为空串或 NULL：不查库，也避免把空串当 bundle 拼进 SQL。
+        None => Value::Object(serde_json::Map::new()),
+    };
+    if let Value::Object(map) = &mut payload {
+        map.insert("formData".to_string(), form_data);
+    }
+    Ok(Json(ActionResult::success(payload)))
 }
 
 #[allow(non_snake_case)]
