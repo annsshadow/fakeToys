@@ -8,6 +8,7 @@ import { orgApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError, listState, loadList } from '@/utils/loadList'
+import { formatDateTime } from '@/utils/datetime'
 
 const keyword = ref('')
 const rows = ref<Record<string, unknown>[]>([])
@@ -166,6 +167,28 @@ function closeUnitPeople(): void {
   unitPeopleTarget.value = null
 }
 
+/**
+ * 单位行副标题：用后端真实 level 拼层级文案（0 = 顶级），不拿 id 充当副标题。
+ * 缺失或非法 level 一律回落「—」，绝不回落 id。
+ */
+function unitLevelText(row: Record<string, unknown>): string {
+  const raw = row.level
+  const level = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : Number.NaN
+  if (!Number.isFinite(level) || level < 0) return '—'
+  if (level === 0) return '顶级单位'
+  return `第 ${level} 级单位`
+}
+
+/**
+ * 群组行副标题：用后端真实 createTime 经统一时间格式化输出到分钟；缺失回落「—」，绝不回落 id。
+ */
+function groupCreatedText(row: Record<string, unknown>): string {
+  const raw = row.createTime
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (!text) return '—'
+  return formatDateTime(text) || '—'
+}
+
 </script>
 
 <template>
@@ -232,7 +255,7 @@ function closeUnitPeople(): void {
               <text class="o2-row-title">{{ orgNameOf(o) }}</text>
               <text v-if="mode === 'unit'" class="o2-cta-link">查看人员</text>
             </view>
-            <text class="o2-row-meta">{{ o.id ? String(o.id) : '—' }}</text>
+            <text class="o2-row-meta">{{ mode === 'unit' ? unitLevelText(o) : groupCreatedText(o) }}</text>
           </view>
         </view>
       </template>
