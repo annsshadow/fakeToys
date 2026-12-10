@@ -6,6 +6,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { processApi } from '@/services'
 import { statusLabel } from '@/services/statusLabels'
+import { formatDateTime } from '@/utils/datetime'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
 import { createLatestGate } from '@/utils/latest'
@@ -157,8 +158,8 @@ function metaOf(row: Record<string, unknown>): string {
   for (const k of ['applicationName', 'taskStatus', 'workStatus', 'createTime']) {
     const v = row[k]
     if (typeof v !== 'string' || !v) continue
-    // 状态是后端英文枚举，必须经单一映射中文化；应用名与时间原样展示。
-    parts.push(k === 'taskStatus' || k === 'workStatus' ? statusLabel(v) : v)
+    // 状态是后端英文枚举，必须经单一映射中文化；应用名原样展示；时间统一到分钟精度（去微秒）。
+    parts.push(k === 'taskStatus' || k === 'workStatus' ? statusLabel(v) : k === 'createTime' ? formatDateTime(v) : v)
   }
   return parts.join(' · ')
 }
@@ -409,13 +410,13 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
               <view v-if="detailRecords.length === 0" class="sec-empty">无流转记录</view>
               <view v-for="(rc, ri) in detailRecords" :key="`r${ri}`" class="sec-row">
                 {{ textOf(rc, ['title', 'id'], '记录') }}
-                <text class="sec-time">{{ textOf(rc, ['createTime']) || '—' }}</text>
+                <text class="sec-time">{{ formatDateTime(textOf(rc, ['createTime'])) || '—' }}</text>
               </view>
               <view class="sec-title">工作日志</view>
               <view v-if="detailWorklogs.length === 0" class="sec-empty">无工作日志</view>
               <view v-for="(w, wi) in detailWorklogs" :key="`w${wi}`" class="sec-row">
                 {{ textOf(w, ['activityName', 'title', 'id'], '日志') }}
-                <text class="sec-time">{{ textOf(w, ['createTime']) || '—' }}</text>
+                <text class="sec-time">{{ formatDateTime(textOf(w, ['createTime'])) || '—' }}</text>
               </view>
             </view>
             <view v-if="detailTarget && active === 'pending'" class="o2-action-bar">
