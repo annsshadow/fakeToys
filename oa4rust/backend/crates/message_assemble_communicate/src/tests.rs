@@ -92,7 +92,8 @@ async fn test_receive_list_route_exists() {
         .await
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    // t119：会话门在 handler 内、先于 pool.acquire，匿名因此是 401 而非 DB 不可用的 503。
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]

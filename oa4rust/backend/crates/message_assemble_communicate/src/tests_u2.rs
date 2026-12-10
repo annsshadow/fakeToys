@@ -595,4 +595,161 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    /// t119：收件箱 7 个读端点必须有会话门并按会话人收窄到本人 consume。
+    ///
+    /// 修复前（真机已复现）：GET /receive/{他人} 无会话门，任意登录用户可读他人未读消息。
+    /// 本用例断言：本人可读自己的行；路径 consume 指向他人 → 403 且不返回他人行；
+    /// 匿名 → 401；instant 两族与 consume/type 只回本人行；admin 也不特赦。
+    #[tokio::test]
+    async fn t119_inbox_reads_require_session_and_owner() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t119_inbox_reads_require_session_and_owner: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t119-owner@u2@P";
+        let other = "t119-other@u2@P";
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't119-%'", &[])
+            .await
+            .unwrap();
+        for (id, consume, sender, consumed, mtype, ts) in [
+            ("t119-own-unread", owner, "t119-s1", false, "text", "2026-06-01 00:00:01"),
+            ("t119-own-read", owner, "t119-s1", true, "text", "2026-06-01 00:00:02"),
+            ("t119-own-im", owner, "t119-s2", false, "im", "2026-06-01 00:00:03"),
+            ("t119-own-self", owner, owner, false, "text", "2026-06-01 00:00:07"),
+            ("t119-other-unread", other, "t119-s1", false, "text", "2026-06-01 00:00:04"),
+            ("t119-other-read", other, "t119-s1", true, "text", "2026-06-01 00:00:05"),
+            ("t119-other-im", other, "t119-s2", false, "im", "2026-06-01 00:00:06"),
+            ("t119-other-self", other, other, false, "text", "2026-06-01 00:00:08"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$1,$3,$4,$5,$6,$6)",
+                &[&id, &consume, &sender, &consumed, &mtype, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate";
+        let receive_own = format!("{base}/receive/{owner}");
+        let receive_other = format!("{base}/receive/{other}");
+        let list_own = format!("{base}/consume/list/{owner}/count/100");
+        let list_other = format!("{base}/consume/list/{other}/count/100");
+        let cur_own = format!("{base}/consume/list/{owner}/currentperson/count/100");
+        let cur_other = format!("{base}/consume/list/{other}/currentperson/count/100");
+        let person_own = format!("{base}/consume/list/{owner}/person/t119-s1/count/100");
+        let person_other = format!("{base}/consume/list/{other}/person/t119-s1/count/100");
+        let type_text = format!("{base}/consume/type/text");
+        let instant = format!("{base}/instant/currentperson/consumed");
+        let instant_all = format!("{base}/instant/currentperson/consumed/all");
+
+        // ── 匿名：7 个端点一律 401（在 acquire 之前）──
+        for uri in [&receive_own, &list_own, &cur_own, &person_own, &type_text, &instant, &instant_all] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+
+        // ── 本人会话：行形状与信封不变，且只回本人行 ──
+        let (status, body) = get_json(app(Some(owner)), &receive_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t119-own-unread".to_string(), "t119-own-im".to_string(), "t119-own-self".to_string()],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(3), "count 是本批行数: {body}");
+
+        let (status, body) = get_json(app(Some(owner)), &list_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-own-self".to_string(),
+                "t119-own-im".to_string(),
+                "t119-own-read".to_string(),
+                "t119-own-unread".to_string()
+            ],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(4), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &cur_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-self".to_string()], "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &person_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t119-own-read".to_string(), "t119-own-unread".to_string()],
+            "{body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), &type_text).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-own-self".to_string(),
+                "t119-own-read".to_string(),
+                "t119-own-unread".to_string()
+            ],
+            "{body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), &instant).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-read".to_string()], "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &instant_all).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-read".to_string()], "{body}");
+
+        // 双视角：other 只看到自己的行。
+        let (status, body) = get_json(app(Some(other)), &receive_other).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-other-unread".to_string(),
+                "t119-other-im".to_string(),
+                "t119-other-self".to_string()
+            ],
+            "{body}"
+        );
+        let (status, body) = get_json(app(Some(other)), &instant).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-other-read".to_string()], "{body}");
+
+        // ── 越权：路径 consume 指向他人 → 403，且响应不携带他人行 ──
+        for uri in [&receive_other, &list_other, &cur_other, &person_other] {
+            let (status, body) = get_json(app(Some(owner)), uri).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{uri} {body}");
+            assert!(
+                !body.to_string().contains("t119-other"),
+                "403 不得回带他人行: {uri} {body}"
+            );
+        }
+
+        // ── admin 也不特赦：收件箱是私人面（同 t106 instant 族口径）──
+        let (status, body) = get_json(app(Some("admin")), &receive_other).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't119-%'", &[])
+            .await
+            .unwrap();
+    }
 }
