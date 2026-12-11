@@ -27,8 +27,8 @@
           <div class="o2-row-sub">
             <StatusTag :status="String(item.taskStatus ?? '')" />
             <span class="todo-time">创建时间：{{ formatBusinessDateTime(item.createTime ?? '—') }}</span>
-            <span>应用：{{ String(item.applicationName ?? '—') }}</span>
-            <span>流程：{{ String(item.processName ?? '—') }}</span>
+            <span>应用：{{ displayApplicationName(item) }}</span>
+            <span>流程：{{ displayProcessName(item) }}</span>
           </div>
         </div>
         <div class="o2-row-actions">
@@ -78,6 +78,19 @@ const visibleItems = computed(() => {
 })
 function displayTitle(item: TodoItem): string {
   return formatTaskTitle(item.title ?? item.processName ?? item.appName ?? item.applicationName ?? '')
+}
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+function displayApprovalName(raw?: string): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return APPROVAL_NAME_LABELS[key] ?? value
+}
+function displayApplicationName(item: TodoItem): string {
+  return displayApprovalName(item.applicationName)
+}
+function displayProcessName(item: TodoItem): string {
+  return displayApprovalName(item.processName)
 }
 </script>
 
