@@ -47,7 +47,7 @@ describe('PC 考勤统计由真实明细派生契约', () => {
 
   it('存在可执行的 deriveAttendanceStats 纯函数，且 stats computed 由 records 派生', () => {
     expect(derive).toBeTypeOf('function')
-    expect(script).toMatch(/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value\)\)/)
+    expect(script).toMatch(/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value(, leaveRowsForMonth\.value)?\)\)/)
   })
 
   it('空明细时四项统计全部归零', () => {
@@ -64,6 +64,7 @@ describe('PC 考勤统计由真实明细派生契约', () => {
     expect(val(rows, '实际出勤')).toBe(2)
     expect(val(rows, '迟到')).toBe(1)
     expect(val(rows, '请假')).toBe(1)
+    expect((derive as any)?.(rows, [{ id: 'l1' }, { id: 'l2' }]).find((s: any) => s.label === '请假')?.value).toBe(2)
   })
 
   it('业务明细接口与 testid 保持不变', () => {
