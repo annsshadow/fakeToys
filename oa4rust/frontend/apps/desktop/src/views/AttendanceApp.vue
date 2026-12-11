@@ -140,6 +140,7 @@
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
+    <p v-if="leaveError" class="state error-state" role="alert" data-testid="attendance-leave-error">{{ leaveError }}</p>
     <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
@@ -474,6 +475,8 @@ interface A {
 const month = ref(businessTodayYM()),
   page = ref(1),
   records = ref<R[]>([]),
+  leaveRows = ref<Array<Record<string, unknown>>>([]),
+  leaveError = ref(''),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
@@ -484,7 +487,7 @@ const month = ref(businessTodayYM()),
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
  * 明细为空时四项归零，不再展示与明细不一致的固定 45/42/3/2。
  */
-function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number; color: string }> {
+function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label: string; value: number; color: string }> {
   const keyOf = (r: R) => `${(r.personName ?? r.name ?? r.id ?? '').trim()}|${(r.date ?? '').slice(0, 10)}`
   const unique = new Map<string, R>()
   for (const r of rows) {
@@ -502,15 +505,34 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
   )
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
+  // 真实请假在 x_attendance_v2_leave（明细 status 值域无「3」）；不传 leaves 时保持旧口径兼容。
+  const leaveCount = leaves.length > 0 ? leaves.length : leave.length
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
     { label: '实际出勤', value: actual.length, color: 'var(--success)' },
     { label: '迟到', value: late.length, color: 'var(--color-warning)' },
-    { label: '请假', value: leave.length, color: 'var(--brand)' },
+    { label: '请假', value: leaveCount, color: 'var(--brand)' },
   ]
 }
 
-const stats = computed(() => deriveAttendanceStats(records.value))
+function monthPrefixOf(value: unknown): string {
+  return String(value ?? '').trim().slice(0, 7)
+}
+function isLeaveInMonth(row: Record<string, unknown>, monthValue: string): boolean {
+  if (!monthValue) return false
+  const start = monthPrefixOf(row.start_time ?? row.startTime)
+  const end = monthPrefixOf(row.end_time ?? row.endTime)
+  if (!start && !end) return false
+  if (start === monthValue || end === monthValue) return true
+  // 区间跨越该月：开始不晚于月末且结束不早于月初（YYYY-MM-DD 前缀字符串比较）。
+  const firstDay = `${monthValue}-01`
+  const lastDay = `${monthValue}-31`
+  const from = start || end
+  const to = end || start
+  return from <= lastDay && to >= firstDay
+}
+const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeaveInMonth(row, month.value)))
+const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
 useQuery({
   queryKey: ['att', 'recs', month, page],
   queryFn: () =>
@@ -534,6 +556,23 @@ useQuery({
         totalCount.value = total
         return r
       }),
+})
+// 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
+// month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。
+useQuery({
+  queryKey: ['att', 'leaves', month],
+  queryFn: async () => {
+    try {
+      const r: any = await api.post('/attendance/assemble/control/v2/leave/list/1/size/50', {})
+      const d = r?.data?.data ?? r?.data
+      leaveRows.value = Array.isArray(d) ? d : []
+      leaveError.value = ''
+      return r
+    } catch (e) {
+      leaveError.value = describeListError('请假列表加载失败', e)
+      return null
+    }
+  },
 })
 useQuery({
   queryKey: ['att', 'apps'],

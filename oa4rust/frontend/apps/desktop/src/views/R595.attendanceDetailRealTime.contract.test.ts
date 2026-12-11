@@ -115,7 +115,7 @@ const GUARDS: Guard[] = [
       if (!tpl.includes('data-testid="attendance-detail-total"')) return '缺少总条数展示'
       if (!tpl.includes('{{totalCount}}')) return '总条数展示未使用 totalCount'
       if (!src.includes('totalCount.value = total')) return '总数未写入 totalCount'
-      if (!src.includes('const stats = computed(() => deriveAttendanceStats(records.value))')) return '指标卡未由当月明细派生'
+      if (!/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value,\s*leaveRowsForMonth\.value\)\)/.test(src)) return '指标卡未由当月明细派生'
       return ''
     },
   },
