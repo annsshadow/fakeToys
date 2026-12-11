@@ -40,7 +40,7 @@
           <div class="o2-row-meta done-meta">
             <span>记录时间：{{ formatBusinessDateTime(row.createTime ?? '—') }}</span>
             <span>办理人：{{ row.creatorPerson ?? '—' }}</span>
-            <span>应用：{{ row.applicationName || '—' }}</span>
+            <span>应用：{{ applicationLabel(row) }}</span>
             <span>流程：{{ processLabel(row) }}</span>
             <span v-if="processRawHint(row)" class="done-key-hint">{{ processRawHint(row) }}</span>
             <span>流水号：{{ row.serial ?? '—' }}</span>
@@ -142,6 +142,18 @@ function processLabel(row: DoneRow): string {
 function processRawHint(row: DoneRow): string {
   const raw = String(row.processName ?? '').trim()
   return isRawProcessName(row) ? foldRawKeySubtext(raw) || raw : ''
+}
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+/** 应用/流程机器键展示：已知键映射中文，空串与缺失统一破折号，未知与中文原值原样。 */
+function displayApprovalName(raw?: string): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return APPROVAL_NAME_LABELS[key] ?? value
+}
+/** 应用列：保留原空串兜底，再走机器键中文化。 */
+function applicationLabel(row: DoneRow): string {
+  return displayApprovalName(row.applicationName || '—')
 }
 
 </script>
