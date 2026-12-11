@@ -1,90 +1,182 @@
-<!-- Copyright (C) 2026 annsshadow -->
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
-  <div class="content-channels ai-page" data-testid="content-channels-view">
-    <header class="channels-hero ai-panel glass-card">
-      <h1>内容中心 · 栏目</h1>
-      <p>按栏目浏览内容中心的内容组织，此处只读，不做栏目维护。</p>
-    </header>
-
-    <section class="glass-card overview-section" role="region" aria-label="栏目概览">
-      <h2>栏目概览</h2>
-      <p class="cc-count">{{ rows.length }}</p>
-      <p class="cc-limit">数据源暂不提供更详细的栏目摘要，列表按后端真实字段展示，缺省值以破折号占位。</p>
+  <div class="content-channels page-shell" data-testid="content-channels-view">
+    <PageHeader title="内容中心 · 栏目" subtitle="按栏目浏览内容中心的内容组织；下方可新建、修改、删除栏目，写操作需二次确认。" />
+    <section class="o2-card overview-section" role="region" aria-label="栏目概览">
+      <div class="o2-panel-head">
+        <h2>栏目概览</h2>
+        <span class="o2-panel-head__meta">可维护</span>
+      </div>
+      <dl class="o2-kv">
+        <dt>栏目总数</dt><dd>{{ rows.length }}</dd>
+        <dt>数据源</dt><dd>内容中心栏目列表接口</dd>
+        <dt>字段口径</dt><dd>按后端真实字段展示，缺省值以破折号占位；写操作落库后按服务器权威态刷新。</dd>
+      </dl>
+      <div class="cc-maintenance" data-testid="content-channel-maintenance">
+        <h3 class="cc-write-title">栏目维护</h3>
+        <div class="cc-write-form">
+          <label class="cc-field"><span>栏目名称</span><input v-model="draft.name" aria-label="栏目名称" placeholder="必填" /></label>
+          <label class="cc-field"><span>上级栏目 ID</span><input v-model="draft.parentId" aria-label="上级栏目 ID" placeholder="可选" /></label>
+          <label class="cc-field"><span>排序</span><input v-model="draft.sortOrder" type="number" aria-label="排序" placeholder="可选" /></label>
+          <label class="cc-field"><span>描述</span><input v-model="draft.description" aria-label="描述" placeholder="可选" /></label>
+        </div>
+        <div class="cc-write-actions">
+          <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="busy || forbidden" @click="askCreate">新建栏目</button>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden || !editingId" @click="askUpdate">保存修改</button>
+          <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden || !editingId" @click="askDelete">删除栏目</button>
+        </div>
+        <p class="cc-write-hint">在列表行点「编辑」可带入该栏目；所有写操作都会先弹出确认框。</p>
+        <p v-if="writeError" class="cc-write-error" role="alert">{{ writeError }}</p>
+        <p v-if="writeNotice" class="cc-write-notice" role="status">{{ writeNotice }}</p>
+        <ConfirmDialog
+          :open="confirm.open"
+          :title="confirm.title"
+          :message="confirm.message"
+          :confirm-text="confirm.confirmText"
+          :tone="confirm.tone"
+          :busy="busy"
+          @confirm="runWrite"
+          @cancel="cancelWrite"
+        />
+      </div>
     </section>
-
-    <section class="glass-card list-section" role="region" aria-label="栏目列表">
-      <h2>栏目列表</h2>
+    <section class="o2-card list-section" role="region" aria-label="栏目列表">
+      <div class="o2-panel-head">
+        <h2>栏目列表</h2>
+        <span class="o2-panel-head__meta">共 {{ rows.length }} 条</span>
+      </div>
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
-      <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="btn-sm" @click="reload">重试</button></div>
+      <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">重试</button></div>
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无栏目</p>
-      <ul v-else class="cc-rows">
-        <li v-for="row in rows" :key="row.id ?? row.name" class="cc-row" data-testid="content-channel-row">
-          <span class="cc-name">名称：{{ row.name ?? '—' }}</span>
-          <span class="cc-parent">上级：{{ row.parentId ?? '—' }}</span>
-          <span class="cc-sort">排序：{{ row.sortOrder ?? '—' }}</span>
-          <span class="cc-status">状态：{{ row.status ?? '—' }}</span>
-          <span class="cc-desc">描述：{{ row.description ?? '—' }}</span>
-          <span class="cc-update">更新：{{ row.updateTime ?? '—' }}</span>
-        </li>
-      </ul>
+      <div v-else class="o2-table-wrap">
+        <table class="o2-table cc-table">
+          <thead><tr><th>名称</th><th>上级</th><th class="o2-cell-num">排序</th><th>状态</th><th>描述</th><th>更新</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.id ?? row.name" data-testid="content-channel-row">
+              <td class="o2-cell-strong">{{ row.name ?? '—' }}</td>
+              <td>{{ row.parentId ?? '—' }}</td><td class="o2-cell-num">{{ row.sortOrder ?? '—' }}</td>
+              <td><StatusTag :status="String(row.status ?? '')" :label-map="STATUS_LABELS" :tone-map="STATUS_TONES" /></td>
+              <td>{{ row.description ?? '—' }}</td><td>{{ formatBusinessDateTime(row.updateTime ?? '—') }}</td>
+              <td class="cc-row-actions">
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="editRow(row)">编辑</button>
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!row.id" @click="askDeleteRow(row)">删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
-
-    <section class="glass-card back-section" role="region" aria-label="返回内容中心">
-      <h2>返回内容中心</h2>
-      <p>查看文档与内容请返回内容中心文档页。</p>
-      <router-link to="/content/documents">返回内容中心 →</router-link>
+    <section class="o2-card back-section" role="region" aria-label="返回内容中心">
+      <h2 class="cc-back-title">返回内容中心</h2>
+      <router-link class="o2-btn o2-btn--ghost o2-btn--sm" to="/content/documents">前往内容中心 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
     </section>
   </div>
 </template>
-
 <script setup lang="ts">
-import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
+import { columnAdminService, contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { ConfirmDialog, PageHeader, StatusTag } from '@oa4rust/ui'
+import { describeFailure } from './envelopeGuard'
 import { describeListError } from './listQuery'
-
-interface ChannelRow {
-  id?: string
-  name?: string
-  parentId?: string
-  sortOrder?: number
-  description?: string
-  status?: string
-  createTime?: string
-  updateTime?: string
-}
-
-const query = useQuery({
-  queryKey: ['r31', 'content', 'channels'],
-  queryFn: async () => {
-    const response: any = await contentCenterService.listColumns()
-    const list = response?.data?.data ?? response?.data ?? []
-    return (Array.isArray(list) ? list : []) as ChannelRow[]
-  },
-  staleTime: 30_000,
-})
+import { formatBusinessDateTime } from '../utils/date'
+interface ChannelRow { id?: string; name?: string; parentId?: string; sortOrder?: number; description?: string; status?: string; createTime?: string; updateTime?: string }
+const STATUS_LABELS: Record<string, string> = { active: '启用', inactive: '停用', draft: '草稿', published: '已发布', disabled: '已停用', '': '未知' }
+const STATUS_TONES: Record<string, string> = { active: 'success', inactive: 'neutral', draft: 'neutral', published: 'success', disabled: 'danger' }
+const query = useQuery({ queryKey: ['r31', 'content', 'channels'], queryFn: async () => { const response: any = await contentCenterService.listColumns(); const list = response?.data?.data ?? response?.data ?? []; return (Array.isArray(list) ? list : []) as ChannelRow[] }, staleTime: 30_000 })
 const rows = computed<ChannelRow[]>(() => query.data.value ?? [])
-const loadError = computed(() => {
-  const e = query.error.value
-  return e ? describeListError('栏目列表加载失败', e) : ''
-})
+const loadError = computed(() => { const e = query.error.value; return e ? describeListError('栏目列表加载失败', e) : '' })
 const qc = useQueryClient()
-function reload(): void {
-  void qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] })
+function reload(): void { void qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] }) }
+// ── 栏目维护：写操作统一走 columnAdminService，二次确认 + 失败原文 + 成功刷新 ──
+type WriteKind = 'create' | 'update' | 'delete'
+interface Draft { name: string; parentId: string; sortOrder: string; description: string }
+const emptyDraft = (): Draft => ({ name: '', parentId: '', sortOrder: '', description: '' })
+const draft = ref<Draft>(emptyDraft())
+const editingId = ref('')
+const busy = ref(false)
+const forbidden = ref(false)
+function isForbiddenError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : ''
+  return /403|forbidden|无权限|权限不足/i.test(message)
+}
+const writeError = ref('')
+const writeNotice = ref('')
+const confirm = ref({ open: false, kind: 'create' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger' })
+function draftBody(): Record<string, unknown> {
+  const body: Record<string, unknown> = { name: draft.value.name.trim() }
+  if (draft.value.parentId.trim()) body.parentId = draft.value.parentId.trim()
+  if (draft.value.sortOrder !== '') body.sortOrder = Number(draft.value.sortOrder)
+  if (draft.value.description.trim()) body.description = draft.value.description.trim()
+  return body
+}
+function openConfirm(kind: WriteKind, title: string, message: string, confirmText: string, tone: 'primary' | 'danger'): void {
+  confirm.value = { open: true, kind, title, message, confirmText, tone }
+}
+function resetWriteState(): void { writeError.value = ''; writeNotice.value = '' }
+function askCreate(): void {
+  resetWriteState()
+  if (!draft.value.name.trim()) { writeError.value = '请先填写栏目名称'; return }
+  openConfirm('create', '新建栏目', '确认新建栏目「' + draft.value.name.trim() + '」？', '确认新建', 'primary')
+}
+function editRow(row: ChannelRow): void {
+  editingId.value = String(row.id ?? '')
+  draft.value = { name: String(row.name ?? ''), parentId: String(row.parentId ?? ''), sortOrder: row.sortOrder == null ? '' : String(row.sortOrder), description: String(row.description ?? '') }
+  resetWriteState()
+  writeNotice.value = editingId.value ? '已带入栏目「' + draft.value.name + '」' : '该行没有栏目 ID，无法修改'
+}
+function askUpdate(): void {
+  resetWriteState()
+  if (!editingId.value) { writeError.value = '请先在列表行点「编辑」选择栏目'; return }
+  if (!draft.value.name.trim()) { writeError.value = '请先填写栏目名称'; return }
+  openConfirm('update', '保存栏目修改', '确认用当前表单内容更新栏目「' + draft.value.name.trim() + '」？', '确认保存', 'primary')
+}
+function askDelete(): void {
+  resetWriteState()
+  if (!editingId.value) { writeError.value = '请先在列表行点「编辑」选择栏目'; return }
+  openConfirm('delete', '删除栏目', '确认删除栏目「' + (draft.value.name || editingId.value) + '」？删除后列表将不再显示。', '确认删除', 'danger')
+}
+function askDeleteRow(row: ChannelRow): void {
+  editRow(row)
+  if (editingId.value) askDelete()
+}
+function cancelWrite(): void { if (!busy.value) confirm.value = { ...confirm.value, open: false } }
+async function runWrite(): Promise<void> {
+  if (busy.value) return
+  const kind = confirm.value.kind
+  busy.value = true
+  writeError.value = ''
+  writeNotice.value = ''
+  try {
+    if (kind === 'create') await columnAdminService.createColumn(draftBody())
+    else if (kind === 'update') await columnAdminService.updateColumn(editingId.value, draftBody())
+    else await columnAdminService.deleteColumn(editingId.value)
+    writeNotice.value = kind === 'create' ? '栏目已创建' : kind === 'update' ? '栏目已更新' : '栏目已删除'
+    confirm.value = { ...confirm.value, open: false }
+    if (kind === 'delete') { editingId.value = ''; draft.value = emptyDraft() }
+    await qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] })
+  } catch (error) {
+    if (isForbiddenError(error)) forbidden.value = true
+    writeError.value = describeFailure('栏目写入失败', error)
+  } finally {
+    busy.value = false
+  }
 }
 </script>
-
 <style scoped>
-.content-channels { padding: 20px; max-width: 1180px; margin: 0 auto; }
-.channels-hero { padding: 20px 24px; margin-bottom: 18px; }
-.channels-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.channels-hero p { margin: 0; opacity: .8; }
-.glass-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.glass-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
-.cc-count { font-size: 2rem; font-weight: 700; margin: 0; }
-.cc-limit { opacity: .75; font-size: .9rem; }
-.cc-state { padding: 12px; opacity: .8; }
-.cc-error { display: flex; gap: 12px; align-items: center; }
-.cc-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(127,127,127,.2); }
+/* 宽度与内边距交给全局 .page-shell（与 ContentDocumentsView 同一策略），这里只管本页节奏。 */
+.overview-section, .list-section { margin-bottom: var(--space-4); }
+.back-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.cc-back-title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink-secondary); }
+.cc-state { margin: 0; padding: var(--space-3); color: var(--ink-secondary); }
+.cc-error { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; color: var(--color-error); }
+.cc-maintenance { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline); }
+.cc-write-title { margin: 0; font-size: var(--font-size-sm); color: var(--ink); }
+.cc-write-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2); }
+.cc-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--font-size-xs); color: var(--ink-secondary); }
+.cc-field input { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
+.cc-write-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cc-write-hint { margin: 0; font-size: var(--font-size-xs); color: var(--ink-muted); }
+.cc-write-error { margin: 0; color: var(--color-error); }
+.cc-write-notice { margin: 0; color: var(--ink-secondary); }
+.cc-row-actions { display: flex; gap: var(--space-1); }
 </style>

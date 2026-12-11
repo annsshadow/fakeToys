@@ -19,7 +19,7 @@ const scopeAt = template.indexOf('cal-scope')
 const scope = template.slice(scopeAt, template.indexOf('calendar-grid', scopeAt))
 const calCreateBranch = (): string => {
   const at = script.indexOf("op === 'calCreate'")
-  return script.slice(at, script.indexOf("op === 'calUpdate'", at))
+  return script.slice(at, script.indexOf('async function loadCalendars(', at))
 }
 
 describe('R311 PC 建日历入口契约', () => {
@@ -57,7 +57,7 @@ describe('R311 PC 建日历入口契约', () => {
   })
 
   it('既有读路径与 ai-page 令牌不回退', () => {
-    expect(template, '根 ai-page 丢失').toContain('class="calendar-view ai-page"')
+    expect(template, '根 page-shell 丢失').toContain('class="calendar-view page-shell"')
     expect(script, '我的日历读路径丢失').toContain('/calendar/calendar/list/my')
     expect(script, '事件创建读路径丢失').toContain('/calendar/event/create')
   })

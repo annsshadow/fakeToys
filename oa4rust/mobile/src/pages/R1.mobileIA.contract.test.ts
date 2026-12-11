@@ -45,10 +45,12 @@ describe('R1 移动端 IA 契约', () => {
   })
 
   it('TOUCH-1: 审批动作按钮具备 44px 最小触控尺寸', () => {
-    expect(processSource).toContain('<button size="mini" type="default"')
-    expect(processSource).toContain('<button size="mini" type="primary"')
-    expect(processSource).toContain('.actions button {')
-    expect(processSource).toMatch(/\.actions\s+button\s*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px/s)
+    expect(processSource).toMatch(/class="o2-cta-btn[^"]*is-danger/)
+    expect(processSource).toMatch(/class="o2-cta-btn(?![^"]*is-danger)/)
+    expect(processSource).toContain('.o2-cta-btn')
+    const sharedCss = read('theme/mobile-components.css')
+    expect(sharedCss).toMatch(/\.o2-cta-btn\s*\{[^}]*min-height:\s*var\(--touch-target-min\)/)
+    expect(read('App.vue')).toMatch(/--touch-target-min:\s*44px/)
   })
 
   it('MOB-SCOPE-1: 我的页按管理员角色提供只读系统概览入口', () => {
@@ -57,12 +59,12 @@ describe('R1 移动端 IA 契约', () => {
     expect(mineSource).toContain('groups.value')
   })
 
-  it('MOB-TAB-1 兼容：12 宫格不得用 switchTab 跳非 tabBar 页', () => {
+  it('MOB-TAB-1 兼容：9 宫格不得用 switchTab 跳非 tabBar 页', () => {
     const cells = read('pages/index/index.vue')
       .split('\n')
       .filter((l) => l.includes('class="cell ai-pressable"'))
-    expect(cells.length).toBe(12)
-    for (const leaf of ['/pages/message/message', '/pages/attendance/attendance']) {
+    expect(cells.length).toBe(9)
+    for (const leaf of ['/pages/attendance/attendance', '/pages/calendar/calendar', '/pages/browse/browse', '/pages/search/search', '/pages/recycle/recycle']) {
       expect(cells.some((l) => l.includes("goTab('" + leaf + "')")), leaf + ' 已移出 tabBar，宫格不得走 switchTab').toBe(false)
     }
   })

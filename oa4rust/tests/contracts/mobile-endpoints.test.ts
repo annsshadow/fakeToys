@@ -23,39 +23,34 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/authentication/captcha',
   // 改密（personal crate PUT /person/password，mine 页与桌面 Personal 同端点）
   '/person/password',
+  // 自助资料（personal_extend routes.rs：GET /personal/info 读原始值、PUT /personal/update 写；t83 H5 我的页接入）
+  '/personal/info',
+  '/personal/update',
   // 流程 surface 列表（processplatform_assemble_surface/routes.rs，GET/POST 见后端注册）
   '/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}',
+  // 抄送我的（x_read 真源）：t44 后端注册，t58 移动端审批页「抄送」页签接入
+  '/processplatform/assemble/surface/read/list/my/paging/{page}/size/{size}',
   // 流程引擎审批（processplatform_service_processing/routes.rs，桌面 E2E 实跑通过）
   '/task/{id}/complete',
   '/task/{id}/reject',
-  // IM 会话（message_assemble_communicate/routes.rs）
-  '/message/assemble/communicate/im/conversation/list/my',
-  '/message/assemble/communicate/im/msg/list/{page}/size/{size}',
-  '/message/assemble/communicate/im/msg',
-  '/message/assemble/communicate/im/conversation/{id}/read',
   // 文件（file_assemble_control/routes.rs）
   '/file/assemble/control/file/list/{id}',
   '/file/assemble/control/file/{id}/download',
   // 组织（organization_assemble_control u2 路由）
+  // 当前登录人的团队归属成员（u2_router.rs:10 注册，后端按 leader_id/team_name 过滤）
+  '/org/team/members',
+  // 团队写路由：转移负责人（u2_router.rs 注册 PUT；t9 移动端团队页接入）
+  '/org/team/leader',
   '/organization/assemble/control/person/list/like/mockputtopost',
   '/organization/assemble/control/person/{flag}',
   // 通用（general crate）
   '/general/dict/list',
-  // 论坛（bbs_assemble_control/routes.rs，o2 移动契约）
-  '/bbs/assemble/control/mobile/view/all',
-  // 论坛主题详情/回帖/发帖（bbs_assemble_control/routes.rs + lib.rs 既有业务路由）
-  '/bbs/assemble/control/subject/view/{id}',
-  '/bbs/assemble/control/reply/list/sub/{id}',
-  '/bbs/assemble/control/reply/create',
-  '/bbs/assemble/control/topic/create',
-  '/bbs/assemble/control/forum/view/all',
-  // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删）
+  // 我的收藏（program collect 族：collect_list 已滤软删、collect_delete 软删；collect_create 供 H5 详情抽屉收藏，t48 注册）
+  '/program/collect',
   '/program/collect/list',
   '/program/collect/delete/{id}',
-  // IM 发起单聊（message_assemble_communicate，创建 single 会话）
-  '/message/assemble/communicate/im/conversation',
   // 流程发起（processplatform designer + service_processing，桌面 ProcessWork 同源端点）
   '/processplatform/assemble/designer/list/{category}',
   '/processplatform/assemble/designer/get/{id}',
@@ -78,18 +73,7 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   // 公告（ai crate 已实装 x_ai_ann 家族，工作台公告区）
   '/ai/assemble/control/ann/list',
   // ── 阶段 G（移动端能力扩展）：会议 / 日历 / 组织增强 / 只读浏览 / 回收站 / 搜索 / 统计 / 推送 ──
-  // 会议（meeting_assemble_control/routes.rs）——F2
-  '/meeting/assemble/control/meeting/list/apply/{page}/size/{size}',
-  '/meeting/assemble/control/meeting/list/invited/wait',
-  '/meeting/assemble/control/meeting/list/wait/confirm',
-  '/meeting/assemble/control/meeting/list/coming/day/{count}',
-  '/meeting/assemble/control/meeting/{id}',
-  '/meeting/assemble/control/meeting/{id}/accept',
-  '/meeting/assemble/control/meeting/{id}/reject',
-  '/meeting/assemble/control/meeting/{id}/confirm/allow',
-  '/meeting/assemble/control/meeting/{id}/confirm/deny',
-  '/meeting/assemble/control/meeting/{id}/checkin',
-  '/meeting/assemble/control/meeting/{id}/checkin/code',
+  // 会议模块已随非 OA 功能裁撤，相关白名单条目同步移除。
   // 日历（calendar_assemble_control/routes.rs）——F3
   // 建日历 POST（t71 H5 入口同源端点，routes.rs:29-30 真实注册，真浏览器 200）
   '/calendar_assemble_control/calendar',
@@ -105,10 +89,13 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/calendar/event/list/{calendarId}',
   '/calendar/event/create',
   '/calendar/event/remove',
+  // 日历本体改名/删除（calendar/routes.rs:25-26，t210 H5 入口；后端按 createor 校验属主）
+  '/calendar/calendar/update',
+  '/calendar/calendar/remove',
   // 组织增强：单位 / 群组 / 身份 / 角色——F1
-  '/unit/list/all',
+  '/unit/list/all/object',
   '/unit/list/unit/tree',
-  '/organization/assemble/control/group/list/like',
+  '/organization/assemble/control/group/list/like/mockputtopost',
   '/organization/assemble/control/group/list/{flag}/sub/nested',
   '/organization/assemble/control/identity/list/person/{personFlag}',
   '/organization/assemble/control/role/list/person/{personFlag}',
@@ -121,7 +108,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/queryview/execute/{view}/{id}',
   '/queryview/execute/v2/{view}/{id}/{page}/{size}',
   '/queryview/bundle/{view}/{id}',
-  '/queryview/bundle/v2/{view}/{id}',
+  // 后端仅注册 POST /queryview/bundle/v2/{view}（body 可带 id；cms_assemble_control/src/routes.rs:258）
+  '/queryview/bundle/v2/{view}',
   '/queryview/list',
   '/cms/core/entity/column/list',
   '/cms/core/entity/column_manager/list',
@@ -132,7 +120,6 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/recycle/delete/{id}',
   '/recycle/empty',
   '/queryview/search',
-  '/bbs/assemble/control/subject/search/list/page/{page}/count/{count}',
   '/attendance/assemble/control/statistics/list',
   '/attendance/assemble/control/attendancestatisticalcycle/list/all',
   '/attendance/assemble/control/attendancestatisticalcycle/cycleDetail/{year}/{month}',
@@ -159,6 +146,17 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/filter/list/{page}/size/{size}/manager',
   '/document/publish/{id}',
   '/document/publish/{id}/cancel',
+  // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
+  '/document/publish/{id}/cancel/review',
+  // t91 消息中心（message/src/routes.rs:21-22 真实注册；页面已不再调用，门面的 markRead 保留）
+  '/message/mark_read/{id}',
+  // t125 收件箱读面（t123：message_assemble_communicate/src/routes.rs:80-82 真实注册）
+  '/message/assemble/communicate/message/inbox/paging/{page}/size/{size}',
+  '/message/assemble/communicate/message/inbox/unread/count',
+  '/message/assemble/communicate/message/inbox/read',
+  // t110 H5 草稿箱（processplatform_assemble_surface/src/routes.rs:438/:900/:902 真实注册）
+  '/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/draft/{id}',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
@@ -231,7 +229,6 @@ describe('mobile endpoints are all registered in the oa4rust backend', () => {
       'authentication',
       'processplatform/assemble/surface',
       '/task/',
-      'message/assemble/communicate/im',
       'file/assemble/control',
       'organization/assemble/control',
       'general/dict',

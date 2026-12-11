@@ -30,16 +30,15 @@ describe('R301 H5 骨架屏与微交互实质升级', () => {
 
   it('按压微交互真实落地：首页宫格/统计卡与各页空态入口挂载 ai-pressable', () => {
     const index = src('index/index.vue')
-    expect((index.match(/class="cell ai-pressable"/g) ?? []).length).toBeGreaterThanOrEqual(12)
+    expect((index.match(/class="cell ai-pressable"/g) ?? []).length).toBeGreaterThanOrEqual(9)
     expect(index).toContain('stat-card ai-brand-fill ai-pressable')
     for (const rel of [
       'browse/browse.vue',
       'collect/collect.vue',
       'doc/doc.vue',
-      'meeting/meeting.vue',
       'recycle/recycle.vue',
     ]) {
-      expect(src(rel), `${rel} 空态入口应挂 ai-pressable`).toContain('empty-guide-link ai-pressable')
+      expect(src(rel), `${rel} 空态入口应挂 o2-cta-link`).toContain('class="o2-cta-link"')
     }
   })
 
@@ -49,11 +48,9 @@ describe('R301 H5 骨架屏与微交互实质升级', () => {
     ['browse/browse.vue', 1],
     ['collect/collect.vue', 1],
     ['doc/doc.vue', 3],
-    ['bbs/topic.vue', 1],
     ['recycle/recycle.vue', 1],
     ['search/search.vue', 1],
     ['process/start.vue', 1],
-    ['chat/chat.vue', 1],
   ]
   for (const [rel, minSkeletons] of pages) {
     it(`${rel} 加载态用骨架屏替代裸文字，且保留真实 v-if 条件`, () => {

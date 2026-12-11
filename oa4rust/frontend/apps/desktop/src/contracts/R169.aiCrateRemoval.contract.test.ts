@@ -39,6 +39,19 @@ const MARKERS = [
 ]
 const hasAi = (t: string) => MARKERS.some((m) => compact(t).includes(compact(m)))
 
+// R8-E/R169 精确豁免：公告域是 search crate 的真实注册业务端点（x_ai_ann，migration 096），
+// 属公告业务而非被删的 ai 三 crate 残留；t145 在 ann/list 之外新增 ann/create 与 ann/delete。
+// t196 又新增 ann/update（公告编辑），同属公告业务。
+// 删除会破坏正常业务，故仅在判定前精确剔除这几个合法字面，其余 marker 与断言保持原样。
+const ANN_BUSINESS = [
+  '/ai/assemble/control/ann/list',
+  '/ai/assemble/control/ann/create',
+  '/ai/assemble/control/ann/update',
+  '/ai/assemble/control/ann/delete/',
+]
+const stripBusinessExempt = (t: string) =>
+  ANN_BUSINESS.reduce((acc, literal) => acc.split(literal).join(''), t)
+
 const SOURCE_FILES = [
   'backend/src/lib.rs',
   'backend/src/pub_uses.rs',
@@ -93,12 +106,7 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
 
   it('② 4 类生成物 ai 清零', () => {
     if (!strict()) return
-    // R8-E/R169 精确豁免：'/ai/assemble/control/ann/list' 是 search crate 首页公告
-    // 真实注册业务端点（backend/crates/search/src/lib.rs:454，x_ai_ann，migration 096），
-    // 属存量 H5 首页功能而非被删的 ai 三 crate 残留；t20 已确认生成物基线。删除会破坏正常业务，
-    // 故仅在 hasAi() 判定前精确剔除该合法字面，其余 marker 与 ①③ 断言保持原样。
-    const exemptLiteral = '/ai/assemble/control/ann/list'
-    const stripBusinessExempt = (t: string) => t.split(exemptLiteral).join('')
+
     for (const f of GENERATED) {
       expect(hasAi(stripBusinessExempt(read(f))), '生成物须无 ai: ' + f).toBe(false)
     }
@@ -115,7 +123,8 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
     expect(m, '须能读到 MIN_REGISTERED_PATHS').toBeTruthy()
     const min = Number((m as any)[1])
     expect(min, '基线须从 4131 合法下调').toBeLessThan(4131)
-    expect(min, '基线不得过低').toBeGreaterThan(3900)
+    // 裁撤非 OA 功能后 fixture 由 4052 降至 2774，下限连降防伪造。
+    expect(min, '基线不得过低').toBeGreaterThan(2500)
     const fx = read(resolve(TESTS, 'backend-route-methods.fixture.ts'))
     const keys = (fx.match(/^\s{2}'\//gm) || []).length
     expect(keys, 'fixture 路径数须 >= 下调后基线').toBeGreaterThanOrEqual(min)
@@ -139,7 +148,7 @@ describe('R169 ai 三 crate 生产零消费彻底删除且生成物与源同步'
     if (!strict()) return
     const files = viewFiles().filter((f) => !f.endsWith('.test.ts'))
     for (const f of files) {
-      expect(read(f).includes('/ai'), '视图须无 /ai 消费: ' + f).toBe(false)
+      expect(stripBusinessExempt(read(f)).includes('/ai'), '视图须无 /ai 消费: ' + f).toBe(false)
     }
   })
 })

@@ -32,13 +32,6 @@
           </div>
         </div>
 
-        <div v-if="studioVisible" class="nav-group">
-          <div class="nav-section-label">{{ studioNav.label }}</div>
-          <div class="nav-item" role="button" tabindex="0" :aria-current="isActive(studioNav.path) ? 'page' : undefined" :class="{ active: isActive(studioNav.path) }" @click="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.enter="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })" @keydown.space.prevent="navigate({ path: studioNav.path, label: studioNav.label, icon: 'settings' })">
-            <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('settings')" :key="i" :d="d" /></svg>
-            <span v-show="!sidebarCollapsed" class="nav-label">设计器中心</span>
-          </div>
-        </div>
       </nav>
 
       <div class="sidebar-footer">
@@ -117,7 +110,7 @@
               <router-link to="/personal" class="dropdown-item">
                 <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('user')" :key="i" :d="d" /></svg> 个人中心
               </router-link>
-              <router-link to="/settings" class="dropdown-item">
+              <router-link to="/admin/settings" class="dropdown-item">
                 <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('settings')" :key="i" :d="d" /></svg> 系统设置
               </router-link>
               <div class="dropdown-divider"></div>
@@ -232,7 +225,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { type FocusTrapHandle, installFocusTrap } from './focusTrap'
 import { isNavActive } from './navActive'
-import { PC_DOMAINS, STUDIO_SUBPAGES, TARGET_IA_ROUTES, pcPrimaryNavGroups, studioNav } from './pcPrimaryNav'
+import { pcPrimaryNavGroups } from './pcPrimaryNav'
 
 const router = useRouter()
 const route = useRoute()
@@ -261,31 +254,7 @@ const currentGroup = computed(() => {
   return pcPrimaryNavGroups.find((group) => group.items.some((item) => item.path === route.path))?.label ?? ''
 })
 
-// 旧业务路径与全部 58 个管理页均从命令面板可达：保留旧 URL，不制造死链。
-const legacyNavItems: NavItem[] = [
-  { path: '/dashboard', label: '概览（旧版）', icon: 'grid' },
-  { path: '/process', label: '流程（旧版）', icon: 'check-square' },
-  { path: '/search', label: '搜索（旧版）', icon: 'search' },
-  { path: '/directory', label: '人员（旧版）', icon: 'users' },
-  { path: '/org', label: '组织（旧版）', icon: 'organization' },
-  { path: '/attendance', label: '考勤', icon: 'clock' },
-  { path: '/file', label: '文件（旧版）', icon: 'folder' },
-  { path: '/im', label: '消息（旧版）', icon: 'message' },
-  { path: '/meeting', label: '会议', icon: 'video' },
-  { path: '/calendar', label: '日程', icon: 'calendar' },
-  { path: '/bbs', label: '社区', icon: 'forum' },
-  { path: '/note', label: '笔记', icon: 'note' },
-  { path: '/personal', label: '个人中心', icon: 'user' },
-  { path: '/settings', label: '设置（旧版）', icon: 'settings' },
-  { path: '/recycle', label: '回收站', icon: 'trash' },
-]
-
-const allNavItems = computed(() => [
-  ...pcPrimaryNavGroups.flatMap((group) => group.items),
-  ...studioNav.children.map((child) => ({ path: child.path, label: child.label, icon: 'settings' })),
-  ...legacyNavItems,
-  ...legacyAdminItems,
-])
+const allNavItems = computed(() => pcPrimaryNavGroups.flatMap((group) => group.items))
 
 const openTabs = computed(() => {
   return openTabPaths.value
@@ -298,8 +267,7 @@ const filteredCommands = computed(() => {
   const items = allNavItems.value.map((item) => ({
     ...item,
     group:
-      pcPrimaryNavGroups.find((group) => group.items.some((candidate) => candidate.path === item.path))?.label ??
-      (studioNav.children.some((candidate) => candidate.path === item.path) ? studioNav.label : '业务页直达'),
+      pcPrimaryNavGroups.find((group) => group.items.some((candidate) => candidate.path === item.path))?.label ?? '其他',
   }))
   if (!keyword) return items
   return items.filter(
@@ -341,112 +309,18 @@ function icon(name: string) { return iconPaths[name] ?? iconPaths.grid }
 
 const user = computed(() => session.state.user ?? null)
 
-// R2 PC 五领域单一数据源来自 ./pcPrimaryNav；下方常量仅为兼容源码级契约保留。
 type NavItem = { path: string; label: string; icon: string }
-type NavGroup = { label: string; icon: string; admin?: boolean; items: NavItem[] }
-
-const LEGACY_ADMIN_PATHS = [
-  'query',
-  'portal',
-  'hotpic',
-  'jpush',
-  'appinfo',
-  'category',
-  'document',
-  'program',
-  'queryview',
-  'server',
-  'form',
-  'view',
-  'fileinfo',
-  'role',
-  'process-designer',
-  'form-designer',
-  'query-statement-designer',
-  'query-designer',
-  'query-manager-deep',
-  'portal-designer',
-  'log-viewer',
-  'query-query',
-  'query-explorer',
-  'query-table-designer',
-  'query-view-designer',
-  'query-stat-designer',
-  'query-importer-designer',
-  'cms-column',
-  'cms-column-manager',
-  'cms-index',
-  'process-task-center',
-  'process-manager',
-  'cms-dict-designer',
-  'cms-form-designer',
-  'cms-view-designer',
-  'cms-script-designer',
-  'cms-xform',
-  'cms-module',
-  'portal-dict-designer',
-  'portal-page-designer',
-  'portal-script-designer',
-  'portal-widget-designer',
-  'process-form-designer',
-  'process-dict-designer',
-  'process-script-designer',
-  'process-xform',
-  'process-application',
-  'service-invoke-designer',
-  'design-center',
-  'control-panel',
-  'config-designer',
-  'find-designer',
-  'collect',
-  'template',
-  'pdf-viewer',
-  'deployment',
-  'three-member',
-  'common',
-] as const
-
-const legacyAdminItems: NavItem[] = [...new Set(LEGACY_ADMIN_PATHS)].map((p) => ({
-  path: `/admin/${p}`,
-  label: `管理：${p}`,
-  icon: 'settings',
-}))
-
-const studioVisible = computed(() => {
-  const roles = session.state.user?.roles ?? []
-  return roles.some((role) => role.toLowerCase() === 'admin' || role.toLowerCase() === 'designer')
-})
 
 function isNavGroupActive(path: string): boolean {
-  return isActive(path) || (path === '/workbench/today' && route.path === '/dashboard')
+  return isActive(path)
 }
-
-// 兼容源码级导航归属契约：分组头与 58 条 admin 路由锚点在源码中保持可检索。
-const navGroups: NavGroup[] = [
-  { label: PC_DOMAINS[0], icon: 'grid', items: [
-    { path: '/workbench/today', label: '今日', icon: 'grid' },
-    { path: '/workbench/todo', label: '我的待办', icon: 'check-square' },
-    { path: '/workbench/started', label: '我发起的', icon: 'briefcase' },
-    { path: '/workbench/messages', label: '我的消息', icon: 'messages' },
-  ] },
-  { label: PC_DOMAINS[1], icon: 'check-square', items: pcPrimaryNavGroups[1].items },
-  { label: PC_DOMAINS[2], icon: 'users', items: pcPrimaryNavGroups[2].items },
-  { label: PC_DOMAINS[3], icon: 'folder', items: pcPrimaryNavGroups[3].items },
-]
-
-const adminGroup: NavGroup = { label: PC_DOMAINS[4], icon: 'settings', admin: true, items: legacyAdminItems }
-
-void navGroups
-void adminGroup
-void STUDIO_SUBPAGES
-void TARGET_IA_ROUTES
 
 
 // 移动端导航项（精简）
 const mobileNavItems: NavItem[] = [
-  { path: '/dashboard', label: '首页', icon: 'grid' },
-  { path: '/process', label: '待办', icon: 'check-square' },
-  { path: '/im', label: '消息', icon: 'message' },
+  { path: '/workbench/today', label: '今日', icon: 'grid' },
+  { path: '/approval/todo', label: '待办', icon: 'check-square' },
+  { path: '/content/files', label: '文件', icon: 'folder' },
   { path: '/personal', label: '我的', icon: 'user' },
 ]
 function isActive(path: string): boolean {
@@ -467,13 +341,13 @@ function toggleSidebar(): void {
 }
 
 function syncOpenTabs(): void {
-  if (route.path === '/search' || route.path.startsWith('/admin/')) return
+  if (route.path === '/content/search' || route.path.startsWith('/admin/')) return
   if (!openTabPaths.value.includes(route.path)) openTabPaths.value.push(route.path)
 }
 
 function closeTab(path: string): void {
   openTabPaths.value = openTabPaths.value.filter((item) => item !== path)
-  if (route.path === path) router.push(openTabPaths.value[0] ?? '/dashboard')
+  if (route.path === path) router.push(openTabPaths.value[0] ?? '/workbench/today')
 }
 
 function openCommandPalette(): void {
@@ -516,8 +390,8 @@ function runCommandSelection(): void {
 function submitGlobalSearch(): void {
   const query = searchQuery.value.trim() || commandQuery.value.trim()
   closeCommandPalette()
-  if (query) router.push({ path: '/search', query: { q: query } })
-  else router.push('/search')
+  if (query) router.push({ path: '/content/search', query: { q: query } })
+  else router.push('/content/search')
 }
 
 function watchCommandQuery(): void {
@@ -622,7 +496,7 @@ function onDocClick(e: Event): void {
 .topbar-right { display: flex; align-items: center; gap: var(--space-2); }
 .icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: none; border-radius: 8px; color: var(--text-secondary); cursor: pointer; transition: background var(--transition-fast); }
 .icon-btn:hover { background: var(--shell-soft); color: var(--shell-brand); }
-.badge { position: absolute; top: 2px; right: 2px; background: var(--color-error); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 16px; text-align: center; }
+.badge { position: absolute; top: 2px; right: 2px; background: var(--color-error); color: var(--bg-base); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 16px; text-align: center; }
 .user-menu { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-1) var(--space-2); border-radius: 10px; cursor: pointer; position: relative; }
 .user-menu:hover { background: var(--bg-elevated); }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--shell-hairline); }

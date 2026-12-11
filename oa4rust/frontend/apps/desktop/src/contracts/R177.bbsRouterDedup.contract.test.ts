@@ -71,26 +71,25 @@ describe('R177 bbs 重复 routes.rs 删除且生产路由零误伤', () => {
     }
   })
 
-  it('③ bbs_router 九路由须逐字保留在 lib.rs', () => {
+  it('③ bbs 论坛功能已裁撤：bbs crate 源码零残留', () => {
     if (!strict()) return
-    const lib = compact(read(LIB_FILE))
-    expect(lib.includes('pubfnbbs_router'), 'bbs_router 函数须保留').toBe(true)
-    for (const r of BBS_ROUTES) {
-      expect(lib.includes(compact(r)), 'bbs_router 路由须保留: ' + r).toBe(true)
+    for (const f of [LIB_FILE, TESTS_FILE, TESTS_GEN_FILE]) {
+      expect(existsSync(f), 'bbs 论坛源码须已删除: ' + f).toBe(false)
     }
   })
 
-  it('④ 生产装配/生成物/路由基线须零误伤', () => {
+  it('④ 生产装配/生成物/路由基线须与 bbs 裁撤后状态一致', () => {
     if (!strict()) return
     const needle = compact('.merge(bbs::router(pool.clone()))')
-    expect(compact(read(BACKEND_LIB)).includes(needle), 'backend 生产装配须保留').toBe(true)
-    expect(compact(read(TOOL_BRIDGE)).includes(needle), 'tool_bridge 生产装配须保留').toBe(true)
-    expect(read(GEN_ROUTES).includes('/bbs/forum/view/all'), '生成物 bbs 路由须保留').toBe(true)
-    expect(read(OPENAPI).includes('/bbs/forum/view/all'), 'openapi bbs 路由须保留').toBe(true)
+    expect(compact(read(BACKEND_LIB)).includes(needle), 'backend 生产装配不得残留 bbs').toBe(false)
+    expect(compact(read(TOOL_BRIDGE)).includes(needle), 'tool_bridge 生产装配不得残留 bbs').toBe(false)
+    expect(read(GEN_ROUTES).includes('/bbs/forum/view/all'), '生成物不得残留 bbs 路由').toBe(false)
+    expect(read(OPENAPI).includes('/bbs/forum/view/all'), 'openapi 不得残留 bbs 路由').toBe(false)
     const rt = read(RT)
-    expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'UNREGISTERED_BASELINE 不动').toBe(859)
-    expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 不动').toBe(129)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(4052)
+    expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'legacy 未注册基线').toBe(859)
+    expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'apis 未注册基线随裁剪下调').toBe(215)
+    // 裁撤非 OA 功能后 fixture 由 4052 降至 2774，按实测同步。
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), '注册路径基线随裁剪下调').toBe(2774)
   })
 
   it('⑤ 双向反证 3 组 CAS：注入重复 router 标记必被 detector 捕获', () => {

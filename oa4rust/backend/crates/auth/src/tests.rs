@@ -158,7 +158,7 @@ mod tests {
     }
 
     // U12 matrix #4: current-user credential semantics. No credentials at all ->
-    // anonymous 200 (o2server probe compatibility); invalid credentials -> 401, and an
+    // anonymous 200 (probe compatibility); invalid credentials -> 401, and an
     // invalid cookie never falls back to a valid Bearer.
     #[tokio::test]
     async fn test_whoami_no_credentials_is_anonymous() {
@@ -287,7 +287,7 @@ mod tests {
         let result: ActionResult<String> = ActionResult::success("test".to_string());
         assert_eq!(result.r#type, Some("success".to_string()));
         assert_eq!(result.data, Some("test".to_string()));
-        // o2server 成功信封 message 恒为空串（2026-08-25 行为对比结论）
+        // 成功信封 message 恒为空串（2026-08-25 行为对比结论）
         assert_eq!(result.message, Some(String::new()));
     }
 
@@ -304,7 +304,7 @@ mod tests {
             ActionResult::success(serde_json::json!({"key": "value"}));
         assert_eq!(result.r#type, Some("success".to_string()));
         assert!(result.data.is_some());
-        // o2server 成功信封元数据字段恒填充（2026-08-25 行为对比结论）
+        // 成功信封元数据字段恒填充（2026-08-25 行为对比结论）
         assert_eq!(result.message, Some(String::new()));
         assert!(result.date.is_some());
         assert_eq!(result.spent, Some(0));

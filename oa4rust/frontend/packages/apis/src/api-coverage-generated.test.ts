@@ -5506,19 +5506,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceimportfileinfoX', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceimportfileinfoX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendanceschedulesetting', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi

@@ -24,7 +24,7 @@ const SCRATCH_KEYSET: &str = "oa_f2_detail_keyset";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
     let mut cfg: deadpool_postgres::tokio_postgres::Config =
         url.parse().expect("DATABASE_URL 解析失败");
     cfg.dbname(dbname);
@@ -154,7 +154,7 @@ async fn mobile_list_scopes_to_session_person_and_admin_sees_all() {
 
     // 无分页的 filter/list（E1）同口径。
     let plain_mine =
-        attendancedetail_filter_list(Extension(pool.clone()), Some(Extension(session("p1"))))
+        attendancedetail_filter_list(Extension(pool.clone()), Some(Extension(session("p1"))), axum::extract::Query(std::collections::HashMap::new()))
             .await
             .expect("filter/list 不得 500");
     assert_eq!(
@@ -166,6 +166,7 @@ async fn mobile_list_scopes_to_session_person_and_admin_sees_all() {
     let plain_all = attendancedetail_filter_list(
         Extension(pool.clone()),
         Some(Extension(session("f2-admin"))),
+        axum::extract::Query(std::collections::HashMap::new()),
     )
     .await
     .expect("filter/list 不得 500");

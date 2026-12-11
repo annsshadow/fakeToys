@@ -179,4 +179,4 @@ fn test_fixture_key_pair_is_self_signed_and_marked_as_test() { /* … */ }
 - **改历史的机制与坑**：`../development-workflow/git-history-scrub-mechanics-and-pitfalls.md`
   （本篇讲「什么算真值、怎么写」，那篇讲「已经进了历史怎么清」：
   filter-repo 在 Windows 上会把 blob 写成 CRLF、其清理会删掉被 ignore 的本地目录、
-  `--refs` 不重写 `refs/remotes/*`，以及 rebase 范围容易数错一位等六个坑）
+  `--refs` 不改写 `refs/remotes/*`，以及 rebase 范围容易数错一位等六个坑）

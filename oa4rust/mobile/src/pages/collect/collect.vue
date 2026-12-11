@@ -58,8 +58,9 @@ async function removeRow(row: { id: string; title: string }) {
     await collectApi.remove(row.id)
     rows.value = rows.value.filter((r) => r.id !== row.id)
     uni.showToast({ title: '已删除', icon: 'none' })
-  } catch {
-    uni.showToast({ title: '删除失败，请重试', icon: 'none' })
+  } catch (e) {
+    // 后端缺该路由时 http 层给出可读的 404 文案，比笼统的「请重试」更能说明问题。
+    uni.showToast({ title: e instanceof Error ? e.message : '删除失败，请重试', icon: 'none' })
   } finally {
     removingId.value = ''
   }
@@ -74,8 +75,14 @@ function goBrowse() {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">收藏</view>
+      <view class="o2-title">我的收藏</view>
+      <view class="o2-subtitle">浏览内容时收藏的条目</view>
+    </view>
     <view class="collect-overview ai-panel" role="region" aria-label="收藏概览">
       <text>我的收藏 · 已收藏 {{ rows.length }} 项，浏览内容时收藏的内容可在此快速找到</text>
     </view>
@@ -84,25 +91,25 @@ function goBrowse() {
       <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
       <view class="ai-skeleton-line short"></view>
     </view>
-    <view v-else-if="rows.length === 0 && loadError" class="tip tip-error">
-      <view class="error-text">{{ loadError }}</view>
-      <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
+    <view v-else-if="rows.length === 0 && loadError" class="o2-error-banner">
+      <view class="o2-error-text">{{ loadError }}</view>
+      <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
     </view>
-    <view v-else-if="loaded && rows.length === 0" class="empty-guide ai-brand-fill">
+    <view v-else-if="loaded && rows.length === 0" class="o2-empty-guide">
       <view class="empty-guide-emoji" aria-hidden="true">⭐</view>
-      <text class="empty-guide-text">暂无收藏</text>
-      <text class="empty-guide-hint">还没有收藏，浏览内容时收藏后可在这里快速找到</text>
+      <text class="o2-empty-text">暂无收藏</text>
+      <text class="o2-empty-hint">还没有收藏，浏览内容时收藏后可在这里快速找到</text>
       <view class="empty-guide-actions">
-        <view class="empty-guide-link ai-pressable primary" role="button" tabindex="0" aria-label="去浏览内容" @tap="goBrowse" @keydown.enter="goBrowse" @keydown.space.prevent="goBrowse">去浏览内容</view>
-        <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">刷新</view>
+        <view class="o2-cta-link" role="button" tabindex="0" aria-label="去浏览内容" @tap="goBrowse" @keydown.enter="goBrowse" @keydown.space.prevent="goBrowse">去浏览内容</view>
+        <view class="o2-cta-link" role="button" tabindex="0" aria-label="刷新" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">刷新</view>
       </view>
     </view>
     <view v-else class="list" role="region" aria-label="收藏列表">
-      <view v-if="loadError" class="tip-error error-banner">
-        <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
+      <view v-if="loadError" class="o2-error-banner">
+        <text class="o2-error-text">{{ loadError }}</text>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load" @keydown.enter="load" @keydown.space.prevent="load">重试</view>
       </view>
-      <view v-for="r in rows" :key="r.id" class="item" role="button" tabindex="0" :aria-label="'查看' + r.title + '详情'" @tap="openUrl(r)" @keydown.enter="openUrl(r)" @keydown.space.prevent="openUrl(r)">
+      <view v-for="r in rows" :key="r.id" class="o2-list-row" role="button" tabindex="0" :aria-label="'查看' + r.title + '详情'" @tap="openUrl(r)" @keydown.enter="openUrl(r)" @keydown.space.prevent="openUrl(r)">
         <view class="item-main">
           <view class="item-title">{{ r.title }}</view>
           <view v-if="r.url" class="item-url">{{ r.url }}</view>

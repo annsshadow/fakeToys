@@ -35,7 +35,7 @@ function a11yAttrs(l: string): void {
 
 describe('R548 H5 浏览页伪按钮键盘可达契约', () => {
   it('页签 v-for 补 a11y 属性并复用 switchTab（动态 label）', () => {
-    const tab = lineWith(browse, 'class="tab ai-brand-fill"')
+    const tab = lineWith(browse, 'class="o2-tab"')
     a11yAttrs(tab)
     expect(tab).toContain(':aria-label="t.label"')
     expect(tab).toContain('@tap="switchTab(t.key)"')
@@ -44,7 +44,7 @@ describe('R548 H5 浏览页伪按钮键盘可达契约', () => {
   })
 
   it('两处 retry 补 a11y 属性并复用 load()', () => {
-    const retries = linesWith(browse, 'class="retry-btn"')
+    const retries = linesWith(browse, 'class="o2-retry"')
     expect(retries.length).toBe(2)
     retries.forEach((l: string) => {
       a11yAttrs(l)

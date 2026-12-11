@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { businessTodayYM, businessTodayYMD } from './date'
 
 describe('业务今日 / 本月（固定 UTC+8 业务时区）', () => {
-  // 业务日界固定在 UTC+8（与 timerStart.beijingNow、O26-1 一致），
+  // 业务日界固定在 UTC+8（与 timerStart.beijingNow 一致），
   // 不能直接用 new Date().toISOString().slice(0,10)——那是 UTC 日，UTC+8 凌晨会落到昨天/上月。
   it('UTC+8 凌晨：业务今日/本月不能回退到 UTC 昨天/上月', () => {
     // 2026-01-01 00:30 北京时间 == 2025-12-31 16:30 UTC

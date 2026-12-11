@@ -61,7 +61,12 @@ pub async fn sync_correlation(
 pub fn correlation_core_express_router(pool: Pool) -> Router {
     Router::new()
         .route("/correlation/core/express/status", get(get_status))
-        .route("/correlation/core/express/sync", get(sync_correlation))
+        // 前端（packages/apis index.ts:371）以 POST 触发同步；sync 无请求体，
+        // GET 保留给既有调用方，两种方法指向同一 handler。
+        .route(
+            "/correlation/core/express/sync",
+            get(sync_correlation).post(sync_correlation),
+        )
         .layer(Extension(pool))
 }
 

@@ -94,8 +94,10 @@ describe('R197 UI 零消费面板组件删除且四组件注册零误伤', () =>
     if (!strict()) return
     const rt = read(ROUTE_TEST)
     expect(namedNumber(rt, 'UNREGISTERED_BASELINE'), 'UNREGISTERED_BASELINE 不动').toBe(859)
-    expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 不动').toBe(129)
-    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 4052（t2 去 /api 与 /program_center 前缀后按实测下调）').toBe(4052)
+    // 裁撤非 OA 功能后 apis 未注册调用实测 215（原 129），按实测同步；此后只降不升。
+    expect(namedNumber(rt, 'API_UNREGISTERED_BASELINE'), 'API_UNREGISTERED_BASELINE 随裁撤实测同步').toBe(215)
+    // 裁撤后 fixture 唯一路径数实测 2774（原 4052），按实测同步。
+    expect(namedNumber(rt, 'MIN_REGISTERED_PATHS'), 'MIN_REGISTERED_PATHS 随裁剪实测同步').toBe(2774)
   })
 
   it('⑥ 软化模式零行为断言（vacuous 反证基座）', () => {

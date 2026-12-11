@@ -17,9 +17,9 @@ const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
-const A_OPEN = '<section class="glass-card summary-section" role="region" aria-label="文档概要">'
-const B_OPEN = '<section class="glass-card body-section" role="region" aria-label="正文/数据">'
-const C_OPEN = '<section class="glass-card actions-section" role="region" aria-label="操作">'
+const A_OPEN = '<section class="o2-card summary-section" role="region" aria-label="文档概要">'
+const B_OPEN = '<section class="o2-card body-section" role="region" aria-label="正文/数据">'
+const C_OPEN = '<section class="o2-card actions-section" role="region" aria-label="操作">'
 
 function between(start: string, end: string): string {
   const text = src()
@@ -124,12 +124,8 @@ describe('R21 P4-05 内容详情视图：三分区 + id 域一致 + 四态诚实
   it('main.ts detail 路由真改 component，file redirect 降为 1，其余守卫零回归', () => {
     expect(MAIN_TS).toMatch(/path: '\/content\/detail\/:id',\s*name: 'ContentDetailView',\s*component: \(\) => import\('\.\/views\/ContentDetailView\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/content\/detail\/:id',\s*redirect:/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")

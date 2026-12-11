@@ -3,6 +3,7 @@
 
 pub mod agent;
 pub mod application;
+pub mod collect;
 pub mod invoke;
 pub mod script;
 pub mod structure;

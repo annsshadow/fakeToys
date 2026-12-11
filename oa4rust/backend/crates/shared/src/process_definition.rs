@@ -337,7 +337,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn parses_o2oa_graph_and_finds_first_manual() {
+    fn parses_process_graph_and_finds_first_manual() {
         let definition = ProcessDefinition::parse(json!({
             "schemaVersion": 1,
             "edition": {"code":"leave-v1","name":"Leave V1","number":1.0,"enabled":true},

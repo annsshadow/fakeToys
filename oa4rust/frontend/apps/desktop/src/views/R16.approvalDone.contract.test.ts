@@ -33,7 +33,8 @@ describe('R16 P2-02 我已办理视图：历史列表+双筛选+只读流转', (
     const text = src()
     expect(text).toContain('approvalTaskService.listDone(')
     expect(text, '视图不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(FACADE).toMatch(/listDone:\s*\(\s*page\s*=\s*0,\s*size\s*=\s*20\s*\)\s*=>\s*api\.get\(`\$\{SURFACE\}\/taskcompleted\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
+    expect(FACADE).toMatch(/listDone:\s*\(\s*page\s*=\s*0,\s*size\s*=\s*20\s*\)\s*=>/)
+    expect(FACADE, 'listDone 必须仍走原端点与 GET').toMatch(/api\.get\(`\$\{SURFACE\}\/taskcompleted\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
     expect(text, '空态 role=alert').toMatch(/role="alert"/)
     expect(text, '无数据占位不造假').toMatch(/暂无|—/)
     expect(text, '列表行标识').toContain('approval-done-row')
@@ -74,16 +75,13 @@ describe('R16 P2-02 我已办理视图：历史列表+双筛选+只读流转', (
     expect(html, '流转详情为只读').toMatch(/只读/)
   })
 
-  it('main.ts 路由真实改 component；旧 /process、58 别名、/login 兜底零回归；process redirect 基线 3→2', () => {
+  it('main.ts 路由权威 component；裁撤页与旧别名彻底删除；login 兜底保留', () => {
     expect(MAIN_TS).toMatch(/path: '\/approval\/done',\s*name: 'ApprovalDoneView',\s*component: \(\) => import\('\.\/views\/ApprovalDoneView\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/approval\/done',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
-    expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '仅 AppShellHome 与 login 兜底两处合法 redirect').toEqual(['/login', '/workbench/today'])
+    expect(MAIN_TS, 'ProcessWork 非 OA 路由已裁撤').not.toContain('ProcessWork')
+    expect(existsSync(resolve(VDIR, 'ProcessWork.vue')), 'ProcessWork 视图已删').toBe(false)
   })
 })
 

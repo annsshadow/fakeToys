@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest'
 const src = resolve(import.meta.dirname, '..')
 const read = (rel: string): string => readFileSync(resolve(src, rel), 'utf8')
 const cal = read('pages/calendar/calendar.vue')
-const bbs = read('pages/bbs/new.vue')
 
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l) => l.includes(needle))
@@ -43,12 +42,6 @@ describe('R535 H5 表单控件可访问名契约', () => {
     expect(lineWith(cal, 'v-model="form.location"')).toContain('aria-label="地点"')
   })
 
-  it('发帖页 3 个控件均有精确 aria-label', () => {
-    expect(lineWith(bbs, ':range="forums.map')).toContain('aria-label="版块"')
-    expect(lineWith(bbs, 'v-model="title"')).toContain('aria-label="标题"')
-    expect(lineWith(bbs, 'v-model="content"')).toContain('aria-label="内容"')
-  })
-
   // ===== 守卫：正面对照与业务零改（真父亦须通过） =====
   it('正面对照按钮 role=button + aria-label=新建日历 保留', () => {
     const btn = lineWith(cal, 'calendar-create-btn')
@@ -70,20 +63,9 @@ describe('R535 H5 表单控件可访问名契约', () => {
     expect(picker).toContain('form.calendarId = String(c.id')
   })
 
-  it('发帖页 v-model / placeholder / maxlength / @change / @tap 零改', () => {
-    expect(lineWith(bbs, 'v-model="title"')).toContain('maxlength="100"')
-    expect(lineWith(bbs, 'v-model="title"')).toContain('placeholder="请输入标题"')
-    expect(lineWith(bbs, 'v-model="content"')).toContain('placeholder="请输入内容"')
-    expect(lineWith(bbs, ':range="forums.map')).toContain('@change="onForumChange"')
-    expect(bbs).toContain('@tap="submit"')
-  })
-
   it('业务 handler / 结构锚点零改（仅模板标记变更）', () => {
     expect(cal).toContain('async function submitCalendar(')
     expect(cal).toContain('async function submitEvent(')
     expect(cal).toContain('calendarApi.create')
-    expect(bbs).toContain('const canSubmit = () =>')
-    expect(bbs).toContain('function onForumChange(')
-    expect(bbs).toContain('topicCreate')
   })
 })

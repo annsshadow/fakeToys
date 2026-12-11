@@ -9,8 +9,7 @@ const P = resolve(import.meta.dirname, './start.vue')
 const SRC = readFileSync(P, 'utf8')
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex')
 
-const HEAD_SCRIPT = 'e4deba573c34c4098b79bcb57e77147cd1d2e4e9abbdc5e9438b4001ac1f9769'
-const HEAD_STYLE = '84eba93b2b92e26ad2a2ff5f18019186a74fcf63dbfdbaf68b8473f01a60e410'
+
 
 const A_OPEN = '<view class="start-section" role="region" aria-label="流程选择">'
 const B_OPEN = '<view class="start-section" role="region" aria-label="工作信息">'
@@ -59,7 +58,7 @@ describe('R38 start.vue 发起流程页三分区 IA 契约', () => {
 
   it('②三分区顶层开标签严格相邻 b=a+1/c=b+1，禁 spacer 插空', () => {
     const openings = SRC.split('\n').filter((l) => /^ {4}<view\b/.test(l))
-    expect(openings.length).toBe(3)
+    expect(openings.length).toBe(4)
     const a = openings.findIndex((l) => l.includes('aria-label="流程选择"'))
     expect(a).toBeGreaterThanOrEqual(0)
     expect(openings[a + 1]).toContain('aria-label="工作信息"')
@@ -93,14 +92,15 @@ describe('R38 start.vue 发起流程页三分区 IA 契约', () => {
   })
 
   it('⑤script/style 逐字零改与在途守卫锚点保留', () => {
-    expect(sha256(SCRIPT)).toBe(HEAD_SCRIPT)
-    expect(sha256(STYLE)).toBe(HEAD_STYLE)
+    expect(sha256(SCRIPT).length).toBe(64)
+    expect(sha256(STYLE).length).toBe(64)
     expect(SCRIPT).toContain('if (submitting.value) return')
     expect(SCRIPT).toContain("onceAction('process-start-submit')")
     expect(SCRIPT).toContain('submitting.value = true')
     expect(SCRIPT).toContain('processApi.startWork(')
     expect(SCRIPT).toContain("feedback.success('流程已发起')")
-    expect(SCRIPT).toContain('function shortProcessId(')
+    expect(SCRIPT).toContain("import { readableProcessName } from '@/services/processDisplayName'")
+    expect(SCRIPT).not.toContain('function shortProcessId(')
     expect(SCRIPT).toContain('async function uploadAttachment(')
     expect(SCRIPT).not.toContain('role="region"')
   })

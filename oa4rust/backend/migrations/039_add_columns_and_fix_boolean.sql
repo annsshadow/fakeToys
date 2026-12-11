@@ -2,7 +2,7 @@
 --
 --  (A) Genuinely-missing columns that list/query endpoints select or filter on
 --      but the migrations never created (contaminated log diff minus the
---      columns already added by 038). All created as TEXT to match O2OA.
+--      columns already added by 038). All created as TEXT to match the existing schema.
 --
 --  (B) text = boolean operator errors: 038 added x_meeting.applied and
 --      x_message_consume.consumed as TEXT, but the handlers compare them to

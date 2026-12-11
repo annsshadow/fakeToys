@@ -16,8 +16,6 @@ empower = { path = "../empower" }
 file_core_entity = { path = "../file_core_entity" }
 general_assemble_control = { path = "../general_assemble_control" }
 organization_core_entity = { path = "../organization_core_entity" }
-process_designer = { path = "../process_designer" }
-program_center = { path = "../program_center" }
 program_center_core_entity = { path = "../program_center_core_entity" }
 
 [lints]

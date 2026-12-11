@@ -117,12 +117,19 @@ ROUTER_ENTRY_KINDS: Dict[str, str] = {
     'signature': 'signature_route',
     # router(pool, session_manager)：会话需与 auth 登录态互认
     'personal': 'pool_session',
+    # shared 自身的测试在 crate 内部编译：路径用 crate::，router 是模块内函数
+    'shared': 'self_pool',
 }
 DEFAULT_ENTRY_KIND = 'pool'
 
 
 def entry_lines(kind: str) -> str:
     """返回构造 `let app = ...;` 的代码片段（含前置换行，已缩进）。"""
+    if kind == 'self_pool':
+        # 生成物在 shared crate 自身内部编译：`shared::` 自引用无法解析，必须用
+        # `crate::`；且路由入口是模块 `router` 里的函数 `router`，不是根上的 router。
+        return ('        let pool = crate::testing::test_pool();\n'
+                '        let app = crate::router::router(pool);')
     if kind == 'pool':
         return ('        let pool = shared::testing::test_pool();\n'
                 '        let app = crate::router(pool);')

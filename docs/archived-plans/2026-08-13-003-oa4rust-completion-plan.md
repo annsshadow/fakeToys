@@ -1,23 +1,23 @@
 ---
-title: OA4Rust 补全 oa/o2server 的可落地分阶段实施方案
+title: OA4Rust 补全 oa/legacy-platform 的可落地分阶段实施方案
 type: plan
 status: completed
 date: 2026-08-13
-depends_on: docs/archived-plans/2026-08-13-002-oa4rust-o2server-parity-analysis.md
-scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/o2server 的分阶段路线
+depends_on: docs/archived-plans/2026-08-13-002-oa4rust-capability-gap-analysis.md
+scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/legacy-platform 的分阶段路线
 ---
 
-# OA4Rust 补全 oa/o2server 的可落地分阶段实施方案
+# OA4Rust 补全 oa/legacy-platform 的可落地分阶段实施方案
 
 ## 0. 目标与判定口径
 
-**目标**：使 oa4rust 在功能、可靠性、运维三个维度达到可生产接管 oa/o2server 的程度。
+**目标**：使 oa4rust 在功能、可靠性、运维三个维度达到可生产接管 oa/legacy-platform 的程度。
 
 **"100% 替代"的定义（DoD）**：
 1. `cargo build --workspace` 与 `cargo test --workspace` 在 CI 全绿（含**真实 PostgreSQL** 集成测试）。
 2. 覆盖率：核心模块（auth/org/processplatform/cms/portal/query）handler 级**功能**测试 ≥ 95%，且测试连真实库验证数据（非仅路由可达）。
 3. 缺口清单 P0–P1 全部关闭；P2 按客户部署需求裁剪（PG-only 中小规模可先行）。
-4. 提供与 o2server 对等的认证生态（至少 LDAP + 企业微信 + 钉钉 + 验证码 + OAuth2/SSO）、CMS、BPMN 工作流执行、查询/报表。
+4. 提供与 legacy-platform 对等的认证生态（至少 LDAP + 企业微信 + 钉钉 + 验证码 + OAuth2/SSO）、CMS、BPMN 工作流执行、查询/报表。
 5. 具备一键部署 + 回滚 + 健康监控，并通过一次生产级影子流量/灰度验证。
 
 **核心原则**：
@@ -84,7 +84,7 @@ scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/o2server 的分阶段
 
 ### 2.3 认证生态（缺口 P1-7）
 - **单元 U2.3 LDAP/AD**：补全 `crates/ldap` 真实绑定/搜索/校验 + 测试（修复 findings 中 two_factor 绕过 LDAP 的问题）。
-- **单元 U2.4 企业微信/钉钉/政务钉钉**：新增 `organization_assemble_* ` 下 `qiyeweixin`/`dingding`/`zhengwudingding` 绑定/扫码登录 handler，对齐 o2server `AuthenticationAction` 的 24 @Path。
+- **单元 U2.4 企业微信/钉钉/政务钉钉**：新增 `organization_assemble_* ` 下 `qiyeweixin`/`dingding`/`zhengwudingding` 绑定/扫码登录 handler，对齐 legacy-platform `AuthenticationAction` 的 24 @Path。
 - **单元 U2.5 验证码 + 短信**：新增 captcha 生成/校验（复用 `captcha` crate 依赖）、短信网关抽象（可后接 mock）。
 - **验证**：LDAP 登录、企微扫码登录、验证码登录各一条集成测试通过。
 
@@ -106,7 +106,7 @@ scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/o2server 的分阶段
 - **验证**：多实例部署下会话失效、事件广播一致。
 
 ### 3.3 全文检索（缺口 P1-8 / P2）
-- **单元 U3.3**：集成 Tantivy（Rust Lucene 等价）或 PG 全文索引，提供 o2server Lucene 检索对等的文档/内容搜索接口。
+- **单元 U3.3**：集成 Tantivy（Rust Lucene 等价）或 PG 全文索引，提供 legacy-platform Lucene 检索对等的文档/内容搜索接口。
 
 ### 3.4 IM/实时 + 预览/签章（缺口 P2-11/12）
 - **单元 U3.4**：WebSocket 实时消息（对标 `ImAction`×33）；Office 预览（可接 OnlyOffice/LibreOffice 服务）、电子签章（PDF 签名）。
@@ -117,16 +117,16 @@ scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/o2server 的分阶段
 
 ## Phase 4 —— 验证与切换（收尾，预计 2–3 周）
 
-### 4.1  parity 回归套件
-- **单元 U4.1**：基于 `docs/audits/o2server-parity-report.json` 的 55 模块映射，生成自动 parity 测试（对每个 o2server `@Path` 找到 Rust 等价并跑契约测试）。将"handler 数对比"升级为"行为契约对比"。
+### 4.1  对齐 回归套件
+- **单元 U4.1**：基于 `docs/audits/interface-alignment-report.json` 的 55 模块映射，生成自动 对齐 测试（对每个 legacy-platform `@Path` 找到 Rust 等价并跑契约测试）。将"handler 数对比"升级为"行为契约对比"。
 
 ### 4.2 性能与容量
-- **单元 U4.2**：压测核心链路（登录、流程发起、CMS 发布），确立基线；对比 o2server 同等场景。
+- **单元 U4.2**：压测核心链路（登录、流程发起、CMS 发布），确立基线；对比 legacy-platform 同等场景。
 
 ### 4.3 灰度切换
 - **单元 U4.3**：复用 `deploy/nginx.conf` + `toggle_module.sh` 做模块级灰度；影子流量比对 Rust 与 Java 响应一致性；观察期 ≥ 2 周无差异后切流。
 
-**Phase 4 出关判定**：parity 套件绿 + 性能基线达标 + 灰度无回归 → 宣布"可替代"。
+**Phase 4 出关判定**：对齐 套件绿 + 性能基线达标 + 灰度无回归 → 宣布"可替代"。
 
 ---
 
@@ -150,7 +150,7 @@ scope: 将 oa4rust 从"70% 壳"推进到可生产接管 oa/o2server 的分阶段
 | M1 | Phase 1 完成（0 Null + 连库测试基座） | +3–4 周 |
 | M2 | Phase 2 完成（CMS/工作流/认证真实化） | +8–12 周 |
 | M3 | Phase 3 按需完成（PG-only 中小规模可止步于此） | +6–10 周 |
-| M4 | Phase 4 完成（parity + 灰度切换） | +2–3 周 |
+| M4 | Phase 4 完成（对齐 + 灰度切换） | +2–3 周 |
 
 > 若仅需"PG-only、中小规模、核心 OA 场景"的替代，可在 M2 后评估裁剪 P2，提前进入 M4 灰度 —— 即**务实的最低可行替代点**。
 

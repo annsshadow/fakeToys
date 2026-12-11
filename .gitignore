@@ -196,6 +196,12 @@ augmentor/up.json
 augmentor/checkpoints/
 
 
+# oa4rust 任务证据截图与 Playwright 产物（本地留档，不入库）
+.t*-shots/
+oa4rust/.t*-shots/
+oa4rust/test-results/
+oa4rust/playwright-report/
+
 # R20 audit evidence (temporary credentials/dumps; never commit)
 docs/laiyipao/audits/round20-combat-efficiency-trends/data/
 docs/laiyipao/audits/round20-combat-efficiency-trends/auth-init.js
@@ -253,6 +259,14 @@ Temp
 # 同一批探针的裸名残留（截图 / 页面快照 YAML）。
 battle-t*.png
 b0.yaml
+
+# oa4rust 三端裁剪/部署过程中的临时探针产物（2026-12-08 追加）。
+# 这些是审计日志与生成物检查的本地草稿，不入仓；真要留证据先按上方规则脱敏。
+.dsh-ops/
+.tmp-oa4-proxy/
+oa4rust/.tmp-*.json
+oa4rust/backend/.tmp-*/
+oa4rust/frontend/apps/desktop/.tmp-*.json
 
 # 代理工具的工作记忆目录：只留在本机，不入库。
 #
