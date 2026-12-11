@@ -753,7 +753,7 @@ mod u2_tests {
         assert_ne!(del, StatusCode::NOT_FOUND);
     }
 
-    /// 同一路径的 GET 与 POST 必须都路由到下载 handler（o2server download/postDownload 对）。
+    /// 同一路径的 GET 与 POST 必须都路由到下载 handler（download/postDownload 对）。
     #[tokio::test]
     async fn u2_same_path_multi_method_routing() {
         let path = "/attachment/a-1/download";
@@ -766,22 +766,23 @@ mod u2_tests {
 
     // ── t47：上传接受 multipart folderId 并落真实目录（x_file.folder_id）──────────
 
-    fn multipart_upload(folder_id: Option<&str>) -> Body {
+    fn multipart_upload_named(field: &str, folder_id: Option<&str>) -> Body {
         let mut body = String::from(
             "--xboundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"t47-upload.txt\"\r\nContent-Type: text/plain\r\n\r\nhello t47\r\n",
         );
         // folderId 故意放在文件字段之后：读取端必须遍历完整个 multipart。
         if let Some(fid) = folder_id {
             body.push_str(&format!(
-                "--xboundary\r\nContent-Disposition: form-data; name=\"folderId\"\r\n\r\n{fid}\r\n"
+                "--xboundary\r\nContent-Disposition: form-data; name=\"{field}\"\r\n\r\n{fid}\r\n"
             ));
         }
         body.push_str("--xboundary--\r\n");
         Body::from(body)
     }
 
-    async fn upload_call(
+    async fn upload_call_named(
         pool: deadpool_postgres::Pool,
+        field: &str,
         folder_id: Option<&str>,
     ) -> (StatusCode, serde_json::Value) {
         let response = crate::router(pool)
@@ -791,7 +792,7 @@ mod u2_tests {
                     .method("POST")
                     .header("content-type", "multipart/form-data; boundary=xboundary")
                     .extension(test_session())
-                    .body(multipart_upload(folder_id))
+                    .body(multipart_upload_named(field, folder_id))
                     .unwrap(),
             )
             .await
@@ -804,6 +805,13 @@ mod u2_tests {
             status,
             serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
         )
+    }
+
+    async fn upload_call(
+        pool: deadpool_postgres::Pool,
+        folder_id: Option<&str>,
+    ) -> (StatusCode, serde_json::Value) {
+        upload_call_named(pool, "folderId", folder_id).await
     }
 
     #[tokio::test]
@@ -830,21 +838,56 @@ mod u2_tests {
         let (status, body) = upload_call(pool.clone(), None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "root");
+        eprintln!("① 不传 folderId: status={status} folderId={}", body["data"]["folderId"]);
         let root_file_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // ② 传自己的自建目录 → 落该目录 id。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-own")).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "t47-folder-own");
+        eprintln!("② 自建目录: status={status} folderId={}", body["data"]["folderId"]);
         let own_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ②' folder_id 同义字段名（FormData 两种写法都认）→ 同样落该目录。
+        let (status, body) = upload_call_named(pool.clone(), "folder_id", Some("t47-folder-own")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["folderId"], "t47-folder-own");
+        eprintln!("②' folder_id 同义字段: status={status} folderId={}", body["data"]["folderId"]);
+        let alias_file_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ②'' 该目录 list 能读到刚上传的文件（读端同一 x_file.folder_id 口径）。
+        let response = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/list/t47-folder-own")
+                    .method("GET")
+                    .extension(test_session())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let list_status = response.status();
+        let list_bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let list: serde_json::Value = serde_json::from_slice(&list_bytes).unwrap_or(serde_json::Value::Null);
+        let listed: Vec<String> = list["data"]
+            .as_array()
+            .map(|rows| rows.iter().filter_map(|r| r["id"].as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        assert_eq!(list_status, StatusCode::OK, "{list}");
+        assert!(listed.contains(&own_file_id), "目录 list 必须能读到 folderId 上传的文件: {list}");
+        assert!(listed.contains(&alias_file_id), "目录 list 必须能读到 folder_id 上传的文件: {list}");
+        eprintln!("②'' 目录 list: status={list_status} ids={listed:?}");
 
         // ③ 传他人目录 → 403（复用 require_owner，不另写归属门）。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-other")).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+        eprintln!("③ 他人目录: status={status} body={body}");
 
         // ④ 传不存在的目录 → 404。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-missing")).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+        eprintln!("④ 不存在目录: status={status} body={body}");
 
         // 落库值核对：folder_id 是真实目录 id，不再常量。
         let row = client
@@ -865,7 +908,7 @@ mod u2_tests {
         );
 
         // 清理：上传行、blob 行与目录夹具。
-        for id in [&root_file_id, &own_file_id] {
+        for id in [&root_file_id, &own_file_id, &alias_file_id] {
             let _ = client
                 .execute(
                     "DELETE FROM x_blob_storage WHERE key LIKE $1",
@@ -879,6 +922,349 @@ mod u2_tests {
         let _ = client
             .execute("DELETE FROM FILE_FOLDER WHERE id LIKE 't47-%'", &[])
             .await;
+    }
+
+    // ── t141：文件空间（x_file）删除与下载真的可用；FILE_FILE 附件域回退不回归 ──────
+
+    /// 经真实 router 发一次请求，返回 (状态码, 响应头 Content-Type, body 字节)。
+    async fn t141_call(
+        pool: deadpool_postgres::Pool,
+        person: Option<&str>,
+        method: &str,
+        uri: &str,
+    ) -> (StatusCode, Option<String>, Vec<u8>) {
+        let mut router = crate::router(pool);
+        if let Some(person) = person {
+            router = router.layer(axum::extract::Extension(shared::testing::test_session(person)));
+        }
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap()
+            .to_vec();
+        (status, content_type, bytes)
+    }
+
+    #[tokio::test]
+    async fn t141_file_space_delete_and_download_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "tester@u2@P"; // 与本文件 test_session() 一致
+        let other = "t141-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't141-%'",
+            "DELETE FROM x_blob_storage WHERE storage_key LIKE 'attachment/t141-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't141-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+        // 文件空间域两行：本人 / 他人。
+        for (id, creator) in [("t141-xfile-own", me), ("t141-xfile-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time) \
+                     VALUES ($1, 't141.txt', 5, $2, NOW()::text)",
+                    &[&id, &creator],
+                )
+                .await
+                .unwrap();
+        }
+        // 同一个 id 同时在两表：走 x_file 分支时不得触碰 FILE_FILE 行。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content) \
+                 VALUES ('t141-dual', 'dual.txt', $1, 'ZHVhbA==')",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, size, creator, create_time) \
+                 VALUES ('t141-dual', 'dual-x.txt', 4, $1, NOW()::text)",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        // 附件域一行：回退分支必须仍可删。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content) \
+                 VALUES ('t141-legacy', 'legacy.txt', $1, 'bGVnYWN5')",
+                &[&me],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let del_uri = |id: &str| format!("/file/assemble/control/file/{id}");
+        let dl_uri = |id: &str| format!("/file/assemble/control/file/{id}/download");
+
+        // ⑤ 匿名：删除与下载都必须 401（会话门先于 DB，不是 500/404）。
+        for (method, uri) in [
+            ("DELETE", del_uri("t141-xfile-own")),
+            ("GET", dl_uri("t141-xfile-own")),
+        ] {
+            let (status, _, _) = t141_call(pool.clone(), None, method, &uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous {method} {uri}");
+        }
+
+        // ① 文件空间行 DELETE 同路径真删（不再是 file not found）。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-own")).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "success");
+        assert_eq!(json["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT deleted_at::text AS deleted_at FROM x_file WHERE id = 't141-xfile-own'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(row.get::<_, Option<String>>("deleted_at").is_some());
+
+        // ② 重复删除：200 信封 file not found，不 500。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-own")).await;
+        assert_eq!(status, StatusCode::OK);
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "error");
+        assert_eq!(json["message"], "file not found");
+
+        // 双表同 id：删 x_file 后 FILE_FILE 行必须原样（deleted_at 仍 NULL）。
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-dual")).await;
+        assert_eq!(status, StatusCode::OK);
+        let row = client
+            .query_one(
+                "SELECT (SELECT deleted_at::text FROM x_file WHERE id = 't141-dual') AS xdel, \
+                        (SELECT deleted_at::text FROM FILE_FILE WHERE id = 't141-dual') AS fdel",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(
+            row.get::<_, Option<String>>("xdel").is_some(),
+            "x_file must be soft-deleted"
+        );
+        assert!(
+            row.get::<_, Option<String>>("fdel").is_none(),
+            "FILE_FILE row with the same id must stay untouched"
+        );
+
+        // ③ 附件域 FILE_FILE 行：同一 DELETE 路径回退分支仍可删。
+        let (status, _, body) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-legacy")).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["type"], "success");
+        let row = client
+            .query_one(
+                "SELECT deleted_at::text AS deleted_at FROM FILE_FILE WHERE id = 't141-legacy'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(row.get::<_, Option<String>>("deleted_at").is_some());
+        drop(client);
+
+        // ⑥ 他人 x_file 行：下载与会话删除均 403。
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "GET", &dl_uri("t141-xfile-other")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, _, _) =
+            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-other")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        // ④ 真上传 → 下载：字节与上传一致（x_file.path 经 BlobStorage 读）。
+        let (status, body) = upload_call(pool.clone(), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let uploaded_id = body["data"]["id"].as_str().unwrap().to_string();
+        let (status, content_type, bytes) =
+            t141_call(pool.clone(), Some(me), "GET", &dl_uri(&uploaded_id)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            bytes,
+            b"hello t47".to_vec(),
+            "downloaded bytes must equal uploaded bytes"
+        );
+        assert_eq!(content_type.as_deref(), Some("text/plain; charset=utf-8"));
+
+        // 清理：上传行与 blob、夹具行与 blob。
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_blob_storage WHERE storage_key LIKE $1",
+                &[&format!("attachment/{uploaded_id}/%")],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_file WHERE id = $1", &[&uploaded_id])
+            .await;
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't141-%'",
+            "DELETE FROM x_blob_storage WHERE storage_key LIKE 'attachment/t141-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't141-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
+
+    // ── t147：x_file 三处创建/上传 INSERT 必须写 update_time ─────────────────────
+
+    /// t147：multipart 上传（文件名可控，便于按 t147- 前缀清理）。
+    async fn t147_upload(pool: deadpool_postgres::Pool) -> (StatusCode, serde_json::Value) {
+        let body = Body::from(
+            "--xboundary\r\n\
+             Content-Disposition: form-data; name=\"file\"; filename=\"t147-upload.txt\"\r\n\
+             Content-Type: text/plain\r\n\r\nhello t147\r\n--xboundary--\r\n",
+        );
+        let response = crate::router(pool)
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/upload")
+                    .method("POST")
+                    .header("content-type", "multipart/form-data; boundary=xboundary")
+                    .extension(test_session())
+                    .body(body)
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    /// t147：经真实 router 发 JSON 请求（带会话）。
+    async fn t147_call(
+        pool: deadpool_postgres::Pool,
+        uri: &str,
+        body: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let response = crate::router(pool)
+            .layer(axum::extract::Extension(test_session()))
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn t147_x_file_create_sets_update_time_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        // 上次（红跑失败的）残留也一并清掉：按 name 前缀定位，再按元数据推出 blob key。
+        for sql in [
+            "DELETE FROM x_blob_storage WHERE storage_key IN \
+             (SELECT 'attachment/' || id || '/t147-upload.txt' FROM x_file WHERE name = 't147-upload.txt')",
+            "DELETE FROM x_file WHERE name LIKE 't147-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+
+        // ① multipart 上传路径（lib.rs upload_file）。
+        let (status, body) = t147_upload(pool.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let upload_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ② file/create 路径（lib.rs create_file）。
+        let (status, body) = t147_call(
+            pool.clone(),
+            "/file/assemble/control/file/create",
+            r#"{"name":"t147-create.txt","path":"t147/create.txt","size":3,"folderId":"root"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let create_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // ③ core entity create 路径（lib.rs create_file_entity）。
+        let (status, body) = t147_call(
+            pool.clone(),
+            "/file/core/entity/file/create",
+            r#"{"name":"t147-entity.txt","path":"t147/entity.txt","size":3,"folderId":"root"}"#,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let entity_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        for (label, id) in [
+            ("upload", &upload_id),
+            ("create", &create_id),
+            ("entity", &entity_id),
+        ] {
+            let row = client
+                .query_one(
+                    "SELECT update_time::text AS ut, \
+                            (update_time IS NOT NULL AND btrim(update_time) <> '') AS has_update, \
+                            (update_time::timestamptz >= create_time::timestamptz) AS not_before \
+                     FROM x_file WHERE id = $1",
+                    &[id],
+                )
+                .await
+                .unwrap();
+            let ut: Option<String> = row.get("ut");
+            assert!(
+                row.get::<_, Option<bool>>("has_update").unwrap_or(false),
+                "{label}: update_time must be non-empty, got {ut:?}"
+            );
+            assert!(
+                row.get::<_, Option<bool>>("not_before").unwrap_or(false),
+                "{label}: update_time must be >= create_time"
+            );
+        }
+
+        // 清理：按 name 前缀删 blob 与元数据行。
+        for sql in [
+            "DELETE FROM x_blob_storage WHERE storage_key IN \
+             (SELECT 'attachment/' || id || '/t147-upload.txt' FROM x_file WHERE name = 't147-upload.txt')",
+            "DELETE FROM x_file WHERE name LIKE 't147-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
     }
 
     // ── t51：回收站覆盖文档域（x_cms_data_document）与双域恢复/清理──────────
@@ -1226,5 +1612,561 @@ mod u2_tests {
         ] {
             let _ = client.execute(sql, &[]).await;
         }
+    }
+
+    // ── t116：file 域根目录哨兵收敛 + 目录树会话门/归属 ──────────────────────
+    //
+    // 根因①：list_files 把路径值当字面量等值比较（folder_id = $1），而上传端恒落
+    //   "root"、桌面端用 '0' 作根目录哨兵、H5 用 ''/"root" —— 同一个根目录有三种
+    //   写法却只有 "root" 能命中，桌面根目录页因此永远空。
+    // 根因②：folder / folder2 四个目录 handler 无会话门、无归属谓词，任意匿名或
+    //   他人用户都能枚举全库目录树（IDOR）。
+    // 本用例断言：三种写法归一后同批行；非根目录 id 行为不变；他人目录不可见；
+    //   admin 全量；匿名 401。
+
+    const T116_OWNER: &str = "t116-owner@u2@P";
+    const T116_OTHER: &str = "t116-other@u2@P";
+    const T116_ADMIN: &str = "t116-admin@u2@P";
+
+    fn ids_of(body: &serde_json::Value) -> Vec<String> {
+        body["data"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|row| row["id"].as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    async fn cleanup_t116(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_file WHERE id LIKE 't116-%'",
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't116-fd-%'",
+            "DELETE FROM auth_person_role WHERE person_id = 't116-person'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+        let _ = client
+            .execute(
+                "DELETE FROM auth_person WHERE id = 't116-person' OR unique_id = $1",
+                &[&T116_ADMIN],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_role WHERE id = 't116-role'", &[])
+            .await;
+    }
+
+    async fn seed_t116(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        // x_file：根目录三种真实落库形态（'root' / 空串 / NULL）+ 子目录 + 他人目录内的文件
+        let rows: [(&str, &str, &str, Option<&str>, &str); 6] = [
+            ("t116-f-root-1", "root-1.txt", T116_OWNER, Some("root"), "2026-05-01 00:00:01"),
+            ("t116-f-root-empty", "root-empty.txt", T116_OWNER, Some(""), "2026-05-01 00:00:02"),
+            ("t116-f-root-null", "root-null.txt", T116_OWNER, None, "2026-05-01 00:00:03"),
+            ("t116-f-sub-1", "sub-1.txt", T116_OWNER, Some("t116-sub-a"), "2026-05-01 00:00:04"),
+            ("t116-f-other-root", "other-root.txt", T116_OTHER, Some("root"), "2026-05-01 00:00:05"),
+            ("t116-f-other-sub", "other-sub.txt", T116_OTHER, Some("t116-sub-a"), "2026-05-01 00:00:06"),
+        ];
+        for (id, name, creator, folder_id, create_time) in rows {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time, folder_id) \
+                     VALUES ($1, $2, 1, $3, $4, $5)",
+                    &[&id, &name, &creator, &create_time, &folder_id],
+                )
+                .await
+                .unwrap();
+        }
+        // FILE_FOLDER：本人根目录 / 他人根目录 / 本人子目录 / 同一 superior 下的他人子目录
+        let folders: [(&str, &str, Option<&str>); 5] = [
+            ("t116-fd-own", T116_OWNER, None),
+            ("t116-fd-other", T116_OTHER, None),
+            ("t116-fd-own-child", T116_OWNER, Some("t116-fd-own")),
+            ("t116-fd-other-child", T116_OTHER, Some("t116-fd-own")),
+            ("t116-fd-other-root-child", T116_OTHER, Some("t116-fd-other")),
+        ];
+        for (id, person, superior) in folders {
+            client
+                .execute(
+                    "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES ($1, $2, $3, $4)",
+                    &[&id, &id, &person, &superior],
+                )
+                .await
+                .unwrap();
+        }
+        // admin 夹具（口径同 b56-cfg 用例：专用 role/person，不动共享 test_session）
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name, disable) VALUES ('t116-role','admin',false) \
+                 ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ('t116-person', $1, 't116 admin', 'x')",
+                &[&T116_ADMIN],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ('t116-person','t116-role','t116-unit')",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn t116_root_sentinel_and_folder_ownership_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        cleanup_t116(&pool).await;
+        seed_t116(&pool).await;
+
+        // ① 匿名：根目录列举与四个目录端点都必须 401（门位于首个 DB 访问之前）
+        for uri in [
+            "/file/assemble/control/file/list/0",
+            "/file/assemble/control/file/list/root",
+            "/folder/list/top",
+            "/folder/list/t116-fd-own",
+            "/folder2/list/top",
+            "/folder2/list/t116-fd-own",
+        ] {
+            let (status, body) = call_router(crate::router(pool.clone()), "GET", uri).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "无会话必须 401: {uri} -> {body}"
+            );
+        }
+
+        // ② 根目录三种写法（'0' / 'root' / 空白）必须归一到同一批根目录行
+        let mut root_sets: Vec<Vec<String>> = Vec::new();
+        for uri in [
+            "/file/assemble/control/file/list/0",
+            "/file/assemble/control/file/list/root",
+            "/file/assemble/control/file/list/%20",
+        ] {
+            let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} -> {body}");
+            let ids = ids_of(&body);
+            for want in ["t116-f-root-1", "t116-f-root-empty", "t116-f-root-null"] {
+                assert!(
+                    ids.contains(&want.to_string()),
+                    "{uri} 缺根目录行 {want}: {body}"
+                );
+            }
+            assert!(
+                !ids.contains(&"t116-f-other-root".to_string()),
+                "{uri} 越权读到他人根目录文件: {body}"
+            );
+            assert!(
+                !ids.contains(&"t116-f-sub-1".to_string()),
+                "{uri} 不该混入子目录行: {body}"
+            );
+            assert_eq!(
+                body["count"].as_i64(),
+                Some(ids.len() as i64),
+                "{uri} count 必须等于本批行数: {body}"
+            );
+            root_sets.push(ids);
+        }
+        assert_eq!(root_sets[0], root_sets[1], "'0' 与 'root' 必须同批行");
+        assert_eq!(root_sets[1], root_sets[2], "'root' 与空白必须同批行");
+
+        // ③ 非根目录 id：字面量等值 + 归属谓词 + deleted_at 过滤，行为不变
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/file/assemble/control/file/list/t116-sub-a",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let sub_ids = ids_of(&body);
+        assert_eq!(sub_ids, vec!["t116-f-sub-1".to_string()], "{body}");
+        assert!(
+            !sub_ids.contains(&"t116-f-other-sub".to_string()),
+            "子目录列举越权读到他人文件: {body}"
+        );
+
+        // ④ admin 全量：根目录含他人文件
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_ADMIN),
+            "GET",
+            "/file/assemble/control/file/list/0",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_ids = ids_of(&body);
+        assert!(
+            admin_ids.contains(&"t116-f-other-root".to_string()),
+            "admin 应看到全部根目录文件: {body}"
+        );
+
+        // ⑤ 目录树：非 admin 只看自己的目录；admin 全量；匿名已在上方 401
+        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let top_ids = ids_of(&body);
+        assert!(top_ids.contains(&"t116-fd-own".to_string()), "{body}");
+        assert!(!top_ids.contains(&"t116-fd-other".to_string()), "他人目录泄漏: {body}");
+
+        // 同一 superior 下的他人子目录也必须被归属谓词挡住
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let child_ids = ids_of(&body);
+        assert_eq!(child_ids, vec!["t116-fd-own-child".to_string()], "{body}");
+
+        // folder2 是同一 FILE_FOLDER 表的另一入口，口径必须与 folder 一致
+        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder2/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let top2_ids = ids_of(&body);
+        assert!(top2_ids.contains(&"t116-fd-own".to_string()), "{body}");
+        assert!(!top2_ids.contains(&"t116-fd-other".to_string()), "folder2 他人目录泄漏: {body}");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder2/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t116-fd-own-child".to_string()], "{body}");
+
+        // admin 全量（含他人根目录与同 superior 下的他人子目录）
+        let (status, body) = call_router(with_session(pool.clone(), T116_ADMIN), "GET", "/folder/list/top").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_top = ids_of(&body);
+        assert!(admin_top.contains(&"t116-fd-other".to_string()), "{body}");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_ADMIN),
+            "GET",
+            "/folder/list/t116-fd-own",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let admin_child = ids_of(&body);
+        assert!(admin_child.contains(&"t116-fd-other-child".to_string()), "{body}");
+
+        cleanup_t116(&pool).await;
+    }
+
+    // ── t193：回收站覆盖文件空间域（x_file）──────────────────────────────
+
+    #[tokio::test]
+    async fn t193_recycle_covers_file_space_domain_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        // t193 专用身份：本用例会调 /recycle/empty，不能与 t51 等并发用例共用 person。
+        let person = "t193-owner@u2@P";
+        let other = "t193-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't193-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't193-%'",
+            "DELETE FROM x_file WHERE id LIKE 't193-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        for (id, name, creator, deleted) in [
+            ("t193-file-1", "t193-file-1.txt", person, true),
+            ("t193-file-other", "t193-file-other.txt", other, true),
+            ("t193-file-live", "t193-file-live.txt", person, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, creator, size, folder_id, create_time, update_time, deleted_at) \
+                     VALUES ($1, $2, $3, 17, 'root', '2026-01-01 00:00:00', '2026-01-01 00:00:00', \
+                             CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[&id, &name, &creator, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // ② 列表：x_file 软删行可见，referenceType=file，扩展名/大小投影；他人与未删除行不可见。
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows = body["data"].as_array().expect("data array");
+        let row = rows
+            .iter()
+            .find(|r| r["id"] == "t193-file-1")
+            .expect("recycle/list must include the soft-deleted x_file row");
+        assert_eq!(row["referenceType"], "file");
+        assert_eq!(row["name"], "t193-file-1.txt");
+        assert_eq!(row["person"], person);
+        assert_eq!(row["extension"], "txt");
+        assert_eq!(row["length"], 17);
+        assert_eq!(row["mimeType"], "");
+        assert!(row["deletedAt"].as_str().unwrap_or_default().len() >= 19);
+        assert!(
+            !rows.iter().any(|r| r["id"] == "t193-file-other"),
+            "他人 x_file 泄漏: {body}"
+        );
+        assert!(
+            !rows.iter().any(|r| r["id"] == "t193-file-live"),
+            "未删除 x_file 不应在回收站: {body}"
+        );
+
+        // ③ 详情 → 恢复 → 列表消失 → 再软删 → 永久删除。
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-file-1").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["referenceType"], "file");
+        assert_eq!(body["data"]["name"], "t193-file-1.txt");
+
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "POST",
+            "/recycle/t193-file-1/resume",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["resumed"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_file WHERE id = 't193-file-1' AND deleted_at IS NULL",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 1);
+        drop(client);
+        let (_, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
+        assert!(!body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == "t193-file-1"));
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE x_file SET deleted_at = NOW() WHERE id = 't193-file-1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/t193-file-1/delete",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["deleted"], true);
+        let client = pool.get().await.unwrap();
+        let n: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_file WHERE id = 't193-file-1'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
+        drop(client);
+
+        // ④ 他人软删 x_file：恢复/永久删除均 403。
+        for (method, uri) in [
+            ("POST", "/recycle/t193-file-other/resume"),
+            ("DELETE", "/recycle/t193-file-other/delete"),
+        ] {
+            let (status, body) =
+                call_router(with_session(pool.clone(), person), method, uri).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{method} {uri}: {body}");
+        }
+
+        // ⑤ 命中顺序：同 id 同时在文档域与 x_file 时，文档域优先（既有顺序）。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t193-order-1','t193 顺序文档',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, creator, size, folder_id, deleted_at) VALUES ('t193-order-1','t193-order-1.txt',$1,1,'root',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-order-1").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["referenceType"], "document", "{body}");
+
+        // ⑥ 清空回收站：文件域、文档域、文件空间域三域同清，返回 value=true。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content, deleted_at) VALUES ('t193-empty-ff','ff.txt',$1,'Zg==',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator, deleted_at) VALUES ('t193-empty-doc','空文档',$1,NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_file (id, name, creator, size, folder_id, deleted_at) VALUES ('t193-empty-file','t193-empty-file.txt',$1,1,'root',NOW())",
+                &[&person],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) =
+            call_router(with_session(pool.clone(), person), "DELETE", "/recycle/empty").await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["value"], true);
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "SELECT COUNT(*) FROM FILE_FILE WHERE id = 't193-empty-ff'",
+            "SELECT COUNT(*) FROM x_cms_data_document WHERE id LIKE 't193-%' AND deleted_at IS NOT NULL",
+            "SELECT COUNT(*) FROM x_file WHERE id IN ('t193-empty-file', 't193-order-1') AND deleted_at IS NOT NULL",
+        ] {
+            let n: i64 = client.query_one(sql, &[]).await.unwrap().get(0);
+            assert_eq!(n, 0, "{sql}");
+        }
+        drop(client);
+
+        // ⑦ 匿名：回收站列表必须 401（会话门先于 DB，不能是 500）。
+        let (status, body) = call_router(crate::router(pool.clone()), "GET", "/recycle/list").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401: {body}");
+
+        // 清理夹具。
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FILE WHERE id LIKE 't193-%'",
+            "DELETE FROM x_cms_data_document WHERE id LIKE 't193-%'",
+            "DELETE FROM x_file WHERE id LIKE 't193-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
+
+    // ── t218：「我的附件」排序 —— create_time 为 NULL 的历史空壳行必须排最后 ─────────
+    // 缺陷：ORDER BY create_time::timestamp DESC 在 PostgreSQL 下默认 NULLS FIRST，真库
+    // 17 条早期只写元数据（content 为 NULL、length 0）的空壳附件恒占首屏，新上传的真实
+    // 附件被压到第 18 位。修法只给这一条 SQL 补 NULLS LAST，不删不回填历史行。
+    const T218_PERSON: &str = "t218-owner@u2@P";
+    const T218_DATED: &str = "t218-att-dated";
+    const T218_SHELL: &str = "t218-att-shell";
+
+    #[tokio::test]
+    async fn t218_attachment_list_editor_orders_null_create_time_last_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute("DELETE FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await;
+        // ① 历史空壳行：create_time 为 NULL、length 0（真库 17 条的形态，content 为空）。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, create_time)                  VALUES ($1,'t218-shell.txt',$2,'file','txt',0,'text/plain',NULL)",
+                &[&T218_SHELL, &T218_PERSON],
+            )
+            .await
+            .unwrap();
+        // ② 真实新上传行：create_time 为现在、length 7。
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, mime_type, create_time)                  VALUES ($1,'t218-dated.txt',$2,'file','txt',7,'text/plain',NOW())",
+                &[&T218_DATED, &T218_PERSON],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        // ③ 走真实路由：GET /attachment/list/editor/{owner}（会话人 = 夹具 owner）。
+        let (status, body) = call_router(
+            with_session(pool.clone(), T218_PERSON),
+            "GET",
+            "/attachment/list/editor/t218-owner",
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows: Vec<serde_json::Value> = body["data"]
+            .as_array()
+            .expect("data 必须是数组")
+            .clone();
+        let ids: Vec<String> = rows
+            .iter()
+            .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+            .collect();
+        // ④ 不丢行：两行夹具都必须出现在列表里，count 与数组长度一致。
+        assert_eq!(rows.len(), 2, "两行夹具都必须出现在列表里: {ids:?}");
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 2, "{body}");
+        // ⑤ 排序：有时间的真实附件在前，create_time 为 NULL 的空壳行必须在最后。
+        assert_eq!(
+            ids,
+            vec![T218_DATED.to_string(), T218_SHELL.to_string()],
+            "create_time 为 NULL 的空壳附件必须排在最后（NULLS LAST）: {ids:?}"
+        );
+        // ⑥ 投影八键原样：排序改动不得增减任何键。
+        let mut keys: Vec<String> = rows[0].as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        assert_eq!(
+            keys,
+            vec![
+                "createTime",
+                "extension",
+                "id",
+                "length",
+                "mimeType",
+                "name",
+                "person",
+                "referenceType"
+            ],
+            "投影键必须仍是八键: {keys:?}"
+        );
+        // ⑦ 空壳行的 createTime 仍为空串、length 仍为 0（不改数据、不伪造时间）。
+        let shell = rows.iter().find(|r| r["id"] == T218_SHELL).unwrap();
+        assert_eq!(shell["createTime"].as_str().unwrap_or("<null>"), "");
+        assert_eq!(shell["length"].as_i64().unwrap_or(-1), 0);
+
+        // 清理夹具。
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute("DELETE FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await;
+        let n: i64 = client
+            .query_one("SELECT COUNT(*) FROM FILE_FILE WHERE id LIKE 't218-%'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0);
     }
 }

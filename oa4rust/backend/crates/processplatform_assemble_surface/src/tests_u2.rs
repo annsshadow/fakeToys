@@ -160,20 +160,31 @@ mod u2_tests {
             ("POST", "/mode/list"),
             ("POST", "/process/list/ids"),
             ("POST", "/read/count/filter"),
-            ("GET", "/read/list/count/application"),
             ("POST", "/read/v2/list"),
             ("POST", "/review/v2/count"),
             ("PUT", "/route/list"),
             ("POST", "/task/count/filter"),
-            ("GET", "/task/list/count/application"),
             ("POST", "/task/v2/list"),
             ("POST", "/taskcompleted/v2/list"),
             ("POST", "/work/v2/list"),
-            ("GET", "/workcompleted/list/count/application"),
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
                 StatusCode::SERVICE_UNAVAILABLE,
+                "route not reachable: {} {}",
+                method,
+                path
+            );
+        }
+        // t102：计数端点先过会话门，无会话 401 同样证明路由已接线（mock pool 到不了）。
+        for (method, path) in [
+            ("GET", "/read/list/count/application"),
+            ("GET", "/task/list/count/application"),
+            ("GET", "/workcompleted/list/count/application"),
+        ] {
+            assert_eq!(
+                status_of(method, &format!("{}{}", base, path)).await,
+                StatusCode::UNAUTHORIZED,
                 "route not reachable: {} {}",
                 method,
                 path
@@ -219,7 +230,7 @@ mod u2_tests {
         let result: ActionResult<serde_json::Value> =
             ActionResult::success(serde_json::json!({ "id": "snap-1" }));
         let json = serde_json::to_value(&result).unwrap();
-        // o2server 对齐（11521a43）：成功信封恒携带 8 字段；prompt 仅出现在
+        // 契约对齐（11521a43）：成功信封恒携带 8 字段；prompt 仅出现在
         // 错误信封（异常类名），None 时整体省略——不得回退为恒输出 9 字段。
         for field in [
             "data", "type", "message", "date", "spent", "size", "count", "position",
@@ -232,7 +243,7 @@ mod u2_tests {
         }
         assert!(
             json.get("prompt").is_none(),
-            "success envelope must omit prompt (o2server parity)"
+            "success envelope must omit prompt (parity)"
         );
         assert_eq!(json["type"], "success");
     }
@@ -249,7 +260,7 @@ mod u2_tests {
     #[test]
     fn u2_snap_row_mapper_maps_all_columns_to_camel_case() {
         // 鐩存帴楠岃瘉 mapper 鐨勫瓧娈靛懡鍚嶅绾︼細閫氳繃鏋勯€?JSON 鏂█杈撳嚭閿泦鍚?
-        // 锛圧ow 鏃犳硶鑴辩 PG 杩炴帴鏋勯€狅紝姝ゅ閿佸畾 mapper 杈撳嚭閿笌 o2server WO 瀵归綈锛?
+        // 锛圧ow 鏃犳硶鑴辩 PG 杩炴帴鏋勯€狅紝姝ゅ閿佸畾 mapper 杈撳嚭閿笌 WO 瀵归綈锛?
         let keys = [
             "id",
             "title",
@@ -281,7 +292,7 @@ mod u2_tests {
 
     // 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲 plan002 U2 鎵归噺绗簩娉ㄥ唽锛堟紓绉昏矾鐢?+ 缂哄け绔偣琛ラ綈锛?鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲
     // 鏂█璇箟锛?04=璺敱鏈敞鍐岋紱400=璺緞鍙傛暟鎻愬彇澶辫触锛?00=璺敱鍙揪涓旀彁鍙栨垚鍔熴€丏B 杩炴帴澶辫触銆?
-    // 鍥犳銆屾柇瑷€ 500銆嶅悓鏃惰瘉鏄庝簡锛氳矾鐢卞瓨鍦?+ 鍏冪粍鎻愬彇鍣ㄤ笌 o2server 璺緞褰㈢姸涓€鑷淬€?
+    // 鍥犳銆屾柇瑷€ 500銆嶅悓鏃惰瘉鏄庝簡锛氳矾鐢卞瓨鍦?+ 鍏冪粍鎻愬彇鍣ㄤ笌 璺緞褰㈢姸涓€鑷淬€?
 
     #[tokio::test]
     async fn u2r_phase_c_snap_routes_reachable() {
@@ -401,7 +412,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_deep_pathn_extraction_contract() {
-        // applicationdict 10 鍙傚厓缁勩€乨ata 璺緞瀵艰埅鏃忥細璇佹槑闀垮厓缁勬彁鍙栧櫒涓?o2server 褰㈢姸涓€鑷?
+        // applicationdict 10 鍙傚厓缁勩€乨ata 璺緞瀵艰埅鏃忥細璇佹槑闀垮厓缁勬彁鍙栧櫒涓?褰㈢姸涓€鑷?
         let base = "/processplatform/assemble/surface";
         for (method, path) in [
             (
@@ -428,7 +439,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_same_path_multi_method_merging() {
-        // 鍚屼竴 o2server 璺緞鐨?GET/PUT/POST 澶嶇敤鍚屼竴 handler锛屾柟娉曡矾鐢卞簲鍚堝苟涓斾簰涓嶈鐩?
+        // 鍚屼竴 璺緞鐨?GET/PUT/POST 澶嶇敤鍚屼竴 handler锛屾柟娉曡矾鐢卞簲鍚堝苟涓斾簰涓嶈鐩?
         let uri = "/processplatform/assemble/surface/applicationdict/d1/application/a1/p0/data";
         for method in ["GET", "PUT", "POST"] {
             assert_eq!(
@@ -487,7 +498,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2r_data_job_pathn_extraction_contract() {
-        // data/job 璺緞瀵艰埅鏃忥細鍏冪粍鎻愬彇鍣ㄤ笌 o2server {job}/{pathN} 褰㈢姸涓€鑷达紙鍚﹀垯 axum 鍥?400锛?
+        // data/job 璺緞瀵艰埅鏃忥細鍏冪粍鎻愬彇鍣ㄤ笌 {job}/{pathN} 褰㈢姸涓€鑷达紙鍚﹀垯 axum 鍥?400锛?
         let base = "/processplatform/assemble/surface/data/job";
         for (method, path) in [
             ("GET", "/j-1/p0"),
@@ -952,31 +963,32 @@ mod u2b_tests {
         );
     }
 
-    // 鈹€鈹€ 鏃?2锛歞ata work/workcompleted pathN o2server 褰㈢姸鍏冪粍鎻愬彇濂戠害 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+    // 鈹€鈹€ 鏃?2锛歞ata work/workcompleted pathN 褰㈢姸鍏冪粍鎻愬彇濂戠害 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 
     #[tokio::test]
     async fn u2r_data_work_pathn_legacy_shape_extraction_contract() {
-        // 鏂█ 500锛堣€岄潪 400/404锛夎瘉鏄庯細o2server 褰㈢姸璺敱瀛樺湪涓?N 鍏冪粍 Path 鎻愬彇鍣ㄥ尮閰嶃€?
+        // 鏂█ 500锛堣€岄潪 400/404锛夎瘉鏄庯細褰㈢姸璺敱瀛樺湪涓?N 鍏冪粍 Path 鎻愬彇鍣ㄥ尮閰嶃€?
         // 四轮 R4-10：本族 8 格里 5 格是 mock* 别名写，现已加归属门。
         // 门在 Path 提取之后、`pool.get()` 之前，所以「形状契约」仍成立，只是读数
         // 从 500（无库时触库失败）换成 401（无会话被门拦）——两者都排除 400/404。
-        // 逐格点名期望码：别名格必须 401，只读格必须仍是 500。
+        // t99：9 把只读 handler 也补了会话门，8 格现在全部被门拦在 `pool.get()` 之前，
+        // 逐格点名期望码：别名格与只读格都必须 401。
         let base = "/processplatform/assemble/surface/data/work";
         for (method, path, expect) in [
             (
                 "GET",
                 &format!("{base}/w-1/p0"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 &format!("{base}/w-1/p0/p1/p2/p3"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 &format!("{base}/w-1/p0/p1/p2/p3/p4/p5/p6/p7"),
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
@@ -1040,7 +1052,7 @@ mod u2b_tests {
 
     #[tokio::test]
     async fn u2r_data_pathn_legacy_literal_routes_still_guarded() {
-        // 鍥炲綊淇濇姢锛氭棫瀛楅潰閲忛鏍?URI 涓嶅洜鏂板 o2server 褰㈢姸璺敱鑰屾秷澶憋紙tests_generated 鍙ｅ緞 !=404锛?
+        // 鍥炲綊淇濇姢锛氭棫瀛楅潰閲忛鏍?URI 涓嶅洜鏂板 褰㈢姸璺敱鑰屾秷澶憋紙tests_generated 鍙ｅ緞 !=404锛?
         let base = "/processplatform/assemble/surface/data";
         for (method, path) in [
             ("GET", &format!("{base}/work/path0/test-id")),
@@ -1142,11 +1154,11 @@ mod u2c_tests {
 
     #[tokio::test]
     async fn u2c_review_create_entry_get_and_route_list_post_reachable() {
-        // o2server 精确形状：GET /review/filter/create/entry（此前仅漂移的 POST 绑定）
+        // 契约精确形状：GET /review/filter/create/entry（此前仅漂移的 POST 绑定）
         let status = status_of("GET", &format!("{}/review/filter/create/entry", BASE)).await;
         assert_ne!(status, StatusCode::NOT_FOUND);
         assert_ne!(status, StatusCode::BAD_REQUEST);
-        // o2server POST /route/list/mockputtopost（此前仅有漂移的 GET 绑定）
+        // 契约 POST /route/list/mockputtopost（此前仅有漂移的 GET 绑定）
         let status = status_of("POST", &format!("{}/route/list/mockputtopost", BASE)).await;
         assert_ne!(status, StatusCode::NOT_FOUND);
         assert_ne!(status, StatusCode::BAD_REQUEST);
@@ -1178,7 +1190,7 @@ mod u2c_tests {
             status_of("POST", &format!("{}/serialnumber", BASE)).await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
-        // o2server 精确形状（此前 Rust 侧为漂移的字面量路径 /generate/process/name/name/serial/{id}）
+        // 契约精确形状（此前 Rust 侧为漂移的字面量路径 /generate/process/name/name/serial/{id}）
         let status = status_of(
             "POST",
             &format!(
@@ -1444,6 +1456,38 @@ mod u2c_tests {
                     .uri(uri)
                     .method(method)
                     .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    async fn call_json_body(
+        pool: deadpool_postgres::Pool,
+        method: &str,
+        uri: &str,
+        session: Option<shared::session::Session>,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut app = router(pool);
+        if let Some(sess) = session {
+            app = app.layer(axum::extract::Extension(sess));
+        }
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
                     .unwrap(),
             )
             .await
@@ -1831,5 +1875,2394 @@ mod u2c_tests {
             .execute("DELETE FROM x_work WHERE id LIKE 't62-wk-%'", &[])
             .await
             .unwrap();
+    }
+
+    // ── t80：抄送已办读真源 x_readcompleted，按登录人过滤 ─────────────────
+
+    #[tokio::test]
+    async fn readcompleted_my_lists_and_counts_read_x_readcompleted_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t80-owner@u2@P";
+        let other = "t80-other@u2@P";
+        let work = "t80-work-1";
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_readcompleted WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, application, creator) VALUES ($1,$2,$3,$4,$5)",
+                &[&work, &"t80 抄送工作", &"t80-process", &"t80-app", &owner],
+            )
+            .await
+            .unwrap();
+        for (id, person, ts, deleted) in [
+            ("t80-rc-own-1", owner, "2026-02-01 10:00:00", false),
+            ("t80-rc-own-2", owner, "2026-02-02 10:00:00", false),
+            ("t80-rc-other", other, "2026-02-03 10:00:00", false),
+            ("t80-rc-deleted", owner, "2026-02-04 10:00:00", true),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_readcompleted (id, work_id, person, completed_time, deleted_at) \
+                     VALUES ($1,$2,$3,$4::text::timestamp, CASE WHEN $5 THEN NOW() ELSE NULL END)",
+                    &[&id, &work, &person, &ts, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/readcompleted";
+
+        // 两族 list/my 都只回本人未删行，count 是本人总数；展示字段来自 x_work，时间取 completed_time。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/20"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body), vec!["t80-rc-own-2", "t80-rc-own-1"], "{body}");
+        let first = &body["data"][0];
+        assert_eq!(first["title"].as_str(), Some("t80 抄送工作"), "{body}");
+        assert_eq!(first["application"].as_str(), Some("t80-app"), "{body}");
+        assert_eq!(first["process"].as_str(), Some("t80-process"), "{body}");
+        assert_eq!(first["person"].as_str(), Some(owner), "{body}");
+        assert_eq!(first["work"].as_str(), Some(work), "{body}");
+        assert_eq!(first["workCompleted"].as_str(), Some(work), "{body}");
+        assert_eq!(first["createTime"].as_str(), Some("2026-02-02 10:00:00"), "{body}");
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/list/my/filter/0/size/20"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body).len(), 2, "{body}");
+        assert!(!ids_of(&body).contains(&"t80-rc-deleted".to_string()), "{body}");
+        assert!(!ids_of(&body).contains(&"t80-rc-other".to_string()), "{body}");
+
+        // 他人视角互换：只看到自己的 1 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/20"),
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        assert_eq!(ids_of(&body), vec!["t80-rc-other"], "{body}");
+
+        // 分页时 count 不随页变化；page 从 1 起（page_window 换算 offset=(page-1)*size）。
+        let (_, p0) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        let (_, p1) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/1/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        let (_, p2) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/2/size/1"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(p0["count"].as_i64(), Some(2), "{p0}");
+        assert_eq!(p1["count"].as_i64(), Some(2), "{p1}");
+        assert_eq!(p2["count"].as_i64(), Some(2), "{p2}");
+        assert_eq!(ids_of(&p0), vec!["t80-rc-own-2"], "{p0}");
+        assert_eq!(ids_of(&p1), vec!["t80-rc-own-2"], "第 1 页从最新一条起: {p1}");
+        assert_eq!(ids_of(&p2), vec!["t80-rc-own-1"], "{p2}");
+
+        // 两个 count 端点按会话人计数。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/count/application"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/v2/count"),
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：看不到他人的 t80 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/size/100"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t80-")), "{body}");
+
+        // 无会话一律 401（在任何 pool.get 之前）。
+        for (method, uri) in [
+            ("GET", format!("{base}/list/my/paging/0/size/20")),
+            ("POST", format!("{base}/list/my/filter/0/size/20")),
+            ("GET", format!("{base}/list/count/application")),
+            ("POST", format!("{base}/v2/count")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+        }
+
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_readcompleted WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id LIKE 't80-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    // ── t82：草稿读真源 pp_c_draft（t96 修正读写分表）、移交读 pp_c_handover，均按会话人过滤 ──
+
+    #[tokio::test]
+    async fn draft_and_handover_my_lists_filter_by_session_person_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t82-owner@u2@P";
+        let other = "t82-other@u2@P";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't82-%' OR xperson LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
+        for (xid, person, deleted) in [
+            ("t82-draft-own", owner, false),
+            ("t82-draft-own-deleted", owner, true),
+            ("t82-draft-other", other, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\", creator_person, deleted_at) VALUES ($1,$1,$2,$3,'2026-03-01 00:00:00','2026-03-01 00:00:00',$3, CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[&xid, &format!("t82 草稿 {person}"), &person, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t82-hv-own", owner), ("t82-hv-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_handover (\"xid\", \"xtitle\", \"xperson\", \"xcreateTime\", \"id\") VALUES ($1,$2,$3,'2026-03-01 00:00:00',$4)",
+                    &[&xid, &format!("t82 移交 {person}"), &person, &format!("{xid}-row")],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let draft_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
+        let draft_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let hand_get = "/processplatform/assemble/surface/handover/list/paging/0/20/20";
+        let hand_post = "/processplatform/assemble/surface/handover/list/paging/0/size/20";
+
+        // 无会话一律 401（在任何 pool.get 之前）。
+        for (method, uri) in [
+            ("GET", draft_get),
+            ("POST", draft_post),
+            ("GET", hand_get),
+            ("POST", hand_post),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri}");
+        }
+
+        // 草稿：本人只看到自己未删的那条；count 是本人总数而不是当前页行数。
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-draft-own"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        assert!(body["data"][0]["createTime"].as_str().is_some(), "{body}");
+        assert!(body["data"][0]["updateTime"].as_str().is_some(), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "POST", draft_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-draft-other"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：看不到他人的 t82 草稿。
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session("admin"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
+
+        // t96 闭环：保存端写的表必须就是列表端读的表。
+        let (status, body) = call_json_body(
+            pool.clone(),
+            "PUT",
+            "/processplatform/assemble/surface/draft",
+            Some(shared::testing::test_session(owner)),
+            serde_json::json!({"title": "t96 草稿闭环", "process": "t96-process", "data": {"form": "t96", "amount": 42}}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let saved_id = body["data"]["id"].as_str().expect("saved id").to_string();
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(ids_of(&body).contains(&saved_id), "保存的草稿必须出现在我的草稿里: {body}");
+        // 列表读端按 xperson 过滤：保存行对他人不可见。
+        let (status, body) = call_json(pool.clone(), "POST", draft_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).contains(&saved_id), "{body}");
+        // count 是总数而不是当前页行数：owner 现有 2 条未删草稿，page=1&size=1 只返回 1 行。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/draft/list/my/paging/1/size/1",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert_eq!(ids_of(&body).len(), 1, "{body}");
+        // 详情读端同门：本人 200、他人 403、匿名 401。
+        let detail = format!("/processplatform/assemble/surface/draft/{saved_id}");
+        let (status, body) = call_json(pool.clone(), "GET", &detail, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some(saved_id.as_str()), "{body}");
+        // t96：draft_id 返回保存时的 data（JSON 对象），写端存什么详情就取回什么。
+        assert_eq!(body["data"]["data"]["form"].as_str(), Some("t96"), "{body}");
+        assert_eq!(body["data"]["data"]["amount"].as_i64(), Some(42), "{body}");
+        let (status, _) = call_json(pool.clone(), "GET", &detail, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿详情必须 403");
+        let (status, _) = call_json(pool.clone(), "GET", &detail, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名草稿详情必须 401");
+        let (status, _) = call_json(pool.clone(), "DELETE", &detail, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿不可被删");
+
+        // t96：详情族 4 个可达 handler 的会话门与归属门（draft_mockputtopost 见下）。
+        for uri in [
+            detail.clone(),
+            format!("/processplatform/assemble/surface/draft/list/{saved_id}/next/5"),
+            format!("/processplatform/assemble/surface/draft/list/{saved_id}/prev/5"),
+            format!("/processplatform/assemble/surface/draft/process/{saved_id}"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+            let (status, _) = call_json(pool.clone(), "GET", &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+        }
+        // draft_mockputtopost 的注册路径没有 {id} 段（axum 在进 handler 前就 400），
+        // 直接从 handler 入口验证同一个门。
+        let res = crate::draft_mockputtopost(
+            axum::Extension(pool.clone()),
+            axum::extract::Path(saved_id.clone()),
+            None,
+        )
+        .await;
+        assert!(matches!(res, Err(shared::error::AppError::Unauthorized)), "匿名 mockputtopost 必须 401");
+        let res = crate::draft_mockputtopost(
+            axum::Extension(pool.clone()),
+            axum::extract::Path(saved_id.clone()),
+            Some(axum::Extension(shared::testing::test_session(other))),
+        )
+        .await;
+        assert!(matches!(res, Err(shared::error::AppError::Forbidden)), "他人 mockputtopost 必须 403");
+
+        // 不存在的草稿：admin 过门后仍是原有 draft not found 信封（200 type=error，不是 500）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/draft/t96-does-not-exist",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+
+        // 软删的草稿不出现在 list/my，count 同步减少。
+        let client = pool.get().await.unwrap();
+        client.execute("UPDATE pp_c_draft SET deleted_at = NOW() WHERE xid = $1", &[&saved_id]).await.unwrap();
+        drop(client);
+        let (status, body) = call_json(pool.clone(), "GET", draft_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).contains(&saved_id), "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        // 移交：保留幽灵表 pp_c_handover，但必须按 xperson 过滤且 count 独立。
+        let (status, body) = call_json(pool.clone(), "GET", hand_get, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-hv-own"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "POST", hand_post, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t82-hv-other"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = call_json(pool.clone(), "GET", hand_get, Some(shared::testing::test_session("admin"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids_of(&body).iter().any(|id| id.starts_with("t82-")), "{body}");
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't82-%' OR xperson LIKE 't82-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM pp_c_handover WHERE id LIKE 't82-%'", &[]).await.unwrap();
+    }
+
+    /// t115：草稿删除双缺陷闭环（真库）。
+    ///
+    /// 缺陷 A：DELETE /draft/{id} 曾绑只读详情 handler，一行都不删却回 success；
+    /// 缺陷 B：draft_id_mockdeletetoget 删两次、第二次必然 0 行，于是恒回 draft not found。
+    /// 本用例对两条路由逐格取证：本人删一次 → 200 success 且库里行数归零；再删一次 →
+    /// 不 500（admin 过门后是 draft not found 信封，非 admin 卡在归属门 403）；
+    /// 他人 → 403 且行仍在；匿名 → 401 且行仍在。
+    #[tokio::test]
+    async fn draft_delete_routes_really_delete_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        async fn rows(pool: &deadpool_postgres::Pool, xid: &str) -> i64 {
+            let client = pool.get().await.unwrap();
+            client
+                .query_one("SELECT COUNT(*) AS n FROM pp_c_draft WHERE xid = $1", &[&xid])
+                .await
+                .unwrap()
+                .get("n")
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t115-owner@u2@P";
+        let other = "t115-other@u2@P";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't115-%'", &[]).await.unwrap();
+        for (xid, person) in [
+            ("t115-del", owner),
+            ("t115-mock", owner),
+            ("t115-other-del", other),
+            ("t115-other-mock", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\", creator_person, deleted_at) VALUES ($1,$1,$2,$3,'2026-04-01 08:00:00','2026-04-01 09:00:00',$3,NULL)",
+                    &[&xid, &format!("t115 草稿 {xid}"), &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let detail = |xid: &str| format!("/processplatform/assemble/surface/draft/{xid}");
+        let mockdel = |xid: &str| format!("/processplatform/assemble/surface/draft/mockdeletetoget/{xid}");
+
+        // 匿名：两条路由都 401 且行仍在。
+        for (method, uri) in [
+            ("DELETE", detail("t115-del")),
+            ("POST", mockdel("t115-mock")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {method} {uri}");
+        }
+        assert_eq!(rows(&pool, "t115-del").await, 1);
+        assert_eq!(rows(&pool, "t115-mock").await, 1);
+
+        // 他人：两条路由都 403 且行仍在。
+        for (method, uri) in [
+            ("DELETE", detail("t115-del")),
+            ("POST", mockdel("t115-mock")),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {method} {uri}");
+        }
+        assert_eq!(rows(&pool, "t115-del").await, 1);
+        assert_eq!(rows(&pool, "t115-mock").await, 1);
+
+        // 本人 DELETE：success 信封（带删除前时间戳）且行真的没了。
+        let (status, body) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some("t115-del"), "{body}");
+        assert_eq!(body["data"]["createTime"].as_str(), Some("2026-04-01 08:00:00"), "{body}");
+        assert_eq!(body["data"]["updateTime"].as_str(), Some("2026-04-01 09:00:00"), "{body}");
+        assert_eq!(rows(&pool, "t115-del").await, 0, "DELETE 必须真删行");
+
+        // 本人 POST mockdeletetoget：同样 success 且行真的没了（不再恒回 not found）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &mockdel("t115-mock"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some("t115-mock"), "{body}");
+        assert_eq!(rows(&pool, "t115-mock").await, 0, "mockdeletetoget 必须真删行");
+
+        // 重复删除：不 500。admin 过门后回原有 draft not found 信封；
+        // 非 admin 的行已不存在，归属门按既有口径 403（u4_require_ppc_person 不另加分支）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "DELETE",
+            &detail("t115-del"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "行已不存在时非 admin 卡归属门，不得 500");
+
+        // 他人草稿始终没被删掉。
+        assert_eq!(rows(&pool, "t115-other-del").await, 1);
+        assert_eq!(rows(&pool, "t115-other-mock").await, 1);
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM pp_c_draft WHERE xid LIKE 't115-%'", &[]).await.unwrap();
+    }
+
+    /// t99：`/data/work/{id}` 与 path0..path7 九个只读 handler 的会话门 + 归属门（真库）。
+    ///
+    /// 事实来源：真机 `GET /processplatform/assemble/surface/data/work/{id}` 曾让非归属者读到
+    /// x_data bundle，PUT/DELETE 也照读照回同一份数据。本用例覆盖五格：① 归属人读到非空 bundle
+    /// 且 pathN 读到该 work 行；② 他人 403；③ 匿名 401；④ 不存在的 id 得 `work not found` 信封
+    /// （admin 过门后，200 + type=error，不是空对象/500）；⑤ admin 仍可读。附：PUT/DELETE 走同一把
+    /// 只读壳，**不改数据**（写后重读 bundle 与 work 行都不变）。
+    #[tokio::test]
+    async fn u2r_data_work_read_family_enforces_work_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t99-wk-owner";
+        let other = "t99-wk-other";
+        let own_work = "t99-wk-own";
+        let foreign_work = "t99-wk-foreign";
+        let missing = "t99-wk-missing";
+
+        async fn seed_work(pool: &deadpool_postgres::Pool, xid: &str, creator: &str) {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "INSERT INTO pp_c_work (\"id\", \"xid\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ($1, $1, $2, '2026-01-01 00:00:00', 't99-before') \
+                 ON CONFLICT (\"id\") DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \
+                 \"xupdateTime\" = 't99-before'",
+                &[&xid.to_string(), &creator.to_string()],
+            )
+            .await
+            .unwrap();
+        }
+        async fn seed_bundle(pool: &deadpool_postgres::Pool, bundle: &str) {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{\"comment\":\"t99-bundle\"}'::jsonb) \
+                 ON CONFLICT (scope, bundle) DO UPDATE SET data = EXCLUDED.data",
+                &[&bundle.to_string()],
+            )
+            .await
+            .unwrap();
+        }
+        async fn wipe(pool: &deadpool_postgres::Pool) {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM pp_c_work WHERE xid LIKE 't99-wk-%'", &[]).await.unwrap();
+            c.execute("DELETE FROM x_data WHERE scope = 'work' AND bundle LIKE 't99-wk-%'", &[]).await.unwrap();
+        }
+        wipe(&pool).await;
+        seed_work(&pool, own_work, owner).await;
+        seed_work(&pool, foreign_work, other).await;
+        seed_bundle(&pool, own_work).await;
+
+        const BASE: &str = "/processplatform/assemble/surface/data/work";
+
+        // ① 归属人：base 读到非空 bundle；pathN 读到该 work 行（id ← xid）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}/p0"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"][0]["id"].as_str(), Some(own_work), "{body}");
+
+        // ② 他人：同一把门 → base / path0 / 最深 path7 三格全部 403。
+        for uri in [
+            format!("{BASE}/{own_work}"),
+            format!("{BASE}/{own_work}/p0"),
+            format!("{BASE}/{own_work}/p0/p1/p2/p3/p4/p5/p6/p7"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, Some(shared::testing::test_session(other))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+        }
+
+        // ③ 匿名：同一组路径 401（门在 SQL 之前）。
+        for uri in [
+            format!("{BASE}/{own_work}"),
+            format!("{BASE}/{own_work}/p0"),
+            format!("{BASE}/{own_work}/p0/p1/p2/p3/p4/p5/p6/p7"),
+        ] {
+            let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+        }
+
+        // ④ 不存在的 id：admin 过门后是 work not found 信封（200 + type=error），
+        //    普通会话拿不到行归属 → 403，两种都不泄露存在性、都不回空对象。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("work not found"), "{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}/p0"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("work not found"), "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{missing}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "不存在 id 对普通会话仍是 403");
+
+        // ⑤ admin 仍可读同一行（不写特赦分支，走同一把 u4_require_work_actor）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "{body}");
+
+        // ⑥ 写动词映射到同一把只读壳 → 不改数据（PUT/DELETE 后重读 bundle 与行不变）。
+        let (status, _) = call_json(pool.clone(), "PUT", &format!("{BASE}/{own_work}"), Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "PUT 走只读壳");
+        let (status, _) = call_json(pool.clone(), "DELETE", &format!("{BASE}/{own_work}"), Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "DELETE 走只读壳");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["data"]["comment"].as_str(), Some("t99-bundle"), "写动词不得改动 bundle：{body}");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/{own_work}/p0"),
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"][0]["updateTime"].as_str(), Some("t99-before"), "写动词不得改动 work 行：{body}");
+
+        wipe(&pool).await;
+    }
+
+    // ── t100：已办详情族 / 计数 / process 写端 / 人员待办读端的会话门与归属门 ──
+
+    #[tokio::test]
+    async fn t100_taskcompleted_detail_count_process_and_person_tasks_enforce_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t100-owner@u2@P";
+        let other = "t100-other@u2@P";
+        let own_id = "t100-done-own";
+        let own_id2 = "t100-done-own2";
+        let foreign_id = "t100-done-foreign";
+        let missing = "t100-done-missing";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM PP_C_TASKCOMPLETED WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM PP_C_TASK WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        for (xid, person, title) in [
+            (own_id, owner, "t100 已办一"),
+            (own_id2, owner, "t100 已办二"),
+            (foreign_id, other, "t100 他人已办"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASKCOMPLETED (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-05-01 09:00:00', 't100-before') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson, \"xupdateTime\" = 't100-before'",
+                    &[&xid, &title, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person, title) in [
+            ("t100-task-own", owner, "t100 待办一"),
+            ("t100-task-foreign", other, "t100 他人待办"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASK (id, xid, xtitle, xperson, \"xcreateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-05-01 09:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson",
+                    &[&xid, &title, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/taskcompleted";
+        let detail_uris = [
+            ("GET", format!("{base}/manage/{own_id}")),
+            ("POST", format!("{base}/opinion/manage/{own_id}")),
+            ("POST", format!("{base}/reference/{own_id}")),
+            ("POST", format!("{base}/reference/control/{own_id}")),
+        ];
+        for (method, uri) in &detail_uris {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {method} {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                method,
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {method} {uri}");
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {method} {uri}: {body}");
+        }
+
+        // 不存在的 id：admin 过门后保持既有信封（200 + type=error），不是 404/500。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/manage/{missing}"),
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("error"), "{body}");
+        assert_eq!(body["message"].as_str(), Some("taskcompleted not found"), "{body}");
+
+        // count/application 按会话人计数：本人 2、他人 1、匿名 401；admin 不特赦（只数自己的行）。
+        let count_uri = format!("{base}/list/count/application");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &count_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (_, body) = call_json(
+            pool.clone(),
+            "GET",
+            &count_uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+        let (status, _) = call_json(pool.clone(), "GET", &count_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 count");
+        // 并发测试也会增删 admin 行，取样重试；特赦时 admin 会拿到全表计数。
+        let mut admin_matches = false;
+        for _ in 0..3 {
+            let client = pool.get().await.unwrap();
+            let admin_rows: i64 = client
+                .query_one("SELECT COUNT(*) FROM PP_C_TASKCOMPLETED WHERE xperson = 'admin'", &[])
+                .await
+                .unwrap()
+                .get(0);
+            drop(client);
+            let (_, body) = call_json(
+                pool.clone(),
+                "GET",
+                &count_uri,
+                Some(shared::testing::test_session("admin")),
+            )
+            .await;
+            if body["count"].as_i64() == Some(admin_rows) {
+                admin_matches = true;
+                break;
+            }
+        }
+        assert!(admin_matches, "admin 只能数到自己名下的行（不得特赦为全表）");
+
+        // process 写端：他人 403 且不得改动 xupdateTime；匿名 401；本人 200。
+        let process_uri = format!("{base}/list/count/application/{own_id}/process");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &process_uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人不可触发 process 写");
+        let client = pool.get().await.unwrap();
+        let untouched: String = client
+            .query_one("SELECT \"xupdateTime\" FROM PP_C_TASKCOMPLETED WHERE xid = $1", &[&own_id])
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert_eq!(untouched, "t100-before", "403 之后 UPDATE 不得执行");
+        let (status, _) = call_json(pool.clone(), "GET", &process_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 process");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &process_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // 人员待办读端：path 里的 person 是查询主体，非 admin 查他人 403，admin 保持既有语义。
+        let task_base = "/processplatform/assemble/surface/task/list/person";
+        let own_uri = format!("{task_base}/{owner}/exclude/draft/false/manage");
+        let foreign_uri = format!("{task_base}/{other}/exclude/draft/false/manage");
+        let (status, _) = call_json(pool.clone(), "GET", &own_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名人员待办");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &own_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t100-task-own"], "{body}");
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &foreign_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非 admin 查他人 person 必须 403");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &foreign_uri,
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids_of(&body), vec!["t100-task-foreign"], "{body}");
+
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM PP_C_TASKCOMPLETED WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+        client.execute("DELETE FROM PP_C_TASK WHERE xid LIKE 't100-%'", &[]).await.unwrap();
+    }
+
+    // ── t102：core UPDATE 族的会话门与归属门（read / work / workcompleted） ──
+
+    #[tokio::test]
+    async fn t102_process_core_updates_require_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t102-owner@u2@P";
+        let other = "t102-other@u2@P";
+        let client = pool.get().await.unwrap();
+        for t in ["PP_C_READ", "PP_C_WORK", "PP_C_WORKCOMPLETED"] {
+            client.execute(&format!("DELETE FROM {t} WHERE xid LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for (xid, person) in [("t102-read-own", owner), ("t102-read-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_READ (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, '2026-06-01 00:00:00', 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson, \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t102-work-own", owner), ("t102-work-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORK (id, xid, \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, '2026-06-01 00:00:00', 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, person) in [("t102-wc-own", owner), ("t102-wc-foreign", other)] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORKCOMPLETED (id, xid, \"xcreatorPerson\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't102-before') \
+                     ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\", \"xupdateTime\" = 't102-before'",
+                    &[&xid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface";
+        let cases = [
+            (format!("{base}/read/list/application/process/1/t102-read-own"), "PP_C_READ", "t102-read-own"),
+            (format!("{base}/work/list/application/process/1/t102-work-own"), "PP_C_WORK", "t102-work-own"),
+            (format!("{base}/workcompleted/list/application/process/1/t102-wc-own"), "PP_C_WORKCOMPLETED", "t102-wc-own"),
+        ];
+        for (uri, table, xid) in &cases {
+            let (status, _) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人 {uri}");
+            let client = pool.get().await.unwrap();
+            let untouched: String = client
+                .query_one(&format!("SELECT \"xupdateTime\" FROM {table} WHERE xid = $1"), &[&*xid])
+                .await
+                .unwrap()
+                .get(0);
+            drop(client);
+            assert_eq!(untouched, "t102-before", "403 之后 UPDATE 不得执行：{uri}");
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {uri}: {body}");
+        }
+
+
+        // count/application 与 list/my 同源同谓词：x_read.person、x_task.person（+未完成状态）、
+        // x_work.creator、x_readcompleted.person，均排除软删；admin 不特赦。
+        let client = pool.get().await.unwrap();
+        for t in ["x_read", "x_task", "x_work", "x_readcompleted"] {
+            client.execute(&format!("DELETE FROM {t} WHERE id LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for (id, person, deleted) in [
+            ("t102-xr-own", owner, false),
+            ("t102-xr-own-del", owner, true),
+            ("t102-xr-other", other, false),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_read (id, work_id, person, deleted_at) \
+                     VALUES ($1, 't102-work', $2, CASE WHEN $3 THEN NOW() ELSE NULL END) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, deleted_at = EXCLUDED.deleted_at",
+                    &[&id, &person, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person, task_status) in [
+            ("t102-xt-own-a", owner, "active"),
+            ("t102-xt-own-done", owner, "completed"),
+            ("t102-xt-other", other, "active"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_task (id, work, person, task_status) VALUES ($1, 't102-work', $2, $3) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, task_status = EXCLUDED.task_status",
+                    &[&id, &person, &task_status],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person) in [("t102-xw-own", owner), ("t102-xw-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't102', 't102', $2) \
+                     ON CONFLICT (id) DO UPDATE SET creator = EXCLUDED.creator",
+                    &[&id, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, person) in [("t102-xrc-own", owner), ("t102-xrc-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_readcompleted (id, work_id, person) VALUES ($1, 't102-work', $2) \
+                     ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person",
+                    &[&id, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let count_base = "/processplatform/assemble/surface";
+        async fn count_of(pool: &deadpool_postgres::Pool, uri: &str, person: &str) -> i64 {
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(person)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{uri}: {body}");
+            body["count"].as_i64().unwrap_or(-1)
+        }
+        let count_uris = [
+            format!("{count_base}/read/list/count/application"),
+            format!("{count_base}/task/list/count/application"),
+            format!("{count_base}/work/list/count/application"),
+            format!("{count_base}/workcompleted/list/count/application"),
+        ];
+        for uri in &count_uris {
+            let (status, _) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+        }
+        assert_eq!(count_of(&pool, &count_uris[0], owner).await, 1, "x_read 只数未删行");
+        assert_eq!(count_of(&pool, &count_uris[1], owner).await, 1, "x_task 只数未完成状态");
+        assert_eq!(count_of(&pool, &count_uris[2], owner).await, 1, "x_work.creator");
+        assert_eq!(count_of(&pool, &count_uris[3], owner).await, 1, "x_readcompleted.person");
+        assert_eq!(count_of(&pool, &count_uris[0], other).await, 1, "他人只数自己的待阅");
+        // admin 不特赦：四个计数等于 admin 自己名下的行数（并发测试会增删，取样重试）。
+        let mut admin_ok = false;
+        for _ in 0..3 {
+            let client = pool.get().await.unwrap();
+            let mut expect: Vec<i64> = Vec::new();
+            for sql in [
+                "SELECT COUNT(*) FROM x_read WHERE person = 'admin' AND deleted_at IS NULL",
+                "SELECT COUNT(*) FROM x_task WHERE person = 'admin' AND deleted_at IS NULL AND task_status IN ('active','pending','processing')",
+                "SELECT COUNT(*) FROM x_work WHERE creator = 'admin' AND deleted_at IS NULL",
+                "SELECT COUNT(*) FROM x_readcompleted WHERE person = 'admin' AND deleted_at IS NULL",
+            ] {
+                expect.push(client.query_one(sql, &[]).await.unwrap().get::<_, i64>(0));
+            }
+            drop(client);
+            let mut got: Vec<i64> = Vec::new();
+            for uri in &count_uris {
+                got.push(count_of(&pool, uri, "admin").await);
+            }
+            if got == expect {
+                admin_ok = true;
+                break;
+            }
+        }
+        assert!(admin_ok, "admin 只能数到自己名下的行（不得特赦为全表）");
+
+        let client = pool.get().await.unwrap();
+        for t in ["PP_C_READ", "PP_C_WORK", "PP_C_WORKCOMPLETED"] {
+            client.execute(&format!("DELETE FROM {t} WHERE xid LIKE 't102-%'"), &[]).await.unwrap();
+        }
+        for t in ["x_read", "x_task", "x_work", "x_readcompleted"] {
+            client.execute(&format!("DELETE FROM {t} WHERE id LIKE 't102-%'"), &[]).await.unwrap();
+        }
+    }
+
+    // ── t136：pp_c_* 快照表 workorworkcompleted / xid 裸查询读端点的会话门与 work 归属门 ──
+
+    #[tokio::test]
+    async fn t136_ppc_read_endpoints_require_session_and_work_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t136-owner@u2@P";
+        let other = "t136-other@u2@P";
+        let base = "/processplatform/assemble/surface";
+        let pp_c_tables = [
+            "PP_C_READ",
+            "PP_C_READCOMPLETED",
+            "PP_C_DATA_RECORD",
+            "PP_C_RECORD",
+            "PP_C_TASKCOMPLETED",
+            "PP_C_WORKLOG",
+        ];
+        let client = pool.get().await.unwrap();
+        for t in pp_c_tables {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        for t in ["x_work", "x_task", "x_job"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+
+        // 归属基准：A 的 work 由 A 发起（x_work.creator）且 A 是当事人（x_task.person）；B 的 work 只由 B 发起。
+        for (id, creator) in [("t136-work-own", owner), ("t136-work-other", other)] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't136', 't136', $2) \
+                     ON CONFLICT (id) DO UPDATE SET creator = EXCLUDED.creator",
+                    &[&id, &creator],
+                )
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO x_task (id, work, person, activity, activity_token, task_status) \
+                 VALUES ('t136-task-own', 't136-work-own', $1, 'act-1', 'tok-1', 'active') \
+                 ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, work = EXCLUDED.work",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+        for (id, work, person) in [
+            ("t136-job-own", "t136-work-own", owner),
+            ("t136-job-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_job (id, work_id, person) VALUES ($1, $2, $3) \
+                     ON CONFLICT (id) DO UPDATE SET work_id = EXCLUDED.work_id, person = EXCLUDED.person",
+                    &[&id, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+
+        // 六张快照表各一对行：A 的 work 与 B 的 work 各一行，行上不带人员列（归属只能靠 x_work/x_task 间接判定）。
+        for (xid, work, person) in [
+            ("t136-rd-own", "t136-work-own", owner),
+            ("t136-rd-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_READ (id, xid, xwork, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_READCOMPLETED (id, xid, xwork, xperson, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, work) in [
+            ("t136-dr-own", "t136-work-own"),
+            ("t136-dr-other", "t136-work-other"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_DATA_RECORD (id, xid, xwork, xdata, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't136-data', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_RECORD (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, 't136-record', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO PP_C_WORKLOG (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, 't136-worklog', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                    &[&xid, &work],
+                )
+                .await
+                .unwrap();
+        }
+        for (xid, work, person) in [
+            ("t136-tc-own", "t136-work-own", owner),
+            ("t136-tc-other", "t136-work-other", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_TASKCOMPLETED (id, xid, xwork, xjob, \"job_id\", xtitle, xperson, \
+                     \"xcreateTime\", \"xupdateTime\") \
+                     VALUES ($1, $1, $2, $2, $2, 't136-done', $3, '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                     ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork, xperson = EXCLUDED.xperson",
+                    &[&xid, &work, &person],
+                )
+                .await
+                .unwrap();
+        }
+        // t140：record / worklog 两族已改读 x_record 真事件表。此处插真事件行，并把 PP_C_RECORD /
+        // PP_C_WORKLOG 的旧夹具行留在库里当回归哨兵：若哪天又回去读死表，expected id 会变回 t136-dr-own。
+        for (rid, work, task) in [
+            ("t136-xrec-own", "t136-work-own", "t136-task-own"),
+            ("t136-xrec-other", "t136-work-other", ""),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator)                      VALUES ($1, $2, $3, 'complete', 't136 complete', $4)                      ON CONFLICT (id) DO UPDATE SET work_id = EXCLUDED.work_id",
+                    &[&rid, &work, &task, &work],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // 10 个端点（8 个裸 work 查询 + taskcompleted 的 xid 查询 + worklog 的 job 查询）：
+        // (方法, A 名下的 URI, B 名下的 URI, A 名下应读到的行 id)
+        let cases: Vec<(&str, String, String, &str)> = vec![
+            (
+                "GET",
+                format!("{base}/read/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/read/list/workorworkcompleted/t136-work-other"),
+                "t136-rd-own",
+            ),
+            (
+                "GET",
+                format!("{base}/readcompleted/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/readcompleted/list/workorworkcompleted/t136-work-other"),
+                "t136-rd-own",
+            ),
+            (
+                "GET",
+                format!("{base}/readrecord/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/readrecord/list/workorworkcompleted/t136-work-other"),
+                "t136-dr-own",
+            ),
+            (
+                "GET",
+                format!("{base}/record/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/record/list/workorworkcompleted/t136-work-other"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/taskcompleted/list/prev/manual/t136-tc-own"),
+                format!("{base}/taskcompleted/list/prev/manual/t136-tc-other"),
+                "t136-tc-own",
+            ),
+            (
+                "GET",
+                format!("{base}/taskcompleted/list/work/t136-work-own"),
+                format!("{base}/taskcompleted/list/work/t136-work-other"),
+                "t136-tc-own",
+            ),
+            (
+                "POST",
+                format!("{base}/worklog/list/add/split/work/t136-work-own"),
+                format!("{base}/worklog/list/add/split/work/t136-work-other"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/job/t136-work-own"),
+                format!("{base}/worklog/list/job/t136-work-other"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-own"),
+                format!("{base}/worklog/list/rollback/workorworkcompleted/t136-work-other"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/worklog/list/workorworkcompleted/t136-work-own"),
+                format!("{base}/worklog/list/workorworkcompleted/t136-work-other"),
+                "t136-xrec-own",
+            ),
+        ];
+        for (method, own_uri, other_uri, expected_id) in &cases {
+            let (status, _) = call_json(pool.clone(), method, own_uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{method} {own_uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                method,
+                own_uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人读 A 的 work 必须 403（不是 200 空数组、不是 404）：{method} {own_uri}"
+            );
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                own_uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 {method} {own_uri}: {body}");
+            assert_eq!(ids_of(&body), vec![expected_id.to_string()], "{method} {own_uri}: {body}");
+            assert_eq!(
+                body["count"].as_i64().unwrap_or(-1),
+                1,
+                "count 必须仍是本批行数：{method} {own_uri}: {body}"
+            );
+            let (status, body) = call_json(
+                pool.clone(),
+                method,
+                other_uri,
+                Some(shared::testing::test_session("admin")),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "admin 全量旁路 {method} {other_uri}: {body}");
+            assert_eq!(body["count"].as_i64().unwrap_or(-1), 1, "admin {method} {other_uri}: {body}");
+        }
+
+        // 清理并贴计数（t136- 前缀数据必须归零）。
+        let client = pool.get().await.unwrap();
+        for t in pp_c_tables {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        for t in ["x_record", "x_work", "x_task", "x_job"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        for t in pp_c_tables {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE xid LIKE 't136-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        for t in ["x_record", "x_work", "x_task", "x_job"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't136-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t136 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t136 测试数据必须清理干净");
+    }
+
+    // ── t140：record / worklog 族改读 x_record 真事件表（PP_C_RECORD / PP_C_WORKLOG 全仓无写入方，恒空）──
+    #[tokio::test]
+    async fn t140_record_and_worklog_read_real_events_from_x_record_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t140-owner@u2@P";
+        let other = "t140-other@u2@P";
+        let base = "/processplatform/assemble/surface";
+
+        // 幂等清理：先删上次残留，再插本次夹具。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM x_record WHERE id LIKE 't140-%'", &[]).await.unwrap();
+            c.execute("DELETE FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[]).await.unwrap();
+            for t in ["x_work", "x_task"] {
+                c.execute(&format!("DELETE FROM {t} WHERE id LIKE 't140-%'"), &[])
+                    .await
+                    .unwrap();
+            }
+
+            for (work, creator) in [("t140-work-own", owner), ("t140-work-other", other)] {
+                c.execute(
+                    "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't140 工单标题', 't140-process', $2)                      ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, creator = EXCLUDED.creator",
+                    &[&work, &creator],
+                )
+                .await
+                .unwrap();
+            }
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, activity_name)                  VALUES ('t140-task-own', 't140 任务', 't140-work-own', 'act-140', 'tok-140', $1, 'completed', '审批节点')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_name = EXCLUDED.activity_name",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+
+            // 真事件行。title / person / activity 故意留空的行用来验证 JOIN x_work / x_task 回填；
+            // claim 不在任何白名单内，必须一个端点都读不到。
+            let rows: [(&str, &str, i32, Option<&str>, Option<&str>, Option<&str>); 6] = [
+                ("t140-rec-claim", "claim", 1, None, None, None),
+                ("t140-rec-terminate", "terminate", 2, None, None, Some("t140-task-own")),
+                ("t140-rec-reject", "reject", 3, Some("t140 事件标题"), Some("t140-explicit-person"), Some("t140-task-own")),
+                ("t140-rec-urge", "urge", 4, None, None, Some("t140-task-own")),
+                ("t140-rec-complete", "complete", 5, None, None, Some("t140-task-own")),
+                ("t140-other-complete", "complete", 6, None, None, Some("t140-task-own")),
+            ];
+            for (rid, rtype, sec, title, person, task) in rows {
+                let work = if rid.starts_with("t140-other") {
+                    "t140-work-other"
+                } else {
+                    "t140-work-own"
+                };
+                c.execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time, title, person)                      VALUES ($1, $2, $3, $4, 't140 content', $5, $6::text::timestamp, $7, $8)                      ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type",
+                    &[
+                        &rid,
+                        &work,
+                        &task,
+                        &rtype,
+                        &owner,
+                        &format!("2026-07-01 00:00:0{}", sec),
+                        &title,
+                        &person,
+                    ],
+                )
+                .await
+                .unwrap();
+            }
+
+            // 死表回归哨兵：PP_C_WORKLOG 仍留一行同 work 数据，改读 x_record 后它必须一条也读不到，
+            // 且调用前后该行仍在（证明本改动没有给它造 INSERT）。
+            c.execute(
+                "INSERT INTO PP_C_WORKLOG (id, xid, xwork, xjob, xtitle, \"xcreateTime\", \"xupdateTime\")                  VALUES ('t140-wl-dead', 't140-wl-dead', 't140-work-own', 't140-work-own', 't140 死表行',                  '2026-07-01 00:00:09', '2026-07-01 00:00:09')                  ON CONFLICT (id) DO UPDATE SET xwork = EXCLUDED.xwork",
+                &[],
+            )
+            .await
+            .unwrap();
+        }
+
+        let record_uri = format!("{base}/record/list/workorworkcompleted/t140-work-own");
+        let worklog_uri = format!("{base}/worklog/list/workorworkcompleted/t140-work-own");
+        let record_other_uri = format!("{base}/record/list/workorworkcompleted/t140-work-other");
+        let worklog_other_uri = format!("{base}/worklog/list/workorworkcompleted/t140-work-other");
+
+        for uri in [&record_uri, &worklog_uri] {
+            let (status, body) = call_json(pool.clone(), "GET", uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{uri} -> {body}");
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人读 A 的 work 必须 403：{uri} -> {body}"
+            );
+        }
+
+        // record 族：白名单 complete / reject / terminate 三类事件，按 createTime 倒序。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &record_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 record 族必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec![
+                "t140-rec-complete".to_string(),
+                "t140-rec-reject".to_string(),
+                "t140-rec-terminate".to_string()
+            ],
+            "record 族白名单必须只放三类事件：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 3, "count 必须为本批行数：{body}");
+        assert_eq!(
+            body["data"][0]["title"].as_str().unwrap_or(""),
+            "t140 工单标题",
+            "x_record.title 为空时必须回填 x_work.title：{body}"
+        );
+        assert_eq!(
+            body["data"][1]["title"].as_str().unwrap_or(""),
+            "t140 事件标题",
+            "x_record.title 有值时必须优先用它：{body}"
+        );
+        assert_eq!(
+            body["data"][1]["createTime"].as_str().unwrap_or(""),
+            "2026-07-01 00:00:03",
+            "createTime 必须来自 x_record.create_time：{body}"
+        );
+
+        // worklog 族：白名单 8 类（record 三类 + urge / touch_delay / long_detained / rollback / transfer）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec![
+                "t140-rec-complete".to_string(),
+                "t140-rec-urge".to_string(),
+                "t140-rec-reject".to_string(),
+                "t140-rec-terminate".to_string()
+            ],
+            "worklog 族白名单必须含 urge（record 族不含）：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 4, "count 必须为本批行数：{body}");
+        let first = &body["data"][0];
+        assert_eq!(first["title"].as_str().unwrap_or(""), "t140 工单标题", "title 必须回填：{body}");
+        assert_eq!(first["person"].as_str().unwrap_or(""), owner, "person 必须回填 x_task.person：{body}");
+        assert_eq!(first["activity"].as_str().unwrap_or(""), "act-140", "activity 必须回填 x_task.activity：{body}");
+        assert_eq!(
+            first["activityName"].as_str().unwrap_or(""),
+            "审批节点",
+            "activityName 必须回填 x_task.activity_name：{body}"
+        );
+        assert_eq!(first["activityType"].as_str().unwrap_or(""), "complete", "activityType 必须取 record_type：{body}");
+        assert_eq!(first["work"].as_str().unwrap_or(""), "t140-work-own", "work 必须是 work id：{body}");
+        assert_eq!(first["job"].as_str().unwrap_or(""), "t140-work-own", "job 当前为 work id：{body}");
+        assert_eq!(first["workCompleted"].as_str().unwrap_or("x"), "", "workCompleted 无真列必须留空：{body}");
+        assert_eq!(
+            body["data"][2]["person"].as_str().unwrap_or(""),
+            "t140-explicit-person",
+            "x_record.person 有值时必须优先用它：{body}"
+        );
+
+        // 死表哨兵：PP_C_WORKLOG 的同 work 行一条也不得出现。
+        for id in ids_of(&body) {
+            assert_ne!(id, "t140-wl-dead", "不得再读 PP_C_WORKLOG 死表：{body}");
+        }
+        assert_ne!(body["count"].as_i64().unwrap_or(-1), 5, "死表行不得计入：{body}");
+
+        // admin 全量旁路，且死表行仍未被写入/删除。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_other_uri,
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "admin 读他人 work 必须 200：{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec!["t140-other-complete".to_string()],
+            "admin 必须看到他人真事件行：{body}"
+        );
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &record_other_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非 admin 读他人 work 仍是 403：{body}");
+
+        // 清理并贴计数：t140- 前缀必须归零，PP_C_WORKLOG 哨兵行删掉后也要归零。
+        let client = pool.get().await.unwrap();
+        let dead_before = client
+            .query_one("SELECT COUNT(*) FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        assert_eq!(dead_before, 1, "PP_C_WORKLOG 哨兵行必须始终存在（读端不得写入）");
+        client.execute("DELETE FROM x_record WHERE id LIKE 't140-%'", &[]).await.unwrap();
+        client
+            .execute("DELETE FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap();
+        for t in ["x_work", "x_task"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't140-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM x_record WHERE id LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM PP_C_WORKLOG WHERE xid LIKE 't140-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        for t in ["x_work", "x_task"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't140-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t140 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t140 测试数据必须清理干净");
+    }
+
+    // ── t149：流转记录行可读（content 原文 / action 动作中文 / activityName 中文映射）──
+    #[tokio::test]
+    async fn t149_worklog_rows_expose_content_action_and_readable_activity_name_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t149-owner@u2@P";
+        let base = "/processplatform/assemble/surface";
+
+        // 幂等清理：先删上次残留，再插本次夹具。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM x_record WHERE id LIKE 't149-%'", &[]).await.unwrap();
+            for t in ["x_work", "x_task"] {
+                c.execute(&format!("DELETE FROM {t} WHERE id LIKE 't149-%'"), &[])
+                    .await
+                    .unwrap();
+            }
+
+            c.execute(
+                "INSERT INTO x_work (id, title, process, creator) VALUES ('t149-work-own', 't149 工单标题', 't149-process', $1)                      ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, creator = EXCLUDED.creator",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+            // 两个任务：begin token 无 activity_name（必须映射成中文「起始环节」）；
+            // 未登记 token（未登记节点）必须原样透出，不得被翻译成别的名字。
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status)                  VALUES ('t149-task-begin', 't149 任务', 't149-work-own', 'act-t149', 'begin', $1, 'completed')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_token = EXCLUDED.activity_token",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+            c.execute(
+                "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status)                  VALUES ('t149-task-raw', 't149 任务', 't149-work-own', 'act-t149-raw', 'activity_t149_未登记', $1, 'completed')                  ON CONFLICT (id) DO UPDATE SET person = EXCLUDED.person, activity_token = EXCLUDED.activity_token",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+
+            // 三条真事件：complete（带审批意见原文）、urge（意见为空串兜底）、未登记 record_type。
+            let rows: [(&str, &str, i32, Option<&str>, &str); 3] = [
+                ("t149-rec-complete", "complete", 1, Some("t149-task-begin"), "同意，按此方案执行。"),
+                ("t149-rec-urge", "urge", 2, Some("t149-task-begin"), ""),
+                ("t149-rec-unknown", "t149_unregistered_type", 3, Some("t149-task-raw"), "未登记动作的原文"),
+            ];
+            for (rid, rtype, sec, task, content) in rows {
+                c.execute(
+                    "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time)                      VALUES ($1, 't149-work-own', $2, $3, $4, $5, $6::text::timestamp)                      ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type, content = EXCLUDED.content",
+                    &[
+                        &rid,
+                        &task,
+                        &rtype,
+                        &content,
+                        &owner,
+                        &format!("2026-08-01 00:00:0{}", sec),
+                    ],
+                )
+                .await
+                .unwrap();
+            }
+        }
+
+        let worklog_uri = format!("{base}/worklog/list/workorworkcompleted/t149-work-own");
+
+        // 门禁不变：匿名仍 401（在任何 db 调用之前）。
+        let (status, body) = call_json(pool.clone(), "GET", &worklog_uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：{worklog_uri} -> {body}");
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        // 白名单外的未登记 record_type 不出现，故本次只有两条。
+        assert_eq!(
+            ids_of(&body),
+            vec!["t149-rec-urge".to_string(), "t149-rec-complete".to_string()],
+            "worklog 族仍只放白名单 8 类事件：{body}"
+        );
+        assert_eq!(body["count"].as_i64().unwrap_or(-1), 2, "count 必须为本批行数：{body}");
+
+        // ① content 原文透出（不再是没有意见的破折号）。
+        let complete = &body["data"][1];
+        assert_eq!(
+            complete["content"].as_str().unwrap_or(""),
+            "同意，按此方案执行。",
+            "content 必须透出 x_record.content 原文：{body}"
+        );
+        // ② action 按 record_type 映射中文动作语义。
+        assert_eq!(
+            complete["action"].as_str().unwrap_or(""),
+            "审批通过",
+            "complete 必须映射为审批通过：{body}"
+        );
+        assert_eq!(
+            body["data"][0]["action"].as_str().unwrap_or(""),
+            "催办",
+            "urge 必须映射为催办：{body}"
+        );
+        assert_eq!(
+            complete["activityType"].as_str().unwrap_or(""),
+            "complete",
+            "activityType 必须仍取 record_type 原值：{body}"
+        );
+        // ③ begin token 映射成中文可读活动名；content 空串兜底。
+        assert_eq!(
+            complete["activityName"].as_str().unwrap_or(""),
+            "起始环节",
+            "begin token 必须映射为起始环节：{body}"
+        );
+        assert_eq!(
+            body["data"][0]["content"].as_str().unwrap_or("x"),
+            "",
+            "content 为空时必须兜底空串而不是省略键：{body}"
+        );
+        // ④ 行形状只增不改：14 个键全部存在。
+        for key in [
+            "id",
+            "job",
+            "work",
+            "workCompleted",
+            "title",
+            "person",
+            "identity",
+            "activity",
+            "activityName",
+            "activityType",
+            "createTime",
+            "updateTime",
+            "content",
+            "action",
+        ] {
+            assert!(
+                complete.get(key).is_some(),
+                "行必须含键 {key}（形状只增不改）：{body}"
+            );
+        }
+        assert_eq!(
+            complete["work"].as_str().unwrap_or(""),
+            "t149-work-own",
+            "既有键取值必须不变：{body}"
+        );
+        assert_eq!(
+            complete["createTime"].as_str().unwrap_or(""),
+            "2026-08-01 00:00:01",
+            "createTime 必须仍来自 x_record.create_time：{body}"
+        );
+
+        // ⑤ 未登记 record_type：白名单外不出现；把同一条行换成白名单内的 rollback 验证未登记 token 原样透出。
+        {
+            let c = pool.get().await.unwrap();
+            c.execute(
+                "UPDATE x_record SET record_type = 'rollback' WHERE id = 't149-rec-unknown'",
+                &[],
+            )
+            .await
+            .unwrap();
+        }
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &worklog_uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读 worklog 族必须 200：{body}");
+        let unknown = body["data"]
+            .as_array()
+            .and_then(|a| a.iter().find(|r| r["id"].as_str() == Some("t149-rec-unknown")))
+            .cloned()
+            .unwrap_or_else(|| panic!("未登记 record_type 换成 rollback 后必须可读：{body}"));
+        assert_eq!(
+            unknown["action"].as_str().unwrap_or(""),
+            "回滚",
+            "rollback 必须映射为回滚：{body}"
+        );
+        assert_eq!(
+            unknown["activityName"].as_str().unwrap_or(""),
+            "activity_t149_未登记",
+            "未登记 activity token 必须原样透出：{body}"
+        );
+
+        // 清理并贴计数：t149- 前缀必须归零。
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_record WHERE id LIKE 't149-%'", &[]).await.unwrap();
+        for t in ["x_work", "x_task"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE id LIKE 't149-%'"), &[])
+                .await
+                .unwrap();
+        }
+        let mut remaining = 0_i64;
+        remaining += client
+            .query_one("SELECT COUNT(*) FROM x_record WHERE id LIKE 't149-%'", &[])
+            .await
+            .unwrap()
+            .get::<_, i64>(0);
+        for t in ["x_work", "x_task"] {
+            remaining += client
+                .query_one(&format!("SELECT COUNT(*) FROM {t} WHERE id LIKE 't149-%'"), &[])
+                .await
+                .unwrap()
+                .get::<_, i64>(0);
+        }
+        eprintln!("t149 清理后残留行数 = {remaining}");
+        assert_eq!(remaining, 0, "t149 测试数据必须清理干净");
+    }
+    // ── t161：「我发起的审批」列表必须回带事项状态 workStatus ────────────
+    //
+    // 缺陷：work_list_my_paging_page_size_size_core 只投影 6 个键
+    //（id/title/processName/applicationName/createTime/currentNode），
+    // 前端拿不到 x_work.work_status，列表里所有事项状态都显示不出来。
+    // 修法：SELECT 增列 COALESCE(work_status,'') AS work_status，投影末尾
+    // 增键 workStatus；既有 6 键顺序与取值一律不动（形状只增不改）。
+    #[tokio::test]
+    async fn t161_my_work_list_exposes_work_status_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t161-owner";
+        let other = "t161-other";
+        let client = pool.get().await.unwrap();
+        client.execute("DELETE FROM x_work WHERE id LIKE 't161-%'", &[]).await.unwrap();
+        // 两行业务状态各一（completed / pending），外加一行他人数据验归属过滤。
+        for (id, title, status, creator) in [
+            ("t161-wk-done", "t161 已办结事项", "completed", owner),
+            ("t161-wk-pending", "t161 进行中事项", "pending", owner),
+            ("t161-wk-other", "t161 他人事项", "completed", other),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, application, work_status, create_time, creator) VALUES ($1,$2,'t161-process','t161-app',$3,NOW(),$4)",
+                    &[&id, &title, &status, &creator],
+                )
+                .await
+                .unwrap();
+        }
+
+        // ① 匿名一律 401（会话门先于读库）。
+        let (s_anon_post, _) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            None,
+        )
+        .await;
+        assert_eq!(s_anon_post, StatusCode::UNAUTHORIZED, "匿名读我发起的列表必须 401");
+        let (s_anon_get, _) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            None,
+        )
+        .await;
+        assert_eq!(s_anon_get, StatusCode::UNAUTHORIZED, "p3 变体匿名也必须 401");
+
+        // ② 本人读：只回本人工单，且每行都带 workStatus。
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人读我发起的列表必须 200：{body}");
+        let ids = ids_of(&body);
+        assert!(ids.iter().any(|id| id == "t161-wk-done"), "必须含本人工单：{body}");
+        assert!(ids.iter().any(|id| id == "t161-wk-pending"), "必须含本人工单：{body}");
+        assert!(!ids.iter().any(|id| id == "t161-wk-other"), "不得跨人可见：{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "count 必须是本人工单数：{body}");
+
+        let row_of = |want: &str| {
+            body["data"]
+                .as_array()
+                .and_then(|rows| {
+                    rows.iter()
+                        .find(|r| r["id"].as_str() == Some(want))
+                        .cloned()
+                })
+                .unwrap_or_else(|| panic!("列表里找不到工单 {want}：{body}"))
+        };
+        let done = row_of("t161-wk-done");
+        let pending = row_of("t161-wk-pending");
+
+        // ③ 缺陷本身：workStatus 必须存在且等于 x_work.work_status。
+        assert_eq!(
+            done["workStatus"].as_str(),
+            Some("completed"),
+            "已办结工单必须回带 workStatus=completed：{body}"
+        );
+        assert_eq!(
+            pending["workStatus"].as_str(),
+            Some("pending"),
+            "进行中工单必须回带 workStatus=pending：{body}"
+        );
+
+        // ④ 行形状只增不改：既有 6 键必须全部还在，取值口径不变。
+        for key in [
+            "id",
+            "title",
+            "processName",
+            "applicationName",
+            "createTime",
+            "currentNode",
+        ] {
+            assert!(
+                done.get(key).is_some(),
+                "行必须含既有键 {key}（形状只增不改）：{body}"
+            );
+        }
+        assert_eq!(
+            done["title"].as_str(),
+            Some("t161 已办结事项"),
+            "title 必须仍来自 x_work.title：{body}"
+        );
+        assert_eq!(
+            done["processName"].as_str(),
+            Some("t161-process"),
+            "processName 必须仍来自 x_work.process：{body}"
+        );
+        assert_eq!(
+            done["applicationName"].as_str(),
+            Some("t161-app"),
+            "applicationName 必须仍来自 x_work.application：{body}"
+        );
+        assert!(
+            !done["createTime"].as_str().unwrap_or("").is_empty(),
+            "createTime 必须仍由 to_char 出文本：{body}"
+        );
+
+        // ⑤ p3 变体走同一个 core，也必须回带 workStatus（不改 p3 函数体）。
+        let (status, body_p3) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "p3 变体必须 200：{body_p3}");
+        let done_p3 = body_p3["data"]
+            .as_array()
+            .and_then(|rows| {
+                rows.iter().find(|r| r["id"].as_str() == Some("t161-wk-done")).cloned()
+            })
+            .unwrap_or_else(|| panic!("p3 变体里找不到工单：{body_p3}"));
+        assert_eq!(
+            done_p3["workStatus"].as_str(),
+            Some("completed"),
+            "p3 变体必须同样回带 workStatus：{body_p3}"
+        );
+
+        // ⑥ work_status 为空的行不得崩，兜底空串。
+        client
+            .execute(
+                "UPDATE x_work SET work_status = '' WHERE id = 't161-wk-pending'",
+                &[],
+            )
+            .await
+            .unwrap();
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let blank = body["data"]
+            .as_array()
+            .and_then(|rows| {
+                rows.iter().find(|r| r["id"].as_str() == Some("t161-wk-pending")).cloned()
+            })
+            .unwrap_or_else(|| panic!("列表里找不到工单：{body}"));
+        assert_eq!(
+            blank["workStatus"].as_str(),
+            Some(""),
+            "work_status 为空时必须兜底空串而不是省略键：{body}"
+        );
+
+        // 清理并贴计数。
+        client.execute("DELETE FROM x_work WHERE id LIKE 't161-%'", &[]).await.unwrap();
+        let remaining: i64 = client
+            .query_one("SELECT COUNT(*) FROM x_work WHERE id LIKE 't161-%'", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(remaining, 0, "t161 测试数据必须清理干净");
+    }
+
+    /// t190：草稿列表与草稿详情必须把库里已有的标题 / 流程标识 / 流程名 / 状态投影出来。
+    /// 缺值一律空串（列表 SQL 用 COALESCE，详情投影用 unwrap_or_default），不写占位文案。
+    #[tokio::test]
+    async fn t190_draft_lists_and_detail_expose_title_process_status_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t190-owner";
+        let other = "t190-other";
+        let full_id = "t190-draft-full";
+        let blank_id = "t190-draft-blank";
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 两行夹具：一行各字段有值，一行标题/流程标识/流程名/状态全 NULL（验缺值兜底空串）。
+        for (xid, title, process, process_name, status, data, create_time) in [
+            (
+                full_id,
+                Some("t190-草稿标题"),
+                Some("t190-flow"),
+                Some("t190-流程名"),
+                Some("started"),
+                Some("{\"a\":1}"),
+                "2026-05-02 00:00:00",
+            ),
+            (blank_id, None, None, None, None, None, "2026-05-01 00:00:00"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, xprocess, \"xprocessName\", xstatus, xdata, \"xcreateTime\", \"xupdateTime\", creator_person) VALUES ($1,$1,$2,$3,$4,$5,$6,$7,$8,$8,$3)",
+                    &[&xid, &title, &owner, &process, &process_name, &status, &data, &create_time],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let list_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
+        let list_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let detail_full = format!("/processplatform/assemble/surface/draft/{full_id}");
+        let detail_blank = format!("/processplatform/assemble/surface/draft/{blank_id}");
+
+        // ① 匿名一律 401（会话门先于读库），不得弱化。
+        for (method, uri) in [
+            ("GET", list_get),
+            ("POST", list_post),
+            ("GET", detail_full.as_str()),
+            ("GET", detail_blank.as_str()),
+        ] {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {uri} 匿名必须 401");
+        }
+
+        // ② 列表：有值行四新键带真实值，既有三键仍在（GET p3 与 POST 同 core，两条都验）。
+        for (method, uri) in [("POST", list_post), ("GET", list_get)] {
+            let (status, body) =
+                call_json(pool.clone(), method, uri, Some(shared::testing::test_session(owner))).await;
+            assert_eq!(status, StatusCode::OK, "{body}");
+            assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+            let rows = body["data"].as_array().expect("data 必须是数组");
+            let pick = |want: &str| {
+                rows.iter()
+                    .find(|r| r["id"].as_str() == Some(want))
+                    .cloned()
+                    .unwrap_or_else(|| panic!("{method} {uri} 列表里找不到草稿 {want}：{body}"))
+            };
+            let full = pick(full_id);
+            assert_eq!(full["title"].as_str(), Some("t190-草稿标题"), "列表必须回带标题：{full}");
+            assert_eq!(full["process"].as_str(), Some("t190-flow"), "列表必须回带流程标识：{full}");
+            assert_eq!(
+                full["processName"].as_str(),
+                Some("t190-流程名"),
+                "列表必须回带流程名：{full}"
+            );
+            assert_eq!(full["status"].as_str(), Some("started"), "列表必须回带状态：{full}");
+            assert_eq!(full["id"].as_str(), Some(full_id), "{full}");
+            assert!(full["createTime"].as_str().is_some(), "{full}");
+            assert!(full["updateTime"].as_str().is_some(), "{full}");
+
+            let blank = pick(blank_id);
+            assert_eq!(blank["title"].as_str(), Some(""), "缺标题必须兜底空串而不是省略键：{blank}");
+            assert_eq!(blank["process"].as_str(), Some(""), "缺流程标识必须兜底空串：{blank}");
+            assert_eq!(blank["processName"].as_str(), Some(""), "缺流程名必须兜底空串：{blank}");
+            assert_eq!(blank["status"].as_str(), Some(""), "缺状态必须兜底空串：{blank}");
+        }
+
+        // ③ 详情：三新键有值、data 仍解析成对象（解析失败才回落空对象）。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &detail_full, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["title"].as_str(), Some("t190-草稿标题"), "详情必须回带标题：{body}");
+        assert_eq!(body["data"]["process"].as_str(), Some("t190-flow"), "详情必须回带流程标识：{body}");
+        assert_eq!(
+            body["data"]["processName"].as_str(),
+            Some("t190-流程名"),
+            "详情必须回带流程名：{body}"
+        );
+        assert!(
+            body["data"]["data"].is_object(),
+            "data 仍必须是对象，不许因为加键退化成字符串：{body}"
+        );
+        assert_eq!(body["data"]["data"]["a"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["id"].as_str(), Some(full_id), "{body}");
+        assert!(body["data"]["createTime"].as_str().is_some(), "{body}");
+        assert!(body["data"]["updateTime"].as_str().is_some(), "{body}");
+
+        // ④ 详情：全 NULL 行三新键为空串，且 data 回落空对象不报错。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &detail_blank, Some(shared::testing::test_session(owner))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["title"].as_str(), Some(""), "{body}");
+        assert_eq!(body["data"]["process"].as_str(), Some(""), "{body}");
+        assert_eq!(body["data"]["processName"].as_str(), Some(""), "{body}");
+        assert!(body["data"]["data"].is_object(), "{body}");
+
+        // ⑤ 归属门行为不变：他人读详情 403，行不存在仍是 200 + draft not found 信封。
+        let (status, _) =
+            call_json(pool.clone(), "GET", &detail_full, Some(shared::testing::test_session(other))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人草稿详情必须 403");
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            "/processplatform/assemble/surface/draft/t190-does-not-exist",
+            Some(shared::testing::test_session("admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["message"].as_str(), Some("draft not found"), "{body}");
+
+        // ⑥ 清理并贴计数。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        let remaining: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM pp_c_draft WHERE xid LIKE 't190-%' OR xperson LIKE 't190-%'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(remaining, 0, "t190 测试数据必须清理干净");
+    }
+
+    /// t194：审批详情「附件」读端必须把 x_data 表单值里的附件 id 解析成 x_file 行。
+    /// 覆盖：命中（逗号分隔 + 嵌套数组）、无附件 id（空数组 count=0）、指向不存在
+    /// x_file 的 id 被忽略、同 id 两表都有时只留 pp_c_attachment 行、匿名 401。
+    #[tokio::test]
+    async fn t194_attachment_work_list_merges_x_file_rows_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t194-owner";
+        let work_hit = "t194-work-hit";
+        let work_empty = "t194-work-empty";
+        let work_blank = "t194-work-blank";
+        let client = pool.get().await.unwrap();
+        // 先清后建：三张表一律按 t194- 前缀收口，避免历史残留污染断言。
+        for sql in [
+            "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
+            "DELETE FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        // x_file 三行：甲/乙只存在于 x_file（验新增），dup 同时存在于 pp_c_attachment（验去重）。
+        for (id, name, size, ctime) in [
+            ("t194-file-a", "t194-附件甲.txt", 1024_i64, "2026-07-01 10:00:00"),
+            ("t194-file-b", "t194-附件乙.pdf", 2048_i64, "2026-07-01 10:01:00"),
+            ("t194-file-dup", "t194-xfile-dup.bin", 4096_i64, "2026-07-01 10:02:00"),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_file (id, name, size, creator, create_time, update_time) \
+                     VALUES ($1,$2,$3,$4,$5,$5)",
+                    &[&id, &name, &size, &owner, &ctime],
+                )
+                .await
+                .unwrap();
+        }
+        // pp_c_attachment 一行：与 x_file 同 id 但名字不同 ⇒ 去重后必须保留这一行。
+        let dup_id = "t194-file-dup";
+        let dup_name = "t194-附件-既有行";
+        let dup_ext = "bin";
+        let dup_len: i64 = 4096;
+        let dup_store = "t194-store";
+        let dup_site = "t194-site";
+        let dup_time = "2026-07-01 10:05:00";
+        client
+            .execute(
+                "INSERT INTO pp_c_attachment \
+                 (\"xid\",\"xname\",\"xextension\",\"xlength\",\"xstorage\",\"xsite\",\"xjob\", \
+                  \"xwork\",\"xperson\",\"xlastUpdatePerson\",\"xcreateTime\",\"xupdateTime\", \
+                  id,\"creator\",\"creator_person\",\"create_time\",\"update_time\") \
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$8,$9,$9,$1,$8,$8,$9,$9)",
+                &[
+                    &dup_id, &dup_name, &dup_ext, &dup_len, &dup_store, &dup_site, &work_hit,
+                    &owner, &dup_time,
+                ],
+            )
+            .await
+            .unwrap();
+        // x_data 表单值：命中臂把 id 分散在逗号分隔字符串与嵌套数组里，另夹一个不存在的 id。
+        let data_hit = "{\"attachmentField\":\"t194-file-a,t194-file-b\",\
+                         \"nested\":{\"files\":[\"t194-file-dup\",\"t194-file-missing\"]},\"count\":3}";
+        let data_empty = "{\"comment\":\"t194-无附件\"}";
+        for (bundle, payload) in [(work_hit, data_hit), (work_empty, data_empty)] {
+            client
+                .execute(
+                    "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, $2::text::jsonb) \
+                     ON CONFLICT (scope, bundle) DO UPDATE SET data = EXCLUDED.data",
+                    &[&bundle, &payload],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let base = "/processplatform/assemble/surface/attachment/list/work/";
+        let uri_hit = format!("{base}{work_hit}");
+        let uri_empty = format!("{base}{work_empty}");
+        let uri_blank = format!("{base}{work_blank}");
+
+        // ① 命中臂：x_file 行必须被追加进来，且与 pp_c_attachment 同键同义。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_hit,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let rows = body["data"].as_array().expect("data 必须是数组");
+        let ids = ids_of(&body);
+        assert!(
+            ids.contains(&"t194-file-a".to_string()),
+            "x_data 逗号分隔的附件 id 必须解析出 x_file 行：{body}"
+        );
+        assert!(
+            ids.contains(&"t194-file-b".to_string()),
+            "逗号分隔里的第二个 id 同样必须命中：{body}"
+        );
+        assert!(
+            ids.contains(&"t194-file-dup".to_string()),
+            "嵌套数组里的附件 id 也必须命中：{body}"
+        );
+        assert!(
+            !ids.contains(&"t194-file-missing".to_string()),
+            "指向不存在 x_file 的 id 必须被忽略：{body}"
+        );
+        assert_eq!(
+            ids.iter().filter(|id| id.as_str() == "t194-file-dup").count(),
+            1,
+            "同一 id 两表都有时只能出现一次：{body}"
+        );
+        assert_eq!(ids.len(), 3, "命中臂应只有 3 行（甲/乙/去重后的既有行）：{body}");
+        let pick = |want: &str| {
+            rows.iter()
+                .find(|r| r["id"].as_str() == Some(want))
+                .cloned()
+                .unwrap_or_else(|| panic!("附件列表里找不到 {want}：{body}"))
+        };
+        let file_a = pick("t194-file-a");
+        assert_eq!(
+            file_a["name"].as_str(),
+            Some("t194-附件甲.txt"),
+            "x_file 行必须回带 name：{file_a}"
+        );
+        assert_eq!(
+            file_a["length"].as_i64(),
+            Some(1024),
+            "x_file 行 length 必须取 x_file.size：{file_a}"
+        );
+        assert_eq!(
+            file_a["work"].as_str(),
+            Some(work_hit),
+            "追加行必须回带 work：{file_a}"
+        );
+        assert_eq!(
+            file_a["person"].as_str(),
+            Some(owner),
+            "追加行 person 必须取 x_file.creator：{file_a}"
+        );
+        for key in [
+            "id",
+            "job",
+            "name",
+            "extension",
+            "length",
+            "site",
+            "type",
+            "work",
+            "workCompleted",
+            "completed",
+            "person",
+            "application",
+            "process",
+            "lastUpdatePerson",
+            "createTime",
+            "updateTime",
+        ] {
+            assert!(
+                file_a.get(key).is_some(),
+                "追加行必须与 pp_c_attachment 同键同义，缺键 {key}：{file_a}"
+            );
+        }
+        let dup = pick("t194-file-dup");
+        assert_eq!(
+            dup["name"].as_str(),
+            Some("t194-附件-既有行"),
+            "同 id 必须保留 pp_c_attachment 行：{dup}"
+        );
+        assert_eq!(
+            body["count"].as_i64(),
+            Some(rows.len() as i64),
+            "count 必须是合并后的真实行数：{body}"
+        );
+
+        // ② 无附件 id 的 work：空数组 + count=0，不得因查询报错。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_empty,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(0), "无附件 id 时 count 必须是 0：{body}");
+        assert!(
+            ids_of(&body).is_empty(),
+            "无附件 id 时必须返回空数组：{body}"
+        );
+
+        // ③ 连 x_data 行都没有的 work：同样空数组，不 500。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri_blank,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(0), "无表单行时 count 必须是 0：{body}");
+        assert!(ids_of(&body).is_empty(), "无表单行时必须返回空数组：{body}");
+
+        // ④ 匿名 401：401 由全局 auth_middleware 提供，直调 router 不经过该层，
+        // 故另建挂同一中间件的 Router，无 token 必须在中间件层被拒（与端点参数无关）。
+        let state = shared::middleware::SecurityState {
+            session_manager: shared::SessionManager::new(),
+            rate_limiter: shared::RateLimiter::new(),
+            pool: pool.clone(),
+        };
+        let guarded = axum::Router::new()
+            .route(
+                "/processplatform/assemble/surface/attachment/list/work/{workId}",
+                axum::routing::get(crate::attachment_u2_list_work_work_id),
+            )
+            .layer(axum::middleware::from_fn_with_state(
+                state,
+                shared::middleware::auth_middleware,
+            ));
+        let resp = guarded
+            .oneshot(
+                Request::builder()
+                    .uri(uri_hit.as_str())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::UNAUTHORIZED,
+            "附件列表匿名必须 401"
+        );
+
+        // ⑤ 清理并贴残留计数。
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
+            "DELETE FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        let mut residual: i64 = 0;
+        for sql in [
+            "SELECT COUNT(*) FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
+            "SELECT COUNT(*) FROM x_data WHERE bundle LIKE 't194-%'",
+            "SELECT COUNT(*) FROM x_file WHERE id LIKE 't194-%'",
+        ] {
+            residual += client.query_one(sql, &[]).await.unwrap().get::<_, i64>(0);
+        }
+        assert_eq!(residual, 0, "t194 测试数据必须清理干净");
     }
 }

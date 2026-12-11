@@ -1,12 +1,12 @@
 ---
-title: "audit: OA4Rust 100% 替代 o2web — 完成度审计报告"
+title: "audit: OA4Rust 100% 替代 legacy-web — 完成度审计报告"
 type: audit
 status: superseded
 date: 2026-09-04
 superseded_by: docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replacement-gap-plan.md
 ---
 
-# OA4Rust 100% 替代 o2web — 完成度审计报告
+# OA4Rust 100% 替代 legacy-web — 完成度审计报告
 
 **日期**: 2026-09-04
 **最新提交**: 8f786400
@@ -17,7 +17,7 @@ superseded_by: docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replac
 
 ## 一、结构覆盖（100% ✅）
 
-| 指标 | o2web | oa4rust | 状态 |
+| 指标 | legacy-web | oa4rust | 状态 |
 |------|-------|---------|------|
 | 组件目录 | 84 | 86视图 | ✅ 102% |
 | 路由 | ~84 | 87条 | ✅ |
@@ -27,7 +27,7 @@ superseded_by: docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replac
 
 ## 二、功能深度覆盖（~8% ⚠️）
 
-| o2web组件 | 代码量 | oa4rust对应 | 代码量 | 深度 | 核心缺失能力 |
+| legacy-web组件 | 代码量 | oa4rust对应 | 代码量 | 深度 | 核心缺失能力 |
 |-----------|--------|------------|--------|------|-------------|
 | **process_FormDesigner** | 39,196 | ProcessDesigner | 807 | **2.1%** | 可视化拖拽编排、子流程嵌套编辑、脚本动作、版本控制 |
 | **cms_FormDesigner** | 10,348 | FormDesigner | 418 | **4.0%** | 字段拖拽排序、条件显示逻辑、校验规则引擎 |
@@ -65,12 +65,12 @@ superseded_by: docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replac
 ### P0 — 必须实现才能替代
 
 1. **ProcessDesigner可视化拖拽编排**
-   - o2web有完整的拖拽编排引擎（Raphael.js图形库）
+   - legacy-web有完整的拖拽编排引擎（Raphael.js图形库）
    - 需要：节点大小调整手柄、连线锚点拖拽、节点分组、缩放选区
    - 估计增量：+2000行
 
 2. **FormDesigner字段可视化编排**
-   - o2web支持字段拖拽排序、嵌套分组、条件显示
+   - legacy-web支持字段拖拽排序、嵌套分组、条件显示
    - 当前仅支持列表顺序调整
    - 估计增量：+1500行
 
@@ -95,4 +95,4 @@ superseded_by: docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replac
 3. 集成专业编辑器（CodeMirror for SQL）和图表库（ECharts for results）
 4. 实现版本控制、条件逻辑等高级特性
 
-这需要 3-4 周的持续迭代开发，每个设计器需从 ~500行增长到 3000-5000行才能逼近 o2web 同等深度。
+这需要 3-4 周的持续迭代开发，每个设计器需从 ~500行增长到 3000-5000行才能逼近 legacy-web 同等深度。

@@ -514,7 +514,7 @@ pub async fn file_download(
 
     let row = client
         .query_opt(
-            "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, person, superior, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -522,10 +522,12 @@ pub async fn file_download(
 
     match row {
         Some(row) => {
-            // O9：读面归属闸——与 file_assemble_control 写侧 require_owner 同口径
-            // （本人或 admin，否则 403；此前任何登录用户可读他人文件元数据）。
+            // O9/t92：读面授权 = owner、admin 或 FILE_PERMISSION.readers 显式授权；否则 403。
             let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-            shared::middleware::require_owner(&pool, &session, &owner).await?;
+            let superior: String = row.get::<_, Option<String>>("superior").unwrap_or_default();
+            if !file_read_allowed(&pool, &session, &id, &owner, &superior).await? {
+                return Err(AppError::Forbidden);
+            }
             let result = Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 ("name".to_string(), Value::String(row.get("name"))),
@@ -590,19 +592,16 @@ pub async fn folder_create(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 第六十一批：新建文件夹收会话存在档（无会话 401）；person 仍取 body（冒名残留记 §五）。
-    require_session(session)?;
+    // R628b：归属人取会话，body 的 person 不再采信，收敛冒名残留。
+    let sess = require_session(session)?;
     let name = body
         .get("name")
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
     let superior = body.get("superior").and_then(|v| v.as_str());
-    let person = body
-        .get("person")
-        .and_then(|v| v.as_str())
-        .unwrap_or("system")
-        .to_string();
+    // R628b：归属人只认会话身份；body 的 person 即使传入也不影响落库值。
+    let person = sess.person_unique.clone();
 
     validate_required("name", &name).map_err(|e| e.to_app_error())?;
     validate_length("name", &name, 1, 255).map_err(|e| e.to_app_error())?;
@@ -774,6 +773,68 @@ pub async fn folder_remove(
     ))))
 }
 
+/// t92：文件读面授权判定（owner / admin / FILE_PERMISSION 显式 readers）。
+///
+/// `FILE_PERMISSION.permissions` 约定：
+/// `{ "readers": ["<personUnique>", ...] }`
+/// `readers` 是「除 owner 与 admin 之外额外可读的人员唯一标识数组」；
+/// 缺字段、空数组、非数组、非法 JSON 一律按「无额外可读人」处理（fail closed）。
+/// 目录级授权查 `('folder', file_superior)`，`file_superior` 为空时只查文件级。
+pub async fn file_read_allowed(
+    pool: &Pool,
+    session: &shared::session::Session,
+    file_id: &str,
+    file_owner: &str,
+    file_superior: &str,
+) -> Result<bool, AppError> {
+    // ① admin ② owner：与既有 require_owner 同口径，读面行为不变。
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(true);
+    }
+    if session.person_unique == file_owner {
+        return Ok(true);
+    }
+    let superior = file_superior.trim();
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT target_type, target_id, permissions::text FROM FILE_PERMISSION \
+             WHERE (target_type = 'file' AND target_id = $1) \
+                OR (target_type = 'folder' AND target_id = $2)",
+            &[&file_id, &superior],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    for row in rows {
+        let target_type: String = row
+            .get::<_, Option<String>>("target_type")
+            .unwrap_or_default();
+        let target_id: String = row
+            .get::<_, Option<String>>("target_id")
+            .unwrap_or_default();
+        let Some(text) = row.get::<_, Option<String>>("permissions") else {
+            continue;
+        };
+        let parsed: Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!(target_type = %target_type, target_id = %target_id, error = %e, "FILE_PERMISSION.permissions 解析失败，按无授权处理");
+                continue;
+            }
+        };
+        let readers = match parsed.get("readers") {
+            Some(Value::Array(items)) => items,
+            _ => continue,
+        };
+        if readers
+            .iter()
+            .any(|v| v.as_str() == Some(session.person_unique.as_str()))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
 #[utoipa::path(
     post,
     path = "/file/permission/set",

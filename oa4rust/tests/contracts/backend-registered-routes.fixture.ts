@@ -4,7 +4,10 @@
 // 后端 .route() 注册路径快照（含 API_BASE/fmt、format! 前缀还原）。desktop 端点守卫用。
 
 export const REGISTERED_BACKEND_ROUTES: string[] = [
+  '/ai/assemble/control/ann/create',
+  '/ai/assemble/control/ann/delete/{id}',
   '/ai/assemble/control/ann/list',
+  '/ai/assemble/control/ann/update',
   '/andfx/moa/sso/token/{token}/enter/{enterId}',
   '/anonymous/document/filter/list/{id}/next/{count}',
   '/anonymous/document/filter/list/{id}/next/{count}/mockputtopost',
@@ -1081,6 +1084,9 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/message/assemble/communicate/mass/{id}',
   '/message/assemble/communicate/mass/{id}/mockdeletetoget',
   '/message/assemble/communicate/message/custom/create',
+  '/message/assemble/communicate/message/inbox/paging/{page}/size/{size}',
+  '/message/assemble/communicate/message/inbox/read',
+  '/message/assemble/communicate/message/inbox/unread/count',
   '/message/assemble/communicate/message/list/paging/{page}/size/{size}',
   '/message/assemble/communicate/receive/{consume}',
   '/message/assemble/communicate/send',
@@ -1507,6 +1513,7 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/person/signature/save',
   '/person/signature/upload',
   '/person/{flag}',
+  '/person/{flag}/password',
   '/personal/detail/{id}',
   '/personal/face/create',
   '/personal/face/delete/{id}',

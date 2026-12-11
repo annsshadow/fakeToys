@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾 (part 6): group 剩余 13 个端点。
 //!
-//! 对齐 o2server GroupAction 其余方法。群组层级依赖迁移 071 提供的
+//! 对齐 GroupAction 其余方法。群组层级依赖迁移 071 提供的
 //! x_org_group.parent_id（o2 Group.groupList 的关系化表达）。
 
 use axum::{
@@ -42,7 +42,7 @@ fn finish_group_rows(
     }
 }
 
-/// POST /group/has/role (o2server ActionHasRole，Wi{group, roleList})：
+/// POST /group/has/role (ActionHasRole，Wi{group, roleList})：
 /// 群组是否拥有指定角色之一（WrapBoolean）。
 pub async fn group_has_role(
     pool: Extension<Pool>,
@@ -157,7 +157,7 @@ group_tree_endpoint!(group_list_group_sup_nested, "sup", true, false);
 // POST /group/list/group/sup/nested/object。
 group_tree_endpoint!(group_list_group_sup_nested_object, "sup", true, true);
 
-/// POST /group/list/person/object (o2server ActionListWithPersonObject)。
+/// POST /group/list/person/object (ActionListWithPersonObject)。
 pub async fn group_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -180,7 +180,7 @@ pub async fn group_list_person_object(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /group/list/identity (o2server ActionListWithIdentity)：成员(person)→身份解析。
+/// POST /group/list/identity (ActionListWithIdentity)：成员(person)→身份解析。
 pub async fn group_list_identity(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -252,7 +252,7 @@ async fn named_list_response_group(
     )))
 }
 
-/// POST /group/list/group/tree (o2server ActionListWithGroupTree，Wi{groupList})：
+/// POST /group/list/group/tree (ActionListWithGroupTree，Wi{groupList})：
 /// 以种子群组为根的嵌套树（真实递归子树 + 直接成员计数）。
 pub async fn group_list_group_tree(
     pool: Extension<Pool>,

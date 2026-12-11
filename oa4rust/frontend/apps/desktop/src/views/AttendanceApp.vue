@@ -6,35 +6,32 @@
     <header class="view-header o2-card modern-hero o2-card page-shell">
       <div class="hero-copy">
         <h1>考勤管理</h1>
-        <p class="subtitle">按月查看出勤、请假与排班，更多维护操作可展开高级操作。</p>
+        <p class="subtitle">按月查看出勤、请假与排班，并维护打卡地点与考勤设置。</p>
       </div>
       <div class="hr">
-        <input v-model="month" type="month" class="mi" @change="loadData" />
-        <button class="eb eb-primary" data-testid="advanced-operations-toggle" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? '收起高级操作' : '⚙ 高级操作' }}</button>
+        <input v-model="month" type="month" class="mi" @change="onMonthChange" />
+        <button class="eb eb-primary" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
+        <button class="eb eb-primary" @click="loadAttOverview">📊 汇总</button>
       </div>
-      <div v-if="showAdvanced" class="advanced-operations" data-testid="advanced-operations-panel">
-        <div class="modern-grid advanced-groups">
-          <section class="advanced-group modern-section o2-card">
-            <h2>汇总导出</h2>
-            <div class="hr">
+      <EndpointFold :groups="advancedGroups" :total-count="84">
+        <template #group-summary>
+          <div class="hr">
               <button class="eb" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
               <button class="eb" @click="loadAttOverview">📊 汇总</button>
               <button class="eb" @click="loadAttOrg">🏢 按单位/同步</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>排班配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-schedule>
+          <div class="hr">
               <button class="eb" @click="loadV2Meta">⚙️ v2配置/控件/请假模板</button>
               <button class="eb" @click="loadV2Schedule">🗓️ v2排班/群组</button>
               <button class="eb" @click="loadV2AppealRecord">📝 v2申诉/记录</button>
               <button class="eb" @click="loadScheduleDetail">📅 排班设置明细</button>
               <button class="eb" @click="loadV2ConfigTpl">🧾 v2配置/模板/统计</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>打卡记录</h2>
-            <div class="hr">
+        </template>
+        <template #group-records>
+          <div class="hr">
               <button class="eb" @click="loadAttBase">🗂️ 打卡/周期/员工</button>
               <button class="eb" @click="loadCoreLists">🧩 核心记录/规则</button>
               <button class="eb" @click="reciveMobileDetail">📱 移动端接收考勤</button>
@@ -55,10 +52,9 @@
               <button class="eb" @click="attWrite3('detailAnalyseId')">按ID分析</button>
               <button class="eb" @click="attWrite3('detailArchive')">明细归档</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>申诉假期</h2>
-            <div class="hr">
+        </template>
+        <template #group-appeal>
+          <div class="hr">
               <button class="eb" @click="checkMyRestDate">🏖️ 我的休息日校验</button>
               <button class="eb" @click="attAppealWrite('analyseRedo')">🔁 明细重算</button>
               <button class="eb" @click="attAppealWrite('appealById')">📣 发起申诉</button>
@@ -78,10 +74,9 @@
               <button class="eb" @click="attV2Ops('appealArchive')">申诉归档(工作流)</button>
               <button class="eb" @click="attWrite3('v2AppealMgr')">v2申诉管理</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>统计</h2>
-            <div class="hr">
+        </template>
+        <template #group-stat>
+          <div class="hr">
               <button class="eb" @click="loadStatisticShow">📈 统计展示筛选</button>
               <button class="eb" @click="loadStatisticAggregates">📊 统计聚合/平台</button>
               <button class="eb" @click="loadPersonMonthStats">📈 人员月统计</button>
@@ -90,10 +85,9 @@
               <button class="eb" @click="attWrite3('statDo')">执行统计</button>
               <button class="eb" @click="attV2Ops('checkCycle')">周期核对</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>管理员与员工配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-admin>
+          <div class="hr">
               <button class="eb" @click="attWrite3('adminCreate')">建管理员</button>
               <button class="eb" @click="attWrite3('adminDelete')">删管理员</button>
               <button class="eb" @click="attWrite3('empCreate')">建员工配置</button>
@@ -112,35 +106,32 @@
               <button class="eb" @click="attV2Write('scheduleListFilter')">排班筛选</button>
               <button class="eb" @click="attV2Write('shiftUpdate')">改班次</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>导入导出</h2>
-            <div class="hr">
+        </template>
+        <template #group-import>
+          <div class="hr">
               <button class="eb" @click="importLeave">📥 批量导入请假</button>
               <button class="eb" @click="importAttV2Records('rows')">📥 导入打卡记录</button>
               <button class="eb" @click="importAttV2Records('daily')">📥 按日导入打卡</button>
               <button class="eb" @click="attWrite3('importDelete')">删导入文件</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section o2-card">
-            <h2>其它</h2>
-            <div class="hr">
-              <button class="eb" @click="attCoreEntity('recordCreate')">建考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordUpdate')">改考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordDelete')">删考勤记录</button>
-              <button class="eb" @click="attCoreEntity('ruleCreate')">建考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleUpdate')">改考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleDelete')">删考勤规则</button>
+        </template>
+        <template #group-other>
+          <div class="hr">
+              <button class="eb" @click="openConfigForm('recordCreate')">建考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordUpdate')">改考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordDelete')">删考勤记录</button>
+              <button class="eb" @click="openConfigForm('ruleCreate')">建考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleUpdate')">改考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleDelete')">删考勤规则</button>
               <button class="eb" @click="attWrite3('reqlogCreate')">建统计日志</button>
               <button class="eb" @click="attWrite3('reqlogDelete')">删统计日志</button>
               <button class="eb" @click="attWrite3('cycleDelete')">删统计周期</button>
               <button class="eb" @click="attWrite3('v2DetailList')">v2明细列表</button>
               <button class="eb" @click="attWrite3('uuid')">UUID</button>
             </div>
-          </section>
-        </div>
-        <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
-      </div>
+        </template>
+      </EndpointFold>
+      <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
       <div v-if="attOverviewText" class="att-note">{{ attOverviewText }}</div>
     </header>
     <section class="stats-row modern-grid" data-testid="attendance-stats">
@@ -149,6 +140,7 @@
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
+    <p v-if="leaveError" class="state error-state" role="alert" data-testid="attendance-leave-error">{{ leaveError }}</p>
     <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
@@ -159,7 +151,7 @@
           <span class="td" role="cell">{{fmtDate(r.date)}}</span>
           <span class="td cit" role="cell">{{r.checkInTime||'—'}}</span>
           <span class="td cot" role="cell">{{r.checkOutTime||'—'}}</span>
-          <span class="td hw" role="cell">{{r.workHours??'—'}}</span>
+          <span class="td hw" role="cell">{{workHoursText(r.workHours)}}</span>
           <span class="td" role="cell"><span class="badge" :class="statusClass(r.status)">{{statusTxt(r.status)}}</span></span>
           <span class="td rec-act" role="cell">
             <button class="cfg-mini" @click="detailInfo(r)">详情</button>
@@ -168,6 +160,8 @@
             <button class="cfg-mini danger" @click="deleteDetail(r)">删除</button>
           </span>
         </div>
+        <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。</p>
+        <p v-if="totalCount>0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
@@ -200,7 +194,7 @@
     <section class="modern-section o2-card content-panel" data-testid="attendance-workplaces">
       <div class="pt cfg-pt">
         <span>打卡地点</span>
-        <button class="mini-add" @click="addWorkplace">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('workplace')">+ 新增</button>
       </div>
       <ListLoadError v-if="workplaces.length > 0 && workplaceError" mode="banner" :message="workplaceError" @retry="loadWorkplaces" />
       <ListLoadError v-else-if="workplaces.length === 0 && workplaceError" mode="empty" :message="workplaceError" @retry="loadWorkplaces" />
@@ -215,7 +209,7 @@
     <section class="modern-section o2-card content-panel" data-testid="attendance-settings">
       <div class="pt cfg-pt">
         <span>考勤设置项</span>
-        <button class="mini-add" @click="addSetting">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('setting')">+ 新增</button>
       </div>
       <ListLoadError v-if="settings.length > 0 && settingError" mode="banner" :message="settingError" @retry="loadSettings" />
       <ListLoadError v-else-if="settings.length === 0 && settingError" mode="empty" :message="settingError" @retry="loadSettings" />
@@ -243,12 +237,138 @@
           <button class="cfg-tab" :aria-pressed="moreTab==='v2shift'" :class="{on:moreTab==='v2shift'}" @click="switchMore('v2shift')">v2班次</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='v2leave'" :class="{on:moreTab==='v2leave'}" @click="switchMore('v2leave')">v2请假</button>
         </span>
-        <button class="mini-add" v-if="moreTab==='cycle'" @click="addCycle">+ 新建周期</button>
-        <button class="mini-add" v-if="moreTab==='holiday'" @click="addSelfHoliday">+ 申请假期</button>
-        <button class="mini-add" v-if="moreTab==='v2group'" @click="addGroup">+ 新建考勤组</button>
-        <button class="mini-add" v-if="moreTab==='v2shift'" @click="addShift">+ 新建班次</button>
-        <button class="mini-add" v-if="moreTab==='v2leave'" @click="addLeave">+ 新建请假</button>
+        <button class="mini-add" v-if="moreTab==='cycle'" @click="openConfigForm('cycle')">+ 新建周期</button>
+        <button class="mini-add" v-if="moreTab==='holiday'" @click="openConfigForm('holiday')">+ 申请假期</button>
+        <button class="mini-add" v-if="moreTab==='v2group'" @click="openConfigForm('group')">+ 新建考勤组</button>
+        <button class="mini-add" v-if="moreTab==='v2shift'" @click="openConfigForm('shift')">+ 新建班次</button>
+        <button class="mini-add" v-if="moreTab==='v2leave'" @click="openConfigForm('leave')">+ 新建请假</button>
       </div>
+      <form
+        v-if="configForm.kind"
+        class="o2-searchbar cfg-form"
+        data-testid="attendance-config-form"
+        @submit.prevent="submitConfigForm"
+      >
+        <template v-if="configForm.kind==='workplace'">
+          <div class="cfg-field">
+            <label for="att-name">打卡地点名称</label>
+            <input id="att-name" v-model="configForm.name" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-address">地址（可选）</label>
+            <input id="att-address" v-model="configForm.address" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='setting'">
+          <div class="cfg-field">
+            <label for="att-code">设置项编码</label>
+            <input id="att-code" v-model="configForm.code" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-setting-name">名称（可选）</label>
+            <input id="att-setting-name" v-model="configForm.settingName" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-value">值（可选）</label>
+            <input id="att-value" v-model="configForm.value" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='group'">
+          <div class="cfg-field">
+            <label for="att-group-name">考勤组名称</label>
+            <input id="att-group-name" v-model="configForm.groupName" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='shift'">
+          <div class="cfg-field">
+            <label for="att-shift-name">班次名称</label>
+            <input id="att-shift-name" v-model="configForm.shiftName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-on-duty">上班时间</label>
+            <input id="att-on-duty" v-model="configForm.onDutyTime" type="time" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-off-duty">下班时间</label>
+            <input id="att-off-duty" v-model="configForm.offDutyTime" type="time" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='leave'">
+          <div class="cfg-field">
+            <label for="att-leave-type">请假类型</label>
+            <input id="att-leave-type" v-model="configForm.leaveType" class="cfg-input" placeholder="必填，如 事假/病假" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-start">开始时间</label>
+            <input id="att-leave-start" v-model="configForm.leaveStart" type="datetime-local" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-end">结束时间</label>
+            <input id="att-leave-end" v-model="configForm.leaveEnd" type="datetime-local" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='holiday'">
+          <div class="cfg-field">
+            <label for="att-holiday-date">假期日期</label>
+            <input id="att-holiday-date" v-model="configForm.holidayDate" type="date" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-holiday-reason">事由</label>
+            <input id="att-holiday-reason" v-model="configForm.holidayReason" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='cycle'">
+          <div class="cfg-field">
+            <label for="att-cycle-year">年份</label>
+            <input id="att-cycle-year" v-model="configForm.cycleYear" type="number" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-cycle-month">月份</label>
+            <input id="att-cycle-month" v-model="configForm.cycleMonth" type="number" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordCreate'">
+          <div class="cfg-field">
+            <label for="att-core-user">人员账号</label>
+            <input id="att-core-user" v-model="configForm.userId" class="cfg-input" placeholder="必填，如 admin" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-checkin">打卡时间</label>
+            <input id="att-core-checkin" v-model="configForm.checkInTime" class="cfg-input" placeholder="必填，如 2026-11-22 09:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordUpdate' || configForm.kind==='recordDelete'">
+          <div class="cfg-field">
+            <label for="att-core-record-id">记录 ID</label>
+            <input id="att-core-record-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleCreate'">
+          <div class="cfg-field">
+            <label for="att-core-rule-name">规则名称</label>
+            <input id="att-core-rule-name" v-model="configForm.ruleName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-start">开始时间</label>
+            <input id="att-core-rule-start" v-model="configForm.startTime" class="cfg-input" placeholder="必填，如 09:00" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-end">结束时间</label>
+            <input id="att-core-rule-end" v-model="configForm.endTime" class="cfg-input" placeholder="必填，如 18:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleUpdate' || configForm.kind==='ruleDelete'">
+          <div class="cfg-field">
+            <label for="att-core-rule-id">规则 ID</label>
+            <input id="att-core-rule-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <p v-if="configForm.error" class="cfg-error" data-testid="attendance-config-error" role="alert">{{ configForm.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">{{ configSubmitText }}</button>
+          <button type="button" class="cfg-cancel" @click="closeConfigForm">取消</button>
+        </div>
+      </form>
       <p class="sync-note">导入记录：当前系统无导入文件产生方，该能力未启用（导入接口只接收行数组，不产生导入文件）。</p>
       <ListLoadError v-if="moreItems.length > 0 && moreError" mode="banner" :message="moreError" @retry="switchMore(moreTab)" />
       <ListLoadError v-else-if="moreItems.length === 0 && moreError" mode="empty" :message="moreError" @retry="switchMore(moreTab)" />
@@ -258,6 +378,10 @@
           <div class="cfg-main"><span class="cfg-name">{{ it.name || it.ruleName || it.id }}</span><span class="cfg-sub">{{ it.id }}</span></div>
           <div class="cfg-act" v-if="moreTab==='v2group' || moreTab==='v2shift'">
             <button class="cfg-mini" @click="viewMore(it)">详情</button>
+            <template v-if="moreTab==='v2group'">
+              <button class="cfg-mini" data-testid="att-group-edit" @click="openGroupEdit(it)">编辑</button>
+              <button class="cfg-mini" data-testid="att-group-refresh" @click="refreshGroupParticipate(it)">刷新参与人</button>
+            </template>
             <button class="cfg-mini danger" @click="deleteMore(it)">删除</button>
           </div>
           <div class="cfg-act" v-else-if="moreTab==='admin' || moreTab==='employee' || moreTab==='workday'">
@@ -268,6 +392,48 @@
           </div>
         </div>
       </div>
+      <p v-if="moreTab==='v2group' && groupUnresolved.length" class="cfg-note" data-testid="att-group-unresolved" role="note">
+        {{ groupUnresolved.length }} 个组织人员未关联登录账号，已跳过：{{ groupUnresolved.slice(0, 5).join('、') }}<template v-if="groupUnresolved.length > 5"> 等 {{ groupUnresolved.length }} 个</template>
+      </p>
+      <form
+        v-if="moreTab==='v2group' && groupEdit.open && configForm.kind !== 'group'"
+        class="o2-searchbar cfg-form cfg-group-form"
+        data-testid="att-group-form"
+        @submit.prevent="submitGroupEdit"
+      >
+        <div class="cfg-field">
+          <label for="att-group-name">考勤组名称</label>
+          <input id="att-group-name" v-model="groupEdit.groupName" class="cfg-input" placeholder="必填" />
+        </div>
+        <div class="cfg-field cfg-field-wide">
+          <label for="att-group-units">参与单位</label>
+          <textarea id="att-group-units" v-model="groupUnitsText" class="cfg-input" rows="2" placeholder="多个单位用逗号分隔；也可在下方列表勾选"></textarea>
+          <select id="att-group-unit-picker" v-model="groupUnitSelection" multiple class="cfg-input cfg-multi" aria-label="选择参与单位">
+            <option v-for="u in groupUnits" :key="u.id" :value="u.id">{{ u.name || '未命名单位' }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-shift">班次</label>
+          <select id="att-group-shift" v-model="groupEdit.shiftId" class="cfg-input">
+            <option value="">不设班次</option>
+            <option v-for="s in groupShiftOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-start">生效开始日期</label>
+          <input id="att-group-start" v-model="groupEdit.startDate" type="date" class="cfg-input" />
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-end">生效结束日期</label>
+          <input id="att-group-end" v-model="groupEdit.endDate" type="date" class="cfg-input" />
+        </div>
+        <p v-if="groupLookupError" class="cfg-error">{{ groupLookupError }}</p>
+        <p v-if="groupEdit.error" class="cfg-error" data-testid="att-group-error" role="alert">{{ groupEdit.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">保存考勤组</button>
+          <button type="button" class="cfg-cancel" @click="closeGroupEdit">取消编辑</button>
+        </div>
+      </form>
     </section>
     <section class="modern-section o2-card content-panel" data-testid="attendance-external-sync">
       <div class="pt cfg-pt"><span>外部考勤同步（钉钉/企微，管理员）</span></div>
@@ -299,17 +465,28 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
 
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
 import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
+import { EndpointFold } from '../components/admin'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
+import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 
 const session = useSession()
-const showAdvanced = ref(false)
+const advancedGroups = [
+  { key: 'summary', label: '汇总导出' },
+  { key: 'schedule', label: '排班配置' },
+  { key: 'records', label: '打卡记录' },
+  { key: 'appeal', label: '申诉假期' },
+  { key: 'stat', label: '统计' },
+  { key: 'admin', label: '管理员与员工配置' },
+  { key: 'import', label: '导入导出' },
+  { key: 'other', label: '其它' },
+]
 
 interface R {
   id: string
@@ -334,16 +511,19 @@ interface A {
 const month = ref(businessTodayYM()),
   page = ref(1),
   records = ref<R[]>([]),
+  leaveRows = ref<Array<Record<string, unknown>>>([]),
+  leaveError = ref(''),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
+  totalCount = ref(0),
   appealsError = ref(''),
   qc = useQueryClient()
 /**
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
  * 明细为空时四项归零，不再展示与明细不一致的固定 45/42/3/2。
  */
-function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number; color: string }> {
+function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label: string; value: number; color: string }> {
   const keyOf = (r: R) => `${(r.personName ?? r.name ?? r.id ?? '').trim()}|${(r.date ?? '').slice(0, 10)}`
   const unique = new Map<string, R>()
   for (const r of rows) {
@@ -361,15 +541,34 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
   )
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
+  // 真实请假在 x_attendance_v2_leave（明细 status 值域无「3」）；不传 leaves 时保持旧口径兼容。
+  const leaveCount = leaves.length > 0 ? leaves.length : leave.length
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
     { label: '实际出勤', value: actual.length, color: 'var(--success)' },
     { label: '迟到', value: late.length, color: 'var(--color-warning)' },
-    { label: '请假', value: leave.length, color: 'var(--brand)' },
+    { label: '请假', value: leaveCount, color: 'var(--brand)' },
   ]
 }
 
-const stats = computed(() => deriveAttendanceStats(records.value))
+function monthPrefixOf(value: unknown): string {
+  return String(value ?? '').trim().slice(0, 7)
+}
+function isLeaveInMonth(row: Record<string, unknown>, monthValue: string): boolean {
+  if (!monthValue) return false
+  const start = monthPrefixOf(row.start_time ?? row.startTime)
+  const end = monthPrefixOf(row.end_time ?? row.endTime)
+  if (!start && !end) return false
+  if (start === monthValue || end === monthValue) return true
+  // 区间跨越该月：开始不晚于月末且结束不早于月初（YYYY-MM-DD 前缀字符串比较）。
+  const firstDay = `${monthValue}-01`
+  const lastDay = `${monthValue}-31`
+  const from = start || end
+  const to = end || start
+  return from <= lastDay && to >= firstDay
+}
+const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeaveInMonth(row, month.value)))
+const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
 useQuery({
   queryKey: ['att', 'recs', month, page],
   queryFn: () =>
@@ -390,8 +589,26 @@ useQuery({
         // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
         const safePage = clampPage(page.value, totalPages.value)
         if (safePage !== page.value) page.value = safePage
+        totalCount.value = total
         return r
       }),
+})
+// 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
+// month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。
+useQuery({
+  queryKey: ['att', 'leaves', month],
+  queryFn: async () => {
+    try {
+      const r: any = await api.post('/attendance/assemble/control/v2/leave/list/1/size/50', {})
+      const d = r?.data?.data ?? r?.data
+      leaveRows.value = Array.isArray(d) ? d : []
+      leaveError.value = ''
+      return r
+    } catch (e) {
+      leaveError.value = describeListError('请假列表加载失败', e)
+      return null
+    }
+  },
 })
 useQuery({
   queryKey: ['att', 'apps'],
@@ -400,6 +617,15 @@ useQuery({
 })
 function loadData() {
   void reloadListQueries(qc, ['att', 'recs', month.value, page.value])
+}
+function onMonthChange() {
+  // 换月必须回到第 1 页，否则会停在越界页看到空表。
+  page.value = 1
+  loadData()
+}
+function workHoursText(value?: number | null): string {
+  if (value === null || value === undefined) return '—'
+  return `${value} 分钟`
 }
 function fmtDate(d?: string) {
   if (!d) return '—'
@@ -840,33 +1066,47 @@ async function attStatFilters(): Promise<void> {
 }
 // rev355：考勤核心实体 记录/规则 建改删 真实写（shape 已核：record{userId,checkInTime,status}、rule{name,startTime,endTime}；删走 GET by id）
 async function attCoreEntity(op: string) {
+  const form = configForm.value
+  form.error = ''
   try {
     if (op === 'recordCreate') {
-      const userId = await prompt('人员 ID:', '') || ''
-      const checkInTime = await prompt('打卡时间:', '') || ''
+      const userId = String(form.userId ?? '').trim()
+      const checkInTime = String(form.checkInTime ?? '').trim()
+      if (!userId) { form.error = '请输入人员账号'; return }
+      if (!checkInTime) { form.error = '请输入打卡时间'; return }
       await guardedWrite(
         api.post('/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
       )
     } else if (op === 'recordUpdate') {
-      const id = await prompt('记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
     } else if (op === 'recordDelete') {
-      const id = await prompt('要删除的记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       if (!(await confirmMsg('确定删除该考勤记录？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, {}))
     } else if (op === 'ruleCreate') {
-      const name = await prompt('规则名称:', '') || ''
-      const startTime = await prompt('开始时间:', '') || ''
-      const endTime = await prompt('结束时间:', '') || ''
+      const name = String(form.ruleName ?? '').trim()
+      const startTime = String(form.startTime ?? '').trim()
+      const endTime = String(form.endTime ?? '').trim()
+      if (!name) { form.error = '请输入规则名称'; return }
+      if (!startTime) { form.error = '请输入开始时间'; return }
+      if (!endTime) { form.error = '请输入结束时间'; return }
       await guardedWrite(api.post('/attendance/core/entity/rule/create', { name, startTime, endTime }))
     } else if (op === 'ruleUpdate') {
-      const id = await prompt('规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, {}))
     } else {
-      const id = await prompt('要删除的规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       if (!(await confirmMsg('确定删除该考勤规则？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, {}))
     }
+    loadData()
+    loadRules()
+    configForm.value.kind = ''
     toast.success('考勤核心实体操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -1456,13 +1696,79 @@ async function loadWorkplaces() {
     workplaceError.value = describeListError('打卡地点加载失败', e)
   }
 }
+type ConfigFormKind = '' | 'workplace' | 'setting' | 'group' | 'shift' | 'leave' | 'holiday' | 'cycle' | 'recordCreate' | 'recordUpdate' | 'recordDelete' | 'ruleCreate' | 'ruleUpdate' | 'ruleDelete'
+const configForm = ref({
+  kind: '' as ConfigFormKind,
+  error: '',
+  name: '',
+  address: '',
+  code: '',
+  settingName: '',
+  value: '',
+  groupName: '',
+  shiftName: '',
+  onDutyTime: '09:00',
+  offDutyTime: '18:00',
+  leaveType: '',
+  leaveStart: '',
+  leaveEnd: '',
+  holidayDate: '',
+  holidayReason: '',
+  cycleYear: String(new Date().getFullYear()),
+  cycleMonth: String(new Date().getMonth() + 1),
+  userId: '',
+  checkInTime: '',
+  id: '',
+  ruleName: '',
+  startTime: '',
+  endTime: '',
+})
+function openConfigForm(kind: ConfigFormKind) {
+  configForm.value.kind = kind
+  configForm.value.error = ''
+}
+function closeConfigForm() {
+  configForm.value.kind = ''
+  configForm.value.error = ''
+}
+const configSubmitText = computed(() => {
+  const texts: Record<string, string> = {
+    workplace: '新增打卡地点',
+    setting: '新增设置项',
+    group: '新建考勤组',
+    shift: '新建班次',
+    leave: '新建请假',
+    holiday: '提交假期申请',
+    cycle: '新建统计周期',
+    recordCreate: '新建考勤记录',
+    recordUpdate: '修改考勤记录',
+    recordDelete: '删除考勤记录',
+    ruleCreate: '新建考勤规则',
+    ruleUpdate: '修改考勤规则',
+    ruleDelete: '删除考勤规则',
+  }
+  return texts[configForm.value.kind] ?? '提交'
+})
+async function submitConfigForm() {
+  const kind = configForm.value.kind
+  if (kind === 'workplace') await addWorkplace()
+  else if (kind === 'setting') await addSetting()
+  else if (kind === 'group') await addGroup()
+  else if (kind === 'shift') await addShift()
+  else if (kind === 'leave') await addLeave()
+  else if (kind === 'holiday') await addSelfHoliday()
+  else if (kind === 'cycle') await addCycle()
+  else if (kind === 'recordCreate' || kind === 'recordUpdate' || kind === 'recordDelete' || kind === 'ruleCreate' || kind === 'ruleUpdate' || kind === 'ruleDelete') await attCoreEntity(kind)
+}
 async function addWorkplace() {
-  const name = await prompt('打卡地点名称:')
-  if (!name) return
-  const address = await prompt('地址（可选）:', '') ?? ''
+  const name = String(configForm.value.name ?? '').trim()
+  if (!name) { configForm.value.error = '请输入打卡地点名称'; return }
+  const address = String(configForm.value.address ?? '').trim()
   try {
     // 后端 workplace_create 读取 name(必填)/address(可选)，creator 取自会话
-    await api.post('/attendance/assemble/control/workplace', { name, address })
+    await guardedWrite(api.post('/attendance/assemble/control/workplace', { name, address }))
+    toast.success('已新增打卡地点')
+    configForm.value.kind = ''
     loadWorkplaces()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1488,13 +1794,15 @@ async function loadSettings() {
   }
 }
 async function addSetting() {
-  const code = await prompt('设置项编码 (code):')
-  if (!code) return
-  const name = await prompt('名称（可选）:', '') ?? ''
-  const value = await prompt('值（可选）:', '') ?? ''
+  const code = String(configForm.value.code ?? '').trim()
+  if (!code) { configForm.value.error = '请输入设置项编码'; return }
+  const name = String(configForm.value.settingName ?? '').trim()
+  const value = String(configForm.value.value ?? '').trim()
   try {
     // 后端 attendancesetting_create 读取 code(必填)/name/value
-    await api.post('/attendance/assemble/control/attendancesetting', { code, name, value })
+    await guardedWrite(api.post('/attendance/assemble/control/attendancesetting', { code, name, value }))
+    toast.success('已新增设置项')
+    configForm.value.kind = ''
     loadSettings()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1537,6 +1845,8 @@ const moreEndpoints: Record<string, string> = {
 async function switchMore(t: MoreTabKey) {
   moreTab.value = t
   moreError.value = ''
+  configForm.value.kind = ''
+  configForm.value.error = ''
   if (t === 'cycle') {
     // 统计周期无 list/all 端点，仅支持按 id 建/删；切到该标签清空列表，由新建后展示
     moreItems.value = []
@@ -1587,13 +1897,14 @@ async function switchMore(t: MoreTabKey) {
 
 // v2 考勤组：新建（groupName 必填，admin 门禁，落 x_attendance_v2_group）
 async function addGroup() {
-  const groupName = await prompt('考勤组名称 (groupName):', '')
-  if (!groupName) return
+  const groupName = String(configForm.value.groupName ?? '').trim()
+  if (!groupName) { configForm.value.error = '请输入考勤组名称'; return }
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
     )
     toast.success('已新建考勤组')
+    configForm.value.kind = ''
     switchMore('v2group')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1601,10 +1912,10 @@ async function addGroup() {
 }
 // v2 班次：新建（shiftName 必填，admin 门禁，落 x_attendance_v2_shift）
 async function addShift() {
-  const shiftName = await prompt('班次名称 (shiftName):', '')
-  if (!shiftName) return
-  const onDutyTime = await prompt('上班时间 (onDutyTime, 如 09:00):', '09:00') || ''
-  const offDutyTime = await prompt('下班时间 (offDutyTime, 如 18:00):', '18:00') || ''
+  const shiftName = String(configForm.value.shiftName ?? '').trim()
+  if (!shiftName) { configForm.value.error = '请输入班次名称'; return }
+  const onDutyTime = String(configForm.value.onDutyTime ?? '')
+  const offDutyTime = String(configForm.value.offDutyTime ?? '')
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/shift/create', {
@@ -1615,6 +1926,7 @@ async function addShift() {
       }),
     )
     toast.success('已新建班次')
+    configForm.value.kind = ''
     switchMore('v2shift')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1622,14 +1934,15 @@ async function addShift() {
 }
 // v2 请假：新建（leaveType 必填，person 缺省取会话，落 x_attendance_v2_leave）
 async function addLeave() {
-  const leaveType = await prompt('请假类型 (leaveType，如 事假/病假):', '')
-  if (!leaveType) return
-  const startTime = await prompt('开始时间 (startTime, 如 2026-09-22 09:00):', '') || ''
-  const endTime = await prompt('结束时间 (endTime, 如 2026-09-22 18:00):', '') || ''
+  const leaveType = String(configForm.value.leaveType ?? '').trim()
+  if (!leaveType) { configForm.value.error = '请输入请假类型'; return }
+  const startTime = String(configForm.value.leaveStart ?? '')
+  const endTime = String(configForm.value.leaveEnd ?? '')
   try {
     // POST v2/leave —— 新建请假
     await guardedWrite(api.post('/attendance/assemble/control/v2/leave', { leaveType, startTime, endTime }))
     toast.success('已新建请假')
+    configForm.value.kind = ''
     switchMore('v2leave')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1639,12 +1952,13 @@ async function addLeave() {
 // ── 十类功能7：自助假期申请 + 外部考勤同步 ─────────────────────────────────
 // 申请假期（POST attendanceselfholiday，INSERT x_attendance_selfholiday；personId 缺省取会话）
 async function addSelfHoliday() {
-  const holidayDate = await prompt('假期日期 (holidayDate, 如 2026-10-09):', '')
-  if (!holidayDate) return
-  const reason = await prompt('事由 (reason):', '') || ''
+  const holidayDate = String(configForm.value.holidayDate ?? '').trim()
+  if (!holidayDate) { configForm.value.error = '请选择假期日期'; return }
+  const reason = String(configForm.value.holidayReason ?? '').trim()
   try {
     await guardedWrite(api.post('/attendance/assemble/control/attendanceselfholiday', { holidayDate, reason }))
     toast.success('假期申请已提交')
+    configForm.value.kind = ''
     switchMore('holiday')
   } catch (e: any) {
     toast.error(`申请失败: ${e?.message ?? ''}`)
@@ -1738,7 +2052,15 @@ async function viewMore(it: MoreItem) {
       r = await api.get(`/attendance/assemble/control/v2/shift/${it.id}`)
     }
     const d = r.data ?? {}
-    toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    if (moreTab.value === 'v2group') {
+      const participants = String(d.participateList ?? '')
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean).length
+      toast.success(`详情: ${d.groupName || '未命名考勤组'} · 考勤类型: ${d.checkType || '未设置'} · 参与人数: ${participants} · 班次: ${d.shiftId || '未设置'}`)
+    } else {
+      toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    }
   } catch (e: any) {
     toast.error(`加载详情失败: ${e?.message ?? ''}`)
   }
@@ -1761,11 +2083,164 @@ async function deleteMore(it: MoreItem) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
+// t207：v2 考勤组的编辑与「刷新参与人」。后端已有 PUT /attendance/assemble/control/v2/group 与
+// GET /attendance/assemble/control/v2/group/{id}/refresh/participate（只注册 GET，POST 会 405）；
+// 前端此前零调用。刷新结果里的 reason 必须原样透出，不得用自造文案覆盖。
+type GroupEditValues = { groupName: string; unitIds: string[]; shiftId: string; startDate: string; endDate: string }
+type GroupRefreshResult = { refreshed?: unknown; written?: unknown; matched?: unknown; reason?: unknown }
+const groupEdit = ref({ open: false, id: '', groupName: '', unitIds: [] as string[], shiftId: '', startDate: '', endDate: '', error: '' })
+const groupOriginal = ref<GroupEditValues>({ groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' })
+const groupUnits = ref<Array<{ id: string; name: string }>>([])
+const groupShifts = ref<Array<{ id: string; name: string }>>([])
+const groupLookupError = ref('')
+const groupUnresolved = ref<string[]>([])
+const groupUnitsText = computed({
+  get: () => groupEdit.value.unitIds.join(','),
+  set: (value: string) => { groupEdit.value.unitIds = String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean) },
+})
+const groupUnitSelection = computed({
+  get: () => groupEdit.value.unitIds.filter((id) => groupUnits.value.some((u) => u.id === id)),
+  set: (ids: string[]) => {
+    const known = new Set(groupUnits.value.map((u) => u.id))
+    const hidden = groupEdit.value.unitIds.filter((id) => !known.has(id))
+    groupEdit.value.unitIds = [...hidden, ...ids]
+  },
+})
+const groupShiftOptions = computed(() => {
+  const rows = [...groupShifts.value]
+  if (groupEdit.value.shiftId && !rows.some((s) => s.id === groupEdit.value.shiftId)) {
+    rows.unshift({ id: groupEdit.value.shiftId, name: '当前班次（不在前 50 个班次中）' })
+  }
+  return rows
+})
+watch(moreTab, () => { groupEdit.value.open = false; groupEdit.value.error = ''; groupUnresolved.value = [] })
+
+function unitIdsOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean)
+  return String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+}
+function dateInputValue(value: unknown): string {
+  const text = String(value ?? '').trim()
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : ''
+}
+async function loadGroupUnits() {
+  try {
+    const r: any = await orgPersonService.getDepartmentTree()
+    const rows = (r?.data?.data ?? r?.data ?? r ?? []) as Array<Record<string, unknown>>
+    const flat: Array<{ id: string; name: string }> = []
+    const walk = (nodes: Array<Record<string, unknown>>) => {
+      for (const row of nodes) {
+        const id = String(row.id ?? row.unitId ?? '')
+        const name = String(row.name ?? row.unitName ?? '')
+        if (id) flat.push({ id, name: name || id })
+        const children = row.children
+        if (Array.isArray(children)) walk(children as Array<Record<string, unknown>>)
+      }
+    }
+    walk(rows)
+    groupUnits.value = flat
+  } catch (e: any) {
+    groupUnits.value = []
+    groupLookupError.value = '单位列表加载失败，可直接在多行文本中填写单位标识：' + String(e?.message ?? '')
+  }
+}
+async function loadGroupShifts() {
+  try {
+    const r: any = await api.post('/attendance/assemble/control/v2/shift/list/1/size/50', { name: '' })
+    const rows = (r.data?.data ?? r.data ?? []) as Array<Record<string, unknown>>
+    groupShifts.value = rows.map((row) => ({ id: String(row.id ?? ''), name: String(row.shiftName ?? row.name ?? '未命名班次') })).filter((s) => s.id)
+  } catch (e: any) {
+    groupShifts.value = []
+    groupLookupError.value = '班次列表加载失败，可留空不设班次：' + String(e?.message ?? '')
+  }
+}
+async function openGroupEdit(it: MoreItem) {
+  configForm.value.kind = ''
+  groupUnresolved.value = []
+  groupLookupError.value = ''
+  groupOriginal.value = { groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' }
+  groupEdit.value = { open: true, id: it.id, groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '', error: '' }
+  try {
+    const r: any = await api.get(`/attendance/assemble/control/v2/group/${it.id}`)
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const values: GroupEditValues = {
+      groupName: String(d.groupName ?? it.name ?? ''),
+      unitIds: unitIdsOf(d.unitList),
+      shiftId: String(d.shiftId ?? ''),
+      startDate: dateInputValue(d.startDate),
+      endDate: dateInputValue(d.endDate),
+    }
+    groupOriginal.value = values
+    groupEdit.value = { open: true, id: it.id, ...values, error: '' }
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '考勤组详情加载失败')
+  }
+  await Promise.all([loadGroupUnits(), loadGroupShifts()])
+}
+function closeGroupEdit() {
+  groupEdit.value.open = false
+  groupEdit.value.error = ''
+}
+function buildGroupUpdateBody(id: string, original: GroupEditValues, draft: GroupEditValues): Record<string, unknown> {
+  const body: Record<string, unknown> = { id }
+  const name = String(draft.groupName ?? '').trim()
+  if (name !== String(original.groupName ?? '').trim()) body.groupName = name
+  if (draft.unitIds.join(',') !== original.unitIds.join(',')) body.unitList = draft.unitIds
+  if (draft.shiftId !== original.shiftId) body.shiftId = draft.shiftId
+  if (draft.startDate !== original.startDate) body.startDate = draft.startDate
+  if (draft.endDate !== original.endDate) body.endDate = draft.endDate
+  return body
+}
+function groupRefreshOutcome(res: GroupRefreshResult): { kind: 'success' | 'info'; text: string } {
+  if (res?.refreshed === true) {
+    return { kind: 'success', text: `已刷新参与人：新增 ${Number(res.written ?? 0)} 人，匹配 ${Number(res.matched ?? 0)} 人` }
+  }
+  const reason = String(res?.reason ?? '').trim()
+  return { kind: 'info', text: reason || '没有可新增的参与人' }
+}
+async function submitGroupEdit() {
+  groupEdit.value.error = ''
+  const draft: GroupEditValues = {
+    groupName: groupEdit.value.groupName,
+    unitIds: [...groupEdit.value.unitIds],
+    shiftId: groupEdit.value.shiftId,
+    startDate: groupEdit.value.startDate,
+    endDate: groupEdit.value.endDate,
+  }
+  if (!String(draft.groupName ?? '').trim()) { groupEdit.value.error = '考勤组名称不能为空'; return }
+  const body = buildGroupUpdateBody(groupEdit.value.id, groupOriginal.value, draft)
+  if (Object.keys(body).length === 1) { toast.info('没有改动需要保存'); return }
+  try {
+    await guardedWrite(api.put('/attendance/assemble/control/v2/group', body))
+    toast.success('考勤组已更新')
+    groupEdit.value.open = false
+    await switchMore('v2group')
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '保存失败')
+  }
+}
+async function refreshGroupParticipate(it: MoreItem) {
+  groupUnresolved.value = []
+  try {
+    const r: any = await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(it.id)}/refresh/participate`))
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const outcome = groupRefreshOutcome(d)
+    if (outcome.kind === 'success') {
+      toast.success(outcome.text)
+      await switchMore('v2group')
+    } else {
+      toast.info(outcome.text)
+    }
+    const unresolved = Array.isArray(d?.unresolved) ? d.unresolved.map((v: unknown) => String(v)) : []
+    if (unresolved.length > 0) groupUnresolved.value = unresolved
+  } catch (e: any) {
+    toast.error(String(e?.message ?? '刷新参与人失败'))
+  }
+}
 async function addCycle() {
-  const cycleYear = await prompt('周期年份 (cycleYear):', String(new Date().getFullYear()))
-  if (!cycleYear) return
-  const cycleMonth = await prompt('周期月份 (cycleMonth):', String(new Date().getMonth() + 1))
-  if (!cycleMonth) return
+  const cycleYear = String(configForm.value.cycleYear ?? '').trim()
+  const cycleMonth = String(configForm.value.cycleMonth ?? '').trim()
+  if (!cycleYear || !cycleMonth) { configForm.value.error = '请填写统计周期年份和月份'; return }
   try {
     // 后端 attendancestatisticalcycle_create 读 cycleYear/cycleMonth(必填)/topUnitName/unitName/description
     const r: any = await guardedWrite(
@@ -1775,6 +2250,8 @@ async function addCycle() {
       }),
     )
     const id = r.data?.id
+    configForm.value.kind = ''
+    await switchMore('cycle')
     if (id) {
       // 回读一次确认（GET {id}）
       const g: any = await guardedWrite(api.get(`/attendance/assemble/control/attendancestatisticalcycle/${id}`))
@@ -1845,17 +2322,12 @@ async function deleteDetail(r: R) {
 .page-shell .stat-card{background:var(--surface);border:1px solid var(--hairline);transition:transform var(--duration-fast) var(--ease-out)}
 .page-shell .eb-primary{background:var(--brand);color:#fff}
 .page-shell .sk{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%)}
-.page-shell .advanced-groups{gap:var(--space-4)}
 .view-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;flex:0 0 auto}
 .hero-copy{min-width:0}
 .hero-copy h1{white-space:nowrap}
 .subtitle{line-height:1.5;max-width:48ch}
 .hr{flex-wrap:wrap;gap:6px}
 .eb-primary{border-color:var(--brand);color:var(--brand);font-weight:600}
-.advanced-operations{margin-top:12px;border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;flex-direction:column;gap:12px}
-.advanced-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.advanced-group{border-radius:var(--radius-md)}
-.advanced-group h2{font-size:13px;color:var(--brand);margin:0 0 8px;font-weight:600}
 .stat-card{border-radius:var(--radius-md);text-align:center}
 .modern-section{border-radius:var(--radius-md)}
 .hr{display:flex;align-items:center;gap:10px}
@@ -1913,5 +2385,16 @@ async function deleteDetail(r: R) {
 .cfg-tabs{display:flex;gap:4px}
 .cfg-tab{padding:2px 10px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
 .cfg-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cfg-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;padding:12px;margin:8px 0}
+.cfg-field{display:flex;flex-direction:column;gap:4px}
+.cfg-field label{font-size:12px;color:var(--ink-muted)}
+.cfg-input{min-width:150px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:13px}
+.cfg-error{flex-basis:100%;margin:0;font-size:12px;color:var(--color-error)}
+.cfg-form-actions{display:flex;gap:8px;margin-left:auto}
+.cfg-submit{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer;font-size:13px}
+.cfg-cancel{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:13px}
+.cfg-note{margin:0;font-size:12px;color:var(--ink-muted)}
+.cfg-field-wide{flex-basis:100%}
+.cfg-multi{min-width:220px;min-height:72px}
 .att-note{margin:8px 0;padding:6px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink-secondary)}
 </style>

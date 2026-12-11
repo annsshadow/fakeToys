@@ -40,7 +40,7 @@ describe('R505 空值兜底 textOrDash', () => {
     const view = readFileSync(PERSON_DETAIL_VUE, 'utf8')
     for (const field of [
       'textOrDash(detail.name ?? detail.userName)',
-      'textOrDash(detail.credential ?? detail.id)',
+      'textOrDash(detail.person ?? detail.credential)',
       'textOrDash(detail.unitName ?? detail.unit)',
       'textOrDash(detail.cell ?? detail.phone)',
       'textOrDash(detail.email)',

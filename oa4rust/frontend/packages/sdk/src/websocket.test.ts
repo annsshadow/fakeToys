@@ -3,12 +3,12 @@
 
 // @vitest-environment node
 /**
- * O2WebSocketClient 单测：用 FakeWebSocket 替代全局 WebSocket，钉死
+ * OAWebSocketClient 单测：用 FakeWebSocket 替代全局 WebSocket，钉死
  * P5 IM 协议语义——下行信封（sender/room）合并、$all 广播、非 JSON 回退、
  * 房间/ presence 上行帧形状，以及 send 仅在 OPEN 时发出的门控。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addImListener, O2WebSocketClient, useWebSocket } from './websocket'
+import { addImListener, OAWebSocketClient, useWebSocket } from './websocket'
 
 class FakeWebSocket {
   static readonly OPEN = 1
@@ -45,7 +45,7 @@ class FakeWebSocket {
   }
 }
 
-let client: O2WebSocketClient
+let client: OAWebSocketClient
 
 beforeEach(() => {
   FakeWebSocket.instances = []
@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.stubGlobal('window', { location: { protocol: 'https:', host: 'oa.example' } })
   // R135：把 jitter 固定在上界（random=1），退避序列变成 3s/6s/12s/24s/30s，可确定断言。
   vi.spyOn(Math, 'random').mockReturnValue(1)
-  client = new O2WebSocketClient()
+  client = new OAWebSocketClient()
 })
 
 afterEach(async () => {
@@ -95,7 +95,7 @@ describe('connect', () => {
 
 describe('dedicated room channel URL', () => {
   it('builds a room-scoped wss URL from the custom path (IM 专属房间频道)', async () => {
-    const room = new O2WebSocketClient('/ws/realtime/room/conv-9')
+    const room = new OAWebSocketClient('/ws/realtime/room/conv-9')
     const p = room.connect()
     const ws = FakeWebSocket.instances[0]
     expect(ws.url).toBe('wss://oa.example/ws/realtime/room/conv-9')
@@ -157,7 +157,7 @@ describe('downstream message dispatch', () => {
 })
 
 describe('upstream frames', () => {
-  it('send() emits the o2server-compatible {channel,data,type:"message"} frame', async () => {
+  it('send() emits the backend-compatible {channel,data,type:"message"} frame', async () => {
     const ws = await openClient()
     client.send('im_msg', { text: 'x' })
     expect(ws.sent).toHaveLength(1)

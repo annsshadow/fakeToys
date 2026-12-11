@@ -14,6 +14,7 @@ const H = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string; body: unknown }>,
   depts: [] as Record<string, unknown>[],
   people: [] as Record<string, unknown>[],
+  loginAccount: { id: 'u-1', locked: false } as Record<string, unknown>,
   unitCreateResponse: { data: { id: 'unit-new', name: '新部门' }, type: 'success', message: '' } as Record<string, unknown>,
   writeResponse: { data: true, type: 'success', message: '' } as Record<string, unknown>,
 }))
@@ -23,6 +24,7 @@ vi.mock('@oa4rust/sdk', () => ({
     get: (path: string) => {
       H.calls.push({ method: 'get', path, body: undefined })
       if (path === '/departments/tree') return Promise.resolve({ data: { data: H.depts }, type: 'success', message: '' })
+      if (path === '/person/u-1') return Promise.resolve({ data: H.loginAccount })
       return Promise.resolve(H.writeResponse)
     },
     post: (path: string, body?: unknown) => {
@@ -30,7 +32,7 @@ vi.mock('@oa4rust/sdk', () => ({
       if (path === '/organization/assemble/control/person/list/filter/1/size/20') {
         return Promise.resolve({ data: { count: H.people.length, page: 1, size: 20, data: H.people }, type: 'success', message: '' })
       }
-      if (path.startsWith('/person/detail/')) return Promise.resolve({ data: { name: '张工', email: 'zhang@example.test' }, type: 'success', message: '' })
+      if (path.startsWith('/person/detail/')) return Promise.resolve({ data: { name: '张工', email: 'zhang@example.test', person: 'u-1' }, type: 'success', message: '' })
       if (path === '/organization/assemble/control/unit') return Promise.resolve(H.unitCreateResponse)
       return Promise.resolve(H.writeResponse)
     },
@@ -98,6 +100,7 @@ beforeEach(() => {
   H.people = [{ id: 'p-1', name: '张工', mobile: '13800000000', email: 'zhang@example.test', unitId: 'unit-7', status: 'active' }]
   H.unitCreateResponse = { data: { id: 'unit-new', name: '新部门' }, type: 'success', message: '' }
   H.writeResponse = { data: true, type: 'success', message: '' }
+  H.loginAccount = { id: 'u-1', locked: false }
 })
 
 describe('t3 通讯录组织写操作', () => {
@@ -117,18 +120,18 @@ describe('t3 通讯录组织写操作', () => {
     await orgPersonService.deleteUnit('unit-7')
     await orgPersonService.updatePerson('p-1', { name: '张三' })
     await orgPersonService.deletePerson('p-1')
-    await orgPersonService.lockPerson('p-1', { desc: 'lock' })
-    await orgPersonService.unlockPerson('p-1')
-    await orgPersonService.resetPersonPassword('p-1')
+    await orgPersonService.setLoginAccountLocked('u-1', true)
+    await orgPersonService.setLoginAccountLocked('u-1', false)
+    await orgPersonService.resetLoginAccountPassword('u-1', 'Abc12345')
     expect(H.calls).toEqual([
       { method: 'post', path: '/organization/assemble/control/unit', body: { name: '研发部', parentId: 'unit-7' } },
       { method: 'put', path: '/organization/assemble/control/unit/unit-7', body: { name: '研发中心' } },
       { method: 'delete', path: '/organization/assemble/control/unit/unit-7', body: undefined },
       { method: 'put', path: '/organization/assemble/control/person/p-1', body: { name: '张三' } },
       { method: 'delete', path: '/organization/assemble/control/person/p-1', body: undefined },
-      { method: 'post', path: '/organization/assemble/control/person/lock/p-1', body: { desc: 'lock' } },
-      { method: 'get', path: '/organization/assemble/control/person/unlock/p-1', body: undefined },
-      { method: 'get', path: '/organization/assemble/control/person/p-1/reset/password', body: undefined },
+      { method: 'put', path: '/person/u-1', body: { locked: true } },
+      { method: 'put', path: '/person/u-1', body: { locked: false } },
+      { method: 'put', path: '/person/u-1/password', body: { password: 'Abc12345' } },
     ])
   })
 
@@ -191,11 +194,15 @@ describe('t3 通讯录组织写操作', () => {
 
     click(host.querySelector('[data-testid="org-person-lock-toggle"]'))
     await settle()
-    expect(H.calls.some((c) => c.method === 'post' && c.path === '/organization/assemble/control/person/lock/p-1')).toBe(true)
+    expect(H.calls.filter((c) => (c.method === 'put' && c.path === '/person/u-1') || (c.method === 'post' && c.path === '/organization/assemble/control/person/lock/p-1')).map((c) => c.method + ' ' + c.path)).toEqual(['put /person/u-1', 'post /organization/assemble/control/person/lock/p-1'])
 
     click(host.querySelector('[data-testid="org-person-reset-password"]'))
     await settle()
-    expect(H.calls.some((c) => c.method === 'get' && c.path === '/organization/assemble/control/person/p-1/reset/password')).toBe(true)
+    setInput(host, '#org-person-reset-password', 'Abc12345')
+    setInput(host, '#org-person-reset-confirm', 'Abc12345')
+    submitForm(host, '[data-testid="org-person-reset"]')
+    await settle()
+    expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1/password', body: { password: 'Abc12345' } })
 
     click(host.querySelector('[data-testid="org-person-delete-toggle"]'))
     await settle()
@@ -208,6 +215,7 @@ describe('t3 通讯录组织写操作', () => {
 
   it('⑦已锁定人员显示「解锁」并调 GET unlock', async () => {
     H.people = [{ id: 'p-1', name: '张工', mobile: '13800000000', email: 'zhang@example.test', unitId: 'unit-7', status: 'lock' }]
+    H.loginAccount = { id: 'u-1', locked: true }
     const { host, app } = await mountView()
     click(host.querySelector('[data-testid="org-dept-tree"] .dept-link'))
     await settle()
@@ -216,7 +224,7 @@ describe('t3 通讯录组织写操作', () => {
     expect(host.querySelector('[data-testid="org-person-lock-toggle"]')?.textContent).toContain('解锁')
     click(host.querySelector('[data-testid="org-person-lock-toggle"]'))
     await settle()
-    expect(H.calls.some((c) => c.method === 'get' && c.path === '/organization/assemble/control/person/unlock/p-1')).toBe(true)
+    expect(H.calls.filter((c) => (c.method === 'put' && c.path === '/person/u-1') || (c.method === 'get' && c.path === '/organization/assemble/control/person/unlock/p-1')).map((c) => c.method + ' ' + c.path)).toEqual(['put /person/u-1', 'get /organization/assemble/control/person/unlock/p-1'])
     app.unmount(); host.remove()
   })
 })

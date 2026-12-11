@@ -53,7 +53,7 @@
 
 环境变量：
     DATABASE_URL        Rust 侧 Postgres 连接串
-                        （默认 postgres://o2server:password@localhost:5432/oa4rust_test）
+                        （默认 postgres://oa4rust:password@localhost:5432/oa4rust_test）
     TEST_DATABASE_URL   Go 侧 Postgres 连接串；未设置时默认
                         postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable
                         两侧都会自建 scratch 库、迁移、灌数，跑完 DROP。
