@@ -6,7 +6,7 @@
 # 对 baseline 与 optimized 两档二进制，各自对一组无鉴权端点做 R 轮 × N 次 curl 采样，
 # 报告每端点每档的「各轮 p50/p95 的中位数」，降低单轮噪声。
 #
-# 依赖：本机 Postgres 5432（服务默认连 postgres://o2server:password@localhost:5432/oa4rust）。
+# 依赖：本机 Postgres 5432（服务默认连 postgres://oa4rust:password@localhost:5432/oa4rust）。
 # 用法：bash scripts/bench_endpoint_latency_multi.sh <baseline_bin> <optimized_bin> [N] [ROUNDS]
 set -uo pipefail
 cd "$(dirname "$0")/.."

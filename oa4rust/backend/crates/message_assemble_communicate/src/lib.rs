@@ -481,7 +481,7 @@ pub async fn consume_type_type_mockputtopost(
         return Err(AppError::Unauthorized);
     };
     let client = shared::db::acquire(&pool).await?;
-    // W12 收敛：对齐 o2server ActionUpdate（consume/type/{type}）——按 Wi.idList 定位
+    // W12 收敛：对齐 ActionUpdate（consume/type/{type}）——按 Wi.idList 定位
     // x_message、标记 consumed=true，WrapNumber 返回命中条数；空 body → 0。
     let id_list: Vec<String> = body
         .get("idList")
@@ -527,7 +527,7 @@ pub async fn consume_type_type_mockputtopost(
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        // o2server 回 os.size()（按 idList 命中）；UPDATE 影响行数为最接近的可观测代理
+        // 契约回 os.size()（按 idList 命中）；UPDATE 影响行数为最接近的可观测代理
         let _ = msg_type;
         n as i64
     };
@@ -1080,7 +1080,7 @@ pub async fn im_conversation_id_group_quit_self(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // o2server 仅允许群聊退出；IDOR：person 取自会话，只能退自己所在的群
+    // 仅允许群聊退出；IDOR：person 取自会话，只能退自己所在的群
     let conv_type = conversation_type(&client, &id).await?;
     if conv_type.as_deref() != Some("group") {
         return Ok(Json(ActionResult::error(
@@ -1150,7 +1150,7 @@ pub async fn im_conversation_id_read(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // o2server ActionConversationRead 校验会话成员；IDOR：仅成员可标记已读
+    // ActionConversationRead 校验会话成员；IDOR：仅成员可标记已读
     if !is_conversation_member(&client, &id, &session.person_unique).await? {
         return Ok(Json(ActionResult::error("not a conversation member")));
     }
@@ -2186,8 +2186,8 @@ pub async fn instant_currentperson_consumed_mockputtopost(
         None
     };
 
-    // W12 收敛：对齐 o2server ActionCurrentPersonConsumed——Wo extends WrapBoolean，
-    // 成功路径恒 value=true（与 idList 是否为空无关，o2server 总是先 setValue(true)）
+    // W12 收敛：对齐 ActionCurrentPersonConsumed 契约——Wo extends WrapBoolean，
+    // 成功路径恒 value=true（与 idList 是否为空无关，总是先 setValue(true)）
     let _ = result;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(true))]),
@@ -3281,11 +3281,11 @@ pub async fn message_inbox_mark_read(
 }
 
 // ══════════════════════════════════════════════════════════════════
-// plan002 U2 — o2server 对齐缺口端点（connector / ws / mass 家族 + 动词补齐）
+// plan002 U2 — 契约对齐缺口端点（connector / ws / mass 家族 + 动词补齐）
 //
 // 表：x_message_ws_session / x_message_conversation_ext（migration 063 幂等
 // 补建），其余沿用既有表。写操作按 IDOR 门禁：
-//   - 管理资源（mass 群发创建/删除）一律 require_admin（o2server 要求
+//   - 管理资源（mass 群发创建/删除）一律 require_admin（契约要求
 //     Manager/MessageManager 角色），is_admin 对不可用 DB fail-closed；
 //   - 会话内个人操作（退群/已读/单聊删除）person_unique 取自会话，
 //     操作前校验成员身份，禁止代他人操作。
@@ -3328,7 +3328,7 @@ async fn conversation_type(
     Ok(row.map(|r| r.get::<_, Option<String>>("type").unwrap_or_default()))
 }
 
-/// POST /connector — o2server ActionCreate：先落 Instant(consumed=false)，
+/// POST /connector — ActionCreate 契约：先落 Instant(consumed=false)，
 /// 再为每个启用的 consumer 展开一条 Message 落库。
 #[allow(non_snake_case)]
 pub async fn connector_create(
@@ -3402,7 +3402,7 @@ pub async fn connector_create(
     ))))
 }
 
-/// POST /ws — o2server ActionCreate：仅向当前打开的 ws 连接投递；
+/// POST /ws — ActionCreate 契约：仅向当前打开的 ws 连接投递；
 /// 有在线连接时落 ws 消费记录，返回 value=true，否则如实返回 false。
 #[allow(non_snake_case)]
 pub async fn ws_create(
@@ -3561,7 +3561,7 @@ fn mass_target_list(req: &Value) -> Vec<String> {
     targets
 }
 
-/// POST /mass — o2server ActionCreate：需 Manager/MessageManager 角色，
+/// POST /mass — ActionCreate 契约：需 Manager/MessageManager 角色，
 /// 目标人群与 body 必填，落 Mass 记录（creator_person 取自会话）。
 #[allow(non_snake_case)]
 pub async fn mass_create(
@@ -3659,7 +3659,7 @@ pub async fn mass_enable_type_get(
 }
 
 /// DELETE /mass/{id} 与 GET /mass/{id}/mockdeletetoget 共用：
-/// o2server ActionDelete 需 Manager/MessageManager 角色，删除前校验存在性。
+/// ActionDelete 需 Manager/MessageManager 角色，删除前校验存在性。
 #[allow(non_snake_case)]
 pub async fn mass_id_mockdeletetoget(
     pool: Extension<Pool>,
@@ -3692,7 +3692,7 @@ pub async fn mass_id_mockdeletetoget(
 }
 
 /// DELETE /im/conversation/{id}/single（及 GET mockdeletetoget）—
-/// o2server ActionDeleteSingleConversationVirtual：单聊虚拟删除（per-person ext 置位）。
+/// ActionDeleteSingleConversationVirtual：单聊虚拟删除（per-person ext 置位）。
 #[allow(non_snake_case)]
 pub async fn im_conversation_id_single_delete_virtual(
     pool: Extension<Pool>,
@@ -3754,7 +3754,7 @@ pub async fn im_conversation_id_single_delete_virtual(
     ))))
 }
 
-/// PUT /instant/currentperson/consumed — o2server PUT：将当前人员的 instant 标记已消费。
+/// PUT /instant/currentperson/consumed — PUT 契约：将当前人员的 instant 标记已消费。
 #[allow(non_snake_case)]
 pub async fn instant_currentperson_consumed_put(
     pool: Extension<Pool>,

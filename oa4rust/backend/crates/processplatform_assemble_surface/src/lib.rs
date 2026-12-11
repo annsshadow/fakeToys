@@ -57,7 +57,7 @@ async fn require_actor_opt(
     }
 }
 
-/// 第四轮 R4-10/R4-11：o2server 形状别名写族（`data/work`、`data/workcompleted`、
+/// 第四轮 R4-10/R4-11：契约形状别名写族（`data/work`、`data/workcompleted`、
 /// `data/job` 的 mock* 档）在**无会话**条件下 touch / 物理删除流程实例行。
 /// 口径与正式路由同锁（§五 统一修法）：
 /// 无会话在任何 SQL 之前 401（离线可证）；有会话先按 xid 读发起人再校归属——
@@ -4395,7 +4395,7 @@ pub async fn data_work_id(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     // W12/E2E：读新栈数据 bundle（x_data，与 service_processing 的写侧同轨），
     // 返回 {data: <表单键值对象>}；无 bundle 时返回空对象。
@@ -4560,7 +4560,7 @@ pub async fn data_work_id_path0(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -4736,7 +4736,7 @@ pub async fn data_work_id_path0_path1(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -4917,7 +4917,7 @@ pub async fn data_work_id_path0_path1_path2(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -5109,7 +5109,7 @@ pub async fn data_work_id_path0_path1_path2_path3(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -5304,7 +5304,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -5496,7 +5496,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -5676,7 +5676,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -5852,7 +5852,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_path7(
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
-    // 写动词映射保持一致只为 o2server 兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
+    // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -25152,7 +25152,7 @@ pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     }
 }
 
-// ═════════ plan002 U2：o2server 对齐缺口补齐（snap / attachment 域） ═════════
+// ═════════ plan002 U2：契约对齐缺口补齐（snap / attachment 域） ═════════
 // 表结构见 migrations/065_process_surface_u2_tables.sql（pp_c_snap / pp_c_attachment）。
 // 写操作执行资源级 IDOR 门禁（owner 或 admin），模式与 cms_assemble_control U2 先例一致。
 // 列名访问使用裸输出列名（SELECT "xCol" 的结果列名为 xCol，不带引号字符）。
@@ -25630,7 +25630,7 @@ async fn u2_att_list(
     u2_att_list_shaped(pool, where_clause, param, false).await
 }
 
-/// 同上；legacy_shape=true 时按 o2server 信封返回裸数组（仅行为对比报告列出的端点）。
+/// 同上；legacy_shape=true 时按既定信封返回裸数组（仅行为对比报告列出的端点）。
 async fn u2_att_list_shaped(
     pool: &Pool,
     where_clause: &str,
@@ -25972,7 +25972,7 @@ pub async fn attachment_u2_get_by_workcompleted(
 }
 
 // ════════════ plan002 U2 批量第二注册：缺失端点补齐（snap / attachment 域） ════════════
-// o2server 对齐缺口：GET /snap/{id}/mockdeletetoget、snap 列表族（application/process 过滤）、
+// 契约对齐缺口：GET /snap/{id}/mockdeletetoget、snap 列表族（application/process 过滤）、
 // attachment 元数据读取与删除族。复用 U2 门禁与列映射基建（u2_check_owner/u2_snap_json/u2_att_json）。
 // 分页约定与既有 sibling handler 一致：page 为 1 基，LIMIT=size，OFFSET=(page-1)*size。
 
@@ -26049,7 +26049,7 @@ pub async fn snap_list_my_filter_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server POST 过滤变体：与分页变体同查询（crate 既有约定：Wi 过滤体不参与 SQL）
+    // POST 过滤变体：与分页变体同查询（crate 既有约定：Wi 过滤体不参与 SQL）
     let rows = u2_snap_list_offset(&pool, page, size, None).await?;
     Ok(u2_snap_page_json(&rows))
 }
@@ -26219,7 +26219,7 @@ pub async fn attachment_id(
 //   - 元数据管理（改名/复制/批删/排序等）：真实 SQL + IDOR 门禁（owner 或 admin）。
 //
 // 已知不可表达（保留跳过并记录）：axum/matchit 不支持段内多参数捕获，以下 4 条
-// o2server 端点无法注册路由 —— download/{id}/work/{workId}/{name}.{ext} 及其
+// 契约端点无法注册路由 —— download/{id}/work/{workId}/{name}.{ext} 及其
 // /stream/、workcompleted 变体（共 4 条）。其余 attachment 族缺口全部落地。
 
 fn u2_capability_unavailable(capability: &'static str) -> AppError {
@@ -26512,7 +26512,7 @@ pub async fn attachment_u2b_download_transfer(
     pool: Extension<Pool>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server 语义：按 flag 定位已转储的附件字节流。flag 即附件标识（work 或 id 均可命中）。
+    // 既定语义：按 flag 定位已转储的附件字节流。flag 即附件标识（work 或 id 均可命中）。
     let row = match u2_att_load_blob_row(&pool, "id = $1", &flag, None).await? {
         Some(r) => Some(r),
         None => {
@@ -26723,7 +26723,7 @@ pub async fn attachment_u2b_doc_to_word(
     axum::extract::Path(work_id): axum::extract::Path<String>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server ActionDocToWord：content（URL 编码 HTML）+ fileName + site，
+    // ActionDocToWord：content（URL 编码 HTML）+ fileName + site，
     // 按 work→job 找既有附件（site+文件名匹配）更新或新建。本地分支语义 =
     // HTML 包 OLE2/CFB 壳（Word 可打开显示），见 u2_render::html_to_word_binary。
     let sess = u4_require_session(session)?;
@@ -26886,7 +26886,7 @@ pub async fn attachment_u2b_html_to_pdf(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server ActionHtmlToPdf：{workHtml, title?} → iText 本地渲染 → GeneralFile。
+    // ActionHtmlToPdf：{workHtml, title?} → iText 本地渲染 → GeneralFile。
     // 这里用 genpdf 简化排版（真实 PDF、内容完整，非浏览器级保真）；workHtml
     // 为空时 o2 落「无内容」。
     let sess = u4_require_session(session)?;
@@ -26959,7 +26959,7 @@ pub async fn attachment_u2b_preview_pdf(
     session: Extension<shared::session::Session>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server ActionPreviewPdf：附件 → toPdf → GeneralFile → {id}。o2 的转换走
+    // ActionPreviewPdf：附件 → toPdf → GeneralFile → {id}。既有转换走
     // O2 云；本地按类型分级（PDF 原样 / 图片嵌 PDF），其余类型 501（与 o2 离线
     // 行为一致，不造假）。
     let (name, bytes) = read_attachment_blob(&pool, &session.person_unique, &id).await?;
@@ -26988,7 +26988,7 @@ pub async fn attachment_u2b_preview_image_page(
     session: Extension<shared::session::Session>,
     axum::extract::Path((id, page)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server ActionPreviewImage：附件 → 图片 → GeneralFile → {id}。图片附件
+    // ActionPreviewImage：附件 → 图片 → GeneralFile → {id}。图片附件
     // 统一重编码 PNG；PDF 光栅化需外部引擎（o2 走云），诚实 501。page 仅对
     // 单页图片源有意义，>1 显式拒绝。
     if page != 1 {
@@ -27019,7 +27019,7 @@ pub async fn attachment_u2b_preview_pdf_result(
     session: Extension<shared::session::Session>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server ActionPreviewPdfResult：按 GeneralFile id 取回渲染结果文件流
+    // ActionPreviewPdfResult：按 GeneralFile id 取回渲染结果文件流
     // （仅本人可见）。image result 同款（o2 两端点行为一致）。
     preview_result_file(&pool, &session.person_unique, &flag).await
 }
@@ -27228,7 +27228,7 @@ pub async fn attachment_u2b_upload_with_url(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server 语义：按 URL 拉取远程文件存为流程附件。
+    // 既定语义：按 URL 拉取远程文件存为流程附件。
     // SSRF 防护见 shared::netguard（scheme 白名单 + 全局地址校验 + 手动重定向逐跳
     // 复检 + 体积/超时上限）；落盘复用 batch_upload_manage 的 u2_att_store_new。
     let sess = u4_require_session(session)?;
@@ -27951,10 +27951,10 @@ pub async fn attachment_u2b_get_by_wc_mockdeletetoget(
 //     会话 person 作用域强制），模式与 U2 snap/attachment 先例一致；
 //   - 表结构依赖 migrations/075_process_surface_u2_keylock_serialnumber.sql。
 //
-// 已知形状残差（如实记录，非静默降级）：o2server
+// 已知形状残差（如实记录，非静默降级）：
 // `/attachment/download/{id}/work/{workId}/(stream/){fileName}.{ext}` 为"单段双参数"，
 // matchit(axum 0.8) 强制每段仅允许一个参数，故以 `{fileName}` 单段注册并在 handler 内
-// 解析 name.ext —— 行为等价（下载 + 命名），严格归一化口径下与 o2server 形状存在 4 条无法
+// 解析 name.ext —— 行为等价（下载 + 命名），严格归一化口径下与既有形状存在 4 条无法
 // 精确闭合的残差。
 
 use deadpool_postgres::tokio_postgres::types::ToSql;
@@ -27973,7 +27973,7 @@ fn u2_like_pattern(key: &str) -> String {
     format!("%{}%", out)
 }
 
-/// o2server adjustPage：页码从 1 起；adjustSize：每页 1..=200。
+/// adjustPage：页码从 1 起；adjustSize：每页 1..=200。
 fn u2_adjust_page(page: i64) -> i64 {
     if page < 1 {
         1
@@ -28051,7 +28051,7 @@ impl U2FilterSql {
     }
 }
 
-/// o2server BaseAction.FilterWi：applicationList / processList / personList / key。
+/// BaseAction.FilterWi：applicationList / processList / personList / key。
 #[derive(Debug, Default, Deserialize)]
 #[allow(non_snake_case)]
 pub struct U2FilterWi {
@@ -28190,7 +28190,7 @@ async fn u2_snap_manage_cursor(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
-    // 锚点必须真实存在（o2server ExceptionEntityNotExist 对应）
+    // 锚点必须真实存在（对应 ExceptionEntityNotExist）
     let exists = client
         .query_opt("SELECT id FROM \"pp_c_snap\" WHERE id = $1", &[&anchor_id])
         .await
@@ -28333,8 +28333,8 @@ async fn u2_attr_month_counts(
         .collect())
 }
 
-/// 组装某资源的可过滤属性清单（o2server ActionFilterAttribute 的 Wo 形状，按本库实际列裁剪）。
-/// 返回 map 键即 o2server Wo 字段名；列不存在的组按 o2server"空列表"语义返回 []。
+/// 组装某资源的可过滤属性清单（ActionFilterAttribute 的 Wo 形状，按本库实际列裁剪）。
+/// 返回 map 键即 Wo 字段名；列不存在的组按"空列表"语义返回 []。
 async fn u2_build_attribute_wo(
     pool: &Pool,
     table: &str,
@@ -28462,12 +28462,12 @@ pub async fn review_u2_v2_search(
     session: Extension<shared::session::Session>,
     Json(wi): Json<U2ReviewSearchWi>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server V2Search：query 为空直接抛 ExceptionEmptyQuery
+    // V2Search：query 为空直接抛 ExceptionEmptyQuery
     let query = wi.query.unwrap_or_default();
     if query.trim().is_empty() {
         return Ok(Json(ActionResult::error("query is empty")));
     }
-    // IDOR：非 manager 不允许检索他人数据（o2server getPerson 同语义）
+    // IDOR：非 manager 不允许检索他人数据（getPerson 同语义）
     let admin = u2_is_admin(&pool, &session).await?;
     let person = if admin {
         wi.person.filter(|p| !p.trim().is_empty())
@@ -28477,7 +28477,7 @@ pub async fn review_u2_v2_search(
 
     let size = match wi.size {
         Some(s) => u2_adjust_size(s)?,
-        None => 20, // o2server DEFAULT_PAGESIZE = 20
+        None => 20, // DEFAULT_PAGESIZE = 20
     };
     let page = wi.page.map(u2_adjust_page).unwrap_or(1);
     let (size, offset) = shared::response::page_window(page, size)?;
@@ -28754,7 +28754,7 @@ pub async fn serialnumber_u2_generate(
     u2_require_admin(&pool, &session).await?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    // 行级锁内自增，保证并发取号不重号（o2server 委托 processing service 的原子语义等价实现）
+    // 行级锁内自增，保证并发取号不重号（委托 processing service 的原子语义等价实现）
     let row = tx
         .query_opt(
             "UPDATE \"pp_c_serialnumber\" SET \"xserial\" = COALESCE(\"xserial\", 0) + 1, \
@@ -28797,7 +28797,7 @@ pub async fn handover_u2_create(
     Json(wi): Json<U2HandoverCreateWi>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
-    // o2server ExceptionFieldEmpty：type/scheme/person/targetIdentity 必填
+    // ExceptionFieldEmpty：type/scheme/person/targetIdentity 必填
     let missing: Vec<&str> = [
         ("type", wi.r#type.as_deref()),
         ("scheme", wi.scheme.as_deref()),
@@ -28818,7 +28818,7 @@ pub async fn handover_u2_create(
     }
     let id = uuid::Uuid::new_v4().to_string();
     let target_identity = wi.targetIdentity.clone().unwrap_or_default();
-    // 本库无组织解析服务：targetPerson 以 targetIdentity 原样落库（o2server 由 organization 解析）
+    // 本库无组织解析服务：targetPerson 以 targetIdentity 原样落库（既有由 organization 解析）
     let client = shared::db::acquire(&pool).await?;
     client
         .execute(
@@ -28922,7 +28922,7 @@ pub async fn work_u2_v3_retract(
         return Ok(Json(ActionResult::error("retractTaskList is required")));
     }
     let client = shared::db::acquire(&pool).await?;
-    // 1) 所有任务存在且属于同一个 job（o2server ExceptionEntityNotExist / 单 job 校验）
+    // 1) 所有任务存在且属于同一个 job（ExceptionEntityNotExist / 单 job 校验）
     let rows = client
         .query(
             "SELECT xid, xjob FROM \"pp_c_task\" WHERE xid = ANY($1)",
@@ -29093,7 +29093,7 @@ pub async fn snap_u2_upload(
     Json(wi): Json<U2SnapUploadWi>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
-    // o2server check()：job 非空且（work 或 workCompleted 至少其一）——否则内容混淆异常
+    // check()：job 非空且（work 或 workCompleted 至少其一）——否则内容混淆异常
     let job = wi.job.clone().unwrap_or_default();
     let has_target = wi.work.is_some() || wi.workCompleted.is_some();
     if job.trim().is_empty() || !has_target {
@@ -29174,7 +29174,7 @@ pub async fn snap_u2_download(
                     .and_then(Value::as_str)
                     .unwrap_or("snap");
                 let title = m.get("title").and_then(Value::as_str).unwrap_or("");
-                // o2server WoFile：以 processName-title 命名的快照归档下载
+                // WoFile：以 processName-title 命名的快照归档下载
                 m.insert(
                     "fileName".to_string(),
                     Value::String(format!("{}-{}.json", process_name, title)),
@@ -29248,7 +29248,7 @@ u2_att_ext_download_handler!(attachment_u2c_download_wc_stream_ext, r#""xworkCom
 u2_att_ext_download_handler!(attachment_u2c_download_wc_ext, r#""xworkCompleted""#);
 
 // ── invoice 文档信息/下载 ×2（StorageObject on x_general_invoice）──
-// 对齐 o2server ActionGetInvoiceInfo / ActionDownloadInvoice（原 u2_capability_unavailable 桩已替换）。
+// 对齐 ActionGetInvoiceInfo / ActionDownloadInvoice（原 u2_capability_unavailable 桩已替换）。
 // 权限：owner(xperson 或 creator) —— JobControlBuilder allowVisit 边缘情况记为语义留档。
 // 依赖迁移 087_add_invoice_storage_columns.sql 为 x_general_invoice 补齐 xname/xstorage/xextension/xperson 等列。
 
@@ -29288,7 +29288,7 @@ pub async fn review_u2_filter_create_entry(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server ActionFilterCreateEntry：以 (xperson = me AND xcreatorPerson = me) 为作用域
+    // ActionFilterCreateEntry：以 (xperson = me AND xcreatorPerson = me) 为作用域
     let me = &session.person_unique;
     let client = shared::db::acquire(&pool).await?;
     async fn distinct_list(
@@ -29349,7 +29349,7 @@ pub async fn review_u2_filter_create_entry(
     Ok(Json(ActionResult::success(wo)))
 }
 
-// ── route/list POST 别名（o2server Wi.valueList → 按 id 批量取路由） ─────────────
+// ── route/list POST 别名（Wi.valueList → 按 id 批量取路由） ─────────────
 
 #[derive(Debug, Default, Deserialize)]
 #[allow(non_snake_case)]

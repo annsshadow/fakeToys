@@ -7,13 +7,13 @@ topic: oa4rust-full-api-gap-closure
 
 ## Summary
 
-系统性地对账 o2web 前端调用的 REST API 与 oa4rust 后端已实现的接口，填补导致核心业务流程阻断的差距，使 oa4rust 在功能覆盖面上接近可替代 o2server 的水平。
+系统性地对账 oa-web 前端调用的 REST API 与 oa4rust 后端已实现的接口，填补导致核心业务流程阻断的差距，使 oa4rust 在功能覆盖面上接近可替代 oa-server 的水平。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制、CMS、BAM 等）的 stub 补全，但 o2web 前端在实际运行时仍因接口缺失或路径不匹配而崩溃或返回空数据。问题集中在三类：一是附件下载流式接口未注册到路由；二是查询视图执行接口（CMS 数据加载的核心）仅占位；三是工作流状态操作接口（工作处理、列表分页）缺失。这些缺口使得前端的核心业务流程——表单打开、附件下载、数据列表加载——无法跑通。
+oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制、CMS、BAM 等）的 stub 补全，但 oa-web 前端在实际运行时仍因接口缺失或路径不匹配而崩溃或返回空数据。问题集中在三类：一是附件下载流式接口未注册到路由；二是查询视图执行接口（CMS 数据加载的核心）仅占位；三是工作流状态操作接口（工作处理、列表分页）缺失。这些缺口使得前端的核心业务流程——表单打开、附件下载、数据列表加载——无法跑通。
 
 ---
 
@@ -21,8 +21,8 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 
 ## Actors
 
-- A1. **o2web 前端页面**: 通过 `/api/` 前缀的 REST API 发起所有数据请求
-- A2. **oa4rust 后端服务**: 提供与 o2server 兼容的 API 端点，承载全部业务逻辑
+- A1. **oa-web 前端页面**: 通过 `/api/` 前缀的 REST API 发起所有数据请求
+- A2. **oa4rust 后端服务**: 提供与 oa-server 兼容的 API 端点，承载全部业务逻辑
 - A3. **oa4rust 集成测试**: 验证每个新接口的请求/响应契约
 
 ---
@@ -30,14 +30,14 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 ## Key Flows
 
 - F1. **流程表单打开**
-  - **Trigger:** 用户在 o2web 中点击一个待办工作流项
+  - **Trigger:** 用户在 oa-web 中点击一个待办工作流项
   - **Actors:** A1, A2
   - **Steps:** 前端调用工作详情接口 → 调用附件下载流接口 → 调用查询视图执行接口加载表单数据 → 渲染表单
   - **Outcome:** 用户看到完整的表单和附件
   - **Covered by:** R3, R4, R7
 
 - F2. **CMS 文档阅读**
-  - **Trigger:** 用户在 o2web 中打开一篇 CMS 文档
+  - **Trigger:** 用户在 oa-web 中打开一篇 CMS 文档
   - **Actors:** A1, A2
   - **Steps:** 前端调用文档详情 → 调用查询视图执行接口加载附件列表 → 调用附件下载流 → 调用文档阅读计数
   - **Outcome:** 用户看到文档内容和可下载的附件
@@ -101,7 +101,7 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 
 ## Success Criteria
 
-- o2web 核心业务流程（流程表单打开、CMS 文档阅读、工作流任务处理）在无 o2server 的情况下可正常运行
+- oa-web 核心业务流程（流程表单打开、CMS 文档阅读、工作流任务处理）在无 oa-server 的情况下可正常运行
 - 所有新增接口通过集成测试，覆盖 happy path 和关键边界条件
 - oa4rust 编译通过，无新增 warning
 - 新增模块统一遵循现有代码模式：Pool 依赖注入、参数化查询、ActionResult 响应格式
@@ -110,8 +110,8 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 
 ## Scope Boundaries
 
-- o2web 前端代码修改不在范围内
-- Java o2server 代码修改不在范围内
+- oa-web 前端代码修改不在范围内
+- Java oa-server 代码修改不在范围内
 - 安装初始化相关接口（secret、server、database、h2、restore 等）不在本次范围内
 - SSO 单点登录入口不在本次范围内
 - 文件物理存储后端迁移（已有 base64 BLOB 方案）不在本次范围内
@@ -142,7 +142,7 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 - 已有的数据库表（x_work, x_task, x_cms_document, x_attachment, x_query 等）存在并可查询
 - 流程引擎表已通过 migration 020 创建
 - CMS 表已通过 migration 023 创建
-- o2web 前端的 API 调用路径可能与 oa4rust 当前的路由路径存在差异，需要在对账后逐一校准
+- oa-web 前端的 API 调用路径可能与 oa4rust 当前的路由路径存在差异，需要在对账后逐一校准
 
 ---
 
@@ -150,10 +150,10 @@ oa4rust 已完成核心模块（流程引擎、文件管理、BBS、组织控制
 
 ### Resolve Before Planning
 
-- [User decision] o2web 前端调用路径与 oa4rust 路由路径是否需要对齐？如果发现路径不匹配，是直接修改 oa4rust 路由还是在前端做适配？
+- [User decision] oa-web 前端调用路径与 oa4rust 路由路径是否需要对齐？如果发现路径不匹配，是直接修改 oa4rust 路由还是在前端做适配？
 
 ### Deferred to Planning
 
-- [Needs research] 查询视图（query view）的实际数据结构是什么？需要哪些字段才能满足 o2web 的渲染需求
+- [Needs research] 查询视图（query view）的实际数据结构是什么？需要哪些字段才能满足 oa-web 的渲染需求
 - [Needs research] AI 对话接口的上游 LLM 服务是什么？是否需要接入外部 API
 - [Technical] 附件下载流的大小限制和超时策略是否需要特别处理

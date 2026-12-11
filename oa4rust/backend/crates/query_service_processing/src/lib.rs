@@ -16,7 +16,7 @@ pub mod u2;
 
 #[derive(Debug, Deserialize)]
 pub struct QueryRequest {
-    // 与响应字段 / o2server Java 契约一致用 camelCase（本端点响应输出即 "queryType"）；
+    // 与响应字段契约一致用 camelCase（本端点响应输出即 "queryType"）；
     // 此前按 snake_case 反序列化，请求体里的 "queryType" 全部落空、
     // batch 全数返回 "query_type is required"。
     #[serde(rename = "queryType")]
@@ -318,7 +318,7 @@ pub fn query_service_processing_router(pool: Pool) -> Router {
             get(get_service_status),
         )
         .route("/query/service/processing/reset", post(reset_service))
-        // ── o2server x_query_service_processing 契约（u2）───────────────────────
+        // ── 查询域契约（u2）───────────────────────
         .route(
             format!("{p}/design/search").as_str(),
             post(u2h::design_search),

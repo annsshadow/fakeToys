@@ -16,7 +16,7 @@ pub const AUTH_EXEMPT_PATHS: &[&str] = &[
     "/authentication/login",
     "/authentication/logout",
     "/authentication/who",
-    // organization_assemble_authentication 认证别名（o2server 行为对齐）
+    // organization_assemble_authentication 认证别名（与既定契约对齐）
     "/organization/assemble/authentication/authentication",
     "/organization/assemble/authentication/authentication/mode",
     "/organization/assemble/authentication/authentication/captchaRSAPublicKey",
@@ -63,7 +63,7 @@ pub const AUTH_EXEMPT_PATHS: &[&str] = &[
     "/reset/code",
     "/reset/check",
     "/reset/set",
-    // ── o2server 契约路径别名豁免镜像（2026-10-24 R1，OA-P0-1 收口）────────
+    // ── 契约路径别名豁免镜像（2026-10-24 R1，OA-P0-1 收口）────────
     // /organization/assemble/personal/* 是 Java 契约基路径，Rust 侧由
     // personal / empower / personal_extend 三个 crate 的 contract alias 路由
     // 原样委托同一 handler（旧路径 /person/*、/reset/* 行为零变化）。
@@ -472,7 +472,7 @@ pub const ADMIN_WRITE_PREFIXES: &[&str] = &[
     "/group",
     "/organization/person",
     "/organization/group",
-    // o2server 契约路径别名（2026-10-24 R1）：/organization/assemble/personal/*
+    // 契约路径别名（2026-10-24 R1）：/organization/assemble/personal/*
     // 的写操作与旧路径 /person/* 同权——旧径写要 admin，别名也要，
     // 否则契约客户端可绕过 admin 门禁（自服务的改密/头像两支由
     // requires_admin 内的例外条款同权豁免，见 security.rs）。

@@ -38,7 +38,7 @@ OA4Rust 已完成 81 个 crate 的真实化（7,624 个路由），但数据访�
 - R19-R21. 文档更新
 - R22-R23. 前端兼容性保障
 
-**Origin actors:** A1（开发者）, A2（Java 后端）, A3（前端 o2web）
+**Origin actors:** A1（开发者）, A2（Java 后端）, A3（前端 oa-web）
 **Origin flows:** F1（ORM 波次迁移）, F2（写操作补齐）, F3（行为对比测试扩展）
 **Origin acceptance examples:** AE1-AE6
 
@@ -47,7 +47,7 @@ OA4Rust 已完成 81 个 crate 的真实化（7,624 个路由），但数据访�
 ## Scope Boundaries
 
 - **包含：** SeaORM 共享层构建；81 个 crate 全量 ORM 迁移；PostgreSQL schema 全量规范化；8 个 core_entity crate 写操作补齐；全量行为对比测试框架扩展；前端兼容性保障
-- **排除在外：** Java 后端代码修改；前端 o2web 代码修改；文件存储层迁移；性能压测；Java 服务永久下线；微服务拆分；定时任务框架迁移
+- **排除在外：** Java 后端代码修改；前端 oa-web 代码修改；文件存储层迁移；性能压测；Java 服务永久下线；微服务拆分；定时任务框架迁移
 
 ### Deferred to Follow-Up Work
 
@@ -552,7 +552,7 @@ auth, GET, /api/authentication/whoami, x_organization_assemble_authentication, j
 - **Interaction graph:** ORM 层变更影响所有 81 个 crate 的数据访问；`shared/src/db.rs` 新增 SeaORM 池创建函数；`main.rs` 需注册 `DatabaseConnection` Extension
 - **Error propagation:** `AppError` 枚举不变；SeaORM 的 `DbErr` 通过 `map_err` 转换为 `AppError::Internal`
 - **State lifecycle risks:** Schema 规范化（U2）影响所有查询——需在迁移前确认所有引用已更新；双池并存期间需确保测试使用正确的池
-- **API surface parity:** 所有已有端点的响应格式不变（ActionResult<T> 9 字段）；新增写操作端点遵循相同格式
+- **API surface 对齐:** 所有已有端点的响应格式不变（ActionResult<T> 9 字段）；新增写操作端点遵循相同格式
 - **Integration coverage:** ORM 迁移后需全量回归测试；行为对比测试覆盖全部端点
 - **Unchanged invariants:** `ActionResult<T>` 9 字段结构不变；`/health` 端点保持公开；`AUTH_EXEMPT_PATHS` 不变；中间件层不变
 

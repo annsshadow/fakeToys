@@ -17,7 +17,7 @@ origin: docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requiremen
 
 ## Problem Frame
 
-O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定在 Java 生态。oa4rust 项目已将全部 55 个 Java 模块映射为 80 个 Rust crate，编译通过且测试通过，但只有 4 个 crate 接入运行时入口（`main.rs`）。其余 76 个 crate 中仅部分（如 control、personal_extend）已实现真实业务逻辑并经过测试，大部分仍为返回占位数据或空列表的桩代码，均未接入运行时，前端无法调用、无法验证行为一致性、无法追踪迁移进度。认证模块存在占位实现（验证码返回占位图、OAuth 返回示例 URL），CMS 控制模块仅返回空列表。团队无法在 Rust 后端上推进任何实际工作，迁移停滞的代价是持续维护 Java 运行时和技术栈锁定。
+OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定在 Java 生态。oa4rust 项目已将全部 55 个 Java 模块映射为 80 个 Rust crate，编译通过且测试通过，但只有 4 个 crate 接入运行时入口（`main.rs`）。其余 76 个 crate 中仅部分（如 control、personal_extend）已实现真实业务逻辑并经过测试，大部分仍为返回占位数据或空列表的桩代码，均未接入运行时，前端无法调用、无法验证行为一致性、无法追踪迁移进度。认证模块存在占位实现（验证码返回占位图、OAuth 返回示例 URL），CMS 控制模块仅返回空列表。团队无法在 Rust 后端上推进任何实际工作，迁移停滞的代价是持续维护 Java 运行时和技术栈锁定。
 
 ---
 
@@ -45,10 +45,10 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - R15. 所有响应强制 HTTPS（TLS 1.2+），生产环境返回安全的响应头（HSTS, X-Content-Type-Options）
 
 **迁移策略**
-- R10. 沿用 Strangler Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
+- R10. 沿用 渐进替换 Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
 - R11. 迁移进度通过 `docs/brainstorms/oa4rust-migration-status.md` 模块跟踪清单持续反映，每个模块标记为待迁移 / 已接入（桩代码） / 真实化中 / 已完成
 
-**Actor context（自源文档内容推导，源文档无独立 Actors 章节）:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 o2web）
+**Actor context（自源文档内容推导，源文档无独立 Actors 章节）:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 oa-web）
 **Flow context（自源文档内容推导）:** F1（模块梳理与优先级排序）、F2（Rust 服务独立开发与测试）、F3（数据迁移与流量切换）
 **Origin acceptance examples:** AE1（Covers R4, R5, R6 — CRUD 端点返回真实数据库数据而非占位响应）、AE2（Covers R7 — 验证码端点返回生成的验证码图片而非占位数据）、AE3（Covers R8 — OAuth 端点返回有效的第三方授权 URL 而非示例 URL）
 
@@ -56,11 +56,11 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 
 ## Scope Boundaries
 
-- 不修改前端 `o2web` 的任何代码，仅通过 URL 前缀路由适配后端切换
+- 不修改前端 `oa-web` 的任何代码，仅通过 URL 前缀路由适配后端切换
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行
 - 不包含 Rust 性能压测或与 Java 的基准对比
-- 不迁移 `o2web` 前端，该部分保持现状
+- 不迁移 `oa-web` 前端，该部分保持现状
 - 不处理 Java 服务的下线和回滚脚本（后续阶段）
 - 不进行数据库 schema 变更或迁移脚本编写（沿用现有计划中的 schema；例外：本计划新增 migration 005，在 U1 创建并应用，补齐 U1/U3/U4 所需的 `auth_group` 表及 `deleted_at`、`avatar`、`icon` 列）
 
@@ -86,7 +86,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 
 ### Institutional Learnings
 
-- 现有计划 `docs/archived-plans/2026-08-03-001-refactor-o2server-rust-rewrite-plan.md` 提供了 auth 模块迁移的详细设计，可作为参考
+- 现有计划 `docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md` 提供了 auth 模块迁移的详细设计，可作为参考
 - 密钥迁移计划 `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md` 提供了幂等迁移模式参考
 - 仓库中无 `docs/solutions/` 目录
 
@@ -104,7 +104,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - **桩代码标记 TODO 而非删除**：保留桩代码作为后续实现的明确占位，避免遗漏端点（see origin）
 - **已实现模块优先接入**：control、personal_extend 等已有真实实现的 crate 优先接入 main.rs，让团队尽快看到可用 API（see origin）
 - **Rust 为唯一技术选项**：无替代方案（Go 等），迁移必须使用 Rust（see origin）
-- **沿用 Strangler Fig 迁移策略**：双轨运行、按模块切换、灰度验证，已在前期计划中验证（see origin）
+- **沿用 渐进替换 Fig 迁移策略**：双轨运行、按模块切换、灰度验证，已在前期计划中验证（see origin）
 - **响应格式兼容**：Rust 侧必须输出与 Java `ActionResult<T>` 完全一致的 JSON 结构（9 个字段），因为前端 `action.js` 直接提取 `json.data` 字段。这是前端零改动的硬性前提
 - **认证端点路径保持 `/api/` 前缀**：与 Java 侧完全一致，确保前端无需改动。认证端点以 Java `x_organization_assemble_authentication` 的 `AuthenticationAction`/`OauthAction` 及前端 `xAction` 服务契约为准（登录/登出/当前用户均为 `POST`/`DELETE`/`GET /api/authentication`，验证码为 `captcha/width/{width}/height/{height}`，OAuth 为 `/api/authentication/oauth/...`），Rust 侧现有 `login`/`logout`/`who`/`refresh` 等自造路径需在 U1/U5 中对齐为上述契约路径
 - **会话互认**：双轨共存期间 Rust 与 Java 的会话 token 需可互认（共享 JWT 密钥或共享会话存储），避免用户经 Rust 登录后访问未迁移模块时收到 401；或在认证模块完全切换前将登录保留在 Java 侧。决策截止点：U5（认证模块真实化完成）前必须确定（三选一：共享 JWT 密钥 / 共享会话存储 / 登录保留在 Java 侧），并在 U6 验证；在确定前，Rust 侧 `validate_session` 仅信任 Rust 自身签发的会话，Java 登录用户访问 Rust 前缀模块的互通价值取决于该决策，U1-U5 期间不得宣称该互通可用
@@ -514,7 +514,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - **Interaction graph:** Rust 服务接收前端直接发起的所有 API 请求；Java 服务继续处理未迁移模块的请求。两个服务在迁移期间通过 nginx 前缀路由共存；nginx 前缀切换仅允许对已通过真实化验证的模块执行，且须在认证与限流中间件挂载（U1）并经 U6 专项验证之后，避免端点未受认证保护就暴露到前端；桩代码端点不进入前端可见的切换路径
 - **Error propagation:** Rust 服务中间件层统一处理 panic 和错误，输出与 Java 侧一致的 `ActionResult` 格式，前端无需区分后端来源。
 - **State lifecycle risks:** 认证模块数据在切换窗口期从 MySQL 迁移到 PostgreSQL，迁移完成后 Java 侧停止写入。回滚时通过 nginx 路由切回 Java，Java 侧数据保持原样。迁移窗口后仍由 Java 处理且会写 org/auth 表的模块须限定为只读或实施单向同步，避免双库数据分叉（Rust 侧新建人员在 Java 侧模块不可见）
-- **API surface parity:** 所有已迁移模块的 API 路径（`/api/*`）必须与 Java 侧的请求方法、响应结构和错误码完全一致（以 Java Action 注解及前端 `xAction` 服务契约为准，非 Rust 自造路径）。
+- **API surface 对齐:** 所有已迁移模块的 API 路径（`/api/*`）必须与 Java 侧的请求方法、响应结构和错误码完全一致（以 Java Action 注解及前端 `xAction` 服务契约为准，非 Rust 自造路径）。
 - **Unchanged invariants:** 未迁移模块的所有 API 路径和行为不受影响，继续由 Java 服务处理。
 - **Switch acceptance criteria:** 终端用户侧验收须覆盖两个方向——Rust 登录用户访问 Java 侧未迁移模块、以及 Java 登录用户访问 Rust 侧已切换前缀的模块；后者仅在 U6 会话互认方案落地并验证后视为通过，在此之前该方向不列入发布门禁。
 
@@ -539,7 +539,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 ## Documentation / Operational Notes
 
 - 迁移进度跟踪清单（`docs/brainstorms/oa4rust-migration-status.md`）是所有后续模块替换的跟踪依据，每完成一个模块后更新状态
-- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/o2server/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
+- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/oa-server/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
 - 执行顺序：U1 → U3 → U2 → U4/U5 → U6 → U7；仅真实化验证通过的模块允许 nginx 前缀切换，认证切换前真实用户自 Java 携带的会话访问 Rust 前缀的互通依赖 U6 前确定的会话互认决策（见 Key Technical Decisions）
 - 桩代码端点标记 TODO，保留作为后续实现的明确占位
 
@@ -548,7 +548,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 ## Sources & References
 
 - **Origin document:** [docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md](../brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md)
-- Related plan: `docs/archived-plans/2026-08-03-001-refactor-o2server-rust-rewrite-plan.md`
+- Related plan: `docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md`
 - Related code: `oa4rust/src/main.rs`, `oa4rust/crates/control/`, `oa4rust/crates/auth/`, `oa4rust/crates/personal/`, `oa4rust/crates/personal_extend/`
 - Related docs: `docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md`
 - External references: Axum 官方示例, Cargo workspace 文档, SQLx + deadpool-postgres 集成文档

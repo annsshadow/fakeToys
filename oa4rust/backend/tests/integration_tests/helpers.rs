@@ -56,7 +56,7 @@ pub async fn setup_test_server(
         row.get::<_, String>(0)
     };
     let base_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/postgres".to_string());
     let mut url = url::Url::parse(&base_url).context("invalid DATABASE_URL")?;
     url.set_path(&db_name);
     let sea_orm_pool = shared::db::create_sea_orm_pool_with_url(url.to_string())

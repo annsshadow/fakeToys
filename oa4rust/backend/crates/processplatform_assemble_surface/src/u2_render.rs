@@ -3,7 +3,7 @@
 
 //! 渲染/转换族真实现（承 doc->word / html->pdf / preview pdf·image 的 501 桩）。
 //!
-//! 契约逐条对齐 o2server `x_processplatform_assemble_surface/attachment`：
+//! 契约逐条对齐 `x_processplatform_assemble_surface/attachment`：
 //! - `docToWord`：o2 本地分支（`local()`）把 content（HTML 片段）包进
 //!   OLE2/CFB 容器（POIFSFileSystem.createDocument("WordDocument")），Word 可
 //!   直接打开显示。这里用 `cfb` crate 忠实复刻该行为。

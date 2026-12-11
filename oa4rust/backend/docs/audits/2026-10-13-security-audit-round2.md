@@ -29,7 +29,7 @@
 
 `POST /api/meeting/assemble/control/config/system/config/manage`
 （`meeting_assemble_control::config_system_config_manage`）：前缀
-`/config/system` 在 AUTH_EXEMPT_PREFIXES + rbac Public（o2server 对齐的未登录读），
+`/config/system` 在 AUTH_EXEMPT_PREFIXES + rbac Public（legacy 对齐的未登录读），
 但写 handler 无会话/无 admin → 匿名 `UPDATE x_meeting_config`（会议模块全局配置）。
 修复：handler 加 `Option<Extension<Session>>` + 新增 `u2_require_admin_opt`
 （未认证 401 / 非 admin 403），前缀保留豁免供只读；回归 `security_gate_tests`
@@ -200,7 +200,7 @@ bcrypt 慢哈希，放大暴力破解吞吐。修复：仅缓存**成功**结果
 
 ## 六、不改（记录在案）
 
-- **express 批量查询匿名读**（o2server 对齐 R401J200，枚举面已限流）——维持。
+- **express 批量查询匿名读**（legacy 对齐 R401J200，枚举面已限流）——维持。
 - **`/openapi.json` 公开**（API 面清单，文档用途有意为之）——维持。
 - **重置码暴力面**（6 位 + 5 次 + 5min TTL + 30/min/IP 限流，~0.05%/次）——接受。
 - **前端保留 3 条依赖项**（braces / file-type / postcss-selector-parser）——构建

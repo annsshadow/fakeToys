@@ -21,7 +21,7 @@
 //!   cargo test --test perf_baseline -- --ignored --nocapture
 //!
 //! 环境变量：
-//! - DATABASE_URL - 管理员连接 URL（默认 postgres://o2server:password@localhost:5432/postgres）
+//! - DATABASE_URL - 管理员连接 URL（默认 postgres://oa4rust:password@localhost:5432/postgres）
 //!
 //! 注意：本文件是一个独立的 [[test]] 目标，未修改 integration_runner.rs
 //! 或 integration_tests/scenarios/mod.rs。

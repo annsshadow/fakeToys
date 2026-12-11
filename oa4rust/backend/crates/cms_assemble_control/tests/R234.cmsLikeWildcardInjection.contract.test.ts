@@ -4,7 +4,7 @@
 // R234 A 类：cms fileinfo_u2_filter 把请求体 originalName 直接绑定进
 // ILIKE '%' || $2 || '%' 模式。用户输入里的 % / _ 不被转义时，模糊检索
 // 退化为通配注入：搜 "%" 命中全表、搜 "_" 命中任意单字符，既是语义错误
-// 也是全表扫描风险。共享层已有 shared::db::escape_like（对齐 o2server
+// 也是全表扫描风险。共享层已有 shared::db::escape_like（对齐 既有
 // StringTools.escapeSqlLikeKey），cms 同 crate 其它模糊检索也已先转义。
 // 本测试编码 why：originalName 必须在进入 COUNT/list 两条 ILIKE 之前先
 // escape_like 并 shadow 回同名变量；SQL 模式串逐字保留（不加 ESCAPE）；

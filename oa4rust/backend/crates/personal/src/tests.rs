@@ -420,7 +420,7 @@ mod tests {
 // 这些测试编码业务意图：
 //  1. custom/definition 的写入是归一化 upsert —— 同名重复写入不得产生多行；
 //  2. 用户级数据端点必须认证（无 token → 401），管理员级必须校验角色；
-//  3. empowerlog 分页对非管理员强制收敛到本人数据（对齐 o2server 分支语义）；
+//  3. empowerlog 分页对非管理员强制收敛到本人数据（对齐既有分支语义）；
 //  4. exmail 被动读取只信回调落库数据，未登录返回零值而非报错。
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -802,7 +802,7 @@ mod u2_contract {
             .await
             .unwrap();
         let v = body_bytes(response).await;
-        // W12：对齐 o2server WoId——删除命中回 {id}（非旧 {value:bool}）
+        // W12：对齐 WoId 契约——删除命中回 {id}（非旧 {value:bool}）
         assert!(
             v["data"]["id"].is_string(),
             "delete custom 应回 {{id}}, body={v}"
@@ -872,7 +872,7 @@ mod u2_contract {
             .unwrap();
         let status = response.status();
         let v = body_bytes(response).await;
-        // W12：对齐 o2server WoId——删除命中回 {id}（非旧 {value:bool}）
+        // W12：对齐 WoId 契约——删除命中回 {id}（非旧 {value:bool}）
         assert!(
             v["data"]["id"].is_string(),
             "delete def 应回 {{id}}: status={status} body={v}"
@@ -997,7 +997,7 @@ mod u2_contract {
         let v = body_bytes(response).await;
         assert_eq!(v["data"]["value"], 7);
 
-        // 未登录 → 返回零值（对齐 o2server anonymous 分支），不报错
+        // 未登录 → 返回零值（对齐匿名分支），不报错
         let response = router
             .oneshot(
                 axum::http::Request::builder()
@@ -1147,7 +1147,7 @@ mod u2_contract {
         std::env::remove_var("PERSON_REGISTER");
         let v = u2::regist_mode().await.unwrap();
         let j = serde_json::to_value(&v.0).unwrap();
-        // Rust returns {"value": "disable"} vs o2server "false" — Rust uses enable/disable semantics
+        // Rust returns {"value": "disable"} vs legacy "false" — Rust uses enable/disable semantics
         assert_eq!(j["data"]["value"], "disable");
     }
 }

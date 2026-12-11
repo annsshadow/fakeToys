@@ -16,11 +16,11 @@
 ### 1.1 准备依赖
 
 ```bash
-# 方式 A：docker-compose 一键起 PostgreSQL + Redis（+ 可选 MySQL/o2server 基准）
+# 方式 A：docker-compose 一键起 PostgreSQL（+ 可选 MySQL）
 cd oa4rust/backend
-docker compose up -d postgres redis      # 最小集；全量则不带服务名
+docker compose up -d postgres      # 最小集；需要 MySQL 兼容验证时再加 mysql
 
-# 方式 B：本机已有 PostgreSQL 14+/Redis 7，直接用
+# 方式 B：本机已有 PostgreSQL 14+，直接用
 ```
 
 ### 1.2 配置
@@ -35,8 +35,8 @@ cp .env.example .env
 ### 1.3 编译与启动
 
 ```bash
-cargo run                # 默认：执行迁移 + 启动 API（:3000）
-cargo run -- --migrate-only   # 仅执行数据库迁移后退出（流水线用）
+cargo run                # 默认：执行未应用 SQL 脚本 + 启动 API（:3000）
+cargo run -- --migrate-only   # 仅执行数据库脚本后退出（流水线用）
 cargo run -- --http           # 额外挂载 MCP 端点 /mcp
 ```
 
@@ -44,7 +44,7 @@ cargo run -- --http           # 额外挂载 MCP 端点 /mcp
 
 ```
 migrations: N applied, M already applied (skipped)
-Redis backend initialized for session store and rate limiter   # 或 in-memory fallback 降级行
+single-instance mode: in-memory session store with PostgreSQL persistence, in-process rate limiting
 listening on 0.0.0.0:3000
 ```
 
@@ -66,7 +66,7 @@ curl http://localhost:3000/openapi.json    # → OpenAPI JSON
 ```bash
 pnpm install                       # 首次安装全部 workspace 依赖
 
-pnpm dev                           # Vite 开发服（desktop，:5173，代理 /api → :3000）
+pnpm dev                           # Vite 开发服（desktop，:5173，代理 /api、/ws、/openapi → :3000）
 pnpm build                         # 构建桌面端 → frontend/dist/web
 pnpm typecheck                     # 全 workspace tsc --noEmit
 pnpm lint / pnpm lint:check        # biome 检查（--error-on-warnings）
@@ -79,7 +79,7 @@ pnpm test                          # vitest：desktop + packages + 三端契约�
 
 ```bash
 # workspace 根 oa4rust/
-pnpm --filter @oa4rust/mobile dev:h5          # H5 开发服（:5174，代理 /api → :3000）
+pnpm --filter @oa4rust/mobile dev:h5          # H5 开发服（:5174，代理 /oa4rust-api、/ws → :3000）
 pnpm --filter @oa4rust/mobile build:h5        # H5 构建
 pnpm --filter @oa4rust/mobile dev:mp-weixin   # 微信小程序（需配置 appid；产物导入微信开发者工具）
 pnpm --filter @oa4rust/mobile build:app       # 原生 App（HBuilderX / 云打包）
@@ -96,9 +96,7 @@ pnpm test:mobile                              # 移动端单测
 ```bash
 cd oa4rust/backend
 cargo check --workspace --locked        # 编译检查（锁版本）
-cargo test --workspace --lib --locked   # 单测（无 DB 也应通过；parity 族需本地库）
-# parity 全量（需本地 PG 且已完成迁移，约 379 表）：
-cargo test -p parity --lib --locked     # 基准：4143/4143
+cargo test --workspace --lib --locked   # 单测（无 DB 也应通过；部分集成测试需本地库）
 ```
 
 ### 前端
@@ -128,8 +126,8 @@ cargo audit                       # 对 security/rustsec-db.rev 固定的 adviso
 1. `cargo build --release` 产出单二进制；`pnpm build` 产出 `frontend/dist/web`。
 2. 同机部署时二进制相对路径 `../../../frontend/dist/web` 可直接命中；否则设 `OA4RUST_WEB_DIST` 绝对路径。
 3. 生产环境变量硬性要求：`RUST_ENV=production`、`APP_PUBLIC_ORIGIN=https://<公开域名>`、`AUTH_COOKIE_SECURE=true`、Redis 可达。
-4. nginx 反代模板：`backend/deploy/nginx.conf`（按需自改）。本项目独立部署、无旧系统切流环节；`deploy/` 下其余脚本为早期灰度方案遗留归档。
-5. 数据库变更走内嵌迁移（启动自动）或预执行 `--migrate-only`。
+4. nginx 反代模板：`backend/deploy/nginx.conf`（按需自改）。本项目独立部署；`deploy/` 下其余脚本为早期方案归档。
+5. 数据库变更走内嵌 migrations（启动自动执行）或预执行 `--migrate-only`。
 
 ## 6. 常用启动组合速查
 
@@ -138,5 +136,5 @@ cargo audit                       # 对 security/rustsec-db.rev 固定的 adviso
 | 纯后端开发 | `cargo run`（:3000，托管已构建的前端产物） |
 | 前后端联调 | 终端 1 `cargo run`；终端 2 `pnpm dev`（:5173 代理）+ `.env` 的 origin 指向 5173 |
 | 带 MCP | `cargo run -- --http` |
-| 只跑迁移 | `cargo run -- --migrate-only` |
+| 只跑 migrations | `cargo run -- --migrate-only` |
 | 移动端 H5 联调 | 终端 1 `cargo run`；终端 2 `pnpm --filter @oa4rust/mobile dev:h5` |

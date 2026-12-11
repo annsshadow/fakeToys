@@ -237,7 +237,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     crate::cms_assemble_control_router(pool)
 }
 
-/// O2OA 表单定义以 JSON 文本落库，但 API 始终读写 JSON 对象。
+/// 表单定义以 JSON 文本落库，但 API 始终读写 JSON 对象。
 /// 自定义 Serialize/Deserialize 同时兼容旧调用方传入 JSON 字符串。
 #[derive(Debug, Clone, PartialEq)]
 struct FormDefinition(Value);
@@ -385,7 +385,7 @@ async fn list_from_table(
     ])))
 }
 
-// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 #[allow(clippy::too_many_arguments)]
 #[allow(dead_code)]
 async fn list_from_table_legacy(
@@ -482,7 +482,7 @@ async fn list_from_table_filtered(
     ])))
 }
 
-// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 async fn list_from_table_filtered_legacy(
     pool: &Pool,
     table: &str,
@@ -903,7 +903,7 @@ pub async fn appinfo_list_all(
     list_from_table_filtered_legacy(&pool, "x_cms_appinfo", "deleted_at IS NULL", &[]).await
 }
 
-// ── cms/assemble/control/* 斜杠路径家族（前端按 o2server 斜杠口径调用，此处补齐精确路由）──
+// ── cms/assemble/control/* 斜杠路径家族（前端按斜杠口径调用，此处补齐精确路由）──
 // dict → x_cms_surface_appdict（应用数据字典）；form / xform → x_cms_form；view → x_cms_view。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -2669,9 +2669,9 @@ pub async fn data_document_id(
     )))
 }
 
-// ─── data/document 通配族共享 helpers（o2server DataAction 对齐） ────────────────
+// ─── data/document 通配族共享 helpers（DataAction 对齐） ────────────────
 //
-// o2server 语义：data/document/{id}/{path0}/.../{pathN} 是文档数据的嵌套路径。
+// 既定语义：data/document/{id}/{path0}/.../{pathN} 是文档数据的嵌套路径。
 // 本端口用 x_cms_data_document_field 扁平行模型承载：多级路径折叠为
 // field_name = "p0.p1...pn"（一级路径与既有行为一致，无点号）。
 
@@ -3126,7 +3126,7 @@ macro_rules! data_path_write_handlers {
 
 // ── 基座层（data/document/{id}，无路径段）写端点 ──
 
-/// POST data/document/{id}：o2server ActionCreateWithDocument —— 新增数据，
+/// POST data/document/{id}：ActionCreateWithDocument 契约 —— 新增数据，
 /// 仅填充不存在的字段 key（跳过已有）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3139,7 +3139,7 @@ pub async fn data_document_id_create(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Create).await
 }
 
-/// PUT data/document/{id}：o2server ActionUpdateWithDocument —— 更新数据
+/// PUT data/document/{id}：ActionUpdateWithDocument 契约 —— 更新数据
 /// （顶层 key 全量 upsert）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3152,7 +3152,7 @@ pub async fn data_document_id_update(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Update).await
 }
 
-/// DELETE data/document/{id}：o2server ActionDeleteWithDocument —— 删除文档数据。
+/// DELETE data/document/{id}：ActionDeleteWithDocument 契约 —— 删除文档数据。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_delete(
@@ -3350,7 +3350,7 @@ pub async fn data_document_id_array_data(
 }
 
 /// GET data/document/{id}/mockdeletetoget：DELETE data/document/{id} 的动词别名。
-/// o2server ActionDeleteWithDocument 语义：删除文档数据（字段行），而非文档实体本身；
+/// ActionDeleteWithDocument 语义：删除文档数据（字段行），而非文档实体本身；
 /// 需要会话且为文档编辑者（IDOR 门禁）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3363,7 +3363,7 @@ pub async fn data_document_id_mockdeletetoget(
 }
 
 /// POST data/document/{id}/mockputtopost：PUT data/document/{id} 的动词别名
-/// （o2server ActionUpdateWithDocument）：顶层 key 全量 upsert 到文档数据字段。
+/// （ActionUpdateWithDocument）：顶层 key 全量 upsert 到文档数据字段。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_mockputtopost(
@@ -6957,13 +6957,13 @@ pub async fn searchfilter_list_publish_filter_category_categoryId(
     .await
 }
 
-// ─── surface_appdict 家族（o2server AppDictAction / AppDictAnonymousAction 对齐）──
+// ─── surface_appdict 家族（AppDictAction / AppDictAnonymousAction 对齐）──
 //
-// o2server 语义：surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}[/{path0}.../]{data}
+// 既定语义：surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}[/{path0}.../]{data}
 // 是栏目级数据字典 JSON 树的读写。本端口用 x_cms_surface_appdict 行模型承载：
 // 每行 = (app_dict_flag, app_info_flag, path_levels TEXT[], data_value)。
 // 读端点按 path_levels 位置前缀精确匹配（返回子树行）；写端点按整路径精确匹配。
-// 动词别名（mockputtopost/mockdeletetoget）与主动词共用同一 handler，与 o2server
+// 动词别名（mockputtopost/mockdeletetoget）与主动词共用同一 handler，与既有契约
 // 复用同一 Action 的做法一致。
 
 fn appdict_row_to_value(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
@@ -7367,8 +7367,8 @@ pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_data(
 }
 
 /// PUT surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}：
-/// o2server ActionUpdate —— 更新字典根数据；POST .../mockputtopost 为其动词别名，
-/// 与 o2server ActionUpdateMockPutToPost 复用 ActionUpdate 一致。
+/// ActionUpdate 契约 —— 更新字典根数据；POST .../mockputtopost 为其动词别名，
+/// 与 ActionUpdateMockPutToPost 复用 ActionUpdate 一致。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_update(
@@ -7391,7 +7391,7 @@ pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_update(
 }
 
 /// GET anonymous/surface/appdict/list/appInfo/{appInfoFlag}：
-/// o2server ActionListWithAppInfo —— 按栏目过滤字典列表。
+/// ActionListWithAppInfo 契约 —— 按栏目过滤字典列表。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_surface_appdict_list_appInfo_appInfoFlag(
@@ -7899,8 +7899,8 @@ pub async fn viewrecord_document_docId_has_view(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let count: i64 = row.map(|r| r.get("cnt")).unwrap_or(0);
-    // W12 收敛：对齐 o2server ActionQueryHasViewDocument 信封——Wo extends WrapBoolean，
-    // 键名为 `value`（非 `hasView`）。o2server 按 viewerName=当前用户 DN 计数；当前
+    // W12 收敛：对齐 ActionQueryHasViewDocument 信封——Wo extends WrapBoolean，
+    // 键名为 `value`（非 `hasView`）。按 viewerName=当前用户 DN 计数；当前
     // 种子无 x_cms_viewrecord 数据，双侧对任意 docId 均为 value:false，键名对齐即可闭合。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(count > 0))]),
@@ -8016,7 +8016,7 @@ pub async fn image_resize_id_id_width_width_height_height(
     ))))
 }
 
-// STUB: export_app_info_app_info_flag - U2 收尾对齐：o2server GET /export/appInfo/{appInfoFlag}
+// STUB: export_app_info_app_info_flag - U2 收尾对齐：GET /export/appInfo/{appInfoFlag}
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn export_app_info_app_info_flag(
@@ -8025,7 +8025,7 @@ pub async fn export_app_info_app_info_flag(
     list_from_table_filtered_legacy(&pool, "x_cms_appinfo", "deleted_at IS NULL", &[]).await
 }
 
-// STUB: import_app_info_app_info_flag - U2 收尾对齐：o2server GET /import/appInfo/{appInfoFlag}
+// STUB: import_app_info_app_info_flag - U2 收尾对齐：GET /import/appInfo/{appInfoFlag}
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn import_app_info_app_info_flag(
@@ -8035,7 +8035,7 @@ pub async fn import_app_info_app_info_flag(
 }
 
 // ─── W12：CMS 导入（input）族 ───────────────────────────────────────────────
-// 对齐 o2server x_cms_assemble_control o2server/input（ActionCompare/Cover/Create/
+// 对齐 cms 域 input 契约（ActionCompare/Cover/Create/
 // PrepareCover/PrepareCreate）。WrapCms 载荷：{id, appName, appAlias, ...}。
 // 说明：x_cms_appinfo 无 appName 列，名称解析按 alias 承载（与既有
 // appinfo 处理器一致）；prepare 族完整导入对账逻辑属 CMS 导入子系统，
@@ -8059,7 +8059,7 @@ fn input_app_alias(body: &Value) -> Option<&str> {
         .filter(|s| !s.is_empty())
 }
 
-/// o2server BaseAction.getAppInfo 解析序：id → name → alias
+/// BaseAction.getAppInfo 解析序：id → name → alias
 async fn input_resolve_appinfo(
     client: &deadpool_postgres::Client,
     body: &Value,
@@ -8097,7 +8097,7 @@ async fn input_compare_impl(
     let client = shared::db::acquire(pool).await?;
     let existing = input_resolve_appinfo(&client, body).await?;
 
-    // o2server WrapCms 继承 JpaObject：id 缺省时自动生成唯一 token 并回显
+    // WrapCms 继承 JpaObject：id 缺省时自动生成唯一 token 并回显
     let echoed_id = input_app_id(body)
         .map(str::to_string)
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
@@ -8870,7 +8870,7 @@ pub async fn queryview_flag_definition(
 }
 
 // ════════════════════════════════════════════════════════════════════
-// plan002 U2 — o2server 对齐缺口端点（对照 o2server 静态提取全集补齐）
+// plan002 U2 — 契约对齐缺口端点（对照静态提取全集补齐）
 //
 // 表全部沿用既有 CMS 表；migration 064 幂等补两列：
 //   x_cms_data_document.is_top / x_cms_appinfo.config
@@ -11362,7 +11362,7 @@ pub async fn designer_u2_search(
     ))))
 }
 
-// ═══ plan002 U2 冲刺收尾（重试批次，U3）：o2server 对齐缺口端点 ═════════════════
+// ═══ plan002 U2 冲刺收尾（重试批次，U3）：契约对齐缺口端点 ═════════════════
 // 覆盖剩余缺口：document 管理面（batch/filter/draft/cipher/control/publish）、
 // file/fileinfo 规范路径、design/appdict CRUD、permission save 家族、review 搜索、
 // viewrecord unread、comment commend、correlation create/update、categoryinfo

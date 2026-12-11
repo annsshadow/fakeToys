@@ -1,6 +1,6 @@
 # OA4Rust U9 灰度迁移 — 灰度切换 Playbook
 
-> ⛔ **本文档已归档（2026-10-29）**：oa4rust 已是**独立系统**，不再与 Java(o2server)
+> ⛔ **本文档已归档（2026-10-29）**：oa4rust 已是**独立系统**，不再与 Java(legacy)
 > 双栈并行，也没有"灰度切流"这个阶段了。文中「影子流量比对 / mirror backend /
 > toggle_module 切回 Java / 与 Java 基线相当」等判据**全部不再适用**。
 > 保留它是为了留存当时的迁移决策与回滚设计；**当前有效的部署实录见下一节**，
@@ -44,7 +44,7 @@ login/who 200；新 run.log 无 ERROR/panic；真值守卫通过。
 **⑥ 其他 DB 依赖守卫**：R* owner 守卫同样需在有 `DATABASE_URL` 的环境补测。
 
 
-> **目标**：将 attendance / control / express / meeting 四个模块从 Java（o2server）逐步迁移到 Rust（oa4rust），通过模块级灰度 + 影子流量比对，确保 ≥ 2 周观察期无差异后全量切流。
+> **目标**：将 attendance / control / express / meeting 四个模块从 Java（legacy）逐步迁移到 Rust（oa4rust），通过模块级灰度 + 影子流量比对，确保 ≥ 2 周观察期无差异后全量切流。
 >
 > **RTO 目标**：5 分钟（从触发回滚到流量全部切回 Java 完成）
 > **观察期**：每个阶段 ≥ 2 周，共 ≥ 10 周
@@ -89,7 +89,7 @@ login/who 200；新 run.log 无 ERROR/panic；真值守卫通过。
 ### 2.1 环境检查清单
 
 - [ ] Rust 服务（oa4rust）已部署，监听 `127.0.0.1:3000`
-- [ ] Java 服务（o2server）已部署，监听 `127.0.0.1:8080`
+- [ ] Java 服务（legacy）已部署，监听 `127.0.0.1:8080`
 - [ ] nginx >= 1.13.4（支持 `mirror` 模块）
 - [ ] 数据库连接正常（PostgreSQL 14）
 - [ ] 监控系统已就绪（Grafana / Loki / Prometheus）

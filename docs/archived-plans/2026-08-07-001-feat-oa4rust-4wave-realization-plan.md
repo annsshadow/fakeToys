@@ -92,13 +92,13 @@ origin: docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requiremen
 - R48. 会话令牌必须加密签名、设置短期过期时间；刷新令牌必须安全存储（HttpOnly、Secure cookies）；令牌在刷新时必须轮换；登出时立即失效；禁止使用 localStorage 存储令牌
 
 **迁移策略**
-- R49. 沿用 Strangler Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
+- R49. 沿用 渐进替换 Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
 - R50. 迁移进度通过 `docs/brainstorms/oa4rust-migration-status-2026-08-08.md` 模块跟踪清单持续反映，每个模块标记为待迁移 / 迁移中 / 已完成
 - R51. 必须制定回滚计划：定义触发回滚的条件（数据损坏、性能下降超过阈值等）、回滚流程（切回 Java）、以及用于即时切换的特性开关
 - R52. 双轨运行期间必须进行数据库访问模式分析：记录事务隔离级别、识别并发写入风险、对正在迁移的表实施数据校验或禁用 Java 写入
 - R53. 迁移前必须对已实现真实业务逻辑的 73 个 crate 进行行为测试，确认与 Java 后端一致后再作为其余 8 个 crate 的参考基准
 
-**Origin actors:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 o2web）
+**Origin actors:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 oa-web）
 **Origin flows:** F1（模块梳理与优先级排序）、F2（Rust 服务独立开发与测试）、F3（数据迁移与流量切换）
 **Origin acceptance examples:** AE1（Covers R4, R5, R6 — CRUD 端点返回真实数据库数据）、AE2（Covers R36 — 验证码端点返回生成的验证码图片）、AE3（Covers R37 — OAuth 端点返回有效的第三方授权 URL）、AE4（Covers R40 — 无权限返回 403）、AE5（Covers R31, R32 — 集成测试覆盖率 ≥ 80%）、AE6（Covers R5 — 端点清单文档驱动实施）、AE7（Covers R51 — 回滚程序在 RTO 内切回 Java）、AE8（Covers R5 — Rust 修复 Java bug 保持前端契约）、AE9（Covers R54-R61 — 剩余 8 个无数据库查询 crate 实现真实业务逻辑）
 
@@ -106,11 +106,11 @@ origin: docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requiremen
 
 ## Scope Boundaries
 
-- 原则上不修改前端 `o2web` 的代码，仅通过 URL 前缀路由适配后端切换。若后端响应格式调整导致前端展示异常，允许在文档化并经前端团队确认后实施最小化前端适配，但核心业务逻辑和页面代码不得迁移
+- 原则上不修改前端 `oa-web` 的代码，仅通过 URL 前缀路由适配后端切换。若后端响应格式调整导致前端展示异常，允许在文档化并经前端团队确认后实施最小化前端适配，但核心业务逻辑和页面代码不得迁移
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行
 - 不包含 Rust 性能压测或与 Java 的基准对比
-- 不迁移 `o2web` 前端核心代码，该部分保持现状
+- 不迁移 `oa-web` 前端核心代码，该部分保持现状
 - Java 服务的永久下线脚本属于后续阶段，但必须制定迁移期间的 rollback 程序和特性开关，确保出现问题时可快速切回 Java
 - 不进行数据库 schema 变更或迁移脚本编写（沿用现有计划中的 schema；允许将重复/废弃的迁移文件归档到 `migrations/archive/` 目录）
 - 全部 80 个 crate 的桩代码必须在真实化阶段全部清除，不允许任何 crate 以桩代码状态进入生产
@@ -163,7 +163,7 @@ origin: docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requiremen
 - **_core_entity vs _assemble_control 边界**：`_core_entity` 负责纯 CRUD，`_assemble_control` 负责业务编排调用 `_core_entity` + 其他服务；职责重叠的 crate（如 meeting）在真实化时明确拆分
 - **响应格式硬约束**：前端 `action.js` 依赖 `ActionResult<T>` 的 9 字段 JSON 结构，任何 Rust 端点修改响应格式必须保持字段兼容
 - **端点清单驱动实施**：`docs/brainstorms/oa4rust-endpoint-inventory.md` 是实施的权威依据，每个 crate 实现前必须对照端点清单逐条实现
-- **渐进式迁移**：沿用 Strangler Fig 策略，Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
+- **渐进式迁移**：沿用 渐进替换 Fig 策略，Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
 - **权限默认拒绝**：所有端点默认拒绝访问，通过白名单机制开放特定角色/用户组的访问权限
 - **会话持久化复用现有表**：使用现有 `auth_session` 表实现会话持久化，不创建新表
 
@@ -681,7 +681,7 @@ origin: docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requiremen
 - **Interaction graph:** 全部 81 个 crate 共享 `shared::SecurityState`（SessionManager + RateLimiter + Pool）；Wave 4 修改剩余 8 个 crate 的 handler 影响前端 `action.js` 的 `ActionResult<T>` 解析
 - **Error propagation:** 统一 `AppError` → HTTP 状态码映射（400/401/403/404/429/500），业务错误保持 HTTP 200 + `type=error`
 - **State lifecycle risks:** SessionManager 已持久化到 DB，RateLimiter 内存泄漏已修复
-- **API surface parity:** 前端 `o2web` 的 `action.js` 依赖 9 字段 `ActionResult<T>` 结构，Wave 4 新增端点必须保持字段兼容
+- **API surface 对齐:** 前端 `oa-web` 的 `action.js` 依赖 9 字段 `ActionResult<T>` 结构，Wave 4 新增端点必须保持字段兼容
 - **Integration coverage:** Wave 4 剩余 8 个 crate 的真实化需通过集成测试验证与 Java 的行为等效性
 - **Unchanged invariants:** `ActionResult<T>` 的 9 字段 JSON 结构不变；`/health` 端点保持公开；`DATABASE_URL` 环境变量配置方式不变；单进程单体部署模型不变
 

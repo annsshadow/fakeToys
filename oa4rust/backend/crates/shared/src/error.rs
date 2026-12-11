@@ -172,9 +172,9 @@ impl From<sea_orm::DbErr> for AppError {
 //   - Forbidden            → 403 Forbidden
 //   - NotFound             → 404 Not Found
 //
-// 错误体与 o2server 错误信封实测形状一致（2026-08-25 行为对比实跑结论）：
+// 错误体与错误信封实测形状一致（2026-08-25 行为对比实跑结论）：
 // 无 data 字段，date/spent/size/count/position 恒填充，
-// prompt 承载 o2server 异常类名风格字符串。
+// prompt 承载异常类名风格字符串。
 impl IntoResponse for AppError {
     fn into_response(self) -> axum::response::Response {
         let (status, prompt_kind) = match &self {
@@ -245,7 +245,7 @@ impl IntoResponse for AppError {
             }
         }
 
-        // 恒填 prompt：O2OA ResponseFactory 多数 war 的错误路径填充异常类名
+        // 恒填 prompt：响应工厂多数错误路径填充异常类名
         // （个别模块省略，见 allowlist 留档「legacy-error-prompt-inconsistent」）。
         let body = axum::Json(serde_json::json!({
             "type": "error",

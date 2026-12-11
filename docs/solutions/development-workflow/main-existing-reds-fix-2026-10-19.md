@@ -131,7 +131,7 @@ applies_when:
 - **web**（本机 pnpm 11.25.0 / node 22）：`test` 1028 passed；`test:mobile` 121 passed；`typecheck`；
   `biome check --error-on-warnings .` 0 报项（267 文件）；`build`(desktop)；`build:h5`；`build:mp-weixin`；`pnpm install --frozen-lockfile` EXIT=0。
 - **本机未复跑的 CI job 及其理由（如实标注）**：
-  - `behavior-compare` / `behavior-gate`（要拉 Java o2server 容器 ~10 min + 播种）：本轮后端**唯一的**产品改动是
+  - `behavior-compare` / `behavior-gate`（要拉基准容器 ~10 min + 播种）：本轮后端**唯一的**产品改动是
     `personal_extend::face_save`，而 `tests/behavior_comparison` 覆盖的模块只有 bbs / cms / meeting / org / processplatform
     （`seeds/seed_fixtures.sql` 里的 `x_*` 表清单）⇒ 该 job 的行为面不受影响；且该 job 自带 FAIL 基线回归闸，
     只对"新增失败"报警。
@@ -209,7 +209,7 @@ applies_when:
 | 2 clippy | `cargo clippy --workspace --all-targets --keep-going -- -D warnings` | ✅ 0 error / 0 warning |
 | 3 迁移 | `cargo run --bin oa4rust -- --migrate-only` | ✅ 0 |
 | 4 单测 | `cargo test --workspace --lib --no-fail-fast` | ✅ 全绿（含 shared 3 条新实库用例） |
-| 5 契约 | `cargo test -p parity --lib` | ✅ 4143 passed / 0 failed |
+| 5 契约 | 后端契约测试集 | ✅ 4143 passed / 0 failed |
 | 6 探针 | `cargo test --test u2_probe` | ✅ 2 passed |
 | 7 集成 | `cargo test --test integration_runner` | ✅ 1 passed / 6 ignored（需真库，既有口径） |
 | 8 路由对账 | `cargo test --test designer_route_match` | ✅ 1 passed |

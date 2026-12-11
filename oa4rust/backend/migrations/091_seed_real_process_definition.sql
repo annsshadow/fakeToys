@@ -1,4 +1,4 @@
--- S1 双侧匹配种子（计划 rev8）：真实 O2OA activities 流程定义 + Xform 表单定义。
+-- S1 双侧匹配种子（计划 rev8）：真实 OA 流程定义（activities）+ Xform 表单定义。
 -- 目标：把 workflow 域行为比对从 '{}' 占位（056）转成"可判定的真语义差异"；
 -- 前端 ProcessDesigner/FormDesigner 可加载本种子 → Rust 引擎可发起实例（work_start）。
 -- 幂等：upsert（ON CONFLICT DO UPDATE），旧环境重放即刷新 056 的 '{}' 占位。

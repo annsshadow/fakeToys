@@ -143,8 +143,8 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 - Modify: `docs/archived-plans/2026-08-12-001-fix-oa4rust-final-gap-closure-plan.md`（现 active）
 - Modify: `docs/archived-plans/2026-08-12-002-feat-oa4rust-audit-and-test-coverage-plan.md`（partially_completed → 归一）
 - Modify: `docs/archived-plans/2026-08-13-001-feat-handler-test-coverage-99-plan.md`
-- Modify: `docs/archived-plans/2026-08-13-001-feat-oa4rust-seaorm-entity-parity.md`
-- Modify: `docs/archived-plans/2026-08-13-002-oa4rust-o2server-parity-analysis.md`
+- Modify: `docs/archived-plans/2026-08-13-001-feat-oa4rust-seaorm-entity-alignment.md`
+- Modify: `docs/archived-plans/2026-08-13-002-oa4rust-capability-gap-analysis.md`
 - Modify: `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md`（现 active）
 
 **Approach:**

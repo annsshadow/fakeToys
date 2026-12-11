@@ -39,7 +39,7 @@ mod tests {
         let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
         cfg.host("127.0.0.1")
             .port(5432)
-            .user("o2server")
+            .user("oa4rust")
             .password("password")
             .dbname("oa4rust");
         Pool::builder(deadpool_postgres::Manager::new(
@@ -839,9 +839,9 @@ mod tests {
         let result: ActionResult<String> = ActionResult::success("test".to_string());
         assert_eq!(result.r#type, Some("success".to_string()));
         assert_eq!(result.data, Some("test".to_string()));
-        // o2server 成功信封实测恒填空串 message（Gson 对齐）
+        // 成功信封实测恒填空串 message（Gson 对齐）
         assert_eq!(result.message, Some(String::new()));
-        // o2server 成功信封无 prompt 字段（仅错误信封携带异常类名）
+        // 成功信封无 prompt 字段（仅错误信封携带异常类名）
         assert_eq!(result.prompt, None);
     }
 
@@ -859,9 +859,9 @@ mod tests {
 
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"], 42);
-        // o2server 成功信封实测 message 为空串而非 null
+        // 成功信封实测 message 为空串而非 null
         assert_eq!(json["message"], serde_json::Value::String(String::new()));
-        // o2server 成功信封无 prompt 字段（skip_serializing_if = "Option::is_none"）
+        // 成功信封无 prompt 字段（skip_serializing_if = "Option::is_none"）
         assert!(json.get("prompt").is_none());
     }
 

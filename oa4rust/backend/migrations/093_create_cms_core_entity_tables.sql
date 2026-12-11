@@ -1,7 +1,7 @@
 -- 093_create_cms_core_entity_tables.sql
 -- 补齐 cms/core/entity/* 斜杠路径家族（column / column_manager / index / module / note）
 -- 所需的真实表。此前这些端点在桌面契约守卫 KNOWN_BACKEND_GAPS 中声明为"后端未实现"，
--- 现按 O2OA CMS 核心实体语义建表 + 实装 list handler，使对应视图可操作而非降级横幅。
+-- 现按 CMS 核心实体语义建表 + 实装 list handler，使对应视图可操作而非降级横幅。
 
 CREATE TABLE IF NOT EXISTS "x_cms_column" (
     "id" TEXT PRIMARY KEY,

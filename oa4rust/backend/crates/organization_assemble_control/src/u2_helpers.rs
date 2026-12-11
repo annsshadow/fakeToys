@@ -158,7 +158,7 @@ pub fn list_ok(rows: Vec<Value>) -> HandlerResult {
     )))
 }
 
-/// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+/// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 pub fn list_ok_legacy(rows: Vec<Value>) -> HandlerResult {
     let count = rows.len() as i64;
     Ok(Json(ActionResult::legacy_success(

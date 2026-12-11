@@ -363,13 +363,13 @@ mod tests {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// plan002 U2：o2server o2server 契约端点（u2 模块）行为测试
+// plan002 U2：契约端点（u2 模块）行为测试
 //
 // 这些测试编码业务意图而非仅行为：
 //  1. 归一化查重——同主键/同内容重复创建不产生新行（review/read/record/attachment/documentversion）；
 //  2. IDOR 门禁——跨引用参数不匹配归属时必须拒绝而非静默删除（attachment/taskcompleted）；
 //  3. 状态机事务性——read processing 迁移、snap suspend、task expire、v3 retract 均在事务内迁移状态；
-//  4. JSONB 路径寻址——applicationdict/data 的 create/update/delete 遵循 o2server 异常语义。
+//  4. JSONB 路径寻址——applicationdict/data 的 create/update/delete 遵循既定异常语义。
 // ═══════════════════════════════════════════════════════════════════
 
 #[cfg(test)]
@@ -619,7 +619,7 @@ mod u2_contract {
         assert_eq!(s, StatusCode::OK);
         assert_eq!(
             v["type"], "error",
-            "o2server ExceptionDataAlreadyExist 语义"
+            "ExceptionDataAlreadyExist 语义"
         );
         let (s, v) = send_raw_as(
             Method::POST,

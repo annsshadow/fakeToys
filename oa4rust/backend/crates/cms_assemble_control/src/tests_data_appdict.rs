@@ -5,7 +5,7 @@
 //!
 //! 三层：
 //!   1. 路由可达性：mock_pool 无法建连，请求命中路由后返回 500/415，
-//!      断言 ≠404 且 ≠405 即证明路由已按 o2server 段序注册且动词正确；
+//!      断言 ≠404 且 ≠405 即证明路由已按既定段序注册且动词正确；
 //!      Router 构建本身校验路径唯一性——通配归一化若产生冲突将直接 panic。
 //!   2. 门禁单元测试：直接调用写 handler，DB 不可用时门禁 fail-closed
 //!      返回 Internal（拒绝放行），证明写端点不存在"未授权直通"。
@@ -102,7 +102,7 @@ mod data_appdict_tests {
 
     #[tokio::test]
     async fn data_write_methods_aligned() {
-        // 基座全动词（o2server ActionUpdate/Create/DeleteWithDocument）
+        // 基座全动词（ActionUpdate/Create/DeleteWithDocument）
         for method in ["PUT", "POST", "DELETE"] {
             let st = status_of(method, "/data/document/d-1", Some(json!({"k": "v"}))).await;
             assert!(reachable(st), "{method} /data/document/d-1 -> {st}");
@@ -121,7 +121,7 @@ mod data_appdict_tests {
 
     #[tokio::test]
     async fn appdict_routes_reachable() {
-        // 认证族：o2server 段序 {appDictFlag}/appInfo/{appInfoFlag}[/{pathN}/]{data}
+        // 认证族：既定段序 {appDictFlag}/appInfo/{appInfoFlag}[/{pathN}/]{data}
         assert_eq!(
             status_of(
                 "GET",
@@ -186,7 +186,7 @@ mod data_appdict_tests {
             )
             .await
         ));
-        // 路径级 PUT/POST/DELETE + 两类别名（o2server 仅深度 ≥2 即 3 段起提供 mockputtopost）
+        // 路径级 PUT/POST/DELETE + 两类别名（仅深度 ≥2 即 3 段起提供 mockputtopost）
         let leaf = format!("{base}/p0/p1/p2/data");
         for method in ["PUT", "POST"] {
             assert!(
@@ -198,7 +198,7 @@ mod data_appdict_tests {
         assert!(reachable(
             status_of("GET", &format!("{leaf}/mockdeletetoget"), None).await
         ));
-        // 深度 1（2 段）不应注册 mockputtopost —— 与 o2server 一致无此路由
+        // 深度 1（2 段）不应注册 mockputtopost —— 与既有契约一致无此路由
         assert_eq!(
             status_of(
                 "POST",

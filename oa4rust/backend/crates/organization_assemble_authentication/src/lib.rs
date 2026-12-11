@@ -45,7 +45,7 @@ pub fn organization_assemble_authentication_router() -> Router {
     Router::new()
         .route("/organization/assemble/authentication/person/{id}/icon", get(person_id_icon))
         .route("/organization/assemble/authentication/identity/{id}", get(identity_id))
-        // ══ o2server x_organization_assemble_authentication 契约补齐（u2）═════
+        // ══ 认证域契约补齐（u2）═════
         // AuthenticationAction（类路径 authentication）
         .route(
             "/organization/assemble/authentication/authentication/mode",

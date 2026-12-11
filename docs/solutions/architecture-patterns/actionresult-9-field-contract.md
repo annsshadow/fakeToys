@@ -16,7 +16,6 @@ resolution_type: code_fix
 tags: [actionresult, frontend-contract, serialization, oa4rust]
 related_components:
   - oa4rust/crates/shared/src/response.rs
-  - oa/o2web/source/x_init/src/common/action.js
 applies_when:
   - "Adding new API endpoints to oa4rust"
   - "Migrating data access layers (SQLx → SeaORM)"
@@ -27,7 +26,7 @@ applies_when:
 
 ## Context
 
-The frontend `o2web` uses `action.js` which extracts `json.data` from every API response. The Rust backend must return exactly 9 fields in the `ActionResult<T>` envelope, or the frontend breaks silently. This contract is non-negotiable — it is the primary API surface between Rust and the existing Java-agnostic frontend.
+The frontend extracts `json.data` from every API response. The Rust backend must return exactly 9 fields in the `ActionResult<T>` envelope, or the frontend breaks silently. This contract is non-negotiable — it is the primary API surface between backend and frontend.
 
 ## Guidance
 
@@ -108,7 +107,7 @@ return Err(AppError::BadRequest("name is required".to_string()));
 - The frontend `action.js` does `const result = await fetch(...); const data = result.json().data;`
 - If the response shape changes, the frontend silently gets `undefined` instead of data
 - This caused the "fakeToys" project name — the initial migration produced responses that the frontend couldn't parse
-- The 9-field structure is a contract with the entire o2web frontend ecosystem
+- The 9-field structure is a contract with the entire frontend ecosystem
 
 ## When to Apply
 
@@ -126,6 +125,6 @@ return Err(AppError::BadRequest("name is required".to_string()));
 
 - [SeaORM Dual-Pool Coexistence](seaorm-dual-pool-coexistence.md)
 - [Input Validation Pattern](../best-practices/input-validation-pattern.md)
-- **Source:** `oa/o2web/source/x_init/src/common/action.js` (frontend consumer)
+- **Source:** frontend response consumer (`json.data`)
 - **Struct:** `oa4rust/crates/shared/src/response.rs`
 - **Behavior compare:** `oa4rust/tests/behavior_compare.rs` (+ `behavior-compare` job in `oa4rust/.github/workflows/ci.yml`); route inventory 4,573 registrations / 4,155 unique paths per `docs/audits/2026-08-24-002-final-coverage-sweep.md`

@@ -78,7 +78,7 @@ use crate::{
     get_express_config, get_express_status, list_organization_units, sync_organization_data,
 };
 
-/// plan002 U2：路由对齐 o2server x_organization_assemble_express 契约路径
+/// plan002 U2：路由对齐 organization_assemble_express 契约路径
 /// （/{resource}/...，与 control/express 等 crate 的既有注册互不冲突：
 /// GET /person/{flag}、GET /unit/list 已被 control 占用，
 /// 本模块仅注册其余方法+路径组合）。

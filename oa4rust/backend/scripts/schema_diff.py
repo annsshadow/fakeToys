@@ -31,7 +31,7 @@ information_schema，比对「迁移声明类型」与「live 实际类型」，
 
 或直接本脚本连库（需 psql 可执行）：
 
-    python schema_diff.py --host 127.0.0.1 --port 5432 --user o2server \
+    python schema_diff.py --host 127.0.0.1 --port 5432 --user oa4rust \
         --password <pw> --db oa4rust --migrations oa4rust/backend/migrations
 
 退出码：0 = 无「列缺失」；1 = 有列缺失（live 未应用该迁移）。

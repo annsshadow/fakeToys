@@ -74,7 +74,7 @@ pub(crate) fn session_response<T: Serialize>(
     )
 }
 
-/// 匿名（无任何凭据）whoami 负载，字段对齐 O2OA v9 o2server 匿名响应。
+/// 匿名（无任何凭据）whoami 负载，字段匹配本系统既定 API 响应契约形状。
 fn anonymous_whoami_map() -> serde_json::Map<String, Value> {
     let mut map = serde_json::Map::new();
     map.insert(
@@ -451,7 +451,7 @@ pub async fn logout(
 ///
 /// 从会话解析当前用户身份，按 unique_id 查询数据库（不再取首条记录）。
 /// 凭据语义（对齐计划 R3，不回退 Bearer）：
-/// - 完全无凭据 → 匿名 200（o2server 行为，前端首访/探测）。
+/// - 完全无凭据 → 匿名 200（既定契约行为，前端首访/探测）。
 /// - 凭据存在但无效（空/过期/篡改，或 Cookie 存在故不回退 Bearer）→ 401。
 #[allow(non_snake_case)]
 #[rustfmt::skip]
@@ -496,7 +496,7 @@ pub async fn whoami(
 
     match row {
         Some(row) => {
-            // 字段集对齐 O2OA v9 o2server GET /authentication（whoami）实测响应
+            // 字段集对齐 GET /authentication（whoami）实测响应
             // （plan002 U2 行为对齐，基准见 docs/audits/2026-08-24-001-behavior-compare-first-run.md）。
             let id: String = row.get("id");
             let unique_id: String = row.get("unique_id");
@@ -566,7 +566,7 @@ pub async fn whoami(
             map.insert("createTime".to_string(), Value::String(String::new()));
             map.insert("updateTime".to_string(), Value::String(String::new()));
             map.insert("sequence".to_string(), Value::String(String::new()));
-            // o2server 非分页端点信封实测：size=-1、count=0
+            // 非分页端点信封实测：size=-1、count=0
             Ok(Json(ActionResult::legacy_success(
                 Value::Object(map),
                 0,
@@ -1013,7 +1013,7 @@ pub async fn captcha_verify(captcha_id: &str, answer: &str) -> Result<bool, AppE
 
 /// 构建认证模块路由
 ///
-/// 契约路径（o2server AuthenticationAction 对齐）：
+/// 契约路径（AuthenticationAction 对齐）：
 ///   POST   /authentication            登录
 ///   DELETE /authentication            登出
 ///   GET    /authentication            当前用户

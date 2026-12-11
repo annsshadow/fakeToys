@@ -1,8 +1,8 @@
 # oa4rust 行为对比 · 组织人员域共享种子（Java 侧调用序列）
 
-- 目标容器：`oa4rust-o2server` → 宿主 `http://127.0.0.1:18080`
+- 目标容器：`oa4rust-reference` → 宿主 `http://127.0.0.1:18080`
 - 认证：`POST /x_organization_assemble_authentication/jaxrs/authentication`
-  体 `{"credential":"xadmin","password":"o2oa@2022"}` → `data.token`；
+  体 `{"credential":"xadmin","password":"${SEED_PASSWORD}"}` → `data.token`；
   后续请求头 `x-token: <token>`、`Content-Type: application/json`。
 - 标识符字面值依据：全量驱动 `tests/behavior_compare.rs` 不做占位符替换，
   `{flag}`/`{personFlag}` 等**原样进入 URL**（percent-encode 传输、服务端 decode），
@@ -21,7 +21,7 @@
 POST /x_organization_assemble_authentication/jaxrs/authentication
 Content-Type: application/json
 
-{"credential":"xadmin","password":"o2oa@2022"}
+{"credential":"xadmin","password":"${SEED_PASSWORD}"}
 ```
 
 ## 2. 单元 ×2（支撑 unit/list/{flag}/… 与 unitattribute/list/unit/{flag}）
@@ -127,7 +127,7 @@ DELETE /x_organization_assemble_control/jaxrs/unit/{unitId}      ← 共 2 个
 
 ### 不可用端点（返回404）
 
-以下端点在探测时返回404，可能原因：o2server 容器需要重新初始化，或 v9 路由规则变更。
+以下端点在探测时返回404，可能原因：参考容器需要重新初始化，或 v9 路由规则变更。
 
 - `/x_organization_assemble_control/jaxrs/unit/list/all` 及所有 org control 端点
 - `/x_cms_assemble_control/jaxrs/categoryinfo/list/app/{id}`
@@ -137,7 +137,7 @@ DELETE /x_organization_assemble_control/jaxrs/unit/{unitId}      ← 共 2 个
 
 ### 待办
 
-- 重新初始化 o2server 容器后重跑探测矩阵
+- 重新初始化参考容器后重跑探测矩阵
 - 补充 category/forum 的 Java 侧创建路径验证
 - 验证 meeting 的 flag 解析链（仅认 UUID 主键的实体标记为"不可种"）
 

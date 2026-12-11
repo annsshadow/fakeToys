@@ -50,7 +50,7 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 | U6 | 存储后端三项（文件/BBS 附件/Office 格式） | P2 | oa4rust | ✅ BlobStorage 抽象（FS/DB 双后端）+ xlsx/pptx 预览落地；BBS 经核验为纯查询端点、无上传面可接（接线点已注释） |
 | U7 | 认证与消息增强三项 | P2 | oa4rust | ✅ 三项全部完成（异步队列 / LDAP 自动同步 / Redis 分布式限流，均 env 门控） |
 | U8 | 接口规范与依赖清理两项 | P2 | oa4rust | ✅ securitySchemes 完成；SQLx 底层移除经分析**否决**——sea-orm 核心依赖 sqlx，替换等于重写 ORM，workspace 直接依赖清零的目标已达成 |
-| U9 | 测试体系增强四项 | P2 | oa4rust | ✅ 四项全部交付：行覆盖率基建 + 深度集成场景 + 主流程缺 .await 缺陷修复 + **Java 行为对比接入 CI**（behavior-compare job：o2server 容器 + 1000s 就绪探针 + postgres + u2_probe 冒烟，continue-on-error 因外部依赖）；生成器脚本纳入版本控制（解 U8 运维风险） |
+| U9 | 测试体系增强四项 | P2 | oa4rust | ✅ 四项全部交付：行覆盖率基建 + 深度集成场景 + 主流程缺 .await 缺陷修复 + **Java 行为对比接入 CI**（behavior-compare job：oa-server 容器 + 1000s 就绪探针 + postgres + u2_probe 冒烟，continue-on-error 因外部依赖）；生成器脚本纳入版本控制（解 U8 运维风险） |
 | U10 | 待核验小项五条 | P3 | oa4rust | ✅ 核验完毕（2 关闭 / 3 维持遗留） |
 | U11 | Linux 文档精修四项 | P2 | linux-docs | ✅ 四项全部交付：L11.3/L11.4 完成（链接/格式审计）；L11.1 恢复管线自动化并**清零全部 ~3400 受损文件**（乱码签名行 -98%+，329+ 失败行留档待人工逐文件对上游 RST 校正——属独立人工脚本工程，非本轮范围）；L11.2 并入恢复管线覆盖 |
 | U12 | 模块卡片文档深度填充 | P3 | oa-docs | ✅ 55/55 张全部完成 Key Flows + Rust Dependencies |
@@ -88,7 +88,7 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 
 ### U3. 影子流量灰度验证与切流执行（P1）
 
-**来源：** `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` U4.3；`docs/archived-plans/2026-08-13-001-feat-oa4rust-seaorm-entity-parity.md` Remaining Work #6
+**来源：** `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` U4.3；`docs/archived-plans/2026-08-13-001-feat-oa4rust-seaorm-entity-alignment.md` Remaining Work #6
 
 **现状：** 灰度脚手架全部就绪（`deploy/nginx.conf`、`toggle_module.sh`、`shadow-traffic.sh`、`rollback-playbook.md`、`gray-release-playbook.md`），但影子流量观察与切流从未实际执行。
 
@@ -216,8 +216,8 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 **来源：** `docs/archived-plans/2026-08-20-001-feat-oa4rust-remaining-gap-closure-plan.md` Deferred
 
 **内容：**
-- `docs/oa/modules/o2server/` 55 张模块卡片的 Key Flows、Dependencies 等字段深度填充（REST Endpoints 已于 62d67e1d 填充）
-- `docs/oa/modules/o2web/` 组件卡片填充
+- `docs/oa/modules/oa-server/` 55 张模块卡片的 Key Flows、Dependencies 等字段深度填充（REST Endpoints 已于 62d67e1d 填充）
+- `docs/oa/modules/oa-web/` 组件卡片填充
 
 **Verification:** 抽查卡片字段非空且与代码一致；`docs/oa/README.md` 链接可解析。
 
@@ -238,8 +238,8 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 - **审计执行计划:** [docs/archived-plans/2026-08-21-001-feat-plans-status-audit-plan.md](2026-08-21-001-feat-plans-status-audit-plan.md)
 - 来源计划：`docs/plans/` 下 18 份（详见各条目标注）
   - 相关经验：`docs/solutions/best-practices/single-source-of-truth-migration-status.md`
-  - 收官复盘：`docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
-  - 残差需求：`docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md`
+  - 收官复盘：`docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
+  - 残差需求：`docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md`
 
 ## 实现情况更新（2026-08-25）
 
@@ -249,9 +249,9 @@ origin: docs/brainstorms/2026-08-21-plans-status-audit-and-consolidation-require
 
 - U1–U2、U4–U12 全部关闭（见各单元 08-21 执行结论 + 08-24 终扫）
 - U2 收官由 `docs/audits/2026-08-24-002-final-coverage-sweep.md`（2026-08-24，清单 generated_at=2026-08-23）定稿：总覆盖 **99.77%**（3085/3092 唯一端点），28/30 模块 100%
-- U9 Java 行为对比接入 CI：`oa4rust/.github/workflows/ci.yml` 新增 `behavior-compare` job（o2server 容器 + 1000s 就绪探针 + postgres + u2_probe 冒烟，`BEHAVIOR_COMPARE=1` 条件执行，Java 不可达时 SKIP）
+- U9 Java 行为对比接入 CI：`oa4rust/.github/workflows/ci.yml` 新增 `behavior-compare` job（oa-server 容器 + 1000s 就绪探针 + postgres + u2_probe 冒烟，`BEHAVIOR_COMPARE=1` 条件执行，Java 不可达时 SKIP）
 
-### oa4rust 仍不能完全替代 o2server 的残差（截至 2026-08-25）
+### oa4rust 仍不能完全替代 oa-server 的残差（截至 2026-08-25）
 
 1. **U3 影子流量灰度验证与切流**：脚本就绪，需生产环境 + ≥2 周观察期，外部阻塞（唯一真正的"可替代"判定阻断项）
 2. **3 条真实缺失端点**（`final-coverage-sweep.md` §四）：`processplatform_assemble_surface` 2 条、`bbs_assemble_control` 1 条——零星端点，逐条可补齐

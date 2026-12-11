@@ -5,7 +5,7 @@
 //
 // Parity regression suite (Phase 4 U4.1).
 //
-// For each o2server 路径注解 mapped in docs/audits/interface-alignment-report.json,
+// For each 接口路径注解 mapped in docs/audits/interface-alignment-report.json,
 // this file contains a test that verifies the the corresponding Rust axum route
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
@@ -4482,7 +4482,7 @@ use tower::util::ServiceExt;
             "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/mobile/check (POST)"
         );
     }
-    // skipped: request path not representable as a URI (o2server parity quirk): /attendance/assemble/control/v2/mobile/check/ from/out (POST)
+    // skipped: request path not representable as a URI (parity quirk): /attendance/assemble/control/v2/mobile/check/ from/out (POST)
 
     #[tokio::test]
     async fn parity__attendance_assemble_control__v2_mobile_check_from_out_1() {

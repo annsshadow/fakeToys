@@ -77,7 +77,7 @@ impl Drop for TestContext {
 
 async fn drop_database(db_name: &str) -> anyhow::Result<()> {
     let base_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/postgres".to_string());
     let url = url::Url::parse(&base_url).context("invalid DATABASE_URL")?;
     let host = url.host_str().context("no host in DATABASE_URL")?;
     let port = url.port().unwrap_or(5432);
@@ -227,7 +227,7 @@ pub async fn setup_postgres_database(test_db_name: &str) -> anyhow::Result<Pool>
     dotenvy::dotenv().ok();
 
     let base_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/postgres".to_string());
 
     info!(db = %test_db_name, "setting up PostgreSQL integration test database");
 
@@ -330,7 +330,7 @@ fn build_mysql_url(
 
 fn init_mysql_database(db_name: &str) -> anyhow::Result<TestPool> {
     let base_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "mysql://o2server:password@localhost:3306/oa4rust".to_string());
+        .unwrap_or_else(|_| "mysql://oa4rust:password@localhost:3306/oa4rust".to_string());
 
     let url = url::Url::parse(&base_url).context("invalid DATABASE_URL")?;
     let host = url

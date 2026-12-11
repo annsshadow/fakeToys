@@ -22,7 +22,7 @@ use crate::session::SessionManager;
 // ──────────────────────────────────────────────────────────────────────────────
 // CORS 中间件
 //
-// 允许 o2web 前端跨域访问，支持凭据（Authorization/Cookie）。
+// 允许前端跨域访问，支持凭据（Authorization/Cookie）。
 // 允许常用读写方法，允许 Authorization/Content-Type 头。
 // ──────────────────────────────────────────────────────────────────────────────
 pub fn cors_middleware() -> CorsLayer {
@@ -176,7 +176,7 @@ pub(crate) fn path_starts_with_segment(path: &str, prefix: &str) -> bool {
 /// 需要 admin 角色。自服务端点（改密、头像）豁免。
 pub(crate) fn requires_admin(method: &axum::http::Method, path: &str) -> bool {
     if matches!(method.as_str(), "POST" | "PUT" | "DELETE") {
-        // 自服务写豁免：旧路径两支 + o2server 契约别名同权形态（2026-10-24 R1）。
+        // 自服务写豁免：旧路径两支 + 契约别名同权形态（2026-10-24 R1）。
         // 别名漏豁免的后果：契约客户端改自己的密码/传头像要被 admin 权——
         // 与旧路径行为不一致（旧径这两支登录即可）。
         if path_starts_with_segment(path, "/person/password")
@@ -542,7 +542,7 @@ pub async fn error_handler(err: AppError, _request: Request<Body>) -> Response {
 //
 // 钉死两类事实，防止破坏性写端点被误改回匿名可达：
 // 1. 破坏性写端点（批量删附件/清缓存/登出/头像资源删除/控制表写）必须要求会话；
-// 2. 只读批量查询端点保持匿名可达（o2server 行为对齐 R401J200）。
+// 2. 只读批量查询端点保持匿名可达（与既定契约对齐，R401J200）。
 // ──────────────────────────────────────────────────────────────────────────────
 #[cfg(test)]
 mod security_audit_tests {
@@ -592,7 +592,7 @@ mod security_audit_tests {
             "/processplatform/assemble/surface/attachment/batch/delete/manage",
             // AI 线索删除（owner 门禁）
             "/ai/chat/delete/some-clue",
-            // 破坏性维护作业/写端点（2026-10-13 二轮复核：原 o2server 对齐豁免误放，
+            // 破坏性维护作业/写端点（2026-10-13 二轮复核：原契约对齐豁免误放，
             // handler 均为 admin 门禁，移出豁免后未认证 401 而非 500）
             "/attendance/assemble/control/dingding/all",
             "/attendance/assemble/control/qywx/all",
@@ -611,7 +611,7 @@ mod security_audit_tests {
         }
     }
 
-    /// 源自 o2server 对齐的只读批量查询豁免表。
+    /// 源自既定契约对齐的只读批量查询豁免表。
     /// R656 起头像读 /person/icon/* 收敛为需认证（匿名盲读已修），
     /// 该端点不再匿名豁免；其余仍是前端未登录态可达的批量查询。
     #[test]
@@ -628,7 +628,7 @@ mod security_audit_tests {
         for path in readonly {
             assert!(
                 is_auth_exempt(path),
-                "只读端点 {path} 应保持匿名可达（o2server 对齐）"
+                "只读端点 {path} 应保持匿名可达（契约对齐）"
             );
         }
         // 源码为准：R656 后头像读需登录，且不得被任何通配豁免误放行。
@@ -639,7 +639,7 @@ mod security_audit_tests {
     }
 }
 
-// o2server 契约路径别名 ↔ 旧路径 的中间件判定 parity（2026-10-24 R1）
+// 契约路径别名 ↔ 旧路径 的中间件判定 parity（2026-10-24 R1）
 //
 // 别名路由（/organization/assemble/personal/*）在三个 crate 里原样委托
 // 旧路径（/person/*、/reset/*）的同一 handler。路由层 parity 由

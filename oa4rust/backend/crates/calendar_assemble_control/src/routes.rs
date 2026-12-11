@@ -10,7 +10,7 @@ use crate::{get_control_config, list_control_calendars, update_control_config};
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     axum::Router::new()
-        // ── 控制面配置（既有 3 条，非 o2server 清单路径）──
+        // ── 控制面配置（既有 3 条，非契约清单路径）──
         .route(
             "/calendar_assemble_control/get/control/config",
             get(get_control_config),
@@ -23,7 +23,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/calendar_assemble_control/update/control/config",
             get(update_control_config),
         )
-        // ════════ plan002 U2：x_calendar_assemble_control o2server 全集 31 条对齐 ═════════
+        // ════════ plan002 U2：契约全集 31 条对齐 ═════════
         // 注册顺序须在 Extension(pool) 层之前，确保处理器能取到连接池。
         .route(
             "/calendar_assemble_control/calendar",

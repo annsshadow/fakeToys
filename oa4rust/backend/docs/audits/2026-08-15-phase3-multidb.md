@@ -27,7 +27,7 @@
 
 `crates/shared/src/db.rs` 中两个池构造器均为 Postgres 写死：
 
-- `shared/src/db.rs:21` — `pub async fn create_pool() -> Result<Pool, DbError>`，内部用 `deadpool_postgres::Config` + `NoTls`，默认 `postgres://o2server:password@localhost:5432/oa4rust`。
+- `shared/src/db.rs:21` — `pub async fn create_pool() -> Result<Pool, DbError>`，内部用 `deadpool_postgres::Config` + `NoTls`，默认 `postgres://oa4rust:password@localhost:5432/oa4rust`。
 - `shared/src/db.rs:55` — `pub async fn create_sea_orm_pool() -> Result<DatabaseConnection, DbError>`，用 `sea_orm::Database::connect(ConnectOptions)`，但其底层 feature 为 `sqlx-postgres`（见 `Cargo.toml:233`）。
 
 **关键事实：** 架构上已是"双池并存"，但**没有任何后端抽象层**来选择/切换后端——两个池都只能连 Postgres。

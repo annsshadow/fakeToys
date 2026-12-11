@@ -108,7 +108,7 @@ async fn case_attendance_post(client: &Client, base: &str, auth: &str, pool: &Ar
 }
 
 async fn case_attendance_get_variant(client: &Client, base: &str, auth: &str) {
-    // GET 与 POST 共用 handler（o2server 端该端点为 GET 无 body）。
+    // GET 与 POST 共用 handler（参考端该端点为 GET 无 body）。
     let raw = send(
         client,
         auth,

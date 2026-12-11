@@ -395,7 +395,7 @@ pub async fn article_create(
     ))))
 }
 
-// ── cms/core/entity/* 斜杠路径家族（前端 o2server 斜杠口径补齐，查真实表 093 迁移）──
+// ── cms/core/entity/* 斜杠路径家族（前端斜杠口径补齐，查真实表 093 迁移）──
 /// 每表显式列映射：键名与 create/save payload 的 camelCase 口径一致；
 /// 时间戳走 ::text（tokio-postgres 在本栈里 NaiveDateTime 不实现 FromSql）。
 async fn list_cms_entity_table(

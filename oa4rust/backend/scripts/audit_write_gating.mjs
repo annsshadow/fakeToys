@@ -893,7 +893,7 @@ const rb = new Map();
 const rAnon = [], rAuthNoSession = [], rUnparsable = [], rMacro = [];
 const routeMatrix = []; // 全 7 桶逐条留档，见下方 write_routes_matrix.tsv 的说明
 // R 桶按**注册方法**分母（POST/PUT/DELETE/PATCH），所以「handler 体内只有 SELECT、
-// 却被挂在写方法上」的 o2server 只读详情档也算 R7——它们是信息面，不是落笔面。
+// 却被挂在写方法上」的只读详情档也算 R7——它们是信息面，不是落笔面。
 // 本段按体内是否含写 SQL 再切一刀，把 R4/R6/R7 的**真行动面**与「只读挂写方法」分开计数，
 // 免得待修队列被虚报（第十批 surface applicationdict 正式路由 24 条就是这么被算进 R7 的）。
 // 保守口径：只看本函数体内 SQL，经 helper/跨函数落笔不在此判据内（故只读名单要抽查后才销账）。

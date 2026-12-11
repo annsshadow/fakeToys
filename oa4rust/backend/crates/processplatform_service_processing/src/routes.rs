@@ -126,7 +126,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/service/processing/workcompleted/merge/{flag}", post(crate::workcompleted_flag_merge))
         .route("/processplatform/service/processing/workcompleted/rollback/{flag}", get(crate::workcompleted_flag_rollback))
         .route("/processplatform/service/processing/workcompleted/process/{processFlag}", get(crate::workcompleted_process_processFlag))
-        // ── plan002 U2：o2server o2server 契约端点（u2 模块，121 端点闭合）────────
+        // ── plan002 U2：契约端点（u2 模块，121 端点闭合）────────
         .route("/processplatform/service/processing/applicationdict/{id}", put(u2::dict_edit))
         .route("/processplatform/service/processing/applicationdict/{id}/{p0}/data", put(u2::dict_set_1).post(u2::dict_set_1).delete(u2::dict_del_1))
         .route("/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/data", put(u2::dict_set_2).post(u2::dict_set_2).delete(u2::dict_del_2))

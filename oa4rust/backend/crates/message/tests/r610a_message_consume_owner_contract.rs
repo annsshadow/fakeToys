@@ -15,7 +15,7 @@ const SCRATCH_MARK: &str = "oa_r610a_message_owner_mark";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
     let mut cfg: deadpool_postgres::tokio_postgres::Config = url.parse().expect("DATABASE_URL");
     cfg.dbname(dbname);
     let mgr = Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
