@@ -27,7 +27,7 @@
             <tbody>
               <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
                 <td>
-                  <span class="work-title">{{ displayTodoTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
+                  <span class="work-title">{{ readableStartedTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
                   <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
                 </td>
                 <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
@@ -91,6 +91,11 @@ function displayNodeName(value: unknown): string {
   if (known) return known
   if (isRawProcessKey(raw) || !/[\u4e00-\u9fa5]/.test(raw)) return '—'
   return raw
+}
+/** t241：标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
+function readableStartedTitle(title?: string, processName?: string): string {
+  const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))
+  return displayTodoTitle(kept.join(' ') || title, processName)
 }
 // t162：work_status 只回 completed / pending / 空串；中文字典唯一来源是 utils/taskStatus.ts，本页不建第二份。
 function workStatusOf(w: StartedRow): string { return String(w.workStatus ?? w.work_status ?? '') }
