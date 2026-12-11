@@ -13,7 +13,7 @@
 # B8 批3 移出（判据/影响面/回滚见 §15.3）：
 #   t2|meeting|create_meeting —— creator 改为会话派生（原采信请求体，实测冒名落库）
 #   t2|organization|group_list_object / unit_list_level_name_object —— 用例承载字段修正 + 种子补齐后，
-#   确认是 o2server 契约的匿名目录查询：升级为 public-read（正控制对象 id + 禁姓名/手机 PII canary）
+#   确认是既定契约的匿名目录查询：升级为 public-read（正控制对象 id + 禁姓名/手机 PII canary）
 # 假绿根修批移出（判据/影响面见 f2e-endpoint-tracker.md「假绿根修」）：
 #   t2|program_center|warnlog_create —— field 改为真实归属列 creator_person，行由真实 POST 产出
 

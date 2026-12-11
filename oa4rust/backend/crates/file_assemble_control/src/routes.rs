@@ -192,7 +192,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/recycle/delete/{id}", delete(recycle_id_delete))
         .route("/file/assemble/control/update/control/config", put(update_control_config))
         .route("/file/core/entity/file/update/{id}", put(update_file_entity))
-        // ══════ plan002 U2：o2server 端点全量闭合（真实 o2server 路径） ══════
+        // ══════ plan002 U2：端点全量闭合（真实契约路径） ══════
         // anonymous/file 族
         .route("/anonymous/file/{id}/download", get(anonymous_file_id_download).post(anonymous_file_id_download))
         .route("/anonymous/file/{id}/download/stream", post(anonymous_file_id_download_stream))

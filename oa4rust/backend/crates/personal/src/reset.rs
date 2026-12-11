@@ -23,7 +23,7 @@ use auth::password::hash_password;
 ///
 /// 背景：`reset_password` handler 被两条路由共用——PUT `/reset`（在
 /// `AUTH_EXEMPT_PATHS`，自服务重置流程须认证前置可用，匿名流走这条，**不能动**）
-/// 与 POST `/reset/mockputtopost`（o2server mock-PUT-to-POST 别名，不在豁免
+/// 与 POST `/reset/mockputtopost`（mock-PUT-to-POST 别名，不在豁免
 /// 表内 ⇒ 中间件本就要求会话可达）。若在共享 handler 内加门会打断可用的匿名
 /// 重置流，故仅在别名路由上加 wrapper 收门（纵深防御），PUT 规范路径不受影响。
 pub(crate) fn require_session(
@@ -156,7 +156,7 @@ pub struct ResetPasswordRequest {
     pub password: String,
 }
 
-// --- 处理器（o2server ResetAction 契约路径） ---
+// --- 处理器（ResetAction 契约路径） ---
 
 /// GET /reset/check/credential/{credential}
 ///

@@ -753,7 +753,7 @@ mod u2_tests {
         assert_ne!(del, StatusCode::NOT_FOUND);
     }
 
-    /// 同一路径的 GET 与 POST 必须都路由到下载 handler（o2server download/postDownload 对）。
+    /// 同一路径的 GET 与 POST 必须都路由到下载 handler（download/postDownload 对）。
     #[tokio::test]
     async fn u2_same_path_multi_method_routing() {
         let path = "/attachment/a-1/download";

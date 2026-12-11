@@ -16,7 +16,7 @@ use auth::SessionManager;
 use base64::Engine;
 use uuid::Uuid;
 
-// 允许的 MIME 类型白名单（o2server 契约：jpeg/png/webp）
+// 允许的 MIME 类型白名单（契约：jpeg/png/webp）
 const ALLOWED_MIME_TYPES: &[&str] = &["image/jpeg", "image/png", "image/webp"];
 
 // 最大文件大小（5MB）

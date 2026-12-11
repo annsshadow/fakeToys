@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾 (part 3): person 剩余 27 个端点。
 //!
-//! 对齐 o2server x_organization_assemble_express PersonAction 其余方法：
+//! 对齐 PersonAction 其余方法：
 //! login/after、login/recent、pair/identity、detail、各 object 变体、
 //! person sub/sup direct/nested、unit sub/nested(+like)、personattribute 关联查询。
 //! 约定沿用 endpoints.rs 模块注释；GET /person/{flag} 由 control crate
@@ -42,7 +42,7 @@ async fn login_after(
     objects: bool,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
     let Some(date) = string_field(&body, "date") else {
-        // o2server：date 为 null 时返回空 Wo.personList
+        // 既定契约：date 为 null 时返回空 Wo.personList
         return Ok(AxumJson(ActionResult::legacy_success(
             named_list("personList", &[]),
             0,
@@ -81,7 +81,7 @@ async fn login_after(
     }
 }
 
-/// POST /person/list/login/after (o2server ActionListLoginAfter)。
+/// POST /person/list/login/after (ActionListLoginAfter)。
 pub async fn person_list_login_after(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -151,7 +151,7 @@ async fn login_recent(
     }
 }
 
-/// POST /person/list/login/recent (o2server ActionListLoginRecent)。
+/// POST /person/list/login/recent (ActionListLoginRecent)。
 pub async fn person_list_login_recent(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -169,7 +169,7 @@ pub async fn person_list_login_recent_object(
 
 // ── pair / detail ─────────────────────────────────────────────────────────────
 
-/// POST /person/list/pair/identity (o2server ActionListPairIdentity)：
+/// POST /person/list/pair/identity (ActionListPairIdentity)：
 /// 输入顺序保持的 identity→person 配对，未命中 person 为 null。
 pub async fn person_list_pair_identity(
     pool: Extension<Pool>,
@@ -226,7 +226,7 @@ pub async fn person_list_pair_identity(
     )))
 }
 
-/// POST /person/detail/{flag} (o2server ActionDetail)：人员 + 身份/组织(含递归上级)/
+/// POST /person/detail/{flag} (ActionDetail)：人员 + 身份/组织(含递归上级)/
 /// 职务/群组(含递归上级)/角色/个人属性。fetch* 开关默认 true，显式 false 时清空对应列表。
 pub async fn person_detail_flag(
     pool: Extension<Pool>,
@@ -445,7 +445,7 @@ pub async fn person_detail_flag(
 
 // ── group / identity / role 的 object 变体 ────────────────────────────────────
 
-/// POST /person/list/group/object (o2server ActionListWithGroupObject)。
+/// POST /person/list/group/object (ActionListWithGroupObject)。
 pub async fn person_list_group_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -457,7 +457,7 @@ pub async fn person_list_group_object(
     person_flag_objects(pool, body, "groupList", SQL).await
 }
 
-/// POST /person/list/identity/object (o2server ActionListWithIdentityObject)。
+/// POST /person/list/identity/object (ActionListWithIdentityObject)。
 pub async fn person_list_identity_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -468,7 +468,7 @@ pub async fn person_list_identity_object(
     person_flag_objects(pool, body, "identityList", SQL).await
 }
 
-/// POST /person/list/role/object (o2server ActionListWithRoleObject)。
+/// POST /person/list/role/object (ActionListWithRoleObject)。
 pub async fn person_list_role_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -508,7 +508,7 @@ const ATTR_PERSON_BASE: &str = "FROM x_org_person p \
      WHERE p.deleted_at IS NULL AND a.attribute_key = $1 \
        AND ($2::text IS NULL OR a.attribute_value = $2)";
 
-/// POST /person/list/personattribute (o2server ActionListWithPersonAttribute，
+/// POST /person/list/personattribute (ActionListWithPersonAttribute，
 /// Wi{name, attribute})：拥有指定属性名(与可选属性值)的人员。
 pub async fn person_list_personattribute(
     pool: Extension<Pool>,
@@ -531,7 +531,7 @@ async fn attr_persons(
     objects: bool,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
     let Some(name) = string_field(&body, "name") else {
-        // o2server：name 为空直接返回空结果
+        // 既定契约：name 为空直接返回空结果
         return Ok(AxumJson(ActionResult::legacy_success(
             named_list("personList", &[]),
             0,

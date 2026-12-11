@@ -414,7 +414,7 @@ pub fn correlation_service_processing_router() -> Router {
         .route("/correlation/service/processing/{id}", get(get_correlation))
         .route("/correlation/service/processing/create", post(create_correlation))
         // 前端（packages/apis index.ts:374-379）以 PUT save、DELETE delete/unlink
-        // 调用；o2server 同一能力另有 POST。同一 handler 注册两种方法，避免 405。
+        // 调用；同一能力另有 POST。同一 handler 注册两种方法，避免 405。
         .route(
             "/correlation/service/processing/save/{id}",
             post(save_correlation).put(save_correlation),
@@ -429,8 +429,8 @@ pub fn correlation_service_processing_router() -> Router {
             "/correlation/service/processing/unlink/{sourceType}/{sourceId}/{targetType}/{targetId}",
             post(unlink_service).delete(unlink_service),
         )
-        // ── o2server CorrelationAction 契约（u2）────────────────────────────────
-        // GET 为仓库既有扩展（单条查询），POST 对齐 o2server 创建语义
+        // ── CorrelationAction 契约（u2）────────────────────────────────
+        // GET 为仓库既有扩展（单条查询），POST 对齐创建语义
         .route(
             "/correlation/service/processing/correlation/type/processplatform/job/{job}",
             get(correlation_type_processplatform_job_job).post(u2::create_pp),

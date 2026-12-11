@@ -17,7 +17,7 @@ use serde_json::Value;
 ///     `::text`：timestamp 无时区、timestamptz 带 `+00`、date `YYYY-MM-DD`、time `HH:MM:SS[.fff]`）；
 ///   - 标识：UUID（规范小写连字符字符串）。
 ///
-/// NULL 列与仍未知的类型**省略键**（与 o2server/Gson 对 null 字段省略的行为一致）。
+/// NULL 列与仍未知的类型**省略键**（与 Gson 对 null 字段省略的行为一致）。
 ///
 /// 历史沿革（第四轮 A3 记账）：本函数此前只覆盖标量，JSONB / JSON / DATE / TIMESTAMPTZ /
 /// NUMERIC 一律走 `_ => None` **静默丢列**——调用面在不知道列类型时会把「列不存在」
@@ -95,7 +95,7 @@ pub fn row_opt_json<T: Serialize + for<'a> FromSql<'a>>(row: &Row, col: &str) ->
 // error_response
 //
 // 中间件层（认证/授权/限流）统一生成 ActionResult 格式的错误响应。
-// 与 AppError::IntoResponse 保持相同 JSON 结构（o2server 实测形状）。
+// 与 AppError::IntoResponse 保持相同 JSON 结构（既有契约实测形状）。
 // 注：正式的 AppError 枚举与 IntoResponse 实现在 `crate::error`（lib.rs 统一
 // re-export）；response 模块不再重复定义，避免两个枚举漂移。
 // ──────────────────────────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ pub fn error_response(
     status: axum::http::StatusCode,
     message: impl Into<String>,
 ) -> axum::response::Response {
-    // 恒填 prompt（o2server ResponseFactory 多数路径行为，净差异最小策略）。
+    // 恒填 prompt（响应工厂多数路径行为，净差异最小策略）。
     let prompt_kind = match status.as_u16() {
         401 => "ExceptionUnauthorized",
         404 => "ExceptionEntityNotExist",
@@ -128,22 +128,22 @@ pub fn error_response(
 //
 // 所有 API 响应的统一 JSON 结构。前端据此字段区分成功/错误并读取数据。
 //
-// 序列化对齐（2026-08-25 行为对比实跑结论，基准 o2server v9 Gson 实测）：
-// o2server (Gson) 对 null 字段一律省略不输出，因此所有 Option 字段在 None 时
+// 序列化对齐（2026-08-25 行为对比实跑结论，基准既有序列化实测）：
+// Gson 对 null 字段一律省略不输出，因此所有 Option 字段在 None 时
 // 跳过序列化；成功信封的元数据字段（message/date/spent/size/count/position）
-// 由 o2server 恒填充，故 success() 默认填充同形状默认值（对比器只比较字段名与
+// 由既有契约恒填充，故 success() 默认填充同形状默认值（对比器只比较字段名与
 // 标量类型，spent/date 的具体值本就随请求变化）。
 //
 // 字段说明：
 //   data      — 业务数据（成功时填充，失败时省略）
 //   type      — "success" 或 "error"，前端用于分支处理
-//   message   — 错误描述或额外提示（成功时为空串，与 o2server 一致）
-//   date      — 服务器时间戳 "yyyy-MM-dd HH:mm:ss"（o2server 恒填）
+//   message   — 错误描述或额外提示（成功时为空串，与既有契约一致）
+//   date      — 服务器时间戳 "yyyy-MM-dd HH:mm:ss"（既有契约恒填）
 //   spent     — 处理耗时毫秒数（此处恒 0，精确值属 R1 影子流量范畴）
-//   size      — 分页页大小（o2server 默认 -1 表示未分页 / 0）
+//   size      — 分页页大小（既定默认 -1 表示未分页 / 0）
 //   count     — 记录总数（用于分页）
-//   position  — O2OA v9 信封中为数字（实测恒为 0），用 Value 承载
-//   prompt    — 仅错误信封携带的 o2server 异常类名；成功信封无此字段
+//   position  — 既有 API 信封中为数字（实测恒为 0），用 Value 承载
+//   prompt    — 仅错误信封携带的异常类名；成功信封无此字段
 // ──────────────────────────────────────────────────────────────────────────────
 #[derive(Serialize)]
 pub struct ActionResult<T> {
@@ -155,16 +155,16 @@ pub struct ActionResult<T> {
     pub spent: Option<i64>,
     pub size: Option<i64>,
     pub count: Option<i64>,
-    /// O2OA v9 o2server 信封中 position 为数字（实测恒为 0），因此用 Value 承载。
+    /// 既有 API 信封中 position 为数字（实测恒为 0），因此用 Value 承载。
     pub position: Option<Value>,
-    /// o2server 仅在错误信封携带 prompt（异常类名）；成功信封无此字段，
+    /// 仅在错误信封携带 prompt（异常类名）；成功信封无此字段，
     /// 故 None 时跳过序列化（plan002 U2 行为对齐）。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
 }
 
 impl<T> ActionResult<T> {
-    // 构造一个成功响应：元数据默认值与 o2server 成功信封实测形状一致
+    // 构造一个成功响应：元数据默认值与成功信封实测形状一致
     // （message 为空串、date 为服务器时间、count/position 为 0、size 为 0）。
     // 分页端点应优先使用 legacy_success(count, size) 提供真实计数。
     pub fn success(data: T) -> Self {
@@ -181,8 +181,8 @@ impl<T> ActionResult<T> {
         }
     }
 
-    // 构造一个错误响应：与 o2server 错误信封实测形状一致——无 data 字段，
-    // prompt 承载 o2server 异常类名风格字符串。实测 O2OA ResponseFactory 在
+    // 构造一个错误响应：与错误信封实测形状一致——无 data 字段，
+    // prompt 承载异常类名风格字符串。实测响应工厂在
     // 绝大多数 war 的错误路径填充 prompt（个别模块省略，见 allowlist 留档
     // 「legacy-error-prompt-inconsistent」），恒填为净差异最小的对齐策略。
     pub fn error(message: impl Into<String>) -> Self {
@@ -199,13 +199,13 @@ impl<T> ActionResult<T> {
         }
     }
 
-    /// O2OA v9 o2server 兼容成功信封（plan002 U2 行为对齐，基准实测见
+    /// 既定成功信封（plan002 U2 行为对齐，基准实测见
     /// docs/audits/2026-08-24-001-behavior-compare-first-run.md）。
     ///
-    /// o2server 信封所有元数据字段恒存在：message 为空串、date 为服务器时间
+    /// 既定信封所有元数据字段恒存在：message 为空串、date 为服务器时间
     /// （"yyyy-MM-dd HH:mm:ss"）、spent 为耗时毫秒数（此处置 0）、size/count
     /// 为数字、position 为数字 0。分页端点传 (total, data.len())，
-    /// 非分页端点按 o2server 实测传 (0, -1)。
+    /// 非分页端点按既有契约实测传 (0, -1)。
     pub fn legacy_success(data: T, count: i64, size: i64) -> Self {
         Self {
             data: Some(data),
@@ -221,13 +221,13 @@ impl<T> ActionResult<T> {
     }
 }
 
-/// O2OA v9 o2server 信封 date 字段格式："yyyy-MM-dd HH:mm:ss"
+/// 既有 API 信封 date 字段格式："yyyy-MM-dd HH:mm:ss"
 pub fn legacy_date_now() -> String {
     chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
-/// 按 Rust 错误类别返回 O2OA 风格的 o2server 异常类名（错误信封 prompt 字段）。
-/// o2server 将异常类全名放入 prompt（如 ExceptionUnauthorized / ExceptionEntityNotExist）。
+/// 按 Rust 错误类别返回既定风格的异常类名（错误信封 prompt 字段）。
+/// 异常类全名放入 prompt（如 ExceptionUnauthorized / ExceptionEntityNotExist）。
 pub fn legacy_exception_for(kind: &str) -> String {
     let class = match kind {
         "ExceptionEntityNotExist" => "ExceptionEntityNotExist",
@@ -288,7 +288,7 @@ pub fn page_window(page: i64, size: i64) -> Result<(i64, i64), AppError> {
 /// 中文/特殊字符文件名会让 `HeaderValue` 构造失败（`Response::builder().body().unwrap()`
 /// 直接 panic，或数组 headers 静默变 500）。本函数产出纯 ASCII 的 `filename=` 回退
 /// （引号/反斜杠/控制字符折成 `_`）+ 百分号编码的 `filename*=UTF-8''`，任何 UTF-8
-/// 文件名产出的头值都可安全构造。O2OA 文档普遍中文命名，这是必经路径。
+/// 文件名产出的头值都可安全构造。业务文档普遍中文命名，这是必经路径。
 pub fn attachment_disposition(name: &str) -> String {
     let ascii_fallback: String = name
         .chars()
@@ -347,8 +347,8 @@ mod tests {
     }
 
     #[test]
-    fn legacy_date_now_matches_o2server_format() {
-        // "yyyy-MM-dd HH:mm:ss"（o2server 信封 date 字段实测格式），19 字符定长。
+    fn legacy_date_now_matches_contract_format() {
+        // "yyyy-MM-dd HH:mm:ss"（既定信封 date 字段实测格式），19 字符定长。
         let s = legacy_date_now();
         assert_eq!(s.len(), 19);
         chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%d %H:%M:%S").unwrap();
@@ -387,7 +387,7 @@ mod tests {
         let v = serde_json::to_value(ActionResult::<i32>::success(1)).unwrap();
         assert_eq!(v["data"], 1);
         assert_eq!(v["type"], "success");
-        assert_eq!(v["message"], ""); // o2server 成功信封 message 恒为空串
+        assert_eq!(v["message"], ""); // 成功信封 message 恒为空串
         assert!(v["date"].is_string());
         assert_eq!(v["spent"], 0);
         assert_eq!(v["size"], 0);
@@ -582,7 +582,7 @@ mod tests {
         assert_eq!(v["u"], "2b1f6a1e-0000-4000-8000-000000000000");
         // 标量仍覆盖
         assert_eq!(v["s"], "ok");
-        // NULL 列省略键（o2server/Gson 语义）
+        // NULL 列省略键（Gson 语义）
         assert!(v.get("nul").is_none(), "NULL 列应省略键而非落 null");
     }
 

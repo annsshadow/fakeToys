@@ -3,7 +3,7 @@ title: "oa4rust FAIL 闭环总计划"
 type: refactor
 status: completed
 date: 2026-08-26
-origin: docs/archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md
+origin: docs/archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md
 ---
 
 # oa4rust FAIL 闭环总计划
@@ -74,7 +74,7 @@ ActionResult::java_success(data, count, size)
 
 ### Institutional Learnings
 
-- `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`：包装模式战役方法论
+- `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`：包装模式战役方法论
 - Phase 1 提交 `9d81b8ca`：214个 handler `{count,data}`→`java_success` 的成功经验
 - `docs/solutions/architecture-patterns/actionresult-9-field-contract.md`：9字段契约定义
 
@@ -615,7 +615,7 @@ Track A (信封统一)          Track B (Express POST)      Track C (深层逻�
 - **Interaction graph:** 信封形状变更影响所有消费 Rust API 的客户端（前端、测试脚本、影子流量脚本）
 - **Error propagation:** 错误端点不变，仅成功端点的信封字段值变化
 - **State lifecycle risks:** 无状态变更，纯响应格式调整 + 查询端点新增
-- **API surface parity:** 信封统一后，Rust API 与 Java API 在 JSON 结构层面完全对齐
+- **API surface 对齐:** 信封统一后，Rust API 与 Java API 在 JSON 结构层面完全对齐
 - **Unchanged invariants:** 业务逻辑不变（已有端点）、路由不变、数据库 schema 不变
 
 ---
@@ -636,8 +636,8 @@ Track A (信封统一)          Track B (Express POST)      Track C (深层逻�
 
 ## Sources & References
 
-- Phase 2 plan: `docs/archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md`
-- 包装模式战役: `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
+- Phase 2 plan: `docs/archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md`
+- 包装模式战役: `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
 - ActionResult 契约: `docs/solutions/architecture-patterns/actionresult-9-field-contract.md`
 - 深层缺口清单: `docs/audits/2026-08-29-001-behavior-divergence-backlog.md`
 - 信封分析数据: `oa4rust/target/debug/behavior-report.md`（2026-08-26 运行）

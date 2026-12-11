@@ -78,7 +78,7 @@ describe('authApi request shapes', () => {
     expect(last()).toMatchObject({ verb: 'get', path: '/authentication/captcha' })
   })
 
-  // 轮73：改密走 PUT /person/password（o2server PasswordAction 契约，
+  // 轮73：改密走 PUT /person/password（修改密码 API 契约，
   // 后端轮73 起 camelCase alias 兼容），camelCase 键形与桌面 Personal.vue 一致。
   it('changePassword PUTs camelCase payload to /person/password', async () => {
     await authApi.changePassword({ oldPassword: 'old', newPassword: 'newPass1' })

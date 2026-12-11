@@ -293,7 +293,7 @@ pub async fn list_control_rules(
     )))
 }
 
-// ── rule/create + statistics/list（前端 o2server 斜杠口径补齐）──────────────────
+// ── rule/create + statistics/list（前端斜杠口径补齐）──────────────────
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn create_control_rule(
@@ -3038,7 +3038,7 @@ pub async fn attendancesetting_enable_type(
     // 开关的是**全局考勤类型**（x_attendance_setting.enabled），一人一改就影响全员 ⇒ admin 档。
     require_admin_opt(&pool, session.as_deref()).await?;
     let client = shared::db::acquire(&pool).await?;
-    // o2server 端该端点为 GET 无 body；字段均可选
+    // 该端点为 GET 无 body；字段均可选
     let payload = body.map(|Json(v)| v).unwrap_or(Value::Null);
 
     let code = payload
@@ -3647,7 +3647,7 @@ pub async fn statistic_do(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin(&pool, &session).await?;
     let client = shared::db::acquire(&pool).await?;
-    // o2server 端该端点为 GET 无 body；字段均可选，缺省空串
+    // 该端点为 GET 无 body；字段均可选，缺省空串
     let payload = body.map(|Json(v)| v).unwrap_or(Value::Null);
 
     let person_id = payload
@@ -4856,7 +4856,7 @@ pub async fn statisticshow_unit_sum_name_year_month(
             Ok(Json(ActionResult::success(result)))
         }
         None => {
-            // o2server returns empty object {}, not null
+            // 既有契约返回空对象 {}，而非 null
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::new(),
             ))))
@@ -5073,7 +5073,7 @@ pub async fn workplace_id(
 }
 
 // ════════════════════════════════════════════════════════════════════
-// plan002 U2 — o2server 对齐缺口端点
+// plan002 U2 — 契约对齐缺口端点
 //
 // 写操作遵循 require_owner / is_admin 权限模式
 // （docs/solutions/security-issues/idor-vulnerability-write-handlers.md）：
@@ -7681,7 +7681,7 @@ async fn ddqy_attendance_list_next(
         })
         .unwrap_or_default();
 
-    // id 为空串表示从头开始（o2server ActionListDDAttendanceDetail 语义）
+    // id 为空串表示从头开始（ActionListDDAttendanceDetail 语义）
     let sql = format!(
         "SELECT id, user_id, time, checkin_type, location_result, source_type \
          FROM {tbl} \
@@ -8124,7 +8124,7 @@ pub async fn dingdingstatistic_person_unit(
     pool: Extension<Pool>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server 语义：查该部门下人员月份统计；本 schema 中 person 维度以 o2_unit 过滤实现
+    // 既定语义：查该部门下人员月份统计；本 schema 中 person 维度以 o2_unit 过滤实现
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_dd_person_month",
@@ -8576,7 +8576,7 @@ pub async fn v2_appeal_start_check(
         return Ok(Json(ActionResult::error("appeal not found")));
     };
 
-    // o2server ExceptionPersonNotEqual：仅本人可发起申诉
+    // ExceptionPersonNotEqual：仅本人可发起申诉
     let owner: String = row.get::<_, Option<String>>("user_id").unwrap_or_default();
     if owner != session.person_unique {
         return Err(AppError::Forbidden);
@@ -9024,7 +9024,7 @@ pub async fn v2_group_rebuild_detail_group_date(
         return Ok(Json(ActionResult::error("attendance group not found")));
     };
 
-    // 手动考勤组才允许重算（o2server status_auto 校验）
+    // 手动考勤组才允许重算（status_auto 校验）
     let status: i32 = group.get::<_, Option<i32>>("status").unwrap_or(1);
     if status == 999 {
         return Ok(Json(ActionResult::error("auto group cannot be rebuilt")));

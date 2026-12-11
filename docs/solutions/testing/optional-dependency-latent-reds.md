@@ -12,7 +12,7 @@ symptoms:
   - "两条后端（faiss 加速 / numpy 精确）对同一输入行为不同：一个被底层 assert 打断、一个正常返回空"
 root_cause: delegated_edge_case_semantics_to_optional_lib
 resolution_type: code_fix
-tags: [faiss, optional-dependency, latent-red, backend-parity, sys-modules-none, test-determinism]
+tags: [faiss, optional-dependency, latent-red, backend-contract, sys-modules-none, test-determinism]
 applies_when:
   - "产品里有『可选加速库 + 纯实现回退』两条路径"
   - "要写『没装某库时必须报错』的用例"

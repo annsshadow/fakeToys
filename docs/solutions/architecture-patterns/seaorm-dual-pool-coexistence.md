@@ -39,7 +39,7 @@ The oa4rust project migrated 81 crates from raw SQLx queries to SeaORM 2.0. SeaO
 pub async fn create_sea_orm_pool() -> Result<DatabaseConnection, DbError> {
     dotenv().ok();
     let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
     let mut options = ConnectOptions::new(database_url);
     options.max_connections(20).sqlx_logging(false);
     Database::connect(options)
@@ -148,4 +148,4 @@ pub async fn person_by_flag(pool: Extension<Pool>, flag: String) -> Result<Json<
 - [Dynamic SQL Retains SQLx](dynamic-sql-retains-sqlx.md)
 - **Origin:** `docs/brainstorms/2026-08-09-oa4rust-orm-migration-and-write-ops-requirements.md`
 - **Plan:** `docs/archived-plans/2026-08-09-001-refact-oa4rust-orm-migration-plan.md` (U1-U3)
-- **Status (2026-08-25):** dual-pool is sustained; SQLx removal vetoed (sea-orm depends on sqlx). Current endpoint-parity state: `docs/audits/2026-08-24-002-final-coverage-sweep.md` (99.77% as of 2026-08-23). The 2026-08-08 migration-status brainstorm is a historical snapshot.
+- **Status (2026-08-25):** dual-pool is sustained; SQLx removal vetoed (sea-orm depends on sqlx). Current endpoint coverage state: `docs/audits/2026-08-24-002-final-coverage-sweep.md` (99.77% as of 2026-08-23). The 2026-08-08 migration-status brainstorm is a historical snapshot.

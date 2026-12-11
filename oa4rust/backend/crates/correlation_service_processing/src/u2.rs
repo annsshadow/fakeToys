@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾：对齐 o2server x_correlation_service_processing CorrelationAction 契约。
+//! plan002 U2 收尾：对齐 CorrelationAction 契约。
 //!
-//! o2server 契约（{war}/correlation/**）：
+//! 契约（correlation/**）：
 //!   POST   correlation/type/processplatform/job/{job}          创建关联内容（upsert）
 //!   POST   correlation/type/cms/document/{document}            创建关联内容（upsert）
 //!   POST   correlation/update/type/processplatform/job/{job}   按 site 整体替换
@@ -17,7 +17,7 @@
 //!   GET    correlation/list/type/cms/document/{document}
 //!   GET    correlation/list/type/cms/document/{document}/site/{site}
 //!
-//! 存储列对齐 o2server Correlation 实体（migration 077 增量补充）：
+//! 存储列对齐 Correlation 实体（migration 077 增量补充）：
 //!   from_type / from_bundle / target_type / target_bundle / person / site /
 //!   view / target_title / target_category / target_start_time / target_creator_person。
 //! 旧版遗留列（type/target_id/person_id）仅由既有非契约端点继续使用，互不干扰。
@@ -80,7 +80,7 @@ pub struct DeleteWi {
     pub id_list: Vec<String>,
 }
 
-/// o2server ActionReadableTypeCmsWi 字段名即为历史拼写 `doucment`
+/// ActionReadableTypeCmsWi 字段名即为历史拼写 `doucment`
 #[derive(Debug, Deserialize)]
 pub struct ReadableCmsWi {
     #[serde(default)]
@@ -156,7 +156,7 @@ async fn upsert_targets(
             failure.push(target_entry(t));
             continue;
         };
-        // 仅接受 processplatform / cms 两类目标，其余按 o2server readTarget 语义计入失败列表
+        // 仅接受 processplatform / cms 两类目标，其余按 readTarget 语义计入失败列表
         if ty != TYPE_PROCESSPLATFORM && ty != TYPE_CMS {
             failure.push(target_entry(t));
             continue;
@@ -279,11 +279,11 @@ async fn update_impl(
             .filter(|s| !s.is_empty())
             .map(str::to_string)
         else {
-            // o2server：site 为空的分组直接跳过
+            // site 为空的分组直接跳过
             continue;
         };
 
-        // 先删除该 site 下全部旧关联，再插入新集合（o2server ActionUpdate* 语义）；
+        // 先删除该 site 下全部旧关联，再插入新集合（ActionUpdate* 语义）；
         // 删+插同事务：若 DELETE 已独立提交而 upsert 失败，该 site 旧关联将整体丢失。
         let tx = client.transaction().await?;
         tx.execute(
@@ -520,7 +520,7 @@ pub async fn readable_cms(
     pool: Extension<Pool>,
     Json(wi): Json<ReadableCmsWi>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // o2server Wi 字段历史拼写即为 doucment
+    // Wi 字段历史拼写即为 doucment
     let document = wi.doucment.unwrap_or_default();
     if document.trim().is_empty() {
         return Ok(Json(ActionResult::error("doucment is required")));

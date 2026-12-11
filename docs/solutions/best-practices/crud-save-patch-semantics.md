@@ -92,7 +92,7 @@ job 带 PostgreSQL 会真跑）：
 ## 遗留（明确不动/待办）
 
 1. **create 侧的归属仍取载荷**：`dict_create`/`widget_create`/`importer_create`/`stat_create` 的 `creator`
-   由客户端给定（能造假）。对齐 Java o2server 口径并改成"会话为事实源"属于"归属只由会话定"的更大一轮，本轮不动。
+   由客户端给定（能造假）。对齐既有口径并改成"会话为事实源"属于"归属只由会话定"的更大一轮，本轮不动。
 2. **通用 save/delete 无 owner 谓词**：除 personal_extend（`crud_save_owned`）与 program_center collect（手写门禁）外，
    其余 save 依赖 crate 级 admin 门。是否全面补 `*_owned` 属于安全审计既有待办（见 IDOR 文档）。
 3. 将来若某 handler 确需"整行重写"，应显式走 create 或自写 SQL，**不要**把助手改回全列写。

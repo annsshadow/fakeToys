@@ -95,7 +95,7 @@ mod tests {
         let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
         cfg.host("127.0.0.1")
             .port(1)
-            .user("o2server")
+            .user("oa4rust")
             .password("password")
             .dbname("oa4rust");
         deadpool_postgres::Pool::builder(deadpool_postgres::Manager::new(

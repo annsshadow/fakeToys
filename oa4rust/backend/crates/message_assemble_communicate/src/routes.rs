@@ -32,14 +32,14 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/send", post(send_message))
         .route("/message/assemble/communicate/receive/{consume}", get(receive_list))
         .route("/message/assemble/communicate/mark_read/{id}", post(mark_read))
-        // connector（o2server ConnectorAction POST /connector）
+        // connector（ConnectorAction POST /connector）
         .route("/message/assemble/communicate/connector", post(connector_create))
-        // ws（o2server WsAction）
+        // ws（WsAction）
         .route("/message/assemble/communicate/ws", post(ws_create))
         .route("/message/assemble/communicate/ws/count/person", get(ws_count_person))
         .route("/message/assemble/communicate/ws/list/person/current/node", get(ws_list_person_current_node))
         .route("/message/assemble/communicate/ws/list/person", get(ws_list_person))
-        // consume（GET /{id}/type 为 o2server 主动词；PUT type 承载 ActionUpdate，与 mockputtopost 同实现）
+        // consume（GET /{id}/type 为主动词；PUT type 承载 ActionUpdate，与 mockputtopost 同实现）
         .route("/message/assemble/communicate/consume/list/{consume}/count/{count}", get(consume_list_consume_count_count))
         .route("/message/assemble/communicate/consume/list/{consume}/currentperson/count/{count}", get(consume_list_consume_currentperson_count_count))
         .route("/message/assemble/communicate/consume/list/{consume}/person/{person}/count/{count}", get(consume_list_consume_person_person_count_count))
@@ -48,7 +48,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/consume/type/{type}/mockputtopost", post(consume_type_type_mockputtopost))
         .route("/message/assemble/communicate/consume/{id}/type/{type}", post(consume_id_type_type))
         .route("/message/assemble/communicate/consume/{id}/type/{type}", get(consume_id_type_type))
-        // instant（PUT currentperson/consumed 为 o2server 主动词）
+        // instant（PUT currentperson/consumed 为主动词）
         .route("/message/assemble/communicate/instant/currentperson/consumed", get(instant_currentperson_consumed))
         .route("/message/assemble/communicate/instant/currentperson/consumed", put(instant_currentperson_consumed_put))
         .route("/message/assemble/communicate/instant/currentperson/consumed/all", get(instant_currentperson_consumed_all))
@@ -62,7 +62,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/instant/list/currentperson/not/consumed/count/{count}/desc", get(instant_list_currentperson_not_consumed_count_count_desc))
         .route("/message/assemble/communicate/instant/list/{id}/next/{count}", get(instant_list_id_next_count))
         .route("/message/assemble/communicate/instant/list/{id}/prev/{count}", get(instant_list_id_prev_count))
-        // mass（POST /mass、DELETE /mass/{id}、GET enable/type、GET mockdeletetoget 均为 o2server 动词）
+        // mass（POST /mass、DELETE /mass/{id}、GET enable/type、GET mockdeletetoget 均为契约动词）
         .route("/message/assemble/communicate/mass", post(mass_create))
         .route("/message/assemble/communicate/mass/enable/type", post(mass_enable_type))
         .route("/message/assemble/communicate/mass/enable/type", get(mass_enable_type_get))

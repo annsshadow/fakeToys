@@ -4,7 +4,7 @@
 //! base_core_project 路由单元测试（沿用 general crate 的 dummy-pool + oneshot 模式）。
 //!
 //! 这些 handler 是纯桩（不触库），因此可直接断言 200 + 成功信封形状，
-//! 把「路由已注册 + 信封与 o2server 对齐」钉死，防止将来被误改成 404/错信封。
+//! 把「路由已注册 + 信封与契约对齐」钉死，防止将来被误改成 404/错信封。
 
 #[cfg(test)]
 mod tests {
@@ -53,7 +53,7 @@ mod tests {
         let body = get_ok("/echo").await;
         assert_eq!(body["type"], "success");
         assert_eq!(body["data"]["message"], "pong");
-        // 成功信封不得携带 prompt（o2server 实测形状）。
+        // 成功信封不得携带 prompt（既有实测形状）。
         assert!(body.get("prompt").is_none());
     }
 

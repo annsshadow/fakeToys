@@ -13,7 +13,7 @@ topic: oa4rust-handler-test-coverage-99
 
 ## Problem Frame
 
-oa4rust 已完成约 2,592 个 handler 函数的实现（88 个 crate），但 handler 级测试覆盖率极低：现有 840 个测试中大量是路由存在性验证或数据序列化测试，而非真正调用各 handler 业务逻辑。约 1,765 个 handler 目前零测试覆盖，导致任何业务逻辑回归都无法通过单元测试检出。距离"完全代替 o2server"的生产标准有显著差距。
+oa4rust 已完成约 2,592 个 handler 函数的实现（88 个 crate），但 handler 级测试覆盖率极低：现有 840 个测试中大量是路由存在性验证或数据序列化测试，而非真正调用各 handler 业务逻辑。约 1,765 个 handler 目前零测试覆盖，导致任何业务逻辑回归都无法通过单元测试检出。距离"完全代替 oa-server"的生产标准有显著差距。
 
 ---
 

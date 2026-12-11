@@ -357,7 +357,7 @@ pub async fn timer_process_restart_flow(ctx: Arc<TestContext>) {
     seed_work(&pg, &work_id).await;
 
     let base = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/postgres".to_string());
     let mut url = url::Url::parse(&base).expect("invalid DATABASE_URL");
     url.set_path(&format!("/{}", ctx.db_name));
 

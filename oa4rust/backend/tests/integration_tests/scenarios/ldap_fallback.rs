@@ -96,12 +96,12 @@ pub async fn ldap_fallback_flow() {
     assert_eq!(
         config_resp.status(),
         reqwest::StatusCode::OK,
-        "A-class gap: GET /ldap/config must return 200 (O2OA parity)"
+        "A-class gap: GET /ldap/config must return 200 (契约对齐)"
     );
     let config_text = config_resp.text().await.expect("ldap config body");
     let config_body: serde_json::Value = serde_json::from_str(&config_text).unwrap_or_else(|err| {
         panic!(
-            "A-class gap: GET /ldap/config has no route (O2OA parity requires JSON 200); \
+            "A-class gap: GET /ldap/config has no route (契约对齐要求 JSON 200); \
              raw body = {:?}, parse error = {}",
             config_text, err
         )

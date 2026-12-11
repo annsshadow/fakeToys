@@ -30,7 +30,7 @@ topic: oa4rust-auth-and-toolchain-closure
 ## Actors
 
 - **A1（开发者，单人）：** 负责认证提供方实现、数据库迁移、工具链扩展
-- **A2（前端 o2web）：** 依赖新增端点的 `ActionResult<T>` 9 字段结构，前端需感知新提供方登录入口
+- **A2（前端 oa-web）：** 依赖新增端点的 `ActionResult<T>` 9 字段结构，前端需感知新提供方登录入口
 - **A3（AI Agent / MCP 客户端）：** 通过 MCP 工具桥接调用 oa4rust 功能，需要完整的工具清单
 - **A4（下游规划 Agent）：** 读取本需求文档后执行 ce-plan 进行详细规划
 
@@ -134,7 +134,7 @@ topic: oa4rust-auth-and-toolchain-closure
 
 ### Outside this product's identity
 
-- 前端 o2web 的重写或现代化改造（这是 OA 前端，不是 oa4rust 的职责）
+- 前端 oa-web 的重写或现代化改造（这是 OA 前端，不是 oa4rust 的职责）
 - 独立的 OAuth 提供商 SDK 发布（MCP 工具桥接为 oa4rust 内部功能）
 - Java 服务的永久下线（运维范畴）
 
@@ -156,7 +156,7 @@ topic: oa4rust-auth-and-toolchain-closure
 ## Dependencies / Assumptions
 
 - Java `mpweixin`/`welink`/`zhengwudingding`/`andfx`/`qiyeweixin` 的端点清单可作为 Rust 实现的参考契约
-- 前端 o2web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
+- 前端 oa-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
 - 行为对比测试的 Java 服务可能不可用，框架需支持降级为 SKIP 模式
 - `auth_person` 表现有字段足以支持第三方 OAuth 登录（`unique_id` 用前缀约定绑定第三方账号）
 - 微信小程序/WeLink/政务钉钉/移动办公的企业配置（AppKey/AppSecret）通过环境变量注入，不硬编码

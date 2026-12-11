@@ -23,7 +23,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 ## Requirements
 
 - R1. 将 `docs/archived-plans/2026-08-07-001-feat-oa4rust-4wave-realization-plan.md` 和 `docs/archived-plans/2026-08-09-001-refact-oa4rust-orm-migration-plan.md` 的 `status` 更新为 `completed`
-- R2. 将 `docs/archived-plans/2026-08-05-001-feat-oa4rust-comprehensive-advancement-plan.md`、`docs/archived-plans/2026-08-06-001-feat-oa4rust-full-realization-plan.md`、`docs/archived-plans/2026-08-03-001-refactor-o2server-rust-rewrite-plan.md` 的 `status` 更新为 `superseded`，并添加取代说明注释
+- R2. 将 `docs/archived-plans/2026-08-05-001-feat-oa4rust-comprehensive-advancement-plan.md`、`docs/archived-plans/2026-08-06-001-feat-oa4rust-full-realization-plan.md`、`docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md` 的 `status` 更新为 `superseded`，并添加取代说明注释
 - R3. 将 `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md` 的 `status` 更新为 `completed`（该文件无 status 字段，需在 frontmatter 中添加 `status: completed`）
 - R4. 为 `program_center_core_entity` 的 5 个实体补全 POST/PUT/DELETE 端点
 - R5. 写操作包含参数验证和软删除过滤
@@ -31,7 +31,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - R7. `cargo test --workspace --lib` 全部通过
 - R8. 填充 55 张模块卡片的 Responsibility 字段
 - R9. 扩展 API 文档生成脚本覆盖全部 55+ 模块
-- R10. 为有 REST 端点的模块卡片填充 "REST Endpoints" 字段（基于 `oa/o2web/source/o2_core/o2/xAction/services/` 中的 action JSON 文件）
+- R10. 为有 REST 端点的模块卡片填充 "REST Endpoints" 字段（基于 `oa/oa-web/source/o2_core/o2/xAction/services/` 中的 action JSON 文件）
 - R11. 验证 `docs/oa/` 下所有链接可正常解析，README 目录与现有文件一致
 
 **Origin acceptance examples:** AE1（Covers R1, R2, R3）、AE2（Covers R4, R6）、AE3（Covers R7）、AE4（Covers R8, R10）、AE5（Covers R9, R11）
@@ -45,7 +45,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 
 ### Deferred to Follow-Up Work
 
-- ~~`docs/oa/modules/o2web/` 86 张组件卡片 Responsibility 填充~~ ✅ 已完成（2026-08-10）
+- ~~`docs/oa/modules/oa-web/` 86 张组件卡片 Responsibility 填充~~ ✅ 已完成（2026-08-10）
 - ~~`openapi` crate 14 个未使用函数清理~~ ✅ 已完成（2026-08-10，添加 `#![allow(dead_code)]`）
 - ~~`docs/oa/reference/data-models.md` 实体关系图完善~~ ✅ 已完成（2026-08-10，新增 9 个域的 Mermaid ER 图 + 跨域引用表）
 
@@ -59,7 +59,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - **软删除模式：** `deleted_at` 字段通过 `Set(Some(chrono::Utc::now().naive_utc()))` 标记，list 查询加 `.filter(Column::DeletedAt.is_null())`
 - **entity 差异：** application 和 script 实体没有 `deleted_at` 字段，invoke/agent/structure 有。write handlers 需适配
 - **测试模式：** `oa4rust/crates/organization_core_entity/src/tests.rs` 中有 mock-based 测试，但 program_center_core_entity 的测试目前全是 `assert!(true)` 桩
-- **API 文档脚本：** `docs/oa/scripts/generate_api_docs.py` 从 `oa/o2web/source/o2_core/o2/xAction/services/*.json` 提取端点信息，当前仅生成 14 个模块
+- **API 文档脚本：** `docs/oa/scripts/generate_api_docs.py` 从 `oa/oa-web/source/o2_core/o2/xAction/services/*.json` 提取端点信息，当前仅生成 14 个模块
 
 ### Institutional Learnings
 
@@ -74,7 +74,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - **application 和 script 无软删除：** 这两个 entity 没有 `deleted_at` 字段，DELETE 端点改为物理删除（`Entity::delete_by_id`）或跳过（返回 success 但注明不支持）。参考 `organization_core_entity` 中所有 entity 都有 `deleted_at` 的模式，program_center_core_entity 的 application/script 是历史遗留，保持兼容不做 schema 变更
 - **权限级别：** 写操作不添加额外的 admin 检查，依赖 shared 中间件的 authorize_middleware 统一处理（与 organization_core_entity 一致）
 - **模块卡片内容策略：** 每个模块卡片的 Responsibility 基于 Java 模块名和 pom.xml 中的 artifactId 推断职责，1-3 句话描述核心功能。不尝试穷举所有端点
-- **API 文档生成策略：** 扩展脚本遍历 `oa/o2server/` 下所有模块目录，对每个模块查找对应的 action JSON 文件（基于模块名映射），生成 Markdown 文档
+- **API 文档生成策略：** 扩展脚本遍历 `oa/oa-server/` 下所有模块目录，对每个模块查找对应的 action JSON 文件（基于模块名映射），生成 Markdown 文档
 
 ---
 
@@ -116,7 +116,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - Modify: `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md`（status → completed）
 - Modify: `docs/archived-plans/2026-08-05-001-feat-oa4rust-comprehensive-advancement-plan.md`（status → superseded，添加取代说明）
 - Modify: `docs/archived-plans/2026-08-06-001-feat-oa4rust-full-realization-plan.md`（status → superseded，添加取代说明）
-- Modify: `docs/archived-plans/2026-08-03-001-refactor-o2server-rust-rewrite-plan.md`（status → superseded，添加取代说明）
+- Modify: `docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md`（status → superseded，添加取代说明）
 
 **Approach:**
 - 已完成计划：将 frontmatter 中 `status: active` 改为 `status: completed`
@@ -224,14 +224,14 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 
 ### U4. 模块卡片 Responsibility 填充
 
-**Goal:** 为 55 张 o2server 模块卡片的 Responsibility 字段填充内容。
+**Goal:** 为 55 张 oa-server 模块卡片的 Responsibility 字段填充内容。
 
 **Requirements:** R8
 
 **Dependencies:** None
 
 **Files:**
-- Modify: `docs/oa/modules/o2server/*.md`（55 个文件）
+- Modify: `docs/oa/modules/oa-server/*.md`（55 个文件）
 
 **Approach:**
 基于模块名和 Java 包结构推断职责，每卡 1-2 句话。分组处理：
@@ -256,14 +256,14 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - Edge: 已有内容的卡片不被覆盖
 
 **Verification:**
-- `grep -c "## Responsibility" docs/oa/modules/o2server/*.md` 全部为 1 且其后紧跟非空内容（确认字段已填充）
+- `grep -c "## Responsibility" docs/oa/modules/oa-server/*.md` 全部为 1 且其后紧跟非空内容（确认字段已填充）
 - 随机抽查 5 张卡片，内容准确反映模块职责
 
 ---
 
 ### U5. API 文档生成脚本扩展
 
-**Goal:** 扩展 `generate_api_docs.py` 覆盖全部 55+ 个 o2server 模块。
+**Goal:** 扩展 `generate_api_docs.py` 覆盖全部 55+ 个 oa-server 模块。
 
 **Requirements:** R9
 
@@ -274,10 +274,10 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 - Create: `docs/oa/api/auto/` 下新增模块文档（运行脚本后生成）
 
 **Approach:**
-当前脚本仅处理 `oa/o2web/source/o2_core/o2/xAction/services/` 目录下的 JSON 文件。扩展策略：
+当前脚本仅处理 `oa/oa-web/source/o2_core/o2/xAction/services/` 目录下的 JSON 文件。扩展策略：
 
-1. 扫描 `oa/o2server/` 下所有模块目录
-2. 对每个模块，尝试在 `oa/o2web/source/o2_core/o2/xAction/services/` 中查找匹配的 JSON 文件（基于模块名映射规则，如 `x_organization_assemble_control` → `x_organization_assemble_control.json`）
+1. 扫描 `oa/oa-server/` 下所有模块目录
+2. 对每个模块，尝试在 `oa/oa-web/source/o2_core/o2/xAction/services/` 中查找匹配的 JSON 文件（基于模块名映射规则，如 `x_organization_assemble_control` → `x_organization_assemble_control.json`）
 3. 对无对应 JSON 文件的模块，生成空文档骨架（标记 "No action JSON found"）
 4. 输出目录保持 `docs/oa/api/auto/`，文件名格式 `x_<module_name>.md`
 
@@ -305,7 +305,7 @@ oa4rust 已完成 81 个 crate 的真实化和 SeaORM 迁移，但 `docs/plans/`
 **Files:**
 - Verify: `docs/oa/README.md` 中的链接与实际文件一致
 - Verify: `docs/oa/api/README.md` 中的链接与实际文件一致
-- Verify: `docs/oa/modules/o2server/` 中卡片内的交叉引用可解析
+- Verify: `docs/oa/modules/oa-server/` 中卡片内的交叉引用可解析
 
 **Approach:**
 - 检查 README.md 的目录链接是否指向存在的文件

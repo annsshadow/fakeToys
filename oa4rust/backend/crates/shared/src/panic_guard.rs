@@ -16,7 +16,7 @@
 //!   2. 单个越界/`unwrap` 就能让一个请求以最难排查的形态失败。
 //!
 //! 这一层把 panic 收敛成与 [`AppError::Internal`] 完全一致的 500 信封
-//! （O2OA 前端与契约测试早已按这个形状断言），同时把 panic 文案记进日志。
+//! （前端与契约测试早已按这个形状断言），同时把 panic 文案记进日志。
 
 use axum::body::Body;
 use axum::response::{IntoResponse, Response};

@@ -357,7 +357,7 @@ def generate_route_test_single(
     if INVALID_URI_CHARS_RE.search(request_path):
         return (
             f"    // skipped: request path not representable as a URI "
-            f"(o2server parity quirk): {rust_path_fmt} ({method.upper()})\n"
+            f"(parity quirk): {rust_path_fmt} ({method.upper()})\n"
         )
 
     if router_fn:
@@ -369,7 +369,7 @@ def generate_route_test_single(
 
     # Existence contract: a truly unwired route yields axum's fallback 404 with
     # an EMPTY body. A wired handler may legitimately answer 404 for an unknown
-    # resource (AppError::NotFound renders the O2OA error envelope), so a 404
+    # resource (AppError::NotFound renders the error envelope), so a 404
     # with a non-empty body counts as "route exists".
     existence_check = f"""let (parts, body) = response.into_parts();
         let bytes = axum::body::to_bytes(body, usize::MAX)
@@ -451,7 +451,7 @@ def build_header(total_crates: int, total_routes: int, total_tests: int) -> str:
 //
 // Parity regression suite (Phase 4 U4.1).
 //
-// For each o2server 路径注解 mapped in docs/audits/interface-alignment-report.json,
+// For each 接口路径注解 mapped in docs/audits/interface-alignment-report.json,
 // this file contains a test that verifies the the corresponding Rust axum route
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.

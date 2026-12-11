@@ -14,7 +14,7 @@ use crate::personal;
 
 /// 构建 personal_extend 模块路由
 ///
-/// 注册个人信息详情查询/更新与头像契约路径（o2server PersonAction 契约）。
+/// 注册个人信息详情查询/更新与头像契约路径（PersonAction 契约）。
 /// 头像契约路径：
 /// - `PUT /person/icon`        上传当前用户头像（formData）
 /// - `GET /person/icon`        获取当前用户头像
@@ -58,7 +58,7 @@ pub fn personal_extend_router(pool: Pool, session_manager: SessionManager) -> Ro
             "/personal/face/delete/{id}",
             post(personal::face_delete),
         )
-        // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
+        // ── 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 契约（scripts/all_java_handlers.json 的 x_organization_assemble_personal，
         // 76 条）以 /organization/assemble/personal/ 为基路径；Rust 前端一直调
         // /person/* 与 /reset/*。此处把契约路径**原样委托同一 handler**，

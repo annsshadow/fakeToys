@@ -10,8 +10,8 @@ severity: high
 symptoms:
   - "已跟踪文件里的真实域名 / IP / 私钥路径被清掉了，但 git log 里仍然能翻出来"
   - "提交信息里回显了真值 —— 文件改了，信息还留在仓库里"
-  - "重写历史后 3939 个文件、61 万行纯空白 diff，内容却一个字没变"
-  - "跑完历史重写工具，磁盘上被 .gitignore 忽略的工作目录整个消失了"
+  - "改写历史后 3939 个文件、61 万行纯空白 diff，内容却一个字没变"
+  - "跑完历史改写工具，磁盘上被 .gitignore 忽略的工作目录整个消失了"
   - "平时 git status 干净，索引一重建（reset --hard / filter-repo）几千个文件同时变成已修改"
 root_cause: tooling_and_index_semantics
 resolution_type: documented_procedure
@@ -61,7 +61,7 @@ literal:203.0.113.10==><TEST_HOST>
 literal:C:/Users/<REAL_USER>==><HOME>
 EOF
 
-# 4) 关掉 autocrlf（见坑 1），再重写
+# 4) 关掉 autocrlf（见坑 1），再改写
 git config core.autocrlf false
 git filter-repo --force \
   --replace-text  /tmp/scrub-expressions.txt \
@@ -94,7 +94,7 @@ git status --porcelain
 
 ### 坑 1：Windows 上 `core.autocrlf=true` 会把 blob 写成 CRLF
 
-**症状**：重写后 `git diff --stat` 显示 3939 个文件、611338 行增删，
+**症状**：改写后 `git diff --stat` 显示 3939 个文件、611338 行增删，
 但 `git diff -w` **完全为空** —— 内容一个字没变，只有行尾变了。
 
 **根因**：filter-repo 把 blob 往返经过工作树转换，LF 被写成了 CRLF。
@@ -116,7 +116,7 @@ git status --porcelain
 - 已经删了就从历史恢复：`git checkout <sha> -- <dir>` 再 `git rm -r --cached` 保持不跟踪；
 - 未提交的本地修改只会留在对象库里（`git fsck --dangling`），**捞回来要靠签名匹配**，别指望目录还在。
 
-### 坑 3：`--refs` 不会重写 `refs/remotes/*`
+### 坑 3：`--refs` 不会改写 `refs/remotes/*`
 
 **症状**：本地分支干净了，`origin/*` 仍有命中。
 

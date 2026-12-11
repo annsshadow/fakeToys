@@ -7,7 +7,7 @@
 # 得到发布档（thin-LTO）优化「前 vs 后」的运行时延迟对比。
 #
 # 依赖：本机 Postgres 监听 5432（DATABASE_URL 默认
-#       postgres://o2server:password@localhost:5432/oa4rust，服务启动即迁移）。
+#       postgres://oa4rust:password@localhost:5432/oa4rust，服务启动即迁移）。
 # 用法：bash scripts/bench_endpoint_latency.sh <baseline_bin> <optimized_bin> [N] [endpoint]
 set -uo pipefail
 cd "$(dirname "$0")/.."

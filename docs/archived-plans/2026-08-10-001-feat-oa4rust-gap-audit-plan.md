@@ -42,7 +42,7 @@ oa4rust 已完成 83 个 crate 的真实化和 SeaORM 迁移，2458 个 handler�
 - R18. 调查 calendar/process_express/process_surface/mcp_server/openapi/shared 的 todo 标记原因
 - R19. 确保 cargo test --workspace --lib 全部通过
 
-**Origin actors:** A1 (开发者), A2 (前端 o2web), A3 (AI Agent/MCP 客户端), A4 (下游规划 Agent)
+**Origin actors:** A1 (开发者), A2 (前端 oa-web), A3 (AI Agent/MCP 客户端), A4 (下游规划 Agent)
 **Origin flows:** F1 (认证安全补全流程), F2 (MCP 工具桥接扩展流), F3 (行为对比测试扩展流)
 **Origin acceptance examples:** AE1 (认证安全), AE2 (MCP 工具), AE3 (OpenAPI), AE4 (行为对比测试), AE5 (业务功能), AE6 (todo 清理)
 
@@ -53,7 +53,7 @@ oa4rust 已完成 83 个 crate 的真实化和 SeaORM 迁移，2458 个 handler�
 ## Scope Boundaries
 
 - **包含：** 认证安全模块补全（双因素登录、SSO、安全注销、Token 校验、用户切换）；用户注册、电子签名、头像上传；MCP 工具桥接全量扩展；OpenAPI 文档完善；行为对比测试全覆盖；todo crate 标记清理
-- **排除在外：** 前端 o2web 代码修改；Java 后端代码修改；文件存储层迁移；定时任务/批处理框架迁移；数据库连接池性能优化；微服务拆分
+- **排除在外：** 前端 oa-web 代码修改；Java 后端代码修改；文件存储层迁移；定时任务/批处理框架迁移；数据库连接池性能优化；微服务拆分
 
 ### Deferred to Follow-Up Work
 
@@ -458,7 +458,7 @@ oa4rust 已完成 83 个 crate 的真实化和 SeaORM 迁移，2458 个 handler�
 - **Interaction graph：** U1-U3 扩展 auth crate，影响 `src/lib.rs` 的 router 组装；U4 扩展 personal/personal_extend crate，影响个人设置相关前端流程；U5-U6 扩展 mcp_server/openapi crate，影响 AI Agent 集成和 API 文档；U7 扩展测试套件，影响 CI 流水线
 - **Error propagation：** 新增认证端点需正确传递 AppError（Unauthorized/Forbidden/Internal），中间件层自动转换为 HTTP 状态码
 - **State lifecycle risks：** 安全注销需确保 SessionManager 的 session 移除是原子操作，避免并发注销导致 session 残留
-- **API surface parity：** 新增端点需保持与 Java 端的响应结构一致（ActionResult<T> 9 字段），确保前端 o2web 无需适配
+- **API surface 对齐：** 新增端点需保持与 Java 端的响应结构一致（ActionResult<T> 9 字段），确保前端 oa-web 无需适配
 - **Integration coverage：** U7 行为对比测试是全量回归的安全网，确保新增端点与 Java 端行为等效
 - **Unchanged invariants：** ActionResult<T> 9 字段结构不变；PermissionRegistry 扩展（新增路径注册）。SessionManager 需新增 `remove_sessions_by_person` 方法（U1 包含此修改）。
 

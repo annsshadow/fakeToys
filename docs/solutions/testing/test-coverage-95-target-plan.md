@@ -42,13 +42,13 @@ problem_type: planning
 
 **动作**：
 ```bash
-# 需要先启动o2server或oa4rust后端
+# 需要先启动 oa4rust 后端
 # 查看文档：https://oa4rust.org/docs/deployment
 
 # 本地开发启动示例：
-cd o2server
+cd oa4rust/backend
 cargo run --release
-# 或启动o2server Java版本
+# 或使用已部署的测试后端
 ```
 
 **验证**：
@@ -166,7 +166,7 @@ describe('API comprehensive coverage', () => {
 
 ## 资源需求
 
-1. **后端开发环境**：o2server或oa4rust Rust后端
+1. **后端开发环境**：oa4rust Rust 后端
 2. **测试工程师**：约1人，2周
 3. **CI/CD支持**：GitHub Actions或GitLab CI配置
 

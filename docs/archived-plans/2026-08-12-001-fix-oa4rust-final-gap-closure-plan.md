@@ -36,7 +36,7 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册。之前�
 - 仅处理编译错误、真实 stub、和孤儿代码清理
 - 不修改 `Value::Null` 响应模式（内部一致，非 bug）
 - 不实现注册短信发送（有意的设计决策，见代码注释）
-- 不修改前端 o2web 或 Java o2server 代码
+- 不修改前端 oa-web 或 Java oa-server 代码
 
 ### Deferred to Follow-Up Work
 
@@ -168,7 +168,7 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册。之前�
 - **Interaction graph:** U1 仅影响 portal 测试；U2 仅影响 auth crate 的 mpweixin 模块；U3 仅清理 cms_assemble_control 代码
 - **Error propagation:** 无跨层影响
 - **State lifecycle risks:** 无状态变更风险
-- **API surface parity:** U2 修改了模板消息端点的返回结构（从 stub 消息变为真实 API 响应）
+- **API surface 对齐:** U2 修改了模板消息端点的返回结构（从 stub 消息变为真实 API 响应）
 
 ---
 

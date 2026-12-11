@@ -8,7 +8,7 @@
 --    `type_` column (trailing underscore), but the SeaORM entities name the
 --    field `type_`, which SeaORM maps to the column `type`
 --    (PascalCase `Type` -> snake_case `type`). The query therefore references
---    `type` and fails. O2OA's canonical column is the quoted reserved word
+--    `type` and fails. The canonical column is the quoted reserved word
 --    `type` (used by the majority of tables), so rename to match. No raw SQL
 --    references `type_`, so the rename is safe.
 --

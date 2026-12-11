@@ -261,7 +261,7 @@ mod closure_tests {
 
     #[test]
     fn closure_wrap_boolean_contract_matches_legacy() {
-        // o2server WrapBoolean 序列化为 {"value": bool}
+        // WrapBoolean 序列化为 {"value": bool}
         let v = wrap_bool(true);
         assert_eq!(v, serde_json::json!({"value": true}));
         assert_eq!(wrap_bool(false), serde_json::json!({"value": false}));
@@ -285,7 +285,7 @@ mod closure_tests {
 
     #[test]
     fn closure_merged_flags_merges_single_and_list() {
-        // o2server Wi 兼容：{name, nameList} / {unit, unitList} 单值与数组合并去重
+        // Wi 兼容：{name, nameList} / {unit, unitList} 单值与数组合并去重
         let body = serde_json::json!({"unit": "u1", "unitList": ["u1", " u2 "], "name": "n1"});
         assert_eq!(
             crate::endpoints_duty2::merged_flags(&body, "unit", "unitList"),

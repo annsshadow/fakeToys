@@ -7,7 +7,7 @@
 -- 占位符替换，ENDPOINTS 中 {flag}/{xxx} 原样进入 URL（reqwest
 -- percent-encode 传输、服务端 decode 回 '{flag}' 等字符串）。
 -- 幂等策略：ON CONFLICT 原地更新；重放安全。
--- 执行：docker exec -i bc-postgres psql -U o2server -d oa4rust < seed_org.sql
+-- 执行：docker exec -i bc-postgres psql -U oa4rust -d oa4rust < seed_org.sql
 -- ============================================================
 
 -- ── 单元（org_unit：整表无任何约束 → 用 INSERT..WHERE NOT EXISTS + UPDATE 实现幂等；

@@ -47,7 +47,7 @@
   │ 后续请求自动携带 Cookie       │
 ```
 
-会话存储：Redis 优先；Redis 不可达自动降级内存+DB（启动日志 `Redis unreachable; ... in-memory fallback`）。
+会话存储：内存 + PostgreSQL 持久化（单实例部署；启动日志 `single-instance mode: in-memory session store with PostgreSQL persistence, in-process rate limiting`）。
 
 **多通道登录**（同一信封出口）：SSO 加密票据（`/sso`、`/sso/encrypt`）、OAuth、OIDC、LDAP、企业微信、微信小程序、welink、政务钉钉、短信、双因素、切换用户——均位于 `crates/auth/src/`，各自独立文件实现。
 
@@ -96,14 +96,14 @@
 handler（file_assemble_control，94 handler）
    ↓ BlobStorage trait（shared/storage.rs）
    ├── FsBlobStorage   本地文件系统（root 可配）
-   ├── PgBlobStorage   大对象入库（迁移 099 建 blob_storage 表）
+   ├── PgBlobStorage   大对象入库（migrations/099 建 blob_storage 表）
    └── DbBlobStorage   DB 托管
 选择：storage_from_env() 按环境变量决定实现
 ```
 
-下载/预览配套：`preview` crate（文档预览）、`signature` crate（PDF 签名，lopdf 0.45）。移动端 `doc` 页面走 `uni.uploadFile` 上传 + 下载预览。
+下载/预览配套：`preview` crate（文档预览）、`signature` crate（PDF 签名，lopdf 0.47）。移动端 `doc` 页面走 `uni.uploadFile` 上传 + 下载预览。
 
-## 7. 数据库迁移流（启动内嵌）
+## 7. 数据库结构版本流（启动内嵌 migrations）
 
 ```
 进程启动
@@ -122,10 +122,10 @@ handler（file_assemble_control，94 handler）
 
 ## 8. 部署与回滚流（Rust 版本内）
 
-**口径（2026-10-14 定案）**：本项目从未上线、无 Java 存量系统——不存在"从 o2server 切流 / 回切 Java"的运维动作。上线判据见 `backend/docs/ops/REALIZE_RUNBOOK.md` §4.2（待确认：该文件当前不在仓库中）：全部静态门禁 + 仓内 live E2E 通过即上线。
+**口径（2026-10-14 定案）**：本项目从未上线、无 Java 存量系统——不存在跨系统切流的运维动作。上线判据：全部静态门禁 + 仓内 live E2E 通过即上线。
 
 - **部署**：`cargo build --release` 单二进制 + `pnpm build` 前端产物；`backend/deploy/nginx.conf` 为反代模板（按需自改）。`deploy/` 下其余切流脚本为早期灰度方案遗留，仅作归档参考。
-- **回滚**：回退到**上一 Rust 版本**的二进制 + 对应迁移回滚脚本（手工执行 `*_rollback.sql`），无跨系统回滚。
+- **回滚**：回退到**上一 Rust 版本**的二进制 + 对应回滚脚本（手工执行 `*_rollback.sql`），无跨系统回滚。
 - 历史灰度手册 `backend/docs/gray-release-playbook.md` 与演练记录 `backend/docs/ops/auth-rollback-drill-2026-09-10.md` 属早期方案档案，不再作为部署流程依据。
 
 ## 9. 三端契约对齐流
