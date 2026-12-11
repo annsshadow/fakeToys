@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { api } from './api.js'
-import type { O2User } from './types.js'
+import type { OAUser } from './types.js'
 
 /**
  * Vue Router 封装
- * 替代 o2web 的 MWF.xDesktop.open() / layout.desktop.navigate()
+ * 应用内路由导航与打开应用入口
  */
 
 // 延迟导入，避免循环依赖
@@ -14,7 +14,7 @@ let _router: ReturnType<typeof import('vue-router').createRouter> | null = null
 
 export function useRouter() {
   if (!_router) {
-    throw new Error('useRouter() called before Vue Router is installed. Call createO2App() first.')
+    throw new Error('useRouter() called before Vue Router is installed. Call createOAApp() first.')
   }
   return _router
 }
@@ -63,7 +63,7 @@ export const authRoutes = {
 /** 检查是否需要登录 */
 export async function checkAuth(): Promise<boolean> {
   try {
-    const resp = await api.get<O2User>('/authentication/who')
+    const resp = await api.get<OAUser>('/authentication/who')
     return !!resp.data
   } catch {
     return false

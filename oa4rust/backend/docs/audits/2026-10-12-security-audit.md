@@ -56,7 +56,7 @@ handler 无会话 → 匿名 `DELETE x_attachment`（同名同工作去重删行
   并移出豁免清单与 rbac Public。
 - 同族 7 个维护作业（cleanevent / deletedraft / handoverjob / loglongdetained /
   delay / urge / merge）原为任意登录用户可触发（非公开）——加**仅会话**门禁
-  （`require_session_opt`），保持 o2server 对齐不越权升级 admin，并适配既有
+  （`require_session_opt`），保持 legacy 对齐不越权升级 admin，并适配既有
   DB 契约测试（`send_with_session` 注入会话）。
 - 回归：`security_gate_tests`（8 个 handler 无会话 401、mergeitem 非 admin 403）。
 
@@ -123,7 +123,7 @@ ASCII 字母数字。附 `security_preview_tests`。
 - **重置码**：6 位数字码 + 5 次尝试 + 5 分钟 TTL + 需先经发放端点
   （`/api/reset` 30 次/分/IP 限流）——暴力面 ~0.05%/次，接受现状。
 - **`/openapi.json` 公开**：API 面清单信息泄露（低），属文档用途有意为之。
-- **express 批量查询匿名读**：o2server 行为对齐（R24/R401J200），枚举面已限流。
+- **express 批量查询匿名读**：legacy 行为对齐（R24/R401J200），枚举面已限流。
 
 ## 四、验证
 
@@ -143,7 +143,7 @@ ASCII 字母数字。附 `security_preview_tests`。
   SSRF、弱加密四族 pattern 逐一人工过完（3 个子代理因配额失败后手动完成）——
   **未发现新的真实安全漏洞**。所有 `format!` SQL 位均为静态字面表名/列名、
   参数走 bind；`Command` 仅 shell/console 展示；SSRF 面仅管理员配置的
-  AI/MCP URL 与环境变量；遗留 md5/DES 校验路径仅 o2server 兼容 + 登录即升级
+  AI/MCP URL 与环境变量；遗留 md5/DES 校验路径仅 legacy 兼容 + 登录即升级
   bcrypt；wechat SHA1 为协议要求；session token 为 HMAC-SHA256 签名 UUID。
 - 4 个既有失败的精确根因取证（见上节）：qsp 输入契约与 org person_detail
   SQL 拼接为**真实功能缺陷**，已在审计后以独立提交修复；bam 2 个 state
@@ -171,7 +171,7 @@ ASCII 字母数字。附 `security_preview_tests`。
    「行尾 `\` 前为非空格字符」同类隐患仅此 1 处。修复后该 crate 42/42 全绿。
 2. **`query_service_processing::u2_batch_process_prefetches_and_preserves_order`
    —— 真实输入契约 bug（已修）**：`QueryRequest` 按 snake_case `query_type`
-   反序列化，但同一端点的响应字段与 o2server Java 契约均为 camelCase `queryType`。
+   反序列化，但同一端点的响应字段与 legacy Java 契约均为 camelCase `queryType`。
    请求体里的 `"queryType"` 全部落空 → batch 每项都返回 `query_type is required`
    → 测试断言 `results[0]["id"]` 得 `Null`。探针端点级复现确认（5 项全落空分支）。
    修复：`#[serde(rename = "queryType")]`（`params`/`options` 单词不受影响；两个

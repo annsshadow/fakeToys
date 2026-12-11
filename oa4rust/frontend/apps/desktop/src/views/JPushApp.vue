@@ -64,18 +64,18 @@
     <section v-if="tab === 'device'" class="o2-card jpush-panel" aria-label="设备列表">
       <div class="jpush-stats">
         <div class="jpush-stat"><strong>{{ devices.length }}</strong><span>注册设备</span></div>
-        <div class="jpush-stat"><strong>{{ devices.filter(d => d.isOnline).length }}</strong><span>在线</span></div>
         <div v-if="pushConfig" class="jpush-stat"><strong>{{ pushConfig.count }}</strong><span>推送类型：{{ pushConfig.pushType || '未设置' }}</span></div>
       </div>
+      <p class="jpush-note" role="note" data-testid="jpush-device-domain-note">设备域只记录注册信息（平台、Token、归属用户），不记录在线状态，因此不展示在线数。</p>
       <ListLoadError v-if="devices.length > 0 && deviceError" mode="banner" :message="deviceError" @retry="loadDevices" />
       <AsyncState :loading="loadingD" :error="deviceError" @retry="loadDevices">
         <EmptyState v-if="!devices.length" title="暂无设备" description="请通过「注册实体设备」或「绑设备」添加第一台设备。" />
         <ul v-else class="jpush-list">
           <li v-for="d in devices" :key="d.id" class="jpush-item">
-            <span class="jpush-item__icon" aria-hidden="true">{{ d.online ? '📱' : '⚫' }}</span>
+            <span class="jpush-item__icon" aria-hidden="true">📱</span>
             <span class="jpush-item__body">
-              <strong>{{ d.alias || d.regId || d.deviceId || '未知设备' }}</strong>
-              <small>平台：{{ platformLabel(d.platform) }} · Token：{{ String(d.regId || '').slice(0, 20) }}…</small>
+              <strong>{{ d.platform || '未标注平台' }} · {{ String(d.token || '').slice(0, 12) || '无 Token' }} · {{ d.userId || '未归属用户' }}</strong>
+              <small>平台：{{ platformLabel(d.platform) || '—' }} · Token：{{ String(d.token || '').slice(0, 20) }}…</small>
             </span>
             <button type="button" class="jpush-btn jpush-btn--danger" @click="delDevice(d)">删除</button>
           </li>
@@ -135,20 +135,19 @@ const deviceError = ref('')
 const templateError = ref('')
 
 const stats = computed(() => ({
-  device: { total: devices.value.length, online: devices.value.filter((d) => d.isOnline).length },
+  device: { total: devices.value.length },
   template: { total: templates.value.length },
 }))
 
-/** 已知平台值的中文名；设备卡是运维台，空值明说「未知平台」比留空诚实。 */
+/** 已知平台值的中文名；空值由模板统一兜底「—」。 */
 const PLATFORM_LABELS: Record<string, string> = {
   h5: 'H5',
   'mp-weixin': '微信小程序',
   app: 'App',
 }
-/** 空值/纯空白 → 未知平台；已登记 → 中文名；未登记的非空原值原样显示（新平台接入时仍看得见真实值）。 */
+/** 已登记 → 中文名；未登记的非空原值原样显示（新平台接入时仍看得见真实值），空值由模板兜底。 */
 function platformLabel(platform?: string | null): string {
   const raw = String(platform ?? '').trim()
-  if (!raw) return '未知平台'
   return PLATFORM_LABELS[raw.toLowerCase()] ?? raw
 }
 
@@ -156,7 +155,7 @@ async function loadDevices() {
   loadingD.value = true
   deviceError.value = ''
   try {
-    const r = await api.get('/jpush_assemble_control/device/list/jpush')
+    const r = await api.get('/jpush/device/list')
     devices.value = r.data ?? []
   } catch (e) {
     // 失败保留旧设备并显式报错，不能和「真的没有设备」混成同一种空态。
@@ -164,6 +163,14 @@ async function loadDevices() {
   } finally {
     loadingD.value = false
   }
+}
+
+/** 删除确认用的真实标识：token 片段优先，其次 platform · userId，最后 id；永不出现 undefined。 */
+function deviceLabel(d: any): string {
+  const token = String(d.token ?? '').trim()
+  if (token) return token.slice(0, 12)
+  const identity = [String(d.platform ?? '').trim(), String(d.userId ?? '').trim()].filter(Boolean).join(' · ')
+  return identity || String(d.id ?? '') || '该设备'
 }
 
 async function loadTemplates() {
@@ -411,9 +418,9 @@ async function jpushCtrlWrite(_op: string) {
 }
 
 async function delDevice(d: any) {
-  if (!(await confirmMsg(`确定删除设备「${d.alias || d.regId || d.deviceId}」？`))) return
+  if (!(await confirmMsg(`确定删除设备「${deviceLabel(d)}」？`))) return
   try {
-    const r = await api.delete(`/jpush/core/entity/device/${d.id}`)
+    const r = await api.delete(`/jpush/core/entity/device/${encodeURIComponent(String(d.id ?? ''))}`)
     if (!jpushWriteSucceeded(r)) {
       toast.error((r as any)?.message || '操作未生效，请刷新后重试')
       return

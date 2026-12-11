@@ -9,8 +9,8 @@ const source = readFileSync(resolve(import.meta.dirname, 'JPushApp.vue'), 'utf8'
 
 describe('JPushApp contracts', () => {
   it('loads the visible device list from the mounted jpush route', () => {
-    expect(source).toContain("api.get('/jpush_assemble_control/device/list/jpush')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/list')")
+    expect(source).toContain("api.get('/jpush/device/list')")
+    expect(source).not.toContain("api.get('/jpush_assemble_control/device/list/jpush')")
     expect(source).toMatch(/loadDevices\(\)[\s\S]*loadTemplates\(\)/)
     expect(source).toContain('devices.value = r.data ?? []')
   })
@@ -101,8 +101,8 @@ describe('JPushApp contracts', () => {
     expect(source).not.toContain("api.get('/jpush/core/entity/template/list')")
     expect(source).not.toContain("queryKey: ['core_entity_template_list']")
   })
-  it('does not duplicate the mounted device load with an unused jpush query', () => {
-    expect(source).not.toContain("api.get('/jpush/device/list')")
+  it('does not duplicate the mounted device load with a redundant jpush query', () => {
+    expect(source.match(/api\.get\('\/jpush\/device\/list'\)/g)).toHaveLength(1)
     expect(source).not.toContain("queryKey: ['jpush_device_list']")
   })
   it('does not duplicate the mounted template load with an unused jpush query', () => {

@@ -34,14 +34,15 @@
           <div class="o2-row-title done-title">{{ readableTitle(row.title ?? '—', row.processName) }}</div>
           <div class="o2-row-sub">
             <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" /></span>
-            <span class="done-time">办理时间：{{ row.completedTime ?? row.createTime ?? '—' }}</span>
+            <span class="done-time">办理时间：{{ formatBusinessDateTime(row.completedTime ?? row.createTime ?? '—') }}</span>
             <span v-if="foldRawKeySubtext(row.title)" class="done-key-hint">{{ foldRawKeySubtext(row.title) }}</span>
           </div>
           <div class="o2-row-meta done-meta">
-            <span>记录时间：{{ row.createTime ?? '—' }}</span>
+            <span>记录时间：{{ formatBusinessDateTime(row.createTime ?? '—') }}</span>
             <span>办理人：{{ row.creatorPerson ?? '—' }}</span>
-            <span>应用：{{ row.applicationName ?? '—' }}</span>
-            <span>流程：{{ row.processName ?? '—' }}</span>
+            <span>应用：{{ applicationLabel(row) }}</span>
+            <span>流程：{{ processLabel(row) }}</span>
+            <span v-if="processRawHint(row)" class="done-key-hint">{{ processRawHint(row) }}</span>
             <span>流水号：{{ row.serial ?? '—' }}</span>
             <span>办理结果：—</span>
           </div>
@@ -54,11 +55,20 @@
 
     <section v-if="selectedFlow" class="approval-done-flow o2-card" data-testid="approval-done-flow" role="status">
       <h2>只读流转 · {{ selectedFlow?.title ?? '—' }}</h2>
-      <p>记录时间：{{ selectedFlow?.createTime ?? '—' }}</p>
+      <p>记录时间：{{ formatBusinessDateTime(selectedFlow?.createTime ?? '—') }}</p>
       <p v-if="flowError" class="flow-readonly" role="alert">{{ flowError }}</p>
       <p v-else-if="!flowLogs.length" class="flow-readonly">暂无流转记录（已办记录与流转记录暂无法对应，数据源暂不提供映射）</p>
       <ol v-else class="flow-log-list">
-        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)">{{ log.createTime ?? '—' }} · {{ log.id ?? '—' }}</li>
+        <li v-for="(log, i) in flowLogs" :key="String(log.id ?? i)" class="flow-row" data-testid="done-flow-log-row">
+          <span class="flow-index">{{ i + 1 }}.</span>
+          <span class="flow-action">{{ flowAction(log) }}</span>
+          <span class="flow-person">办理人：{{ String(log.person ?? '').trim() || '—' }}</span>
+          <span class="flow-time">
+            <time v-if="log.createTime" :datetime="String(log.createTime)">{{ flowTime(log) }}</time>
+            <template v-else>时间未知</template>
+          </span>
+          <span v-if="flowContent(log)" class="flow-content">意见：{{ flowContent(log) }}</span>
+        </li>
       </ol>
       <p class="flow-readonly">只读展示，本页不提供审批/编辑操作。</p>
       <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="closeFlow">关闭</button>
@@ -70,6 +80,7 @@ import { approvalTaskService } from '../../../../packages/apis/src/domainFacades
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
+import { formatBusinessDateTime } from '../utils/date'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag } from '@oa4rust/ui'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')
@@ -93,11 +104,56 @@ function openFlow(row: DoneRow): void {
   void approvalTaskService.listFlowLog(jobId).then((response: any) => { const list = response?.data?.data ?? response?.data ?? []; flowLogs.value = Array.isArray(list) ? list : [] }).catch((e: any) => { flowError.value = e instanceof Error ? e.message : '流转日志加载失败' })
 }
 function closeFlow(): void { selectedFlow.value = null }
+/** 流转行动作：后端 action 已中文化；缺省用环节名，两者皆空才回落标题。 */
+function flowAction(log: Record<string, unknown>): string {
+  const action = String(log.action ?? '').trim()
+  if (action) return action
+  const activity = String(log.activityName || log.activity || '').trim()
+  if (activity) return activity
+  const title = String(log.title ?? '').trim()
+  return title || '动作未知'
+}
+/** 流转行时间：服务端时间截到分钟；缺值如实说未知，不伪造时间。 */
+function flowTime(log: Record<string, unknown>): string {
+  const raw = String(log.createTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '时间未知'
+}
+/** 流转行意见：后端 content 原文；空值返回空串，模板据此整段隐藏。 */
+function flowContent(log: Record<string, unknown>): string {
+  return String(log.content ?? '').trim()
+}
 function reload(): void { void query.refetch() }
 /** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
 function readableTitle(title?: string, processName?: string): string {
   const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))
   return displayTodoTitle(kept.join(' ') || title, processName, '缺省名')
+}
+/** 裸 UUID 形态的流程标识（后端历史行把 UUID 同时写进 process 与 processName）。 */
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-/i
+/** 流程名是机器键（裸 UUID）或与 process 字段同值时，不能占据主文案。 */
+function isRawProcessName(row: DoneRow): boolean {
+  const raw = String(row.processName ?? '').trim()
+  return Boolean(raw) && (UUID_LIKE.test(raw) || raw === String(row.process ?? ''))
+}
+function processLabel(row: DoneRow): string {
+  return isRawProcessName(row) ? '—' : String(row.processName || '') || '—'
+}
+/** 机器键原值只进灰字副文本（processTitle 折叠：流程 · 尾号）。 */
+function processRawHint(row: DoneRow): string {
+  const raw = String(row.processName ?? '').trim()
+  return isRawProcessName(row) ? foldRawKeySubtext(raw) || raw : ''
+}
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+/** 应用/流程机器键展示：已知键映射中文，空串与缺失统一破折号，未知与中文原值原样。 */
+function displayApprovalName(raw?: string): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return APPROVAL_NAME_LABELS[key] ?? value
+}
+/** 应用列：保留原空串兜底，再走机器键中文化。 */
+function applicationLabel(row: DoneRow): string {
+  return displayApprovalName(row.applicationName || '—')
 }
 
 </script>
@@ -119,4 +175,7 @@ function readableTitle(title?: string, processName?: string): string {
 .done-time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .done-meta,.flow-readonly{font-size:12px;color:var(--ink-muted)}
 .approval-done-flow{padding:var(--space-4)}
+.flow-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.flow-index{color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.flow-content{flex-basis:100%;color:var(--ink-secondary)}
 </style>

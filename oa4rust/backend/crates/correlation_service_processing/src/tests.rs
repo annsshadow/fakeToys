@@ -778,7 +778,7 @@ fn test_correlation_service_processing_router_builds() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// plan002 U2：o2server CorrelationAction 契约端点（u2 模块）行为测试
+// plan002 U2：CorrelationAction 契约端点（u2 模块）行为测试
 //
 // 这些测试编码业务意图：
 //  1. create 是 upsert —— 同 (from,target,site) 不产生重复行；
@@ -1103,7 +1103,7 @@ mod u2_contract {
         assert!(bundles.contains(&"t-new".to_string()), "新目标应写入");
     }
 
-    /// Wi 字段名兼容 o2server 历史拼写 doucment
+    /// Wi 字段名兼容历史拼写 doucment
     #[tokio::test]
     async fn u2_readable_cms_accepts_doucment_field() {
         let wi: u2::ReadableCmsWi =

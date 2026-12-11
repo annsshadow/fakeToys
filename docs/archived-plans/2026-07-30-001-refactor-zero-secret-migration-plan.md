@@ -23,7 +23,7 @@ status: completed
 
 ### Summary
 
-将 `cool.java`、`cool2.java`、`EncryptUtil.java` 中的 3 组硬编码密钥全部改为环境变量注入，废弃未完成的 `cool2.java`，删除零调用者的 `decodeTicket()`，通过 `git filter-repo` 清除 git 历史中的明文密钥，并同步轮换 O2OA 平台的凭证。这是写系统文档的前置条件。
+将 `cool.java`、`cool2.java`、`EncryptUtil.java` 中的 3 组硬编码密钥全部改为环境变量注入，废弃未完成的 `cool2.java`，删除零调用者的 `decodeTicket()`，通过 `git filter-repo` 清除 git 历史中的明文密钥，并同步轮换 OA 平台的凭证。这是写系统文档的前置条件。
 
 ### Problem Frame
 
@@ -53,7 +53,7 @@ status: completed
 
 **Key rotation**
 
-- R10. 旧密钥在 O2OA 平台侧同步轮换（作废），新密钥仅通过环境变量分发，不进入任何文件系统。
+- R10. 旧密钥在 OA 平台侧同步轮换（作废），新密钥仅通过环境变量分发，不进入任何文件系统。
 
 ### Key Decisions
 
@@ -61,7 +61,7 @@ status: completed
 - **参数传递而非静态初始化。** `oaMd5` 的方法签名改为接受 key/secret 参数，调用方负责从环境变量获取并传入。侵入面是 13 处调用点，但语义清晰、测试友好。
 - **`decodeTicket()` 删除而非修复。** grep 全仓库确认零外部调用者，是已定义的死代码。修复它只会增加迁移工作量而不产生价值。
 - **3 个文件全部处理。** EncryptUtil.java 确认为手写源码（`src/main/java/org/example/EncryptUtil.java`），不是 Maven 生成产物，安全修改。
-- **git filter-repo + 密钥轮换。** 历史重写清除已泄露的密钥字符串，同时 O2OA 平台侧轮换凭证使历史中的旧值失效。双保险。
+- **git filter-repo + 密钥轮换。** 历史重写清除已泄露的密钥字符串，同时 OA 平台侧轮换凭证使历史中的旧值失效。双保险。
 - **cool2.java 废弃删除。** 135 行的未完成简化，缺少 `decodeTicket()`、`aesDecrypt()`、`BaseOut` 类，与 cool.java 功能重叠 80% 但从未完成合并。保留只会增加维护陷阱。
 - **环境变量命名：`COOL_OA_KEY` / `COOL_OA_SECRET`。** 遵循仓库既有约定 `{SYSTEM}_{PURPOSE}` ALL_CAPS（参考 `DINGTALK_APP_KEY`、`BAIDU_API_KEY`）。
 
@@ -75,7 +75,7 @@ status: completed
 - `EncryptUtil.java` 的 `decodeTicket()` 删除
 - `cool2.java` 的废弃删除
 - `git filter-repo` 历史重写
-- 密钥轮换的文档记录（轮换动作本身由 O2OA 平台管理员执行，不在本仓库范围内）
+- 密钥轮换的文档记录（轮换动作本身由 OA 平台管理员执行，不在本仓库范围内）
 
 **Deferred for later**
 
@@ -86,18 +86,18 @@ status: completed
 **Outside this scope**
 
 - oa/ 目录下其他模块的凭证审计（本次只修 cool/ 目录）
-- O2OA 平台的密钥轮换执行动作（需要平台管理员操作）
+- OA 平台的密钥轮换执行动作（需要平台管理员操作）
 - 系统文档的编写（R11 的前置条件，但文档编写本身是独立任务）
 
 ### Dependencies / Assumptions
 
-- **O2OA 平台接受新密钥。** 密钥轮换需要平台侧同步更新，否则迁移后 SSO 登录会失败。
+- **OA 平台接受新密钥。** 密钥轮换需要平台侧同步更新，否则迁移后 SSO 登录会失败。
 - **`git filter-repo` 可用。** 仓库当前未使用 filter-repo（传统 filter-branch 已废弃），需要确认工具已安装。
 - **`COOL_OA_KEY` / `COOL_OA_SECRET` 环境变量在部署时已设置。** 遵循仓库既有命名约定 `{SYSTEM}_{PURPOSE}` ALL_CAPS。
 
 ### Outstanding Questions
 
-- **O2OA 平台密钥轮换的协调方式**（blocks R10 交付）—— 需要确认谁持有平台管理员权限，以及轮换是否需要停机窗口。
+- **OA 平台密钥轮换的协调方式**（blocks R10 交付）—— 需要确认谁持有平台管理员权限，以及轮换是否需要停机窗口。
 
 ---
 
@@ -114,7 +114,7 @@ status: completed
 ### Assumptions
 
 - `git filter-repo` 可通过 `pip install git-filter-repo` 或系统包管理器安装
-- 新密钥已由 O2OA 平台管理员生成并准备分发
+- 新密钥已由 OA 平台管理员生成并准备分发
 - `COOL_OA_KEY` 和 `COOL_OA_SECRET` 环境变量在部署前设置
 - 迁移后 `cool.java` 和 `EncryptUtil.java` 的 token 输出与迁移前一致（同一密钥值 → 同一 MD5 → 同一 AES 加密结果）
 
@@ -316,5 +316,5 @@ Expected: log shows new commit hashes; status is clean.
 - [ ] `git log -p` 全历史无 3 组明文密钥
 - [ ] Token 输出与迁移前一致（相同输入 → 相同输出）
 - [ ] 环境变量缺失时程序明确报错退出（非静默失败）
-- [ ] 密钥轮换已在 O2OA 平台侧完成（旧密钥作废）
+- [ ] 密钥轮换已在 OA 平台侧完成（旧密钥作废）
 - [ ] 交付说明记录了 git hash 变更

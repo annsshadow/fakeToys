@@ -56,7 +56,7 @@ cargo build --release --bin oa4rust --target-dir target-bench/optimized
 
 ## 运行时（关键接口延迟）基准 —— 已执行
 
-主机本地 PostgreSQL 15（`postgres://o2server:password@localhost:5432/oa4rust`，379 表，
+主机本地 PostgreSQL 15（`postgres://<user>:password@localhost:5432/oa4rust`，379 表，
 已迁移）可用；两档二进制均取自当前 HEAD（optimized 用本地 `swagger-ui-v5.17.12.zip`
 经 `SWAGGER_UI_DOWNLOAD_URL=file://…` 离线构建，规避 build.rs 网络下载）。
 
@@ -132,7 +132,7 @@ JSON 解析这类 CPU 片段只占 ~2ms 请求的很小一部分，21% 的相对
 
 
 ```bash
-# 1) 起依赖栈（提供 postgres://o2server:password@localhost:5432/oa4rust）
+# 1) 起依赖栈（提供 postgres://<user>:password@localhost:5432/oa4rust）
 docker compose -f oa4rust/docker-compose.yml up -d postgres
 
 # 2) 分别以两档二进制起服务（同一 DB、同一 seed），各测一遍

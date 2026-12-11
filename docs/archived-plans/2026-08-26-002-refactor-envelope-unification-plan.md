@@ -3,7 +3,7 @@ title: "refactor: 信封统一——消除 Rust/Java 响应结构差异"
 type: refactor
 status: superseded
 date: 2026-08-26
-origin: docs/archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md
+origin: docs/archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md
 superseded_by: docs/archived-plans/2026-08-26-002-oa4rust-fail-closure-master-plan.md
 ---
 
@@ -72,7 +72,7 @@ ActionResult::java_success(data, count, size)
 
 ### Institutional Learnings
 
-- `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`：包装模式战役方法论
+- `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`：包装模式战役方法论
 - Phase 1 提交 `9d81b8ca`：214 个 handler `{count,data}`→`java_success` 的经验
 
 ---
@@ -265,7 +265,7 @@ ActionResult::java_success(data, count, size)
 - **Interaction graph:** 信封形状变更影响所有消费 Rust API 的客户端（前端、测试脚本、影子流量脚本）
 - **Error propagation:** 错误端点不变，仅成功端点的信封字段值变化
 - **State lifecycle risks:** 无状态变更，纯响应格式调整
-- **API surface parity:** 信封统一后，Rust API 与 Java API 在 JSON 结构层面完全对齐
+- **API surface 对齐:** 信封统一后，Rust API 与 Java API 在 JSON 结构层面完全对齐
 - **Unchanged invariants:** 业务逻辑不变、路由不变、数据库 schema 不变
 
 ---
@@ -283,7 +283,7 @@ ActionResult::java_success(data, count, size)
 
 ## Sources & References
 
-- Phase 2 plan: `docs/archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md`
-- 包装模式战役: `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
+- Phase 2 plan: `docs/archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md`
+- 包装模式战役: `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
 - ActionResult 契约: `docs/solutions/architecture-patterns/actionresult-9-field-contract.md`
 - 信封分析数据: `oa4rust/target/debug/behavior-report.md`（2026-08-26 运行）

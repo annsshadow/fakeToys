@@ -7,13 +7,13 @@ topic: oa4rust-remaining-gap-closure
 
 ## Summary
 
-对 oa4rust 与 o2server 的"完全可代替"目标执行最后一轮缺口审计，识别出 5 个残余缺口：行为对比测试覆盖率不足、新功能 crate 挂载不完整、handler 级直接调用测试覆盖率极低、Java-Rust 端点对齐度待提升、文档 REST Endpoints 字段空白。通过补全测试清单、完成 crate 挂载、填充文档，使 oa4rust 在生产信心和功能可达性上达到全面可代替 o2server 的标准。
+对 oa4rust 与 legacy-platform 的"完全可代替"目标执行最后一轮缺口审计，识别出 5 个残余缺口：行为对比测试覆盖率不足、新功能 crate 挂载不完整、handler 级直接调用测试覆盖率极低、Java-Rust 端点对齐度待提升、文档 REST Endpoints 字段空白。通过补全测试清单、完成 crate 挂载、填充文档，使 oa4rust 在生产信心和功能可达性上达到全面可代替 legacy-platform 的标准。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo test --workspace --lib` 全部通过。但深度审计揭示五个结构性缺口阻碍"完全代替 o2server"：
+oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo test --workspace --lib` 全部通过。但深度审计揭示五个结构性缺口阻碍"完全代替 legacy-platform"：
 
 **行为对比测试几乎不执行。** `behavior_comparison/endpoints.rs` 已自动生成 1012 个端点定义，但 `behavior_compare.rs` 仅硬编码 77 个端点，且该测试被 `#[ignore]` 标记，CI 中完全静默跳过。772 个自动生成端点中 97.9% 未纳入实际对比，298 个需要认证的敏感端点（删除、更新、审批）缺乏行为回归保护。
 
@@ -23,9 +23,9 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 
 **Java-Rust 端点对齐度约 37%。** Rust 侧 1168 条 `.route()` 注册 vs Java 侧约 3152 个 HTTP 方法注解（@GET+@POST+@PUT+@DELETE），对齐度不足 40%。MCP 工具桥接覆盖 Rust 路由的 87%，但行为对比测试仅覆盖 6.6%。
 
-**文档 REST Endpoints 字段全部空白。** `docs/oa/modules/o2server/` 55 张模块卡片的 "Responsibility" 字段已填充，但 "REST Endpoints" 字段全部为占位符，新成员无法通过文档快速定位 API。
+**文档 REST Endpoints 字段全部空白。** `docs/oa/modules/legacy-platform/` 55 张模块卡片的 "Responsibility" 字段已填充，但 "REST Endpoints" 字段全部为占位符，新成员无法通过文档快速定位 API。
 
-这些缺口不是"有没有 crate"的问题，而是"测试保护是否充分"、"功能是否可达"、"文档是否可用"的问题，直接关系到 oa4rust 能否在质量信心上完全代替 o2server。
+这些缺口不是"有没有 crate"的问题，而是"测试保护是否充分"、"功能是否可达"、"文档是否可用"的问题，直接关系到 oa4rust 能否在质量信心上完全代替 legacy-platform。
 
 ---
 
@@ -33,7 +33,7 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 
 - A1. **开发者**：执行测试补全、crate 挂载修复、文档填充
 - A2. **CI 流水线**：`cargo test --workspace --lib` 必须通过，覆盖率门禁达标
-- A3. **前端 o2web**：依赖一致的 API 契约和错误响应结构
+- A3. **前端 legacy-web**：依赖一致的 API 契约和错误响应结构
 - A4. **新加入开发者**：通过 `docs/oa/` 快速建立系统心智模型
 
 ---
@@ -71,7 +71,7 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 - **F5. 文档 REST Endpoints 填充流**
   - **Trigger：** 识别文档 REST Endpoints 字段全部空白后启动填充
   - **Actors：** A1, A4
-  - **Steps：** 1. 基于 `oa4rust/tests/behavior_comparison/endpoints.rs` 的 1012 个端点定义，按 crate 分组 2. 为 `docs/oa/modules/o2server/` 下 55 张模块卡片的 "REST Endpoints" 字段填充端点列表 3. 验证 `docs/oa/README.md` 中所有链接可正常解析
+  - **Steps：** 1. 基于 `oa4rust/tests/behavior_comparison/endpoints.rs` 的 1012 个端点定义，按 crate 分组 2. 为 `docs/oa/modules/legacy-platform/` 下 55 张模块卡片的 "REST Endpoints" 字段填充端点列表 3. 验证 `docs/oa/README.md` 中所有链接可正常解析
   - **Outcome：** 55 张模块卡片的 REST Endpoints 字段全部填充，新成员可在 10 分钟内建立系统整体心智模型
   - **Covered by：** R14, R15
 
@@ -101,7 +101,7 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 - R13. 新增端点必须通过行为对比测试验证（当 Java 服务可达时），确保 Rust 与 Java 响应结构一致
 
 **文档 REST Endpoints 填充**
-- R14. 基于 `oa4rust/tests/behavior_comparison/endpoints.rs` 的 1012 个端点定义，为 `docs/oa/modules/o2server/` 下 55 张模块卡片的 "REST Endpoints" 字段填充实际端点列表
+- R14. 基于 `oa4rust/tests/behavior_comparison/endpoints.rs` 的 1012 个端点定义，为 `docs/oa/modules/legacy-platform/` 下 55 张模块卡片的 "REST Endpoints" 字段填充实际端点列表
 - R15. 验证 `docs/oa/README.md` 中所有链接可正常解析，确保文档导航完整
 
 ---
@@ -123,7 +123,7 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 - `empower`、`preview`、`realtime`、`signature` 的导入和挂载规范统一，所有 handler HTTP 可达
 - 业务 handler 直接调用测试覆盖率从 0.6% 提升至 ≥ 50%（至少覆盖 1345 个 handler）
 - Java-Rust 端点对齐度从 37% 提升至 ≥ 70%
-- `docs/oa/modules/o2server/` 55 张模块卡片的 REST Endpoints 字段全部填充
+- `docs/oa/modules/legacy-platform/` 55 张模块卡片的 REST Endpoints 字段全部填充
 - 无新增 `todo!()`、`unimplemented!()`、`stub` 标记
 
 ---
@@ -131,19 +131,19 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 ## Scope Boundaries
 
 - **包含：** 行为对比测试清单扩展与 `#[ignore]` 处理；`empower/preview/realtime/signature` 的 main.rs 挂载修复；handler 直接调用测试补全；Java-Rust 端点对齐度提升；文档 REST Endpoints 字段填充
-- **排除在外：** 前端 o2web 代码修改；Java 后端代码修改；数据库迁移或 schema 变更；新增 Java 不存在的新功能；修改现有业务逻辑代码（仅新增测试/挂载/文档）
+- **排除在外：** 前端 legacy-web 代码修改；Java 后端代码修改；数据库迁移或 schema 变更；新增 Java 不存在的新功能；修改现有业务逻辑代码（仅新增测试/挂载/文档）
 
 ### Deferred for later
 
 - 行为对比测试的 Java 侧服务容器化（当前依赖外部 JAVA_SERVICE_URL）
 - handler 级测试覆盖率提升至 99%（本轮目标 ≥ 50%）
 - 文档模块卡片的 Key Flows、Dependencies 等字段深度填充
-- `docs/oa/modules/o2web/` 下组件卡片的填充
+- `docs/oa/modules/legacy-web/` 下组件卡片的填充
 - SQLx 完全移除（按已有策略保留并存）
 
 ### Outside this product's identity
 
-- 前端 o2web 的重写或现代化改造
+- 前端 legacy-web 的重写或现代化改造
 - 独立的 OAuth 提供商 SDK 发布
 - Java 服务的永久下线决策
 - 微服务拆分或架构重构
@@ -162,11 +162,11 @@ oa4rust 已完成 95 个 crate 的真实化、7624+ 条路由注册、`cargo tes
 
 ## Dependencies / Assumptions
 
-- Java o2server 的 `@Path` 注解（365 个文件、约 3152 个 HTTP 方法注解）可作为 Rust 实现的参考契约
+- Java legacy-platform 的 `@Path` 注解（365 个文件、约 3152 个 HTTP 方法注解）可作为 Rust 实现的参考契约
 - `behavior_comparison/endpoints.rs` 的 1012 个端点定义已覆盖全部已实现的 Rust 路由
 - `empower` crate 的 `router()` 函数已完整实现 14 个 handler 的路由组装
 - `realtime` crate 的 `ws_stats` 路由逻辑已实现，仅需挂载
-- 前端 o2web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
+- 前端 legacy-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
 
 ---
 

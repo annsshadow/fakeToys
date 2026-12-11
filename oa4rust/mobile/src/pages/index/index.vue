@@ -10,6 +10,7 @@ type WotAction = { name: string; subname?: string }
 import { annApi, attendanceApi, processApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { loadList } from '@/utils/loadList'
 import { cachedRequest } from '@/utils/requestCache'
 import { PENDING_PROBE_SIZE, pendingBadge } from './pendingCount'
@@ -61,7 +62,15 @@ async function loadNotices(force = false) {
     {
       previousRows: notices.value,
       label: '公告加载失败',
-      map: (data) => (Array.isArray(data) ? (data as Notice[]).slice(0, 5) : []),
+      // 后端 ann/list 回的是蛇形 create_time（有时只有 createTimeText）：统一归一成 createTime，
+      // 否则模板里的 n.createTime 恒空。其余字段原样透传。
+      map: (data) =>
+        Array.isArray(data)
+          ? (data as Notice[]).slice(0, 5).map((n) => {
+              const row = n as Notice & { create_time?: string; createTimeText?: string }
+              return { ...row, createTime: row.createTime ?? row.create_time ?? row.createTimeText }
+            })
+          : [],
     },
   )
   notices.value = result.rows
@@ -187,7 +196,7 @@ function onQuickActionSelect(event: { index: number }) {
           <view v-if="noticePreview.length === 0" class="notice-preview-empty" role="alert">{{ todayFocus.notice }}</view>
           <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item o2-list-row is-actionable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
             <text class="notice-preview-title">{{ n.title || '无标题' }}</text>
-            <text class="notice-preview-meta">{{ n.createTime }}</text>
+            <text class="notice-preview-meta">{{ formatDateTime(n.createTime) }}</text>
           </view>
         </view>
       </view>
@@ -264,7 +273,7 @@ function onQuickActionSelect(event: { index: number }) {
       <view v-if="viewNotice" class="notice-mask" @tap="viewNotice = null">
         <view class="notice-dialog" @tap.stop>
           <view class="nd-title">{{ viewNotice.title || '无标题' }}</view>
-          <view v-if="viewNotice.createTime" class="nd-meta">{{ viewNotice.createTime }}</view>
+          <view v-if="viewNotice.createTime" class="nd-meta">{{ formatDateTime(viewNotice.createTime) }}</view>
           <view class="nd-body">{{ viewNotice.content || '（无正文）' }}</view>
           <button class="o2-cta-btn" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
         </view>
@@ -362,6 +371,11 @@ function onQuickActionSelect(event: { index: number }) {
   margin-top: var(--space-3);
   align-self: flex-start;
   font-size: var(--font-size-xs);
+}
+/* 主卡是品牌实底：链接与边框跟随卡内白字，避免与父卡同色不可见（全局 .o2-cta-link 仍服务白底场景）。 */
+.focus-primary .focus-cta {
+  color: var(--surface);
+  border-color: var(--surface);
 }
 .hero {
   margin-bottom: var(--space-2);

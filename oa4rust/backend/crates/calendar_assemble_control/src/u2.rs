@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! plan002 U2 — calendar_assemble_control 端点闭合（对照 x_calendar_assemble_control
-//! o2server 全集 31 条，第 1 批 7 条见下文，本文件补齐剩余 24 条）。
+//! 契约全集 31 条，第 1 批 7 条见下文，本文件补齐剩余 24 条）。
 //!
 //! 分层约定（沿用 bbs/cms U2 先例）：
 //! - 读操作公开（list/public、{id} 详情、setting 列表、follow 查询）；
@@ -412,7 +412,7 @@ pub async fn calendar_follow_get(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get("c");
-    // W12 收敛：对齐 o2server ActionFollowCalendar——Wo extends WrapOutBoolean（仅 value 键）
+    // W12 收敛：对齐 ActionFollowCalendar 契约——Wo extends WrapOutBoolean（仅 value 键）
     Ok(Json(ActionResult::success(json!({ "value": count > 0 }))))
 }
 
@@ -431,7 +431,7 @@ pub async fn calendar_follow_cancel(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    // W12 收敛：对齐 o2server ActionFollowCalendarCancel——WrapOutBoolean（仅 value 键）
+    // W12 收敛：对齐 ActionFollowCalendarCancel 契约——WrapOutBoolean（仅 value 键）
     Ok(Json(ActionResult::success(json!({ "value": n > 0 }))))
 }
 
