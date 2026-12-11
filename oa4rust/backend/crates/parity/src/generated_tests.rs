@@ -5,7 +5,7 @@
 //
 // Parity regression suite (Phase 4 U4.1).
 //
-// For each o2server 路径注解 mapped in docs/audits/o2server-parity-report.json,
+// For each o2server 路径注解 mapped in docs/audits/interface-alignment-report.json,
 // this file contains a test that verifies the the corresponding Rust axum route
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
