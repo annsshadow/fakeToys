@@ -16,7 +16,7 @@ ruamel.yaml>=0.19.1,<1.0.0
 # numpy 2.5.5 要求 Python>=3.12；本地/目标基线 Python 3.12.10 满足。
 numpy>=2.5.5,<3.0.0
 
-fastapi>=0.165.0,<1.0.0
+fastapi>=0.165.1,<1.0.0
 uvicorn>=0.55.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
