@@ -113,7 +113,7 @@ async function runWrite(op: string, resp: any, confirm = true) {
     'api',
     'toast',
     'confirmMsg',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushWrite(')),
   )
@@ -126,7 +126,7 @@ async function runUnbind(resp: any) {
   const fn = new AsyncFn(
     'api',
     'toast',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushUnbindNew(')),
   )
@@ -148,7 +148,7 @@ async function runCtrl(resp: any) {
     '_op',
     'api',
     'toast',
-    'prompt',
+    'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushCtrlWrite(')),
   )
@@ -167,9 +167,10 @@ async function runDel(resp: any, confirm = true) {
     'confirmMsg',
     'devices',
     'jpushWriteSucceeded',
+    'deviceLabel',
     stripTs(bodyOf('async function delDevice(')),
   )
-  await fn(d, s.api, s.toast, s.confirmMsg, devices, helper())
+  await fn(d, s.api, s.toast, s.confirmMsg, devices, helper(), (x: any) => String(x?.token ?? x?.id ?? ''))
   return { ...s, devices }
 }
 

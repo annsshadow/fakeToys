@@ -1,4 +1,4 @@
--- Add o2server X_AI_MCP_CONFIG business columns referenced by the ai crate config handlers.
+-- Add X_AI_MCP_CONFIG business columns referenced by the ai crate config handlers.
 -- Migration 032 stubbed x_ai_mcp_config with only id + audit columns; the handlers
 -- (config_list_mcp_paging / config_get_mcp) query name/url/default_model/enabled/
 -- temperature/is_base/is_extended/max_tokens.

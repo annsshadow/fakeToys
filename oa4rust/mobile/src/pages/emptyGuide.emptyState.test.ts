@@ -20,13 +20,6 @@ const cases = [
     naked: ['class="tip">暂无附件', 'class="tip">暂无文件'],
   },
   {
-    name: '会议页空态有刷新与切换页签入口',
-    rel: './meeting/meeting.vue',
-    texts: ['换个页签看看或刷新'],
-    actions: ['@tap="load()"', "@tap=\"switchTab(tab === 'mine' ? 'wait' : 'mine')\""],
-    naked: [],
-  },
-  {
     name: '收藏页空态有去浏览与刷新入口',
     rel: './collect/collect.vue',
     texts: ['还没有收藏', '去浏览内容'],
@@ -78,8 +71,6 @@ describe('t32 H5 空态引导契约', () => {
       { rel: './doc/doc.vue', fn: 'pickFromAlbumOrCamera' },
       { rel: './doc/doc.vue', fn: 'pickFromFilePicker' },
       { rel: './doc/doc.vue', fn: 'load' },
-      { rel: './meeting/meeting.vue', fn: 'switchTab' },
-      { rel: './meeting/meeting.vue', fn: 'load' },
       { rel: './collect/collect.vue', fn: 'goBrowse' },
       { rel: './collect/collect.vue', fn: 'load' },
       { rel: './browse/browse.vue', fn: 'goSearch' },

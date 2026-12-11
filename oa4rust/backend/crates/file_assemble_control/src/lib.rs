@@ -286,15 +286,23 @@ pub async fn list_files(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // t116：根目录哨兵归一 —— '0' / '' / 'root' 是同一根目录的三种写法。
+    // 上传端恒落字面量 "root"（见 upload_file 的 folder_id 归一），桌面
+    // ContentFilesView 用 '0' 作根哨兵、H5 用 ''/root；读端三者必须等价，
+    // 否则桌面根目录页永远空列表（真机 GET /file/list/0 → 200 空 data）。
+    let root_token = folder_id.trim();
+    let is_root = root_token.is_empty() || root_token == "0" || root_token == "root";
     // 读侧归属：本人 OR 管理员；creator 为空的历史行仅管理员可见（fail-closed）。
     let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
 
     let rows = client
         .query(
             "SELECT id, name, path, size, creator, create_time, update_time, folder_id \
-              FROM x_file WHERE folder_id = $1 AND deleted_at IS NULL \
+              FROM x_file WHERE deleted_at IS NULL \
+              AND (($4::bool AND (folder_id = 'root' OR folder_id IS NULL OR TRIM(folder_id) = '')) \
+                   OR (NOT $4::bool AND folder_id = $1)) \
               AND ($2::bool OR LOWER(TRIM(creator)) = LOWER(TRIM($3))) ORDER BY create_time::timestamp DESC",
-            &[&folder_id, &admin, &sess.person_unique],
+            &[&folder_id, &admin, &sess.person_unique, &is_root],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -428,23 +436,45 @@ pub async fn upload_file(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
     // 真实 multipart 字节：复用同 crate 的取字段/落盘校验链，path 列存 BlobStorage key。
-    let (name, _mime, bytes) = u2_read_multipart_file(multipart).await?;
+    // t47：folderId 与文件字段的先后顺序不定，必须读完整个 multipart 再落库。
+    let (name, _mime, bytes, folder_id) = u2_read_multipart_upload(multipart).await?;
     let size = bytes.len() as i64;
     let creator = sess.person_unique.clone();
 
     let id = uuid::Uuid::new_v4().to_string();
     let key = u2_blob_key(&id, &name)?;
+    let client = shared::db::acquire(&pool).await?;
+    // 目标目录：缺省/空/root 落根目录（与前端 loadFiles: folderId || 'root' 口径一致）；
+    // 自建目录必须存在且归属本人或 admin（复用 require_owner）。不存在选 404：目录是
+    // 被引用的既有实体，与同 crate folder rename/delete 的 folder not found 语义一致；
+    // 400 留给 multipart/参数格式错误。
+    let folder_id = match folder_id {
+        Some(fid) if fid != "root" => {
+            let row = client
+                .query_opt(
+                    "SELECT person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
+                    &[&fid],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let Some(row) = row else {
+                return Err(AppError::NotFound);
+            };
+            let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+            shared::middleware::require_owner(&pool, &sess, &owner).await?;
+            fid
+        }
+        _ => "root".to_string(),
+    };
+
     let storage = shared::storage::storage_with_pool(pool.0.clone());
     u2_persist_verified(storage.as_ref(), &key, &bytes).await?;
     let path = key;
-    let client = shared::db::acquire(&pool).await?;
-    // 与前端根目录列表口径（loadFiles: folderId || 'root'）一致，确保上传后立即可见。
-    let folder_id = "root".to_string();
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &creator, &folder_id],
         )
         .await
@@ -499,8 +529,8 @@ pub async fn create_file(
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &creator, &folder_id],
         )
         .await
@@ -588,8 +618,8 @@ pub async fn create_file_entity(
 
     client
         .execute(
-            "INSERT INTO x_file (id, name, path, size, creator, create_time, folder_id) \
-              VALUES ($1, $2, $3, $4, $5, NOW(), $6)",
+            "INSERT INTO x_file (id, name, path, size, creator, create_time, update_time, folder_id) \
+              VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)",
             &[&id, &name, &path, &size, &sess.person_unique, &folder_id],
         )
         .await
@@ -839,10 +869,13 @@ pub async fn attachment_list_editor_owner(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // t218：PostgreSQL 对 DESC 默认 NULLS FIRST，早期批次只写元数据的空壳附件（create_time
+    // 为 NULL、length 0）会恒占「我的附件」首屏；这里补 NULLS LAST 让真实附件排前。
+    // 只改这一处排序，投影键/WHERE/信封不动，也不删、不回填历史行。
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE person = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
+             FROM FILE_FILE WHERE person = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC NULLS LAST",
             &[&session.person_unique],
         )
         .await
@@ -1237,18 +1270,65 @@ pub async fn attachment_upload_folder_callback_callback_legacy(
     attachment_upload_folder_folderId(pool, session, axum::extract::Path(folder_id), form).await
 }
 
-/// O9：FILE_FILE 读面归属闸——与写侧 `attachment_id_update` / `office_preview`
-/// 同口径（require_owner：本人或 admin，否则 403）。读面各 handler 拿到行后调用；
-/// `person` 为空（历史脏数据）按非本人处理（fail-closed）。
-/// 此前读面（元数据/base64/下载/图片变体）完全无校验：任何登录用户可读
-/// 任意附件内容（IDOR 穷举矩阵以 canary 夹具实证，2026-11-03）。
+/// O9/t92：FILE_FILE 读面授权闸——owner、admin 或 FILE_PERMISSION.readers 显式授权，
+/// 否则 403。与 file crate 的 `file_read_allowed` 同口径（本 crate 不依赖 file，故等价实现）：
+/// permissions 约定 `{ "readers": ["<personUnique>", ...] }`，缺字段/空数组/非数组/非法
+/// JSON 一律按无授权处理（fail closed）。目录级授权查 FILE_FILE.superior 指向的 folder。
+/// `person` 为空（历史脏数据）时只有 admin 或显式 readers 可读。
 async fn require_file_read_owner(
     pool: &Pool,
     session: &shared::session::Session,
     row: &deadpool_postgres::tokio_postgres::Row,
 ) -> Result<(), AppError> {
     let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(pool, session, &owner).await
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(());
+    }
+    if session.person_unique == owner {
+        return Ok(());
+    }
+    let file_id: String = row.get::<_, Option<String>>("id").unwrap_or_default();
+    let superior: String = row.get::<_, Option<String>>("superior").unwrap_or_default();
+    let superior = superior.trim().to_string();
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT target_type, target_id, permissions::text FROM FILE_PERMISSION \
+             WHERE (target_type = 'file' AND target_id = $1) \
+                OR (target_type = 'folder' AND target_id = $2)",
+            &[&file_id, &superior],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    for perm in rows {
+        let target_type: String = perm
+            .get::<_, Option<String>>("target_type")
+            .unwrap_or_default();
+        let target_id: String = perm
+            .get::<_, Option<String>>("target_id")
+            .unwrap_or_default();
+        let Some(text) = perm.get::<_, Option<String>>("permissions") else {
+            continue;
+        };
+        let parsed: serde_json::Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!(target_type = %target_type, target_id = %target_id, error = %e, "FILE_PERMISSION.permissions 解析失败，按无授权处理");
+                continue;
+            }
+        };
+        let readers = match parsed.get("readers") {
+            Some(serde_json::Value::Array(items)) => items,
+            _ => continue,
+        };
+        if readers
+            .iter()
+            .any(|v| v.as_str() == Some(session.person_unique.as_str()))
+        {
+            return Ok(());
+        }
+    }
+    Err(AppError::Forbidden)
 }
 
 #[axum::debug_handler]
@@ -1260,7 +1340,7 @@ pub async fn attachment_id(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
-        .query_opt("SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
+        .query_opt("SELECT id, name, person, superior, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
         Some(row) => {
@@ -1327,7 +1407,7 @@ pub async fn attachment_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -1360,7 +1440,7 @@ pub async fn attachment_id_download(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2075,7 +2155,7 @@ pub async fn attachment2_id(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
-        .query_opt("SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
+        .query_opt("SELECT id, name, person, superior, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
         Some(row) => {
@@ -2142,7 +2222,7 @@ pub async fn attachment2_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2175,7 +2255,7 @@ pub async fn attachment2_id_download(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2729,8 +2809,8 @@ pub async fn config_is_file_manager(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let _ = pool;
-    // W12 收敛：对齐 o2server ActionIsManager——Wo extends WrapBoolean，仅 value 键。
-    // o2server 语义 controlAble(当前人)：登录人（管理员）为 true，匿名会话为 false，
+    // W12 收敛：对齐 ActionIsManager 契约——Wo extends WrapBoolean，仅 value 键。
+    // 既定语义 controlAble(当前人)：登录人（管理员）为 true，匿名会话为 false，
     // 与"已认证即会话存在"一致。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
@@ -3663,7 +3743,7 @@ pub async fn file_id_binary_base64(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -3690,20 +3770,49 @@ pub async fn file_id_binary_base64(
 #[allow(non_snake_case)]
 pub async fn file_id_download(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    // t141：x_file（文件空间域）的字节在 BlobStorage（x_file.path 即 storage key），
+    // 先按 x_file 归属读取；未命中再回退 FILE_FILE.content（附件域）分支。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let x_row = client
+        .query_opt(
+            "SELECT id, name, path, creator FROM x_file WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = x_row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        // 与 delete_file 同一归属口径：本人或 admin，否则 403。
+        shared::middleware::require_owner(&pool, &sess, &creator).await?;
+        let name: String = row.get::<_, Option<String>>("name").unwrap_or_default();
+        let key: String = row.get::<_, Option<String>>("path").unwrap_or_default();
+        let storage = shared::storage::storage_with_pool(pool.0.clone());
+        // 元数据在、字节读不到：如实 404，绝不回空 body 200。
+        let bytes = u2_read_blob(storage.as_ref(), &key).await?;
+        return Ok(axum::response::Response::builder()
+            .status(axum::http::StatusCode::OK)
+            .header("Content-Type", mime_for_file_name(&name))
+            .header(
+                "Content-Disposition",
+                shared::response::attachment_disposition(&name),
+            )
+            .body(axum::body::Body::from(bytes))
+            .unwrap());
+    }
     let row = client
         .query_opt(
-            "SELECT name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, superior, name, mime_type, content, person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            require_file_read_owner(&pool, &session, &row).await?;
+            require_file_read_owner(&pool, &sess, &row).await?;
             let content: Option<String> = row.get("content");
             let mime: String = row
                 .get::<_, Option<String>>("mime_type")
@@ -3736,15 +3845,27 @@ pub async fn file_id_download_stream(
     session: Extension<shared::session::Session>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    file_id_download(pool, session, axum::extract::Path(id)).await
+    file_id_download(pool, Some(session), axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn folder_list_top(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：目录树是他人资产，无会话先 401（读侧与写侧同档，门在首个 DB 访问之前）。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // 归属：非 admin 只回自己的目录（person = 会话人），admin 全量。
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
-        .query("SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name", &[])
+        .query(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+              WHERE (superior IS NULL OR superior = '') \
+                AND ($1::bool OR LOWER(TRIM(person)) = LOWER(TRIM($2))) ORDER BY name",
+            &[&admin, &sess.person_unique],
+        )
         .await?;
     let data: Vec<Value> = rows
         .iter()
@@ -3780,13 +3901,18 @@ pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<
 #[allow(non_snake_case)]
 pub async fn folder_list_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：子目录列表同样带会话门 + owner 过滤，非 admin 只见自己的子目录。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
         .query(
-            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 ORDER BY name",
-            &[&id],
+            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 \
+              AND ($2::bool OR LOWER(TRIM(person)) = LOWER(TRIM($3))) ORDER BY name",
+            &[&id, &admin, &sess.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -3858,7 +3984,7 @@ pub async fn folder2_batch_download(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server 语义：批量打包下载 —— 无参 GET 版按当前用户全部未删文件打包。
+    // 既定语义：批量打包下载 —— 无参 GET 版按当前用户全部未删文件打包。
     let Some(Extension(session)) = session else {
         return Err(AppError::Unauthorized);
     };
@@ -3887,10 +4013,19 @@ pub async fn folder2_batch_download(
 #[allow(non_snake_case)]
 pub async fn folder2_list_top(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t116：folder2 与 folder 同一 FILE_FOLDER 表，门禁口径必须一致。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let rows = client
-        .query("SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name LIMIT 20", &[])
+        .query(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+              WHERE (superior IS NULL OR superior = '') \
+                AND ($1::bool OR LOWER(TRIM(person)) = LOWER(TRIM($2))) ORDER BY name LIMIT 20",
+            &[&admin, &sess.person_unique],
+        )
         .await?;
     let data: Vec<Value> = rows
         .iter()
@@ -3926,9 +4061,10 @@ pub async fn folder2_list_top(
 #[allow(non_snake_case)]
 pub async fn folder2_list_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    folder_list_id(pool, axum::extract::Path(id)).await
+    folder_list_id(pool, session, axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
@@ -3946,7 +4082,7 @@ pub async fn folder2_id_download(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server 语义：文件夹打包下载 —— 把该文件夹内全部文件打包为 zip。
+    // 既定语义：文件夹打包下载 —— 把该文件夹内全部文件打包为 zip。
     let client = shared::db::acquire(&pool).await?;
     let folder = client
         .query_opt(
@@ -3986,6 +4122,7 @@ pub async fn recycle_empty(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // t51：两域同清——文件域按 person，文档域按 creator（与回收站列表口径一致）。
     let result = client
         .execute(
             "DELETE FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1",
@@ -3994,8 +4131,25 @@ pub async fn recycle_empty(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let _ = result;
-    // W12 收敛：对齐 o2server ActionEmpty——Wo extends WrapBoolean，成功路径恒回 value=true
-    // （即便回收站为空，o2server 也先 setValue(true) 再短路返回）
+    let result = client
+        .execute(
+            "DELETE FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let _ = result;
+    // t193：文件空间域（x_file）软删行同清，口径按 creator。
+    let result = client
+        .execute(
+            "DELETE FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let _ = result;
+    // W12 收敛：对齐 ActionEmpty 契约——Wo extends WrapBoolean，成功路径恒回 value=true
+    // （即便回收站为空，也先 setValue(true) 再短路返回）
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(true))]),
     ))))
@@ -4005,13 +4159,24 @@ pub async fn recycle_empty(
 #[allow(non_snake_case)]
 pub async fn recycle_list(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, deleted_at::text AS deleted_at \
-             FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1 ORDER BY deleted_at DESC",
+             FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1 \
+             UNION ALL \
+             SELECT id, COALESCE(NULLIF(title, ''), id) AS name, creator AS person, 'document' AS reference_type, \
+                    '' AS extension, 0::bigint AS length, '' AS mime_type, deleted_at::text AS deleted_at \
+             FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1 \
+             UNION ALL \
+             SELECT id, name, creator AS person, 'file' AS reference_type, \
+                    COALESCE(substring(name from '\\.([^.]+)$'), '') AS extension, \
+                    COALESCE(size, 0)::bigint AS length, '' AS mime_type, deleted_at::text AS deleted_at \
+             FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1 \
+             ORDER BY deleted_at DESC",
             &[&session.person_unique],
         )
         .await
@@ -4081,33 +4246,98 @@ pub async fn recycle_id(
     // W-b8：回收站单条读与 delete/resume 同口径——无会话 401，非属主/admin 403。
     let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51，与 delete/resume 同口径）。
     let row = client
         .query_opt("SELECT id, name, person, deleted_at::text AS deleted_at FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL", &[&id])
         .await?;
-    match row {
-        Some(row) => {
-            let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-            shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                    (
-                        "deletedAt".to_string(),
-                        Value::String(row.get("deleted_at")),
-                    ),
-                ]),
-            ))))
-        }
-        None => Ok(Json(ActionResult::error("file not in recycle bin"))),
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
     }
+    let row = client
+        .query_opt(
+            "SELECT id, COALESCE(NULLIF(title, ''), id) AS name, creator AS person, \
+             deleted_at::text AS deleted_at FROM x_cms_data_document \
+             WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await?;
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "referenceType".to_string(),
+                    Value::String("document".to_string()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
+    }
+    // t193：文件空间域（x_file）第三支，归属校 creator。
+    let row = client
+        .query_opt(
+            "SELECT id, name, creator AS person, deleted_at::text AS deleted_at \
+             FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await?;
+    if let Some(row) = row {
+        let recycle_owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &recycle_owner).await?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(row.get("id"))),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                ),
+                (
+                    "person".to_string(),
+                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
+                ),
+                (
+                    "referenceType".to_string(),
+                    Value::String("file".to_string()),
+                ),
+                (
+                    "deletedAt".to_string(),
+                    Value::String(row.get("deleted_at")),
+                ),
+            ]),
+        ))));
+    }
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
@@ -4118,6 +4348,7 @@ pub async fn recycle_id_delete(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51）。
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
@@ -4125,27 +4356,84 @@ pub async fn recycle_id_delete(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let Some(row) = row else {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
-    };
-    let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &creator).await?;
-    let result = client
-        .execute(
-            "DELETE FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // 文档域：归属校 creator（require_owner 的 admin 放开口径与文件域一致）。
+    // 永久删除 = 物理删行（与文件域的 DELETE 语义一致）；不级联：审核等按 document_id 独立留痕。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if result == 0 {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
     }
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    // t193：文件空间域（x_file）第三支，归属校 creator，永久删除 = 物理删行。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        let result = client
+            .execute(
+                "DELETE FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if result == 0 {
+            return Ok(Json(ActionResult::error("file not in recycle bin")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
@@ -4156,6 +4444,7 @@ pub async fn recycle_id_resume(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    // 文件域优先：既有语义不动；未命中再看文档域（t51）。
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NOT NULL",
@@ -4163,24 +4452,75 @@ pub async fn recycle_id_resume(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let Some(row) = row else {
-        return Ok(Json(ActionResult::error("file not in recycle bin")));
-    };
-    let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &creator).await?;
-    client
-        .execute(
-            "UPDATE FILE_FILE SET deleted_at = NULL, update_time = NOW() WHERE id = $1",
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE FILE_FILE SET deleted_at = NULL, update_time = NOW() WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // 文档域：归属校 creator（require_owner 的 admin 放开口径与文件域一致）。
+    // 恢复即 deleted_at 归 NULL。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NOT NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("resumed".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE x_cms_data_document SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    // t193：文件空间域（x_file）第三支，恢复即 deleted_at 归 NULL（update_time 是 text 列，不写）。
+    let row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NOT NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &session, &creator).await?;
+        client
+            .execute(
+                "UPDATE x_file SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
+                &[&id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("resumed".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
+    Ok(Json(ActionResult::error("file not in recycle bin")))
 }
 
 #[axum::debug_handler]
@@ -4551,20 +4891,20 @@ pub async fn share_id(
 // share 族 GET /{id}/password/{password}（口令入 URL，泄入访问日志）已按
 // 九类安全重设计先例删除，改由 POST /file/share/password/verify 承接。
 
-// ════════════ plan002 U2：file 模块端点全量闭合（o2server o2server 105 端点对齐） ════════════
+// ════════════ plan002 U2：file 模块端点全量闭合（契约 105 端点对齐） ════════════
 // 语义红线（沿用 processplatform_assemble_surface U2-b 先例，禁止假成功壳）：
 //   - 新上传 = BlobStorage put + 回读校验。FS 后端真实落盘；STORAGE_BACKEND=db 时
 //     DbBlobStorage.put 为 no-op、get 必然 Err → 显式 501 + warn（不写内容必丢的元数据行）。
 //     FS 模式下同时回写 FILE_FILE.content(base64)，保证既有下载/预览路径语义不变。
 //   - 元数据管理（改名/删除/分享/保存到文件夹）：真实参数化 SQL + IDOR 门禁
-//     （require_owner；o2server manager-only 操作用 is_admin）。
+//     （require_owner；manager-only 操作用 is_admin）。
 //   - 无引擎能力（zip 打包批量下载、文件夹打包下载、系统级配置写入）：
 //     显式 501 NotImplemented + tracing::warn（fail loud）。
 //
 // 跨 crate 裁决记录：GET /file/{id} 已被 cms_assemble_control 以相同方法注册
 // （语义为 CMS 文件，不可复用），本模块该端点由既有模块前缀路由
 // /file/assemble/control/file/{id} 闭合，不再裸注册以免引入跨 crate 冲突；
-// 其余缺口一律按 o2server 真实路径注册（经归一化查重无跨 crate 占用）。
+// 其余缺口一律按契约真实路径注册（经归一化查重无跨 crate 占用）。
 
 // ── zip 打包下载（folder2 batch / folder2 {id} download）─────────────────────
 
@@ -4657,6 +4997,45 @@ fn u2_ext_of(filename: &str) -> String {
     filename.rsplit('.').next().unwrap_or("bin").to_string()
 }
 
+/// t141：x_file 只存文件名（无 mime 列），下载时按后缀给 Content-Type。
+fn mime_for_file_name(name: &str) -> &'static str {
+    match u2_ext_of(name).to_ascii_lowercase().as_str() {
+        "txt" | "log" => "text/plain; charset=utf-8",
+        "md" => "text/markdown; charset=utf-8",
+        "csv" => "text/csv; charset=utf-8",
+        "json" => "application/json",
+        "xml" => "application/xml",
+        "html" | "htm" => "text/html; charset=utf-8",
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "zip" => "application/zip",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "mp3" => "audio/mpeg",
+        "mp4" => "video/mp4",
+        _ => "application/octet-stream",
+    }
+}
+
+/// 读取 BlobStorage 字节；读不到如实 404（元数据行存在 ≠ 字节存在）。
+async fn u2_read_blob(
+    storage: &dyn shared::storage::BlobStorage,
+    key: &str,
+) -> Result<Vec<u8>, AppError> {
+    storage.get(key).await.map_err(|e| {
+        tracing::warn!(key, error = %e, "blob read failed");
+        AppError::NotFound
+    })
+}
+
 /// put + 回读校验。DB 占位后端 put 无副作用且 get 必然 Err —— 在此显式失败，
 /// 避免产生"上传成功但内容丢失"的假成功响应。
 async fn u2_persist_verified(
@@ -4703,6 +5082,51 @@ async fn u2_read_multipart_file(
         }
     }
     Err(AppError::BadRequest("no file provided".to_string()))
+}
+
+/// t47：上传专用 multipart 读取。folderId 是普通文本字段，位置可能在文件字段前后，
+/// 而 u2_read_multipart_file 遇到第一个非空字段就返回；这里遍历全部字段：文件字段沿用
+/// 同一启发式（有 filename 或非空内容，取第一个），folderId 单独收集（空值视为未传）。
+async fn u2_read_multipart_upload(
+    mut multipart: axum::extract::Multipart,
+) -> Result<(String, Option<String>, Vec<u8>, Option<String>), AppError> {
+    let mut file: Option<(String, Option<String>, Vec<u8>)> = None;
+    let mut folder_id: Option<String> = None;
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|_| AppError::BadRequest("malformed multipart body".to_string()))?
+    {
+        let field_name = field.name().map(str::to_string);
+        let fname = field
+            .file_name()
+            .map(str::to_string)
+            .filter(|s| !s.is_empty());
+        let mime = field.content_type().map(str::to_string);
+        let data = field
+            .bytes()
+            .await
+            .map_err(|_| AppError::BadRequest("unreadable upload field".to_string()))?;
+        // t42：前端 FormData 有 folderId / folder_id 两种写法，同义都认。
+        if matches!(field_name.as_deref(), Some("folderId") | Some("folder_id")) {
+            let value = String::from_utf8_lossy(&data).trim().to_string();
+            if !value.is_empty() {
+                folder_id = Some(value);
+            }
+            continue;
+        }
+        if file.is_none() && (fname.is_some() || !data.is_empty()) {
+            file = Some((
+                fname.unwrap_or_else(|| "upload.bin".to_string()),
+                mime,
+                data.to_vec(),
+            ));
+        }
+    }
+    match file {
+        Some((name, mime, bytes)) => Ok((name, mime, bytes, folder_id)),
+        None => Err(AppError::BadRequest("no file provided".to_string())),
+    }
 }
 
 /// 上传统一入口：persist(带回读校验) + 写 FILE_FILE 元数据行。
@@ -5031,10 +5455,39 @@ pub async fn u2_attachment2_delete(
 #[allow(non_snake_case)]
 pub async fn u2_file_delete_by_id(
     pool: Extension<Pool>,
-    Extension(session): Extension<shared::session::Session>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t141：先按 x_file（文件空间域）归属软删；未命中再回退 FILE_FILE（附件域）。
+    // 两个域各自可删，删 x_file 时绝不触碰 FILE_FILE 的同名 id 行。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let x_row = client
+        .query_opt(
+            "SELECT creator FROM x_file WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = x_row {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        shared::middleware::require_owner(&pool, &sess, &creator).await?;
+        let deleted = client
+            .execute(
+                "UPDATE x_file SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL",
+                &[&id],
+            )
+            .await?;
+        if deleted == 0 {
+            return Ok(Json(ActionResult::error("file not found")));
+        }
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(id)),
+                ("deleted".to_string(), Value::Bool(true)),
+            ]),
+        ))));
+    }
     let row = client
         .query_opt(
             "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
@@ -5046,7 +5499,7 @@ pub async fn u2_file_delete_by_id(
         return Ok(Json(ActionResult::error("file not found")));
     };
     let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    shared::middleware::require_owner(&pool, &session, &owner).await?;
+    shared::middleware::require_owner(&pool, &sess, &owner).await?;
     client
         .execute("UPDATE FILE_FILE SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
@@ -5058,7 +5511,7 @@ pub async fn u2_file_delete_by_id(
     ))))
 }
 
-/// o2server FileAction.delete(referenceType, reference)：manager-only，按引用批量清除。
+/// FileAction.delete(referenceType, reference)：manager-only，按引用批量清除。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_file_delete_by_reference(
@@ -5086,7 +5539,7 @@ pub async fn u2_file_delete_by_reference(
     ))))
 }
 
-/// o2server ActionListReferenceType：当前用户各 referenceType 的文件计数。
+/// ActionListReferenceType：当前用户各 referenceType 的文件计数。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_file_list_reference_types(
@@ -5254,7 +5707,7 @@ pub async fn u2_folder_delete(
     ))))
 }
 
-// ── 分享族（FILE_SHARE 真实 CRUD；字段对齐 o2server personal.Share） ────────────
+// ── 分享族（FILE_SHARE 真实 CRUD；字段对齐 personal.Share 契约） ────────────
 
 fn u2_share_row_to_json(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     let mut map = serde_json::Map::from_iter([
@@ -5309,7 +5762,7 @@ pub async fn u2_share_create(
     Extension(session): Extension<shared::session::Session>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 输入校验先于任何 DB 访问（与 o2server ActionCreate 一致：fileId/shareType 必填，
+    // 输入校验先于任何 DB 访问（与 ActionCreate 契约一致：fileId/shareType 必填，
     // password 型分享必须带密码）。
     let file_id = body
         .get("fileId")
@@ -5346,7 +5799,7 @@ pub async fn u2_share_create(
     }
 
     let client = shared::db::acquire(&pool).await?;
-    // 与 o2server 一致的 upsert：同人同文件已有分享则更新，否则新建。
+    // 既定 upsert 语义：同人同文件已有分享则更新，否则新建。
     let existing = client
         .query_opt(
             "SELECT id FROM FILE_SHARE WHERE person = $1 AND file_id = $2",
@@ -5448,7 +5901,7 @@ pub async fn u2_share_delete(
     ))))
 }
 
-/// 屏蔽分享：将 validTime 置为过去时刻（o2server shield 语义 = 使分享失效）。
+/// 屏蔽分享：将 validTime 置为过去时刻（shield 语义 = 使分享失效）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_share_shield(
@@ -5569,7 +6022,7 @@ pub async fn u2_share_save_to_folder(
 
 // ── 配置族（无配置存储引擎 → 显式 501 + warn） ─────────────────────────────
 
-/// o2server 真实路径为 /list/type/{page}/size/{size}（2 段参数）；既有 handler 为历史
+/// 契约真实路径为 /list/type/{page}/size/{size}（2 段参数）；既有 handler 为历史
 /// 字面路由设计的 3 元组 —— 以适配器复用其查询逻辑，不改动原函数。
 #[axum::debug_handler]
 #[allow(non_snake_case)]

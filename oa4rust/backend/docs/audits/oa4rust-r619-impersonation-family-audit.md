@@ -20,7 +20,7 @@
 ## 兄弟铁证与契约意图独立裁定
 - 项目内兄弟口径：general_core_entity/src/lib.rs:66、general_assemble_control/src/lib.rs:57、mind_core_entity/src/lib.rs:53 的 resolve_creator 一律"creator 缺省会话人、写他人仅 admin"， corroborates 会话身份绑定是本项目现行规范。
 - 门控矩阵 docs/audits/artifacts/write_routes_matrix.tsv 七行标"R5-已认证+体内门禁"；实证表明体内门禁只挡匿名，不挡冒名，矩阵对身份绑定维度失明。
-- 裁定：o2server Wi 契约 body 携带身份字段属兼容历史遗留，但源码自认待修 + 兄弟已改会话绑定，故不构成有意安全设计；按认证后越权改写（P2）据实判缺陷，非越权读、非匿名、非数据泄露，不定 P1。
+- 裁定：legacy Wi 契约 body 携带身份字段属兼容历史遗留，但源码自认待修 + 兄弟已改会话绑定，故不构成有意安全设计；按认证后越权改写（P2）据实判缺陷，非越权读、非匿名、非数据泄露，不定 P1。
 
 ## 决定性实测（独立 PG16 oneshot scratch，真表真迁移直调 handler）
 | 端点 | 会话人→body身份 | 实测结果 |

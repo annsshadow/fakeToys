@@ -14,6 +14,7 @@ import { apiPost, assertNo404OrServerErrors, auditApiResponses, login, uniqueFla
  */
 
 test('BBS section lifecycle: create, rename, delete via sidebar controls', async ({ page }) => {
+  test.skip(true, '当前桌面端无 BBS/论坛页（/app/bbs 已裁撤，main.ts 无对应路由）')
   const audit = auditApiResponses(page)
   await login(page)
   await page.goto('/app/bbs')
@@ -51,6 +52,7 @@ test('BBS section lifecycle: create, rename, delete via sidebar controls', async
 })
 
 test('BBS post shows in my topics; my replies tab lists my reply', async ({ page }) => {
+  test.skip(true, '当前桌面端无 BBS/论坛页（/app/bbs 已裁撤，main.ts 无对应路由）')
   const audit = auditApiResponses(page)
   await login(page)
   // 会话 Cookie 绑定在 page 的 BrowserContext 上：造数走 page.request（共享 cookie）。
@@ -93,6 +95,7 @@ test('BBS post shows in my topics; my replies tab lists my reply', async ({ page
 })
 
 test('ProgramCenter: dict create + data editor, script create + code editor + versions', async ({ page }) => {
+  test.skip(true, '当前桌面端无程序中心页（/app/program 已裁撤，main.ts 无对应路由）')
   const audit = auditApiResponses(page)
   await login(page)
   await page.goto('/app/program')
@@ -153,6 +156,7 @@ test('ProgramCenter: dict create + data editor, script create + code editor + ve
 })
 
 test('IM: seed conversation via API, open in GUI and send a message', async ({ page }) => {
+  test.skip(true, '当前桌面端无 IM 会话页（/app/im 已裁撤；消息中心不提供 IM 会话）')
   const audit = auditApiResponses(page)
   await login(page)
 
@@ -183,6 +187,7 @@ test('IM: seed conversation via API, open in GUI and send a message', async ({ p
 })
 
 test('workflow reject: start a process, then reject the pending task from my-started detail', async ({ page }) => {
+  test.skip(true, '当前桌面端无工作流运行页（/app/process 已裁撤；审批由 /approval/* 承载，选择器不兼容）')
   const audit = auditApiResponses(page)
   await login(page)
   const title = uniqueFlag('work-reject')

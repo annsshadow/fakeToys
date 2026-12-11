@@ -27,7 +27,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
         .route("/person/empower/{id}", get(empower_get))
         .route("/person/empower/{id}", put(update))
         .route("/person/empower/{id}", delete(empower_delete))
-        // enable/disable 主注册为 POST（防 CSRF），追加 GET 变体对齐 o2server 契约
+        // enable/disable 主注册为 POST（防 CSRF），追加 GET 变体对齐既定契约
         .route("/person/empower/{id}/enable", post(enable).get(enable))
         .route(
             "/person/empower/{id}/disable",
@@ -52,7 +52,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
         )
         .route("/person/empower/list/to", get(list_to))
         .route("/person/empower/list/to/enable", get(list_to_enable))
-        // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
+        // ── 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 契约（scripts/all_java_handlers.json 的 x_organization_assemble_personal，
         // 76 条）以 /organization/assemble/personal/ 为基路径；Rust 前端一直调
         // /person/* 与 /reset/*。此处把契约路径**原样委托同一 handler**，

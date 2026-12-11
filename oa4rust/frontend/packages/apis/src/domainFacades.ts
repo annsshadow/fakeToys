@@ -5,99 +5,357 @@
  * 五领域门面（阶段 1）：以 Object.assign 向 apis 追加 workbench/approval 等新键，
  * 只包裹既有 @oa4rust/sdk api 的字面端点，不改请求动词/路径/响应形状，
  * 不动 index.ts 的 62+ 平铺导出与 R313/R315 drift 锚点。
+ *
+ * S0：所有门面方法统一经 guardEnvelope 拦截 type=error 响应信封——
+ * 后端 2xx + error 信封不再被当成功数据渲染；成功信封原样透传，C1 双信封链不变。
  */
-import { api } from '@oa4rust/sdk'
+import { api, ApiError, extractErrorMessage } from '@oa4rust/sdk'
 import { apis } from './index'
+
+/**
+ * 门面统一错误信封拦截：type=error 时抛 ApiError（携带真实 message 与原始 payload），
+ * 使 mutation 进入 catch / query 进入 error 分支；成功响应原样返回。
+ */
+function guardEnvelope<T>(promise: Promise<T>): Promise<T> {
+  return promise.then((response) => {
+    if (response && typeof response === 'object' && (response as { type?: unknown }).type === 'error') {
+      throw new ApiError(extractErrorMessage(response) || '请求失败', 0, response)
+    }
+    return response
+  })
+}
+
+/** 与 guardEnvelope 同语义，供需先解包再过滤的门面方法显式拦截 type=error 信封。 */
+function requireSuccessList<T>(response: T): T {
+  if (response && typeof response === 'object' && (response as { type?: unknown }).type === 'error') {
+    throw new ApiError(extractErrorMessage(response) || '请求失败', 0, response)
+  }
+  return response
+}
+
+/**
+ * x_task 运行表任务排序：输入已由 approvalTaskService.listTaskByWork 从按 work 精确查询的
+ * GET /processplatform/service/processing/get/{id} 取回（x_task 真源、无 LIMIT、带归属门），
+ * 此处只按 work 复核，再优先 active/processing 任务，最后按 start_time 最新排序。
+ * 返回兼容形状（原样任务行，至少含 id），催办视图消费 tasks[0].id 不变。
+ */
+function pickUrgeTask(rows: unknown, _workId: string): unknown[] {
+  // 输入由 getProcess(workId) 按 work 精确查询返回，后端 tasks 映射不含 work 字段，
+  // 此处不得再按 row.work 过滤（会全空导致催办失效）。仅做防御性对象过滤与排序。
+  const list = Array.isArray(rows) ? rows : ((rows as { data?: unknown })?.data ?? [])
+  const array = Array.isArray(list) ? list : ((list as { data?: unknown })?.data ?? [])
+  if (!Array.isArray(array)) return []
+  return array
+    .filter((row) => !!row && typeof row === 'object')
+    .sort((a, b) => {
+      const ra = a as Record<string, unknown>, rb = b as Record<string, unknown>
+      const rank = (r: Record<string, unknown>) => {
+        const s = String(r.taskStatus ?? r.task_status ?? '').toLowerCase()
+        return s === 'active' || s === 'processing' ? 1 : 0
+      }
+      const diff = rank(rb) - rank(ra)
+      if (diff !== 0) return diff
+      const ta = String(ra.startTime ?? ra.start_time ?? ''), tb = String(rb.startTime ?? rb.start_time ?? '')
+      return tb.localeCompare(ta)
+    })
+}
 
 const SURFACE = '/processplatform/assemble/surface'
 
+// t124：收件箱已读按会话维度（POST inbox/read { conversationId }）。
+function markConversationReadRequest(conversationId: string) {
+  return guardEnvelope(api.post('/message/assemble/communicate/message/inbox/read', { conversationId }))
+}
+
 export const workbenchService = {
-  countStarted: () => api.get(`${SURFACE}/work/count/currentperson`),
-  countCompleted: () => api.get(`${SURFACE}/work/count/completedperson`),
-  // R3 R2-F1：im 作为路径参数走已注册 /message/unread/count/{}（后端 fixture L1466 GET）。
-  unreadCount: (im = 'im') => api.get(`/message/unread/count/${im}`),
+  countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
+  countCompleted: () => guardEnvelope(api.get(`${SURFACE}/work/count/completedperson`)),
+  // t124：收件箱未读由后端按会话人统计；consume 形参仅为兼容旧调用保留（R27 锁签名），传值时忽略。
+  unreadCount: (consume?: string) => {
+    void consume
+    return guardEnvelope(api.get('/message/assemble/communicate/message/inbox/unread/count'))
+  },
   listMyTodos: (page: number, size: number) =>
-    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R14 P1-02：跨类型聚合待办入口，复用已注册 GET /processplatform/assemble/surface/task/list/my/paging/{}/size/{}（fixture L2987），只追加不改既有。
   getMyTodos: (page: number, size: number) =>
-    api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`),
-  // R3 R2-F1：count 作为路径参数走已注册 .../count/{}/desc（后端 fixture L1437 GET）。
+    guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
+  // t124：收件箱列表；门面入参是条数，后端为 {page}/size/{size}，故 page 固定 1、count 作 size。
   listRecentMessages: (count = 20) =>
-    api.get(`/message/assemble/communicate/instant/list/currentperson/count/${count}/desc`),
+    guardEnvelope(api.get(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`)),
+  // t124：收件箱按会话已读（POST inbox/read { conversationId }）；形参名 id 为兼容 R27 门面签名契约保留，
+  // 语义是该行的 conversationId。
+  markMessageRead: (id: string) => markConversationReadRequest(id),
+  markConversationRead: (conversationId: string) => markConversationReadRequest(conversationId),
 }
 
 export const approvalTaskService = {
-  listTodo: () => api.get(`${SURFACE}/task/list/my/paging/1/size/20`),
+  listTodo: () => guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/1/size/20`)),
   // R16/R46 P2-02：已办历史查询，page/size 作路径参数命中 fixture L2997/L3086 已注册 GET。
-  // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改 URL/动词/响应形状。
+  // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改接口形状。
   listDone: (page = 0, size = 20) =>
-    api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`),
-  // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
-  listStarted: () => api.post(`${SURFACE}/work/list/my/paging/1/size/20`),
+    guardEnvelope(api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`)),
+  // 我发起的 work 列表在后端契约为 POST（与 task/taskcompleted 的 GET 不同）。
+  listStarted: () => guardEnvelope(api.post(`${SURFACE}/work/list/my/paging/1/size/20`)),
   // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
   getTaskDetail: (taskId: string) =>
-    api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`),
+    guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`)),
   listAttachments: (workId: string) =>
-    api.get(`${SURFACE}/attachment/list/work/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`${SURFACE}/attachment/list/work/${encodeURIComponent(workId)}`)),
   listFlowLog: (workId: string) =>
-    api.get(`${SURFACE}/worklog/list/workorworkcompleted/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`${SURFACE}/worklog/list/workorworkcompleted/${encodeURIComponent(workId)}`)),
   saveFormData: (workId: string, data: unknown) =>
-    api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data),
+    guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
   approveTask: (taskId: string, payload: unknown) =>
-    api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload),
+    guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload)),
   rejectTask: (taskId: string, payload: unknown) =>
-    api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload),
+    guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload)),
   // R9 P2-03：我发起的审批催办，复用已注册 GET /processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
-    api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`),
-  // R86 P2-06：催办前按 work id 解析 task id，走已注册 GET .../task/list/work/{work}（work 域同域只读）。
-  listTaskByWork: (workId: string) =>
-    api.get(`${SURFACE}/task/list/work/${encodeURIComponent(workId)}`),
+    guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`)),
+  // F-P2-1：改用按 work 精确查询的 GET /processing/get/{id}（x_task 真源、无 LIMIT、带归属门），
+  // 避免全局 task/list LIMIT 200 截断早期 work 的任务；tasks[] 新含 taskStatus 支撑 active/processing 优先。
+  getProcess: (id: string) =>
+    guardEnvelope(api.get(`/processplatform/service/processing/get/${encodeURIComponent(id)}`)),
+  listTaskByWork: async (workId: string) => {
+    const response = await approvalTaskService.getProcess(workId)
+    const data = (response as { data?: unknown })?.data ?? response
+    const envelope = requireSuccessList(data as { type?: unknown })
+    const process = (envelope as { data?: unknown })?.data ?? envelope
+    const tasks = (process as { tasks?: unknown })?.tasks ?? (Array.isArray(process) ? process : [])
+    return pickUrgeTask(tasks, workId)
+  },
   // R29 P2-04：抄送我的待阅列表，page/size 作路径参数命中 fixture L2751 已注册 GET。
   listMyReads: (page: number, size: number) =>
-    api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`),
+    guardEnvelope(api.get(`${SURFACE}/read/list/my/paging/${page}/size/${size}`)),
+  // t76：抄送写端。POST /processplatform/service/processing/read/work/{workId}（routes.rs:157 →
+  // u2::read_create_with_work）：后端按 work 发起人校归属（非发起人 403），body { personList }，
+  // 返回 { value, createdList, existList }。只新增，不改 listMyReads 与其它既有方法。
+  addCcPersons: (workId: string, personList: string[]) =>
+    guardEnvelope(api.post(`/processplatform/service/processing/read/work/${encodeURIComponent(workId)}`, { personList })),
+  // t79：抄送标记已读。PUT /processplatform/service/processing/read/{id}/processing（routes.rs:160 →
+  // u2::read_processing）：事务内把 x_read 行迁到 x_readcompleted 并软删源行，返回 { id, readCompletedId, value }。
+  // 只新增，不改 listMyReads 与其它既有方法。
+  markCcRead: (id: string) =>
+    guardEnvelope(api.put(`/processplatform/service/processing/read/${encodeURIComponent(id)}/processing`)),
+  // t81：抄送已办列表。GET /processplatform/assemble/surface/readcompleted/list/my/paging/{page}/size/{size}
+  // （routes.rs:980 → readcompleted_list_my_paging_page_size_size；t80 已改读真源 x_readcompleted 并按会话人过滤）。
+  listMyReadCompleted: (page: number, size: number) =>
+    guardEnvelope(api.get(`${SURFACE}/readcompleted/list/my/paging/${page}/size/${size}`)),
+  // t81：抄送已办总数。GET /processplatform/assemble/surface/readcompleted/list/count/application
+  // （routes.rs:972 → readcompleted_list_count_application，legacy_success(data=[], count, size=0)：数字在信封 count 字段，不在 data）。
+  countMyReadCompleted: () =>
+    guardEnvelope(api.get(`${SURFACE}/readcompleted/list/count/application`)),
 }
 
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
 export const orgPersonService = {
-  getDepartmentTree: () => api.get('/departments/tree'),
-  searchPeople: (body: Record<string, unknown> = {}) => api.post('/express/person/list', body),
+  getDepartmentTree: () => guardEnvelope(api.get('/departments/tree')),
+  // BUG-D：按部门/姓名查人必须走支持 unitId/name 的权威分页端点；/express/person/list 只认 ids/identities。
+  searchPeople: (body: Record<string, unknown> = {}, page = 1, size = 20) =>
+    guardEnvelope(api.post(`/organization/assemble/control/person/list/filter/${page}/size/${size}`, body)),
   // R41b 修复 R41-F1：账号管理走真实 GET /users/list（u2_org.rs users_list，fixture GET 已注册）。
-  listUsers: () => api.get('/users/list'),
+  listUsers: () => guardEnvelope(api.get('/users/list')),
   getPersonDetail: (personId: string) =>
-    api.post(`/person/detail/${encodeURIComponent(personId)}`, {}),
+    guardEnvelope(api.post(`/person/detail/${encodeURIComponent(personId)}`, {})),
+  // 团队归属权威端点：后端按会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组，绝不回退全量名册。
+  teamMembers: () => guardEnvelope(api.get('/org/team/members')),
+  // t2 团队写路由（u2_router.rs：GET/POST/DELETE /org/team/members、PUT /org/team/leader）。
+  // body：personList（必填，x_org_person.id 或可解析的人员标识）、teamName（仅显示名）、leaderId（管理员指定团队）。
+  // DELETE 需要 JSON body；SDK 的 delete 选项类型未声明 body，但 request() 会对非 GET 方法序列化 options.body。
+  addTeamMembers: (personList: string[], extra: { teamName?: string; leaderId?: string } = {}) =>
+    guardEnvelope(api.post('/org/team/members', { personList, ...extra })),
+  removeTeamMembers: (personList: string[], extra: { teamName?: string; leaderId?: string } = {}) =>
+    guardEnvelope(
+      api.delete('/org/team/members', { body: { personList, ...extra } } as unknown as Parameters<typeof api.delete>[1]),
+    ),
+  setTeamLeader: (newLeaderId: string, extra: { leaderId?: string; teamName?: string } = {}) =>
+    guardEnvelope(api.put('/org/team/leader', { newLeaderId, ...extra })),
+  // R484：管理员新增人员（u2_person::person_create，POST /organization/assemble/control/person）。
+  createPerson: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/organization/assemble/control/person', body)),
+  // t3 组织管理写操作：全部命中 organization/assemble/control/** 已注册路由（u2_router.rs）。
+  // 部门：POST /unit 新增（parentId 为空=顶级）、PUT /unit/{id} 重命名、DELETE /unit/{id} 删除。
+  createUnit: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/organization/assemble/control/unit', body)),
+  updateUnit: (unitId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/organization/assemble/control/unit/${encodeURIComponent(unitId)}`, body)),
+  deleteUnit: (unitId: string) =>
+    guardEnvelope(api.delete(`/organization/assemble/control/unit/${encodeURIComponent(unitId)}`)),
+  // 人员：PUT /person/{id} 编辑、DELETE /person/{id} 删除、锁定/解锁、重置密码。
+  updatePerson: (personId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/organization/assemble/control/person/${encodeURIComponent(personId)}`, body)),
+  deletePerson: (personId: string) =>
+    guardEnvelope(api.delete(`/organization/assemble/control/person/${encodeURIComponent(personId)}`)),
+  lockPerson: (personId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/organization/assemble/control/person/lock/${encodeURIComponent(personId)}`, body)),
+  unlockPerson: (personId: string) =>
+    guardEnvelope(api.get(`/organization/assemble/control/person/unlock/${encodeURIComponent(personId)}`)),
+  resetPersonPassword: (personId: string) =>
+    guardEnvelope(api.get(`/organization/assemble/control/person/${encodeURIComponent(personId)}/reset/password`)),
+  // t43：我的团队出勤异常摘要。GET /attendance/assemble/control/attendancedetail/filter/list
+  //（考勤明细过滤列表，返回 count + data 行；行含 date/personId/status，status=normal 为正常）。
+  // 只新增方法，不改上面任何既有端点。
+  listTeamAttendanceExceptions: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list')),
+  // t184：登录账号域（auth_person）。账号管理页只读写这里，锁定/重置密码才对真实登录生效。
+  // 列表是 unique_id 游标分页（flag '-' 表示从头），一次取 100 行供前端分页；行含服务端 locked 真值。
+  listLoginAccounts: () => guardEnvelope(api.get('/person/list/-/next/100')),
+  updateLoginAccount: (flag: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, body)),
+  setLoginAccountLocked: (flag: string, locked: boolean) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}`, { locked })),
+  resetLoginAccountPassword: (flag: string, password: string) =>
+    guardEnvelope(api.put(`/person/${encodeURIComponent(flag)}/password`, { password })),
+  // t192：单个登录账号（auth_person）真值，含服务端 locked；flag 可为 id / unique_id / name。
+  getLoginAccount: (flag: string) =>
+    guardEnvelope(api.get(`/person/${encodeURIComponent(flag)}`)),
 }
 
 // R7 P4-01：内容中心领域门面，两条端点均命中 backend-route-methods.fixture 已注册路由与动词
 // （/cms/article/list GET L638；/cms/article/{} GET L639）。
 export const contentCenterService = {
-  listDocuments: () => api.get('/cms/article/list'),
+  listDocuments: () => guardEnvelope(api.get('/cms/article/list')),
   getArticleDetail: (articleId: string) =>
-    api.get(`/cms/article/${encodeURIComponent(articleId)}`),
+    guardEnvelope(api.get(`/cms/article/${encodeURIComponent(articleId)}`)),
+  // t13/R485：审核轨迹读端。GET /document/{id}/review/audit（cms routes.rs:565）返回
+  // legacy_success 信封（data 为审计数组、count 总数、size 页大小）；只由 document
+  // 域详情页消费，article 域没有审计表不调用。分页参数缺省时走后端默认（20/页）。
+  getReviewAudit: (documentId: string, params?: { page?: number; size?: number }) => {
+    const search = new URLSearchParams()
+    if (params?.page != null) search.set('page', String(params.page))
+    if (params?.size != null) search.set('size', String(params.size))
+    const suffix = search.toString() ? `?${search.toString()}` : ''
+    return guardEnvelope(api.get(`/document/${encodeURIComponent(documentId)}/review/audit${suffix}`))
+  },
   // R8 P4-04：文件空间三端点均命中 backend-route-methods.fixture 已注册路由与动词
   // （/file/folder/list/top GET L944；/file/assemble/control/file/list/{} GET L891；
   //  /file/assemble/control/file/upload POST L899）。folderId 走路径参数，不动旧字面契约。
-  listFolders: () => api.get('/file/folder/list/top'),
+  listFolders: () => guardEnvelope(api.get('/file/folder/list/top')),
   listFiles: (folderId: string) =>
-    api.get(`/file/assemble/control/file/list/${encodeURIComponent(folderId)}`),
+    guardEnvelope(api.get(`/file/assemble/control/file/list/${encodeURIComponent(folderId)}`)),
   uploadFile: (formData: FormData) =>
-    api.upload('/file/assemble/control/file/upload', formData),
+    guardEnvelope(api.upload('/file/assemble/control/file/upload', formData)),
   // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /document/list/document
   // 返回 x_cms_data_document 的 id；审核 PUT /document/publish/{id} 或 /cancel 直接改同一
   // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。
-  listForReview: () => api.post(`/document/filter/list/${1}/size/${50}/manager`, {}),
-  review: (documentId: string, action: 'approve' | 'reject') =>
-    action === 'approve'
-      ? api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})
-      : api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
+  listForReview: () => guardEnvelope(api.post(`/document/filter/list/${1}/size/${50}/manager`, {})),
+  // 审核意见落库：有 opinion 时走后端既有 /review 端点（body { opinion } 写 x_cms_review_audit），
+  // 无 opinion 时保留旧路径向后兼容；动词、其余路径与响应形状不变。
+  review: (documentId: string, action: 'approve' | 'reject', opinion?: string) =>
+    guardEnvelope(
+      action === 'approve'
+        ? opinion
+          ? api.put(`/document/publish/${encodeURIComponent(documentId)}/review`, { opinion })
+          : api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})
+        : opinion
+          ? api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel/review`, { opinion })
+          : api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {}),
+    ),
   // R31：内容栏目列表 GET /cms/core/entity/column/list（fixture L661、backend lib.rs:890）。
-  listColumns: () => api.get('/cms/core/entity/column/list'),
+  listColumns: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
+  // t152：文档编辑器的栏目下拉选项。与 listColumns 同一读端，但独立成方法：
+  // listColumns 被 R31 契约锁定，其字面量一字节不改。
+  listColumnOptions: () => guardEnvelope(api.get('/cms/core/entity/column/list')),
+  // t23/R486：文档域读写门面（cms routes.rs:549-553、563、573）。只追加，不改上面
+  // 被 R31/R21/R15/R80 锁定的既有方法；article 域端点不再扩展。
+  // t22/R486：当前会话人可见的文档真分页列表。GET /document/list/mine?page=&size=&keyword=&status=
+  // 返回 legacy_success 信封（data 数组 + count 独立 COUNT(*) 总数 + size）；keyword 为 title ILIKE、
+  // status 为空或 all 不过滤，均由后端处理，前端不做本地过滤。
+  listMyDocuments: (query: { page?: number; size?: number; keyword?: string; status?: string } = {}) => {
+    const search = new URLSearchParams()
+    if (query.page != null) search.set('page', String(query.page))
+    if (query.size != null) search.set('size', String(query.size))
+    if (query.keyword) search.set('keyword', query.keyword)
+    if (query.status) search.set('status', query.status)
+    const suffix = search.toString() ? `?${search.toString()}` : ''
+    return guardEnvelope(api.get(`/document/list/mine${suffix}`))
+  },
+  getDocumentDetail: (documentId: string) =>
+    guardEnvelope(api.get(`/document/${encodeURIComponent(documentId)}`)),
+  createDocument: (body: Record<string, unknown> = {}) => guardEnvelope(api.post('/document', body)),
+  updateDocument: (documentId: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/document/${encodeURIComponent(documentId)}/update`, body)),
+  publishDocument: (documentId: string) =>
+    guardEnvelope(api.put(`/document/publish/${encodeURIComponent(documentId)}`, {})),
+  cancelPublishDocument: (documentId: string) =>
+    guardEnvelope(api.put(`/document/publish/${encodeURIComponent(documentId)}/cancel`, {})),
+  deleteDocument: (documentId: string) =>
+    guardEnvelope(api.delete(`/document/${encodeURIComponent(documentId)}`)),
 }
 
 // R39 P5-01：系统运行概览门面，只包裹已注册 GET 端点（generated_routes.rs:33339 / 6355）。
 export const systemAdminService = {
-  listApplications: () => api.get('/program/application/list'),
-  listLogs: () => api.get('/log/list'),
+  listApplications: () => guardEnvelope(api.get('/program/application/list')),
+  listLogs: () => guardEnvelope(api.get('/log/list')),
+}
+
+// t24/A4：发起流程门面。端点与移动端同源（mobile/src/services/index.ts:74-142），
+// 全部命中 backend-route-methods.fixture 已注册路由：
+//  · GET /processplatform/assemble/designer/list/{category}（fixture L1542）可发起流程清单；
+//    category 缺省 'all'，后端按路径参数匹配，'all' 只是取值而非独立注册路由。
+//  · GET /processplatform/assemble/designer/get/{id}（L1541）流程定义（含绑定表单 flag）。
+//  · GET /form/{id}（L807）表单定义（moduleList）。
+//  · POST /processplatform/service/processing/work（L2563）创建工作，body { process, title }。
+//  · PUT /processplatform/service/processing/data/work/{id}（L2455）回填表单数据。
+export const processStartService = {
+  startableProcesses: (category = 'all') =>
+    guardEnvelope(api.get(`/processplatform/assemble/designer/list/${encodeURIComponent(category)}`)),
+  getProcessDefinition: (processId: string) =>
+    guardEnvelope(api.get(`/processplatform/assemble/designer/get/${encodeURIComponent(processId)}`)),
+  getFormDefinition: (formFlag: string) =>
+    guardEnvelope(api.get(`/form/${encodeURIComponent(formFlag)}`)),
+  startWork: (processId: string, title: string) =>
+    guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title })),
+  saveWorkData: (workId: string, data: Record<string, unknown>) =>
+    guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
+}
+
+// t24/B1：栏目维护写门面（cms_core_entity/src/lib.rs:907-926 注册；软删由后端处理）。
+export const columnAdminService = {
+  createColumn: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/cms/core/entity/column/create', body)),
+  updateColumn: (columnId: string, body: Record<string, unknown>) =>
+    guardEnvelope(api.put(`/cms/core/entity/column/save/${encodeURIComponent(columnId)}`, body)),
+  deleteColumn: (columnId: string) =>
+    guardEnvelope(api.delete(`/cms/core/entity/column/delete/${encodeURIComponent(columnId)}`)),
+}
+
+// t24/B3：文件空间写门面（file/src/routes.rs:18-23；file_assemble_control/src/routes.rs:120/286）。
+export const fileAdminService = {
+  createFolder: (body: { name: string; superior?: string }) =>
+    guardEnvelope(api.post('/file/folder/create', body)),
+  uploadFile: (formData: FormData) =>
+    guardEnvelope(api.upload('/file/assemble/control/file/upload', formData)),
+  deleteFile: (fileId: string) =>
+    guardEnvelope(api.delete(`/file/assemble/control/file/${encodeURIComponent(fileId)}`)),
+  // t93：目录改名/删除（file/src/routes.rs:22-23 已注册，均为 POST；folder_remove 为软删）。
+  renameFolder: (body: { id: string; name: string }) =>
+    guardEnvelope(api.post('/file/folder/update', body)),
+  removeFolder: (folderId: string) =>
+    guardEnvelope(api.post('/file/folder/remove', { id: folderId })),
+}
+
+// t97：草稿门面（processplatform_assemble_surface/src/routes.rs:1334/902/438/900）。
+// save 为 PUT /draft，body {title, process, processName, data}（后端仅要求 title 或 process 非空，返回 {id}）；
+// listMine 为 POST .../draft/list/my/paging/{page}/size/{size}（legacy_success：data 行 + count 总数）；
+// get 返回 {id, createTime, updateTime, data}；remove 为 DELETE .../draft/{id}。
+export const draftService = {
+  save: (title: string, process: string, processName: string, data: Record<string, unknown>) =>
+    guardEnvelope(api.put(`${SURFACE}/draft`, { title, process, processName, data })),
+  listMine: (page: number, size: number) =>
+    guardEnvelope(api.post(`${SURFACE}/draft/list/my/paging/${page}/size/${size}`)),
+  get: (id: string) => guardEnvelope(api.get(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
+  remove: (id: string) => guardEnvelope(api.delete(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
+}
+
+// t94：个人收藏门面（program_center_core_entity/src/handlers/collect.rs:29-35 注册）。
+// list 无服务端分页，返回 legacy_success 信封（data 数组 + count）；
+// create 同 person+url 幂等（created:false 表示已存在）；remove 为软删除。
+export const collectService = {
+  list: () => guardEnvelope(api.get('/program/collect/list')),
+  create: (body: { title: string; url: string }) => guardEnvelope(api.post('/program/collect', body)),
+  remove: (id: string) => guardEnvelope(api.delete(`/program/collect/delete/${encodeURIComponent(id)}`)),
 }
 
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
@@ -107,4 +365,9 @@ Object.assign(apis, {
   org: orgPersonService,
   content: contentCenterService,
   systemAdmin: systemAdminService,
+  processStart: processStartService,
+  columnAdmin: columnAdminService,
+  fileAdmin: fileAdminService,
+  collect: collectService,
+  draft: draftService,
 })

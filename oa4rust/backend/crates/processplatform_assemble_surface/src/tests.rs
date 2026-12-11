@@ -469,6 +469,8 @@ mod r46_taskcompleted_serialization_tests {
         ("activityUnique", "xactivityUnique"),
         ("createTime", "xcreateTime"),
         ("updateTime", "xupdateTime"),
+        ("taskStatus", "task_status"),
+        ("jobId", "job_id"),
     ];
 
     fn compact(s: &str) -> String {
@@ -488,8 +490,8 @@ mod r46_taskcompleted_serialization_tests {
             );
         }
         assert!(
-            !helper.contains("taskStatus"),
-            "禁止伪造 SELECT 不存在的 taskStatus 字段"
+            helper.contains("task_status"),
+            "taskStatus 必须来自 119 迁移真实列，不得伪造"
         );
         assert!(
             helper.contains("row.get::<_, Option<String>>"),
@@ -971,8 +973,16 @@ mod r79_record_title_serialization_tests {
                 "{name} SELECT 必须以 xid/xjob/xtitle 开头（五列）"
             );
             assert!(
-                c.contains("FROMPP_C_RECORDWHERExwork=$1"),
-                "{name} 必须查 PP_C_RECORD 且 WHERE xwork=$1 同域"
+                c.contains("FROMx_recordr"),
+                "{name} 必须改读 x_record 真事件表（PP_C_RECORD 无 INSERT 写入方，恒空）"
+            );
+            assert!(
+                c.contains("LOWER(TRIM(r.record_type))IN('complete','reject','terminate')"),
+                "{name} 必须按 record_type 白名单（complete/reject/terminate）过滤"
+            );
+            assert!(
+                c.contains("WHERErec.xwork=$1"),
+                "{name} 必须保留 xwork=$1 同域过滤"
             );
             assert!(
                 block.contains("ActionResult::legacy_success"),

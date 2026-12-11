@@ -28,8 +28,8 @@ function expectA11y(tag: string, label: string, handler: string) {
   expect(tag).toContain('@keydown.space.prevent=')
   expect(tag).toContain(handler)
 }
-const RETRY = /<view class="retry-btn"[^>]*>/
-const REFRESH = /<view class="empty-guide-link ai-pressable"[^>]*>/
+const RETRY = /<view class="o2-retry"[^>]*>/
+const REFRESH = /<view class="o2-cta-link"[^>]*>/
 
 describe('R560 doc.vue 8类@tap伪按钮键盘可达修复', () => {
   it('附件错误态 retry 键盘可达并复用 load()', () => {
@@ -61,7 +61,7 @@ describe('R560 doc.vue 8类@tap伪按钮键盘可达修复', () => {
     expect(source).toContain('async function load()')
     expect(source).toContain('async function downloadAttachment(row: Record<string, unknown>)')
     expect(source).toContain('async function downloadAndOpen(row: Record<string, unknown>)')
-    expect(source).toContain('fileApi.fileList(unique)')
+    expect(source).toContain('fileApi.fileList(myFolder())')
     expect(source).toContain('fileApi.attachmentList(unique)')
   })
   it('同页5处原生<button>零改（uni-button另一族排除）；无全局增强器/他页污染', () => {

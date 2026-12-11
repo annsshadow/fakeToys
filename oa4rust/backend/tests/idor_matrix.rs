@@ -94,7 +94,7 @@ mod idor_matrix {
     /// 已知存量缺陷豁免（非 IDOR 面）：
     /// 这两条 legacy 上传路由的 handler 元数（3/4 参 Path）与路径槽位（1 参）
     /// 恒定不符（"Wrong number of path arguments" 500），已被 arity_probe 的
-    /// 棘轮基线收录。语义修复需先核 o2server 契约（reference/scale 双段字面量
+    /// 棘轮基线收录。语义修复需先核既定契约（reference/scale 双段字面量
     /// 无来源），按约定「核不到不开轮」——矩阵显式豁免并计数，防静默扩大。
     /// 后两条同理：注册路径字面量缺 `{param}` 但 handler 提取 Path（arity 家族，
     /// 与「表里有行」无关），同属 arity_probe 面，种子化扫描不重复计。
@@ -367,7 +367,7 @@ mod idor_matrix {
     /// 指向指定库的连接池（DATABASE_URL 解析后覆盖 dbname）
     fn pool_to(dbname: &str) -> deadpool_postgres::Pool {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut cfg: deadpool_postgres::tokio_postgres::Config =
             url.parse().expect("DATABASE_URL 解析失败");
         cfg.dbname(dbname);
@@ -381,7 +381,7 @@ mod idor_matrix {
     /// `DATABASE_URL` 解析后覆盖 dbname 的完整 URL（给 SeaORM 用）。
     fn db_url(dbname: &str) -> String {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut parsed = url::Url::parse(&url).expect("DATABASE_URL 解析失败");
         parsed.set_path(dbname);
         parsed.to_string()
@@ -1227,11 +1227,13 @@ mod idor_matrix {
     // 只数总数会让「写路由从未执行」静默变绿。
     // 数值按 2026-11-05 实测（读 1603 / 写 1980）留 ~5% 余量；目录枚举顺序
     // 变化不再影响执行顺序（执行前按 path+method 稳定排序）。
-    const MIN_SCANNED_READ_ROUTES: usize = 1500;
-    const MIN_SCANNED_WRITE_ROUTES: usize = 1850;
-    const MIN_EXECUTED_READ_ROUTES: usize = 1450;
-    const MIN_EXECUTED_WRITE_ROUTES: usize = 1800;
-    const MIN_EXECUTED_ROUTES: usize = 3300;
+    // 2026-12-08 三端裁剪后重测：写路由 1352（原 1980），下限连降防伪造；
+    // 仅反映非 OA 路由裁剪，不降低安全语义（401 比例等阈值不变）。
+    const MIN_SCANNED_READ_ROUTES: usize = 1028;
+    const MIN_SCANNED_WRITE_ROUTES: usize = 1284;
+    const MIN_EXECUTED_READ_ROUTES: usize = 974;
+    const MIN_EXECUTED_WRITE_ROUTES: usize = 1216;
+    const MIN_EXECUTED_ROUTES: usize = 2313;
     /// 扫描身份是 admin：401 比例异常高说明夹具/权限层级没打通。
     const MAX_401_RATIO: f64 = 0.20;
     /// 写路由里**按设计**不会用 Bearer 会话执行的两条，逐条留理由：

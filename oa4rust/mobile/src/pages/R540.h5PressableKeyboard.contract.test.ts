@@ -28,15 +28,12 @@ function lineWith(source: string, needle: string): string {
 }
 
 const CELL_LABELS = [
-  '消息',
   '审批',
   '文档',
   '通讯录',
   '考勤',
   '发起流程',
-  '会议',
   '日程',
-  '论坛',
   '浏览',
   '搜索',
   '回收站',
@@ -57,9 +54,9 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
     })
   })
 
-  it('12 宫格 role=button/tabindex/aria-label/keydown 且复用 goTab/goPage', () => {
+  it('9 宫格 role=button/tabindex/aria-label/keydown 且复用 goTab/goPage', () => {
     const cells = linesWith(index, 'class="cell ai-pressable"')
-    expect(cells.length).toBe(12)
+    expect(cells.length).toBe(9)
     cells.forEach((l, i) => {
       expect(l, `宫格[${i}] aria-label`).toContain(`aria-label="${CELL_LABELS[i]}"`)
       expect(l).toContain('role="button"')
@@ -72,7 +69,7 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
   })
 
   it('公告项 role=button/tabindex/动态 aria-label 并复用 viewNotice', () => {
-    const notice = lineWith(index, 'class="notice o2-list-item"')
+    const notice = lineWith(index, 'class="notice o2-list-row is-actionable"')
     expect(notice).toContain('role="button"')
     expect(notice).toContain('tabindex="0"')
     expect(notice).toContain(':aria-label="n.title')
@@ -81,25 +78,29 @@ describe('R540 H5 工作台伪按钮键盘可达契约', () => {
   })
 
   it('重试×2 与刷新公告 role=button/tabindex/aria-label 并复用 loadNotices(true)', () => {
-    const retries = linesWith(index, 'class="retry-btn"')
-    expect(retries.length).toBe(2)
+    const retries = linesWith(index, 'class="o2-retry"')
+    expect(retries.length).toBe(3)
+    const loadRetries = retries.filter((l) => l.includes('aria-label="重试"'))
+    expect(loadRetries.length, '重试×2').toBe(2)
     retries.forEach((l) => {
       expect(l).toContain('role="button"')
       expect(l).toContain('tabindex="0"')
-      expect(l).toContain('aria-label="重试"')
+      expect(l).toContain('aria-label=')
       expect(l).toContain('@keydown.enter="loadNotices(true)"')
       expect(l).toContain('@keydown.space.prevent="loadNotices(true)"')
     })
-    const refresh = lineWith(index, 'class="empty-guide-link ai-pressable"')
+    const refresh = lineWith(index, 'aria-label="刷新公告"')
+    expect(refresh).toContain('class="o2-retry"')
     expect(refresh).toContain('role="button"')
     expect(refresh).toContain('tabindex="0"')
     expect(refresh).toContain('aria-label="刷新公告"')
+    expect(refresh).toContain('@tap="loadNotices(true)"')
     expect(refresh).toContain('@keydown.enter="loadNotices(true)"')
     expect(refresh).toContain('@keydown.space.prevent="loadNotices(true)"')
   })
 
   it('公告详情关闭原生 button 补 tabindex/aria-label（据实纳入）', () => {
-    const close = lineWith(index, 'class="nd-close"')
+    const close = lineWith(index, 'class="o2-cta-btn" size="mini"')
     expect(close).toContain('tabindex="0"')
     expect(close).toContain('aria-label="关闭公告"')
     expect(close).toContain('@tap="viewNotice = null"')

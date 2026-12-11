@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { statusLabel } from '../../services/statusLabels'
 
 const P = readFileSync(resolve(import.meta.dirname, './browse.vue'), 'utf8')
 const script = P.slice(0, P.indexOf('<template>'))
@@ -51,7 +52,7 @@ function buildCmsDetail(r: Record<string, unknown>): Record<string, unknown> {
   const fnBody = 'const nameOf = function(r) { ' + nameOfBody + ' };'
     + ' const descOf = function(r) { ' + descOfBody + ' };'
     + ' var fetched; ' + cmsCode + ';\n return fetched;'
-  return new Function('r', fnBody)(r) as Record<string, unknown>
+  return new Function('r', 'statusLabel', fnBody)(r, statusLabel) as Record<string, unknown>
 }
 
 /** 与后端 x_cms_column SELECT 真返回 8 列严格一致，禁塞文档数/首篇自证（R47-F1）。 */
@@ -120,10 +121,17 @@ describe('R56 browse CMS 栏目详情诚实降级（行为级活断言）', () =
     const detail = buildCmsDetail(realColumnRow())
     expect(detail['栏目']).toBe('新闻栏目')
     expect(detail['栏目说明']).toBe('新闻类文档栏目')
-    expect(detail['栏目状态']).toBe('enabled')
+    expect(detail['栏目状态']).toBe('已启用')
     expect(detail['创建时间']).toBe('2026-01-01 10:00:00')
     expect(detail).not.toHaveProperty('文档数')
     expect(detail).not.toHaveProperty('首篇')
+  })
+
+  it('反证：栏目状态若直出英文原值，正向断言必然变红', () => {
+    const row = realColumnRow()
+    expect(row.status).toBe('enabled')
+    expect(statusLabel(row.status)).not.toBe(row.status)
+    expect(buildCmsDetail(row)['栏目状态']).not.toBe(row.status)
   })
 
   it('空值信封：诚实说明而非假数值/破折号，仍无文档数/首篇', () => {

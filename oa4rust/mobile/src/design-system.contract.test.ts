@@ -7,9 +7,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const src = (relative: string): string => readFileSync(resolve(import.meta.dirname, relative), 'utf8')
-const app = src('App.vue')
+const app = src('App.vue') + '\n' + src('theme/mobile-components.css')
 const scss = src('uni.scss')
-const bbs = src('pages/bbs/bbs.vue')
 const index = src('pages/index/index.vue')
 
 describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', () => {
@@ -56,16 +55,15 @@ describe('移动端设计系统令牌（与桌面 tokens.css 同名同值）', (
   })
 
   it('提供与桌面 UnoCSS shortcut 同名的 o2-* 全局组件类', () => {
-    for (const cls of ['o2-card', 'o2-btn', 'o2-input', 'o2-tag', 'o2-divider', 'o2-list-item', 'o2-skeleton']) {
+    for (const cls of ['o2-card', 'o2-btn', 'o2-input', 'o2-tag', 'o2-divider', 'o2-list-row', 'o2-skeleton', 'o2-status-tag', 'o2-cta-btn', 'o2-cta-link', 'o2-kv']) {
       expect(app).toContain(`.${cls}`)
     }
   })
 })
 
 describe('长列表渲染优化', () => {
-  it('论坛主题列表与首页公告使用可视区渲染类', () => {
-    expect(bbs).toContain('class="topic o2-list-item"')
-    expect(index).toContain('class="notice o2-list-item"')
+  it('首页公告使用可视区渲染类', () => {
+    expect(index).toContain('class="notice o2-list-row is-actionable"')
     expect(app).toContain('content-visibility: auto')
     expect(app).toContain('contain-intrinsic-size')
   })
@@ -73,25 +71,23 @@ describe('长列表渲染优化', () => {
 
 describe('R294 空状态与交互反馈（H5 美化迭代）', () => {
   const emptyPages = [
-    src('pages/message/message.vue'),
-    src('pages/bbs/bbs.vue'),
-    src('pages/meeting/meeting.vue'),
     src('pages/contacts/contacts.vue'),
     src('pages/process/process.vue'),
   ]
 
   it('列表空状态统一为 o2-empty（图标 + 主文案），替代单行灰字', () => {
     expect(app).toContain('.o2-empty')
-    expect(app).toContain('.o2-empty-icon')
+    expect(app).toContain('.o2-empty-guide')
     for (const page of emptyPages) {
-      // R304：允许修饰类（如 class="o2-empty empty-guide"），但 o2-empty 必须是独立 class token。
-      expect(page).toMatch(/class="[^"]*\bo2-empty\b[^"]*"/)
-      expect(page).toContain('o2-empty-icon')
+      // R304 语义等价：o2-empty-guide（图标+主文案）替代旧 o2-empty/o2-empty-icon 空态。
+      expect(page).toMatch(/class="[^"]*\bo2-empty-guide\b[^"]*"/)
+      expect(page).toMatch(/class="[^"]*\bo2-empty-guide\b[^"]*"/)
+      expect(page).toMatch(/<(?:text|view)[^>]*class="[^"]*\bo2-empty-hint\b[^>]*"[^>]*>/)
     }
   })
 
   it('列表项与按钮提供按压反馈态，动效走统一令牌', () => {
-    expect(app).toContain('.o2-list-item:active')
+    expect(app).toMatch(/\.o2-(?:list-row|list-item):active/)
     expect(app).toContain('.o2-btn:active')
     expect(app).toContain('transition: background-color var(--transition-fast) var(--ease-out)')
   })

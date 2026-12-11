@@ -1,10 +1,10 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾：对齐 o2server x_organization_assemble_authentication 残余端点。
+//! plan002 U2 收尾：补齐认证域残余端点契约。
 //!
 //! 路径约定：沿用本仓库前缀 `/organization/assemble/authentication/**`，
-//! o2server 类路径逐段映射（AuthenticationAction 的 `authentication` 段保留）：
+//! 类路径逐段映射（AuthenticationAction 的 `authentication` 段保留）：
 //!   GET  authentication/mode                          登录模式开关（配置投影）
 //!   POST authentication                               登录（别名，直连 auth::login）
 //!   GET  authentication                               当前用户（别名，直连 auth::whoami）
@@ -20,7 +20,6 @@
 //!   PUT/POST switchuser(/mockputtopost)               管理员切换用户（auth crate 复用）
 //!   GET  safe/logout                                  安全注销（注销本人全部会话）
 //!   GET  sso/encrypt/client/{c}/key/{k}/credential/{cred} SSO 加密（query 版）
-//!   POST dingding/info                                钉钉 jsapi 配置签名（SHA1）
 
 use axum::{
     extract::{Extension, Path},
@@ -55,7 +54,7 @@ pub async fn mode() -> Result<Json<ActionResult<Value>>, AppError> {
 
 // ── mockdeletetoget（GET 版登出）────────────────────────────────────────────
 
-/// GET authentication/mockdeletetoget —— o2server MockDeleteToGet 语义：GET 触发登出。
+/// GET authentication/mockdeletetoget —— MockDeleteToGet 语义：GET 触发登出。
 /// 独立实现以避免复用带 JSON body 提取器的 logout 处理器。
 #[allow(non_snake_case)]
 pub async fn logout_get(
@@ -186,8 +185,8 @@ pub async fn captcha_login(
 
 /// GET safe/logout —— 安全注销：当前人全部会话过期 + 注销本次令牌
 ///
-/// o2server ActionSafeLogout 通过 TokenThreshold 广播实现；此处等价地按人撤销全部会话。
-/// 未认证时返回成功（对齐 o2server 行为）。
+/// ActionSafeLogout 通过 TokenThreshold 广播实现；此处等价地按人撤销全部会话。
+/// 未认证时返回成功（对齐既定行为）。
 #[allow(non_snake_case)]
 pub async fn safe_logout_get(
     pool: Extension<Pool>,
@@ -249,7 +248,7 @@ pub async fn captcha_default_alias() -> Result<Json<ActionResult<Value>>, AppErr
 
 /// GET sso/encrypt/client/{client}/key/{key}/credential/{credential}
 ///
-/// 与 POST /sso/encrypt 同义（o2server 提供两种入口），复用 auth crate 的加密逻辑。
+/// 与 POST /sso/encrypt 同义（契约提供两种入口），复用 auth crate 的加密逻辑。
 #[allow(non_snake_case)]
 pub async fn sso_encrypt_get(
     Path((client, key, credential)): Path<(String, String, String)>,
@@ -293,71 +292,4 @@ pub async fn bind_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
         total_items as i64,
         0,
     )))
-}
-
-// ── dingding/info ───────────────────────────────────────────────────────────
-
-#[derive(Debug, Deserialize)]
-pub struct DingdingInfoWi {
-    #[serde(default)]
-    pub url: Option<String>,
-}
-
-/// POST dingding/info —— 钉钉 jsapi 免登配置签名
-///
-/// 对齐 o2server DingdingAction.info：signature = SHA1(jsapi_ticket=..&noncestr=..&timestamp=..&url=..)。
-/// 未配置 DINGDING_CORP_ID/DINGDING_AGENT_ID/DINGDING_JSAPI_TICKET 时显式报错（与 o2server 配置缺失行为一致）。
-#[allow(non_snake_case)]
-pub async fn dingding_info(
-    Json(wi): Json<DingdingInfoWi>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let corp_id = std::env::var("DINGDING_CORP_ID")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let agent_id = std::env::var("DINGDING_AGENT_ID")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let jsticket = std::env::var("DINGDING_JSAPI_TICKET")
-        .ok()
-        .filter(|s| !s.is_empty());
-    let (Some(corp_id), Some(agent_id), Some(jsticket)) = (corp_id, agent_id, jsticket) else {
-        return Ok(Json(ActionResult::error("dingding not configured")));
-    };
-    let Some(url) = wi.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
-        return Ok(Json(ActionResult::error("url is required")));
-    };
-
-    let nonce_str = "o2oa";
-    let timestamp = chrono::Utc::now().timestamp();
-    let plain =
-        format!("jsapi_ticket={jsticket}&noncestr={nonce_str}&timestamp={timestamp}&url={url}");
-    let signature = {
-        use sha1::{Digest, Sha1};
-        let mut hasher = Sha1::new();
-        hasher.update(plain.as_bytes());
-        hex::encode(hasher.finalize())
-    };
-
-    Ok(Json(ActionResult::success(json!({
-        "jsticket": jsticket,
-        "agentid": agent_id,
-        "corpId": corp_id,
-        "nonceStr": nonce_str,
-        "signature": signature,
-        "timeStamp": timestamp,
-    }))))
-}
-
-// ── zhengwudingding/info（POST 契约路径）────────────────────────────────────
-
-/// POST zhengwudingding/info —— 政务钉钉配置状态（o2server 为 POST；GET 已由 auth crate 提供）
-#[allow(non_snake_case)]
-pub async fn zhengwudingding_info_post() -> Result<Json<ActionResult<Value>>, AppError> {
-    match std::env::var("ZWDINGDING_API_BASE") {
-        Ok(api_base) if !api_base.is_empty() => Ok(Json(ActionResult::success(json!({
-            "enabled": true,
-            "apiBase": api_base,
-        })))),
-        _ => Ok(Json(ActionResult::success(json!({ "enabled": false })))),
-    }
 }

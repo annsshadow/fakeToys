@@ -81,7 +81,8 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
       expect(view, '未接 listForReview').toContain('contentCenterService.listForReview()')
     }
     const facade = readFileSync(FACADE, 'utf8')
-    expect(facade, '门面方法定义被改').toContain('listForReview: () => api.post(')
+    expect(facade, '门面方法定义被改').toContain('listForReview: () =>')
+    expect(facade, '真端点动词被改').toContain('api.post(')
     expect(facade, '真端点被改').toContain('/manager')
   })
 

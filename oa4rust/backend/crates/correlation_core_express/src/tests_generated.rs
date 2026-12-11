@@ -42,7 +42,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/correlation/core/express/sync")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )

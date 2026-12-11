@@ -10,6 +10,7 @@ type WotAction = { name: string; subname?: string }
 import { annApi, attendanceApi, processApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { loadList } from '@/utils/loadList'
 import { cachedRequest } from '@/utils/requestCache'
 import { PENDING_PROBE_SIZE, pendingBadge } from './pendingCount'
@@ -27,7 +28,6 @@ const viewNotice = ref<{ title?: string; content?: string; createTime?: string }
 const quickActionsOpen = ref(false)
 const quickActions: WotAction[] = [
   { name: '发起流程', subname: '创建审批与业务申请' },
-  { name: '发布主题', subname: '分享经验与问题' },
   { name: '全局搜索', subname: '快速定位人员和资料' },
 ]
 
@@ -62,7 +62,15 @@ async function loadNotices(force = false) {
     {
       previousRows: notices.value,
       label: '公告加载失败',
-      map: (data) => (Array.isArray(data) ? (data as Notice[]).slice(0, 5) : []),
+      // 后端 ann/list 回的是蛇形 create_time（有时只有 createTimeText）：统一归一成 createTime，
+      // 否则模板里的 n.createTime 恒空。其余字段原样透传。
+      map: (data) =>
+        Array.isArray(data)
+          ? (data as Notice[]).slice(0, 5).map((n) => {
+              const row = n as Notice & { create_time?: string; createTimeText?: string }
+              return { ...row, createTime: row.createTime ?? row.create_time ?? row.createTimeText }
+            })
+          : [],
     },
   )
   notices.value = result.rows
@@ -107,7 +115,6 @@ function goPage(url: string) {
 
 const quickRoutes: Record<string, string> = {
   '发起流程': '/pages/process/start',
-  '发布主题': '/pages/bbs/new',
   '全局搜索': '/pages/search/search',
 }
 
@@ -177,7 +184,7 @@ function onQuickActionSelect(event: { index: number }) {
             <text class="focus-fact">今日出勤 {{ todayFocus.attendance }}</text>
             <text class="focus-fact">最新公告 {{ todayFocus.notice }}</text>
           </view>
-          <view class="focus-cta">立即处理 →</view>
+          <view class="o2-cta-link focus-cta">立即处理</view>
         </view>
         <view class="focus-card focus-secondary ai-pressable" role="button" tabindex="0" aria-label="发起流程" @tap="goPage('/pages/process/start')" @keydown.enter="goPage('/pages/process/start')" @keydown.space.prevent="goPage('/pages/process/start')">
           <view class="focus-eyebrow">快捷动作</view>
@@ -185,11 +192,11 @@ function onQuickActionSelect(event: { index: number }) {
           <view class="focus-caption">用三步提交新的审批</view>
         </view>
         <view class="notice-preview">
-          <view class="notice-preview-head">公告速览</view>
+          <view class="notice-preview-head">公告速览 <text class="o2-status-tag">来源：公告</text></view>
           <view v-if="noticePreview.length === 0" class="notice-preview-empty" role="alert">{{ todayFocus.notice }}</view>
-          <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item ai-pressable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
+          <view v-for="n in noticePreview" :key="n.id" class="notice-preview-item o2-list-row is-actionable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
             <text class="notice-preview-title">{{ n.title || '无标题' }}</text>
-            <text class="notice-preview-meta">{{ n.createTime }}</text>
+            <text class="notice-preview-meta">{{ formatDateTime(n.createTime) }}</text>
           </view>
         </view>
       </view>
@@ -198,21 +205,21 @@ function onQuickActionSelect(event: { index: number }) {
     </view>
     <view class="index-section" role="region" aria-label="公告与动态">
       <view class="section-card">
-        <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告</view>
-        <view v-if="notices.length === 0 && noticesError" class="sec-error">
-          <text class="error-text">{{ noticesError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
+        <view class="sec-title"><text class="sec-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14" /></svg></text>公告 <text class="o2-status-tag">来源：公告</text></view>
+        <view v-if="notices.length === 0 && noticesError" class="o2-empty-guide">
+          <text class="o2-error-banner">{{ noticesError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
         </view>
-        <view v-else-if="notices.length === 0" class="sec-empty empty-guide">
-          <text class="empty-guide-text">暂无公告</text>
-          <text class="empty-guide-hint">刷新后再看看最新公告</text>
-          <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新公告" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">刷新公告</view>
+        <view v-else-if="notices.length === 0" class="o2-empty-guide">
+          <text>暂无公告</text>
+          <text class="o2-empty-hint">来源：公告 · 刷新后再看看最新公告</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="刷新公告" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">刷新公告</view>
         </view>
-        <view v-if="noticesError && notices.length > 0" class="sec-error">
-          <text class="error-text">{{ noticesError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
+        <view v-if="noticesError && notices.length > 0" class="o2-error-banner">
+          {{ noticesError }}
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="loadNotices(true)" @keydown.enter="loadNotices(true)" @keydown.space.prevent="loadNotices(true)">重试</view>
         </view>
-        <view v-for="n in notices" :key="n.id" class="notice o2-list-item" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
+        <view v-for="n in notices" :key="n.id" class="notice o2-list-row is-actionable" role="button" tabindex="0" :aria-label="n.title || '无标题'" @tap="viewNotice = n" @keydown.enter="viewNotice = n" @keydown.space.prevent="viewNotice = n">
           <view class="notice-title">{{ n.title || '无标题' }}</view>
           <view class="notice-meta">{{ (n.createTime || '').slice(0, 10) }}</view>
         </view>
@@ -224,10 +231,6 @@ function onQuickActionSelect(event: { index: number }) {
       </view>
 
       <view class="grid">
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="消息" @tap="goPage('/pages/message/message')" @keydown.enter="goPage('/pages/message/message')" @keydown.space.prevent="goPage('/pages/message/message')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
-          <text class="cell-text">消息</text>
-        </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="审批" @tap="goTab('/pages/process/process')" @keydown.enter="goTab('/pages/process/process')" @keydown.space.prevent="goTab('/pages/process/process')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 12 2 2 4-4M4 5h16v14H4z" /></svg></text>
           <text class="cell-text">审批</text>
@@ -248,17 +251,9 @@ function onQuickActionSelect(event: { index: number }) {
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></text>
           <text class="cell-text">发起流程</text>
         </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="会议" @tap="goPage('/pages/meeting/meeting')" @keydown.enter="goPage('/pages/meeting/meeting')" @keydown.space.prevent="goPage('/pages/meeting/meeting')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6" /></svg></text>
-          <text class="cell-text">会议</text>
-        </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="日程" @tap="goPage('/pages/calendar/calendar')" @keydown.enter="goPage('/pages/calendar/calendar')" @keydown.space.prevent="goPage('/pages/calendar/calendar')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg></text>
           <text class="cell-text">日程</text>
-        </view>
-        <view class="cell ai-pressable" role="button" tabindex="0" aria-label="论坛" @tap="goPage('/pages/bbs/bbs')" @keydown.enter="goPage('/pages/bbs/bbs')" @keydown.space.prevent="goPage('/pages/bbs/bbs')">
-          <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg></text>
-          <text class="cell-text">论坛</text>
         </view>
         <view class="cell ai-pressable" role="button" tabindex="0" aria-label="浏览" @tap="goPage('/pages/browse/browse')" @keydown.enter="goPage('/pages/browse/browse')" @keydown.space.prevent="goPage('/pages/browse/browse')">
           <text class="cell-emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg></text>
@@ -278,9 +273,9 @@ function onQuickActionSelect(event: { index: number }) {
       <view v-if="viewNotice" class="notice-mask" @tap="viewNotice = null">
         <view class="notice-dialog" @tap.stop>
           <view class="nd-title">{{ viewNotice.title || '无标题' }}</view>
-          <view v-if="viewNotice.createTime" class="nd-meta">{{ viewNotice.createTime }}</view>
+          <view v-if="viewNotice.createTime" class="nd-meta">{{ formatDateTime(viewNotice.createTime) }}</view>
           <view class="nd-body">{{ viewNotice.content || '（无正文）' }}</view>
-          <button class="nd-close" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
+          <button class="o2-cta-btn" size="mini" tabindex="0" aria-label="关闭公告" @tap="viewNotice = null">关闭</button>
         </view>
       </view>
 
@@ -375,10 +370,12 @@ function onQuickActionSelect(event: { index: number }) {
 .focus-cta {
   margin-top: var(--space-3);
   align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.2);
   font-size: var(--font-size-xs);
+}
+/* 主卡是品牌实底：链接与边框跟随卡内白字，避免与父卡同色不可见（全局 .o2-cta-link 仍服务白底场景）。 */
+.focus-primary .focus-cta {
+  color: var(--surface);
+  border-color: var(--surface);
 }
 .hero {
   margin-bottom: var(--space-2);
@@ -416,6 +413,13 @@ function onQuickActionSelect(event: { index: number }) {
 }
 .stat-label {
   opacity: 0.88;
+}
+/* 品牌渐变卡片内的数字/说明必须有高对比前景：原 --ink / --ink-secondary 在紫底上仅 2.63:1 / 1.03:1。
+   白字对渐变亮端 4.99:1、暗端 6.29:1（WCAG AA 正文需 4.5:1）。 */
+.stat-card.ai-brand-fill .stat-num,
+.stat-card.ai-brand-fill .stat-label {
+  color: var(--color-surface);
+  opacity: 1;
 }
 .grid {
   display: grid;

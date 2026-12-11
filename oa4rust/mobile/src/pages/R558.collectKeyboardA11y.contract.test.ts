@@ -42,16 +42,16 @@ function a11yAttrs(l: string): void {
 
 describe('R558 H5 收藏页伪按钮键盘可达契约', () => {
   it('错误态与有行错误 banner 两处 retry 补 a11y 并复用 load', () => {
-    const b = blockWith2(collect, 'class="retry-btn"', '@tap="load"')
+    const b = blockWith2(collect, 'class="o2-retry"', '@tap="load"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="重试"')
     expect(b).toContain('@keydown.enter="load"')
     expect(b).toContain('@keydown.space.prevent="load"')
-    expect(linesWith(collect, 'class="retry-btn"').length).toBeGreaterThanOrEqual(2)
+    expect(linesWith(collect, 'class="o2-retry"').length).toBeGreaterThanOrEqual(2)
   })
 
   it('空态常驻-去浏览内容补 a11y 并复用 goBrowse', () => {
-    const b = blockWith2(collect, 'class="empty-guide-link ai-pressable primary"', '@tap="goBrowse"')
+    const b = blockWith2(collect, 'class="o2-cta-link"', '@tap="goBrowse"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="去浏览内容"')
     expect(b).toContain('@keydown.enter="goBrowse"')
@@ -59,7 +59,7 @@ describe('R558 H5 收藏页伪按钮键盘可达契约', () => {
   })
 
   it('空态常驻-刷新补 a11y 并复用 load', () => {
-    const b = blockWith2(collect, 'class="empty-guide-link ai-pressable"', '@tap="load"')
+    const b = blockWith2(collect, 'class="o2-cta-link"', '@tap="load"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="刷新"')
     expect(b).toContain('@keydown.enter="load"')
@@ -67,7 +67,7 @@ describe('R558 H5 收藏页伪按钮键盘可达契约', () => {
   })
 
   it('收藏列表项补 a11y + 动态 aria-label 并复用 openUrl(r)', () => {
-    const b = blockWith2(collect, 'class="item"', '@tap="openUrl(r)"')
+    const b = blockWith2(collect, 'class="o2-list-row"', '@tap="openUrl(r)"')
     a11yAttrs(b)
     expect(b).toContain(":aria-label=\"'查看' + r.title + '详情'\"")
     expect(b).toContain('@keydown.enter="openUrl(r)"')

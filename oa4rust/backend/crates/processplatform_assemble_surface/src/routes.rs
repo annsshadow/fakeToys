@@ -92,7 +92,7 @@ use crate::{
     documentversion_list_job_job, documentversion_list_job_job_category_category,
     documentversion_list_workorworkcompleted_workOrWorkCompleted,
     documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category,
-    documentversion_work_work, draft_id, draft_id_mockdeletetoget, draft_id_start,
+    documentversion_work_work, draft_id, draft_id_delete, draft_id_mockdeletetoget, draft_id_start,
     draft_list_id_next_count, draft_list_id_prev_count, draft_list_my_paging_page_size_size,
     draft_mockputtopost, draft_process_processFlag, file_flag_application_applicationFlag_content,
     file_flag_application_applicationFlag_download, file_list_application_applicationFlag,
@@ -382,6 +382,15 @@ pub fn router(pool: Pool) -> Router {
         .route(
             "/processplatform/assemble/surface/process_manager/list",
             get(process_manager_list),
+        )
+        // ── designer 只读家族（裁剪后恢复，语义见 designer_u2 模块文档）──
+        .route(
+            "/processplatform/assemble/designer/list/{category}",
+            get(crate::designer_u2::designer_list_flows),
+        )
+        .route(
+            "/processplatform/assemble/designer/get/{id}",
+            get(crate::designer_u2::designer_get_flow),
         )
         .route("/processplatform/assemble/surface/publish/{id}", post(publish_surface))
         .route("/processplatform/assemble/surface/delete/{id}", post(delete_surface))
@@ -888,7 +897,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/documentversion/list/job/{job}/category/{category}", get(documentversion_list_job_job_category_category))
         .route("/processplatform/assemble/surface/documentversion/work/{work}", post(documentversion_work_work))
         .route("/processplatform/assemble/surface/draft/process/{processFlag}", post(draft_process_processFlag))
-        .route("/processplatform/assemble/surface/draft/{id}", delete(draft_id))
+        .route("/processplatform/assemble/surface/draft/{id}", delete(draft_id_delete))
         .route("/processplatform/assemble/surface/draft/{id}/mockdeletetoget", get(draft_id_mockdeletetoget))
         .route("/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}", post(draft_list_my_paging_page_size_size))
         .route("/processplatform/assemble/surface/draft/list/{id}/next/{count}", get(draft_list_id_next_count))
@@ -1236,7 +1245,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}", put(data_work_id_path0_mockputtopost))
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}", put(data_work_id_path0_path1_mockputtopost))
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost", put(data_work_id_path0_path1_mockputtopost))
-        // o2server 源 updateWithWorkPath1MockPutToPost 误标为 PUT（兄弟方法均为 POST）——双注册宽容兼容
+        // 源 updateWithWorkPath1MockPutToPost 误标为 PUT（兄弟方法均为 POST）——双注册宽容兼容
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost", post(data_work_id_path0_path1_mockputtopost))
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}", put(data_work_id_path0_path1_path2_mockputtopost))
         .route("/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}", put(data_work_id_path0_path1_path2_path3_mockputtopost))
@@ -1334,7 +1343,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/workcompleted/shift/time", post(workcompleted_u2_shift_time))
         .route("/processplatform/assemble/surface/snap/upload", post(snap_u2_upload))
         .route("/processplatform/assemble/surface/snap/{id}/download", get(snap_u2_download))
-        // 形状残差说明：o2server 单段双参数 {fileName}.{ext} 受 matchit 每段单参限制，
+        // 形状残差说明：单段双参数 {fileName}.{ext} 受 matchit 每段单参限制，
         // 以 {fileName}（含扩展名）注册，行为等价（见 lib.rs U2-c 段注释）
         .route("/processplatform/assemble/surface/attachment/download/{id}/work/{workId}/stream/{fileName}", get(attachment_u2c_download_work_stream_ext))
         .route("/processplatform/assemble/surface/attachment/download/{id}/work/{workId}/{fileName}", get(attachment_u2c_download_work_ext))

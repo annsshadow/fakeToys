@@ -90,10 +90,15 @@ pub async fn sysresource_filepath(
 pub fn base_core_project_router() -> Router {
     Router::new()
         .route("/cache", post(cache_post))
-        .route("/cache/config/flush", get(cache_config_flush))
+        // 前端（packages/apis index.ts:392-393）以 POST 触发刷新；既有侧
+        // 同一能力 GET/POST 均可。保留 GET 兼容既有调用方，补 POST 消除方法不一致。
+        .route(
+            "/cache/config/flush",
+            get(cache_config_flush).post(cache_config_flush),
+        )
         .route(
             "/cache/commonscript/flush",
-            get(cache_commonscript_flush),
+            get(cache_commonscript_flush).post(cache_commonscript_flush),
         )
         .route("/cache/detail", get(cache_detail))
         .route("/echo", get(echo))

@@ -18,6 +18,11 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 const strict = () => (globalThis as any).__R97_STRICT__ !== false
 
+/** 剥掉行注释与 HTML 注释：契约断言只能命中真实代码，注释里留字面量不算数（t66）。 */
+function stripComments(t: string): string {
+  return t.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
+}
+
 function styleSha(t: string): string {
   const n = t.replace(/\r\n?/g, '\n').trimEnd()
   const s = n.indexOf('<style')
@@ -25,7 +30,7 @@ function styleSha(t: string): string {
 }
 
 // 实现态基线：style 的 SHA，script 与统计卡派生改动不得触及 style。
-const BASE_STYLE_SHA = '10419cf6c457b57852d074056f091dd85c81d65dac43dcb342f0e1dbd5b4b1c3'
+const BASE_STYLE_SHA = '2b14a751b3b63cb76bd7b9ca39591d79f24ac7d40531e7b57e563c5a04887bbe' // 基线更新原因：t7 R2 胶囊化删除 .btn-sm 死样式并保留 .btn-primary/.btn-danger 基线，deletedAt 谓词活断言零软化
 
 function itemTypeBody(text: string): string {
   return text.match(/function itemType\(item: RecycleItem\)[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? ''
@@ -95,10 +100,22 @@ describe('R97 回收站 deletedAt 派生删除判定修复', () => {
     if (!strict()) return
     expect(has(), 'RecycleApp.vue 必须存在').toBe(true)
     expect(styleSha(src()), 'style 不得改动').toBe(BASE_STYLE_SHA)
+    const styleText = src().slice(src().indexOf('<style'))
+    expect(styleText, '胶囊化后不得残留 .btn-sm 死样式').not.toMatch(/\.btn-sm[^{]*\{/)
+    expect(styleText, 'R474 btn-primary 基线须保留').toContain('.btn-primary{padding:8px 20px;background:var(--brand)')
     const text = src()
     expect(text, '筛选控件三态保留').toContain('value="deleted"')
     expect(text, '筛选控件待恢复态保留').toContain('value="active"')
-    expect(text, '列表来源列仍由 itemType 派生').toContain("itemType(item)==='deleted'")
+    // 来源列断言必须落在真实代码上：先剥注释，注释里的字面量不再能养活契约（t66）。
+    const code = stripComments(text)
+    expect(code, '来源列不得退回由 itemType 推导文案的旧三元式').not.toContain("itemType(item)==='deleted' ? '已删除项目'")
+    expect(code, '来源列须改用 referenceTypeLabel 映射').toContain('{{ referenceTypeLabel(item) }}')
+    expect(code, 'itemType 函数仍存在').toMatch(/function itemType\(item: RecycleItem\)/)
+    expect(code, 'itemType 仍驱动 typeFilter').toMatch(/typeFilter\.value === 'all' \|\| itemType\(item\) === typeFilter\.value/)
+    // 自证：模板改回旧三元式时上面的否定断言必红（断言对象是剥注释后的文本，与注释无关）。
+    const regressed = code.replace('{{ referenceTypeLabel(item) }}', "{{ itemType(item)==='deleted' ? '已删除项目' : '待恢复项目' }}")
+    expect(regressed, '反证注入点须命中').not.toBe(code)
+    expect(regressed, '旧三元式回归必须使断言失守').toContain("itemType(item)==='deleted' ? '已删除项目'")
     expect(text, '统计不再读 i.deleted').not.toMatch(/\bi\.deleted\b/)
     expect(text, 'itemType 不再读 item.deleted').not.toMatch(/\bitem\.deleted\b/)
   })

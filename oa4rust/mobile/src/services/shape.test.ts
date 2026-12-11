@@ -42,7 +42,7 @@ vi.mock('./http', () => ({
   setApiBase: () => {},
 }))
 
-import { annApi, apis, attendanceApi, authApi, fileApi, generalApi, messageApi, orgApi, processApi } from './index'
+import { annApi, apis, attendanceApi, authApi, fileApi, generalApi, orgApi, processApi } from './index'
 
 beforeEach(() => {
   calls.length = 0
@@ -78,7 +78,7 @@ describe('authApi request shapes', () => {
     expect(last()).toMatchObject({ verb: 'get', path: '/authentication/captcha' })
   })
 
-  // 轮73：改密走 PUT /person/password（o2server PasswordAction 契约，
+  // 轮73：改密走 PUT /person/password（修改密码 API 契约，
   // 后端轮73 起 camelCase alias 兼容），camelCase 键形与桌面 Personal.vue 一致。
   it('changePassword PUTs camelCase payload to /person/password', async () => {
     await authApi.changePassword({ oldPassword: 'old', newPassword: 'newPass1' })
@@ -143,32 +143,6 @@ describe('processApi request shapes', () => {
       verb: 'put',
       path: '/processplatform/service/processing/data/work/w-1',
       body: { a: 1 },
-    })
-  })
-})
-
-describe('messageApi request shapes', () => {
-  it('conversation/history/markRead/startConversation pin the IM communicate routes', async () => {
-    await messageApi.conversationList()
-    expect(last()).toMatchObject({
-      verb: 'get',
-      path: '/message/assemble/communicate/im/conversation/list/my',
-    })
-    await messageApi.msgHistory('c-1', 1, 30)
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/msg/list/1/size/30',
-    })
-    await messageApi.markRead('c-1')
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/conversation/c-1/read',
-    })
-    await messageApi.startConversation('张三')
-    expect(last()).toMatchObject({
-      verb: 'post',
-      path: '/message/assemble/communicate/im/conversation',
-      body: { name: '张三', type: 'single' },
     })
   })
 })
@@ -241,7 +215,6 @@ describe('apis facade re-exports every domain', () => {
     expect(apis).toMatchObject({
       auth: authApi,
       process: processApi,
-      message: messageApi,
       file: fileApi,
       attendance: attendanceApi,
       org: orgApi,

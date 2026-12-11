@@ -42,16 +42,16 @@ function a11yAttrs(l: string): void {
 
 describe('R554 H5 回收站页伪按钮键盘可达契约', () => {
   it('错误态与有行错误 banner 两处 retry 补 a11y 并复用 load()', () => {
-    const b = blockWith2(rc, 'class="retry-btn"', '@tap="load()"')
+    const b = blockWith2(rc, 'class="o2-retry"', '@tap="load()"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="重试"')
     expect(b).toContain('@keydown.enter="load()"')
     expect(b).toContain('@keydown.space.prevent="load()"')
-    expect(linesWith(rc, 'class="retry-btn"').length).toBeGreaterThanOrEqual(2)
+    expect(linesWith(rc, 'class="o2-retry"').length).toBeGreaterThanOrEqual(2)
   })
 
   it('空态刷新补 a11y 并复用 load()', () => {
-    const b = blockWith2(rc, 'class="empty-guide-link ai-pressable"', '@tap="load()"')
+    const b = blockWith2(rc, 'class="o2-cta-link"', '@tap="load()"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="刷新"')
     expect(b).toContain('@keydown.enter="load()"')
@@ -59,7 +59,7 @@ describe('R554 H5 回收站页伪按钮键盘可达契约', () => {
   })
 
   it('空态去文档补 a11y 并复用 goDoc（无括号）', () => {
-    const b = blockWith2(rc, 'class="empty-guide-link ai-pressable primary"', '@tap="goDoc"')
+    const b = blockWith2(rc, 'class="o2-cta-link"', '@tap="goDoc"')
     a11yAttrs(b)
     expect(b).toContain('aria-label="去文档"')
     expect(b).toContain('@keydown.enter="goDoc"')

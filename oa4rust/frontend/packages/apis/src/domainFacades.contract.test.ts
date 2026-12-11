@@ -20,7 +20,7 @@ vi.mock('@oa4rust/sdk', () => ({
     delete: (path: string) => { calls.push({ verb: 'delete', path }); return Promise.resolve({ data: {} }) },
     upload: (path: string) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
   },
-  useSession: () => ({ state: { user: null } }),
+  useSession: () => ({ state: { value: { user: { unique: 'current-user' } } } }),
 }))
 
 beforeEach(() => { calls.length = 0 })
@@ -51,9 +51,10 @@ describe('R2 工作台/审批门面端点契约', () => {
     expect(calls).toEqual([
       { verb: 'get', path: `${SURFACE}/work/count/currentperson` },
       { verb: 'get', path: `${SURFACE}/work/count/completedperson` },
-      { verb: 'get', path: '/message/unread/count/im' },
+      // 未读数按当前登录人归属统计，不再硬编码消费组 im。
+      { verb: 'get', path: '/message/assemble/communicate/message/inbox/unread/count' },
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
-      { verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' },
+      { verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' },
     ])
   })
 
@@ -71,22 +72,22 @@ describe('R2 工作台/审批门面端点契约', () => {
 })
 
 describe('R2 高频领域页视图改调门面', () => {
-  const dash = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/Dashboard.vue'), 'utf8')
-  const proc = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/ProcessWork.vue'), 'utf8')
+  const today = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/WorkbenchToday.vue'), 'utf8')
+  const started = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/StartedWorkView.vue'), 'utf8')
 
-  it('Dashboard 统计与待办走 workbenchService，不再直连字面端点', () => {
-    expect(dash).toContain('domainFacades')
-    expect(dash).toContain('workbenchService')
-    expect(dash).not.toContain(`api.get('/message/unread/count/im')`)
-    expect(dash).not.toContain(`api.get('/processplatform/assemble/surface/work/count/currentperson')`)
-    expect(dash).not.toContain(`api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+  it('WorkbenchToday 统计与待办走 workbenchService，不再直连字面端点', () => {
+    expect(today).toContain('domainFacades')
+    expect(today).toContain('workbenchService')
+    expect(today, '视图不得直连任何固定消费组未读端点').not.toMatch(/api\.get\(['\`]\/message\/unread\/count\//)
+    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/work/count/currentperson')`)
+    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
   })
 
-  it('ProcessWork 主列表走 approvalTaskService，不再直连字面端点', () => {
-    expect(proc).toContain('domainFacades')
-    expect(proc).toContain('approvalTaskService')
-    expect(proc).not.toContain(`await api.post('/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
-    expect(proc).not.toContain(`await api.get('/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
-    expect(proc).not.toContain(`await api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+  it('StartedWorkView 主列表走 approvalTaskService，不再直连字面端点', () => {
+    expect(started).toContain('domainFacades')
+    expect(started).toContain('approvalTaskService')
+    expect(started).not.toContain(`await api.post('/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
+    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
+    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
   })
 })

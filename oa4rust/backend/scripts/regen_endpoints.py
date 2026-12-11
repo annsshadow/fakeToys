@@ -15,6 +15,7 @@ Exclusions (triaged in docs/audits/2026-08-24-002-final-coverage-sweep.md §六)
 - mcp_server crate: standalone binary (/mcp has no Java counterpart)
 - files named tests*/testing*: #[cfg(test)] modules and test helpers
 """
+import os
 import re
 from pathlib import Path
 
@@ -23,7 +24,8 @@ ENDPOINTS_FILE = BASE / 'tests' / 'behavior_comparison' / 'endpoints.rs'
 CRATES_DIR = BASE / 'crates'
 # Java reference source tree (monorepo sibling); when absent the generator
 # degrades gracefully and leaves java_war/java_action empty (all comparisons SKIP).
-O2SERVER_DIR = BASE.parents[1] / 'oa' / 'o2server'
+_legacy_env = os.environ.get('LEGACY_SRC_DIR')
+LEGACY_SRC_DIR = Path(_legacy_env) if _legacy_env else None
 
 SKIP_CRATES = {'parity', 'mcp_server'}
 
@@ -46,14 +48,14 @@ def is_test_file(name: str) -> bool:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Java side mapping: extract LEGACY endpoints from the o2server source tree and
+# Java side mapping: extract LEGACY endpoints from the legacy source tree and
 # match Rust endpoints to their Java counterparts (war + action path).
 #
 # Matching semantics (case-insensitive, path params normalized to {}):
 # - candidate rust paths: strip 0..3 leading module segments after /api
 # - candidate java paths: full class@Path/method@Path, plus variants with the
 #   first/second segment (class-level prefix like "surface/") dropped
-# - mock variant suffixes translate methods (O2OA MockServletFilter):
+# - mock variant suffixes translate methods (legacy MockServletFilter):
 #   DELETE .../mockdeletetoget is served as GET; PUT .../mockputtopost as POST
 # - strict suffix fallback: one side fully consumed, >=3 segments, equal param
 #   count (guards against shape mismatches)
@@ -124,14 +126,14 @@ def build_java_index(o2_root):
     return index
 
 
-def resolve_war(crate_name, o2_dirs):
+def resolve_war(crate_name, legacy_dirs):
     if crate_name.endswith(('_core_entity', '_core_express')) or crate_name in NO_WAR_CRATES:
         return ''
     if crate_name in WAR_ALIAS:
         return WAR_ALIAS[crate_name]
     for cand in (f'x_{crate_name}', f'x_{crate_name}_assemble_control',
                  f'x_{crate_name}_service_processing'):
-        if cand in o2_dirs:
+        if cand in legacy_dirs:
             return cand
     return ''
 
@@ -211,20 +213,20 @@ for crate in sorted(CRATES_DIR.iterdir()):
 # Sort by crate, then method, then path
 endpoints.sort(key=lambda e: (e['crate'], e['method'], e['rust_path']))
 
-# Java mapping (degrades to empty war/action when o2server source is absent)
-java_index, o2_dirs = {}, set()
-if O2SERVER_DIR.is_dir():
-    print(f'Scanning Java endpoints under {O2SERVER_DIR} ...')
-    o2_dirs = {d.name for d in O2SERVER_DIR.iterdir()
+# Java mapping (degrades to empty war/action when legacy source is absent)
+java_index, legacy_dirs = {}, set()
+if LEGACY_SRC_DIR and LEGACY_SRC_DIR.is_dir():
+    print(f'Scanning Java endpoints under {LEGACY_SRC_DIR} ...')
+    legacy_dirs = {d.name for d in LEGACY_SRC_DIR.iterdir()
                if d.is_dir() and d.name.startswith('x_')}
-    java_index = build_java_index(O2SERVER_DIR)
+    java_index = build_java_index(LEGACY_SRC_DIR)
     n_java = sum(len(b) for b in java_index.values())
     print(f'Java index: {n_java} action variants across {len(java_index)} (war, method) buckets')
 else:
-    print(f'WARNING: {O2SERVER_DIR} not found; java_war/java_action left empty')
+    print(f'WARNING: {LEGACY_SRC_DIR or "LEGACY_SRC_DIR"} not set or not found; java_war/java_action left empty')
 
 for e in endpoints:
-    war = resolve_war(e['crate'], o2_dirs) if java_index else ''
+    war = resolve_war(e['crate'], legacy_dirs) if java_index else ''
     action = match_java_action(java_index, war, e['method'], e['rust_path']) if war else ''
     e['java_war'] = war if action else ''
     e['java_action'] = action
