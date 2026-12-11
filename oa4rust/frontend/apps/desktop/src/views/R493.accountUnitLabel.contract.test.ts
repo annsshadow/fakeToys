@@ -34,7 +34,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: vi.fn(async (path: string) => {
       calls.push(path)
-      if (path === '/users/list') return { data: PEOPLE }
+      if (path === '/person/list/-/next/100') return { data: PEOPLE }
       if (path === '/departments/tree') { if (unitFail) throw new Error('单位服务不可用'); return { data: unitTree } }
       return { data: [] }
     }),

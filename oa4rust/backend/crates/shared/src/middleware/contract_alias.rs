@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// o2server 契约路径别名登记表（2026-10-24 R1，OA-P0-1 收口）
+// 契约路径别名登记表（2026-10-24 R1，OA-P0-1 收口）
 //
 // `/organization/assemble/personal/*` 是 Java 契约
 // （scripts/all_java_handlers.json 的 x_organization_assemble_personal，76 条）

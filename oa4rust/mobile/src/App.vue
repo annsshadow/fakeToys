@@ -3,6 +3,75 @@
 
 <script setup lang="ts">
 // uni-app 应用级生命周期组件（无渲染内容）。
+import { onLaunch } from '@dcloudio/uni-app'
+
+const THEME_KEY = 'oa_theme'
+const THEME_EVENT = 'oa-theme-change'
+let currentTheme: 'dark' | 'light' = 'light'
+
+/** uni 规范：frontColor 只接受小写六位 '#ffffff' / '#000000'。 */
+const NAV_BAR_COLORS = {
+  light: { frontColor: '#000000', backgroundColor: '#ffffff' },
+  dark: { frontColor: '#ffffff', backgroundColor: '#080b12' },
+}
+/** 目标背景的 computed 形态：判断同一个 head 的内联样式是否又被重置。 */
+const NAV_BAR_BACKGROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(8, 11, 18)' }
+
+let lastNavTheme: 'dark' | 'light' | null = null
+let lastNavHead: Element | null = null
+// 同一个 head 最多补救一次：平台不支持时调用会静默无效，若无上限地按「背景不一致」重试，
+// MutationObserver 会随 DOM 变更无限重入。
+let navRetryBudget = 0
+
+/**
+ * 主题只挂全局容器：<html> 与每个 uni-page-body（page 选择器声明所在元素）。
+ * 旧别名在 page 选择器上已做值替换，必须由同层的 [data-theme='dark'] 覆写才能生效。
+ */
+function applyTheme(theme: unknown): void {
+  if (typeof document === 'undefined') return
+  currentTheme = theme === 'dark' ? 'dark' : 'light'
+  document.documentElement.dataset.theme = currentTheme
+  document.querySelectorAll('uni-page-body').forEach((el) => {
+    if ((el as HTMLElement).dataset.theme !== currentTheme) (el as HTMLElement).dataset.theme = currentTheme
+  })
+  // H5 把 pages.json 的导航条两项渲染成 uni-page-head 的内联样式（内联优先级最高，CSS 压不过）：
+  // 主题变化或新页面重建 head 后必须重设；不支持的平台吞掉异常，不影响 data-theme 的主题切换。
+  let head: Element | null = null
+  try {
+    head = document.querySelector('.uni-page-head')
+    const changed = lastNavTheme !== currentTheme || lastNavHead !== head
+    if (changed) navRetryBudget = 0
+    const stale = head ? window.getComputedStyle(head).backgroundColor !== NAV_BAR_BACKGROUND[currentTheme] : false
+    if (!stale) navRetryBudget = 0
+    if (head && (changed || (stale && navRetryBudget < 1))) {
+      navRetryBudget += 1
+      if (typeof uni.setNavigationBarColor === 'function') {
+        uni.setNavigationBarColor({ ...NAV_BAR_COLORS[currentTheme] })
+      }
+      // H5 运行时没有实现 setNavigationBarColor（globalThis.uni 上不存在该方法）：
+      // 调用无效时直接写 uni-page-head 的内联样式，暗色下不再出现白底黑字。
+      if (head instanceof HTMLElement && window.getComputedStyle(head).backgroundColor !== NAV_BAR_BACKGROUND[currentTheme]) {
+        head.style.backgroundColor = NAV_BAR_COLORS[currentTheme].backgroundColor
+        head.style.color = NAV_BAR_COLORS[currentTheme].frontColor
+      }
+    }
+  } catch {
+    // 部分平台不支持动态改导航条：保持原有 data-theme 行为即可。
+  } finally {
+    lastNavTheme = currentTheme
+    lastNavHead = head
+  }
+}
+
+onLaunch(() => {
+  applyTheme(uni.getStorageSync(THEME_KEY))
+  uni.$on(THEME_EVENT, applyTheme)
+  const body = document.body
+  if (body) {
+    // H5 每个页面有自己的 uni-page-body：新增时补挂主题，各页不再复制 data-theme。
+    new MutationObserver(() => applyTheme(currentTheme)).observe(body, { childList: true, subtree: true })
+  }
+})
 </script>
 
 <template></template>
@@ -189,6 +258,10 @@ page {
   --dark-hairline: rgba(255, 255, 255, 0.1);
   --dark-overlay: rgba(0, 0, 0, 0.68);
   --dark-brand: #818cf8;
+  --dark-error: #f87171;
+  /* 暗色下的成功文字：亮底 success-text 在 #111623 上仅 3.52:1，此值实测 10.36:1。 */
+  --dark-success: #4ade80;
+  --dark-glass-bg: rgba(23, 30, 46, 0.72);
   --dark-elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --dark-elev-2: 0 4px 16px rgba(0, 0, 0, 0.5);
   --dark-elev-3: 0 16px 48px rgba(0, 0, 0, 0.62);
@@ -555,16 +628,26 @@ body .ai-surface-gradient.ai-surface-gradient {
   --color-text-primary: var(--dark-ink);
   --color-text-secondary: var(--dark-ink-secondary);
   --color-text-muted: var(--dark-ink-muted);
+  --color-text-body: var(--dark-ink-secondary);
   --color-border: var(--dark-hairline);
   --color-border-strong: var(--dark-hairline);
   --color-divider: var(--dark-hairline);
   --color-primary-soft: var(--dark-surface-2);
   --color-error-tint: var(--dark-surface-2);
+  --color-error: var(--dark-error);
+  --color-error-bg: rgba(248, 113, 113, 0.12);
   --surface-2: var(--dark-surface-2);
   --canvas: var(--dark-canvas);
   --hairline: var(--dark-hairline);
   --overlay: var(--dark-overlay);
+  --ai-glass-bg: var(--dark-glass-bg);
+  --ai-glass-border: rgba(255, 255, 255, 0.12);
   --brand: var(--dark-brand);
+  --ink: var(--dark-ink);
+  --ink-secondary: var(--dark-ink-secondary);
+  --ink-muted: var(--dark-ink-muted);
+  --surface: var(--dark-surface);
+  --brand-soft: var(--dark-surface-2);
   --elev-1: var(--dark-elev-1);
   --elev-2: var(--dark-elev-2);
   --elev-3: var(--dark-elev-3);
@@ -573,6 +656,8 @@ body .ai-surface-gradient.ai-surface-gradient {
   --wot-color-text: var(--dark-ink);
   --wot-color-secondary: var(--dark-ink-secondary);
   --wot-color-border-light: var(--dark-hairline);
+  /* 占位符：:110 的 #c0c4cc 是亮底值，暗色下提亮到 --dark-ink-muted（配合下方 .uni-input-placeholder 覆写）。 */
+  --color-placeholder: var(--dark-ink-muted);
 }
 [data-theme='dark'].ai-surface-gradient,
 [data-theme='dark'] .ai-surface-gradient {
@@ -580,5 +665,18 @@ body .ai-surface-gradient.ai-surface-gradient {
 }
 [data-theme='dark'] .ai-brand-fill {
   background: var(--dark-brand) !important;
+}
+/* H5 实测（390 宽 headless Chromium）：暗色实心 .o2-cta-btn 的文字是 --surface #111623，
+   落在 --brand→--brand-strong 渐变深端 #4f46e5 上仅 2.87:1（浅端 6.05:1）。
+   暗色下按钮改用深一档渐变 + 白字（#4f46e5 6.29:1、#3730a3 9.93:1），
+   只影响实心 CTA 按钮，不动 --color-primary 语义（仍 #818cf8）。 */
+[data-theme='dark'] uni-page-body .o2-cta-btn.o2-cta-btn:not(.is-ghost):not(.is-danger):not(.is-muted) {
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  color: #ffffff;
+}
+/* uni-app H5 的占位符是 div.uni-input-placeholder（不是 input::placeholder），
+   默认 #808080 在暗色卡上仅 4.57:1；暗色统一到提亮后的 --color-placeholder（7.04:1，考勤页底 7.68:1）。 */
+[data-theme='dark'] .uni-input-placeholder {
+  color: var(--color-placeholder);
 }
 </style>

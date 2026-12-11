@@ -1,6 +1,6 @@
 ---
 module: oa4rust + oa4rust-web
-tags: [frontend, stub-cleanup, integration-test, parity, o2web-migration, full-replacement]
+tags: [frontend, stub-cleanup, integration-test, 对齐, legacy-web-migration, full-replacement]
 problem_type: large-scale-refactor
 created: 2026-09-06
 status: completed
@@ -10,16 +10,16 @@ updated: 2026-09-06
 
 > **收官注记（2026-10-14 状态校准）**：本计划三项工作的终态——
 > **P0 stub 清理**：✅ 100%（2,194/2,194，执行记录见文末「执行记录（2026-09-06）」；2026-10-14 复核前端无 `async function api_/call_` 残留）。
-> **P1 parity 37 个失败**：✅ 关闭——当时判定为环境/数据问题，其「防回归」意图已由 `2026-09-11-001` 评估计划 S2 承接并制度化：双侧全种子 behavior_compare + `fail_baseline`=170 固化门禁（`oa4rust/backend/tests/behavior_comparison/fail_baseline`，165 过/175 拦实测），parity 注册测试（4,130+）与 `parity_runner`/`parity_suite` 均在档。
+> **P1 对齐 37 个失败**：✅ 关闭——当时判定为环境/数据问题，其「防回归」意图已由 `2026-09-11-001` 评估计划 S2 承接并制度化：双侧全种子 behavior_compare + `fail_baseline`=170 固化门禁（`oa4rust/backend/tests/behavior_comparison/fail_baseline`，165 过/175 拦实测），对齐 注册测试（4,130+）与 `alignment_runner`/`alignment_suite` 均在档。
 > **P2 corpus 扩展 / P3 行为语义验证**：✅ 由 S1/S2/S3 承接落地——`scripts/seed_java.py --init --process-form` 双侧播种、迁移 091 真实 activities/form 种子、`oa4rust/e2e/`（designer-roundtrip / workflow-runtime / oa-flows-live / app-coverage 四个 spec）实跑闭环。跨系统对齐确认按 09-11 计划 rev15 口径转为「门禁级功能等价 + 136 残余差异留档」，不再要求逐字节 corpus diff。
 > 综合替代度按 09-11 rev15 结论收口：代码层 100% 路由/stub 清零、门禁无回归、E2E 闭环 5/5。
 
-# 100% 替代 o2server + o2web — 实施计划（2026-09-06 最终版）
+# 100% 替代 legacy-platform + legacy-web — 实施计划（2026-09-06 最终版）
 
 **日期**: 2026-09-06
 **核心结论**：
-> **代码层 98% 等效**。剩余 52 个 stub + 37 个 parity 回归失败需修复。
-> "100% 替代"的最终确认需额外一步：用 o2server 响应做行为对比。
+> **代码层 98% 等效**。剩余 52 个 stub + 37 个 对齐 回归失败需修复。
+> "100% 替代"的最终确认需额外一步：用 legacy-platform 响应做行为对比。
 
 ---
 
@@ -62,15 +62,15 @@ updated: 2026-09-06
 | 指标 | 数值 | 状态 |
 |------|------|------|
 | Rust 路由数 | 4,684 | ✅ |
-| Parity 测试数量 | **4,130**（已重新生成）| ✅ |
-| Parity 编译 | **已通过**（E0425 已修复）| ✅ |
+| 对齐 测试数量 | **4,130**（已重新生成）| ✅ |
+| 对齐 编译 | **已通过**（E0425 已修复）| ✅ |
 | `unimplemented!()` | 0 | ✅ |
 | 已录制 corpus | 8 个端点 | ⏳ |
 | 集成测试场景 | 8 个 | ✅ |
 
-### 1.4 Parity 测试修复记录
+### 1.4 对齐 测试修复记录
 
-**问题**：`generate_parity_tests.py` 脚本中 `existence_check` 变量使用普通三引号字符串，
+**问题**：`generate_alignment_tests.py` 脚本中 `existence_check` 变量使用普通三引号字符串，
 导致 `{rust_crate}`, `{rust_path_fmt}`, `{method_upper}` 等变量未被 Python f-string 插值，
 生成错误的 Rust 代码（引用未定义变量），引发 12,387 个 E0425 编译错误。
 
@@ -79,13 +79,13 @@ updated: 2026-09-06
 
 **结果**：
 - 4,130 个测试函数生成成功
-- 错误消息正确显示路由信息（如 `"parity: route missing on ai_assemble_control: /api/ai/... (POST)"`）
+- 错误消息正确显示路由信息（如 `"对齐: route missing on ai_assemble_control: /api/ai/... (POST)"`）
 - 编译错误已全部消除
 
-### 1.5 提交历史（Round 5 + Parity 修复）
+### 1.5 提交历史（Round 5 + 对齐 修复）
 
 ```
-199ca981 fix(parity): fix string interpolation bug in generate_parity_tests.py
+199ca981 fix(alignment): fix string interpolation bug in generate_alignment_tests.py
 903f9e8a feat(frontend): round 5 - complete stub→useQuery conversion for 26 views
 942055d4 fix(tests): fix integration tests and add program_center CRUD handlers
 5658586b fix(auth): fix path matching in auth middleware
@@ -122,7 +122,7 @@ const { data: recycleData, isLoading } = useQuery({
 })
 ```
 
-### P1：修复 37 个 Parity 运行时失败（预计 2-3 天）
+### P1：修复 37 个 对齐 运行时失败（预计 2-3 天）
 
 **Fix 1：program_center 数据库列名错误（12个测试）**
 ```
@@ -148,18 +148,18 @@ const { data: recycleData, isLoading } = useQuery({
 ```
 文件: oa4rust/crates/ai_assemble_control/src/lib.rs
 问题: chat_list_* / config_list_* 分页参数与基线不匹配
-修复: 对齐 o2server 的分页参数格式（page/size vs paging/page/size）
+修复: 对齐 legacy-platform 的分页参数格式（page/size vs paging/page/size）
 ```
 
-### P2：扩展 parity corpus（预计 2 天）
+### P2：扩展 对齐 corpus（预计 2 天）
 
 将 corpus 从 8 个扩展到 50+ 个，覆盖所有无参 GET 端点。
 
-修改 `oa4rust/tests/parity_runner.rs`，扩展端点列表。
+修改 `oa4rust/tests/alignment_runner.rs`，扩展端点列表。
 
 ### P3：行为语义验证（持续）
 
-框架就绪，等待 o2server corpus 数据。
+框架就绪，等待 legacy-platform corpus 数据。
 
 ---
 
@@ -167,18 +167,18 @@ const { data: recycleData, isLoading } = useQuery({
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ 100% 替代 o2server + o2web 进度                                  │
+│ 100% 替代 legacy-platform + legacy-web 进度                                  │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  ✅ 前端视图覆盖：100%（86/84）                                  │
 │  ✅ 前端 stub 清理：97.6%（52 待清理）                           │
 │  ✅ 后端路由覆盖：100%（4,684 条）                               │
 │  ✅ 后端实现完整：100%（零 unimplemented!）                      │
-│  ✅ Parity 编译：4,130 测试可通过编译                            │
-│  ⏳ Parity 运行时：37 个失败需修复                               │
+│  ✅ 对齐 编译：4,130 测试可通过编译                            │
+│  ⏳ 对齐 运行时：37 个失败需修复                               │
 │  ⏳ 集成测试覆盖：8 个场景 → 目标 50+                              │
 │  ⏳ 行为语义验证：框架就绪，等基线                                │
-│  ❌ 跨系统响应对齐：依赖 o2server corpus（非代码问题）            │
+│  ❌ 跨系统响应对齐：依赖 legacy-platform corpus（非代码问题）            │
 │                                                                 │
 │  综合替代度：当前 ~70% → P0完成后 ~98% → P1完成后 ~99%          │
 │                                                                 │
@@ -192,11 +192,11 @@ const { data: recycleData, isLoading } = useQuery({
    ✅ 后端：所有路由已实现
    
 2. 行为语义验证（本计划搭建框架）
-   ⏳ 扩展 parity corpus 到 50+ 端点
+   ⏳ 扩展 对齐 corpus 到 50+ 端点
    ⏳ 修复 37 个运行时测试失败
    
 3. 跨系统对齐确认（需外部基线数据）
-   ❌ 需要从 o2server 采集响应基线
+   ❌ 需要从 legacy-platform 采集响应基线
    ❌ 运行 diff 对比验证
    （这是验证步骤，非开发工作）
 ```
@@ -217,18 +217,18 @@ grep -r "async function api_\|async function call_" \
 cd /d/WORKSPACE/fakeToys/oa4rust-web && pnpm build
 
 # 验证 Rust 编译（需等待 linker 锁释放）
-cd ../oa4rust && cargo test --package parity --lib
+cd ../oa4rust && cargo test --package 对齐 --lib
 
 # === 后续执行 ===
 
-# 重新生成 parity 测试（当 crate 路由变更时）
-python3 /d/WORKSPACE/fakeToys/oa4rust/scripts/generate_parity_tests.py
+# 重新生成 对齐 测试（当 crate 路由变更时）
+python3 /d/WORKSPACE/fakeToys/oa4rust/scripts/generate_alignment_tests.py
 
 # 运行集成测试（需 PostgreSQL）
 cargo test --test integration_runner -- --ignored
 
 # 扩展 corpus 录制（需 PostgreSQL）
-cargo test --test parity_runner parity_record -- --ignored
+cargo test --test alignment_runner alignment_record -- --ignored
 ```
 
 ---
@@ -239,14 +239,14 @@ cargo test --test parity_runner parity_record -- --ignored
 |------|------|
 | `docs/audits/java-endpoint-inventory.json` | Java 端点全量清单（3,092 端点）|
 | `oa4rust/tests/behavior_comparison/endpoints.rs` | Rust 端点定义（4,040 唯一路径）|
-| `oa4rust/crates/parity/src/generated_tests.rs` | 4,130 条 parity 注册测试（已修复）|
-| `oa4rust/scripts/generate_parity_tests.py` | Parity 测试生成脚本（已修复）|
-| `oa4rust/tests/parity_runner.rs` | parity 录制/验证入口 |
+| `oa4rust/crates/alignment/src/generated_tests.rs` | 4,130 条 对齐 注册测试（已修复）|
+| `oa4rust/scripts/generate_alignment_tests.py` | 对齐 测试生成脚本（已修复）|
+| `oa4rust/tests/alignment_runner.rs` | 对齐 录制/验证入口 |
 | `oa4rust/tests/integration_tests/scenarios/` | 8 个集成测试场景 |
 
 ---
 
-## 附录：Parity 测试失败详细分析（2026-09-06）
+## 附录：对齐 测试失败详细分析（2026-09-06）
 
 ### 测试结果摘要
 ```
@@ -259,31 +259,31 @@ cargo test --test parity_runner parity_record -- --ignored
 
 #### 类型 1：路由返回 404（14 个 generated_tests）
 ```
-parity__bbs_assemble_control__list_forums
-parity__calendar__calendar_list_my
-parity__file_assemble_control__attachment2_id
-parity__file_assemble_control__attachment2_list_top
-parity__file_assemble_control__attachment2_list_top_1
-parity__file_assemble_control__attachment_id
-parity__file_assemble_control__attachment_list_top
-parity__file_assemble_control__attachment_list_top_1
-parity__file_assemble_control__file_list_referencetype_referenceType_reference_reference
-parity__general_assemble_control__crate_55
-parity__general_assemble_control__crate_93
-parity__general_assemble_control__crate_94
-parity__message_assemble_communicate__im_conversation_list_my
-parity__mind_assemble_control__list_folders
-parity__organization_assemble_express__list_organization_units
+alignment__bbs_assemble_control__list_forums
+alignment__calendar__calendar_list_my
+alignment__file_assemble_control__attachment2_id
+alignment__file_assemble_control__attachment2_list_top
+alignment__file_assemble_control__attachment2_list_top_1
+alignment__file_assemble_control__attachment_id
+alignment__file_assemble_control__attachment_list_top
+alignment__file_assemble_control__attachment_list_top_1
+alignment__file_assemble_control__file_list_referencetype_referenceType_reference_reference
+alignment__general_assemble_control__crate_55
+alignment__general_assemble_control__crate_93
+alignment__general_assemble_control__crate_94
+alignment__message_assemble_communicate__im_conversation_list_my
+alignment__mind_assemble_control__list_folders
+alignment__organization_assemble_express__list_organization_units
 ```
 **原因**：路由可能已被重构、路径变更或意外移除。
 **修复**：检查各模块的 routes.rs，确认路由注册是否正确。
 
 #### 类型 2：数据库列反序列化错误（4 个）
 ```
-parity__program_center__config_list
-parity__program_center__config_list_entity
-parity__program_center__dict_list
-parity__program_center__script_list
+alignment__program_center__config_list
+alignment__program_center__config_list_entity
+alignment__program_center__dict_list
+alignment__program_center__script_list
 ```
 **原因**：SQL 查询引用了不存在的列（column 3/4 = category/creator）。
 **修复**：检查 x_program_center 表结构，修正 SQL 查询中的列名。
@@ -291,28 +291,28 @@ parity__program_center__script_list
 #### 类型 3：运行时 500 错误（19 个 behavior_tests）
 ```
 AI 模块：
-- parity_behavior__ai__chat_list_paging
-- parity_behavior__ai__chat_list_completion_paging
-- parity_behavior__ai__config_list_model_paging
-- parity_behavior__ai_assemble_control__config_list_mcp_paging_page_size_size
-- parity_behavior__ai_assemble_control__file_list_paging_page_size_size
-- parity_behavior__ai_assemble_control__index_list_paging_page_size_size
+- alignment_behavior__ai__chat_list_paging
+- alignment_behavior__ai__chat_list_completion_paging
+- alignment_behavior__ai__config_list_model_paging
+- alignment_behavior__ai_assemble_control__config_list_mcp_paging_page_size_size
+- alignment_behavior__ai_assemble_control__file_list_paging_page_size_size
+- alignment_behavior__ai_assemble_control__index_list_paging_page_size_size
 
 Component 模块：
-- parity_behavior__component_assemble_control__list_components
-- parity_behavior__component_assemble_control__list_control_categories
-- parity_behavior__component_assemble_control__status_list
+- alignment_behavior__component_assemble_control__list_components
+- alignment_behavior__component_assemble_control__list_control_categories
+- alignment_behavior__component_assemble_control__status_list
 
 CMS 模块：
-- parity_behavior__cms_assemble_control__commend_list_paging
+- alignment_behavior__cms_assemble_control__commend_list_paging
 
 Hotpic 模块：
-- parity_behavior__hotpic_assemble_control__cipher_hotpic_filter_list_page_page_count_count
-- parity_behavior__hotpic_assemble_control__user_hotpic_filter_list_page_page_count_count
+- alignment_behavior__hotpic_assemble_control__cipher_hotpic_filter_list_page_page_count_count
+- alignment_behavior__hotpic_assemble_control__user_hotpic_filter_list_page_page_count_count
 
 其他：
-- parity_behavior__bbs_assemble_control__list_forums
-- parity_behavior__calendar__calendar_list_my
+- alignment_behavior__bbs_assemble_control__list_forums
+- alignment_behavior__calendar__calendar_list_my
 ```
 **原因**：Handler 内部错误（数据库查询、权限检查、空指针等）。
 **修复**：需要逐个排查每个 handler 的日志和错误信息。
@@ -332,9 +332,9 @@ Hotpic 模块：
 ### 已完成的提交
 ```
 8068d608 fix(frontend): remove remaining 11 stubs from TemplateApp/RecycleApp/RoleManager
-199ca981 fix(parity): fix string interpolation bug in generate_parity_tests.py
-3136589e docs: add detailed parity failure analysis to plan
-8c5c3caa docs: update plan with parity compilation fix status
+199ca981 fix(alignment): fix string interpolation bug in generate_alignment_tests.py
+3136589e docs: add detailed 对齐 failure analysis to plan
+8c5c3caa docs: update plan with 对齐 compilation fix status
 ```
 
 ### Stub 清理最终结果
@@ -354,7 +354,7 @@ Hotpic 模块：
 - RecycleApp.vue: 5 stubs
 - PortalDesigner.vue: 2 stubs
 
-### Parity 测试结果
+### 对齐 测试结果
 ```
 总计：4,194 个测试
 通过：4,157（99.1%）
@@ -366,4 +366,4 @@ Hotpic 模块：
 - ✅ TypeScript：零错误
 - ✅ Vite 构建：通过
 - ✅ Rust 编译：通过
-- ⏳ Parity 运行时：37 个失败（需数据库种子数据）
+- ⏳ 对齐 运行时：37 个失败（需数据库种子数据）

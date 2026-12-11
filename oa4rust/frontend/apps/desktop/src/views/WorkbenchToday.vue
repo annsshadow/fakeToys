@@ -31,7 +31,7 @@
       <ul class="o2-list" data-testid="workbench-today-notices">
         <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row">
           <div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div>
-          <div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ?? '—' }}</span></div>
+          <div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime ? formatBusinessDateTime(item.createTime) : '—' }}</span></div>
         </li>
       </ul>
     </section>
@@ -45,6 +45,7 @@ import { workbenchService, contentCenterService } from '../../../../packages/api
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { describeListError } from './listQuery'
+import { formatBusinessDateTime } from '../utils/date'
 
 type RoleKey = '员工' | '主管' | '管理员' | 'IT'
 const session = useSession()
@@ -64,7 +65,21 @@ const ROLE_CARDS: Record<RoleKey, string[]> = {
   'IT': ['todo', 'unread', 'notice', 'systemHealth'],
 }
 const roleCards = computed<string[]>(() => ROLE_CARDS[roleLabel.value])
-const todos = useQuery({ queryKey: ['r4', 'workbench', 'todos'], queryFn: async () => { const r: any = await workbenchService.listMyTodos(1, 20); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
+// R613：后端 task/list/my/paging 的 legacy_success 信封里已带真实总数 COUNT(*)，
+// 之前 queryFn 只回数组，导致「待我处理」卡把当前页行数（≤20）当总数显示。
+// 这里同时返回 rows 与 total：total 按 count → data.total → 根 total → 根 count 四层回退
+// （真机后端是单信封 { data: [数组], count }，count 与 data 平级，必须兜住 r.count），
+// 取不到数字时置 null（卡片保留占位符「—」），绝不把 rows.length 冒充成总数。
+const todos = useQuery({
+  queryKey: ['r4', 'workbench', 'todos'],
+  queryFn: async () => {
+    const r: any = await workbenchService.listMyTodos(1, 20)
+    const raw = r?.data?.data ?? r?.data ?? []
+    const rows = Array.isArray(raw) ? raw : []
+    const total = r?.data?.count ?? r?.data?.total ?? r?.total ?? r?.count
+    return { rows, total: typeof total === 'number' && Number.isFinite(total) ? total : null }
+  },
+})
 const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const r: any = await workbenchService.countStarted(); return typeof r?.data?.count === 'number' ? r.data.count : null } })
 const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => { const r: any = await workbenchService.listRecentMessages(5); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
@@ -86,7 +101,7 @@ const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
 }
 const cards = computed<Card[]>(() => {
   const values: Record<string, number | null> = {
-    todo: todos.data.value ? todos.data.value.length : null,
+    todo: todos.data.value?.total ?? null,
     unread: typeof unread.data.value === 'number' ? unread.data.value : null,
     started: typeof started.data.value === 'number' ? started.data.value : null,
     notice: notices.data.value ? notices.data.value.length : null,
@@ -101,7 +116,8 @@ const noticeItems = computed(() => (notices.data.value ?? []).slice(0, 3).map((r
 <style scoped>
 .workbench-today { max-width: 1180px; margin: 0 auto; }
 .today-hero { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-.today-hero h1 { font-size: var(--font-size-2xl); margin: 0 0 var(--space-2); }
+/* 与全站 .view-header h1 同档：20px/700，不再单独放大到 2xl */
+.today-hero h1 { margin: 0 0 var(--space-2); font-size: 20px; font-weight: 700; }
 .today-subtitle { margin: 0; color: var(--text-secondary); }
 .mc-error-banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); }

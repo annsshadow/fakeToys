@@ -1,6 +1,6 @@
 # oa4rust
 
-O2OA 后端的 Rust 实现，以认证模块为第一个迁移试点。
+从零构建的 Rust 企业级 OA 后端（axum workspace），为桌面 Web、移动端提供统一 API。
 
 ## 开发环境
 
@@ -43,4 +43,3 @@ oa4rust/backend/
 ## 端口
 
 - Rust 服务：3000
-- o2server（legacy）服务：20020

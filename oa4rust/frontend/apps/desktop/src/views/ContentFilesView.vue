@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { contentCenterService, fileAdminService } from '../../../../packages/apis/src/domainFacades'
+import { api, extractErrorMessage } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
+import { downloadBlob } from '../utils/download'
+import { formatBusinessDateTime } from '../utils/date'
+import { formatFileSize } from '../utils/formatSize'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
@@ -23,6 +27,11 @@ const currentFolderName = computed(() => {
 // 上传落点文案：根目录直说；子目录用真实目录名（currentFolderName 已回退目录 ID，不臆造名称）。
 const uploadTargetLabel = computed(() => (selectedFolderId.value === '0' ? '根目录' : '「' + currentFolderName.value + '」'))
 const selectedFile = ref<Record<string, unknown> | null>(null)
+// 更新时间统一分钟级展示：去掉微秒与时区后缀；空串 / 纯空白 / 缺字段都显示「—」，不留空白单元格。
+function fileTimeText(row: Record<string, unknown>): string {
+  const raw = String(row.updateTime ?? row.uploadTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '—'
+}
 function openPreview(file: Record<string, unknown>): void { selectedFile.value = file }
 function closePreview(): void { selectedFile.value = null }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
@@ -40,8 +49,42 @@ async function onUpload(event?: Event): Promise<void> {
   catch (error) { if (isForbiddenError(error)) forbidden.value = true; uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
+// ── 下载：带鉴权的同源请求取字节，再交给 downloadBlob 落盘 ──
+// SDK 没有导出 baseUrl：main.ts 在入口统一用 api.setBase 注入前缀。
+// 这里读同一 api 实例的运行时 base（TS private 只是编译期修饰），不另存一份前缀字面量。
+function apiBaseUrl(): string {
+  const base = (api as unknown as { base?: string }).base ?? ''
+  return base.replace(/\/+$/, '')
+}
+async function downloadFile(target?: Record<string, unknown>): Promise<void> {
+  resetWriteState()
+  const file = target ?? selectedFile.value
+  if (!file) { writeError.value = '请先选择要下载的文件'; return }
+  const id = String(file.id ?? file.fileId ?? '')
+  if (!id) { writeError.value = '该文件没有服务端 ID，无法下载'; return }
+  if (busy.value) return
+  const fileName = String(file.name ?? file.fileName ?? id)
+  busy.value = true
+  try {
+    const response = await fetch(apiBaseUrl() + '/file/assemble/control/file/' + encodeURIComponent(id) + '/download', { credentials: 'include' })
+    if (!response.ok) {
+      if (response.status === 403) forbidden.value = true
+      const text = await response.text()
+      let detail = text
+      try { detail = extractErrorMessage(JSON.parse(text)) || text } catch { /* 非 JSON 错误体：保留原文 */ }
+      throw new Error(detail || 'HTTP ' + response.status)
+    }
+    downloadBlob(await response.blob(), fileName)
+    writeNotice.value = '已开始下载：' + fileName
+  } catch (error) {
+    if (isForbiddenError(error)) forbidden.value = true
+    writeError.value = describeFailure('下载失败', error)
+  } finally {
+    busy.value = false
+  }
+}
 // ── 写操作：新建文件夹 / 删除文件，均二次确认 + 失败原文 + 成功刷新 ──
-type WriteKind = 'folder' | 'delete'
+type WriteKind = 'folder' | 'delete' | 'rename' | 'folderDelete'
 const qc = useQueryClient()
 const newFolderName = ref('')
 const busy = ref(false)
@@ -52,14 +95,14 @@ function isForbiddenError(error: unknown): boolean {
 }
 const writeError = ref('')
 const writeNotice = ref('')
-const confirm = ref({ open: false, kind: 'folder' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger', fileId: '' })
+const confirm = ref({ open: false, kind: 'folder' as WriteKind, title: '', message: '', confirmText: '确认', tone: 'primary' as 'primary' | 'danger', fileId: '', folderId: '', nextName: '' })
 function resetWriteState(): void { writeError.value = ''; writeNotice.value = '' }
 function askCreateFolder(): void {
   resetWriteState()
   const name = newFolderName.value.trim()
   if (!name) { writeError.value = '请先填写文件夹名称'; return }
   const parent = selectedFolderId.value === '0' ? '根目录' : '目录 ' + selectedFolderId.value
-  confirm.value = { open: true, kind: 'folder', title: '新建文件夹', message: '确认在 ' + parent + ' 下新建文件夹「' + name + '」？', confirmText: '确认新建', tone: 'primary', fileId: '' }
+  confirm.value = { open: true, kind: 'folder', title: '新建文件夹', message: '确认在 ' + parent + ' 下新建文件夹「' + name + '」？', confirmText: '确认新建', tone: 'primary', fileId: '', folderId: '', nextName: '' }
 }
 function askDeleteFile(target?: Record<string, unknown>): void {
   resetWriteState()
@@ -67,8 +110,33 @@ function askDeleteFile(target?: Record<string, unknown>): void {
   if (!file) { writeError.value = '请先选择要删除的文件'; return }
   const id = String(file.id ?? file.fileId ?? '')
   if (!id) { writeError.value = '该文件没有服务端 ID，无法删除'; return }
-  confirm.value = { open: true, kind: 'delete', title: '删除文件', message: '确认删除文件「' + String(file.name ?? file.fileName ?? id) + '」？删除后不可恢复。', confirmText: '确认删除', tone: 'danger', fileId: id }
+  confirm.value = { open: true, kind: 'delete', title: '删除文件', message: '确认删除文件「' + String(file.name ?? file.fileName ?? id) + '」？删除后不可恢复。', confirmText: '确认删除', tone: 'danger', fileId: id, folderId: '', nextName: '' }
 }
+// 重命名目标：目录行「重命名」→ 页内输入 → 同名二次确认链（不用 window.prompt）。
+const renameTarget = ref<Record<string, unknown> | null>(null)
+const renameTargetId = computed(() => String(renameTarget.value?.id ?? renameTarget.value?.folderId ?? ''))
+const renameTargetName = computed(() => String(renameTarget.value?.name ?? renameTarget.value?.folderName ?? renameTargetId.value))
+const renameName = ref('')
+function beginRename(folder: Record<string, unknown>): void { resetWriteState(); renameTarget.value = folder; renameName.value = String(folder.name ?? folder.folderName ?? '') }
+function cancelRename(): void { renameTarget.value = null; renameName.value = '' }
+function askRenameFolder(): void {
+  resetWriteState()
+  const id = renameTargetId.value
+  if (!id) { writeError.value = '该目录没有服务端 ID，无法重命名'; return }
+  const oldName = renameTargetName.value
+  const name = renameName.value.trim()
+  if (!name) { writeError.value = '请先填写新的文件夹名称'; return }
+  if (name === oldName) { writeError.value = '新名称与旧名称相同，无需重命名'; return }
+  confirm.value = { open: true, kind: 'rename', title: '重命名文件夹', message: '确认把文件夹「' + oldName + '」重命名为「' + name + '」？', confirmText: '确认重命名', tone: 'primary', fileId: '', folderId: id, nextName: name }
+}
+function askDeleteFolder(folder: Record<string, unknown>): void {
+  resetWriteState()
+  const id = String(folder.id ?? folder.folderId ?? '')
+  if (!id) { writeError.value = '该目录没有服务端 ID，无法删除'; return }
+  const name = String(folder.name ?? folder.folderName ?? id)
+  confirm.value = { open: true, kind: 'folderDelete', title: '删除文件夹', message: '确认删除文件夹「' + name + '」？目录内文件不会被删除，但目录将从列表移除。', confirmText: '确认删除', tone: 'danger', fileId: '', folderId: id, nextName: '' }
+}
+function writeErrorLabel(kind: WriteKind): string { return kind === 'rename' ? '重命名文件夹失败' : kind === 'folderDelete' ? '删除文件夹失败' : '' }
 function cancelWrite(): void { if (!busy.value) confirm.value = { ...confirm.value, open: false } }
 async function runWrite(): Promise<void> {
   if (busy.value) return
@@ -83,6 +151,18 @@ async function runWrite(): Promise<void> {
       await fileAdminService.createFolder(body)
       writeNotice.value = '文件夹已创建：' + body.name
       newFolderName.value = ''
+    } else if (kind === 'rename') {
+      const name = confirm.value.nextName
+      await fileAdminService.renameFolder({ id: confirm.value.folderId, name })
+      writeNotice.value = '文件夹已重命名：' + name
+      // 目录 id 未变：选中态保留，不重置 selectedFolderId。
+      cancelRename()
+    } else if (kind === 'folderDelete') {
+      const folderId = confirm.value.folderId
+      await fileAdminService.removeFolder(folderId)
+      writeNotice.value = '文件夹已删除'
+      if (selectedFolderId.value === folderId) selectedFolderId.value = '0'
+      // 删除的是当前目录时必须复位到根目录，否则页面停在已消失目录上。
     } else {
       await fileAdminService.deleteFile(confirm.value.fileId)
       writeNotice.value = '文件已删除'
@@ -92,7 +172,8 @@ async function runWrite(): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r8', 'content'] })
   } catch (error) {
     if (isForbiddenError(error)) forbidden.value = true
-    writeError.value = describeFailure(kind === 'folder' ? '新建文件夹失败' : '删除文件失败', error)
+    const label = writeErrorLabel(kind)
+    writeError.value = label ? describeFailure(label, error) : describeFailure(kind === 'folder' ? '新建文件夹失败' : '删除文件失败', error)
   } finally {
     busy.value = false
   }
@@ -115,7 +196,7 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
           </div>
           <EmptyState v-if="folders.length === 0" title="暂无目录" description="可联系管理员创建目录" />
           <ul v-else class="folder-list">
-            <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)">
+            <li v-for="(folder, i) in folders" :key="String(folder.id ?? folder.folderId ?? i)" class="folder-row">
               <button
                 type="button"
                 class="folder-link"
@@ -124,14 +205,24 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                 @click="selectFolder(folder)"
               >
                 <span class="folder-icon" aria-hidden="true">▤</span>
-                <span class="folder-name">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
+                <span class="folder-name" :title="String(folder.name ?? folder.folderName ?? '未命名目录')">{{ String(folder.name ?? folder.folderName ?? '未命名目录') }}</span>
               </button>
+              <span class="folder-ops">
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'重命名目录「' + String(folder.name ?? folder.folderName ?? '未命名目录') + '」'" :disabled="busy || forbidden" @click="beginRename(folder)">重命名</button>
+                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'删除目录「' + String(folder.name ?? folder.folderName ?? '未命名目录') + '」'" :disabled="busy || forbidden" @click="askDeleteFolder(folder)">删除</button>
+              </span>
             </li>
           </ul>
           <div class="folder-write">
             <label class="sr-only" for="new-folder-name">新建文件夹名称</label>
             <input id="new-folder-name" v-model="newFolderName" class="folder-write-input" placeholder="新建文件夹名称" aria-label="新建文件夹名称" />
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="askCreateFolder">新建文件夹</button>
+          </div>
+          <div v-if="renameTarget" class="folder-write rename-write" data-testid="rename-folder">
+            <label class="sr-only" for="rename-folder-name">重命名文件夹名称</label>
+            <input id="rename-folder-name" v-model="renameName" class="folder-write-input" placeholder="新文件夹名称" aria-label="新文件夹名称" />
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="askRenameFolder">保存名称</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="cancelRename">取消</button>
           </div>
         </section>
         <div class="files-main">
@@ -157,9 +248,9 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
                 <tbody>
                   <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
                     <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
-                    <td class="align-right">{{ String(f.size ?? '—') }}</td>
-                    <td>{{ String(f.updateTime ?? f.uploadTime ?? '—') }}</td>
-                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
+                    <td class="align-right">{{ formatFileSize(f.size) }}</td>
+                    <td>{{ fileTimeText(f) }}</td>
+                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -188,8 +279,9 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
       <div v-if="selectedFile" class="o2-card o2-drawer-panel preview-drawer" data-testid="content-file-preview" role="dialog" aria-label="文件预览">
         <button type="button" class="o2-drawer-close" aria-label="关闭预览" @click="closePreview">×</button>
         <h2>{{ String(selectedFile.name ?? selectedFile.fileName ?? '—') }}</h2>
-        <p>大小：{{ String(selectedFile.size ?? '—') }}</p>
-        <p>更新时间：{{ String(selectedFile.updateTime ?? selectedFile.uploadTime ?? '—') }}</p>
+        <p>大小：{{ formatFileSize(selectedFile.size) }}</p>
+        <p>更新时间：{{ selectedFile ? fileTimeText(selectedFile) : '—' }}</p>
+        <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click="downloadFile()">下载</button>
         <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="busy || forbidden" @click="askDeleteFile()">删除该文件</button>
       </div>
     </AsyncState>
@@ -231,6 +323,11 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .upload-hint { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .error-state { color: var(--color-error); }
 .folder-write { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.folder-row { display: flex; align-items: center; gap: var(--space-1); }
+.folder-row .folder-link { flex: 1 1 auto; width: auto; min-width: 0; }
+.folder-ops { display: flex; flex: none; gap: 2px; }
+.folder-ops .o2-btn--sm { padding: 2px 6px; font-size: var(--font-size-xs); }
+.rename-write { flex-wrap: wrap; }
 .folder-write-input { box-sizing: border-box; flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
 .file-row-actions { white-space: nowrap; }
 .preview-drawer { display: flex; flex-direction: column; gap: var(--space-2); }

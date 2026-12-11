@@ -27,7 +27,7 @@
 
 ### 1.2 "57/106" 差异根因：两份报告口径混用
 
-"57" 出自 `docs/audits/2026-08-12-002-o2server-parity-report.md`（2026-08-12，scripts/o2server_parity_audit_v2.py 生成）：
+"57" 出自 `docs/audits/2026-08-12-002-interface-alignment-report.md`（2026-08-12，`scripts/` 下的接口审计脚本生成）：
 
 > | x_bbs_assemble_control | bbs_assemble_control | **57** | 354 | 10 | 部分实现 |
 
@@ -63,7 +63,7 @@ a5fe9cc1  56.7%（49 条）
 | Java 唯一端点（新口径） | 659 |
 | Rust `.route(` 调用（routes.rs；lib.rs 为 0） | 1036 |
 | Rust 唯一归一化路径 | 943 |
-| 旧口径 Java @Path 数（parity-report） | 701 |
+| 旧口径 Java @Path 数（对齐报告） | 701 |
 
 **134.6% ≈ 943（Rust 唯一路径）÷ 701（旧口径 @Path 数）**。旧报告拿 Rust 路由数除以
 未去重的注解计数，得出"超额注册"；按新口径 659 计算，比值为 143.1%（943/659）。
@@ -107,12 +107,12 @@ a5fe9cc1  56.7%（49 条）
 
 ## 三、行为对比桥接修复记录（comparator.rs 登录路径）
 
-### 3.1 实测依据（o2server 容器 http://localhost:18080，O2OA v9.5.2）
+### 3.1 实测依据（参考实现容器 http://localhost:18080，v9.5.2）
 
 | 实验 | 结果 |
 |------|------|
 | POST `/x_organization_assemble_authentication/api/authentication`
-  body `{"credential":"xadmin","password":"o2oa@2022"}` | **HTTP 200**，`type=success`，
+  body `{"credential":"xadmin","password":"<DEV_PASSWORD>"}` | **HTTP 200**，`type=success`，
   **token 位于 `data.token`**（实测 43 字符），另含 tokenType/roleList/distinguishedName |
 | 同路径错误密码 | HTTP **500**，`type=error`，无 data 字段 → 现有 `is_success()` 门禁可正确拒绝 |
 | POST `/api/authentication/login`（旧缺陷路径） | 本容器实测 **404 快速返回**（0.2s）；
@@ -122,7 +122,7 @@ a5fe9cc1  56.7%（49 条）
 
 `login()` 由单一硬编码 `{base}/api/authentication/login` 改为**候选路径顺序回退**：
 
-1. `/x_organization_assemble_authentication/api/authentication`（O2OA v9 真实路径，首选）
+1. `/x_organization_assemble_authentication/api/authentication`（参考实现 v9 真实路径，首选）
 2. `/api/authentication/login`（Rust legacy 别名）
 3. `/api/authentication`（Rust 主认证路径，crates/auth 同时服务此形状）
 
@@ -150,7 +150,7 @@ comparator.rs 与本报告。环境变量支持本身已存在（behavior_compar
 ```powershell
 $env:JAVA_SERVICE_URL = "http://localhost:18080"
 $env:BEHAVIOR_TEST_CREDENTIAL = "xadmin"
-$env:BEHAVIOR_TEST_PASSWORD = "o2oa@2022"
+$env:BEHAVIOR_TEST_PASSWORD = "<DEV_PASSWORD>"
 $env:BEHAVIOR_COMPARE = "1"
 cargo test --test behavior_compare
 ```

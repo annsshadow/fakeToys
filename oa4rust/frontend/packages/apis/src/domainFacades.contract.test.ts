@@ -52,9 +52,9 @@ describe('R2 工作台/审批门面端点契约', () => {
       { verb: 'get', path: `${SURFACE}/work/count/currentperson` },
       { verb: 'get', path: `${SURFACE}/work/count/completedperson` },
       // 未读数按当前登录人归属统计，不再硬编码消费组 im。
-      { verb: 'get', path: '/message/unread/count/current-user' },
+      { verb: 'get', path: '/message/assemble/communicate/message/inbox/unread/count' },
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
-      { verb: 'get', path: '/message/assemble/communicate/instant/list/currentperson/count/20/desc' },
+      { verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' },
     ])
   })
 

@@ -16,7 +16,7 @@
 当前使用 PostgreSQL 默认隔离级别：**READ COMMITTED**
 
 ### 风险评估
-- 大多数 O2OA 操作为短事务（单条 INSERT/UPDATE/DELETE），READ COMMITTED 足够
+- 大多数 OA 操作为短事务（单条 INSERT/UPDATE/DELETE），READ COMMITTED 足够
 - 流程引擎（process）的复杂工作流可能涉及多表事务，需关注幻读和不可重复读
 - 考勤模块的批量操作（打卡记录写入 + 统计更新）可能产生写偏斜
 
