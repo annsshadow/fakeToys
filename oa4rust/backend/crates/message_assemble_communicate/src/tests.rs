@@ -92,7 +92,8 @@ async fn test_receive_list_route_exists() {
         .await
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    // t119：会话门在 handler 内、先于 pool.acquire，匿名因此是 401 而非 DB 不可用的 503。
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -503,19 +504,33 @@ async fn test_mass_list_next_returns_messages_after_anchor() {
     )
     .await
     .unwrap();
-    // 同一 mass campaign 的两条消息，id 'a' < 'b'
+    // 同一 mass campaign 的两条消息，id 'a' < 'b'；两行都归会话人（t106 归属谓词以 sender 为 owner）
+    let owner = "u2-mass-owner";
     c.execute(
-        "INSERT INTO x_message (id, mass_id, content, create_time) VALUES \
-         ('u2-mass-a','camp-1','first','2026-10-10 00:00:00'), \
-         ('u2-mass-b','camp-1','second','2026-10-10 00:00:01')",
-        &[],
+        "INSERT INTO x_message (id, mass_id, content, sender, create_time) VALUES \
+         ('u2-mass-a','camp-1','first',$1,'2026-10-10 00:00:00'), \
+         ('u2-mass-b','camp-1','second',$1,'2026-10-10 00:00:01')",
+        &[&owner],
     )
     .await
     .unwrap();
 
+    // t106：无会话一律 401，且发生在任何 DB 读之前（会话门真失守则本断言转红）
+    let anonymous = crate::mass_list_id_next_count(
+        axum::Extension(pool.clone()),
+        None,
+        axum::extract::Path(("u2-mass-a".to_string(), 10)),
+    )
+    .await;
+    assert!(
+        matches!(anonymous, Err(AppError::Unauthorized)),
+        "无会话必须 401，不得顺游标读出他人消息"
+    );
+
     // 以 'u2-mass-a' 为锚点取之后的消息 → 必含 'u2-mass-b'（修复前恒空）
     let resp = crate::mass_list_id_next_count(
         axum::Extension(pool.clone()),
+        Some(axum::extract::Extension(shared::testing::test_session(owner))),
         axum::extract::Path(("u2-mass-a".to_string(), 10)),
     )
     .await

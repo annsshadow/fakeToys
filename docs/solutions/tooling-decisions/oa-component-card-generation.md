@@ -7,7 +7,7 @@ problem_type: tooling_decision
 component: tooling
 severity: medium
 symptoms:
-  - "55 o2server module cards and 86 o2web component cards had empty Responsibility fields"
+  - "55 module cards and 86 component cards had empty Responsibility fields"
   - "New contributors couldn't understand module/component purposes without reading source code"
   - "Manual documentation was infeasible at this scale"
 root_cause: missing_tooling
@@ -28,13 +28,13 @@ applies_when:
 
 ## Context
 
-The `docs/oa4rust/` documentation project needed 55 o2server module cards and 86 o2web component cards, each with a `Responsibility` field describing what the module/component does. Manually writing these would take days. The solution was a code-driven generation pipeline: extract metadata from source code, generate card skeletons, then fill Responsibility fields programmatically based on component name and API dependencies.
+The `docs/oa4rust/` documentation project needed 55 module cards and 86 component cards, each with a `Responsibility` field describing what the module/component does. Manually writing these would take days. The solution was a code-driven generation pipeline: extract metadata from source code, generate card skeletons, then fill Responsibility fields programmatically based on component name and API dependencies.
 
 ## Guidance
 
-### Module Cards (o2server)
+### Module Cards
 
-Generated from `oa/o2server/pom.xml`:
+Generated from the Maven `pom.xml` of each module:
 - Module name from `<module>` element
 - ArtifactId and packaging from each module's `pom.xml`
 - Dependencies from `<dependencies>` declarations
@@ -44,9 +44,9 @@ Generated from `oa/o2server/pom.xml`:
   - `x_cms_*` → 内容管理相关
   - etc.
 
-### Component Cards (o2web)
+### Component Cards
 
-Generated from `oa/o2web/source/x_component_*/`:
+Generated from each component source directory (`x_component_*/`):
 - Component name from directory name
 - Title from `lp/zh-cn.js` (e.g., `"title": "考勤管理"`)
 - API dependencies from `Main.js` (e.g., `MWF.Actions.get("x_file_assemble_control")`)
@@ -58,8 +58,8 @@ Generated from `oa/o2web/source/x_component_*/`:
 # docs/oa4rust/scripts/generate_cards.py
 import os, re, json
 
-source_dir = r'oa\o2web\source'
-docs_dir = r'docs\oa\modules\o2web'
+source_dir = r'components'
+docs_dir = r'docs\oa4rust\modules'
 
 for d in sorted(os.listdir(source_dir)):
     if not d.startswith('x_component_'):
@@ -97,11 +97,11 @@ def get_responsibility(name, title, actions):
 
 ```bash
 # Check all cards have non-empty Responsibility
-Select-String -Path "docs/oa4rust/modules/o2web\*.md" -Pattern "## Responsibility" | Measure-Object | Select-Object -ExpandProperty Count
+Select-String -Path "docs/oa4rust/modules/*.md" -Pattern "## Responsibility" | Measure-Object | Select-Object -ExpandProperty Count
 # Expected: 86 (one per card)
 
 # Check no card has empty Responsibility
-Get-ChildItem docs/oa4rust/modules/o2web/*.md | ForEach-Object { 
+Get-ChildItem docs/oa4rust/modules/*.md | ForEach-Object {
     $c = Get-Content $_.FullName -Raw
     if ($c -match "## Responsibility\s*\n\s*\n") { $_.Name } 
 }
@@ -133,7 +133,7 @@ Get-ChildItem docs/oa4rust/modules/o2web/*.md | ForEach-Object {
 
 ## Entry Point
 
-- `oa\o2web\source\x_component_Attendance\Main.js`
+- `x_component_Attendance/Main.js`
 
 ## Build Pipeline
 

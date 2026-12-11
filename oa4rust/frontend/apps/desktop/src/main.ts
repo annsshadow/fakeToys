@@ -91,6 +91,12 @@ const router = createRouter({
           meta: { title: '发起流程' },
         },
         {
+          path: '/approval/draft',
+          name: 'DraftBoxView',
+          component: () => import('./views/DraftBoxView.vue'),
+          meta: { title: '草稿箱' },
+        },
+        {
           path: '/approval/cc',
           name: 'ApprovalCcView',
           component: () => import('./views/ApprovalCcView.vue'),
@@ -161,6 +167,12 @@ const router = createRouter({
           meta: { title: '内容中心 · 搜索' },
         },
         {
+          path: '/content/collect',
+          name: 'CollectView',
+          component: () => import('./views/CollectView.vue'),
+          meta: { title: '内容中心 · 我的收藏' },
+        },
+        {
           path: '/content/recycle',
           name: 'ContentRecycle',
           component: () => import('./views/RecycleApp.vue'),
@@ -204,7 +216,13 @@ const router = createRouter({
           path: '/admin/notifications',
           name: 'AdminNotifications',
           component: () => import('./views/JPushApp.vue'),
-          meta: { title: '通知设置' },
+          meta: { title: '推送运维' },
+        },
+        {
+          path: '/admin/announcements',
+          name: 'AdminAnnouncements',
+          component: () => import('./views/AnnouncementAdmin.vue'),
+          meta: { title: '公告管理' },
         },
 
         // 日志与审计：独立一级域，唯一权威路径，不再内嵌系统管理或保留 /admin/logs 别名。

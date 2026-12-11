@@ -7,20 +7,20 @@ topic: oa4rust-remaining-gap-closure
 
 ## Summary
 
-填补 oa4rust 最后四个 Deferred 缺口：unit 层级全量递归导航端点、AI 对话多轮上下文管理与 LLM 框架、SQLx 直接依赖清理、以及 Office 文档纯 Rust 库 HTML 预览。完成后 o2web 核心业务流程不再有任何阻断性缺口。
+填补 oa4rust 最后四个 Deferred 缺口：unit 层级全量递归导航端点、AI 对话多轮上下文管理与 LLM 框架、SQLx 直接依赖清理、以及 Office 文档纯 Rust 库 HTML 预览。完成后 legacy-web 核心业务流程不再有任何阻断性缺口。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但四个 Deferred 项目仍阻碍 o2web 完整联调：组织导航缺少 unit 层级的全量递归端点导致树形组件无法渲染；AI 对话仅返回固定文本、不加载历史消息；SQLx 作为直接依赖存在于 Cargo.toml 中与"SeaORM 为默认路径"的架构决策不一致；Office 文档预览只返回 URL 字符串、没有实际内容渲染。这些缺口使 o2web 的组织树、AI 聊天、文件预览等模块无法完整运行。
+oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但四个 Deferred 项目仍阻碍 legacy-web 完整联调：组织导航缺少 unit 层级的全量递归端点导致树形组件无法渲染；AI 对话仅返回固定文本、不加载历史消息；SQLx 作为直接依赖存在于 Cargo.toml 中与"SeaORM 为默认路径"的架构决策不一致；Office 文档预览只返回 URL 字符串、没有实际内容渲染。这些缺口使 legacy-web 的组织树、AI 聊天、文件预览等模块无法完整运行。
 
 ---
 
 ## Actors
 
-- A1. **o2web 前端**: 调用 `/api/unit/list/{id}/sub/nested` 等端点渲染组织树；调用 AI 对话接口展示多轮聊天；预览 Office 文档
-- A2. **oa4rust 后端**: 提供与 o2server 兼容的 API 端点
+- A1. **legacy-web 前端**: 调用 `/api/unit/list/{id}/sub/nested` 等端点渲染组织树；调用 AI 对话接口展示多轮聊天；预览 Office 文档
+- A2. **oa4rust 后端**: 提供与 legacy-platform 兼容的 API 端点
 - A3. **集成测试**: 验证新增端点的请求/响应契约
 
 ---
@@ -28,21 +28,21 @@ oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但四个 Defer
 ## Key Flows
 
 - F1. **组织树展开**
-  - **Trigger:** o2web 打开组织管理页面，展开单位树节点
+  - **Trigger:** legacy-web 打开组织管理页面，展开单位树节点
   - **Actors:** A1, A2
   - **Steps:** 前端调用 sub/nested 获取子单位 → 递归展开直到叶子 → 渲染完整树
   - **Outcome:** 用户看到完整的组织树形结构
   - **Covered by:** R1-R4
 
 - F2. **AI 多轮对话**
-  - **Trigger:** 用户在 o2web AI 助手面板发送消息
+  - **Trigger:** 用户在 legacy-web AI 助手面板发送消息
   - **Actors:** A1, A2
   - **Steps:** 前端携带 conversation_id 和 messages 数组 → 后端加载历史 → 拼接上下文 → 调用 LLM（或返回模拟回复）→ 返回新回复
   - **Outcome:** 用户看到连贯的多轮对话
   - **Covered by:** R5-R8
 
 - F3. **Office 文档预览**
-  - **Trigger:** 用户在 o2web 中点击 Office 文件附件
+  - **Trigger:** 用户在 legacy-web 中点击 Office 文件附件
   - **Actors:** A1, A2
   - **Steps:** 前端调用 preview 端点 → 后端读取文件 BLOB → 转换为 HTML → 返回 HTML 内容
   - **Outcome:** 用户在浏览器中看到渲染后的文档内容
@@ -89,8 +89,8 @@ oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但四个 Defer
 
 ## Success Criteria
 
-- o2web 组织树组件可完整渲染（不再因 sub/sup nested 端点缺失而崩溃）
-- o2web AI 聊天面板显示多轮对话历史
+- legacy-web 组织树组件可完整渲染（不再因 sub/sup nested 端点缺失而崩溃）
+- legacy-web AI 聊天面板显示多轮对话历史
 - `cargo check --workspace` 通过，无新增 error
 - 所有新增端点注册到 main.rs 路由
 - `cargo test --workspace --lib` 通过
@@ -99,8 +99,8 @@ oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但四个 Defer
 
 ## Scope Boundaries
 
-- o2web 前端代码修改不在范围内
-- Java o2server 代码修改不在范围内
+- legacy-web 前端代码修改不在范围内
+- Java legacy-platform 代码修改不在范围内
 - LibreOffice/pandoc 外部进程方案不在范围内（已确认为纯 Rust 库）
 - SQLx 传递依赖（via sea-orm）不在本次移除范围内
 - BBS 图片附件完整文件存储后端不在范围内

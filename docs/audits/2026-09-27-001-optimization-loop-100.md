@@ -52,8 +52,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 | 40 | 日志敏感泄漏 | tracing 字段扫描 | CLEAN | person_unique 为内部标识非凭证，合理 |
 | 41 | deploy 脚本 | 可执行位/EXTERNAL 标记 | CLEAN | 维持 S4 终态记档 |
 | 44 | Cargo.lock 同步 | cargo metadata --offline | CLEAN | lock 一致 |
-| 31 | GET 写端点 | 138 条 GET-with-writes | CLEAN(note) | 全部为 o2server 既有契约形状（mockdeletetoget 族/touch/market/sync），改方法即破坏 o2web 兼容与 parity——契约对齐设计 |
-| 42 | docker-compose 一致性 | 凭据/库名与 DATABASE_URL 默认值对撞 | CLEAN | o2server/oa4rust 三处一致 |
+| 31 | GET 写端点 | 138 条 GET-with-writes | CLEAN(note) | 全部为参考实现既有契约形状（mockdeletetoget 族/touch/market/sync），改方法即破坏参考前端兼容与 parity——契约对齐设计 |
+| 42 | docker-compose 一致性 | 凭据/库名与 DATABASE_URL 默认值对撞 | CLEAN | 参考实现/oa4rust 三处一致 |
 | 43 | 安全响应头 | security_headers 中间件挂载点 | CLEAN | main.rs 全局层 |
 | 45 | SDK 类型漂移 | packages/sdk 结构抽查 | CLEAN | api/app 模块与后端对齐（reconcile 已覆盖） |
 | 46 | e2e 对齐 | e2e specs /api 直引扫描 | CLEAN | e2e 全 UI 交互，无直连端点漂移面 |

@@ -12,7 +12,7 @@ use crate::{group, person, role, unit};
 
 /// 构建 control 模块路由
 ///
-/// 路径对齐 o2server Action 契约（PersonAction/GroupAction/RoleAction/UnitAction）：
+/// 路径对齐 Action 契约（PersonAction/GroupAction/RoleAction/UnitAction）：
 /// - 创建: POST /{entity}
 /// - 单条: GET/PUT/DELETE /{entity}/{flag}
 /// - 游标分页: GET /{entity}/list/{flag}/next|prev/{count}
@@ -30,6 +30,9 @@ pub fn control_router(pool: Pool) -> Router {
         .route("/person", post(person::create))
         .route("/person/{flag}", get(person::get))
         .route("/person/{flag}", put(person::update))
+        // 管理员重置他人登录密码：/person 写操作由全局 rbac 要求 admin，
+        // 仅 /person/password 精确自服务前缀豁免（见 shared::middleware::security）。
+        .route("/person/{flag}/password", put(person::reset_password))
         .route("/person/{flag}", delete(person::delete))
         .route(
             "/person/list/{flag}/next/{count}",

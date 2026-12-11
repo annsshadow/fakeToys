@@ -32,13 +32,17 @@ async function doSearch(): Promise<void> {
   searchError.value = ''
   try {
     const g = await searchApi.global(kw)
-    // R352：全局返回分组信封 {data:{designList,viewList}}，先解包数组再 map
-    const env = (g.data ?? {}) as { designList?: Row[]; viewList?: Row[] }
-    // _from 是前端内部来源标记（此处恒为中文「全局」），不是后端枚举，保持原样。
+    // R352/t88：全局返回分组信封 {data:{designList,viewList,docList,processList,personList}}，先解包数组再 map
+    const env = (g.data ?? {}) as { designList?: Row[]; viewList?: Row[]; docList?: Row[]; processList?: Row[]; personList?: Row[] }
+    // _from 是前端内部来源标记（中文），不是后端枚举：设计/视图沿用「全局」，三域按来源标注。
     rows.value = [
       ...(Array.isArray(env.designList) ? env.designList : []),
       ...(Array.isArray(env.viewList) ? env.viewList : []),
-    ].map((r) => ({ ...r, _from: '全局' }))
+    ].map((r) => ({ ...r, _from: '全局' })).concat([
+      ...(Array.isArray(env.docList) ? env.docList : []).map((r) => ({ ...r, _from: '文档' })),
+      ...(Array.isArray(env.processList) ? env.processList : []).map((r) => ({ ...r, _from: '流程' })),
+      ...(Array.isArray(env.personList) ? env.personList : []).map((r) => ({ ...r, _from: '组织' })),
+    ])
     searchError.value = ''
   } catch (error) {
     searchError.value = describeLoadError('全局检索失败', error)
@@ -58,6 +62,30 @@ function descOf(r: Row): string {
 function openRow(r: Row) {
   expandedRow.value = expandedRow.value === r ? null : r
 }
+
+function countFrom(source: string): number {
+  return rows.value.filter((r) => r._from === source).length
+}
+
+/** 三域详情只渲染后端投影字段：mobile/email 即便回归也不展示。 */
+function detailEntries(r: Row): Array<[string, unknown]> {
+  return Object.entries(r).filter(([key]) => !/^(?:mobile|email)$/i.test(key))
+}
+const FIELD_LABELS: Record<string, string> = {
+  id: '标识',
+  name: '名称',
+  title: '标题',
+  category: '分类',
+  categoryName: '栏目',
+  status: '状态',
+  _from: '来源',
+  unitName: '部门',
+  query_type: '类型',
+}
+/** 详情区键名中文化；未登记键原样返回，不隐藏字段、不改写值。 */
+function fieldLabel(key: string): string {
+  return FIELD_LABELS[key] ?? key
+}
 </script>
 
 
@@ -66,13 +94,13 @@ function openRow(r: Row) {
     <view class="o2-page-head">
       <view class="o2-eyebrow">检索</view>
       <view class="o2-title">搜索</view>
-      <view class="o2-subtitle">全局检索结果 · 缺字段显示“—”</view>
+      <view class="o2-subtitle">跨文档、流程、组织与查询设计的统一检索</view>
     </view>
     <view class="o2-searchbar" role="region" aria-label="搜索条件">
       <input
         v-model="keyword"
         class="o2-search-input"
-        placeholder="搜索主题、设计、视图…"
+        placeholder="搜索文档、流程、人员…"
         aria-label="搜索关键词"
         confirm-type="search"
         @confirm="doSearch"
@@ -92,6 +120,10 @@ function openRow(r: Row) {
     <view v-else-if="searched && rows.length === 0" class="o2-empty-guide">未找到结果</view>
     </view>
 
+    <view v-if="searched" class="result-summary" role="status">
+      共 {{ rows.length }} 条 · 设计/视图 {{ countFrom('全局') }} · 文档 {{ countFrom('文档') }} · 流程 {{ countFrom('流程') }} · 组织 {{ countFrom('组织') }}
+    </view>
+
     <view class="result-section" role="region" aria-label="检索结果">
     <view v-if="rows.length > 0 && searchError" class="o2-error-banner">
       <text class="o2-error-text">{{ searchError }}</text>
@@ -105,9 +137,13 @@ function openRow(r: Row) {
       </view>
       <view v-if="descOf(r)" class="card-desc">{{ descOf(r) }}</view>
       <view v-if="r._from === '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
-        <view v-for="(val, key) in r" :key="key" class="o2-kv-row"><text class="expand-key">{{ key }}</text><text class="expand-val">{{ val }}</text></view>
+        <view v-for="(val, key) in r" :key="key" class="o2-kv-row"><text class="expand-key">{{ fieldLabel(key) }}</text><text class="expand-val">{{ val }}</text></view>
       </view>
       <view v-if="r._from === '全局'" class="o2-cta-link">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
+      <view v-if="r._from !== '全局' && expandedRow === r" class="card-expand" aria-label="搜索结果字段详情">
+        <view v-for="entry in detailEntries(r)" :key="entry[0]" class="o2-kv-row"><text class="expand-key">{{ fieldLabel(entry[0]) }}</text><text class="expand-val">{{ entry[1] }}</text></view>
+      </view>
+      <view v-if="r._from !== '全局'" class="o2-cta-link">{{ expandedRow === r ? '收起详情' : '展开详情' }} ›</view>
     </view>
     </view>
   </view>
@@ -172,6 +208,11 @@ function openRow(r: Row) {
   font-size: 26rpx;
   color: var(--color-text-body);
   line-height: 1.5;
+}
+.result-summary {
+  margin: 0 0 20rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
 }
 .card-go {
   margin-top: 10rpx;

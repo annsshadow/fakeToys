@@ -230,7 +230,7 @@ use crate::queryview_u4::{
 };
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
-    // ── Rust 自有扩展端点（非 o2server 口径，保留作向后兼容）：
+    // ── Rust 自有扩展端点（非契约口径，保留作向后兼容）：
     //   /cms_assemble_control/get|update/control/config、/list/control/sections（控制面配置）
     //   /commend/list/paging/{docId}（按文档查 commend）、/queryview/*、/application/{id}、
     //   /cms_assemble_control/document/search、GET /fileinfo/{id}、/appinfo/flag、
@@ -266,7 +266,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/application/{id}", get(application_id))
         .route("/cms_assemble_control/document/search", get(document_search))
         .route("/anonymous/document/{id}/view", get(anonymous_document_id_view))
-        // ── cms/assemble/control/* 斜杠路径家族（前端 o2server 口径补齐，查真实表）──
+        // ── cms/assemble/control/* 斜杠路径家族（前端口径补齐，查真实表）──
         .route("/cms/assemble/control/dict/list", get(cms_control_dict_list))
         .route("/cms/assemble/control/form/list", get(cms_control_form_list))
         .route("/cms/assemble/control/view/list", get(cms_control_view_list))
@@ -316,7 +316,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/cms/assemble/control/xform/delete/{id}",
             post(xform_delete),
         )
-        // ── data/document 家族（o2server DataAction 对齐：{path0}..{path7} 通配 + 全动词）──
+        // ── data/document 家族（DataAction 对齐：{path0}..{path7} 通配 + 全动词）──
         .route("/data/document/{id}", get(data_document_id))
         .route("/data/document/{id}", put(data_document_id_update))
         .route("/data/document/{id}", post(data_document_id_create))
@@ -378,7 +378,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/fileinfo/{id}", get(fileinfo_id))
         .route("/fileinfo/{id}/document/{docId}", get(fileinfo_id_document_documentId))
         .route("/fileinfo/{id}/mockdeletetoget", get(fileinfo_id_mockdeletetoget))
-                // ── anonymous/surface/appdict（o2server AppDictAnonymousAction 对齐）──
+                // ── anonymous/surface/appdict（AppDictAnonymousAction 对齐）──
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data))
@@ -389,7 +389,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data))
-                // ── surface/appdict（o2server AppDictAction 对齐：段序修正 + 全动词）──
+                // ── surface/appdict（AppDictAction 对齐：段序修正 + 全动词）──
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", get(surface_appdict_appDictFlag_appInfo_appInfoFlag))
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", put(surface_appdict_appDictFlag_appInfo_appInfoFlag_update))
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/mockputtopost", post(surface_appdict_appDictFlag_appInfo_appInfoFlag_update))
@@ -545,7 +545,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/input/prepare/create", put(input_prepare_create))
         .route("/input/prepare/create/mockputtopost", post(input_prepare_create_mockputtopost))
         .route("/cms_assemble_control/update/control/config", put(update_control_config))
-        // ── plan002 U2: o2server 对齐缺口端点 ──
+        // ── plan002 U2: 契约对齐缺口端点 ──
         .route("/document/{id}", get(document_u2_get))
         .route("/document/{id}", delete(document_u2_delete))
         .route("/document", post(document_u2_create))
@@ -612,7 +612,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/categoryinfo/{id}/permission", post(permission_u2_category_info))
         .route("/appconfig/{appId}", post(appconfig_u2_update))
         .route("/appconfig/{appId}", get(appconfig_u2_get))
-        // ── plan002 U2 收尾重试批次（U3）：o2server canonical 对齐缺口 ──
+        // ── plan002 U2 收尾重试批次（U3）：canonical 对齐缺口 ──
         .route("/appinfo/erase/app/{id}", delete(appinfo_erase_app_id))
         .route("/appinfo/erase/app/{id}/mockdeletetoget", get(appinfo_erase_app_id_mockdeletetoget))
         .route("/appinfo/alias/{alias}", get(appinfo_alias_alias))
@@ -764,7 +764,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/anonymous/fileinfo/list/document/{documentId}", get(anonymous_fileinfo_list_document_documentId))
         .route("/anonymous/fileinfo/{id}/document/{documentId}", get(fileinfo_id_document_documentId))
         .route("/anonymous/fileinfo/download/document/{id}/stream", get(anonymous_fileinfo_download_document_id_stream))
-        // ── plan002 U2 收尾：o2server 缺口补齐（export/import appInfo）──
+        // ── plan002 U2 收尾：契约缺口补齐（export/import appInfo）──
         .route("/export/appInfo/{appInfoFlag}", get(export_app_info_app_info_flag))
         .route("/import/appInfo/{appInfoFlag}", get(import_app_info_app_info_flag))
 .layer(Extension(pool))

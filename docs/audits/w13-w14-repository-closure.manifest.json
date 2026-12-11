@@ -16,7 +16,7 @@
       "matchRule": "class token exact match: parse each class=\"...\" attribute value, split on whitespace, require a token exactly equal to 'crud-view' (substring forms like crud-view-foo or xcrud-view do not match); AI-refactor suffixes such as class=\"crud-view ai-page-b5\" are covered"
     },
     "w14LegacyFamilies": {
-      "root": "oa/o2web/source",
+      "root": "<REFERENCE_FRONTEND_SOURCE>",
       "directoryPrefixes": [
         "x_component_Minder",
         "x_component_service_",

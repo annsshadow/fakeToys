@@ -134,9 +134,12 @@ describe('R51 PC 审批任务详情：与 x_task 真实 9 列对齐 + 诚实降�
     const basic = host.querySelector('[data-testid="task-basic"]')
     expect(basic, '基本信息区未渲染').not.toBeNull()
     const text = basic?.textContent ?? ''
-    for (const value of [REAL_DETAIL.title, REAL_DETAIL.activity, REAL_DETAIL.person, REAL_DETAIL.start_time, REAL_DETAIL.end_time, REAL_DETAIL.work, REAL_DETAIL.task_status]) {
+    for (const value of [REAL_DETAIL.title, REAL_DETAIL.activity, REAL_DETAIL.person, REAL_DETAIL.work]) {
       expect(text, '真实字段未渲染：' + value).toContain(value)
     }
+    expect(text, '开始时间按分钟精度渲染').toContain('2026-12-03 09:30')
+    expect(text, '截止时间按分钟精度渲染').toContain('2026-12-04 18:00')
+    expect(text, '任务状态渲染中文').toContain('进行中')
     expect(text, '数据源限制说明未进 DOM').toContain('数据源不提供应用名称、流程名称、创建时间')
 
     detailResponse = { id: 'task-r51-beta' }

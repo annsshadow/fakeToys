@@ -33,11 +33,11 @@ export {
 export { AppShell, LoginScreen, OAuthCallback, OrganizationSelector }
 
 /** Install all UI components into a Vue app */
-export function installO2Ui(app: App): void {
-  app.component('O2AppShell', AppShell)
-  app.component('O2LoginScreen', LoginScreen)
-  app.component('O2OAuthCallback', OAuthCallback)
-  app.component('O2OrganizationSelector', OrganizationSelector)
+export function installOAUi(app: App): void {
+  app.component('OAAppShell', AppShell)
+  app.component('OALoginScreen', LoginScreen)
+  app.component('OAOAuthCallback', OAuthCallback)
+  app.component('OAOrganizationSelector', OrganizationSelector)
 }
 // PC 页面共享组件（o2 令牌单一来源）
 export { default as PageHeader } from './components/PageHeader.vue'

@@ -167,9 +167,10 @@ async function runDel(resp: any, confirm = true) {
     'confirmMsg',
     'devices',
     'jpushWriteSucceeded',
+    'deviceLabel',
     stripTs(bodyOf('async function delDevice(')),
   )
-  await fn(d, s.api, s.toast, s.confirmMsg, devices, helper())
+  await fn(d, s.api, s.toast, s.confirmMsg, devices, helper(), (x: any) => String(x?.token ?? x?.id ?? ''))
   return { ...s, devices }
 }
 

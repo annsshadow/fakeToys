@@ -15,7 +15,7 @@ const STREAM: &str = "o37e-stream";
 
 fn pool_to(dbname: &str) -> Pool {
     let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
     let mut cfg: deadpool_postgres::tokio_postgres::Config =
         url.parse().expect("DATABASE_URL 解析失败");
     cfg.dbname(dbname);
@@ -93,6 +93,7 @@ async fn loginrecord_stream_decodes_timestamp_login_time() {
     let pool = fresh_scratch().await;
     let res = organization_assemble_control::loginrecord_stream(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("o37e-person"))),
         Path(STREAM.to_string()),
     )
     .await
