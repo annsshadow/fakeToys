@@ -16,7 +16,7 @@ origin: docs/brainstorms/2026-08-08-oa4rust-quality-improvement-requirements.md
 
 ## Problem Frame
 
-OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化，但 2026-08-08 全量代码审查暴露了 67 个问题。当前状态是"功能完成但质量未达标"——带着这些缺陷合并将面临安全漏洞、部署失败、测试虚假信心等风险。
+oa4rust（从零构建的新 OA 系统）已完成 81 个 crate 的真实化，但 2026-08-08 全量代码审查暴露了 67 个问题。当前状态是"功能完成但质量未达标"——带着这些缺陷合并将面临安全漏洞、部署失败、测试虚假信心等风险。
 
 ---
 
@@ -48,7 +48,7 @@ OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化，�
 ## Scope Boundaries
 
 - **包含：** 代码审查 67 个发现的所有修复；测试覆盖补齐；API 契约一致性修复
-- **排除在外：** Java 后端修改；前端 oa-web 修改；新业务功能开发；架构重设计；数据库 schema 重新设计
+- **排除在外：** Java 后端修改；前端 legacy-web 修改；新业务功能开发；架构重设计；数据库 schema 重新设计
 
 ### Deferred to Follow-Up Work
 
@@ -66,7 +66,7 @@ OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化，�
 - **测试模式：** `crates/*/src/tests.rs` 中使用 mock-based 测试（`MockControlClient`/`MockRow`）和集成测试（`tests/integration_tests/db.rs`）
 - **中间件模式：** `crates/shared/src/middleware.rs` 包含 auth、authorize、rate_limit、CORS 中间件
 - **权限模型：** `PermissionRegistry` + `requires_admin` + `check_permission` 三层权限控制
-- **响应格式：** `ActionResult<T>` 9 字段 JSON 结构（前端 oa-web action.js 强依赖）
+- **响应格式：** `ActionResult<T>` 9 字段 JSON 结构（前端 legacy-web action.js 强依赖）
 - **迁移模式：** `migrations/NNN_*.sql` 文件，通过 `tests/integration_tests/db.rs` 的 `initialize_test_db` 应用
 
 ### Institutional Learnings
@@ -267,7 +267,7 @@ fn validate_query(query: &str) -> bool {
 **Test scenarios:**
 - Happy path: 非 admin 用户可写 /api/ai、/api/file 等模块
 - Error path: 非 admin 用户写 /api/person 仍返回 403
-- Integration: 前端 oa-web 写操作恢复正常
+- Integration: 前端 legacy-web 写操作恢复正常
 
 **Verification:**
 - `ADMIN_WRITE_PREFIXES` 只包含 4 个核心前缀

@@ -1,15 +1,15 @@
 ---
 module: oa4rust-web
-tags: [frontend, oa-web-migration, 对齐, 100-percent, roadmap, design-editor]
+tags: [frontend, legacy-web-migration, 对齐, 100-percent, roadmap, design-editor]
 problem_type: feature-gap-closure
 created: 2026-09-04
 status: completed
 closed: 2026-10-14
 ---
 
-> **收官注记（2026-10-14 状态校准）**：本计划的结构目标已达成——桌面视图 **84 个 = oa-web 组件 84/84 100% 覆盖**（`oa4rust/frontend/apps/desktop/src/views/`，2026-10-14 实测计数），Phase 1-4 所列 48 个新视图抽查全部在档（LogViewerApp / SelectorApp / CmsDictDesignerApp / DesignCenterApp / NoteApp / TemplateApp / AnnApp / BamApp / QueryQueryApp / ProcessTaskCenterApp / CmsXformApp 等）。功能深度与「壳视图裁决」的闭环由 `2026-09-11-001` 评估计划接管并收官（rev15：W13 manifest 33 implemented + 余项书面裁决，44 壳视图数据驱动化，「功能可替换」判据达成）；长期消费率推进由 `2026-09-20-001` 三端计划（rev120）承接。TypeScript 零错误、Vite 构建通过、设计器闭环（流程/表单/查询/门户）均经三端计划门禁持续验证。
+> **收官注记（2026-10-14 状态校准）**：本计划的结构目标已达成——桌面视图 **84 个 = legacy-web 组件 84/84 100% 覆盖**（`oa4rust/frontend/apps/desktop/src/views/`，2026-10-14 实测计数），Phase 1-4 所列 48 个新视图抽查全部在档（LogViewerApp / SelectorApp / CmsDictDesignerApp / DesignCenterApp / NoteApp / TemplateApp / AnnApp / BamApp / QueryQueryApp / ProcessTaskCenterApp / CmsXformApp 等）。功能深度与「壳视图裁决」的闭环由 `2026-09-11-001` 评估计划接管并收官（rev15：W13 manifest 33 implemented + 余项书面裁决，44 壳视图数据驱动化，「功能可替换」判据达成）；长期消费率推进由 `2026-09-20-001` 三端计划（rev120）承接。TypeScript 零错误、Vite 构建通过、设计器闭环（流程/表单/查询/门户）均经三端计划门禁持续验证。
 
-# OA4Rust Web 前端 100% 替代 oa-web 完整实施计划
+# OA4Rust Web 前端 100% 替代 legacy-web 完整实施计划
 
 ## 一、精确数据与现状审计
 
@@ -24,11 +24,11 @@ closed: 2026-10-14
 
 ### 1.2 前端视图（已完成 36/84 = 43%）
 
-**oa-web 共 84 个组件目录**（已过滤 node_modules 中的空组件）。
+**legacy-web 共 84 个组件目录**（已过滤 node_modules 中的空组件）。
 
 **已有 oa4rust-web 视图 36 个，映射关系如下：**
 
-| # | oa4rust-web 视图 | 覆盖的 oa-web 组件 | 后端API模块 |
+| # | oa4rust-web 视图 | 覆盖的 legacy-web 组件 | 后端API模块 |
 |---|-----------------|-------------------|------------|
 | 1 | Dashboard.vue | (首页聚合) | — |
 | 2 | OrgViewer.vue | Org | organization_assemble_control |
@@ -67,9 +67,9 @@ closed: 2026-10-14
 | 35 | PortalDesigner.vue | portal_WidgetDesigner, portal_ScriptDesigner, portal_DictionaryDesigner, portal_PageDesigner | portal_assemble_designer |
 | 36 | PlaceholderView.vue | (占位) | — |
 
-### 1.3 未覆盖的 oa-web 组件（48个）
+### 1.3 未覆盖的 legacy-web 组件（48个）
 
-| # | oa-web 组件 | 对应功能 | 优先级 | 后端API路径模式 | 估计复杂度 |
+| # | legacy-web 组件 | 对应功能 | 优先级 | 后端API路径模式 | 估计复杂度 |
 |---|-----------|---------|--------|---------------|-----------|
 | 1 | ANN | 神经网络AI配置 | P3 | /api/ai_assemble_control/* | 低 |
 | 2 | BAM | 业务活动监控(图表+时间线) | P2 | /api/processplatform_assemble_bam/* | 中 |
@@ -124,7 +124,7 @@ closed: 2026-10-14
 
 | 指标 | 目标 | 当前 | 差距 |
 |------|------|------|------|
-| oa-web组件覆盖率 | **100%** (84/84) | 43% (36/84) | 48个缺失 |
+| legacy-web组件覆盖率 | **100%** (84/84) | 43% (36/84) | 48个缺失 |
 | 核心业务操作 | 100% | 100% | ✅ |
 | 设计器能力 | 100% | 47% (4/8) | 4个设计器需独立入口 |
 | 系统管理 | 100% | 25% | 需补齐 |
@@ -199,7 +199,7 @@ closed: 2026-10-14
 
 **目标**：补齐用户日常操作最频繁但尚未实现的组件
 
-| # | oa-web组件 | oa4rust路由 | 实现方式 | 视图名 |
+| # | legacy-web组件 | oa4rust路由 | 实现方式 | 视图名 |
 |---|-----------|------------|---------|--------|
 | 1 | LogViewer | /app/log-viewer | /api/log/* | LogViewerApp.vue |
 | 2 | Selector | /app/selector | /api/organization_assemble_control/* | SelectorApp.vue |
@@ -222,7 +222,7 @@ closed: 2026-10-14
 
 **目标**：为CMS模块提供独立的详细编辑入口
 
-| # | oa-web组件 | oa4rust路由 | 实现方式 | 视图名 |
+| # | legacy-web组件 | oa4rust路由 | 实现方式 | 视图名 |
 |---|-----------|------------|---------|--------|
 | 1 | cms_DictionaryDesigner | /app/cms-dict-designer | 键值对配置 | CmsDictDesignerApp.vue |
 | 2 | cms_FormDesigner (独立) | /app/cms-form-designer | JSON表单编辑器 | CmsFormDesignerApp.vue |
@@ -243,7 +243,7 @@ closed: 2026-10-14
 
 ### Phase 3：系统管理与工具（P2，预计 1 天）
 
-| # | oa-web组件 | oa4rust路由 | 实现方式 | 视图名 |
+| # | legacy-web组件 | oa4rust路由 | 实现方式 | 视图名 |
 |---|-----------|------------|---------|--------|
 | 1 | DesignCenter | /app/design-center | 聚合导航 | DesignCenterApp.vue |
 | 2 | ControlPanel | /app/control-panel | 统计面板 | ControlPanelApp.vue |
@@ -262,7 +262,7 @@ closed: 2026-10-14
 
 ### Phase 4：低频扩展功能（P3，预计 1 天）
 
-| # | oa-web组件 | oa4rust路由 | 实现方式 | 视图名 |
+| # | legacy-web组件 | oa4rust路由 | 实现方式 | 视图名 |
 |---|-----------|------------|---------|--------|
 | 1 | ANN | /app/ann | AI配置 | AnnApp.vue |
 | 2 | Common | /app/common | 组件库 | CommonApp.vue |
@@ -271,7 +271,7 @@ closed: 2026-10-14
 
 ### Phase 5：补漏与优化（P3，预计 1 天）
 
-- 检查 oa-web 中剩余未覆盖组件
+- 检查 legacy-web 中剩余未覆盖组件
 - 验证所有路由正确注册
 - 确保 TypeScript 零错误
 - 验证 Vite 构建通过
@@ -287,7 +287,7 @@ Day 3 (Phase 3):   14个系统管理与工具组件
 Day 4 (Phase 4):   4个低频扩展功能组件
 Day 5 (Phase 5):   补漏、验证、TypeScript检查、构建验证
 
-总计：5个工作日，48个新视图，100% oa-web 组件覆盖率
+总计：5个工作日，48个新视图，100% legacy-web 组件覆盖率
 ```
 
 ---
@@ -298,7 +298,7 @@ Day 5 (Phase 5):   补漏、验证、TypeScript检查、构建验证
 
 | 指标 | 目标值 | 验收方法 |
 |------|--------|---------|
-| oa-web组件覆盖率 | **100%** (84/84) | 对照 oa-web/source/ 下的84个 x_component_* 目录逐一确认 |
+| legacy-web组件覆盖率 | **100%** (84/84) | 对照 legacy-web/source/ 下的84个 x_component_* 目录逐一确认 |
 | 前端视图总数 | 84个（含占位） | `ls oa4rust-web/apps/desktop/src/views/*.vue \| wc -l` |
 | 前端路由总数 | ≥84条 | `grep "path:" oa4rust-web/apps/desktop/src/main.ts \| wc -l` |
 | TypeScript错误 | 0 | `pnpm --filter @oa4rust/desktop exec tsc --noEmit` |
@@ -311,7 +311,7 @@ Day 5 (Phase 5):   补漏、验证、TypeScript检查、构建验证
 - 所有API调用使用类型化参数（禁止 `any`）
 - 新增视图遵循现有UI规范（glass-card + 深色主题）
 - 无遗留 console.log
-- 路由名称与 oa-web 组件名称保持一致命名（如 `LogViewer` → `/app/log-viewer`）
+- 路由名称与 legacy-web 组件名称保持一致命名（如 `LogViewer` → `/app/log-viewer`）
 
 ### 交付物清单
 
@@ -332,8 +332,8 @@ Day 5 (Phase 5):   补漏、验证、TypeScript检查、构建验证
 | 编辑器复杂度超预期 | Phase延期 | 先用JSON编辑器MVP，可视化拖拽后续迭代 |
 | 后端API路径不确定 | 调试成本增加 | 先用 `request()` 通配兜底，逐步精确化 |
 | 视图数量膨胀导致构建变慢 | 开发体验下降 | 代码分割（lazy import），按需加载 |
-| 与oa-web功能对比遗漏 | 覆盖率虚高 | 每个Phase完成后手工对照oa-web目录 |
-| oa-web组件功能不对等 | 某些组件无需单独视图 | Empty/App占位即可，无需完整实现 |
+| 与legacy-web功能对比遗漏 | 覆盖率虚高 | 每个Phase完成后手工对照legacy-web目录 |
+| legacy-web组件功能不对等 | 某些组件无需单独视图 | Empty/App占位即可，无需完整实现 |
 
 ---
 
@@ -345,7 +345,7 @@ cd <REPO_ROOT>
 grep -c "^export const.*Api = {" oa4rust-web/packages/apis/src/index.ts      # API模块数
 ls oa4rust-web/apps/desktop/src/views/*.vue | wc -l                          # 视图数
 grep "path:" oa4rust-web/apps/desktop/src/main.ts | wc -l                     # 路由数
-ls oa/oa-web/source/x_component_*/ 2>/dev/null | grep -c "x_component_"       # oa-web组件数
+ls oa/legacy-web/source/x_component_*/ 2>/dev/null | grep -c "x_component_"       # legacy-web组件数
 
 # 开发调试
 cd oa4rust-web
@@ -373,4 +373,4 @@ pnpm --filter @oa4rust/desktop build
 | 新增组件 | 49个 | **48个** |
 | 低频组件 | 未包含 | **ANN, Common, ftsearch, Empty 明确纳入** |
 
-> 注：新版计划基于精确审计（oa-web共84个有效组件），剔除了之前估算中重复/不存在的组件，同时补充了低频率但必要的组件（ANN, FaceSet, ThreeMember, Deployment等），实现真正意义上的100%替代。
+> 注：新版计划基于精确审计（legacy-web共84个有效组件），剔除了之前估算中重复/不存在的组件，同时补充了低频率但必要的组件（ANN, FaceSet, ThreeMember, Deployment等），实现真正意义上的100%替代。

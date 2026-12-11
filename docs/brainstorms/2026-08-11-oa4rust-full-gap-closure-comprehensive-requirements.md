@@ -7,20 +7,20 @@ topic: oa4rust-full-gap-closure-comprehensive
 
 ## Summary
 
-识别并补全 oa4rust 与 Java oa-server 在业务流程逻辑层面的全部缺口，按优先级分层推进：流程引擎核心状态机 → 文件管理完整能力 → BBS 社区认证与权限 → 组织控制 CRUD → 质量/安全修复，使 oa4rust 在所有功能和业务逻辑上完全代替 oa-server，支撑 oa-web 前端接入。
+识别并补全 oa4rust 与 Java legacy-platform 在业务流程逻辑层面的全部缺口，按优先级分层推进：流程引擎核心状态机 → 文件管理完整能力 → BBS 社区认证与权限 → 组织控制 CRUD → 质量/安全修复，使 oa4rust 在所有功能和业务逻辑上完全代替 legacy-platform，支撑 legacy-web 前端接入。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，但审计揭示：端点"存在"不等于业务逻辑"可用"。流程引擎核心（processplatform_service_processing）92/98 个端点是硬编码 stub，工单状态机、任务流转、审批、快照等关键流程操作全部不可用；文件管理 79/91 端点 stub，文件下载、预览、上传、回收站等核心功能缺失；BBS 用户认证（login 返回空 token）、权限检查（全硬编码 true）、列表查询（精华/推荐/搜索全为空）大面积失效；组织控制缺失人员卡、权限设置、身份等核心 CRUD；此外 query 模块不执行动态 SQL、console 返回假数据、CMS 无权限体系等安全问题并存。这些缺口导致 oa-web 前端无法完成实际业务流程联调，oa4rust 尚不具备替代 oa-server 的条件。
+oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，但审计揭示：端点"存在"不等于业务逻辑"可用"。流程引擎核心（processplatform_service_processing）92/98 个端点是硬编码 stub，工单状态机、任务流转、审批、快照等关键流程操作全部不可用；文件管理 79/91 端点 stub，文件下载、预览、上传、回收站等核心功能缺失；BBS 用户认证（login 返回空 token）、权限检查（全硬编码 true）、列表查询（精华/推荐/搜索全为空）大面积失效；组织控制缺失人员卡、权限设置、身份等核心 CRUD；此外 query 模块不执行动态 SQL、console 返回假数据、CMS 无权限体系等安全问题并存。这些缺口导致 legacy-web 前端无法完成实际业务流程联调，oa4rust 尚不具备替代 legacy-platform 的条件。
 
 ---
 
 ## Actors
 
 - A1. **开发者**：按优先级分层实现所有缺口补全
-- A2. **前端 oa-web**：依赖完整业务流程的 HTTP 响应，stub 端点返回假数据会导致前端渲染异常或流程中断
+- A2. **前端 legacy-web**：依赖完整业务流程的 HTTP 响应，stub 端点返回假数据会导致前端渲染异常或流程中断
 - A3. **AI Agent / MCP 客户端**：通过 MCP 工具桥接调用 oa4rust，stub 端点返回的假数据会导致 Agent 行为错误
 - A4. **CI 流水线**：`cargo check --workspace` 和 `cargo test --workspace --lib` 验证无回归
 
@@ -29,7 +29,7 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
 ## Key Flows
 
 - **F1. 流程工单操作流**
-  - **Trigger：** 用户在 oa-web 发起/处理/终止/退回/撤销工作流
+  - **Trigger：** 用户在 legacy-web 发起/处理/终止/退回/撤销工作流
   - **Actors：** A2, A3
   - **Steps：**
     1. 客户端调用工单操作端点（processing/terminate/retract/goback/rollback 等）
@@ -40,7 +40,7 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
   - **Covered by：** R1, R2, R3, R4, R5
 
 - **F2. 文件下载/预览流**
-  - **Trigger：** 用户在 oa-web 点击下载文件或预览附件
+  - **Trigger：** 用户在 legacy-web 点击下载文件或预览附件
   - **Actors：** A2
   - **Steps：**
     1. 客户端请求文件下载端点
@@ -131,9 +131,9 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
 ## Scope Boundaries
 
 - 仅补全 oa4rust 中已有的 stub 端点，不新增 Java 侧不存在的新功能
-- 补全深度为"业务逻辑对齐"：实现与 Java oa-server 一致的状态机、权限、查询逻辑，而非仅让端点返回非空数据
-- 前端 oa-web 的代码修改不在范围内
-- Java oa-server 的代码修改不在范围内
+- 补全深度为"业务逻辑对齐"：实现与 Java legacy-platform 一致的状态机、权限、查询逻辑，而非仅让端点返回非空数据
+- 前端 legacy-web 的代码修改不在范围内
+- Java legacy-platform 的代码修改不在范围内
 - 缓存层（Java CacheManager）暂不迁移
 - 定时任务/批处理框架的完整 Rust 重写不在范围内
 
@@ -148,7 +148,7 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
 
 ### Outside this product's identity
 
-- 前端 oa-web 的重写或现代化改造
+- 前端 legacy-web 的重写或现代化改造
 - 独立的 OAuth 提供商 SDK 发布
 - Java 服务的永久下线决策
 - 微服务拆分
@@ -157,10 +157,10 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
 
 ## Key Decisions
 
-- **分层优先级补全**：流程引擎是 oa-web 接入的最大阻塞点（93.9% stub），必须最先完成；文件管理次之（86.8% stub）；BBS 和组织控制为中等优先级；安全与质量修复可并行进行
+- **分层优先级补全**：流程引擎是 legacy-web 接入的最大阻塞点（93.9% stub），必须最先完成；文件管理次之（86.8% stub）；BBS 和组织控制为中等优先级；安全与质量修复可并行进行
 - **文件存储后端决策**：Tier 2 文件下载/上传暂使用 base64 BLOB 存 PostgreSQL，物理文件系统存储 deferred 到后续阶段
 - **并发控制策略**：Tier 1 流程引擎状态机操作需使用 SELECT FOR UPDATE 或乐观锁（version 字段）防止并发状态不一致，此决策在 Planning 前确定
-- **深度业务逻辑对齐而非仅填 stub**：用户明确要求"在所有功能和业务逻辑上都能完全代替 oa-server"，因此每个 stub 的补全必须实现与 Java 一致的业务逻辑（状态机、权限校验、复杂查询），而非仅返回非空数据
+- **深度业务逻辑对齐而非仅填 stub**：用户明确要求"在所有功能和业务逻辑上都能完全代替 legacy-platform"，因此每个 stub 的补全必须实现与 Java 一致的业务逻辑（状态机、权限校验、复杂查询），而非仅返回非空数据
 - **复用现有认证和权限体系**：BBS 和用户认证复用 auth crate 的 SessionManager 和 RBAC 中间件，不引入新的认证机制
 - **文件下载复用现有 file crate 能力**：file_assemble_control 的文件下载/预览复用 file crate 中已实现的 upload_file_record 和 MIME 校验逻辑
 - **动态 SQL 执行增加安全护栏**：query_core_express 的 execute_query 实现动态 SQL 执行时，必须保留 Java 端的 DML 保护检查和权限过滤注入，不能简单拼接用户输入
@@ -170,8 +170,8 @@ oa4rust 已完成 86 个 crate 的注册和 7,600+ 条路由的路由挂载，�
 
 ## Dependencies / Assumptions
 
-- Java oa-server 的各模块 JaxrsFilter 和 Action 类可作为 Rust 实现的业务逻辑参考契约
-- 前端 oa-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
+- Java legacy-platform 的各模块 JaxrsFilter 和 Action 类可作为 Rust 实现的业务逻辑参考契约
+- 前端 legacy-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
 - processplatform_service_processing 的工单/任务状态机依赖 x_work、x_task、x_review、x_record、x_snap 等表已存在且 schema 正确
 - file_assemble_control 的文件下载需要文件系统或对象存储后端支持（当前阶段可先用 base64 BLOB 代替）
 - query_core_express 的动态 SQL 执行需要 SQL 解析器（如 sqlparser-rs）进行安全和预处理

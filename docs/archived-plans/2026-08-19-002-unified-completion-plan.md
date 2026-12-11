@@ -8,20 +8,20 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 # OA4Rust 全面收尾与生产就绪计划
 
-> 统一承接 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 与 `docs/archived-plans/2026-08-19-001-fix-close-all-blocking-gaps-plan.md`，将两份计划中未完成项、测试缺口、生产就绪项、oa-server 缺失功能整合为可执行的新计划。
+> 统一承接 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 与 `docs/archived-plans/2026-08-19-001-fix-close-all-blocking-gaps-plan.md`，将两份计划中未完成项、测试缺口、生产就绪项、legacy-platform 缺失功能整合为可执行的新计划。
 
 ---
 
 ## 0. 目标与出关判定
 
-**目标**：使 oa4rust 在测试通过率、功能完整度、生产可运维性三个维度达到可接管 oa/oa-server 的程度。
+**目标**：使 oa4rust 在测试通过率、功能完整度、生产可运维性三个维度达到可接管 oa/legacy-platform 的程度。
 
 **出关条件（DoD）**：
 1. `cargo test --workspace --lib -- --test-threads=1` 通过率 ≥ 99%（仅保留极少数已知外部依赖导致的 skip）
 2. `Value::Null` 归零；CMS 核心路径 stub 归零
 3. 集成测试在 PostgreSQL + MySQL 双库下均可运行
 4. 生产基础设施就绪：Redis 会话存储、Tantivy 全文检索、性能基线达标
-5. 核心 oa-server 功能缺口补齐：IM 实时消息、PDF 签章完整链路
+5. 核心 legacy-platform 功能缺口补齐：IM 实时消息、PDF 签章完整链路
 
 ---
 
@@ -66,7 +66,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 │   ├── U-B2: Redis 会话存储接入生产
 │   └── U-B3: MySQL 集成测试真正跑通
 │
-└── Phase C：oa-server 缺失功能补齐（4.7-4.9）
+└── Phase C：legacy-platform 缺失功能补齐（4.7-4.9）
     ├── U-C1: IM 实时消息 33 端点
     ├── U-C2: PDF 签章完整链路
     └── U-C3: 其他缺失功能补齐
@@ -174,11 +174,11 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 ---
 
-### Phase C：oa-server 缺失功能补齐
+### Phase C：legacy-platform 缺失功能补齐
 
 #### U-C1. IM 实时消息 33 端点
 
-**目标**：实现 oa-server `ImAction` 下的 33 个消息端点。
+**目标**：实现 legacy-platform `ImAction` 下的 33 个消息端点。
 
 **现状**：`crates/realtime` 已有 WebSocket 基础框架，但仅支持通用 room broadcast。
 
@@ -211,7 +211,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 #### U-C3. 其他缺失功能补齐
 
-**目标**：补齐 oa-server 有但 oa4rust 缺失的功能。
+**目标**：补齐 legacy-platform 有但 oa4rust 缺失的功能。
 
 **候选清单**：
 1. `crates/captcha_store` 验证码生成/校验（已有框架，需接入 auth 登录）

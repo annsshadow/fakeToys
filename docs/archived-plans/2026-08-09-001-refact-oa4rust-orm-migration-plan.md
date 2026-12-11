@@ -38,7 +38,7 @@ OA4Rust 已完成 81 个 crate 的真实化（7,624 个路由），但数据访�
 - R19-R21. 文档更新
 - R22-R23. 前端兼容性保障
 
-**Origin actors:** A1（开发者）, A2（Java 后端）, A3（前端 oa-web）
+**Origin actors:** A1（开发者）, A2（Java 后端）, A3（前端 legacy-web）
 **Origin flows:** F1（ORM 波次迁移）, F2（写操作补齐）, F3（行为对比测试扩展）
 **Origin acceptance examples:** AE1-AE6
 
@@ -47,7 +47,7 @@ OA4Rust 已完成 81 个 crate 的真实化（7,624 个路由），但数据访�
 ## Scope Boundaries
 
 - **包含：** SeaORM 共享层构建；81 个 crate 全量 ORM 迁移；PostgreSQL schema 全量规范化；8 个 core_entity crate 写操作补齐；全量行为对比测试框架扩展；前端兼容性保障
-- **排除在外：** Java 后端代码修改；前端 oa-web 代码修改；文件存储层迁移；性能压测；Java 服务永久下线；微服务拆分；定时任务框架迁移
+- **排除在外：** Java 后端代码修改；前端 legacy-web 代码修改；文件存储层迁移；性能压测；Java 服务永久下线；微服务拆分；定时任务框架迁移
 
 ### Deferred to Follow-Up Work
 

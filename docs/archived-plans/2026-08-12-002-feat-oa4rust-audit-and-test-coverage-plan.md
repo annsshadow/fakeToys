@@ -12,7 +12,7 @@ related: docs/archived-plans/2026-08-13-001-feat-handler-test-coverage-99-plan.m
 
 ## Summary
 
-分两个里程碑补全 oa4rust 的接口对齐审计和单元测试覆盖：M1 生成 Java oa-server vs oa4rust 端点对照报告，标记差距并按 P0/P1/P2 分类；M2 为所有业务 crate 添加 handler 级测试，覆盖可测试的 handler。
+分两个里程碑补全 oa4rust 的接口对齐审计和单元测试覆盖：M1 生成 Java legacy-platform vs oa4rust 端点对照报告，标记差距并按 P0/P1/P2 分类；M2 为所有业务 crate 添加 handler 级测试，覆盖可测试的 handler。
 
 **当前状态**：M2（测试覆盖）主体已完成，M1（接口审计）尚未启动。详见 [2026-08-13-001 计划](./2026-08-13-001-feat-handler-test-coverage-99-plan.md)。
 
@@ -20,13 +20,13 @@ related: docs/archived-plans/2026-08-13-001-feat-handler-test-coverage-99-plan.m
 
 ## Problem Frame
 
-oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5 个 crate 完全无测试，15+ 大模块覆盖率低于 10%。同时，oa4rust 与 Java oa-server 的接口对齐状态未经验证——无法确认"能否完全代替 oa-server"。需先审计差距，再针对性补测。
+oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5 个 crate 完全无测试，15+ 大模块覆盖率低于 10%。同时，oa4rust 与 Java legacy-platform 的接口对齐状态未经验证——无法确认"能否完全代替 legacy-platform"。需先审计差距，再针对性补测。
 
 ---
 
 ## Requirements
 
-- R1. 生成 oa4rust vs Java oa-server 完整端点对照表
+- R1. 生成 oa4rust vs Java legacy-platform 完整端点对照表
 - R2. 对"部分实现"端点记录业务逻辑差距并分类（P0/P1/P2）
 - R3. 审计结果结构化交付，P0 项必须修复
 - R4. 为 ldap、organization_assemble_authentication、organization_assemble_personal 添加基础测试；openapi 仅编译验证
@@ -47,7 +47,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 
 - 仅审计和补测，不修改业务逻辑（除非 P0 差距需修复）
 - 自动生成代码（mcp_server、openapi）仅编译验证
-- 不修改 Java oa-server 或前端 oa-web
+- 不修改 Java legacy-platform 或前端 legacy-web
 - 覆盖率计算基于 handler 粒度，排除自动生成 stub
 - 测试复用 `build_test_pool()` + `oneshot()` 模式
 
@@ -137,7 +137,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 
 ---
 
-### U2. 提取 Java oa-server 端点清单
+### U2. 提取 Java legacy-platform 端点清单
 
 **Goal:** 从 Java 源码提取全部端点作为参照基准
 
@@ -150,7 +150,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 - Create: `docs/audits/java-endpoint-baseline.json`
 
 **Approach:**
-- 扫描 `oa/oa-server/x_*/src/main/java/**/*.java`
+- 扫描 `oa/legacy-platform/x_*/src/main/java/**/*.java`
 - 提取 `@RequestMapping`、`@GetMapping`、`@PostMapping` 注解
 - 提取方法签名和路径参数
 - 输出 JSON 格式与 oa4rust 清单对齐
@@ -190,7 +190,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 - 生成 Markdown 报告 + JSON 数据
 
 **Patterns to follow:**
-- 参考 `docs/brainstorms/oa-server-module-index.md` 的模块分类
+- 参考 `docs/brainstorms/legacy-platform-module-index.md` 的模块分类
 - 报告格式参考现有 `docs/brainstorms/*.md` 风格
 
 **Test scenarios:**
@@ -470,7 +470,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 
 | Milestone | 状态 | 说明 |
 |-----------|------|------|
-| M1: 接口审计 | 未开始 | 需从 Java oa-server 提取端点清单并对比 |
+| M1: 接口审计 | 未开始 | 需从 Java legacy-platform 提取端点清单并对比 |
 | M2: 测试覆盖 | 已完成 | 详见 [2026-08-13-001](./2026-08-13-001-feat-handler-test-coverage-99-plan.md) |
 
 ### M2 完成情况
@@ -506,7 +506,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 
 - **Origin document:** [docs/brainstorms/2026-08-12-oa4rust-interface-audit-and-test-coverage-requirements.md](../brainstorms/2026-08-12-oa4rust-interface-audit-and-test-coverage-requirements.md)
 - **Endpoint inventory:** [docs/brainstorms/oa4rust-endpoint-inventory.md](../brainstorms/oa4rust-endpoint-inventory.md)
-- **Module index:** [docs/brainstorms/oa-server-module-index.md](../brainstorms/oa-server-module-index.md)
+- **Module index:** [docs/brainstorms/legacy-platform-module-index.md](../brainstorms/legacy-platform-module-index.md)
 - Related code: `crates/bbs_assemble_control/src/tests.rs`, `crates/correlation_service_processing/src/tests.rs`, `crates/program_center/src/tests.rs`
 
 ---
@@ -517,7 +517,7 @@ oa4rust 有 2,623 个业务 handler 但仅 735 个测试（~15% 覆盖率）。5
 
 ### 已验证完成
 
-- M1 接口审计（U1-U3）：`docs/audits/2026-08-12-002-interface-alignment-report.md` 与 `.json` 实测存在；`scripts/oa-server_alignment_audit.py`/`_v2.py` 在档（正文 Completion Status 表中"M1 未开始"已过时）
+- M1 接口审计（U1-U3）：`docs/audits/2026-08-12-002-interface-alignment-report.md` 与 `.json` 实测存在；`scripts/legacy-platform_alignment_audit.py`/`_v2.py` 在档（正文 Completion Status 表中"M1 未开始"已过时）
 - U4 P0 级接口差距修复：由后续多个 gap-closure 计划承接完成
 - U5-U11 测试补全：90 个 `tests_generated.rs` 实测在档，`scripts/generate_handler_tests.py` 在档
 - 原 partially_completed 的未竟部分已被后续工作覆盖
