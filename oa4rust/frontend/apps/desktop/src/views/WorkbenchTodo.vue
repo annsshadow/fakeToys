@@ -35,7 +35,7 @@
         </div>
         <div class="o2-row-sub">
           <span>来源：{{ sourceLabel(row.source) }}</span>
-          <span>应用：{{ row.applicationName || '—' }}</span>
+          <span>应用：{{ displayApplicationName(row.applicationName) }}</span>
           <span>活动：{{ row.activityName || '—' }}</span>
           <span>截止：{{ row.dueTime || '—' }}</span>
         </div>
@@ -100,6 +100,14 @@ function sourceLabel(source?: string): string {
   if (/read|阅/i.test(source)) return '待阅'
   if (/cc|copy|抄送/i.test(source)) return '抄送'
   return source
+}
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+/** 应用名展示：机器键映射中文，空串/缺失回落破折号，未知非空与中文原值原样（语义与 t234/t236 一致）。 */
+function displayApplicationName(raw?: string | null): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return APPROVAL_NAME_LABELS[key] ?? value
 }
 function detailPath(row: TodoRow): string {
   if (!row.id) return ''
