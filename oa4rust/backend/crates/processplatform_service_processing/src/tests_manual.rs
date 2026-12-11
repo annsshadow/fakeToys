@@ -13,6 +13,24 @@ mod tests {
     use tower::util::ServiceExt;
 
     #[tokio::test]
+    async fn urge_canonical_route_reachable() {
+        let pool = shared::testing::mock_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/service/processing/task/t-1/urge")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_ne!(response.status(), StatusCode::NOT_FOUND);
+        assert_ne!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    }
+
+    #[tokio::test]
     async fn test_get_process() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);

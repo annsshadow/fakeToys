@@ -51,7 +51,7 @@ describe('R298 共享管理原语契约', () => {
     expect(src).toMatch(/title: string/)
     expect(src).toMatch(/description\?: string/)
     expect(src).toMatch(/<slot\s*\/>/)
-    expect(src).toMatch(/glass-card/)
+    expect(src).toMatch(/o2-card/)
   })
 
   it('四个原语都消费设计令牌且不重复定义 glass-card / 裸 hex 颜色', () => {
@@ -63,9 +63,9 @@ describe('R298 共享管理原语契约', () => {
     }
   })
 
-  it('barrel index.ts 导出四个原语与分组数据，供 t2-t4 页面统一导入', () => {
+  it('barrel index.ts 导出四个原语，供管理页统一导入', () => {
     const src = read('index.ts')
-    for (const name of ['AdminPageHeader', 'AdminToolbar', 'AdminTable', 'AdminFormSection', 'adminNavGroups']) {
+    for (const name of ['AdminPageHeader', 'AdminToolbar', 'AdminTable', 'AdminFormSection']) {
       expect(src, name).toContain(name)
     }
   })

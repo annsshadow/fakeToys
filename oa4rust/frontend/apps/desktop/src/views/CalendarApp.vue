@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="calendar-view ai-page" data-testid="calendar-business-view">
-    <div class="cal-header view-header glass-card ai-panel" data-testid="calendar-header">
+  <div class="calendar-view page-shell" data-testid="calendar-business-view">
+    <div class="cal-header view-header o2-card" data-testid="calendar-header">
       <div>
         <h1>工作日历</h1>
         <p class="subtitle">查看日程安排、管理日程事件</p>
@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div class="cal-scope glass-card" role="tablist" aria-label="日历范围" data-testid="calendar-scope-tabs">
+    <div class="cal-scope o2-card" role="tablist" aria-label="日历范围" data-testid="calendar-scope-tabs">
       <button
         class="cll-tab"
         role="tab"
@@ -38,10 +38,10 @@
           :key="c.id"
           class="cal-chip"
           :class="{on: activeCal?.id === c.id}"
-          :style="{borderColor:c.color||'var(--color-primary)'}"
+          :style="{borderColor:c.color||'var(--brand)'}"
           @click="selectCalendar(c)"
           :aria-label="c.name || '选择日历'"
-        >{{ c.name }}</button>
+        >{{ c.name || '未命名日历' }}</button>
       </div>
       <div class="cal-create-wrap">
         <button
@@ -54,7 +54,7 @@
         >+ 新建日历</button>
         <form
           v-if="calCreateOpen"
-          class="cal-create-form ai-panel"
+          class="cal-create-form o2-card"
           data-testid="calendar-create-form"
           @submit.prevent="calWriteCE('calCreate')"
         >
@@ -72,7 +72,7 @@
       </div>
     </div>
 
-    <div class="calendar-grid glass-card" data-testid="calendar-month-grid">
+    <div class="calendar-grid o2-card" data-testid="calendar-month-grid">
       <div class="weekday-row">
         <div v-for="d in weekdays" :key="d" class="weekday">{{ d }}</div>
       </div>
@@ -94,7 +94,7 @@
               v-for="evt in cell.events?.slice(0, 2)"
               :key="evt.id"
               class="day-event-dot"
-              :style="{ background: evt.color || 'var(--color-primary)' }"
+              :style="{ background: evt.color || 'var(--brand)' }"
               :title="evt.title"
             ></div>
             <span v-if="cell.events.length > 2" class="more-events">+{{ cell.events.length - 2 }}</span>
@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    <div v-if="selectedDate" class="cal-events event-panel glass-card" data-testid="calendar-day-events">
+    <div v-if="selectedDate" class="cal-events event-panel o2-card" data-testid="calendar-day-events">
       <div class="panel-header">
         <h2>{{ selectedDate.year }}年{{ selectedDate.month }}月{{ selectedDate.day }}日 · 当日日程</h2>
         <button class="close-btn" aria-label="关闭当日日程" @click="selectedDate = null">✕</button>
@@ -111,20 +111,29 @@
       <div v-if="dayEvents.length === 0" class="empty-events"><p>当天暂无日程安排</p></div>
       <div v-else class="event-list">
         <div v-for="evt in dayEvents" :key="evt.id" class="event-card">
-          <div class="event-color" :style="{ background: evt.color || 'var(--color-primary)' }"></div>
+          <div class="event-color" :style="{ background: evt.color || 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}</div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}</div>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-if="activeCal" class="cal-compose event-mgr glass-card" data-testid="calendar-event-manager">
+    <div v-if="activeCal" class="cal-compose event-mgr o2-card" data-testid="calendar-event-manager">
       <div class="panel-header">
         <h2>{{ activeCal.name }} · 日程管理</h2>
         <button class="close-btn" aria-label="关闭日程管理" @click="closeCalendar">✕</button>
       </div>
+      <div class="evt-form cal-manage-actions">
+        <button type="button" class="today-btn" data-testid="calendar-rename-entry" @click="toggleRenameForm">改名</button>
+        <button type="button" class="cal-create-cancel" data-testid="calendar-remove-entry" :disabled="removingCal" @click="removeActiveCalendar">删除日历</button>
+      </div>
+      <form v-if="calRenameOpen" class="evt-form" data-testid="calendar-rename-form" @submit.prevent="renameActiveCalendar">
+        <input v-model="calRenameForm.name" class="evt-input" aria-label="日历名称" placeholder="请输入日历名称" />
+        <button type="submit" class="today-btn" :disabled="renamingCal">{{ renamingCal ? '保存中…' : '保存名称' }}</button>
+        <button type="button" class="cal-create-cancel" @click="calRenameOpen = false">取消</button>
+      </form>
       <div v-if="activeCalDetail" class="cal-meta">类型：{{ activeCalDetail.calendarType || activeCalDetail.type || '—' }} · 负责人：{{ activeCalDetail.createor || '—' }}</div>
       <div v-if="calMeta" class="cal-meta">{{ calMeta }}</div>
 
@@ -141,24 +150,55 @@
       <div v-else-if="calEvents.length === 0" class="empty-events"><p>该日历暂无日程</p></div>
       <div v-else class="event-list">
         <div v-for="evt in calEvents" :key="evt.id" class="event-card">
-          <div class="event-color" :style="{ background: 'var(--color-primary)' }"></div>
+          <div class="event-color" :style="{ background: 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
           </div>
           <button class="evt-del" title="结束日程" :disabled="finishingEvent" @click="finishEvent(evt)">✓ 结束</button>
           <button class="evt-del" title="删除日程" :disabled="removingEvent" @click="removeEvent(evt)">✕</button>
         </div>
       </div>
     </div>
+    <div class="cal-messages o2-card" data-testid="calendar-message-section">
+      <div class="panel-header">
+        <h2>日历留言</h2>
+        <span v-if="activeCal" class="cll-note">留言到：{{ activeCal.name || '未命名日历' }}</span>
+        <span v-else class="cll-note">先在上方选择一个日历</span>
+      </div>
+      <div v-if="messagesLoading" class="empty-events" role="status">留言加载中…</div>
+      <div v-else-if="messagesError" class="cll-error" role="alert">
+        {{ messagesError }}
+        <button type="button" class="today-btn" @click="loadMessages">重试</button>
+      </div>
+      <div v-else-if="calMessages.length === 0" class="empty-events"><p>暂无留言。选中日历后可以写下第一条留言。</p></div>
+      <div v-else class="event-list">
+        <div v-for="m in calMessages" :key="m.id" class="event-card" data-testid="calendar-message-item">
+          <div class="event-info">
+            <div class="event-title">{{ m.title || '未命名留言' }}</div>
+            <div class="event-body">{{ m.body || '（无正文）' }}</div>
+            <div class="event-time">{{ m.createTime ? formatBusinessDateTime(m.createTime) : '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
+          </div>
+        </div>
+      </div>
+      <form class="evt-form msg-form" data-testid="calendar-message-form" @submit.prevent="createMessage">
+        <input v-model="msgForm.title" class="evt-input" placeholder="留言标题" aria-label="留言标题" required />
+        <input v-model="msgForm.body" class="evt-input" placeholder="留言内容" aria-label="留言内容" />
+        <button type="submit" class="today-btn" :disabled="!activeCal || sendingMessage">{{ sendingMessage ? '发送中…' : '发布留言' }}</button>
+      </form>
+      <div v-if="messageWriteError" class="cll-error" role="alert">{{ messageWriteError }}</div>
+    </div>
+    <LocalPromptHost />
   </div>
 </template>
 
 <script setup lang="ts">
+import { LocalPromptHost } from '../utils/localPrompt'
 import { api } from '@oa4rust/sdk'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
+import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -187,100 +227,17 @@ interface CalItem {
 const calScope = ref<'my' | 'public'>('my')
 const myCals = ref<CalItem[]>([])
 const pubCals = ref<CalItem[]>([])
-const calSettingText = ref('')
-async function loadCalSettings() {
-  try {
-    // GET calendar setting/list/all + calendar/ismanager —— 日历设置与管理权限
-    const [settings, mgr] = await Promise.all([
-      api.get('/calendar_assemble_control/setting/list/all'),
-      api.get('/calendar_assemble_control/calendar/ismanager'),
-    ])
-    const rows = (Array.isArray((settings as any)?.data) ? (settings as any).data : []) as Array<
-      Record<string, unknown>
-    >
-    const n = rows.length
-    const isMgr = (mgr as any)?.data === true || (mgr as any)?.data?.isManager === true
-    // 设置明细族 3 条真实 distinct 路由（cal_setting）：按 id setting/{id}（setting_get）+ 按 code setting/code/{code}（setting_get_by_code）
-    // + 设置管理员判定 setting/ismanager（setting_ismanager，无参）。id/code 从 setting/list/all 首行回源。
-    const sid = rows[0] ? String(rows[0].id ?? '') : ''
-    const scode = rows[0] ? String(rows[0].code ?? '') : ''
-    const [byId, byCode, setMgr] = await Promise.all([
-      sid
-        ? api.get(`/calendar_assemble_control/setting/${encodeURIComponent(sid)}`).catch(() => null)
-        : Promise.resolve(null),
-      scode
-        ? api.get(`/calendar_assemble_control/setting/code/${encodeURIComponent(scode)}`).catch(() => null)
-        : Promise.resolve(null),
-      api.get('/calendar_assemble_control/setting/ismanager').catch(() => null),
-    ])
-    const sName = (byId as any)?.data?.name ?? (byCode as any)?.data?.name ?? (sid || '—')
-    const setIsMgr = (setMgr as any)?.data?.value === true
-    calSettingText.value = `设置 ${n} 项（首「${sName}」）· 日历${isMgr ? '管理员' : '普通'} · 设置${setIsMgr ? '可管' : '只读'}`
-  } catch (e: any) {
-    toast.error(`加载日历设置失败: ${e?.message ?? ''}`)
-  }
-}
-// rev337：日历 assemble_control 事件重复范围删改/事件管理/日历删/设置·提醒建 真实写端点（用户触发，shape 已核；避 3 轨镜像 create/update/remove）
-async function calWrite(op: string) {
-  const id = prompt('目标 ID（事件/日历）:', '') || ''
-  const e = encodeURIComponent(id)
-  try {
-    if (op === 'eventDelSingle') {
-      if (!(await confirmMsg('确定删除该单次事件？'))) return
-      await api.delete(`/calendar_assemble_control/event/single/${e}`)
-    } else if (op === 'eventDelAfter') {
-      if (!(await confirmMsg('确定删除该事件及之后？'))) return
-      await api.delete(`/calendar_assemble_control/event/after/${e}`)
-    } else if (op === 'eventDelAll') {
-      if (!(await confirmMsg('确定删除全部重复事件？'))) return
-      await api.delete(`/calendar_assemble_control/event/all/${e}`)
-    } else if (op === 'eventUpdSingle') await api.put(`/calendar_assemble_control/event/update/single/${e}`, {})
-    else if (op === 'eventUpdAfter') await api.put(`/calendar_assemble_control/event/update/after/${e}`, {})
-    else if (op === 'eventUpdAll') await api.put(`/calendar_assemble_control/event/update/all/${e}`, {})
-    else if (op === 'eventManage') await api.post('/calendar_assemble_control/event/manage', {})
-    else if (op === 'calDelete') {
-      if (!(await confirmMsg('确定删除该日历？'))) return
-      await api.delete(`/calendar_assemble_control/calendar/${e}`)
-    } else if (op === 'settingCreate') await api.post('/calendar_assemble_control/setting', { name: '日历设置' })
-    else if (op === 'msgCreate') {
-      // 十类功能7：日历提醒消息（POST message，INSERT cal_message；person 取会话）
-      const title = prompt('提醒标题:', '') || ''
-      if (!title) return
-      const body = prompt('提醒内容:', '') || ''
-      await api.post('/calendar_assemble_control/message', { calendarId: id || undefined, title, body })
-    }
-    toast.success('日历操作已提交')
-  } catch (err: any) {
-    toast.error(`日历操作失败: ${err?.message ?? ''}`)
-  }
-}
-// rev362：日历 详情/取消关注 + 日历·事件 抽样过滤清单 真实读（distinct，非三轨镜像 CRUD；detail/follow-cancel/list-filter/event-sample-filter/manager）
-async function calMore(op: string) {
-  try {
-    if (op === 'detail') {
-      const id = prompt('日历 ID:', '') || ''
-      await api.get(`/calendar/assemble/control/calendar/detail/${encodeURIComponent(id)}`)
-    } else if (op === 'followCancel') {
-      const id = prompt('日历 ID:', '') || ''
-      await api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}/cancel`)
-    } else if (op === 'calFilter') {
-      await api.put('/calendar_assemble_control/calendar/list/filter', {})
-    } else if (op === 'eventSample') {
-      await api.put('/calendar_assemble_control/event/list/filter/sample', {})
-    } else {
-      await api.post('/calendar_assemble_control/event/list/filter/sample/manager', {})
-    }
-    toast.success('日历读/操作已提交')
-  } catch (err: any) {
-    toast.error(`日历操作失败: ${err?.message ?? ''}`)
-  }
-}
 // R311：新建日历入口表单状态（替代 prompt，可见可访问）
 const calCreateOpen = ref(false)
 const creatingCal = ref(false)
 const calCreateForm = ref({ name: '', color: '#1462be' })
+// 选中日历的改名/删除：只操作 activeCal，端点 /calendar/calendar/update 与 /calendar/calendar/remove
+const calRenameOpen = ref(false)
+const calRenameForm = ref({ name: '' })
+const renamingCal = ref(false)
+const removingCal = ref(false)
 
-// rev388：日历 core/entity 日历建/改 + 事件建/改/删 + 日历删(calendar/calendar/remove 轨) 真实写路由（3 轨镜像择一轨接线，字段已核 CreateCalendarRequest/CreateEventRequest 等；规避守卫禁的 core/entity/calendar/remove，删日历改走 /calendar/calendar/remove）
+// 日历新建：走 /calendar/calendar/create（与「我的日历」列表同轨，避免另一套表在 legacy 列表不可见）。改名/删除日历见 renameActiveCalendar / removeActiveCalendar。
 async function calWriteCE(op: string) {
   try {
     if (op === 'calCreate') {
@@ -312,56 +269,57 @@ async function calWriteCE(op: string) {
       } finally {
         creatingCal.value = false
       }
-    } else if (op === 'calUpdate') {
-      const id = prompt('日历 ID:', '') || ''
-      if (!id) return
-      const name = prompt('新名称:', '') || ''
-      await api.post('/calendar/core/entity/calendar/update', { id, name })
-    } else if (op === 'calRemove') {
-      const id = prompt('日历 ID:', '') || ''
-      if (!id) return
-      if (!(await confirmMsg('确定删除该日历？'))) return
-      await api.post('/calendar/calendar/remove', { id })
-    } else if (op === 'eventCreate') {
-      const calendarId = prompt('所属日历 ID:', '') || ''
-      const title = prompt('事件标题:', '') || ''
-      if (!title) return
-      await api.post('/calendar/core/entity/event/create', { calendar_id: calendarId, title })
-    } else if (op === 'eventUpdate') {
-      const id = prompt('事件 ID:', '') || ''
-      if (!id) return
-      const title = prompt('新标题:', '') || ''
-      await api.post('/calendar/core/entity/event/update', { id, title })
-    } else {
-      const id = prompt('事件 ID:', '') || ''
-      if (!id) return
-      if (!(await confirmMsg('确定删除该事件？'))) return
-      await api.post('/calendar/core/entity/event/remove', { id })
     }
-    toast.success('日历写操作已提交')
   } catch (err: any) {
     toast.error(`日历操作失败: ${err?.message ?? ''}`)
   }
 }
-async function loadCalCoreEntities() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
+function toggleRenameForm(): void {
+  calRenameOpen.value = !calRenameOpen.value
+  if (calRenameOpen.value) calRenameForm.value.name = activeCal.value?.name ?? ''
+}
+
+async function renameActiveCalendar(): Promise<void> {
+  const cal = activeCal.value
+  if (!cal || renamingCal.value) return
+  const name = calRenameForm.value.name.trim()
+  if (!name) {
+    toast.error('请输入日历名称')
+    return
+  }
+  renamingCal.value = true
   try {
-    const [pub, my] = await Promise.all([
-      s(api.get('/calendar/core/entity/calendar/list/public')),
-      s(api.get('/calendar/core/entity/calendar/list/my')),
-    ])
-    const rows = Array.isArray((my as any)?.data) ? (my as any).data : []
-    const cid = rows[0] ? String(rows[0].id ?? '0') : '0'
-    const [detail, events] = await Promise.all([
-      s(api.get(`/calendar/core/entity/calendar/${encodeURIComponent(cid)}`)),
-      s(api.get(`/calendar/core/entity/event/list/${encodeURIComponent(cid)}`)),
-    ])
-    const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
-    calSettingText.value = `实体公共 ${n(pub)} / 我的 ${n(my)} / 详情 ${(detail as any)?.data?.id ? '命中' : '未命中'} / 事件 ${n(events)}`
-  } catch (e: any) {
-    toast.error(`加载日历实体失败: ${e?.message ?? ''}`)
+    await api.post('/calendar/calendar/update', { id: String(cal.id), name })
+    toast.success('日历已改名')
+    await loadCalendars('my')
+    activeCal.value = { ...cal, name }
+    calRenameOpen.value = false
+  } catch (err: any) {
+    toast.error(`日历改名失败: ${err?.message ?? ''}`)
+  } finally {
+    renamingCal.value = false
   }
 }
+
+async function removeActiveCalendar(): Promise<void> {
+  const cal = activeCal.value
+  if (!cal || removingCal.value) return
+  const id = String(cal.id)
+  if (!(await confirmMsg('确定删除该日历？删除后不再出现在「我的日历」中。'))) return
+  removingCal.value = true
+  try {
+    await api.post('/calendar/calendar/remove', { id })
+    toast.success('日历已删除')
+    activeCal.value = null
+    calRenameOpen.value = false
+    await loadCalendars('my')
+  } catch (err: any) {
+    toast.error(`删除日历失败: ${err?.message ?? ''}`)
+  } finally {
+    removingCal.value = false
+  }
+}
+
 async function loadCalendars(scope: 'my' | 'public') {
   calScope.value = scope
   calListError.value = ''
@@ -412,6 +370,72 @@ const evtForm = ref({ title: '', startTime: '', endTime: '', location: '' })
 // 提前调用会触发暂时性死区（浏览器报 Cannot access 'calListError' before initialization）。
 loadCalendars('my')
 
+// ── 日历留言：读取本人留言 + 选中日历后发布 ───────────────────────
+interface CalMessage {
+  id: string
+  calendarId?: string
+  title?: string
+  body?: string
+  createTime?: string
+}
+const calMessages = ref<CalMessage[]>([])
+const messagesError = ref('')
+const messagesLoading = ref(false)
+const sendingMessage = ref(false)
+const messageWriteError = ref('')
+const msgForm = ref({ title: '', body: '' })
+
+function calendarName(id?: string): string {
+  if (!id) return '未指定日历'
+  const hit = [...myCals.value, ...pubCals.value].find((c) => String(c.id) === String(id))
+  return hit?.name || '其他日历'
+}
+
+async function loadMessages(): Promise<void> {
+  messagesLoading.value = true
+  messagesError.value = ''
+  try {
+    // GET /calendar_assemble_control/message/list —— 后端只返回当前登录人自己的留言。
+    const r: any = await api.get('/calendar_assemble_control/message/list')
+    const raw = (r?.data?.data ?? r?.data ?? []) as any
+    calMessages.value = (Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : []) as CalMessage[]
+  } catch (e) {
+    // 失败保留旧留言并显式报错，不能和「确实没有留言」混成同一种空态。
+    messagesError.value = describeListError('日历留言加载失败', e)
+  } finally {
+    messagesLoading.value = false
+  }
+}
+
+async function createMessage(): Promise<void> {
+  if (sendingMessage.value) return
+  if (!activeCal.value) {
+    toast.error('请先选择一个日历')
+    return
+  }
+  const title = msgForm.value.title.trim()
+  if (!title) {
+    toast.error('请输入留言标题')
+    return
+  }
+  sendingMessage.value = true
+  messageWriteError.value = ''
+  try {
+    // POST /calendar_assemble_control/message —— 后端按 calendarId/title/body 取值，留言人取会话身份。
+    await api.post('/calendar_assemble_control/message', { calendarId: activeCal.value.id, title, body: msgForm.value.body.trim() })
+    msgForm.value = { title: '', body: '' }
+    toast.success('留言已发布')
+    await loadMessages()
+  } catch (e: any) {
+    // 后端信封原文直接展示，不自行改写为成功。
+    messageWriteError.value = '留言发布失败：' + (e?.message ?? '')
+  } finally {
+    sendingMessage.value = false
+  }
+}
+
+loadMessages()
+
 async function selectCalendar(c: CalItem): Promise<void> {
   activeCal.value = c
   // 切日历先清旧事件：否则新日历加载失败时会把上一个日历的事件当成当前日历的数据展示。
@@ -453,13 +477,23 @@ function closeCalendar(): void {
   calEvents.value = []
 }
 
+/** legacy /calendar/event/list 的行是 snake_case（后端 CalendarEvent 无 serde rename）：归一时间键名；id/title/location 与未知键原样保留。 */
+function normalizeCalendarEvent(row: any): CalendarEvent {
+  return {
+    ...row,
+    startTime: String(row.startTime ?? row.start_time ?? ''),
+    endTime: String(row.endTime ?? row.end_time ?? ''),
+  }
+}
+
 async function loadCalEvents(): Promise<void> {
   if (!activeCal.value) return
   calEventsError.value = ''
   try {
     // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
     const r: any = await api.get(`/calendar/event/list/${activeCal.value.id}`)
-    calEvents.value = (r?.data ?? []) as CalendarEvent[]
+    const rows: any[] = Array.isArray(r?.data) ? r.data : []
+    calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
   } catch (e) {
     // 失败保留旧事件并显式报错，不能和「该日历确实没有事件」混成同一种空态。
     calEventsError.value = describeListError('日历事件加载失败', e)
@@ -644,179 +678,109 @@ function selectDay(cell: (typeof calendarCells.value)[0]): void {
   }
 }
 
-const api_entity_c_866_data = ref<any[]>([])
-const api_calendar_event_data = ref<any[]>([])
-const api_control__676_data = ref<any[]>([])
-const api_calendar_854_data = ref<any[]>([])
-const api_calendar_407_data = ref<any[]>([])
-const api_calendar_207_data = ref<any[]>([])
-const api_entity_c_460_data = ref<any[]>([])
-const api_control__509_data = ref<any[]>([])
-const api_entity_e_564_data = ref<any[]>([])
-const api_entity_e_734_data = ref<any[]>([])
-const api_control__753_data = ref<any[]>([])
-const api_assemble_182_data = ref<any[]>([])
-const api_assemble_293_data = ref<any[]>([])
-const api_calendar_228_data = ref<any[]>([])
-const api_control__199_data = ref<any[]>([])
-const api_entity_e_790_data = ref<any[]>([])
-const api_assemble_957_data = ref<any[]>([])
-const api_core_eve_876_data = ref<any[]>([])
-const api_calendar_411_data = ref<any[]>([])
-const core_entity_calendar_create_ref = ref<any[]>([])
-const calendar_event_remove_ref = ref<any[]>([])
-const calendar_event_list_ref = ref<any[]>([])
-const calendar_calendar_list_my_ref = ref<any[]>([])
-const calendar_calendar_list_public_ref = ref<any[]>([])
-const calendar_event_update_ref = ref<any[]>([])
-const api_calendar_426_data = ref<any[]>([])
-const api_calendar_538_data = ref<any[]>([])
-const api_calendar_290_data = ref<any[]>([])
-const api_calendar_66_data = ref<any[]>([])
-const api_calendar_610_data = ref<any[]>([])
-const api_calendar_367_data = ref<any[]>([])
-const api_calendar_769_data = ref<any[]>([])
-const api_calendar_390_data = ref<any[]>([])
-const api_calendar_731_data = ref<any[]>([])
-const api_calendar_231_data = ref<any[]>([])
-const api_list_fil_758_data = ref<any[]>([])
-const api_calendar_assembl_268_data = ref<any[]>([])
-const api_calendar_assembl_789_data = ref<any[]>([])
-const api_calendar_assembl_570_data = ref<any[]>([])
-const api_calendar_assembl_230_data = ref<any[]>([])
-const api_calendar_assembl_259_data = ref<any[]>([])
-const api_calendar_assembl_106_data = ref<any[]>([])
-const api_entity_calendar__506_data = ref<any[]>([])
-const api_calendar_assembl_814_data = ref<any[]>([])
-const api_calendar_assembl_995_data = ref<any[]>([])
-const api_calendar_assembl_208_data = ref<any[]>([])
-const api_calendar_ismanag_522_data = ref<any[]>([])
-const api_calendar_assembl_577_data = ref<any[]>([])
-const api_calendar_assembl_25_data = ref<any[]>([])
-const api_event_list_filte_71_data = ref<any[]>([])
-const api_calendar_assembl_554_data = ref<any[]>([])
-const api_calendar_assembl_74_data = ref<any[]>([])
-const api_calendar_assembl_101_data = ref<any[]>([])
-const calendar_assemble_control_test_1_ref = ref<any[]>([])
-const api_calendar_a_291_data = ref<any[]>([])
-// rev476（用户裁定放宽双计口径）：日历域镜像/方法孪生真注册路由 5 条（三轨 create/update alias 位；
-//  core/entity/calendar/remove 在 canary 禁清单（CalendarApp.vue），移至 MeetingApp 孪生批；arity 已校验）
-async function loadCalTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/calendar/calendar/create', {})),
-      s(api.post('/calendar/calendar/update', {})),
-      s(api.get('/calendar_assemble_control/update/control/config')),
-      s(api.post('/calendar_assemble_control/calendar', {})),
-      s(api.post('/calendar_assemble_control/event', {})),
-    ])
-    toast.success(`日历孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`日历孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
 </script>
 
 <style scoped>
-.calendar-view { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+.calendar-view { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 
 .view-header {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 24px;
-}
-.view-header h1 {
-  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif); font-size: 20px; color: var(--color-primary);
-  margin: 0; text-shadow: 0 0 15px var(--color-primary-glow);
 }
 .header-controls { display: flex; align-items: center; gap: 12px; }
 .nav-btn {
   width: 32px; height: 32px; border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle); background: var(--bg-elevated);
-  color: var(--text-secondary); cursor: pointer; font-size: 18px;
-  transition: all var(--transition-fast);
+  border: 1px solid var(--border-subtle); background: var(--surface-2);
+  color: var(--ink-secondary); cursor: pointer; font-size: 18px;
+  transition: all var(--duration-fast);
 }
-.nav-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.month-label { font-size: 15px; color: var(--text-primary); font-weight: 500; min-width: 100px; text-align: center; }
+.nav-btn:hover { border-color: var(--brand); color: var(--brand); }
+.month-label { font-size: 15px; color: var(--ink); font-weight: 500; min-width: 100px; text-align: center; }
 .today-btn {
   padding: 6px 16px; border-radius: var(--radius-md);
-  border: 1px solid var(--color-primary); background: var(--color-primary-soft);
-  color: var(--color-primary); cursor: pointer; font-size: 13px;
-  transition: all var(--transition-fast);
+  border: 1px solid var(--brand); background: var(--brand-soft);
+  color: var(--brand); cursor: pointer; font-size: 13px;
+  transition: all var(--duration-fast);
 }
-.today-btn:hover { background: var(--color-primary); color: white; }
+.today-btn:hover { background: var(--brand); color: white; }
 
-.calendar-grid { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.calendar-grid { flex: 0 0 auto; overflow: visible; display: flex; flex-direction: column; }
 .weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
-.weekday { text-align: center; font-size: 12px; color: var(--text-muted); padding: 8px; font-weight: 500; }
+.weekday { text-align: center; font-size: 12px; color: var(--ink-muted); padding: 8px; font-weight: 500; }
 
-.days-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1fr); gap: 2px; }
+.days-grid { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(72px, auto)); gap: 2px; }
 .day-cell {
   padding: 6px; border-radius: var(--radius-sm); cursor: pointer;
-  border: 1px solid transparent; transition: all var(--transition-fast);
+  border: 1px solid transparent; transition: all var(--duration-fast);
   display: flex; flex-direction: column;
 }
-.day-cell:hover { border-color: var(--border-active); background: var(--color-primary-soft); }
+.day-cell:hover { border-color: var(--border-active); background: var(--brand-soft); }
 .day-cell.otherMonth { opacity: 0.3; }
-.day-cell.today { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.day-cell.today { border-color: var(--brand); background: var(--brand-soft); }
 .day-cell.hasEvent::after { content: ''; }
-.day-num { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-.today .day-num { color: var(--color-primary); font-weight: 700; }
+.day-num { font-size: 13px; font-weight: 500; color: var(--ink-secondary); }
+.today .day-num { color: var(--brand); font-weight: 700; }
 .day-events { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; }
 .day-event-dot { width: 6px; height: 6px; border-radius: 50%; }
-.more-events { font-size: 10px; color: var(--text-muted); }
+.more-events { font-size: 10px; color: var(--ink-muted); }
 
-.event-panel { padding: 16px; max-height: 240px; overflow-y: auto; }
+.event-panel { max-height: 240px; overflow-y: auto; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.panel-header h3 { font-size: 14px; color: var(--color-primary); margin: 0; }
-.close-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
-.close-btn:hover { color: var(--color-primary); }
-.empty-events { color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px; }
+.panel-header h3 { font-size: 14px; color: var(--brand); margin: 0; }
+.close-btn { background: none; border: none; color: var(--ink-muted); cursor: pointer; font-size: 16px; }
+.close-btn:hover { color: var(--brand); }
+.empty-events { color: var(--ink-muted); font-size: 13px; text-align: center; padding: 20px; }
 .event-list { display: flex; flex-direction: column; gap: 8px; }
-.event-card { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--bg-elevated); border-radius: var(--radius-md); }
+.event-card { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius-md); }
 .event-color { width: 4px; height: 32px; border-radius: 2px; flex-shrink: 0; }
 .event-info { flex: 1; }
-.event-title { font-size: 13px; color: var(--text-primary); font-weight: 500; }
-.event-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.event-title { font-size: 13px; color: var(--ink); font-weight: 500; }
+.event-time { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
 
 .cal-list-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
-.cll-title{font-size:13px;color:var(--text-muted)}
+.cll-title{font-size:13px;color:var(--ink-muted)}
 .cll-error{font-size:12px;color:var(--color-danger)}
-.cll-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);cursor:pointer;font-size:12px}
-.cll-tab.on{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-soft)}
-.cll-note{font-size:12px;color:var(--text-muted)}
-.cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--color-primary);background:var(--bg-elevated);color:var(--text-primary);font-size:12px;cursor:pointer}
-.cll-chip.on{background:var(--color-primary-soft);box-shadow:0 0 8px var(--color-primary-glow)}
-.event-mgr{padding:16px;display:flex;flex-direction:column;gap:12px}
+.cll-tab{padding:4px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:12px}
+.cll-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cll-note{font-size:12px;color:var(--ink-muted)}
+.cll-chip{padding:2px 10px;border-radius:10px;border-left:3px solid var(--brand);background:var(--surface-2);color:var(--ink);font-size:12px;cursor:pointer}
+.cll-chip.on{background:var(--brand-soft);box-shadow:0 0 8px var(--brand-soft)}
+.cal-messages{display:flex;flex-direction:column;gap:8px}
+.msg-form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:center}
+.event-body{font-size:12px;color:var(--ink-secondary);margin-top:2px}
+@media (max-width: 720px) { .msg-form{grid-template-columns:1fr} }
+.cal-chip-row{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 0}
+.cal-chip{padding:3px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);font-size:12px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-chip:hover{border-color:var(--brand);color:var(--brand)}
+.cal-chip.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand)}
+.event-mgr{display:flex;flex-direction:column;gap:12px}
 .evt-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);font-size:12px}
-.evt-del{margin-left:8px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-muted);cursor:pointer;font-size:11px}
-.evt-del:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.evt-input{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:12px}
+.evt-del{margin-left:8px;padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
+.evt-del:hover{border-color:var(--brand);color:var(--brand)}
 
 @media (max-width: 768px) {
   .view-header { flex-direction: column; gap: 8px; }
   .day-num { font-size: 11px; }
 }
 /* R300 B3：日程域 AI 令牌覆盖。 */
-.ai-page.calendar-view { transition: background var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .view-header { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); border-radius: var(--ai-grid-2); padding: var(--ai-grid-3); }
-.ai-page .view-header h1 { background: var(--ai-gradient-text); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 20px; font-weight: 700; }
-.ai-page .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ai-grid-1); }
-.ai-page .day-cell { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); border-radius: var(--ai-grid-1); min-height: 72px; transition: transform var(--ai-motion-fast) var(--ai-ease-spring), box-shadow var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .day-cell:hover { transform: translateY(-2px); box-shadow: var(--ai-shadow-2); }
-.ai-page .day-cell.today { background: var(--ai-gradient-surface); border-color: var(--ai-indigo); box-shadow: var(--ai-shadow-1); }
-.ai-page .cal-scope,
-.ai-page .calendar-grid,
-.ai-page .event-panel,
-.ai-page .event-mgr { background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); backdrop-filter: var(--ai-glass-blur); border-radius: var(--ai-grid-2); }
-.ai-page .cll-tab.on,
-.ai-page .today-btn { background: var(--ai-gradient-brand); color: #fff; border-color: transparent; }
-.ai-page .cal-create-wrap { margin-top: var(--ai-grid-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ai-grid-2); }
-.ai-page .cal-create-entry { transition: transform var(--ai-motion-fast) var(--ai-ease-spring), box-shadow var(--ai-motion-fast) var(--ai-ease-spring); }
-.ai-page .cal-create-entry:hover { transform: translateY(-1px); box-shadow: var(--ai-shadow-1); }
-.ai-page .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ai-grid-2); padding: var(--ai-grid-2); border-radius: var(--ai-grid-2); background: var(--ai-glass-bg); border: 1px solid var(--ai-glass-border); }
-.ai-page .cal-create-label { display: flex; flex-direction: column; gap: var(--ai-grid-1); font-size: 12px; color: var(--text-secondary); }
-.ai-page .cal-create-input,
-.ai-page .cal-create-color { border: 1px solid var(--border-subtle); border-radius: var(--ai-grid-1); padding: 6px 10px; background: var(--ai-glass-bg); color: var(--text-primary); }
-.ai-page .cal-create-cancel { border: 1px solid var(--border-subtle); border-radius: var(--ai-grid-1); padding: 7px 12px; background: transparent; color: var(--text-secondary); }
+.page-shell.calendar-view { transition: background var(--duration-fast) var(--ease-out); }
+.page-shell .view-header { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); }
+.page-shell .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.page-shell .day-cell { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--space-2); min-height: 72px; transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.page-shell .day-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-elev-2); }
+.page-shell .day-cell.today { background: var(--surface); border-color: var(--brand); box-shadow: var(--shadow-elev-1); }
+.page-shell .cal-scope,
+.page-shell .calendar-grid,
+.page-shell .event-panel,
+.page-shell .event-mgr { background: var(--surface); border: 1px solid var(--hairline); backdrop-filter: none; border-radius: var(--space-4); }
+.page-shell .cll-tab.on,
+.page-shell .today-btn { background: var(--brand); color: #fff; border-color: transparent; }
+.page-shell .cal-create-wrap { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.page-shell .cal-create-entry { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+.page-shell .cal-create-entry:hover { transform: translateY(-1px); box-shadow: var(--shadow-elev-1); }
+.page-shell .cal-create-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); border-radius: var(--space-4); background: var(--surface); border: 1px solid var(--hairline); }
+.page-shell .cal-create-label { display: flex; flex-direction: column; gap: var(--space-2); font-size: 12px; color: var(--ink-secondary); }
+.page-shell .cal-create-input,
+.page-shell .cal-create-color { border: 1px solid var(--border-subtle); border-radius: var(--space-2); padding: 6px 10px; background: var(--surface); color: var(--ink); }
+.page-shell .cal-create-cancel { border: 1px solid var(--border-subtle); border-radius: var(--space-2); padding: 7px 12px; background: transparent; color: var(--ink-secondary); }
 </style>

@@ -13,7 +13,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     )
   }
 
-  const target = new URL('/login', baseURL)
+  // 前导斜杠的 '/login' 会丢弃 baseURL 的路径前缀（如 /oa4rust/），必须用相对形式并保证末尾斜杠
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`
+  const target = new URL('login', base)
   let response: Response
   try {
     response = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10_000) })

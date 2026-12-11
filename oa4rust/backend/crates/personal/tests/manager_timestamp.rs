@@ -15,7 +15,7 @@ const MARKER: &str = "O37C_MANAGER_TIMESTAMP_SIGNATURE";
 
 fn pool_to(dbname: &str) -> deadpool_postgres::Pool {
     let url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
     let mut cfg: deadpool_postgres::tokio_postgres::Config =
         url.parse().expect("DATABASE_URL 解析失败");
     cfg.dbname(dbname);

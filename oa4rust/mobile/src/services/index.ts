@@ -8,14 +8,14 @@
  * u2_router.rs / lib.rs 中的 .route 注册），与桌面端 E2E 实跑通过的流程端点一致
  * （/task/{id}/complete|reject、processplatform service/processing、
  * message im 族），确保移动端每个按钮打到真实存在的后端能力，而不是 404 的
- * "约定式"路径。类型（O2User）复用 @oa4rust/sdk 的既有契约。
+ * "约定式"路径。类型（OAUser）复用 @oa4rust/sdk 的既有契约。
  */
 
-import type { ApiResponse, O2User } from '@oa4rust/sdk'
+import type { ApiResponse, OAUser } from '@oa4rust/sdk'
 import { getApiBase, mapi } from './http'
 
 /**
- * 后端 o2server 兼容信封在分页列表端点附带顶层 count（本页条数；
+ * 后端分页信封在分页列表端点附带顶层 count（本页条数；
  * 见 shared::response::ActionResult::legacy_success）。sdk 的 ApiResponse
  * 未声明该字段，这里做最小扩展供列表页读取。
  */
@@ -32,11 +32,16 @@ export const authApi = {
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
     mapi.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
   logout: () => mapi.post<never>('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
-  who: () => mapi.get<O2User>('/authentication/who', { requireAuth: false }),
+  who: () => mapi.get<OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => mapi.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
   captcha: () => mapi.get<{ image: string; id: string }>('/authentication/captcha', { requireAuth: false }),
-  // PUT /person/password（o2server PasswordAction 契约，desktop Personal.vue 同端点）
+  // PUT /person/password（修改密码 API 契约，desktop Personal.vue 同端点）
   changePassword: (data: { oldPassword: string; newPassword: string }) => mapi.put<never>('/person/password', data),
+  // GET /personal/info：个人资料原始值（personal_extend routes.rs:34 → personal::get_info）
+  info: () => mapi.get<{ name?: string; mobile?: string; email?: string; icon?: string }>('/personal/info'),
+  // PUT /personal/update：省略字段保留原值、空串才是清空（personal.rs update_info），调用方只传脏字段
+  updateProfile: (data: { name?: string; mobile?: string; email?: string }) =>
+    mapi.put<never>('/personal/update', data),
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -87,6 +92,12 @@ export const processApi = {
     list(
       mapi.post<ProcessWorkRow[]>(`/processplatform/assemble/surface/work/list/my/paging/${page}/size/${size}`, {}),
     ),
+  /**
+   * 抄送我的（x_read 真源，按登录人过滤）。信封 legacy_success：
+   * data 是当前页数组，count 只是当前页行数（t52 教训），不是总数；是否到底看 rows.length。
+   */
+  readList: (page: number, size: number) =>
+    list(mapi.get<ProcessTaskRow[]>(`/processplatform/assemble/surface/read/list/my/paging/${page}/size/${size}`)),
   /** 审批通过：任务置 completed，自动认领下一活动或收尾工作。后端仅读 opinion。 */
   completeTask: (taskId: string, payload?: Omit<TaskActionPayload, 'action'>) =>
     mapi.post<never>(
@@ -111,7 +122,7 @@ export const processApi = {
   /** 流程定义（用于取绑定表单 flag）。 */
   getProcess: (processId: string) =>
     mapi.get<Record<string, unknown>>(`/processplatform/assemble/designer/get/${processId}`),
-  /** 表单定义（O2OA moduleList JSON；移动端做简版渲染）。 */
+  /** 表单定义（moduleList JSON；移动端做简版渲染）。 */
   getForm: (formFlag: string) => mapi.get<Record<string, unknown>>(`/form/${formFlag}`),
   /** 发起：创建工作实例，返回 work id（与桌面 submitStart 一致）。 */
   startWork: (processId: string, title: string) =>
@@ -142,67 +153,7 @@ export const processApi = {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 消息（IM 会话 / 收发）
 // ─────────────────────────────────────────────────────────────
-export interface ConversationRow {
-  id: string
-  name?: string
-  type?: string
-  lastMessage?: string
-  [key: string]: unknown
-}
-export interface MessageRow {
-  id: string
-  conversationId?: string
-  content?: string
-  sender?: string
-  type?: string
-  createTime?: string
-  [key: string]: unknown
-}
-
-/**
- * 取消息行所属会话 ID。返回空串表示无会话归属。
- */
-export function messageConversationId(row: Record<string, unknown>): string {
-  const plain = row.conversationId
-  return typeof plain === 'string' ? plain : ''
-}
-
-export const messageApi = {
-  conversationList: () =>
-    list(mapi.get<ConversationRow[]>('/message/assemble/communicate/im/conversation/list/my')),
-  /** 会话内消息历史（后端按 body.conversationId 过滤）。 */
-  msgHistory: (conversationId: string, page: number, size: number) =>
-    list(
-      mapi.post<MessageRow[]>(`/message/assemble/communicate/im/msg/list/${page}/size/${size}`, {
-        conversationId,
-      }),
-    ),
-  /** 真实写入 x_message（sent=true 表示落库成功）。 */
-  send: (conversationId: string, content: string, sender: string) =>
-    mapi.post<{ sent?: boolean }>('/message/assemble/communicate/im/msg', {
-      conversationId,
-      content,
-      sender,
-      type: 'text',
-    }),
-  markRead: (conversationId: string) =>
-    mapi.post(`/message/assemble/communicate/im/conversation/${conversationId}/read`, undefined),
-  /**
-   * 发起单聊：后端 im_conversation 创建一条 type=single 会话并返回新会话 id。
-   * 传对方姓名作为会话名；随后用 send() 在该会话内发消息即可。
-   */
-  startConversation: (name: string) =>
-    mapi.post<{ id?: string; name?: string; type?: string; created?: boolean }>(
-      '/message/assemble/communicate/im/conversation',
-      {
-        name,
-        type: 'single',
-      },
-    ),
-}
-
 // ─────────────────────────────────────────────────────────────
 // 文件 / 文档
 // ─────────────────────────────────────────────────────────────
@@ -303,6 +254,22 @@ export interface PersonRow {
   email?: string
   [key: string]: unknown
 }
+/** 团队写路由（POST/DELETE /org/team/members、PUT /org/team/leader）的成功信封字段。 */
+export interface TeamWriteResult {
+  leaderId?: string
+  added?: number
+  skipped?: number
+  removed?: number
+  previousLeaderId?: string
+  moved?: number
+  [key: string]: unknown
+}
+
+/** 团队写路由的 personList 归一：单个 flag 与数组都接受，去掉空值（后端要求非空字符串数组）。 */
+function teamFlags(personList: string | string[] | undefined): string[] {
+  const raw = Array.isArray(personList) ? personList : personList === undefined ? [] : [personList]
+  return raw.filter((flag): flag is string => typeof flag === 'string' && flag.trim() !== '')
+}
 
 export interface UnitRow {
   id?: string
@@ -323,12 +290,12 @@ export const orgApi = {
     list(mapi.post<PersonRow[]>('/organization/assemble/control/person/list/like/mockputtopost', { key })),
   /** 人员详情。 */
   personDetail: (flag: string) => mapi.get<PersonRow>(`/organization/assemble/control/person/${flag}`),
-  /** 单位清单（阶段 G / F1：通讯录组织维度）。 */
-  unitList: () => list(mapi.get<UnitRow[]>('/unit/list/all')),
+  /** 单位清单（对象数组 id/name/parentId/level；/unit/list/all 只回裸 id 字符串，无法渲染名称）。 */
+  unitList: () => list(mapi.get<UnitRow[]>('/unit/list/all/object')),
   /** 单位树（后端此路由仅注册 POST）。 */
   unitTree: () => list(mapi.post<UnitRow[]>('/unit/list/unit/tree', {})),
-  /** 群组清单（group/list/like 返回全部群组，无需 flag）。 */
-  groupList: () => list(mapi.get<NamedRow[]>('/organization/assemble/control/group/list/like')),
+  /** 群组清单（走 o2 mockputtopost 别名 GET；直连 /group/list/like 需要 JSON body，GET 会 415）。 */
+  groupList: () => list(mapi.get<NamedRow[]>('/organization/assemble/control/group/list/like/mockputtopost')),
   /** 某群组的下级（嵌套）。 */
   groupSubNested: (flag: string) =>
     list(mapi.get<NamedRow[]>(`/organization/assemble/control/group/list/${flag}/sub/nested`)),
@@ -344,6 +311,31 @@ export const orgApi = {
   /** 按单位嵌套查人员（含下级单位）。 */
   personByUnitNested: (unitList: string[]) =>
     list(mapi.post<PersonRow[]>('/person/list/unit/sub/nested/object', { unitList })),
+  /** 团队归属成员：后端 GET /org/team/members 按当前会话 person_unique 的 leader_id/team_name 过滤，无归属返回空数组。 */
+  teamMembers: async () => {
+    const res = await mapi.get<{ members?: PersonRow[] }>('/org/team/members')
+    return { ...res, data: Array.isArray((res as any)?.data?.members) ? (res as any).data.members : [] }
+  },
+  /** 团队加成员（POST /org/team/members；personList 为人员 id/name，teamName 仅显示名）。 */
+  teamAddMembers: (personList: string | string[], opts?: { teamName?: string; leaderId?: string }) =>
+    mapi.post<TeamWriteResult>('/org/team/members', {
+      personList: teamFlags(personList),
+      ...(typeof opts?.teamName === 'string' && opts.teamName ? { teamName: opts.teamName } : {}),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
+  /** 团队移出成员（DELETE /org/team/members，body.personList 必填；DELETE 也支持 JSON 体）。 */
+  teamRemoveMembers: (personList: string | string[], opts?: { leaderId?: string }) =>
+    mapi.deleteWithBody<TeamWriteResult>('/org/team/members', {
+      personList: teamFlags(personList),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
+  /** 转移团队负责人（PUT /org/team/leader，newLeaderId 必填）。 */
+  teamSetLeader: (newLeaderId: string, opts?: { teamName?: string; leaderId?: string }) =>
+    mapi.put<TeamWriteResult>('/org/team/leader', {
+      newLeaderId,
+      ...(typeof opts?.teamName === 'string' && opts.teamName ? { teamName: opts.teamName } : {}),
+      ...(typeof opts?.leaderId === 'string' && opts.leaderId ? { leaderId: opts.leaderId } : {}),
+    }),
   /** 全量人员（o2 全量对象查询）。 */
   personAll: () => list(mapi.get<PersonRow[]>('/person/list/all/object')),
   /** 最近登录人员（活跃度）。 */
@@ -367,49 +359,6 @@ export interface AnnRow {
 export const annApi = {
   /** 公告列表（create_time 倒序，后端实表 x_ai_ann）。 */
   list: () => list(mapi.get<AnnRow[]>('/ai/assemble/control/ann/list')),
-}
-
-// ─────────────────────────────────────────────────────────────
-// 会议（阶段 G / F2：我的会议 + 接受/拒绝/确认/签到）
-//
-// 全部对齐 meeting_assemble_control 已注册路由（见 routes.rs）。
-// ─────────────────────────────────────────────────────────────
-export interface MeetingRow {
-  id: string
-  title?: string
-  name?: string
-  startTime?: string
-  endTime?: string
-  status?: string
-  buildingId?: string
-  roomId?: string
-  [key: string]: unknown
-}
-
-export const meetingApi = {
-  /** 我申请/参与的会议（分页）。 */
-  applied: (page: number, size: number) =>
-    list(mapi.get<MeetingRow[]>(`/meeting/assemble/control/meeting/list/apply/${page}/size/${size}`)),
-  /** 待我接受的邀请。 */
-  invitedWait: () => list(mapi.get<MeetingRow[]>('/meeting/assemble/control/meeting/list/invited/wait')),
-  /** 待我确认（已接受、待确认）。 */
-  waitConfirm: () => list(mapi.get<MeetingRow[]>('/meeting/assemble/control/meeting/list/wait/confirm')),
-  /** 未来 N 天会议。 */
-  comingDay: (count: number) =>
-    list(mapi.get<MeetingRow[]>(`/meeting/assemble/control/meeting/list/coming/day/${count}`)),
-  detail: (id: string) => mapi.get<MeetingRow>(`/meeting/assemble/control/meeting/${id}`),
-  /** 接受邀请。 */
-  accept: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/accept`, null),
-  /** 拒绝邀请。 */
-  reject: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/reject`, null),
-  /** 确认出席。 */
-  confirmAllow: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/confirm/allow`, null),
-  /** 确认缺席。 */
-  confirmDeny: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/confirm/deny`, null),
-  /** 签到。 */
-  checkin: (id: string) => mapi.post<never>(`/meeting/assemble/control/meeting/${id}/checkin`, null),
-  /** 签到码（二维码内容）。 */
-  checkinCode: (id: string) => mapi.get<{ code?: string }>(`/meeting/assemble/control/meeting/${id}/checkin/code`),
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -456,6 +405,12 @@ export const calendarApi = {
     mapi.post<CalendarEventRow>('/calendar/event/create', payload),
   /** 删除事件（core calendar，body: id）。 */
   coreEventRemove: (id: string) => mapi.post<CalendarEventRow>('/calendar/event/remove', { id }),
+  // 与 myCalendars 的 list/my 同源（CAL_CALENDAR）：改名/删除都走 calendar crate 的 update/remove，
+  // 不绕 calendar_assemble_control 控制面（该处 update 是 405、ismanager 是 404）。
+  /** 改名个人日历（body: id/name；后端按 createor 校验属主）。 */
+  rename: (calendarId: string, name: string) => mapi.post<CalendarRow>('/calendar/calendar/update', { id: calendarId, name }),
+  /** 删除个人日历（body: id；后端把 status 置 CLOSED）。 */
+  remove: (calendarId: string) => mapi.post<CalendarRow>('/calendar/calendar/remove', { id: calendarId }),
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -483,7 +438,9 @@ export const queryviewApi = {
     mapi.get<Record<string, unknown>>(`/queryview/execute/v2/${view}/${id}/${page}/${size}`),
   /** 视图 + 数据一次性返回。 */
   bundle: (view: string, id: string) => mapi.get<Record<string, unknown>>(`/queryview/bundle/${view}/${id}`),
-  bundleV2: (view: string, id: string) => mapi.get<Record<string, unknown>>(`/queryview/bundle/v2/${view}/${id}`),
+  /** 后端仅注册 POST /queryview/bundle/v2/{view}（body 可带 id），与桌面 queryViewApi 同形。 */
+  bundleV2: (view: string, id?: string) =>
+    mapi.post<Record<string, unknown>>(`/queryview/bundle/v2/${view}`, id ? { id } : {}),
   /** 查询清单。 */
   list: () => list(mapi.get<Record<string, unknown>[]>('/queryview/list')),
 }
@@ -515,32 +472,9 @@ export const recycleApi = {
   empty: () => mapi.delete<never>('/recycle/empty', { discardResponse: true }),
 }
 
-export const bbsApi = {
-  /** 移动端论坛首页：最新 20 条主题（o2 移动契约 mobile/view/all）。 */
-  mobileViewAll: () => list(mapi.get<Record<string, unknown>[]>('/bbs/assemble/control/mobile/view/all')),
-  /** 主题详情（bbs routes.rs subject_view_id；data 为空 = 主题不存在/已删）。 */
-  subjectView: (id: string) => mapi.get<Record<string, unknown>>(`/bbs/assemble/control/subject/view/${id}`),
-  /** 主题回帖列表（reply_list_sub_id，create_time ASC）。 */
-  replyList: (topicId: string) =>
-    list(mapi.get<Record<string, unknown>[]>(`/bbs/assemble/control/reply/list/sub/${topicId}`)),
-  /** 发表回帖（create_reply：topicId/subjectId 同义，作者缺省取登录人）。 */
-  replyCreate: (data: { topicId: string; content: string }) =>
-    mapi.post<{ id: string }>('/bbs/assemble/control/reply/create', data),
-  /** 发表主题（create_topic：author 缺省回退 creator，section 缺省回退 forumId）。 */
-  topicCreate: (data: { forumId: string; title: string; content: string; creator: string }) =>
-    mapi.post<{ id: string }>('/bbs/assemble/control/topic/create', data),
-  /** 版块清单（forum_view_all，发帖选版块用）。 */
-  forumList: () => list(mapi.get<Record<string, unknown>[]>('/bbs/assemble/control/forum/view/all')),
-}
-
 export const searchApi = {
   /** 全局检索（queryview，后端仅注册 POST，读取键为 key）。 */
   global: (keyword: string) => list(mapi.post<Record<string, unknown>[]>('/queryview/search', { key: keyword })),
-  /** 论坛主题检索（x_bbs_topic 现役表；原打遗留 bbs_subject_info 表——当前无写入路径恒空）。 */
-  bbsSubject: (keyword: string) =>
-    list(
-      mapi.put<Record<string, unknown>[]>('/bbs/assemble/control/subject/search/list/page/1/count/20', { keyword }),
-    ),
 }
 
 export const statisticsApi = {
@@ -628,42 +562,122 @@ export const collectApi = {
   list: () => list(mapi.get<Record<string, unknown>[]>('/program/collect/list')),
   /** 删除收藏（collect_delete，crud 软删）。 */
   remove: (id: string) => mapi.delete<never>(`/program/collect/delete/${id}`, { discardResponse: true }),
+  /**
+   * 新建收藏（collect_create）：同 person 同 url 的未删行幂等复用，
+   * data.created 区分新建（true）与已存在（false）；title/url 不合法时 400 中文原因由 http 层原样抛出。
+   */
+  create: (payload: { title: string; url: string }) =>
+    mapi.post<{ created?: boolean; id?: string } & Record<string, unknown>>('/program/collect', payload),
+}
+
+// ─────────────────────────────────────────────────────────────
+// 消息中心（message / message_assemble_communicate；t91 H5）
+// ─────────────────────────────────────────────────────────────
+/** 当前登录人的即时消息行（后端已按会话人过滤）。 */
+export interface MessageRow {
+  id?: string
+  conversationId?: string
+  consume?: string
+  content?: string
+  sender?: string
+  type?: string
+  createTime?: string
+  /** 收件箱逐条已读态：由后端按 per-person 水位 last_read_time 算出。 */
+  isRead?: boolean
+  [key: string]: unknown
+}
+
+/**
+ * 消息中心门面（t125：接 t123 的收件箱读面）。
+ * - 收件箱 = 「我是会话成员的消息」：后端按 x_message_conversation_member 收窄、admin 不特赦；
+ *   已读态是 per-person 水位（x_message_conversation_ext.last_read_time），不是全局 consumed 列。
+ * - 本模块不依赖 store/session（session 反向依赖本模块，静态引入会成环）：身份来自后端会话。
+ * - unreadCount 的可选 consume 参数仅为兼容旧调用形态而保留，传入时忽略（禁止写死消费组）。
+ */
+export const messageApi = {
+  unreadCount: (_consume?: string) =>
+    mapi.get<{ count?: number; person?: string }>('/message/assemble/communicate/message/inbox/unread/count'),
+  listMine: (count = 20) =>
+    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`),
+  markConversationRead: (conversationId: string) =>
+    mapi.post<{ updated?: number; person?: string }>(
+      '/message/assemble/communicate/message/inbox/read',
+      { conversationId },
+    ),
+  /** 历史端点：按消息 id 标记；收件箱已改按会话水位，页面不再调用它。 */
+  markRead: (id: string) => mapi.post<never>(`/message/mark_read/${encodeURIComponent(id)}`, {}),
+}
+
+// ─────────────────────────────────────────────────────────────
+// 草稿箱（PP_C_DRAFT；t110 H5）
+// ─────────────────────────────────────────────────────────────
+/** 草稿行：后端只投影 id/createTime/updateTime，详情另有 data（xdata JSON 投影）。 */
+export interface DraftRow {
+  id?: string
+  title?: string
+  processName?: string
+  createTime?: string
+  updateTime?: string
+  data?: Record<string, unknown>
+  [key: string]: unknown
+}
+
+/**
+ * 草稿箱门面（与桌面 draftService 同端点）。
+ * listMine 为 POST .../draft/list/my/paging/{page}/size/{size}：后端按会话人过滤，
+ * legacy_success 的 count 是总数（不是页长），page 从 1 开始（page_window 语义）。
+ * get 返回 { id, createTime, updateTime, data }，data 供后续「继续编辑」回填。
+ */
+export const draftApi = {
+  listMine: (page: number, size: number) =>
+    list(
+      mapi.post<DraftRow[]>(`/processplatform/assemble/surface/draft/list/my/paging/${page}/size/${size}`, {}),
+    ),
+  get: (id: string) =>
+    mapi.get<Record<string, unknown>>(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`),
+  remove: (id: string) =>
+    mapi.delete<never>(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`, { discardResponse: true }),
 }
 
 /**
  * 内容审核门面（与桌面端 ContentReviewView 同口径）：
  * 列表 POST /document/filter/list/1/size/50/manager；
  * 通过 PUT /document/publish/{id}；退回 PUT /document/publish/{id}/cancel。
+ * 退回意见非空时改走 PUT /document/publish/{id}/cancel/review：后端先把 opinion
+ * 写入 x_cms_review_audit 再撤回（document_u2_publish_cancel_review），避免意见被丢弃。
  */
 export const contentCenter = {
   listForReview: () =>
     list(mapi.post<Record<string, unknown>[]>('/document/filter/list/1/size/50/manager', {})),
   approve: (id: string) =>
     mapi.put<Record<string, unknown>>(`/document/publish/${id}`, {}),
-  reject: (id: string) =>
-    mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel`, {}),
+  reject: (id: string, opinion?: string) => {
+    const reason = opinion?.trim()
+    return reason
+      ? mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel/review`, { opinion: reason })
+      : mapi.put<Record<string, unknown>>(`/document/publish/${id}/cancel`, {})
+  },
 }
 
 export const apis = {
   auth: authApi,
   process: processApi,
-  message: messageApi,
   file: fileApi,
   attendance: attendanceApi,
   org: orgApi,
   ann: annApi,
   general: generalApi,
-  meeting: meetingApi,
   calendar: calendarApi,
   portal: portalApi,
   queryview: queryviewApi,
   cms: cmsApi,
   recycle: recycleApi,
   search: searchApi,
-  bbs: bbsApi,
   statistics: statisticsApi,
   push: pushApi,
   collect: collectApi,
+  message: messageApi,
+  draft: draftApi,
   contentCenter,
 }
 

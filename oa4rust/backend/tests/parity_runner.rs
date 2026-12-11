@@ -12,15 +12,15 @@
 //!    baseline corpus.
 //!
 //! 2. **VERIFY** (`parity_verify`): loads the recorded oa4rust baseline and,
-//!    if an o2server corpus dir `tests/parity/corpus-o2server/` exists
-//!    (external TODO — o2server is NOT available in this environment), replays
+//!    if a reference corpus dir `tests/parity/corpus-reference/` exists
+//!    (external TODO — the reference stack is NOT available in this environment), replays
 //!    a field-by-field contract diff via [`diff`]. Endpoints missing on either
 //!    side, status mismatches, and value divergences are collected and
-//!    reported. When the o2server corpus is absent the test skips cleanly with
-//!    a clear TODO, so it is safe to run in CI without o2server.
+//!    reported. When the reference corpus is absent the test skips cleanly with
+//!    a clear TODO, so it is safe to run in CI without the reference stack.
 //!
 //! The `diff` routine is the real, compilable comparison primitive; the only
-//! missing piece for a full takeover verification is the o2server corpus.
+//! missing piece for a full takeover verification is the reference corpus.
 //!
 //! Run:
 //! ```bash
@@ -36,9 +36,9 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
-/// Compare two response corpora (oa4rust vs o2server) field-by-field.
+/// Compare two response corpora (oa4rust vs reference) field-by-field.
 ///
-/// Returns a list of human-readable difference descriptions. The o2server
+/// Returns a list of human-readable difference descriptions. The reference
 /// side is currently a TODO on the caller's side; this function is the real,
 /// compilable comparison primitive.
 pub fn diff(a: &Value, b: &Value) -> Vec<String> {
@@ -60,11 +60,11 @@ fn diff_impl(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
                 match (ao.get(k), bo.get(k)) {
                     (Some(av), Some(bv)) => diff_impl(av, bv, &child, out),
                     (Some(_), None) => out.push(format!(
-                        "{}: present in oa4rust, missing in o2server",
+                        "{}: present in oa4rust, missing in reference",
                         child
                     )),
                     (None, Some(_)) => out.push(format!(
-                        "{}: missing in oa4rust, present in o2server",
+                        "{}: missing in oa4rust, present in reference",
                         child
                     )),
                     (None, None) => {}
@@ -74,7 +74,7 @@ fn diff_impl(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
         (Value::Array(aa), Value::Array(ba)) => {
             if aa.len() != ba.len() {
                 out.push(format!(
-                    "{}: array length differs (oa4rust={}, o2server={})",
+                    "{}: array length differs (oa4rust={}, reference={})",
                     path,
                     aa.len(),
                     ba.len()
@@ -87,7 +87,7 @@ fn diff_impl(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
         (av, bv) => {
             if av != bv {
                 out.push(format!(
-                    "{}: value differs (oa4rust={:?}, o2server={:?})",
+                    "{}: value differs (oa4rust={:?}, reference={:?})",
                     path, av, bv
                 ));
             }
@@ -146,7 +146,7 @@ fn parity_record() {
         let auth_header = format!("Bearer {}", token);
 
         // 跨模块已知可用（无路径参数）的只读端点，录制 oa4rust 基线响应。
-        // 带路径参数的端点（如 /ai/file/{id}/download）需种子数据，留待 o2server 语料齐备后扩展。
+        // 带路径参数的端点（如 /ai/file/{id}/download）需种子数据，留待参考语料齐备后扩展。
         let endpoints: Vec<(&str, &str, &str)> = vec![
             (
                 "cms_document_list",
@@ -215,22 +215,22 @@ fn parity_record() {
     });
 }
 
-/// Verify the recorded oa4rust baseline against an o2server corpus.
+/// Verify the recorded oa4rust baseline against a reference corpus.
 ///
 /// This is the contract-diff half of U4.1. It does NOT need a running server
 /// (the oa4rust baseline is already recorded). It loads
 /// `tests/parity/corpus/oa4rust-<name>.json` and, when
-/// `tests/parity/corpus-o2server/` exists, replays a field-by-field diff per
+/// `tests/parity/corpus-reference/` exists, replays a field-by-field diff per
 /// endpoint via [`diff`].
 ///
-/// o2server is NOT available in this environment, so the o2server corpus is an
+/// the reference stack is NOT available in this environment, so the reference corpus is an
 /// external TODO. When it is absent the test skips cleanly (no false failure in
 /// CI) and prints the exact next step for a human to provide the corpus.
-#[ignore = "requires a running PostgreSQL server + o2server corpus"]
+#[ignore = "requires a running PostgreSQL server + reference corpus"]
 #[test]
 fn parity_verify() {
     let baseline_dir = Path::new("tests/parity/corpus");
-    let o2_dir = Path::new("tests/parity/corpus-o2server");
+    let o2_dir = Path::new("tests/parity/corpus-reference");
 
     let baseline = load_corpus(baseline_dir);
     assert!(
@@ -240,9 +240,9 @@ fn parity_verify() {
 
     if !o2_dir.exists() {
         println!(
-            "SKIP parity_verify: o2server corpus dir {:?} not found.\n\
-             \x20  External TODO — provide o2server responses under \
-             tests/parity/corpus-o2server/oa4rust-<name>.json (same schema as \
+            "SKIP parity_verify: reference corpus dir {:?} not found.\n\
+             \x20  External TODO — provide reference responses under \
+             tests/parity/corpus-reference/oa4rust-<name>.json (same schema as \
              the oa4rust baseline) to enable contract diff.",
             o2_dir
         );
@@ -256,7 +256,7 @@ fn parity_verify() {
         let o2_rec = match o2.get(name) {
             Some(r) => r,
             None => {
-                findings.push(format!("{}: present in oa4rust, missing in o2server", name));
+                findings.push(format!("{}: present in oa4rust, missing in reference", name));
                 continue;
             }
         };
@@ -264,7 +264,7 @@ fn parity_verify() {
         let o2_status = o2_rec.get("status").and_then(|v| v.as_u64()).unwrap_or(0);
         if base_status != o2_status {
             findings.push(format!(
-                "{}: status differs (oa4rust={}, o2server={})",
+                "{}: status differs (oa4rust={}, reference={})",
                 name, base_status, o2_status
             ));
         }
@@ -274,13 +274,13 @@ fn parity_verify() {
     }
     for name in o2.keys() {
         if !baseline.contains_key(name) {
-            findings.push(format!("{}: present in o2server, missing in oa4rust", name));
+            findings.push(format!("{}: present in reference, missing in oa4rust", name));
         }
     }
 
     if findings.is_empty() {
         println!(
-            "parity_verify: OK — {} endpoints contract-matched between oa4rust and o2server",
+            "parity_verify: OK — {} endpoints contract-matched between oa4rust and reference",
             baseline.len()
         );
     } else {

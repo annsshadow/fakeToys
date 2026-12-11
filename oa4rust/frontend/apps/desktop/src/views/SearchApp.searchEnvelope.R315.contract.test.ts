@@ -15,8 +15,10 @@ const src = readFileSync(fileURLToPath(new URL('./SearchApp.vue', import.meta.ur
 function doSearchBody(source: string): string {
   const start = source.indexOf('async function doSearch()')
   expect(start, '未找到 doSearch 函数').toBeGreaterThan(-1)
-  const next = source.indexOf('async function loadSearchTwin()', start)
-  return source.slice(start, next > -1 ? next : source.indexOf('</script>', start))
+  // t11：doSearch 的切片边界改为「下一个顶层 function 声明」，不再依赖已删除的 loadSearchTwin 锚点。
+  const rest = source.slice(start + 1)
+  const next = /\n(?:async )?function \w+\(/.exec(rest)
+  return source.slice(start, next ? start + 1 + next.index : source.indexOf('</script>', start))
 }
 
 describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {

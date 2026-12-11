@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! plan002 U2 — calendar_assemble_control 端点闭合（对照 x_calendar_assemble_control
-//! o2server 全集 31 条，第 1 批 7 条见下文，本文件补齐剩余 24 条）。
+//! 契约全集 31 条，第 1 批 7 条见下文，本文件补齐剩余 24 条）。
 //!
 //! 分层约定（沿用 bbs/cms U2 先例）：
 //! - 读操作公开（list/public、{id} 详情、setting 列表、follow 查询）；
@@ -412,7 +412,7 @@ pub async fn calendar_follow_get(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get("c");
-    // W12 收敛：对齐 o2server ActionFollowCalendar——Wo extends WrapOutBoolean（仅 value 键）
+    // W12 收敛：对齐 ActionFollowCalendar 契约——Wo extends WrapOutBoolean（仅 value 键）
     Ok(Json(ActionResult::success(json!({ "value": count > 0 }))))
 }
 
@@ -431,7 +431,7 @@ pub async fn calendar_follow_cancel(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    // W12 收敛：对齐 o2server ActionFollowCalendarCancel——WrapOutBoolean（仅 value 键）
+    // W12 收敛：对齐 ActionFollowCalendarCancel 契约——WrapOutBoolean（仅 value 键）
     Ok(Json(ActionResult::success(json!({ "value": n > 0 }))))
 }
 
@@ -1142,6 +1142,48 @@ pub async fn message_create(
         "title": title,
         "person": person,
     }))))
+}
+
+/// GET /calendar_assemble_control/message/list
+///
+/// 留言读端（t14）：此前只有 message_create 写 cal_message，calendar crate 内零 SELECT。
+/// 归属门：必须带会话，只返回 person = 会话身份的留言。
+pub async fn message_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> ApiResult {
+    let sess = require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+
+    let rows = client
+        .query(
+            "SELECT id, calendar_id, title, body, person, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') AS create_time \
+             FROM cal_message WHERE person = $1 ORDER BY create_time DESC, id DESC",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            json!({
+                "id": row.get::<_, String>("id"),
+                "calendarId": row.get::<_, Option<String>>("calendar_id"),
+                "title": row.get::<_, Option<String>>("title"),
+                "body": row.get::<_, Option<String>>("body"),
+                "person": row.get::<_, Option<String>>("person"),
+                "createTime": row.get::<_, Option<String>>("create_time"),
+            })
+        })
+        .collect();
+
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 /// POST /calendar_assemble_control/setting —— 创建设置

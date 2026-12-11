@@ -34,7 +34,7 @@ function a11yAttrs(l: string): void {
 
 describe('R550 H5 日历页伪按钮键盘可达契约', () => {
   it('范围页签 v-for 补 a11y 属性并复用 switchRange', () => {
-    const tabs = linesWith(cal, 'class="tab ai-brand-fill"')
+    const tabs = linesWith(cal, 'class="o2-tab"')
     expect(tabs.length).toBe(1)
     const l = tabs[0]
     a11yAttrs(l)
@@ -68,7 +68,7 @@ describe('R550 H5 日历页伪按钮键盘可达契约', () => {
   })
 
   it('两处 retry 补 a11y 属性并复用 load', () => {
-    const retries = linesWith(cal, 'class="retry-btn"')
+    const retries = linesWith(cal, 'class="o2-retry"')
     expect(retries.length).toBe(2)
     retries.forEach((l: string) => {
       a11yAttrs(l)

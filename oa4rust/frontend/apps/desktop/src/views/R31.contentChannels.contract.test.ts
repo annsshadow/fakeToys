@@ -18,9 +18,9 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 const tpl = () => { const t = src(); return t.slice(t.indexOf('<template>'), t.lastIndexOf('</template>')) }
 
-const A_OPEN = '<section class="glass-card overview-section" role="region" aria-label="栏目概览">'
-const B_OPEN = '<section class="glass-card list-section" role="region" aria-label="栏目列表">'
-const C_OPEN = '<section class="glass-card back-section" role="region" aria-label="返回内容中心">'
+const A_OPEN = '<section class="o2-card overview-section" role="region" aria-label="栏目概览">'
+const B_OPEN = '<section class="o2-card list-section" role="region" aria-label="栏目列表">'
+const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回内容中心">'
 function between(start: string, end: string): string {
   const text = tpl()
   const i = text.indexOf(start)
@@ -65,14 +65,11 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
   it('2 main.ts channels 路由真改 component，file redirect 1→0，旧 redirect 清零、58别名/login兜底零回归', () => {
     expect(MAIN_TS, 'channels 路由未改 component').toMatch(/path: '\/content\/channels',\s*name: 'ContentChannelsView',\s*component: \(\) => import\('\.\/views\/ContentChannelsView\.vue'\),\s*meta: \{ title: '内容中心 · 栏目' \}/)
     expect(MAIN_TS, 'channels 仍 redirect').not.toMatch(/path: '\/content\/channels',\s*redirect:/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 应降为 0').toBe(0)
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 条别名被改').toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    expect(MAIN_TS, '旧 /file 入口与 redirect 已裁撤').not.toContain("path: 'file'")
+    expect(MAIN_TS, 'process redirect 已清零').not.toContain('redirect: \'/process\'')
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(MAIN_TS, '旧 /file 入口一层 redirect 到 /content/files').toContain("{ path: 'file', redirect: '/content/files' }")
   })
 
   it('3 门面新增 listColumns() GET endpoint，Object.assign 只追加不改既有键', async () => {
@@ -80,7 +77,8 @@ describe('R31 PC 内容栏目视图：三区块 + 字段按名 + 门面真消费
     expect(aStart, 'contentCenterService 缺失').toBeGreaterThanOrEqual(0)
     const aEnd = FACADE_SRC.indexOf('\n}', aStart)
     const aBlock = FACADE_SRC.slice(aStart, aEnd)
-    expect(aBlock, 'listColumns 未新增').toMatch(/listColumns:\s*\(\)\s*=>\s*api\.get\('\/cms\/core\/entity\/column\/list'\)/)
+    expect(aBlock, 'listColumns 未新增').toMatch(/listColumns:\s*\(\)\s*=>/)
+    expect(aBlock, 'listColumns 端点/动词被改').toMatch(/api\.get\('\/cms\/core\/entity\/column\/list'\)/)
     for (const m of ['listDocuments', 'getArticleDetail', 'listFolders', 'listFiles', 'uploadFile', 'listForReview', 'review'])
       expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     for (const k of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService'])

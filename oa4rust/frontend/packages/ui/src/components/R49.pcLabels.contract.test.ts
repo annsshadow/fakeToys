@@ -5,8 +5,9 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * R49 PC 侧栏语义批：纯 label 文案更新，按导航项 path 定位，禁全局模糊匹配。
- * 每条改动须同时证明新文案存在 + 旧文案从该导航项归零；meta.title 不一致项同步。
+ * R49 PC 侧栏语义批：按唯一权威六域导航模型逐项断言 label 与路径。
+ * 裁撤域（/admin/operations、/admin/logs、/admin/programs 旧别名）已删除，
+ * 日志审计唯一权威路径为 /admin/log-viewer。
  */
 const navSrc = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
 const mainTs = readFileSync(resolve(import.meta.dirname, '../../../../apps/desktop/src/main.ts'), 'utf8')
@@ -28,19 +29,17 @@ function routeBlock(path: string): string {
 }
 
 const LABEL_CHANGES: ReadonlyArray<[string, string, string]> = [
-  ['/approval/done', '我已办理', '已办'],
-  ['/content/documents', '我的文档', '文档'],
-  ['/admin/operations', '运行概览', '运行总览'],
-  ['/admin/logs', '日志与审计', '日志'],
-  ['/admin/notifications', '通知与推送', '通知配置'],
-  ['/admin/programs', '程序与部署', '项目配置'],
+  ['/approval/done', '已办', '我已办理'],
+  ['/content/documents', '文档', '我的文档'],
+  ['/admin/log-viewer', '日志与审计', '日志'],
+  ['/admin/notifications', '推送运维', '通知设置'],
   ['/org/directory', '通讯录', '人员目录'],
-  ['/workbench/messages', '消息与通知', '我的消息'],
+  ['/workbench/messages', '消息', '消息与通知'],
   ['/content/channels', '栏目', '频道'],
 ]
 
 describe('R49 PC 侧栏语义批：导航 label 按项定位逐字生效', () => {
-  it('T-05~T-10 九项新 label 各自存在且旧 label 从对应项归零', () => {
+  it('按唯一权威模型逐项断言新 label 存在且旧 label 归零', () => {
     for (const [path, next, old] of LABEL_CHANGES) {
       const block = itemBlock(path)
       expect(block, path + ' 未使用新文案 ' + next).toContain("label: '" + next + "'")
@@ -48,34 +47,36 @@ describe('R49 PC 侧栏语义批：导航 label 按项定位逐字生效', () =>
     }
   })
 
-  it('T-09 账号管理保持稳定，不参与本批文案改动', () => {
+  it('账号管理保持稳定，不参与本批文案改动', () => {
     expect(itemBlock('/org/accounts')).toContain("label: '账号管理'")
   })
 
-  it('零路由变更：目标路由全集与五领域路径锚点原样', () => {
+  it('六域路径全集锚点原样；裁撤路径不再出现', () => {
     for (const p of [
-      '/approval/done', '/content/documents', '/admin/operations',
-      '/admin/logs', '/admin/notifications', '/admin/programs',
-      '/org/directory', '/workbench/messages', '/content/channels',
+      '/approval/done', '/content/documents', '/admin/log-viewer',
+      '/admin/notifications', '/org/directory', '/workbench/messages', '/content/channels',
     ]) {
       expect(navSrc, '导航路径被改: ' + p).toContain("path: '" + p + "'")
     }
     expect(navSrc).toContain("path: '/org/accounts'")
+    for (const p of ['/admin/operations', '/admin/logs', '/admin/programs', '/studio']) {
+      expect(navSrc, '裁撤路径残留 ' + p).not.toContain("path: '" + p + "'")
+    }
   })
 })
 
 describe('R49 页头 meta.title 与侧栏语义同步（按路由块定位）', () => {
-  it('文档与运行概览页头同步新文案；栏目页头已是目标文案无需改', () => {
+  it('权威路径页头同步新文案', () => {
     const titles: Array<[string, string]> = [
-      ['/content/documents', '内容中心 · 我的文档'],
-      ['/admin/operations', '运行概览'],
+      ['/content/documents', '内容中心 · 文档'],
+      ['/admin/log-viewer', '日志与审计'],
       ['/content/channels', '内容中心 · 栏目'],
     ]
     for (const [path, title] of titles) {
       const block = routeBlock(path)
       expect(block, path + ' meta.title 未同步为 ' + title).toContain("title: '" + title + "'")
     }
-    expect(routeBlock('/content/documents'), '旧文档页头残留').not.toContain("title: '内容中心 · 文档'")
-    expect(routeBlock('/admin/operations'), '旧运行总览页头残留').not.toContain("title: '系统运行概览'")
+    expect(routeBlock('/content/documents'), '旧文档页头残留').not.toContain("title: '内容中心 · 我的文档'")
+    expect(routeBlock('/admin/log-viewer'), '旧日志页头残留').not.toContain("title: '运行概览'")
   })
 })

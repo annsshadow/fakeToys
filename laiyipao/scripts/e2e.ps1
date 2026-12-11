@@ -48,7 +48,7 @@ if (-not $env:PGPASSWORD) { $env:PGPASSWORD = '' }
 
 Step "0. 重建数据库（保证从干净状态验收）"
 # ⚠️ -d postgres 是必需的：psql 不指定库时默认连「与用户名同名」的库，
-# 而多数部署里那个库不存在（本机 o2server 用户就没有 o2server 库）。
+# 而多数部署里那个库不存在（本机数据库用户就没有同名库）。
 # 症状是「无法创建数据库」，而真实原因是连接本身就没建立 ——
 # 与「端口不对」看起来一模一样，排查会跑偏。
 & psql -h 127.0.0.1 -p $pgPort -U $pgUser -d postgres -c "DROP DATABASE IF EXISTS laiyipao;" 2>&1 | Out-Null

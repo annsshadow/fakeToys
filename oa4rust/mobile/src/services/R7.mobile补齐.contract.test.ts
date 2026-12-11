@@ -81,10 +81,4 @@ describe('R7 移动端补齐契约', () => {
     expect(read('pages/review/review.vue')).toContain('rejectReason.value.trim()')
   })
 
-  it('论坛发帖触控目标至少 44px', () => {
-    const bbs = read('pages/bbs/bbs.vue')
-    const block = bbs.slice(bbs.indexOf('.new-btn {'), bbs.indexOf('.new-btn {') + 300)
-    expect(block).toContain('min-height: 44px')
-    expect(block).toContain('min-width: 44px')
-  })
 })

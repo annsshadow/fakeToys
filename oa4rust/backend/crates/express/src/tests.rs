@@ -429,4 +429,136 @@ mod tests {
             ),
         }
     }
+
+    /// t17：订阅归属与读端往返（真库）。
+    ///
+    /// xid 是行身份（与 id 同值），不是人员键；归属写在 creator_person（会话身份）。
+    /// 读端只返回本人订阅，按 create_time 倒序，空集合返回空数组。
+    #[tokio::test]
+    async fn subscribe_list_roundtrip_and_owner_scope_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skip: PG unavailable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = shared::db::acquire(&pool).await.unwrap();
+        let owner = "t17-owner";
+        let stranger = "t17-stranger";
+        client
+            .execute(
+                "DELETE FROM x_express_subscribe WHERE creator_person IN ($1, $2)",
+                &[&owner, &stranger],
+            )
+            .await
+            .unwrap();
+
+        let owner_app = crate::router(pool.clone())
+            .layer(axum::Extension(shared::testing::test_session(owner)));
+        let stranger_app = crate::router(pool.clone())
+            .layer(axum::Extension(shared::testing::test_session(stranger)));
+
+        // 空集合先验：本人无订阅时返回空数组，而不是 500 或全表。
+        let list = |app: axum::Router| async move {
+            let response = app
+                .oneshot(
+                    Request::builder()
+                        .uri("/express/subscribe/list")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap()
+        };
+        let empty = list(owner_app.clone()).await;
+        assert_eq!(empty["type"], "success");
+        assert_eq!(empty["data"]["count"].as_i64(), Some(0));
+        assert_eq!(empty["data"]["data"].as_array().unwrap().len(), 0);
+
+        for (code, company, callback) in [
+            ("T17-A", "SF", "http://example.com/a"),
+            ("T17-B", "JD", "http://example.com/b"),
+        ] {
+            let body = serde_json::json!({
+                "code": code, "company": company, "callback": callback
+            })
+            .to_string();
+            let response = owner_app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri("/express/subscribe")
+                        .method("POST")
+                        .header("content-type", "application/json")
+                        .body(Body::from(body))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+        }
+
+        // 归属列落库：creator_person = 会话身份；xid = id（行身份，不是人员键）。
+        let rows = client
+            .query(
+                "SELECT id, xid, creator_person FROM x_express_subscribe WHERE creator_person = $1 ORDER BY \"xtrackingNumber\"",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 2);
+        for row in &rows {
+            assert_eq!(row.get::<_, String>("creator_person"), owner);
+            assert_eq!(row.get::<_, String>("xid"), row.get::<_, String>("id"));
+        }
+
+        // 让 A 的时间明确更晚，使倒序断言确定，而不是靠同微秒下的运气。
+        client
+            .execute(
+                "UPDATE x_express_subscribe SET create_time = NOW() + interval '1 hour' WHERE creator_person = $1 AND \"xtrackingNumber\" = 'T17-A'",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+
+        let mine = list(owner_app.clone()).await;
+        assert_eq!(mine["type"], "success");
+        assert_eq!(mine["data"]["count"].as_i64(), Some(2));
+        let data = mine["data"]["data"].as_array().unwrap();
+        assert_eq!(data.len(), 2);
+        assert_eq!(data[0]["code"], "T17-A");
+        assert_eq!(data[0]["company"], "SF");
+        assert_eq!(data[0]["callback"], "http://example.com/a");
+        assert!(data[0]["id"].as_str().unwrap().len() >= 32);
+        assert!(data[0]["createTime"].as_str().unwrap().len() >= 19);
+        assert_eq!(data[1]["code"], "T17-B");
+
+        // 他人会话读不到：固定语义为 200 + 空数组（不是 403，更不是全表）。
+        let other = list(stranger_app.clone()).await;
+        assert_eq!(other["type"], "success");
+        assert_eq!(other["data"]["count"].as_i64(), Some(0));
+        assert_eq!(other["data"]["data"].as_array().unwrap().len(), 0);
+
+        client
+            .execute(
+                "DELETE FROM x_express_subscribe WHERE creator_person IN ($1, $2)",
+                &[&owner, &stranger],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn subscribe_list_rejects_without_session() {
+        let pool = build_test_pool();
+        let res = crate::list_express_subscribes(axum::extract::Extension(pool), None).await;
+        assert!(
+            matches!(res, Err(shared::error::AppError::Unauthorized)),
+            "无会话读订阅列表必须 401"
+        );
+    }
 }

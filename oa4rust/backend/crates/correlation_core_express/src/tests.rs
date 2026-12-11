@@ -55,6 +55,20 @@ mod tests {
             .unwrap();
 
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        // 前端以 POST 调用同步（index.ts:371）：方法别名同样必须命中路由。
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/correlation/core/express/sync")
+                    .method(axum::http::Method::POST)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[test]

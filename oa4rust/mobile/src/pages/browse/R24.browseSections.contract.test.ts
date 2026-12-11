@@ -46,10 +46,10 @@ describe('t90 R24 浏览页三分区契约', () => {
   })
 
   it('筛选区三页签真消费：tabs v-for + on 态 + switchTab 点击/键盘，禁死页签', () => {
-    expect(filter).toContain(`class="tabs ai-brand-fill"`)
+    expect(filter).toContain(`class="o2-tabs"`)
     expect(filter).toContain(`v-for="t in tabs"`)
-    expect(filter).toContain(`class="tab ai-brand-fill"`)
-    expect(filter).toContain(`:class="{ on: tab === t.key }"`)
+    expect(filter).toContain(`class="o2-tab"`)
+    expect(filter).toContain(`:class="{ 'is-active': tab === t.key }"`)
     expect(filter).toContain(`:aria-label="t.label"`)
     expect(filter).toContain(`@tap="switchTab(t.key)"`)
     expect(filter).toContain(`@keydown.enter="switchTab(t.key)"`)
@@ -71,7 +71,7 @@ describe('t90 R24 浏览页三分区契约', () => {
     expect(openings[loadingIdx + 3], 'else 态未紧随 empty').toContain('v-else>')
     expect(list).toContain(`ai-skeleton-list`)
     expect(list).toContain(`{{ loadError }}`)
-    expect((list.match(/class="retry-btn"/g) ?? []).length).toBe(2)
+    expect((list.match(/class="o2-retry"/g) ?? []).length).toBe(2)
     expect(list).toContain(`aria-label="刷新浏览数据"`)
     expect(list).toContain(`@tap="load()"`)
     expect(list).toContain(`aria-label="去搜索"`)
@@ -95,7 +95,7 @@ describe('t90 R24 浏览页三分区契约', () => {
     expect(loadingIdx, '缺 detailLoading 态').toBeGreaterThanOrEqual(0)
     expect(openings[loadingIdx + 1], 'detail 态未紧随 detailLoading').toContain('v-else-if="detail"')
     expect(detail).toContain(`ai-skeleton-list`)
-    expect(detail).toContain(`class="detail"`)
+    expect(detail).toContain(`o2-detail-sheet`)
     expect(detail).toContain(`aria-label="关闭详情"`)
     expect(detail).toContain(`@tap="detail = null"`)
     expect(detail).toContain(`@keydown.enter="detail = null"`)
@@ -131,7 +131,7 @@ describe('t90 R24 浏览页三分区契约', () => {
 
   it('守卫零破坏：surfaceGradient/品牌令牌/键盘可达/令牌色 保留', () => {
     expect(P).toContain(`class="page ai-surface-gradient"`)
-    expect(P).toContain(`class="tabs ai-brand-fill"`)
+    expect(P).toContain(`class="o2-tabs"`)
     expect(P).toContain(`empty-guide`)
     expect(P).toContain(`aria-label="重新加载浏览数据"`)
     expect(P).toContain(`aria-label="关闭详情"`)

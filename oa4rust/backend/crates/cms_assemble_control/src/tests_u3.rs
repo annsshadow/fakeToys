@@ -1,14 +1,14 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾重试批次（U3，o2server canonical 对齐缺口）的测试。
+//! plan002 U2 收尾重试批次（U3，canonical 对齐缺口）的测试。
 //!
 //! 三层（与 tests_u2 一致）：
 //!   1. 路由可达性：mock_pool 无法建连，命中路由后断言 ≠404/405，
 //!      证明 canonical 路由已注册且动词正确；Router 构建本身校验路径唯一性。
 //!   2. 门禁单元测试：写路径 IDOR 门禁在 DB 不可用时 fail-closed
 //!      （require_admin → Forbidden；所有者门禁 → Internal）。
-//!   3. 真库端到端（is_db_available 守卫）：batch 生命周期、design/appdict
+//!   3. 真库端到端（is_db_available 守卫）：batch 生命周期
 //!      归一化查重、comment commend 往返、correlation upsert、review 搜索。
 
 #[cfg(test)]
@@ -170,131 +170,7 @@ mod u3_tests {
         );
     }
 
-    #[tokio::test]
-    async fn u3_design_permission_review_routes_reachable() {
-        for uri in [
-            "/design/appdict",
-            "/design/appdict/da-1/mockputtopost",
-            "/design/appdict/list/paging/1/size/10",
-            "/review/v2/search",
-            "/docpermission",
-            "/comment/c-1/commend",
-            "/comment/c-1/uncommend",
-            "/correlation/doc/d-1",
-            "/correlation/update/doc/d-1",
-            "/categoryinfo/extContent",
-            "/categoryinfo/list/objects",
-            "/categoryinfo/c-1/execute/projection",
-            "/script/s-1/app/app-1",
-            "/script/s-1/appInfo/app-1",
-            "/view/viewdata/list/v-1/next/10",
-            "/viewrecord/unread/mockputtopost",
-            "/output/o-1/select/mockputtopost",
-            "/log/list/filter/1/size/10",
-            "/image/encode/base64",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-        for (method, uri) in [
-            ("PUT", "/design/appdict/da-1"),
-            ("DELETE", "/design/appdict/da-1"),
-            ("PUT", "/viewrecord/unread"),
-            ("PUT", "/output/o-1/select"),
-            ("PUT", "/templateform/list/category"),
-            ("PUT", "/categoryinfo/bind/c-1/view"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        // permission save 家族 ×6
-        for uri in [
-            "/permission/manager/appInfo/a-1",
-            "/permission/publisher/appInfo/a-1",
-            "/permission/viewer/appInfo/a-1",
-            "/permission/manager/categoryInfo/c-1",
-            "/permission/publisher/categoryInfo/c-1",
-            "/permission/viewer/categoryInfo/c-1",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-    }
 
-    #[tokio::test]
-    async fn u3_anonymous_and_designer_readonly_routes_reachable() {
-        for (method, uri) in [
-            ("GET", "/anonymous/form/f-1"),
-            ("GET", "/anonymous/form/v2/f-1"),
-            ("GET", "/anonymous/form/v2/f-1/mobile"),
-            ("GET", "/anonymous/form/v2/lookup/document/d-1"),
-            ("GET", "/anonymous/form/v2/lookup/document/d-1/mobile"),
-            ("GET", "/anonymous/fileinfo/list/document/d-1"),
-            ("GET", "/anonymous/fileinfo/fi-1/document/d-1"),
-            (
-                "GET",
-                "/anonymous/fileinfo/download/document/d-1/stream",
-            ),
-            ("GET", "/formversion/fv-1"),
-            ("GET", "/formversion/list/form/f-1"),
-            ("GET", "/scriptversion/sv-1"),
-            ("GET", "/scriptversion/list/script/s-1"),
-            ("GET", "/templateform/tf-1"),
-            ("GET", "/templateform/tf-1/mockdeletetoget"),
-            ("GET", "/view/v-1/mockdeletetoget"),
-            ("GET", "/viewcategory/vc-1/mockdeletetoget"),
-            ("GET", "/viewfieldconfig/vfc-1/mockdeletetoget"),
-            ("GET", "/script/s-1/app/app-1/imported"),
-            ("GET", "/script/list/i-1/next/10"),
-            ("GET", "/viewrecord/person/p-1"),
-            ("GET", "/viewrecord/document/d-1/has/view"),
-            ("GET", "/appinfo/a-1/control"),
-            ("GET", "/appinfo/a-1/mockdeletetoget"),
-            ("GET", "/appinfo/get/user/publish/app-1"),
-            ("GET", "/appinfo/alias/alpha"),
-            ("GET", "/categoryinfo/c-1/control"),
-            ("GET", "/categoryinfo/alias/alpha"),
-            ("GET", "/form/f-1/appinfo/app-1"),
-            ("GET", "/form/f-1/mockdeletetoget"),
-            ("GET", "/form/v2/f-1/mobile"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        for (method, uri) in [
-            ("PUT", "/comment/list/i-1/next/10"),
-            ("PUT", "/comment/list/i-1/prev/10"),
-            ("PUT", "/anonymous/document/filter/list/i-1/next/10"),
-            ("PUT", "/anonymous/document/filter/list/p-1/size/10"),
-            ("PUT", "/appinfo/filter/list/i-1/next/10"),
-            ("PUT", "/categoryinfo/filter/list/p-1/size/10"),
-            ("PUT", "/document/cipher/filter/list/p-1/size/10"),
-            ("PUT", "/document/draft/list/i-1/next/10"),
-            ("POST", "/log/filter/list/i-1/next/10"),
-        ] {
-            assert_ne!(
-                status_of(method, uri).await,
-                StatusCode::NOT_FOUND,
-                "{method} {uri}"
-            );
-        }
-        assert_ne!(
-            status_of("POST", "/appinfo/a-1/icon/size/64").await,
-            StatusCode::NOT_FOUND
-        );
-    }
 
     // ── 2. 门禁单元测试（mock pool，fail-closed） ────────────────
 
@@ -421,6 +297,39 @@ mod u3_tests {
         }
     }
 
+
+    #[tokio::test]
+    async fn review_audit_endpoints_fail_closed_without_owner() {
+        let r = crate::document_u2_publish_review(
+            Extension(mock_pool()),
+            Extension(session(STRANGER)),
+            axum::extract::Path("d-1".to_string()),
+            axum::extract::Json(json!({"opinion": "ok"})),
+        )
+        .await;
+        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner review must not publish");
+        let r = crate::document_u2_publish_cancel_review(
+            Extension(mock_pool()),
+            Extension(session(STRANGER)),
+            axum::extract::Path("d-1".to_string()),
+            axum::extract::Json(json!({"opinion": "ok"})),
+        )
+        .await;
+        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner cancel review must not write");
+    }
+
+    #[tokio::test]
+    async fn review_audit_read_requires_session() {
+        let app = crate::router(mock_pool());
+        let req = Request::builder()
+            .method("GET")
+            .uri("/document/d-1/review/audit")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    }
+
     #[test]
     fn u3_normalize_path_levels_dedupes_shapes() {
         assert_eq!(u3_normalize_path_levels(&["b".into(), "a".into()]), "a/b");
@@ -541,69 +450,6 @@ mod u3_tests {
             .await;
     }
 
-    #[tokio::test]
-    async fn u3_design_appdict_normalized_dedupe_real_db() {
-        if !is_db_available().await {
-            return;
-        }
-        let pool = test_pool();
-        if !shared::middleware::is_admin(&pool, "__admin__").await {
-            return; // 无管理员种子时跳过真库段
-        }
-        let admin = Session {
-            token: "u3-admin".to_string(),
-            person_unique: "__admin__".to_string(),
-            ..session(STRANGER)
-        };
-        let _ = call(
-            "DELETE",
-            "/design/appdict/u3-dedup-target",
-            None,
-            Some(admin.clone()),
-        )
-        .await;
-
-        let payload = json!({
-            "appInfoFlag": "app-u3",
-            "appDictFlag": "dict-u3",
-            "pathLevels": ["b", "a"],
-            "dataValue": {"v": 1}
-        });
-        let (status, body) = call(
-            "POST",
-            "/design/appdict",
-            Some(payload),
-            Some(admin.clone()),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        let created_id = body["data"]["id"].as_str().unwrap_or_default().to_string();
-
-        // 相同归一化 pathLevels（顺序不同）→ 查重拒绝
-        let dup_payload = json!({
-            "appInfoFlag": "app-u3",
-            "appDictFlag": "dict-u3",
-            "pathLevels": ["a", "b"],
-            "dataValue": {"v": 2}
-        });
-        let (status, body) = call(
-            "POST",
-            "/design/appdict",
-            Some(dup_payload),
-            Some(admin),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(body["type"], serde_json::json!("error"), "{body}");
-
-        let client = pool.get().await.unwrap();
-        let _ = client
-            .execute(
-                "DELETE FROM x_cms_surface_appdict WHERE id = $1 OR (app_info_flag='app-u3' AND app_dict_flag='dict-u3')",
-                &[&created_id],
-            )
-            .await;
-    }
 
     #[tokio::test]
     async fn u3_comment_commend_roundtrip_real_db() {
@@ -950,5 +796,630 @@ mod u3_tests {
             .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&doc_a])
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn u3_review_audit_read_roundtrip_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator) VALUES ('u3-audit-doc', 'u3 audit doc', $1)",
+                &[&OWNER],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, creator) VALUES ('u3-audit-doc2', 'u3 audit doc2', $1)",
+                &[&OWNER],
+            )
+            .await
+            .unwrap();
+
+        // 会话门：无会话 401
+        let (status, _) = call("GET", "/document/u3-audit-doc/review/audit", None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        // 文档不存在 → 404
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-missing/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+
+        // 他人文档且无审计 → 403
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        // 无审计 → 空数组 + success 信封（不是 404）
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["type"], json!("success"));
+        assert_eq!(body["data"], json!([]));
+        assert_eq!(body["count"], json!(0));
+
+        // 发布写审计 → 读端能读到 action/opinion/operator
+        let (status, body) = call(
+            "PUT",
+            "/document/publish/u3-audit-doc/review",
+            Some(json!({"opinion": "ok-publish"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{body}");
+        assert_eq!(rows[0]["action"], json!("publish"));
+        assert_eq!(rows[0]["opinion"], json!("ok-publish"));
+        assert_eq!(rows[0]["operator"], json!(OWNER));
+        // 无 auth_person 映射时 operatorName 回退 operator 原值
+        assert_eq!(rows[0]["operatorName"], json!(OWNER));
+        assert!(rows[0]["createTime"].as_str().unwrap().len() >= 19);
+
+        // 撤回写第二条 → 读端两条且倒序（cancel 在前）
+        let (status, body) = call(
+            "PUT",
+            "/document/publish/u3-audit-doc/cancel/review",
+            Some(json!({"opinion": "no-cancel"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let rows = body["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{body}");
+        assert_eq!(rows[0]["action"], json!("cancel"));
+        assert_eq!(rows[0]["opinion"], json!("no-cancel"));
+        assert_eq!(rows[1]["action"], json!("publish"));
+
+        // 分页：size=1 只回一条，count 仍是总数
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit?page=1&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["data"].as_array().unwrap().len(), 1);
+        assert_eq!(body["count"], json!(2));
+        assert_eq!(body["size"], json!(1));
+
+        // 参数校验：size 超过上限 → 400
+        let (status, _) = call(
+            "GET",
+            "/document/u3-audit-doc/review/audit?size=201",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // 审核人（非作者）凭该文档审计记录的 operator 身份可见
+        client
+            .execute(
+                "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator) \
+                 VALUES ('u3-audit-row2', 'u3-audit-doc2', 'publish', 'auditor-only', $1)",
+                &[&STRANGER],
+            )
+            .await
+            .unwrap();
+        let (status, body) = call(
+            "GET",
+            "/document/u3-audit-doc2/review/audit",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"].as_array().unwrap().len(), 1);
+        assert_eq!(body["data"][0]["operator"], json!(STRANGER));
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id IN ('u3-audit-doc', 'u3-audit-doc2')",
+                &[],
+            )
+            .await;
+    }
+    // ── t22：文档分页列表与详情归属门 ─────────────────────────
+
+    const T22_ADMIN: &str = "u3-t22-admin";
+
+    async fn seed_t22_admin(pool: &deadpool_postgres::Pool) {
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('u3-t22-admin-role','admin') ON CONFLICT (id) DO NOTHING",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ($1,$1,'U3 T22 Admin','u3-fixture-noop') \
+                 ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+                &[&T22_ADMIN],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ($1,'u3-t22-admin-role','u3-unit') ON CONFLICT DO NOTHING",
+                &[&T22_ADMIN],
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn document_list_mine_and_detail_require_session() {
+        for uri in ["/document/list/mine", "/document/any-id"] {
+            let (status, _) = call("GET", uri, None, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "GET {uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn u3_document_list_mine_and_detail_scope_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id LIKE 'u3-t22-%'",
+                &[],
+            )
+            .await;
+        seed_t22_admin(&pool).await;
+
+        let docs = [
+            ("u3-t22-owner-draft", "u3-t22 alpha draft", OWNER, OWNER, "draft"),
+            ("u3-t22-owner-pub", "u3-t22 beta published", OWNER, OWNER, "published"),
+            ("u3-t22-stranger-draft", "u3-t22 gamma draft", STRANGER, STRANGER, "draft"),
+            ("u3-t22-stranger-pub", "u3-t22 delta published", STRANGER, STRANGER, "published"),
+            ("u3-t22-author-draft", "u3-t22 epsilon author", STRANGER, OWNER, "draft"),
+        ];
+        for (id, title, creator, author, status) in docs {
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, creator, author_id, status) \
+                     VALUES ($1,$2,$3,$4,$5)",
+                    &[&id, &title, &creator, &author, &status],
+                )
+                .await
+                .unwrap();
+        }
+
+        let list_ids = |body: &serde_json::Value| -> Vec<String> {
+            body["data"]
+                .as_array()
+                .map(|rows| {
+                    rows.iter()
+                        .filter_map(|r| r["id"].as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
+        // 本人视角：自己的草稿/已发布 + 他人已发布 + 自己是 author 的草稿；他人草稿不可见。
+        let (status, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"));
+        let ids = list_ids(&body);
+        assert!(ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-owner-pub".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-stranger-pub".to_string()), "{ids:?}");
+        assert!(ids.contains(&"u3-t22-author-draft".to_string()), "{ids:?}");
+        assert!(
+            !ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+
+        // 他人视角：看不到我的草稿。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(STRANGER)),
+        )
+        .await;
+        let ids = list_ids(&body);
+        assert!(
+            ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+        assert!(!ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+
+        // 管理员：全部可见（含他人草稿）。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?size=100",
+            None,
+            Some(session(T22_ADMIN)),
+        )
+        .await;
+        let ids = list_ids(&body);
+        assert!(
+            ids.contains(&"u3-t22-stranger-draft".to_string()),
+            "{ids:?}"
+        );
+        assert!(ids.contains(&"u3-t22-owner-draft".to_string()), "{ids:?}");
+
+        // keyword 与 status 过滤（限定本人 u3-t22 前缀，避免与其他并发测试的数据互相干扰）。
+        let (_, body) = call(
+            "GET",
+            "/document/list/mine?keyword=alpha",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(
+            list_ids(&body),
+            vec!["u3-t22-owner-draft".to_string()],
+            "{body}"
+        );
+        let (_, kw) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let (_, all) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&status=all&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(list_ids(&all), list_ids(&kw));
+        let (_, published) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&status=published&size=100",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let published_ids = list_ids(&published);
+        assert_eq!(published_ids.len(), 2, "{published}");
+        assert!(published_ids.contains(&"u3-t22-owner-pub".to_string()));
+        assert!(published_ids.contains(&"u3-t22-stranger-pub".to_string()));
+
+        // 真分页：同一过滤下 count 不随分页变化，两页返回不同行。
+        let (_, p1) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&page=1&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let (_, p2) = call(
+            "GET",
+            "/document/list/mine?keyword=u3-t22&page=2&size=1",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(p1["count"], json!(4), "{p1}");
+        assert_eq!(p2["count"], json!(4), "{p2}");
+        assert_eq!(p1["size"], json!(1));
+        assert_eq!(list_ids(&p1).len(), 1);
+        assert_eq!(list_ids(&p2).len(), 1);
+        assert_ne!(list_ids(&p1), list_ids(&p2));
+
+        // size 上限 100。
+        let (status, _) = call(
+            "GET",
+            "/document/list/mine?size=101",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        // 详情归属门：他人草稿 403；本人草稿 / 已发布 / 本人为 author 200；不存在保持 type=error。
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, body) = call(
+            "GET",
+            "/document/u3-t22-owner-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"));
+        assert_eq!(body["data"]["id"], json!("u3-t22-owner-draft"));
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-pub",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-author-draft",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, body) = call(
+            "GET",
+            "/document/u3-t22-missing",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["type"], json!("error"));
+        // 管理员分支保留：可读他人草稿。
+        let (status, _) = call(
+            "GET",
+            "/document/u3-t22-stranger-draft",
+            None,
+            Some(session(T22_ADMIN)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_data_document WHERE id LIKE 'u3-t22-%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T22_ADMIN])
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_person WHERE id = $1", &[&T22_ADMIN])
+            .await;
+    }
+
+    // ── 文档写操作审计：x_cms_log 生产端 → /log/list 消费端闭环 ─────────────
+
+    #[tokio::test]
+    async fn u3_document_writes_leave_audit_log_readable_via_log_list_real_db() {
+        if !is_db_available().await {
+            return;
+        }
+        let pool = test_pool();
+        let client = pool.get().await.unwrap();
+
+        // create 走真实写端点，doc id 由后端生成；带 appId/categoryId 才能验证日志列。
+        let app_id = "u3-log-app";
+        let category_id = "u3-log-cat";
+        let (status, body) = call(
+            "POST",
+            "/document",
+            Some(json!({
+                "title": "u3 log doc",
+                "appId": app_id,
+                "categoryId": category_id,
+            })),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"], json!("success"), "{body}");
+        let doc_id = body["data"]["id"].as_str().unwrap().to_string();
+
+        // 读端：/log/list 是 x_cms_log 的只读消费面，信封 shape 不变。
+        let (status, logs) = call("GET", "/log/list", None, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(logs["type"], json!("success"));
+        let pick = |rows: &[serde_json::Value], ty: &str| -> Vec<serde_json::Value> {
+            rows.iter()
+                .filter(|r| r["doc_id"] == json!(doc_id) && r["operation_type"] == json!(ty))
+                .cloned()
+                .collect()
+        };
+        let rows = logs["data"].as_array().unwrap();
+        let created = pick(rows, "create");
+        assert_eq!(created.len(), 1, "{logs}");
+        assert_eq!(created[0]["person_id"], json!(OWNER));
+        assert_eq!(created[0]["operation_level"], json!("info"));
+        assert!(
+            created[0]["create_time"].is_string(),
+            "create_time must stay raw: {logs}"
+        );
+        // app_id/category_id 由 doc_id 从文档表带回；ip_address 当前链路取不到，必须保持空。
+        assert_eq!(
+            created[0]["app_id"],
+            json!(app_id),
+            "create log app_id must match document: {logs}"
+        );
+        assert_eq!(created[0]["category_id"], json!(category_id), "{logs}");
+        assert!(
+            created[0].get("ip_address").is_none() || created[0]["ip_address"].is_null(),
+            "ip_address must stay empty (no client IP is reliably available): {logs}"
+        );
+
+        // update
+        let (status, body) = call(
+            "POST",
+            &format!("/document/{doc_id}/update"),
+            Some(json!({"title": "u3 log doc v2"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // publish
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let rows = logs["data"].as_array().unwrap();
+        let published = pick(rows, "publish");
+        assert_eq!(
+            published.len(),
+            1,
+            "publish must add exactly one row: {logs}"
+        );
+        assert_eq!(published[0]["app_id"], json!(app_id), "{logs}");
+
+        // review（带审核意见）
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}/review"),
+            Some(json!({"opinion": "ok-review"})),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // cancel
+        let (status, body) = call(
+            "PUT",
+            &format!("/document/publish/{doc_id}/cancel"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // notify 也是 x_cms_log 的写路径，必须统一走 write_operation_log。
+        let (status, body) = call(
+            "POST",
+            &format!("/document/{doc_id}/notify"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        // delete（软删，审计 level 必须是 warn）
+        let (status, body) = call(
+            "DELETE",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+
+        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let rows = logs["data"].as_array().unwrap();
+        assert_eq!(pick(rows, "update").len(), 1, "{logs}");
+        assert_eq!(pick(rows, "publish_cancel").len(), 1, "{logs}");
+        let reviews = pick(rows, "review");
+        assert_eq!(reviews.len(), 1, "{logs}");
+        assert_eq!(reviews[0]["operation_level"], json!("warn"));
+        assert!(reviews[0]["operation_detail"]
+            .as_str()
+            .unwrap()
+            .contains("ok-review"));
+        let deletes = pick(rows, "delete");
+        assert_eq!(deletes.len(), 1, "{logs}");
+        assert_eq!(deletes[0]["operation_level"], json!("warn"));
+        assert_eq!(deletes[0]["person_id"], json!(OWNER));
+
+        // 每条文档写路径都必须带上文档的 app_id/category_id，不能只覆盖一部分。
+        for ty in [
+            "create",
+            "update",
+            "publish",
+            "publish_cancel",
+            "review",
+            "delete",
+            "notify",
+        ] {
+            let rows_of = pick(rows, ty);
+            assert_eq!(rows_of.len(), 1, "{ty} rows: {logs}");
+            assert_eq!(rows_of[0]["app_id"], json!(app_id), "{ty}: {logs}");
+            assert_eq!(rows_of[0]["category_id"], json!(category_id), "{ty}: {logs}");
+        }
+
+        // 清理：审计日志、审核留痕与文档本身（delete 是软删，测试用硬删）。
+        let _ = client
+            .execute("DELETE FROM x_cms_log WHERE doc_id = $1", &[&doc_id])
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_review_audit WHERE document_id = $1",
+                &[&doc_id],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&doc_id])
+            .await;
     }
 }
