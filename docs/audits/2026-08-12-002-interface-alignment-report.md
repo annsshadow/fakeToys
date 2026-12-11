@@ -1,7 +1,7 @@
-# OA4Rust vs Java o2server 接口对齐审计报告
+# OA4Rust vs Java 参考实现 接口对齐审计报告
 
 **生成时间：** 2026-08-12
-**审计范围：** oa4rust 88 个 crate, 2625 个 handler; Java o2server 55 个模块
+**审计范围：** oa4rust 88 个 crate, 2625 个 handler; Java 参考实现 55 个模块
 
 ---
 
@@ -126,11 +126,11 @@
 
 ## 结论
 
-1. **接口覆盖：** oa4rust 已实现大部分 Java o2server 的核心端点，但部分模块（如 processplatform_service_processing）的 handler 数远少于 Java
+1. **接口覆盖：** oa4rust 已实现大部分 Java 参考实现的核心端点，但部分模块（如 processplatform_service_processing）的 handler 数远少于 Java
 2. **测试覆盖：** 整体 handler 级测试覆盖率约 15%，需提升至 ≥95%
 3. **零测试 crate：** ldap、organization_assemble_authentication、organization_assemble_personal 完全无测试
 4. **下一步：** 基于本报告进行针对性测试补全（里程碑 M2）
 
 ---
 
-*本报告由 scripts/o2server_parity_audit_v2.py 自动生成*
+*本报告由 `scripts/` 下的接口审计脚本自动生成*

@@ -237,7 +237,7 @@ cd oa4rust/backend && cargo llvm-cov -p shared --lib --summary-only
 
 #### B1 —— Go 服务层基线（Docker 放行后首次测全）
 
-前置：`docker run -d --name fakeToys-pg -e POSTGRES_USER=o2server -e POSTGRES_PASSWORD=password -e POSTGRES_DB=oa4rust -p 15432:5432 postgres:16`，`DATABASE_URL=postgres://o2server:password@localhost:15432/oa4rust?sslmode=disable`。
+前置：`docker run -d --name fakeToys-pg -e POSTGRES_USER=<user> -e POSTGRES_PASSWORD=password -e POSTGRES_DB=oa4rust -p 15432:5432 postgres:16`，`DATABASE_URL=postgres://<user>:password@localhost:15432/oa4rust?sslmode=disable`。
 
 **关键坑（必须记住）**：`go test ./...` 默认超时 10 分钟，而 `internal/service`（97 个测试文件、每个建一次性库 + 跑迁移）在本机要 **10 分钟以上**，会以 `panic: test timed out after 10m0s` 结束——看起来像「测试挂了」，其实是超时。CI 里一直写着 `-timeout 1200s`（工作流第 109 行，注释「防假性超时」）。**本地跑必须带同样的参数**。
 

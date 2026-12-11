@@ -1,19 +1,19 @@
-# OA4Rust 可替代 o2server —— 正式判定声明
+# OA4Rust 可替代参考实现 —— 正式判定声明
 
 - **文档编号**：REPLACEABLE-oa4rust-2026-08-29
 - **生成日期**：2026-08-29（基于 2026-08-25 版本迭代）
 - **迭代说明**：plan006（全残差闭环总计划）执行进展更新
 - **签核对象**：技术负责人（A3）
 - **判定性质**：**有条件判定** —— 端点级与模块级"可接管"成立；**完全接管（关闭 Java 侧）需先满足 R1 生产影子流量前提**。
-- **权威依据**：`docs/audits/2026-08-24-002-final-coverage-sweep.md`（端点对齐终态基准，generated_at=2026-08-23）、`docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`、`docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md`
+- **权威依据**：`docs/audits/2026-08-24-002-final-coverage-sweep.md`（端点对齐终态基准，generated_at=2026-08-23）、`docs/solutions/best-practices/` 下的对齐收口复盘（2026-08-25）、`docs/brainstorms/` 下的残差需求文档（2026-08-25）
 
 ---
 
 ## 一、判定结论摘要
 
-> **结论**：在不包含 IM/XMPP/WebRTC 完整协议（R6，v1 范围外）的前提下，OA4Rust 对 o2server 的可实施端点覆盖率为 **100%**（30 个有端点的 Java 模块组中 28 个达 100%，其余 2 个的残留缺口已于 2026-08-25 复核全部闭合，4 条 axum 单段多参数端点按原规则排除不计入）。
+> **结论**：在不包含 IM/XMPP/WebRTC 完整协议（R6，v1 范围外）的前提下，OA4Rust 对参考实现的可实施端点覆盖率为 **100%**（30 个有端点的 Java 模块组中 28 个达 100%，其余 2 个的残留缺口已于 2026-08-25 复核全部闭合，4 条 axum 单段多参数端点按原规则排除不计入）。
 >
-> 据此，**OA4Rust 已可在端点与模块层面正式替代 o2server 承接流量**。
+> 据此，**OA4Rust 已可在端点与模块层面正式替代参考实现承接流量**。
 >
 > **唯一外部阻塞项**：R1（生产环境影子流量灰度比对，观察期 ≥2 周，无核心链路差异后切流）。该项脚本与 playbook 已就绪，但需在真实生产环境执行，目前尚未运行。满足 R1 后方可宣布"完全接管并关闭 Java 侧"。
 
@@ -189,6 +189,6 @@ attendance / control / express / meeting / processplatform / bam
 
 ## 十一、A3 签核建议
 
-1. **签核本判定**：在"端点/模块级可承接 o2server 流量"层面，建议 A3 签核。
+1. **签核本判定**：在"端点/模块级可承接参考实现流量"层面，建议 A3 签核。
 2. **R1 为放行闸门**：仅当生产影子流量报告归档后，方可签署"完全接管、可关闭 Java 侧"。
 3. **范围边界确认**：请 A3 确认 IM/XMPP/WebRTC 排除 v1、attachment 4 条平台限制排除为可接受边界。

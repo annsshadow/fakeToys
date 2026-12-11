@@ -1,7 +1,7 @@
 # 行为对比首次实测记录（plan002 U9a→U3 前置验证）
 
 日期：2026-08-24
-环境：Windows / PowerShell 5.1，Java o2server v9.5.2 容器 `http://localhost:18080`（凭据 xadmin/o2oa@2022），Rust 测试服务进程内启动（PostgreSQL，docker compose postgres 服务）
+环境：Windows / PowerShell 5.1，Java 参考实现 v9.5.2 容器 `http://localhost:18080`（凭据 xadmin/<DEV_PASSWORD>），Rust 测试服务进程内启动（PostgreSQL，docker compose postgres 服务）
 结论先行：**7 个只读端点全部完成两侧实测，HTTP 层全部可达；结构一致性 0 PASS / 7 FAIL / 0 SKIP**。FAIL 由少数几个系统性根因造成（见「关键发现」），其中响应信封双层嵌套是阻断性问题，须在 U3 全量对比前决策处理。
 
 ## 一、执行流程与产物
@@ -18,7 +18,7 @@
 
 ### comparator.rs 微调说明（非业务源码，测试脚手架）
 
-1. **认证头修正**：实测证实 O2OA v9 只认 `x-token` header（或同名 Cookie）；`Authorization: Bearer` 被当作 anonymous（whoami 实测返回 `tokenType:"anonymous"`）。原实现只发 Bearer，Java 受保护端点全部失真。现同时发送两种头。
+1. **认证头修正**：实测证实 参考实现 v9 只认 `x-token` header（或同名 Cookie）；`Authorization: Bearer` 被当作 anonymous（whoami 实测返回 `tokenType:"anonymous"`）。原实现只发 Bearer，Java 受保护端点全部失真。现同时发送两种头。
 2. **双 token 支持**：Rust 与 Java 登录 token 互不通用，原实现 `with_auth_token(java_token)` 会把 Java token 发给 Rust 侧。新增 `with_tokens(rust_token, java_token)` 按 base URL 分别选取；旧接口行为保持兼容。
 3. 未改动 diff 算法与路径回退链（cc15aa46 已修复部分保持原样）。
 
@@ -28,7 +28,7 @@ testadmin/testadmin 创建成功并可正常登录（tokenType=user）。所用 
 
 | 步骤 | API | 说明 |
 |------|-----|------|
-| 1. 创建 person | `POST /x_organization_assemble_control/api/person`，body `{"name":"testadmin","employee":"90001","mobile":"13800000001","mail":"testadmin@o2oa.net"}` | 返回 `data.id`（f474dae3-5744-49fd-97b6-8357cadc5e34）；unique 为随机 UUID |
+| 1. 创建 person | `POST /x_organization_assemble_control/api/person`，body `{"name":"testadmin","employee":"90001","mobile":"13800000001","mail":"testadmin@example.com"}` | 返回 `data.id`（f474dae3-5744-49fd-97b6-8357cadc5e34）；unique 为随机 UUID |
 | 2. 设置密码 | `PUT /x_organization_assemble_control/api/person/{id}/set/password`，body `{"value":"testadmin"}` | v9 的 Wi 继承 WrapString，密码放在 `value` 字段（从 war 内 describe/sources 反查确认） |
 | 3. 解锁（如触发） | `GET /x_organization_assemble_control/api/person/unlock/{id}` | **只认 id，不认 name** |
 
@@ -55,7 +55,7 @@ testadmin/testadmin 创建成功并可正常登录（tokenType=user）。所用 
 
 **A.【阻断】分页响应信封双层嵌套**
 所有 list/paging 端点：Rust 顶层信封（type/count/data/date/message/position/size/spent）字段齐全且值正确，但 `data` 内又嵌套一层 `{count, data:[...], size}`；Java 的 `data` 直接是数组。
-影响面：全部分页端点（ENDPOINTS 中占比很高）。U3 全量对比前必须先决策：修 Rust 响应封装（对齐 O2OA 单层信封）或在 comparator 加归一化层。倾向前者（业务语义对齐优于测试侧遮蔽），需另行评估改动范围。
+影响面：全部分页端点（ENDPOINTS 中占比很高）。U3 全量对比前必须先决策：修 Rust 响应封装（对齐参考实现单层信封）或在 comparator 加归一化层。倾向前者（业务语义对齐优于测试侧遮蔽），需另行评估改动范围。
 
 **B. 顶层多余 `prompt` 字段**：Rust 信封恒有 `prompt:null`，Java 无此字段。
 
@@ -77,11 +77,11 @@ testadmin/testadmin 创建成功并可正常登录（tokenType=user）。所用 
 ## 五、框架遗留问题清单（U3 前待办）
 
 1. `tests/behavior_comparison/endpoints.rs`（自动生成）所有条目 `java_war`/`java_action` 为空字符串 → 全量 `behavior_compare.rs` 目前产出的 Java URL 全部无效。生成器需补 war/action 映射（本次手工映射的 7 条可作种子）。
-2. `is_service_reachable` 探测 `GET /health`：O2OA 无此端点（404），全量跑会把 Java 判为不可达而全部 SKIP。建议改为探测已知 200 端点（如登录或 `/x_organization_assemble_authentication/api/authentication`）。
+2. `is_service_reachable` 探测 `GET /health`：参考实现无此端点（404），全量跑会把 Java 判为不可达而全部 SKIP。建议改为探测已知 200 端点（如登录或 `/x_organization_assemble_authentication/api/authentication`）。
 3. `JAVA_SERVICE_URL` 默认值仍为 8080（tests/behavior_compare.rs:23）——本次通过环境变量绕过，建议改默认值为 18080。
 4. comparator diff 文本把整个 JSON 子树打进每条差异（报告单行截断到 2000 字符仍超长），可读性差，建议改为仅打印路径与两侧类型摘要。
 5. comparator.rs:197 存在死代码 `let status = ...`（编译警告 unused variable，原有问题，未动）。
-6. CI 冷启动等待 ≥10 分钟（docs/ops/o2server-container.md 已知项 3）。
+6. CI 冷启动等待 ≥10 分钟（docs/ops/reference-container.md 已知项 3）。
 
 ## 六、结论
 
@@ -130,4 +130,4 @@ U9a→U3 前置验证达成：
 ### 7.4 排错记录（运维）
 
 - PowerShell 5.1 向 curl.exe 传 `-d "{\"k\":\"v\"}"` 会损坏引号，服务端实际收到 2 字节 body（日志表现为 ExceptionCredentialEmpty / erasePassword NPE 的假象）。测 Java 登录务必用 `Invoke-RestMethod` 或 `--data @file`。
-- o2server 登录偶发 60s 挂起后恢复，属冷启动预热，重试即可。
+- 参考实现登录偶发 60s 挂起后恢复，属冷启动预热，重试即可。

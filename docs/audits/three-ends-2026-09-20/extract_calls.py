@@ -38,11 +38,11 @@ OBJ_BLOCK_RE = re.compile(r"\b([A-Za-z_$][\w$]*)\s*(?::[^={;\n]*)?=\s*\{", re.DO
 # WS 真实连接识别（十类功能裁定原则1：识别既存真实消费，非放水）。
 # 后端 realtime 以 axum get() 注册 WebSocketUpgrade 路由，WS 握手本质是带 Upgrade 头的
 # GET，故按 GET 记。三处来源：
-#   1) SDK O2WebSocketClient 构造默认 url（useWebSocket() 无参 → 连接该默认路径）
-#   2) useWebSocket('/ws/...') / new O2WebSocketClient('/ws/...') 的显式字面量 URL
+#   1) SDK WebSocketClient 构造默认 url（useWebSocket() 无参 → 连接该默认路径）
+#   2) useWebSocket('/ws/...') / new WebSocketClient('/ws/...') 的显式字面量 URL
 WS_DEFAULT_RE = re.compile(r"\burl\s*:\s*string\s*=\s*([`'\"])(/ws/[^`'\"]+)\1")
 WS_CALL_RE = re.compile(
-    r"\b(?:useWebSocket|new\s+O2WebSocketClient)\s*\(\s*([`'\"])(/ws/[^`'\"]+)\1"
+    r"\b(?:useWebSocket|new\s+\w*WebSocketClient)\s*\(\s*([`'\"])(/ws/[^`'\"]+)\1"
 )
 
 

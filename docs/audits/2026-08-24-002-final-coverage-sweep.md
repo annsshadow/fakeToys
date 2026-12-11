@@ -144,20 +144,20 @@
 
 ### 本地全链路实跑：Rust vs Java 行为对比首次产出真实结果（2026-08-25）
 
-此前 `behavior_compare` 的 `java_war/java_action` 映射自生成器创建以来恒为空串（历史各提交版本核验均如此），CI 中该 job 实际从未发生真实 Java 对比——Java 可达性探测 `/health` 对 O2OA 不成立即整体 SKIP。本次在本地完成全链路实跑，**首次产出真实的 Rust vs Java 行为对比结果**：
+此前 `behavior_compare` 的 `java_war/java_action` 映射自生成器创建以来恒为空串（历史各提交版本核验均如此），CI 中该 job 实际从未发生真实 Java 对比——Java 可达性探测 `/health` 对参考实现不成立即整体 SKIP。本次在本地完成全链路实跑，**首次产出真实的 Rust vs Java 行为对比结果**：
 
 **环境与前置修复**
 
 - 专用库：Docker `bc-postgres`（postgres:16，端口 15432，凭据同 CI 配方），Rust 服务启动自动应用迁移（367 张表）。
-- Java 侧：`oa4rust-o2server` 容器（o2oa/o2server:latest）。关键环境事实：Windows 将 `localhost` 解析为 `::1` 优先，而 Docker Desktop 仅 IPv4 转发可用 → 一切 Java 探测必须使用 `127.0.0.1:18080`。容器曾出现"TCP 存活但 HTTP 不响应"的僵死态，`docker restart` 后恢复；O2OA v9 无 `/health` 端点，对未知裸 `/api/*` 直接 RST、对未知 war 路径返回 JSON 版路由级 404（`{"servlet","message","url","status":"404"}`）或 Jetty HTML 404。
-- 测试账户：两侧以 `xadmin/o2oa@2022` 登录成功（Java 为内置 manager；Rust 侧向专用库 seed 同名 bcrypt 账户，框架注释本要求"两侧数据库均有此账户"，属 CI 缺失的前置条件）。
+- Java 侧：参考实现容器（镜像名由本地环境指定）。关键环境事实：Windows 将 `localhost` 解析为 `::1` 优先，而 Docker Desktop 仅 IPv4 转发可用 → 一切 Java 探测必须使用 `127.0.0.1:18080`。容器曾出现"TCP 存活但 HTTP 不响应"的僵死态，`docker restart` 后恢复；参考实现 v9 无 `/health` 端点，对未知裸 `/api/*` 直接 RST、对未知 war 路径返回 JSON 版路由级 404（`{"servlet","message","url","status":"404"}`）或 Jetty HTML 404。
+- 测试账户：两侧以 `xadmin/<DEV_PASSWORD>` 登录成功（Java 为内置 manager；Rust 侧向专用库 seed 同名 bcrypt 账户，框架注释本要求"两侧数据库均有此账户"，属 CI 缺失的前置条件）。
 
 **生成器与测试框架修复（本轮代码变更）**
 
-1. `regen_endpoints.py` 集成 Java 映射回填：扫描 `oa/o2server` 全部 war 源码提取 JAXRS 端点（类级/方法级 `@Path` × HTTP method），按归一化路径段匹配（多级模块前缀剥离 0..3 + 类级前缀剥离变体 + casefold + mock 变体方法转换 + 严格后缀兜底），重生成清单 **4688 条**（较上版净增 1 条真实注册 `/api/file/complex/top`），其中 **3131 条建立 Java 映射**、1557 条无对应端点（Rust 扩展/实体层/伪影）。
-2. `comparator.rs`：`java_war` 为空的端点直接 SKIP（避免对 O2OA 未知路径逐条挂起 15s）；Java 路由级 404（JSON `{servlet,status:404}` 或空体 HTML 404）判定为"Java 无此端点"记 SKIP 而非 FAIL。
+1. `regen_endpoints.py` 集成 Java 映射回填：扫描参考实现全部 war 源码提取 JAXRS 端点（类级/方法级 `@Path` × HTTP method），按归一化路径段匹配（多级模块前缀剥离 0..3 + 类级前缀剥离变体 + casefold + mock 变体方法转换 + 严格后缀兜底），重生成清单 **4688 条**（较上版净增 1 条真实注册 `/api/file/complex/top`），其中 **3131 条建立 Java 映射**、1557 条无对应端点（Rust 扩展/实体层/伪影）。
+2. `comparator.rs`：`java_war` 为空的端点直接 SKIP（避免对参考实现未知路径逐条挂起 15s）；Java 路由级 404（JSON `{servlet,status:404}` 或空体 HTML 404）判定为"Java 无此端点"记 SKIP 而非 FAIL。
 3. `behavior_compare.rs`：Java 可达性探测增加 CI 同款探针兜底（`POST /api/secret/set` 非 502/503 即就绪；`server/execute` 在本镜像上恒 RST 不能作为必要条件）；**修复 token 分发 bug**——原实现把 Java token 设为全局导致 Rust 侧全程持 Java token 被 401，改为 `with_tokens(rust, java)` 分侧分发。
-4. 信封层系统性对齐（`shared/src/response.rs` 的 `ActionResult` + `error.rs`/`response.rs` 两条错误路径）：全部字段 None 时省略序列化（对齐 Gson）；成功信封默认填充 message=""、date="yyyy-MM-dd HH:mm:ss"、spent=0、size=0、count=0、position=0（数字）；错误信封无 data 字段、元数据恒填充、prompt 恒填异常类名（实测 O2OA ResponseFactory 多数路径填充，净差异最小策略）。
+4. 信封层系统性对齐（`shared/src/response.rs` 的 `ActionResult` + `error.rs`/`response.rs` 两条错误路径）：全部字段 None 时省略序列化（对齐 Gson）；成功信封默认填充 message=""、date="yyyy-MM-dd HH:mm:ss"、spent=0、size=0、count=0、position=0（数字）；错误信封无 data 字段、元数据恒填充、prompt 恒填异常类名（实测参考实现 ResponseFactory 多数路径填充，净差异最小策略）。
 
 **实跑结果（首轮基线 → 当日终态）**
 
@@ -173,7 +173,7 @@
 
 首轮后的收敛手段（全部经实测验证）：
 
-1. `behavior_compare.rs` 内置幂等种子：向 Rust 库自动 seed `testadmin` 账户（此前为 CI 缺失前置，导致保护端点全程 401——首轮 76 个 FAIL 中约 60 个由此引起）；Java 侧登录增加内置管理员 `xadmin/o2oa@2022` 兜底候选。
+1. `behavior_compare.rs` 内置幂等种子：向 Rust 库自动 seed `testadmin` 账户（此前为 CI 缺失前置，导致保护端点全程 401——首轮 76 个 FAIL 中约 60 个由此引起）；Java 侧登录增加内置管理员 `xadmin/<DEV_PASSWORD>` 兜底候选。
 2. comparator 请求超时 15s→45s：Windows 下 Docker 端口转发新建 PG 连接固定耗时 ~21s，登录成功路径首次触发新建连接时 15s 会把成功误判为失败。
 3. 方法论修正三项（消除假阳性）：无模板体的 POST/PUT 统一发送 `{}` + JSON 头（对齐 o2.Actions 真实客户端流量，消除 ~700 条 415 类假差异）；Java 侧任意形状 404 一律判 SKIP（映射过匹配，~577 条）；任一侧响应体不可解析为 JSON 时记 SKIP 而非 FAIL（不可比 ≠ 不一致）。
 4. 空数组 ≈ 缺字段等价规则（Gson 对"无集合/空集合"分别省略/输出 []，业务语义等价）。
@@ -222,7 +222,7 @@
 
 ## 相关文档
 
-- **收官复盘：** `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
-- **残差需求（仍不能完全替代之处）：** `docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md`
+- **收官复盘：** `docs/solutions/best-practices/` 下的对齐收口复盘（2026-08-25）
+- **残差需求（仍不能完全替代之处）：** `docs/brainstorms/` 下的残差需求文档（2026-08-25）
 - **执行计划（U2 收官、仍为 active）：** `docs/archived-plans/2026-08-21-002-feat-remaining-work-consolidation-plan.md`
 - **迁移状态单一真源方法：** `docs/solutions/best-practices/single-source-of-truth-migration-status.md`

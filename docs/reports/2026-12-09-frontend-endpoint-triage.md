@@ -192,7 +192,7 @@
 
 ## 为何标记而不是删除方法
 
-- `oa4rust/frontend/packages/apis/src/index.ts` 头注（:9）约定：后端未实现的遗留 o2web 表面用 `@dead` 注释标记。
+- `oa4rust/frontend/packages/apis/src/index.ts` 头注（:9）约定：后端未实现的遗留前端表面用 `@dead` 注释标记。
 - `api-coverage-generated.test.ts` 是生成物、逐方法枚举并实际调用；仓库内无生成器脚本，手工删除方法会破坏该测试且无法再生成。
 - 这些门面没有任何视图消费方，删除不产生用户可见收益；`@dead` 已足以阻止误用，且保留后端口径补齐后重新启用的可能。
 

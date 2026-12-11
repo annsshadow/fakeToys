@@ -539,7 +539,7 @@ LY-5 配置热加载（结构改动）、LY-7 小程序虚拟化（需视觉验�
 
 | 位置 | 原状 | 处置 | 理由 |
 |---|---|---|---|
-| `.github/workflows/oa4rust-ci.yml` | `behavior-compare`（拉 o2server 容器做双栈播种 + 比对，`continue-on-error`）+ `behavior-gate`（按 FAIL 基线拦回归） | **两 job 删除**，换成 `startup-smoke`（迁移 → 起服务 → 断言 `/health` 2xx） | 比较器本体 `tests/behavior_compare.rs` 从未入仓，"Run behavior comparison" 一步恒发 notice 跳过；`behavior-gate` 只能靠「没有报告就 exit 0」收场 ⇒ **它从来没拦过任何东西**。而它每次要拉一个 Java 容器、冷启动约 10 分钟。唯一有真实覆盖价值的是「迁移坏没坏 + 进程起不起得来」，与 Java 无关，保留成本 < 1 分钟 |
+| `.github/workflows/oa4rust-ci.yml` | `behavior-compare`（拉参考实现容器做双栈播种 + 比对，`continue-on-error`）+ `behavior-gate`（按 FAIL 基线拦回归） | **两 job 删除**，换成 `startup-smoke`（迁移 → 起服务 → 断言 `/health` 2xx） | 比较器本体 `tests/behavior_compare.rs` 从未入仓，"Run behavior comparison" 一步恒发 notice 跳过；`behavior-gate` 只能靠「没有报告就 exit 0」收场 ⇒ **它从来没拦过任何东西**。而它每次要拉一个 Java 容器、冷启动约 10 分钟。唯一有真实覆盖价值的是「迁移坏没坏 + 进程起不起得来」，与 Java 无关，保留成本 < 1 分钟 |
 | `oa4rust/backend/docs/plans/routing-completion-plan.md` | 以 Java handler 数为分母盘点覆盖率 | 顶部加**废止**说明 | 分母不成立了；保留是为了记录当时的口径与 `scripts/all_java_handlers.json` 的来源 |
 | `oa4rust/backend/docs/gray-release-playbook.md` | 整套「影子流量比对 / mirror backend / toggle_module 切回 Java」 | 顶部加**归档**说明 | 没有双栈就没有灰度切流；新部署按 `README` + `performance-baseline.md` 的绝对指标验收 |
 
