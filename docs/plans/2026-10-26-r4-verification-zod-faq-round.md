@@ -29,9 +29,9 @@
 
 - **PostgreSQL 可用**（推翻 10-26 §2.4 "本机无 PG" 的旧口径——那是 Docker 未运行时的快照）：
   - 容器 `lyp-pg`（postgres:17.11，Debian 13），端口 5432 已映射；
-  - 库 `oa4rust`（owner `o2server`，384 张业务表）：001→112 全量迁移已应用、**fresh 终态**（10-26 §5.2 rollback→重 apply 的产物）；
+  - 库 `oa4rust`（owner `<user>`，384 张业务表）：001→112 全量迁移已应用、**fresh 终态**（10-26 §5.2 rollback→重 apply 的产物）；
   - 库 `laiyipao`：laipyiipao 服务器继续用（本轮不动）；
-  - 连接串：`postgres://o2server:password@localhost:5432/oa4rust`（`shared::testing::test_pool()` 默认值，10-26 §5.2 已验可连）。
+  - 连接串：`postgres://<user>:password@localhost:5432/oa4rust`（`shared::testing::test_pool()` 默认值，10-26 §5.2 已验可连）。
 - **Rust 本机编译仍不可用**（GNU 工具链缺 gcc/dlltool，无 MSVC，与 10-26 §2.4 一致）：
   Rust 改动本机只做 rustfmt（CI 同版本 1.98.1）语法/格式 + 人工复审，编译/测试执行交 CI；
   **但本轮新增一条 10-26 没有的验证通道**——真库 SQL 直跑（`docker exec lyp-pg psql` 实跑 handler 同形 SQL），
@@ -230,7 +230,7 @@ V-3 的负对照、V-5 的灌数据回归是**必须项**（防止验证空转�
 
 | 项 | 状态 | 证据 | commit |
 |---|---|---|---|
-| V-1~V-6 有库行为验证 | **已完成** | 真库（lyp-pg / oa4rust 库 / o2server）直跑记录：V-1 state_summary FILTER 四键 + state_running 0 行；V-2 state_category_trigger 0 行；V-3 视图查询 0 行 + **负对照**（DROP VIEW 后 `relation does not exist`，还原 112 后在位）；V-4 keylock 别名 0 行；V-5 **灌数据回归**（ISO 文本 1 命中、脏值不命中不 500）+ **负对照**（`TO_CHAR(text)` 实证 `function to_char(text, unknown) does not exist`——F-8 原缺陷形态真库复现，LEFT 改法正确）；V-6 遗留 4 表 SELECT/UPDATE 全部可执行（UPDATE 加 `WHERE FALSE` 保护，0 行副作用）。库已恢复 fresh 终态 | — |
+| V-1~V-6 有库行为验证 | **已完成** | 真库（lyp-pg / oa4rust 库 / <user>）直跑记录：V-1 state_summary FILTER 四键 + state_running 0 行；V-2 state_category_trigger 0 行；V-3 视图查询 0 行 + **负对照**（DROP VIEW 后 `relation does not exist`，还原 112 后在位）；V-4 keylock 别名 0 行；V-5 **灌数据回归**（ISO 文本 1 命中、脏值不命中不 500）+ **负对照**（`TO_CHAR(text)` 实证 `function to_char(text, unknown) does not exist`——F-8 原缺陷形态真库复现，LEFT 改法正确）；V-6 遗留 4 表 SELECT/UPDATE 全部可执行（UPDATE 加 `WHERE FALSE` 保护，0 行副作用）。库已恢复 fresh 终态 | — |
 | L 批次 LIMIT 抽样 | **已完成** | 8 处热点 → **16 条 LIMIT**（9 个文件）：org_express `unit_list_all`、org_control `person_list_like` + `u2_person` 两分支、portal `dict_list`、program_center `config_list` 同族 5 处、auth `role_list`（50）、empower 3 处、mind `list_folders`、query `query_list`。跳过 14 处（逐条名册缺口见 §7 L-SKIP-LEDGER）。验证：真库逐条直跑通过（fresh 空表 0 行 / 非空表截断正确）、`cargo fmt --check` 8 个改动 crate 通过、`fi002_column_scan.py` 基线态 exit 0；`cargo test` / clippy 交 CI（本机无编译器） | `12c59474e` |
 | Z 批次 zod | **已完成** | `zod@4.6.7` + `@types/node`（仅 devDependency）；schema 以 pydantic `response_model` 为唯一 ground truth（15 模型 / 53 字段），`checkedResponse<T>` 接 14 个主链路函数、校验通过返回**原始** `response.data`（不是 zod 的裁剪克隆）。`main-schemas.conformance.test.ts` 静态解析 Python 类做双向键集 + 必填性比对（反向注入自证：改 `version_id` 后守卫变红、还原后绿）；`api.test.ts` 16 处与后端契约不符的旧 fixture 改为契约形状，另补 5 条运行时行为测试。门禁：vitest **336 passed** / `tsc --noEmit` 0 错 / `eslint --max-warnings 0` 0 / `vite build` 通过 / `check-warnings --only augmentor-web` PASS | `373548cf2` |
 | Z-CI-REPIN | **已完成** | `AI platform CI` 在 `373548cf2` / `5169ea920` 的红灯共两处，均非产品缺陷：① `test_api_endpoint_consumption_l224.py` 把前端产品语料与「被排除的测试替身」精确钉成各 22；Z 批次新增 `web/src/schemas/main-schemas.ts`（产品）与 `main-schemas.conformance.test.ts`（替身）⇒ 两侧各 23。断言与 docstring 同批重钉为 23 并写明归因，判据方向未动（schema 不发 `api.<verb>` 调用、替身仍被 `.test.` 排除）。② 重钉提交的主题提到 `L224`，而 `test_log_block_bullet_ownership_l264.py` 的 `probe()` 取「ref 面上最新一枚带轮号的提交」⇒ 探针从 L294 漂到 L224，5 支注入臂假红（`cross_unnamed: 1`）。改为按块号取探针（`probe(round_no)`；跨轮臂 `with_probe_block(..., probe_round=294)` 显式要 L294），不再按「谁最新」取。验证：两支用例本机分别 24/24、1/1 通过；同文件其余用例本机全部失败于 `ModuleNotFoundError: fastapi`（环境缺口，非断言），交 CI 复核；A184 棘轮档逐格不变（refs_total 6167 → 6169，两格增量全是 `live`） | `cd18b6182` + 本提交 |

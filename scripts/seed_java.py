@@ -72,7 +72,7 @@ def call(method: str, path: str, body: dict | None = None, token: str | None = N
 
 
 def init_fresh_container() -> None:
-    """全新 o2server 的无头初始化（docs/ops/o2server-container.md）。
+    """全新 o2server 的无头初始化（docs/ops/reference-container.md）。
 
     secret/set 幂等：已初始化容器上重复调用返回错误响应，忽略即可。
     server/execute 触发部署建表，首次约 10 分钟。

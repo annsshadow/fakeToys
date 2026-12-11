@@ -26,7 +26,7 @@ python scripts/security_regression_gate.py
 cargo test --test security_regression -- --nocapture
 ```
 
-需要真实 PostgreSQL（默认 `postgres://o2server:password@localhost:5432/oa4rust_test`，可用 `DATABASE_URL` 覆盖）。
+需要真实 PostgreSQL（默认 `postgres://<user>:password@localhost:5432/oa4rust_test`，可用 `DATABASE_URL` 覆盖）。
 **不依赖任何预置测试库**：门禁自行 `DROP/CREATE oa_par_gate` → 跑全量迁移 → 灌最小数据 → 148 条逐条请求 → `DROP DATABASE`。
 每次跑完都会清理（已实测：跑完后 `pg_database` 中无 `oa_par_gate`）。
 

@@ -4,7 +4,7 @@
 """
 generate_parity_tests.py — Phase 4 U4.1 Parity Regression Suite generator.
 
-Reads docs/audits/o2server-parity-report.json and scans each mapped Rust crate
+Reads docs/audits/interface-alignment-report.json and scans each mapped Rust crate
 for axum route registrations (`.route("...", get/post/...)`), then emits a Rust
 test file at crates/parity/src/generated_tests.rs.
 
@@ -47,7 +47,7 @@ from generate_handler_tests import _fallback_path_from_expr
 # 2026-10-01 三端归一后本脚本位于 oa4rust/backend/scripts/，需四级 parent 才到
 # repo 根；crates 同在 oa4rust/backend/ 下（旧布局 oa4rust/crates 已不存在）。
 BASE = Path(__file__).resolve().parent.parent.parent.parent
-REPORT_PATH = BASE / "docs" / "audits" / "o2server-parity-report.json"
+REPORT_PATH = BASE / "docs" / "audits" / "interface-alignment-report.json"
 CRATES_DIR = BASE / "oa4rust" / "backend" / "crates"
 OUTPUT_PATH = CRATES_DIR / "parity" / "src" / "generated_tests.rs"
 
@@ -451,7 +451,7 @@ def build_header(total_crates: int, total_routes: int, total_tests: int) -> str:
 //
 // Parity regression suite (Phase 4 U4.1).
 //
-// For each o2server 路径注解 mapped in docs/audits/o2server-parity-report.json,
+// For each o2server 路径注解 mapped in docs/audits/interface-alignment-report.json,
 // this file contains a test that verifies the the corresponding Rust axum route
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
