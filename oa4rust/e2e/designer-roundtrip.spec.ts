@@ -4,7 +4,10 @@
 import { expect, test } from '@playwright/test'
 import { assertNo404OrServerErrors, auditApiResponses, expectSuccessfulWrite, login, uniqueFlag } from './support/live'
 
-test.beforeEach(async ({ page }) => login(page))
+test.beforeEach(async ({ page }) => {
+  test.skip(true, '当前桌面端无设计器路由（main.ts 已裁撤流程/表单/查询/门户设计器）')
+  await login(page)
+})
 
 test('creates and round-trips a process through the web designer', async ({ page }) => {
   const audit = auditApiResponses(page)

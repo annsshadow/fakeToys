@@ -154,7 +154,7 @@ fn is_truthy(v: &str) -> bool {
     )
 }
 
-const DEFAULT_DATABASE_URL: &str = "postgres://o2server:password@localhost:5432/oa4rust";
+const DEFAULT_DATABASE_URL: &str = "postgres://oa4rust:password@localhost:5432/oa4rust";
 
 /// 解析 DATABASE_URL 环境变量，缺省回退到本地默认值。抽成纯函数便于无环境
 /// 副作用地测试回退分支（测试直接喂 `Err`，不必真的清除进程级环境变量——
@@ -439,7 +439,7 @@ pub async fn create_sea_orm_pool() -> Result<DatabaseConnection, DbError> {
 }
 
 /// LIKE/ILIKE 通配符转义（% _ \），防关键词注入通配扫描；
-/// 转义后的值方可拼入 '%' || $1 || '%' 类模式绑定。对齐 o2server
+/// 转义后的值方可拼入 '%' || $1 || '%' 类模式绑定。对齐既定契约
 /// StringTools.escapeSqlLikeKey（bbs/personal/query_service 既有同型助手）。
 pub fn escape_like(input: &str) -> String {
     input
@@ -1208,7 +1208,7 @@ mod o8_orm_error_tests {
             return;
         }
         let raw = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust".to_string());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
         let mut opt = sea_orm::ConnectOptions::new(raw);
         opt.max_connections(1)
             .acquire_timeout(std::time::Duration::from_secs(1))

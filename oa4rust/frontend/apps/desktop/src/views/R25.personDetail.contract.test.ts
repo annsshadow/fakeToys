@@ -9,17 +9,19 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { textOrDash } from '../utils/display'
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'PersonDetailView.vue')
+const DISPLAY_TS = resolve(VDIR, '../utils/display.ts')
 const MAIN_TS = readFileSync(resolve(VDIR, '../main.ts'), 'utf8')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
-const A_OPEN = '<section class="glass-card basic-section" role="region" aria-label="基本信息">'
-const B_OPEN = '<section class="glass-card identity-section" role="region" aria-label="身份与角色">'
-const C_OPEN = '<section class="glass-card back-section" role="region" aria-label="返回通讯录">'
+const A_OPEN = '<section class="o2-card basic-section" role="region" aria-label="基本信息">'
+const B_OPEN = '<section class="o2-card identity-section" role="region" aria-label="身份与角色">'
+const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回通讯录">'
 
 function between(start: string, end: string): string {
   const text = src()
@@ -33,6 +35,14 @@ function between(start: string, end: string): string {
 const basic = () => between(A_OPEN, B_OPEN)
 const identity = () => between(B_OPEN, C_OPEN)
 const back = () => between(C_OPEN, '</template>')
+function loadTextOrDash(code: string): (value: unknown) => string {
+  const start = code.indexOf('export function textOrDash')
+  const end = code.indexOf('\n}', start) + 2
+  const body = code
+    .slice(start, end)
+    .replace('export function textOrDash(value: unknown): string', 'function textOrDash(value)')
+  return new Function(body + '\nreturn textOrDash')() as (value: unknown) => string
+}
 
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
@@ -65,11 +75,30 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
   it('基本信息按名取自门面数据，禁位置拆分（R11-F1）', () => {
     expect(has()).toBe(true)
     const s = basic()
-    for (const field of ['detail.name', 'detail.userName', 'detail.credential', 'detail.id', 'detail.unitName', 'detail.unit', 'detail.cell', 'detail.phone', 'detail.email']) {
+    for (const field of ['detail.name', 'detail.userName', 'detail.credential', 'detail.person', 'detail.unitName', 'detail.unit', 'detail.cell', 'detail.phone', 'detail.email']) {
       expect(s, '基本信息缺按名字段 ' + field).toContain(field)
     }
     expect(s, '禁 split/parts 位置拆分').not.toMatch(/\.split\(|parts\[\d+\]/)
-    expect(s, '无后端支撑字段须诚实占位').toContain('—')
+    // t64：占位不再写成裸 '—'，由 textOrDash 统一提供；锁「五字段都被它包裹」且「它确实回退 '—'」。
+    for (const expr of ['textOrDash(detail.name', 'textOrDash(detail.person', 'textOrDash(detail.unitName', 'textOrDash(detail.cell', 'textOrDash(detail.email']) {
+      expect(s, '字段未经统一空值兜底 ' + expr).toContain(expr)
+    }
+    expect(s, "不应再有裸 ?? '—'").not.toContain("?? '—'")
+    expect(textOrDash(''), '空串必须回退占位').toBe('—')
+    expect(textOrDash('   '), '全空白必须回退占位').toBe('—')
+  })
+
+  it("反证：textOrDash 退化为恒 String(value ?? '') 时占位断言必须失守（t64）", () => {
+    const source = readFileSync(DISPLAY_TS, 'utf8')
+    expect(loadTextOrDash(source)('   '), '加载器须真实可用').toBe('—')
+    const anchor = "text === '' ? '—' : text"
+    expect(source, '空白判断锚点须存在').toContain(anchor)
+    const mutated = source.replace(anchor, "String(value ?? '')")
+    expect(mutated, '反证注入须命中').not.toBe(source)
+    const naive = loadTextOrDash(mutated)
+    expect(naive(''), '退化实现不再回退占位').toBe('')
+    expect(naive('   '), '退化实现不再回退占位').toBe('   ')
+    expect(() => expect(naive('')).toBe(textOrDash('')), '正断言必须能抓住退化').toThrow()
   })
 
   it('身份与角色分区渲染身份/角色/组织字段，非空壳', () => {
@@ -118,12 +147,8 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
     expect(MAIN_TS, 'person 深链未改 component').toMatch(/path: '\/org\/person\/:id',\s*name: 'PersonDetailView',\s*component: \(\) => import\('\.\/views\/PersonDetailView\.vue'\),\s*meta: \{ title: '人员详情' \}/)
     expect(MAIN_TS, 'person 深链仍为 redirect').not.toMatch(/path: '\/org\/person\/:id',\s*redirect:/)
     expect(MAIN_TS, 'org/directory 路由被破坏').toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 条 admin 别名被改').toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
   })
 })

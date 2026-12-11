@@ -13,8 +13,6 @@ pub use attendance;
 pub use attendance_assemble_control;
 pub use auth;
 pub use base;
-pub use bbs;
-pub use bbs_assemble_control;
 pub use calendar;
 pub use calendar_assemble_control;
 pub use cms_assemble_control;
@@ -22,7 +20,6 @@ pub use cms_core_entity;
 pub use cms_core_express;
 pub use component;
 pub use component_assemble_control;
-pub use console;
 pub use control;
 pub use correlation;
 pub use correlation_core_express;
@@ -35,30 +32,19 @@ pub use hotpic;
 pub use hotpic_assemble_control;
 pub use jpush;
 pub use jpush_assemble_control;
-pub use meeting;
-pub use meeting_assemble_control;
 pub use message;
 pub use message_assemble_communicate;
 pub use organization_assemble_express;
 pub use organization_core_entity;
 pub use organization_core_express;
 pub use personal;
-pub use portal;
-pub use portal_assemble_designer;
-pub use portal_assemble_surface;
-pub use processplatform_assemble_bam;
-pub use processplatform_assemble_designer;
 pub use processplatform_assemble_surface;
+pub use portal_assemble_surface;
 pub use processplatform_core_entity;
 pub use processplatform_core_express;
 pub use processplatform_service_processing;
-pub use program_center;
 pub use program_center_core_entity;
-pub use program_init;
-pub use query_assemble_designer;
-pub use query_assemble_surface;
 pub use query_core_entity;
-pub use query_core_express;
 pub use query_service;
 pub use realtime;
 pub use search;
@@ -121,11 +107,8 @@ pub async fn create_app_with_sea_orm(
             pool.clone(),
             session_manager,
         ))
-        .merge(program_init::program_init_router(pool.clone()))
         .merge(express::router(pool.clone()))
         .merge(message::router(pool.clone()))
-        .merge(portal::router(pool.clone()))
-        .merge(bbs::router(pool.clone()))
         .merge(calendar::router(pool.clone()))
         .merge(component::router(pool.clone()))
         .merge(file::router(pool.clone()))
@@ -134,15 +117,12 @@ pub async fn create_app_with_sea_orm(
         .merge(general::router(pool.clone()))
         .merge(hotpic::router(pool.clone()))
         .merge(jpush::router(pool.clone()))
-        .merge(meeting::router(pool.clone()))
         .merge(cms_express::router(pool.clone(), sea_orm_pool.clone()))
         .merge(cms_assemble_control::router(pool.clone()))
         .merge(process_express::router(pool.clone()))
         // O9：query_express 需要 sea_orm DatabaseConnection（此前错传 deadpool
         // Pool 且 router 内不注入，/query/create|list 生产恒定 500）
         .merge(query_express::router(sea_orm_pool.clone()))
-        .merge(process_designer::router(pool.clone()))
-        .merge(program_center::router(pool.clone()))
         .merge(base::router(pool.clone()))
         .merge(query_service::router(pool.clone()))
         .merge(process_bam::router(pool.clone()))
@@ -153,30 +133,22 @@ pub async fn create_app_with_sea_orm(
         .merge(organization_assemble_control::router(pool.clone()))
         .merge(attendance_assemble_control::router(pool.clone()))
         .merge(general_assemble_control::router(pool.clone()))
-        .merge(meeting_assemble_control::router(pool.clone()))
         .merge(message_assemble_communicate::router(pool.clone()))
-        .merge(portal_assemble_designer::router(pool.clone()))
         .merge(correlation_service_processing::router(pool.clone()))
-        .merge(portal_assemble_surface::router(pool.clone()))
         .merge(processplatform_service_processing::router(pool.clone()))
-        .merge(bbs_assemble_control::router(pool.clone()))
         .merge(calendar_assemble_control::router(pool.clone()))
         .merge(component_assemble_control::router(pool.clone()))
         .merge(jpush_assemble_control::router(pool.clone()))
         .merge(processplatform_core_entity::router(sea_orm_pool.clone()))
-        .merge(portal_core_entity::router(sea_orm_pool.clone()))
         .merge(program_center_core_entity::router(pool.clone()))
         .merge(processplatform_core_express::router(pool.clone()))
         .merge(query_core_entity::router(pool.clone()))
         .merge(general_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_entity::router(sea_orm_pool.clone()))
         .merge(cms_core_entity::router(sea_orm_pool.clone(), pool.clone()))
-        .merge(query_assemble_designer::router(pool.clone()))
-        .merge(query_assemble_surface::router(pool.clone()))
         .merge(search::router(pool.clone()))
-        .merge(console::router(pool.clone()))
         .merge(processplatform_assemble_surface::router(pool.clone()))
-        .merge(bbs_core_entity::router(sea_orm_pool.clone()))
+        .merge(portal_assemble_surface::router(pool.clone()))
         .merge(calendar_core_entity::router(sea_orm_pool.clone()))
         .merge(component_core_entity::router(pool.clone()))
         .merge(file_core_entity::router(sea_orm_pool.clone()))
@@ -186,17 +158,10 @@ pub async fn create_app_with_sea_orm(
         .merge(correlation_core_express::router(pool.clone()))
         .merge(hotpic_core_entity::router(sea_orm_pool.clone()))
         .merge(jpush_core_entity::router(sea_orm_pool.clone()))
-        .merge(meeting_core_entity::router(
-            sea_orm_pool.clone(),
-            pool.clone(),
-        ))
         .merge(message_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_express::router(pool.clone()))
-        .merge(processplatform_assemble_bam::router(pool.clone()))
-        .merge(processplatform_assemble_designer::router(pool.clone()))
-        .merge(query_core_express::router(pool.clone()))
         .merge(query_service_processing::router(pool.clone()))
-        // R4：只读 canonical 领域门面，纯加法别名层（旧端点零删除，见 facade.rs）。
+        // R4：只读 canonical 领域门面（仅保留权威只读别名，旧端点已按裁剪清单删除）。
         .merge(facade::router(pool.clone()))
         // P5：IM 实时协议 WebSocket（realtime crate，自带 RealtimeManager state）
         .merge(realtime::ws_route());
@@ -253,7 +218,7 @@ pub async fn create_app_with_sea_orm(
 mod cors_guard {
     use super::*;
 
-    /// `create_app` 将 80 个 crate 的路由链式 `.merge()` 成一个巨型 axum Router。
+    /// `create_app` 将裁剪后的 crate 路由链式 `.merge()` 成一个巨型 axum Router。
     /// 实测（2026-12-01，显式栈线程逐档下探）构造过程仅需约 **336 KB** 栈：
     /// 320 KB 必溢出、336 KB 稳定通过，5 次重复一致。早年文档写的 64 MB 是
     /// 排查期给足余量的估计值，不是测量结果。

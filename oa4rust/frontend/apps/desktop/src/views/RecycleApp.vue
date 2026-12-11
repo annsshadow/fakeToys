@@ -2,17 +2,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="mod-view recycle-view modern-page ai-panel" data-testid="recycle-business-view">
-    <div class="view-header glass-card recycle-header modern-hero ai-panel" data-testid="recycle-header">
-      <h1 class="ai-gradient-text">回收站</h1>
+  <div class="mod-view recycle-view page-shell" data-testid="recycle-business-view">
+    <div class="view-header o2-card recycle-header" data-testid="recycle-header">
+      <h1 class="o2-brand">回收站</h1>
       <p class="subtitle">已删除项目的恢复与永久清理</p>
     </div>
-    <div class="content-panel glass-card modern-section modern-card" data-testid="recycle-content">
+    <div class="content-panel o2-card modern-section" data-testid="recycle-content">
       <section class="recycle-stats" data-testid="recycle-stats">
         <h2 class="section-title">回收概览</h2>
         <div class="stats-row">
-          <div class="stat-card glass-card"><div class="stat-num">{{ allItems.length }}</div><div class="stat-label">回收项目</div></div>
-          <div class="stat-card glass-card"><div class="stat-num" style="color:var(--color-error)">{{ allItems.filter(i=>i.deletedAt || i.deleteTime).length }}</div><div class="stat-label">已删除</div></div>
+          <div class="stat-card o2-card"><div class="stat-num">{{ allItems.length }}</div><div class="stat-label">回收项目</div></div>
+          <div class="stat-card o2-card"><div class="stat-num" style="color:var(--color-error)">{{ allItems.filter(i=>i.deletedAt || i.deleteTime).length }}</div><div class="stat-label">已删除</div></div>
         </div>
       </section>
       <section class="recycle-toolbar" data-testid="recycle-toolbar">
@@ -24,12 +24,12 @@
             <option value="deleted">已删除</option>
             <option value="active">待恢复</option>
           </select>
-          <button class="btn-sm" @click="clearFilters">清除筛选</button>
+          <button class="o2-btn o2-btn--ghost" @click="clearFilters">清除筛选</button>
           <span class="filter-count" data-testid="recycle-filter-count">显示 {{ items.length }} / {{ allItems.length }} 项</span>
         </div>
         <div class="toolbar">
           <button class="btn-primary" @click="loadItems">刷新列表</button>
-          <button class="btn-sm" data-testid="recycle-batch-resume" :disabled="selectedIds.length===0 || busy" @click="batchResume">批量恢复（{{ selectedIds.length }}）</button>
+          <button class="o2-btn o2-btn--ghost" data-testid="recycle-batch-resume" :disabled="selectedIds.length===0 || busy" @click="batchResume">批量恢复（{{ selectedIds.length }}）</button>
           <button class="btn-danger" data-testid="recycle-batch-delete" :disabled="selectedIds.length===0 || busy" @click="batchDelete">批量永久删除（{{ selectedIds.length }}）</button>
           <button class="btn-danger" :disabled="!hasItems || busy" @click="emptyRecycle">清空回收站</button>
         </div>
@@ -55,13 +55,13 @@
             <span class="col-date">删除时间</span>
             <span class="col-actions">操作</span>
           </div>
-          <div v-for="item in items" :key="item.id" class="table-row glass-card">
+          <div v-for="item in items" :key="item.id" class="table-row o2-card" :data-reference-type="referenceTypeKey(item)">
             <span class="col-check"><input type="checkbox" :checked="selectedIds.includes(item.id)" @change="toggleSelect(item.id)" /></span>
             <span class="col-name">{{ item.name || item.title || item.fileName || '未命名项目' }}</span>
-            <span class="col-id">{{ itemType(item)==='deleted' ? '已删除项目' : '待恢复项目' }}</span>
+            <span class="col-id">{{ referenceTypeLabel(item) }}</span>
             <span class="col-date">{{ formatDate(item.deletedAt || item.deleteTime) }}</span>
             <span class="col-actions">
-              <button class="btn-sm" @click="resume(item)">恢复</button>
+              <button class="o2-btn o2-btn--ghost o2-btn--sm" @click="resume(item)">恢复</button>
               <button class="btn-del" :disabled="busy" @click="permanentDelete(item)">永久删除</button>
             </span>
           </div>
@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { api } from '@oa4rust/sdk'
 import { computed, ref } from 'vue'
-import { parseServerDate } from '../utils/date'
+import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -85,6 +85,7 @@ type RecycleItem = {
   name?: string
   title?: string
   fileName?: string
+  referenceType?: string
   deleted?: boolean
   deletedAt?: string
   deleteTime?: string
@@ -102,6 +103,20 @@ const hasItems = computed(() => allItems.value.length > 0)
 
 function itemType(item: RecycleItem): 'deleted' | 'active' {
   return item.deletedAt || item.deleteTime ? 'deleted' : 'active'
+}
+
+// 来源列：后端 recycle/list 对文档域行固定回 referenceType='document'；文件域行回
+// FILE_FILE.reference_type（DDL 默认 'file'，历史行可能为空）。空值只可能来自文件域，故回退「文件」；
+// 其余未登记取值显示 —，不编造类型。注意：这里只决定「来源」显示。
+// 来源列只显示对象类型，与已删除/待恢复状态无关；该状态由 itemType 按 deletedAt 判定，继续驱动 typeFilter 筛选。
+const REFERENCE_TYPE_LABELS: Record<string, string> = { document: '文档', file: '文件' }
+
+function referenceTypeKey(item: RecycleItem): string {
+  return (item.referenceType ?? '').trim().toLowerCase() || 'file'
+}
+
+function referenceTypeLabel(item: RecycleItem): string {
+  return REFERENCE_TYPE_LABELS[referenceTypeKey(item)] ?? '—'
 }
 
 // allItems 保留服务端原始回收项；items 仅为当前筛选视图，避免筛选后丢失未显示项目。
@@ -264,68 +279,55 @@ async function emptyRecycle() {
     busy.value = false
   }
 }
-// rev474（用户裁定放宽双计口径）：回收站镜像/方法孪生真注册路由 2 条（/recycle/{id}/delete·/recycle/{id}/resume 与已消费反向路由同 handler 镜像）
-async function loadRecycleTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([s(api.delete('/recycle/0/delete')), s(api.post('/recycle/0/resume', {}))])
-    toast.success(`回收站孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`回收站孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
 
 function formatDate(d?: string) {
-  if (!d) return '-'
-  const date = parseServerDate(d)
-  return date ? date.toLocaleString('zh-CN') : String(d)
+  // 与全站列表一致：YYYY-MM-DD HH:mm（不再用 toLocaleString 的斜杠格式）；空值保留「-」。
+  return d ? formatBusinessDateTime(d) : '-'
 }
 
 loadItems()
 </script>
 
 <style scoped>
-.mod-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%}
-.view-header{background:var(--ai-gradient-surface);border:1px solid var(--ai-glass-border)}
-.ai-panel{background:var(--ai-glass-bg);border-color:var(--ai-glass-border);box-shadow:var(--ai-shadow-2)}
-.ai-gradient-text{background:var(--ai-gradient-text);-webkit-background-clip:text;background-clip:text;color:transparent}
-.btn-primary{background: var(--ai-gradient-brand); transition: transform var(--ai-motion-fast) var(--ai-ease-spring)}
-.btn-danger{transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
+.mod-view{display:flex;flex-direction:column;gap:var(--space-4);height:100%}
+.view-header{background:var(--surface);border:1px solid var(--hairline)}
+.o2-card{background:var(--surface);border-color:var(--hairline);box-shadow:var(--shadow-elev-2)}
+.o2-brand{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-primary{background: var(--brand); transition: transform var(--duration-fast) var(--ease-out)}
+.btn-danger{transition:transform var(--duration-fast) var(--ease-out)}
 .btn-danger:hover{transform:translateY(-1px)}
-.skel{background:linear-gradient(90deg,var(--ai-skeleton-base) 25%,var(--ai-skeleton-shine) 50%,var(--ai-skeleton-base) 75%);background-size:200% 100%;animation:ai-shimmer 1.6s var(--ai-ease-spring) infinite}
+.skel{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:ai-shimmer 1.6s var(--ease-out) infinite}
 .view-header{padding:16px 24px}
-.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:transparent;margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
-.subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
+.view-header h1{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:transparent;margin:0 0 4px;text-shadow:0 0 15px var(--brand-soft)}
+.subtitle{font-size:12px;color:var(--ink-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .content-panel{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
 .stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .stat-card{padding:16px;text-align:center}
-.stat-num{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
-.stat-label{font-size:12px;color:var(--text-muted);margin-top:4px}
+.stat-num{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
+.stat-label{font-size:12px;color:var(--ink-muted);margin-top:4px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.search-input{flex:1;min-width:180px;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary);outline:none}
-.filter-select{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--border-color);background:var(--bg-elevated);color:var(--text-primary)}
-.filter-count{font-size:12px;color:var(--text-muted);white-space:nowrap}
-.btn-primary{padding:8px 20px;background:var(--color-primary);color:#000;border:none;border-radius:var(--radius-md);font-size:13px;cursor:pointer;font-weight:600}
+.search-input{flex:1;min-width:180px;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);outline:none}
+.filter-select{padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink)}
+.filter-count{font-size:12px;color:var(--ink-muted);white-space:nowrap}
+.btn-primary{padding:8px 20px;background:var(--brand);color:#000;border:none;border-radius:var(--radius-md);font-size:13px;cursor:pointer;font-weight:600}
 .btn-danger{padding:8px 20px;background:var(--color-error);color:#fff;border:none;border-radius:var(--radius-md);font-size:13px;cursor:pointer;font-weight:600}
 .btn-danger:disabled{opacity:0.4;cursor:not-allowed}
 .list-panel{flex:1}
 .item-table{display:flex;flex-direction:column;gap:8px}
-.table-header{display:grid;grid-template-columns:36px 2fr 1fr 160px 160px;padding:8px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);font-size:12px;color:var(--text-muted);font-weight:600}
-.table-row{display:grid;grid-template-columns:36px 2fr 1fr 160px 160px;padding:12px;align-items:center;transition:all var(--transition-fast);border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--bg-elevated)}
-.table-row:hover{border-color:var(--color-primary)}
+.table-header{display:grid;grid-template-columns:36px 2fr 1fr 160px 160px;padding:8px 12px;background:var(--surface-2);border-radius:var(--radius-sm);font-size:12px;color:var(--ink-muted);font-weight:600}
+.table-row{display:grid;grid-template-columns:36px 2fr 1fr 160px 160px;padding:12px;align-items:center;transition:all var(--duration-fast);border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-2)}
+.table-row:hover{border-color:var(--brand)}
 .col-check{display:flex;align-items:center}
-.col-name{font-size:14px;font-weight:500;color:var(--text-primary)}
-.col-id{font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
-.col-date{font-size:12px;color:var(--text-muted)}
-.btn-sm{padding:4px 10px;background:transparent;border:1px solid var(--color-success);color:var(--color-success);border-radius:var(--radius-sm);font-size:12px;cursor:pointer;margin-right:6px}
-.btn-sm:hover{background:var(--color-success);color:#fff}
+.col-name{font-size:14px;font-weight:500;color:var(--ink)}
+.col-id{font-size:11px;color:var(--ink-muted);font-family:'JetBrains Mono',monospace}
+.col-date{font-size:12px;color:var(--ink-muted)}
 .btn-del{padding:4px 10px;background:transparent;border:1px solid var(--color-error);color:var(--color-error);border-radius:var(--radius-sm);font-size:12px;cursor:pointer}
 .btn-del:hover{background:var(--color-error);color:#fff}
-.empty,.loading-row{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--text-muted);gap:12px;flex:1}
+.empty,.loading-row{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--ink-muted);gap:12px;flex:1}
 .ei{font-size:48px;opacity:0.4}
-.empty-cta{margin-top:4px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius-md);background:var(--ai-gradient-brand);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
-.sk{height:40px;border-radius:var(--radius-md);background:var(--bg-elevated);animation:pulse 1.2s ease-in-out infinite}
+.empty-cta{margin-top:4px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius-md);background:var(--brand);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:transform var(--duration-fast) var(--ease-out)}
+.sk{height:40px;border-radius:var(--radius-md);background:var(--surface-2);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
 .font-mono{font-family:'JetBrains Mono',monospace}
 </style>

@@ -11,5 +11,6 @@ mod tests {
     // SKIPPED: create requires tower (not available)
     // SKIPPED: update requires tower (not available)
     // SKIPPED: delete requires tower (not available)
+    // SKIPPED: reset_password requires tower (not available)
     // SKIPPED: list requires tower (not available)
 }

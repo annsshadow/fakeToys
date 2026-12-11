@@ -147,13 +147,13 @@ function toggle(module: XformModule, value: string): void {
 }
 .xform-mobile { grid-template-columns: 1fr; }
 .xform-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.xform-field > label { color: var(--text-secondary); font-size: 12px; }
+.xform-field > label { color: var(--ink-secondary); font-size: 12px; }
 .xform-field input, .xform-field textarea, .xform-field select {
   box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary);
+  border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink);
 }
 .xform-options { display: flex; flex-wrap: wrap; gap: 12px; }
-.xform-display { color: var(--text-primary); min-height: 20px; }
+.xform-display { color: var(--ink); min-height: 20px; }
 .required, .xform-error { color: var(--color-error); }
 .xform-error { font-size: 11px; margin: 0; }
 </style>

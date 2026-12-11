@@ -112,6 +112,9 @@ function runSetup(): RunResult {
           return { describeListError: () => '加载失败' }
         case './ListLoadError.vue':
           return {}
+        case '../utils/localPrompt':
+          // 机制适配：可访问输入对话框复用 FormDialog；TDZ 用例只关心 setup 同步阶段。
+          return { localPrompt: async () => null, LocalPromptHost: {} }
         default:
           throw new Error(`unexpected import: ${id}`)
       }

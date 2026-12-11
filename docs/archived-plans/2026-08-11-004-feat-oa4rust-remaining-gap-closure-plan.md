@@ -10,13 +10,13 @@ origin: docs/brainstorms/2026-08-11-oa4rust-remaining-gap-closure-requirements.m
 
 ## Summary
 
-在已完成核心模块 stub 补全的基础上，填补最后四个 Deferred 缺口：unit 层级全量递归导航端点、AI 对话多轮上下文管理与 LLM 框架预留、SQLx 直接依赖批量清理（59 个 crate），以及 Office 文档纯 Rust 库 HTML 预览。完成后 o2web 组织树、AI 聊天、文件预览等核心业务流程不再有任何阻断性缺口。
+在已完成核心模块 stub 补全的基础上，填补最后四个 Deferred 缺口：unit 层级全量递归导航端点、AI 对话多轮上下文管理与 LLM 框架预留、SQLx 直接依赖批量清理（59 个 crate），以及 Office 文档纯 Rust 库 HTML 预览。完成后 legacy-web 组织树、AI 聊天、文件预览等核心业务流程不再有任何阻断性缺口。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但 o2web 前端在以下场景仍无法工作：组织管理页面展开单位树时调用 `/api/unit/list/{id}/sub/nested` 返回 404；AI 助手面板只显示单条固定回复无对话历史；Office 文档附件点击预览只显示 URL 字符串而非内容。这些缺口的根本原因是三个遗留问题：migration 遗漏了 FILE_FILE.content 和 x_ai_chat.creator 列、SQLx 直接依赖与 SeaORM 为默认路径的架构决策矛盾、递归导航只覆盖了 group 层级未覆盖 unit 层级。
+oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但 legacy-web 前端在以下场景仍无法工作：组织管理页面展开单位树时调用 `/api/unit/list/{id}/sub/nested` 返回 404；AI 助手面板只显示单条固定回复无对话历史；Office 文档附件点击预览只显示 URL 字符串而非内容。这些缺口的根本原因是三个遗留问题：migration 遗漏了 FILE_FILE.content 和 x_ai_chat.creator 列、SQLx 直接依赖与 SeaORM 为默认路径的架构决策矛盾、递归导航只覆盖了 group 层级未覆盖 unit 层级。
 
 ---
 
@@ -37,7 +37,7 @@ oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但 o2web 前�
 - R13. 使用纯 Rust 库（zip + 简单 XML 解析）处理 .docx，不支持格式降级返回 base64。注：Brainstorm 阶段曾考虑 minidocx crate，最终选用 zip + 手写 XML 解析以降低依赖复杂度，复杂格式（表格、图片）降级返回 base64
 - R14. 注册 office_preview 路由到 file_assemble_control，端点需校验文件所有权
 
-**Origin actors:** A1 (o2web 前端), A2 (oa4rust 后端), A3 (集成测试)
+**Origin actors:** A1 (legacy-web 前端), A2 (oa4rust 后端), A3 (集成测试)
 **Origin flows:** F1 (组织树展开), F2 (AI 多轮对话), F3 (Office 预览)
 **Origin acceptance examples:** AE1 (sub/sup nested), AE2 (sup nested type), AE3 (context window), AE4 (LLM framework), AE5 (messages response), AE6 (office HTML)
 
@@ -45,8 +45,8 @@ oa4rust 已完成 83 个 crate 的真实化（2593 handlers），但 o2web 前�
 
 ## Scope Boundaries
 
-- o2web 前端代码修改不在范围内
-- Java o2server 代码修改不在范围内
+- legacy-web 前端代码修改不在范围内
+- Java legacy-platform 代码修改不在范围内
 - LibreOffice/pandoc 外部进程方案不在范围内（已确认为纯 Rust 库）
 - SQLx 传递依赖（via sea-orm）保留，仅移除显式声明
 - Office 预览仅支持 .docx 格式，其他格式降级返回 base64
@@ -363,7 +363,7 @@ if let Some(api_key) = std::env::var("AI_API_KEY").ok() {
 
 - **Interaction graph:** U1 migration 影响所有使用 x_ai_chat 和 FILE_FILE 的 crate；U2 清理影响 59 个 crate 的编译依赖；U3 影响 organization_assemble_control 路由；U4 影响 ai_assemble_control 端点行为；U5 影响 file_assemble_control 路由
 - **Error propagation:** 所有新增接口使用统一的 AppError::Internal 错误传播模式；Office 预览降级不抛错
-- **API surface parity:** 新增路由覆盖 o2web 组织树、AI 聊天、文件预览的核心端点
+- **API surface 对齐:** 新增路由覆盖 legacy-web 组织树、AI 聊天、文件预览的核心端点
 - **Unchanged invariants:** ActionResult<T> 9 字段结构不变；SQLx 通过 sea-orm 的传递依赖保留不影响功能
 
 ---

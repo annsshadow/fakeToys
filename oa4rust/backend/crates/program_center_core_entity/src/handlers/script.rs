@@ -15,7 +15,7 @@ use shared::{
 
 use crate::{entities, MAX_NAME_LEN, MAX_TEXT_LEN};
 
-#[derive(Debug, Deserialize)]
+#[derive(utoipa::ToSchema, Debug, Deserialize)]
 pub struct ScriptCreateRequest {
     pub name: String,
     pub alias: Option<String>,

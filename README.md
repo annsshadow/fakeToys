@@ -6,7 +6,7 @@
 
 ### 一个装着若干「不那么玩具」的玩具箱
 
-**从 Rust 重写的企业级 OA 后端，到塔防元素反应 H5 游戏、AI 训练数据增强工具、自动签到面板——**
+**从 Rust 企业级 OA 后端与三端前端，到塔防元素反应 H5 游戏、AI 训练数据增强工具、自动签到面板——**
 **几个互相独立、各自能跑的实验性项目，共处一个 monorepo。**
 
 <br/>
@@ -44,7 +44,7 @@
 
 | 子项目 | 一句话 | 技术栈 | 规模 |
 | --- | --- | --- | --- |
-| 🦀 **[oa4rust](oa4rust/)** | Rust 重写的企业 OA 系统 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 97 crate · 652 `.rs` |
+| 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 97 crate · 652 `.rs` |
 | 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 397 `.go` · 50 表 |
 | 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 81 端点 · 10737 单测 |
 | ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 3 站点 · 9 项棘轮 |
@@ -167,7 +167,7 @@ node scripts/check-warnings.mjs --only rust,admin
 ## 📚 各子项目速览
 
 <details>
-<summary><b>🦀 oa4rust — Rust 重写的企业 OA 系统</b></summary>
+<summary><b>🦀 oa4rust — Rust 企业级 OA 系统</b></summary>
 
 oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内存安全与更低的资源占用。
 
@@ -180,7 +180,7 @@ oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内�
 **工程成果**
 - 前端 main bundle 优化：1124KB → 96KB（-91%）；当前实测 main chunk 41KB，vendor 独立分包
 - 覆盖率突破：shared crate 行覆盖 **95.01%**
-- 契约对齐：parity 测试对照原系统路由与行为
+- 契约守卫：三端 API 契约测试 + OpenAPI 生成物与路由源码一致（regen diff 为空）
 - 安全门禁：HttpOnly Cookie + CSRF/CORS、RustSec 供应链审计、口令不入 URL
 
 ```bash

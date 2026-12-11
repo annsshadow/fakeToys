@@ -7,7 +7,7 @@
 不重叠）：
   - scripts/gen_mcp_tools.py → crates/mcp_server/src/generated_routes.rs
   - scripts/generate_parity_tests.py → crates/parity/src/generated_tests.rs
-    （输入 docs/audits/o2server-parity-report.json 已随本门禁一并入库）
+    （输入 docs/audits/interface-alignment-report.json 已随本门禁一并入库）
 
 判据：快照 → 就地重生成 → 逐字节比对（仅归一化 CRLF/LF）→ 写回快照。
 退出码：0 一致；1 漂移；2 生成器执行失败。

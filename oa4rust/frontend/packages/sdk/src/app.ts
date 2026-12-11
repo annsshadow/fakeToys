@@ -11,7 +11,7 @@ import { themeProvider } from './theme.js'
 let _app: VueApp | null = null
 let _router: Router | null = null
 
-export interface O2AppInitOptions {
+export interface OAAppInitOptions {
   /** 路由配置 */
   routes?: Array<{ path: string; name?: string; component: Component; meta?: Record<string, unknown> }>
   /** 是否启用认证守卫，默认 true */
@@ -22,9 +22,9 @@ export interface O2AppInitOptions {
   apiBase?: string
 }
 
-export function createO2App(
+export function createOAApp(
   container: string | HTMLElement,
-  options: O2AppInitOptions = {},
+  options: OAAppInitOptions = {},
 ): { app: VueApp; router: Router; pinia: ReturnType<typeof createPinia> } {
   const el = typeof container === 'string' ? document.querySelector(container) : container
   if (!el) throw new Error(`Container not found: ${container}`)
@@ -58,12 +58,12 @@ export function createO2App(
   return { app, router, pinia }
 }
 
-export function getO2App(): VueApp {
-  if (!_app) throw new Error('createO2App() not called yet')
+export function getOAApp(): VueApp {
+  if (!_app) throw new Error('createOAApp() not called yet')
   return _app
 }
 
-export function getO2Router(): Router {
-  if (!_router) throw new Error('createO2App() not called yet')
+export function getOARouter(): Router {
+  if (!_router) throw new Error('createOAApp() not called yet')
   return _router
 }

@@ -170,11 +170,11 @@ async fn test_reset_service_route_exists() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// plan002 U2：o2server x_query_service_processing 契约端点（u2 模块）行为测试
+// plan002 U2：查询域契约端点（u2 模块）行为测试
 //
 // 这些测试编码业务意图：
 //  1. touch/reset 是真实任务状态机 —— 状态落库可查，reset 清除错误并回到 idle；
-//  2. neural 推算必须以「已完成学习」为前提 —— 缺学习记录时拒绝（对齐 o2server
+//  2. neural 推算必须以「已完成学习」为前提 —— 缺学习记录时拒绝（对齐契约
 //     ExceptionModelNotReady），不得凭空给出计算结果；
 //  3. 动态表行按 bundle 定位 upsert —— 同 bundle 反复更新不得产生重复行。
 // ═════════════════════════════════════════════════════════════════════════════
@@ -435,7 +435,7 @@ mod u2_contract {
     async fn u2_extra_document_validates_required_fields() {
         ensure_schema().await;
         let p = "/query/service/processing/index/update/extra/document";
-        // 缺 type/key/id/createTime/updateTime 必须被拒（对齐 o2server ExceptionEmptyField）
+        // 缺 type/key/id/createTime/updateTime 必须被拒（对齐 ExceptionEmptyField）
         let v = post(app(), p, r#"{"key":"k","id":"i"}"#.into()).await;
         assert_eq!(v["type"], "error");
         assert!(v["message"].as_str().unwrap().contains("required"));
@@ -533,7 +533,7 @@ mod u2_contract {
         .unwrap();
 
         let base = "/query/service/processing/neural";
-        // 未学习：推算必须拒绝（对齐 o2server ExceptionModelNotReady）
+        // 未学习：推算必须拒绝（对齐 ExceptionModelNotReady）
         let v = get(
             app(),
             &format!("{base}/list/calculate/model/u2model/work/w1"),
@@ -702,7 +702,7 @@ mod u2_contract {
     // x_query_processing）」与「x_query 计数归 1（UPDATE）」包进单事务+commit，
     // 避免中途失败留下半重置态。此处聚焦验证事务内 DELETE 的时间窗语义——近 1h
     // 行必删、超 1h 行必留——且在 commit 后对新连接可见（证明事务已提交非回滚）。
-    // 注：reset 的 UPDATE x_query 无 WHERE 为全表（O2OA 契约语义），本测试不播种/
+    // 注：reset 的 UPDATE x_query 无 WHERE 为全表（既定契约语义），本测试不播种/
     // 断言 x_query，仅验 x_query_processing，以免与并发用例争 x_query 行。
     #[tokio::test]
     async fn u2_reset_clears_recent_processing_in_one_txn() {

@@ -779,7 +779,34 @@ mod tests {
     }
 
     // SKIPPED: file_id_binary_base64 requires Session parameter
-    // SKIPPED: file_id_download requires Session parameter
+    #[tokio::test]
+    async fn test_file_id_download() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/test-id/download")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "file_id_download route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: file_id_download_stream requires Session parameter
     #[tokio::test]
     async fn test_folder_list_top() {
@@ -1000,7 +1027,31 @@ mod tests {
     }
 
     // SKIPPED: recycle_empty requires Session parameter
-    // SKIPPED: recycle_list requires Session parameter
+    #[tokio::test]
+    async fn test_recycle_list() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/recycle/list")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(!bytes.is_empty(), "recycle_list route should be registered");
+        }
+    }
+
     #[tokio::test]
     async fn test_recycle_id() {
         let pool = shared::testing::test_pool();
@@ -1233,7 +1284,34 @@ mod tests {
     // SKIPPED: u2_attachment_delete requires Session parameter
     // SKIPPED: u2_attachment2_update requires Session parameter
     // SKIPPED: u2_attachment2_delete requires Session parameter
-    // SKIPPED: u2_file_delete_by_id requires Session parameter
+    #[tokio::test]
+    async fn test_u2_file_delete_by_id() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/file/assemble/control/file/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "u2_file_delete_by_id route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: u2_file_delete_by_reference requires Session parameter
     // SKIPPED: u2_file_list_reference_types requires Session parameter
     #[tokio::test]

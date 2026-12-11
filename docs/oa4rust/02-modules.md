@@ -1,17 +1,17 @@
 # 02 · 模块划分与核心功能
 
-> crate 全量清单与迁移状态以 `oa4rust/backend/docs/brainstorms/oa4rust-endpoint-inventory.md`（脚本自动生成）为准，本册给业务视角的分组导读。
+> crate 全量清单以 `oa4rust/backend/crates/` 目录为准，业务 API 以 `/openapi.json` 为准；本册给业务视角的分组导读。
 
 ---
 
-## 现量复核（2026-11-16）
+## 文档口径（2026-12-11 复核）
 
-> 权威现量入口：`docs/ops/current-state.md`（2026-11-15 复核）。本分册历史正文保留不改；以下只记与现量不一致、已收口的部分。
+> 本册以当前仓库代码为事实来源（`oa4rust/backend/crates`、`oa4rust/frontend`、`oa4rust/mobile`）；crate 数、页面数以目录实测为准。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| `sms` / `captcha_store` | 不再待迁移：两 crate 已核实完整实现、零 `stub_` / `Value::Null` / `TODO`，被 `auth` / `organization_assemble_authentication` / `personal` 依赖；旧「todo: 2」为无 status 列历史口径 | `docs/ops/current-state.md` §八 |
-| 生成的 handler 测试门禁 | 生成器已修（可选 `Option<Extension<Session>>` 不再误判需 Session）+ 3 条判据自检；重生成 91 个产物，`#[tokio::test]` 1313→1689 | `docs/ops/current-state.md` §十 |
+| crate 口径 | `crates/` 下 71 个 crate；桌面 `views/` 189 个文件（30 个顶层 `.vue` 视图）；移动 `src/pages/` 19 个页面目录、`pages.json` 注册 17 个页面 | 目录实测 |
+| 生成的 handler 测试 | 各 crate 的 `tests_generated.rs` 由 `backend/scripts/generate_handler_tests.py` 生成，与手写 `tests.rs` 分工见 §5 | `oa4rust/backend/scripts/` |
 
 ## 1. 业务域分组（U1–U7 波次）
 
@@ -48,7 +48,7 @@
 
 | 模块 | crate | 功能要点 |
 | --- | --- | --- |
-| AI | `ai` + `ai_assemble_control` + `ai_core_entity` | AI 助手、ANN 全文检索（迁移 096 建 ANN/FTS 表） |
+| AI | `ai` + `ai_assemble_control` + `ai_core_entity` | AI 助手、ANN 全文检索（schema 脚本 096 建 ANN/FTS 表） |
 | 论坛 | `bbs` + `bbs_assemble_control` + `bbs_core_entity` | 版块、发帖、回复 |
 | 组件 | `component` + `component_assemble_control` | 可插拔组件 |
 | 云控制台 | `console` | 运维控制台 |
@@ -57,9 +57,9 @@
 | 推送 | `jpush` 族 | 极光推送对接 |
 | 脑图 | `mind` 族 | 思维导图 |
 | 组织 | `organization_assemble_control`（105 handler）等 | 人员/部门/身份/群组管理 |
-| 程序中心 | `program_center`（205 handler）+ `program_center_core_entity` | 服务注册、invoke 别名（唯一索引见迁移 105） |
+| 程序中心 | `program_center`（205 handler）+ `program_center_core_entity` | 服务注册、invoke 别名（唯一索引见 schema 脚本 105） |
 
-### 基础设施 crate（不计入迁移统计）
+### 基础设施 crate（不计入业务域统计）
 
 | crate | 职责 |
 | --- | --- |
@@ -71,9 +71,8 @@
 | `search` | 全文/ANN 检索服务 |
 | `preview` | 文档预览 |
 | `signature` | PDF/文档签名（lopdf 0.45 解析签名） |
-| `parity` | 与 Java 基准的行为对齐测试集（4143 用例） |
 | `ldap` | LDAP 认证 + 定时同步 worker（`LDAP_SYNC_ENABLE` 门控，幂等） |
-| `sms` / `captcha_store` | 短信与验证码存储适配（待迁移项） |
+| `sms` / `captcha_store` | 短信与验证码存储适配 |
 
 ## 2. `shared` crate —— 横切能力总览
 
@@ -82,9 +81,9 @@
 | 模块 | 文件 | 说明 |
 | --- | --- | --- |
 | 错误 | `error.rs` | `AppError`：Database / Redis / Internal / InternalServerError / BadRequest / Unauthorized / NotFound / Forbidden / NotImplemented |
-| 响应 | `response.rs` | `ActionResult<T>` 信封（对齐 o2server v9 Gson）、`row_to_json` 通用行转 JSON |
-| 数据库 | `db/`（`mod.rs`、`dialect.rs`、`rewriter.rs`） | `create_pool()`；`SqlDialect` trait（PG/MySQL）；PG→MySQL SQL 重写 |
-| 迁移 | `migrate.rs` | `run_migrations(&Pool)` 幂等执行；`MigrationReport { applied, skipped }`；`applied_versions()` |
+| 响应 | `response.rs` | `ActionResult<T>` 统一信封、`row_to_json` 通用行转 JSON |
+| 数据库 | `db/`（`mod.rs`、`dialect.rs`、`rewriter.rs`） | `create_pool()`；`SqlDialect` trait（PG/MySQL）；PG→MySQL SQL 改写 |
+| schema 脚本 | `migrate.rs` | `run_migrations(&Pool)` 幂等执行 `migrations/`；`MigrationReport { applied, skipped }`；`applied_versions()` |
 | 会话 | `session.rs` | `SessionManager`：Redis 优先，降级内存+DB；HttpOnly Cookie；`SESSION_TTL_SECONDS` |
 | 中间件 | `middleware/` | `constants.rs`（认证豁免路径、限流目标、管理写族前缀）、`security.rs`（CORS/安全头/trace）、`token.rs`（会话识别）、`rbac.rs`（`PermissionLevel` / `PermissionRegistry` / authorize）、`rate_limit_distributed.rs`（Redis 分布式限流） |
 | 限流 | `rate_limit.rs` | `RateLimiter`（内存/Redis 双模） |
@@ -101,15 +100,15 @@
 
 ## 3. 桌面 Web 端模块（`frontend/apps/desktop/src/`）
 
-- `views/`：98 个文件，覆盖 OA 全功能——流程（FormApp / FormDesigner / ProcessCenter 类）、CMS（CmsColumn/CmsForm/CmsView/CmsScript Designer）、数据平台（QueryManagerDeep / QueryView / QueryStatement Designer）、IM（IMChat）、AI（AIChatApp）、考勤（AttendanceApp）、日历、BBS（BBSForum）、会议、脑图、通讯录（UnitApp / PersonApp / RoleManager）、控制台（ControlPanelApp / ServerApp / DeploymentApp）、搜索（SearchApp / FtSearchApp）、SSO、人脸设置（FaceSetApp）等。
+- `views/`：189 个文件（30 个顶层 `.vue` 视图），覆盖 OA 全功能——流程（FormApp / FormDesigner / ProcessCenter 类）、CMS（CmsColumn/CmsForm/CmsView/CmsScript Designer）、数据平台（QueryManagerDeep / QueryView / QueryStatement Designer）、IM（IMChat）、AI（AIChatApp）、考勤（AttendanceApp）、日历、BBS（BBSForum）、会议、脑图、通讯录（UnitApp / PersonApp / RoleManager）、控制台（ControlPanelApp / ServerApp / DeploymentApp）、搜索（SearchApp / FtSearchApp）、SSO、人脸设置（FaceSetApp）等。
 - `contracts/`：前端侧契约模块（`process-definition`、`xform`、`designer`），与 `tests/contracts/` 守卫联动。
 - 组件与工具：`components/`、`utils/`；PWA：`registerSW.ts` + `manifest.json`。
 - 依赖底座：`@oa4rust/sdk`（传输/状态）、`@oa4rust/ui`、naive-ui、pinia、vue-query。
 
 ## 4. 移动端模块（`mobile/src/`）
 
-- **页面（16）**：`login`、`index`（工作台：待办计数 + 宫格入口）、`message`（会话列表）、`chat`（会话详情）、`process`（审批：待办/已办/我发起 + 通过/驳回）、`doc`（我的文件）、`contacts`（通讯录搜索）、`mine`、以及 `attendance`、`bbs`、`browse`、`calendar`、`collect`、`meeting`、`recycle`、`search`。
-- **导航**：底部 tabBar 4 项（工作台 / 消息 / 审批 / 我的），路由配置在 `pages.json`。
+- **页面**：`src/pages/` 下 19 个页面目录（`index`、`process`、`message`、`chat`、`doc`、`contacts`、`calendar`、`collect`、`browse`、`search`、`recycle`、`team`、`review`、`draft`、`mine`、`login`、`attendance`、`bbs`、`meeting`），`pages.json` 注册其中 17 个路由（含 `process/start` 发起流程）。
+- **导航**：底部 tabBar 5 项（工作台 / 审批 / 通讯录 / 内容 / 我的），路由配置在 `pages.json`。
 - **传输层**：`services/http.ts`（`uni.request` / `uni.uploadFile`，语义对齐桌面 `ApiClient`：401 自动 refresh 重试、403 权限错误、统一 `ApiError`/`ApiResponse`）。
 - **端点策略**：`services/index.ts` 只暴露移动端高频模块（auth / process / message / file / org / general），**端点全部对齐后端已注册 axum 路由**，不把全量路由打进移动包。
 - **鉴权差异**：H5 同源/代理 → Cookie 直用；原生/小程序需 `setApiBase`（`VITE_OA_API_BASE`）指向后端绝对地址，且待后端 token 通道补齐后注入 `Authorization`（现状 Cookie 在原生容器不自动跨域携带，详见 mobile README）。
@@ -118,12 +117,12 @@
 
 | 设施 | 位置 | 作用 |
 | --- | --- | --- |
-| 迁移状态跟踪 | `backend/docs/brainstorms/oa4rust-migration-status.md`、`oa4rust-endpoint-inventory.md` | 单一信息源：静态扫描生成（待确认：清单文档自述由 `scripts/gen_inventory.py` 生成，但该脚本当前不在 `backend/scripts/`；现存 `regen_endpoints.py` 实际产出 `tests/behavior_comparison/endpoints.rs`，`extract_endpoints.py` 产出 `endpoints.csv/json`） |
-| 行为对齐测试 | `backend/tests/parity/`、`parity_suite.rs`、`behavior_comparison/` | 与 o2server v9 基准比对 |
+| 端点清单 | `backend/scripts/`（`regen_endpoints.py` 产出 `tests/behavior_comparison/endpoints.rs`，`extract_endpoints.py` 产出 `endpoints.csv/json`） | 端点静态扫描产物 |
+| 契约回归 | `oa4rust/tests/contracts/`、`backend/tests/` | 三端端点 × 后端注册路由对账 |
 | 生成的 handler 测试 | 各 crate `tests_generated.rs`；`backend/scripts/generate_handler_tests.py` | 覆盖全部 handler 的冒烟/分支 |
 | 三端契约守卫 | `oa4rust/tests/contracts/` | desktop/mobile 端点 × 后端注册路由 fixture 对账、空 catch 守卫、生产序列化检查、schema 校验 |
 | E2E | `oa4rust/e2e/`（Playwright） | app 覆盖、设计器往返、workflow 运行时、live 全流程 |
 | 安全审计 | `backend/docs/audits/2026-10-*.md` | 依赖（RustSec advisory-db 全量比对）+ 代码级复验 |
 | RustSec 例外 | `backend/security/rustsec-exceptions.toml` + `rustsec-db.rev` | 例外清单与 advisory-db 固定版本（审计可复现） |
 | 性能基线 | `backend/docs/performance-baseline.md`、`tests/perf_baseline.rs`、压测脚本 | 端点延迟/发布 profile 基准 |
-| 部署与演练资产 | `backend/deploy/`、`backend/docs/ops/auth-rollback-drill-2026-09-10.md` | nginx 反代模板；auth Cookie 功能矩阵演练记录（早期灰度切流脚本已归档，现口径无旧系统可切） |
+| 部署与演练资产 | `backend/deploy/`、`backend/docs/ops/auth-rollback-drill-2026-09-10.md` | nginx 反代模板；auth Cookie 功能矩阵演练记录 |
