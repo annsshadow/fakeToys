@@ -15,7 +15,7 @@ origin: 用户要求「既然有 18 条分支，重新看一下有哪些功能�
 >    已被 main 完全包含；唯一的分支独有内容来自 8 条已删旧线（归档 tag 保留），其中
 >    **1,544 条路径经映射命中 main 的对应物**（布局迁移 / 改名 / 演进），真残留 **453 条**，
 >    其中具功能价值的候选 **≤ 10 条**（§四 C1，已全部复核关闭）。
-> 2. 8 条旧线的分支独有路径共 **29,758** 条：`oa/` 27,761（旧 oa-server 整树，历史归档）＋
+> 2. 8 条旧线的分支独有路径共 **29,758** 条：`oa/` 27,761（旧 legacy-platform 整树，历史归档）＋
 >    可映射 1,544（`oa4rust` 946 / `oa4rust-web` 234 / `ai` 364）＋ 真残留 453（§三）。
 > 3. 本盘点为**路径级 + 抽样**；`2026-10-19-001` 的 M（同名不同内容）清单为内容级差异，维持「低优先、需人读」原判。
 > 4. **清理已执行**：10 条零独有 `feat/*`（含 3 条指向 main 根提交的空壳）已于同日续程按 §五 流程
@@ -34,7 +34,7 @@ origin: 用户要求「既然有 18 条分支，重新看一下有哪些功能�
   2. **8 条现存非 `feat/*`**：`augmentor-opt100`、`augmentor-vuln-audit-20261016`、`docs/plans-status-audit`、
      `laiyipao-r1-engine-port`、`oa4rust-vuln-audit-r4`、`optimism20261012`、`optimize/oa4rust-hardening`、`restore-main`；
   3. **8 条已删旧线**（2026-07-28 ~ 09-20 快照线；2026-10-19 按 001 决议删除，归档 tag 已推送 origin）：
-     `auto-checkin`、`core-modules-gap-closure`、`oa-server-rust-rewrite`、`oa-project-documentation`、
+     `auto-checkin`、`core-modules-gap-closure`、`legacy-platform-rewrite`、`oa-project-documentation`、
      `oa4rust-gap-audit`、`prod-readiness-plan`、`quality-improvement-2026-08-08`、`seaorm-migration`
      → 归档名 `archive/feat-<分支短名>-20261019`。
 
@@ -99,7 +99,7 @@ origin: 用户要求「既然有 18 条分支，重新看一下有哪些功能�
 
 | 域 | D 并集 | 映射命中 main | 真残留 | 判定 |
 |---|---:|---:|---:|---|
-| `oa/` | 27,761 | — | 27,761 | 旧 oa-server 整树（PHP/Java 世代）；main 由 `oa4rust/` 取代；**历史归档，不实施** |
+| `oa/` | 27,761 | — | 27,761 | 旧 legacy-platform 整树（PHP/Java 世代）；main 由 `oa4rust/` 取代；**历史归档，不实施** |
 | `oa4rust/` | 1,016 | **946** | **70** | main 侧布局为 `oa4rust/backend/**`；crate 名单 96/96 一致 |
 | `oa4rust-web/` | 242 | **234** | **8** | 仅存在于 `auto-checkin` 线；main 侧为 `oa4rust/frontend/**` ＋ `oa4rust/mobile/**` |
 | `ai/` | 409 | **364** | **45** | main 侧为 `augmentor/**`（同项目改名；README 与 api/ 路由同源） |
@@ -126,7 +126,7 @@ origin: 用户要求「既然有 18 条分支，重新看一下有哪些功能�
 **`oa4rust/` 70 条**：
 
 - `scripts/` **47**：一次性战役脚本与输出（`bisect_*`、`fix_*`、`gen_*`／`generate_stubs`、`analyze_gap*`、
-  `oa-server_alignment_audit(_v2)`、`verify_*`、`find_*`、`extract_java_paths`、`count_*`、`debug_*`、`repair_router_calls`、
+  `legacy-platform_alignment_audit(_v2)`、`verify_*`、`find_*`、`extract_java_paths`、`count_*`、`debug_*`、`repair_router_calls`、
   `scan_recursion`、`realize_one`、`migrate_auth_data`、`endpoints_output.txt`、`gap_output.txt`、
   `scripts/Cargo.{toml,lock}`、`scripts/src/main.rs` 等）→ **不实施**（工具留存于归档 tag，可查）。
 - `tests/` **7**：`behavior_compare.rs`、`behavior_compare_endpoints.rs`、`behavior_comparison/{mod,comparator,reporter,allowlist}.rs`、

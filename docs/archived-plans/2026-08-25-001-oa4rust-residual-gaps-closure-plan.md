@@ -3,14 +3,14 @@ title: "feat: OA4Rust residual-gap closure (R1-R10; R6 declaration-only)"
 type: feat
 status: completed
 date: 2026-08-25
-origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md
+origin: docs/brainstorms/2026-08-25-oa4rust-residual-gaps-requirements.md
 ---
 
 # OA4Rust 残差闭环实施计划（R3–R10）
 
 ## Summary
 
-本计划将需求文档 `docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md` 的 R1–R10 落为可执行单元：补齐零星缺失端点与 attachment 端点、对齐核验并闭合 BAM 监控模块、收敛 handler 行为语义、核验生成器脚本版本控制、填充模块卡片、执行生产影子流量切流并产出"可替代"判定声明，最后刷新文档口径以消除"平台限制"误分类。
+本计划将需求文档 `docs/brainstorms/2026-08-25-oa4rust-residual-gaps-requirements.md` 的 R1–R10 落为可执行单元：补齐零星缺失端点与 attachment 端点、对齐核验并闭合 BAM 监控模块、收敛 handler 行为语义、核验生成器脚本版本控制、填充模块卡片、执行生产影子流量切流并产出"可替代"判定声明，最后刷新文档口径以消除"平台限制"误分类。
 
 > **研究校正（务必先读）**：计划制定时对照了当前代码，发现需求文档的三处前提已过时，本计划据此调整而非照抄：
 > - **BAM 已实装**：`crates/processplatform_assemble_bam/` 当前已有 80+ 路由（`routes.rs` 已镜像 Java `jaxrs/period/*`、`jaxrs/state/*` 等面），故 R4 由"从零建设"改为"对齐核验 + 残差闭合"，不再按"5 路由"口径新建。
@@ -25,7 +25,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 | U2 (R4) | ✅ 完成 | BAM 补注册 3 个 state 统计路由；全部写端点加 `require_owner`；delete 拒绝物理删除（fdf483d9） |
 | U3 (R9) | ✅ 完成（静态收敛 + 本地全链路实跑） | cms 单实体语义修正 + `app_type` 列名修复 + 差异留档（d59a95aa）；同日复刻 CI 配方完成 Rust vs Java 真实对比：4044 端点经五轮收敛至 **1212 PASS / 836 FAIL / 1996 SKIP**，信封层与列表包装模式对齐验证，剩余 FAIL 属业务数据依赖与深层逻辑差异、已按类留档（详见终扫 §六） |
 | U4 (R8) | ✅ 完成 | 6 个生成器纳管 + CI `openapi-guard` 守卫（24f8a2b2） |
-| U5 (R10) | ✅ 完成 | oa-web 86 张卡片 Key Flows/Dependencies 全部填充（b8749ee2）；oa-server 55 张此前已含 |
+| U5 (R10) | ✅ 完成 | legacy-web 86 张卡片 Key Flows/Dependencies 全部填充（b8749ee2）；legacy-platform 55 张此前已含 |
 | U6 (R1) | ✅ 预备完成 / ⛔ 生产切流外部阻塞 | 影子流量/灰度脚本登记 processplatform、bam 并接线死变量（daf9f647、6ffb82e2）；实际切流需运维排期 + ≥2 周观察 |
 | U7 (R2) | ✅ 完成 | `docs/REPLACEABLE-oa4rust-2026-08-25.md` 正式判定声明（b96c84e5） |
 | U8 | ✅ 完成 | 平台限制口径刷新为已闭环 + BAM 挂起撤销（3e8148ca） |
@@ -37,7 +37,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 ## Problem Frame
 
-2026-08-25 合并 HEAD（950a18e1）时端点对齐度达 99.77%（3085/3092 唯一端点，28/30 模块 100%）。"可接管 oa-server"判定仍不能宣布，残差包括：影子流量未在生产跑过（R1，外部阻塞）、3 条零星缺失端点与 4 条 attachment 端点（R3/R5）、BAM 监控模块对齐待核验（R4）、生成器版本控制待核验（R8）、handler 深层语义不一致（R9）、模块卡片字段待填充（R10）、Linux 文档校正（R7，独立轨道）。本计划驱动这些残差的代码层与服务层闭环，使 R2 的"可替代"判定可被书面宣布。
+2026-08-25 合并 HEAD（950a18e1）时端点对齐度达 99.77%（3085/3092 唯一端点，28/30 模块 100%）。"可接管 legacy-platform"判定仍不能宣布，残差包括：影子流量未在生产跑过（R1，外部阻塞）、3 条零星缺失端点与 4 条 attachment 端点（R3/R5）、BAM 监控模块对齐待核验（R4）、生成器版本控制待核验（R8）、handler 深层语义不一致（R9）、模块卡片字段待填充（R10）、Linux 文档校正（R7，独立轨道）。本计划驱动这些残差的代码层与服务层闭环，使 R2 的"可替代"判定可被书面宣布。
 
 **Origin actors:** A1 运维/部署, A2 oa4rust 开发者, A3 技术负责人/决策人, A4 文档维护者, A5 工具链维护者
 **Origin flows:** F1 影子流量切流, F2 端点残差补齐, F3 可替代范围裁定, F4 行为语义收敛, F5 生成器纳管, F6 模块卡片填充
@@ -48,7 +48,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 ## Requirements
 
 - R1. 生产环境按 playbook 执行模块级灰度与影子流量比对，观察期 ≥2 周且无核心链路差异后切流，归档报告。
-- R2. 产出"可替代 oa-server"的正式判定结论文档。
+- R2. 产出"可替代 legacy-platform"的正式判定结论文档。
 - R3. 补齐 3 条真实缺失端点（processplatform_assemble_surface 2 条、bbs_assemble_control 1 条）。
 - R4. BAM 模块对齐核验并闭合残差（Java 131 @Path vs 既有 80+ Rust 路由），写端点补齐 require_owner。
 - R5. 补齐 4 条 `attachment/download/*/{}.{}` 端点，沿用整段 `Path<String>` 捕获模式，纳入行为对比。
@@ -63,7 +63,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 ## Scope Boundaries
 
 - 不含 cms_assemble_control 单文件架构重构等既有架构债
-- 不含新增 oa-server 不存在的功能
+- 不含新增 legacy-platform 不存在的功能
 - 不含国产库（达梦/金仓）适配
 - IM/XMPP/WebRTC 完整协议不在范围（R6）
 - Linux 文档校正（R7）作为独立轨道，不阻塞 R1/R2 判定
@@ -82,10 +82,10 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 ### Relevant Code and Patterns
 
 - **端点补齐模式**：`crates/processplatform_assemble_surface/src/lib.rs:17447` 的 `macro_rules! u2_att_ext_download_handler` 与 `routes.rs:1212` 的 `/api/processplatform/assemble/surface/attachment/download/{id}/work/{workId}/{fileName}` —— 整段 `Path<(String,String,String)>` 捕获含点文件名、名取元数据。R3/R5 直接复用。
-- **BAM crate**：`crates/processplatform_assemble_bam/`（lib.rs / routes.rs / tests.rs / tests_generated.rs），`processplatform_assemble_bam_router()` 已注册 80+ 路由，Java 参考面在 `oa/oa-server/x_processplatform_assemble_bam/`（约 90 个 .java）。R4 在此 crate 上核验闭合。
+- **BAM crate**：`crates/processplatform_assemble_bam/`（lib.rs / routes.rs / tests.rs / tests_generated.rs），`processplatform_assemble_bam_router()` 已注册 80+ 路由，Java 参考面在 `oa/legacy-platform/x_processplatform_assemble_bam/`（约 90 个 .java）。R4 在此 crate 上核验闭合。
 - **行为对比框架**：`tests/behavior_compare.rs` 驱动 `tests/behavior_comparison/`（`endpoints.rs` 的 `ENDPOINTS: &[EndpointDef]` 数组、`comparator.rs`、`allowlist.yaml`）。新端点通过向 `ENDPOINTS` 追加 `EndpointDef` 纳入比对；CI job 在 `oa4rust/.github/workflows/ci.yml:86`，`BEHAVIOR_COMPARE=1` 控制、Java 不可达时 SKIP。
 - **生成器与 gitignore**：根 `.gitignore` 规则 `oa4rust/scripts/**` 整体忽略，但 `!oa4rust/scripts/gen_openapi_paths.py` 强制纳入；该生成器产出 `tests/behavior_comparison/endpoints.rs`（约 1012 端点）与 OpenAPI `securitySchemes` 注入。R8 核验其余生成器并加 CI 守卫。
-- **模块卡片**：`docs/oa4rust/modules/oa-server/`（55）、`docs/oa4rust/modules/oa-web/`（86）；生成/抽取脚本在 `docs/oa4rust/scripts/`（`generate_cards.py`、`fill_responsibility.py`）；卡片实际含 5 节（Responsibility / Core Classes / Key Flows / Dependencies / REST Endpoints）。
+- **模块卡片**：`docs/oa4rust/modules/legacy-platform/`（55）、`docs/oa4rust/modules/legacy-web/`（86）；生成/抽取脚本在 `docs/oa4rust/scripts/`（`generate_cards.py`、`fill_responsibility.py`）；卡片实际含 5 节（Responsibility / Core Classes / Key Flows / Dependencies / REST Endpoints）。
 - **影子流量 playbook**：`oa4rust/deploy/shadow-traffic.sh`（enable/disable/run/compare/report/status）、`oa4rust/deploy/toggle_module.sh`（set/gray/rollback/reset）。默认 `TEST_MODULES`/`DEFAULT_GRAY_MODULES` 暂不含 processplatform/bam，需补登记。
 
 ### Institutional Learnings
@@ -125,7 +125,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 ### Deferred to Implementation
 
-- [R3] 3 条缺失端点的具体 Java 行为契约：从 `oa/oa-server` 源码提取后确定返回结构。
+- [R3] 3 条缺失端点的具体 Java 行为契约：从 `oa/legacy-platform` 源码提取后确定返回结构。
 - [R4] Java 131 @Path 与 Rust 80+ 路由的逐项差异清单：由 U2 比对 `routes.rs` 与 Java 源码得出。
 - [R5] 4 条端点的段数变体精确集合：以 `final-coverage-sweep.md` 附录为准，U1 注册对应路由。
 - [R1] 切流回滚触发阈值与观察期具体长度（≥2 周为下限）：运维确认。
@@ -150,7 +150,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 - Do NOT hand-edit `tests/behavior_comparison/endpoints.rs` — it is auto-generated. Register the 7 endpoints in the route surface the generator consumes (OpenAPI path definitions / route registration) and regenerate the file.
 
 **Approach:**
-- 3 条缺失端点：从 `oa/oa-server` 提取 Java 行为契约（返回结构与权限），仿同 crate 既有 handler 实现，遵循 ActionResult 9 字段 + 输入校验。
+- 3 条缺失端点：从 `oa/legacy-platform` 提取 Java 行为契约（返回结构与权限），仿同 crate 既有 handler 实现，遵循 ActionResult 9 字段 + 输入校验。
 - 4 条 attachment 端点：复用 `u2_att_ext_download_handler!` 宏 / 整段 `Path<String>` 捕获含点文件名、实际文件名取元数据，不在路由层按 `.` 拆分；对照 `final-coverage-sweep.md` 附录的 4 条段数变体注册路由。
 - 读侧鉴权（防读侧 IDOR）：所有 attachment/download 与 download 类端点须校验请求者对目标 attachment/work 实体拥有读权限（沿用既有 attachment handler 的访问校验），避免已认证用户越权拉取任意资源 id。
 - 向行为对比注册 7 条端点：将这 7 条端点加入生成器所消费的路由面（OpenAPI 路径定义 / 路由注册表），重新生成 `tests/behavior_comparison/endpoints.rs`，而非直接手改该自动生成文件（手改会被重建覆盖）。
@@ -179,7 +179,7 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 **Files:**
 - Read/Modify: `crates/processplatform_assemble_bam/src/lib.rs`, `crates/processplatform_assemble_bam/src/routes.rs`
-- Read: `oa/oa-server/x_processplatform_assemble_bam/`（Java 参考面）
+- Read: `oa/legacy-platform/x_processplatform_assemble_bam/`（Java 参考面）
 - Do NOT hand-edit `tests/behavior_comparison/endpoints.rs` — it is auto-generated (same as U1). Register BAM 残差端点于生成器消费的路由面并重新生成该文件。
 
 **Approach:**
@@ -254,14 +254,14 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 ### U5. 模块卡片深度填充（R10）
 
-**Goal:** 为 `docs/oa4rust/modules/oa-server/`（55）与 `docs/oa4rust/modules/oa-web/`（86）卡片填充 Key Flows / Dependencies 字段。
+**Goal:** 为 `docs/oa4rust/modules/legacy-platform/`（55）与 `docs/oa4rust/modules/legacy-web/`（86）卡片填充 Key Flows / Dependencies 字段。
 
 **Requirements:** R10, AE8
 
 **Dependencies:** None
 
 **Files:**
-- Modify: `docs/oa4rust/modules/oa-server/*.md`, `docs/oa4rust/modules/oa-web/*.md`
+- Modify: `docs/oa4rust/modules/legacy-platform/*.md`, `docs/oa4rust/modules/legacy-web/*.md`
 - Modify: `docs/oa4rust/scripts/fill_responsibility.py` 或抽取脚本（如适用）
 
 **Approach:**
@@ -293,13 +293,13 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 **Test expectation:** none —— 运维执行，非单测。
 
-**Verification:** 比对报告归档；oa-server 可下线且切流后监控无回归。
+**Verification:** 比对报告归档；legacy-platform 可下线且切流后监控无回归。
 
 ---
 
 ### U7. 「可替代」正式判定声明（R2）
 
-**Goal:** 产出书面"可替代 oa-server"判定结论，列明接管范围、前提与已知限制。
+**Goal:** 产出书面"可替代 legacy-platform"判定结论，列明接管范围、前提与已知限制。
 
 **Requirements:** R2, AE3, AE4
 
@@ -396,12 +396,12 @@ origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements
 
 ## Sources & References
 
-- **Origin document:** [docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md](../brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md)
+- **Origin document:** [docs/brainstorms/2026-08-25-oa4rust-residual-gaps-requirements.md](../brainstorms/2026-08-25-oa4rust-residual-gaps-requirements.md)
 - 端点模式: `crates/processplatform_assemble_surface/src/lib.rs:17447`, `routes.rs:1212`
 - BAM crate: `crates/processplatform_assemble_bam/src/routes.rs`
 - 行为对比: `tests/behavior_compare.rs`, `tests/behavior_comparison/endpoints.rs`, `oa4rust/.github/workflows/ci.yml:86`
 - 生成器/忽略: `oa4rust/scripts/gen_openapi_paths.py`, 根 `.gitignore`
-- 模块卡片: `docs/oa4rust/modules/oa-server/`, `docs/oa4rust/modules/oa-web/`, `docs/oa4rust/scripts/`
+- 模块卡片: `docs/oa4rust/modules/legacy-platform/`, `docs/oa4rust/modules/legacy-web/`, `docs/oa4rust/scripts/`
 - 影子流量: `oa4rust/deploy/shadow-traffic.sh`, `oa4rust/deploy/toggle_module.sh`
 - 机构学习: `docs/solutions/security-issues/idor-vulnerability-write-handlers.md`, `architecture-patterns/actionresult-9-field-contract.md`, `architecture-patterns/seaorm-dual-pool-coexistence.md`, `integration-issues/nested-tokio-runtime-panic.md`, `best-practices/auto-generate-rust-handler-tests.md`
 - 冲突源: `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`, `docs/audits/2026-08-24-002-final-coverage-sweep.md`

@@ -1,4 +1,4 @@
-# oa-server 模块依赖索引
+# legacy-platform 模块依赖索引
 
 **总计模块数：** 55
 

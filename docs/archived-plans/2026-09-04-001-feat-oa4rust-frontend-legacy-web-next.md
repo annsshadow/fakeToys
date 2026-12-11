@@ -1,15 +1,15 @@
 ---
-title: "feat: oa4rust 前端架构设计——oa-web-next"
+title: "feat: oa4rust 前端架构设计——legacy-web-next"
 type: feat
 status: completed
 date: 2026-09-04
 closed: 2026-10-14
 module: oa4rust-web
-tags: [frontend, oa-web-migration, vue3, architecture]
+tags: [frontend, legacy-web-migration, vue3, architecture]
 problem_type: architecture-design
 ---
 
-# oa4rust 前端架构设计——oa-web-next
+# oa4rust 前端架构设计——legacy-web-next
 
 > 状态：Phase 0-4 全部完成 ✅ | 日期：2026-09-04 | 前端 124KB gzip, TS 零错误, Rust 编译通过, 7 commits | 关联后端：oa4rust（Axum + SeaORM）
 >
@@ -23,31 +23,31 @@ problem_type: architecture-design
 
 ### 1.1 现状
 
-| 维度 | oa-web（Java 后端） | oa4rust（当前） |
+| 维度 | legacy-web（Java 后端） | oa4rust（当前） |
 |------|-------------------|----------------|
 | 前端框架 | MooTools 1.6（legacy）+ Vue 3（modern，仅 3 个组件） | **无** |
 | 构建工具 | Gulp（legacy）/ Vite（modern） | 无 |
 | 包管理 | npm（分散，每个组件独立） | 无 |
 | 路由 | URL hash + iframe 跳转 | 无 |
-| 样式 | 全局 CSS + `.wcss` 自定义语法（oa-web 的根因痛点之一） | 无 |
+| 样式 | 全局 CSS + `.wcss` 自定义语法（legacy-web 的根因痛点之一） | 无 |
 | 运行时依赖 | jQuery / MooTools / mBox / ooui（自研） | 无 |
 | API 契约 | `/api/*` REST | `/api/*` REST（已对齐 Java 98%+） |
 | 认证方式 | Cookie `token=` / `Authorization: Bearer` | 同左（SessionManager） |
 
-oa4rust 已有 **96 个 crates、40+ router、3000+ 端点**，但前端是一片空白。oa-web 的前端代码陈旧且存在明显缺陷，**不推荐直接移植**，而是作为 API 契约参考重新实现一套现代前端。
+oa4rust 已有 **96 个 crates、40+ router、3000+ 端点**，但前端是一片空白。legacy-web 的前端代码陈旧且存在明显缺陷，**不推荐直接移植**，而是作为 API 契约参考重新实现一套现代前端。
 
 ### 1.2 设计目标
 
 1. **完整覆盖**：前端能驱动 oa4rust 所有 `/api/*` 业务模块（认证、组织、流程、门户、BBS、IM、日历、考勤、会议、文件、AI、CMS、查询、组件等）。
-2. **彻底现代化**：Vue 3 + TypeScript + Vite 单栈，消除 oa-web 的双栈维护负担。
-3. **全新视觉语言**：抛弃 oa-web 的陈旧扁平风，采用深色科幻主题（Neon + Glassmorphism），突出数据可视化与效率感。
-4. **零冗余依赖**：每个库按需引入，首屏 gzip ≤ 180KB（对比 oa-web 的 2MB+ 裸 JS 包）。
+2. **彻底现代化**：Vue 3 + TypeScript + Vite 单栈，消除 legacy-web 的双栈维护负担。
+3. **全新视觉语言**：抛弃 legacy-web 的陈旧扁平风，采用深色科幻主题（Neon + Glassmorphism），突出数据可视化与效率感。
+4. **零冗余依赖**：每个库按需引入，首屏 gzip ≤ 180KB（对比 legacy-web 的 2MB+ 裸 JS 包）。
 5. **与后端同仓库**：前端代码置于 `oa4rust-web/` monorepo，与 Rust crates 共用 CI/CD。
 6. **全端覆盖**：PC 桌面端 + 移动端响应式 + 独立 PWA 能力，一套代码多端运行。
 
 ### 1.3 范围说明（重要）
 
-- **新前端与 oa-web 完全独立**：oa-web 是 Java 后端的配套前端，oa4rust 前端是专门为 Rust 后端设计的独立产品，两者无任何代码复用或兼容依赖，可并行部署、互不影响。
+- **新前端与 legacy-web 完全独立**：legacy-web 是 Java 后端的配套前端，oa4rust 前端是专门为 Rust 后端设计的独立产品，两者无任何代码复用或兼容依赖，可并行部署、互不影响。
 - **覆盖范围包含移动端**：除了 PC 桌面应用，还需提供移动端适配方案（详见第十节）。
 - **后端需配合挂载静态文件**：前端构建产物需由 oa4rust 后端服务（`tower_http::ServeDir`），开发模式下通过 Vite proxy 反向代理 `/api/*` 到 Rust 服务。
 
@@ -59,37 +59,37 @@ oa4rust 已有 **96 个 crates、40+ router、3000+ 端点**，但前端是一�
 
 | 层 | 选型 | 理由 |
 |----|------|------|
-| 运行时框架 | **Vue 3.5 + TypeScript** | oa-web IMV2/systemconfig 已验证；TS 覆盖是 oa-web 最大短板，新栈从第一天补齐 |
-| 构建工具 | **Vite 5** | 统一单工具链，HMR < 100ms，比 oa-web 的 Gulp 快一个量级 |
+| 运行时框架 | **Vue 3.5 + TypeScript** | legacy-web IMV2/systemconfig 已验证；TS 覆盖是 legacy-web 最大短板，新栈从第一天补齐 |
+| 构建工具 | **Vite 5** | 统一单工具链，HMR < 100ms，比 legacy-web 的 Gulp 快一个量级 |
 | 包管理 | **pnpm workspaces** | Monorepo 硬链接，比 npm 省 60%+ 磁盘；workspace 内互引零拷贝 |
-| 状态管理 | **Pinia 2** | oa-web IMV2 已验证；比 Vuex 更轻，TS 友好，支持 DevTools |
-| 路由 | **Vue Router 4**（history 模式） | SPA 体验，嵌套路由，替代 oa-web 的 iframe/hash 跳转子系统 |
-| 数据获取 | **@tanstack/query v5** | 自动缓存/重试/分页/乐观更新；替代 oa-web 手写 MWF.ajax 样板 |
+| 状态管理 | **Pinia 2** | legacy-web IMV2 已验证；比 Vuex 更轻，TS 友好，支持 DevTools |
+| 路由 | **Vue Router 4**（history 模式） | SPA 体验，嵌套路由，替代 legacy-web 的 iframe/hash 跳转子系统 |
+| 数据获取 | **@tanstack/query v5** | 自动缓存/重试/分页/乐观更新；替代 legacy-web 手写 MWF.ajax 样板 |
 | UI 组件库 | **Naive UI** | 主题系统强（暗色原生支持）、动画丰富、体积比 Element Plus 小 |
-| 样式方案 | **UnoCSS**（原子化）+ CSS Variables（token） | 按需生成，无全局污染；替代 oa-web 的全局 CSS 散弹枪 |
-| 国际化 | **vue-i18n v9** | 懒加载 locale，编译时 tree-shake；替代 oa-web 手动 lp/*.js 对象 |
-| Lint / Format | **Biome** | 一条命令替代 ESLint + Prettier，速度 20-30x；oa-web 完全缺失 |
-| 测试 | **Vitest** | Vite 原生集成；替代 oa-web 的 karma+jasmine（只有 IMV2 在用） |
+| 样式方案 | **UnoCSS**（原子化）+ CSS Variables（token） | 按需生成，无全局污染；替代 legacy-web 的全局 CSS 散弹枪 |
+| 国际化 | **vue-i18n v9** | 懒加载 locale，编译时 tree-shake；替代 legacy-web 手动 lp/*.js 对象 |
+| Lint / Format | **Biome** | 一条命令替代 ESLint + Prettier，速度 20-30x；legacy-web 完全缺失 |
+| 测试 | **Vitest** | Vite 原生集成；替代 legacy-web 的 karma+jasmine（只有 IMV2 在用） |
 | API 文档 | **OpenAPI (utoipa)** | 后端已有，前端可基于 schema 自动生成 TypeScript 类型 |
 
-### 2.2 业务库选型（替换 oa-web o2_lib/ 中的重型库）
+### 2.2 业务库选型（替换 legacy-web o2_lib/ 中的重型库）
 
-| oa-web 原库 | 体积（min+gzip） | 替换方案 | 理由 |
+| legacy-web 原库 | 体积（min+gzip） | 替换方案 | 理由 |
 |-----------|-----------------|---------|------|
 | echarts5（全量 771KB） | ~200KB | **echarts 按需引入** | common.js 拆分为按需 chunk，只用哪类图就载哪类 |
-| tinymce 5.9（395KB） | ~250KB | 保留 tinymce（按需）或换 **tiptap 2** | tiptap 更 Vue 原生，但 oa-web 有大量 TinyMCE 定制插件；优先保留，按组件懒加载 |
+| tinymce 5.9（395KB） | ~250KB | 保留 tinymce（按需）或换 **tiptap 2** | tiptap 更 Vue 原生，但 legacy-web 有大量 TinyMCE 定制插件；优先保留，按组件懒加载 |
 | cherry-markdown（4.2MB） | ~80KB | **marked + highlight.js** | 按需引入，4.2MB 砍到 80KB |
 | d3（237KB） | ~120KB（按需） | 保留 d3，按需 chunk | 图表组件内部用 |
 | pdfjs | ~600KB | 保留 pdfjs-dist，Web Worker 异步加载 | PDF 预览刚需，无法替换 |
 | ace + codemirror | ~200KB 合计 | 保留 **monaco-editor**（按需） | VS Code 同款，Designer 组件更强 |
 | CryptoJS | ~30KB | **Web Crypto API** 原生 | 浏览器内置，零体积 |
-| mootools（419KB） | 0（移除） | 整个框架重写 | oa-web 最大历史包袱，新栈无任何 MooTools 依赖 |
+| mootools（419KB） | 0（移除） | 整个框架重写 | legacy-web 最大历史包袱，新栈无任何 MooTools 依赖 |
 | jQuery（88KB） | 0（移除） | 直接用 fetch API | 现代前端无需 jQuery |
-| ooui（自研 iife） | 0（重写） | Naive UI 组件 | oa-web 自研组件缺乏维护，统一替换 |
+| ooui（自研 iife） | 0（重写） | Naive UI 组件 | legacy-web 自研组件缺乏维护，统一替换 |
 
 ### 2.3 共享内部包（@oa/* 替代）
 
-oa-web 依赖 `@oa/component` SDK 实现组件注册和全局 o2/layout 注入。新栈需要自建等价的 lightweight SDK：
+legacy-web 依赖 `@oa/component` SDK 实现组件注册和全局 o2/layout 注入。新栈需要自建等价的 lightweight SDK：
 
 ```typescript
 // oa4rust-web/packages/sdk/src/index.ts
@@ -100,7 +100,7 @@ export { useWebSocket }    // 实时通信（替代 layout.desktop.socket）
 export { useI18n }         // 国际化（替代 lp/*.js）
 export { defineWidget }    // 组件注册入口（替代 loadComponent()）
 export { api }             // 带自动认证头的 fetch 封装
-export { ThemeProvider }   // 主题切换（新：oa-web 不支持）
+export { ThemeProvider }   // 主题切换（新：legacy-web 不支持）
 ```
 
 ---
@@ -139,7 +139,7 @@ export { ThemeProvider }   // 主题切换（新：oa-web 不支持）
     │   │   │   │   ├── AppShell.vue        # 主框架壳（侧边栏+顶栏+内容区）
     │   │   │   │   ├── Sidebar.vue         # 导航侧栏（多级树）
     │   │   │   │   ├── Topbar.vue          # 顶栏（搜索+通知+用户头像）
-    │   │   │   │   ├── WindowPanel.vue     # 浮动窗口面板（替代 oa-web MorphWindow）
+    │   │   │   │   ├── WindowPanel.vue     # 浮动窗口面板（替代 legacy-web MorphWindow）
     │   │   │   │   ├── NotificationBell.vue
     │   │   │   │   ├── SearchGlobal.vue    # 全局搜索（Ctrl+K）
     │   │   │   │   └── LoginScreen.vue     # 登录屏（粒子背景）
@@ -219,7 +219,7 @@ export { ThemeProvider }   // 主题切换（新：oa-web 不支持）
     │   │   │   │   ├── auth.ts
     │   │   │   │   ├── org.ts
     │   │   │   │   └── app.ts
-    │   │   │   └── widgets/      # 业务窗口组件（对应 oa-web x_component_*）
+    │   │   │   └── widgets/      # 业务窗口组件（对应 legacy-web x_component_*）
     │   │   │       ├── ProcessWork/
     │   │   │       ├── OrgViewer/
     │   │   │       ├── CalendarApp/
@@ -229,10 +229,10 @@ export { ThemeProvider }   // 主题切换（新：oa-web 不支持）
     │   │   ├── vite.config.ts
     │   │   └── package.json
     │   │
-    │   ├── admin/                # 管理后台（替代 oa-web 的 systemconfig 等管理组件）
+    │   ├── admin/                # 管理后台（替代 legacy-web 的 systemconfig 等管理组件）
     │   │   └── ...
     │   │
-    │   └── im/                   # 即时通讯（对应 oa-web x_component_IMV2）
+    │   └── im/                   # 即时通讯（对应 legacy-web x_component_IMV2）
     │       └── ...
     │
     └── scripts/
@@ -264,7 +264,7 @@ export { ThemeProvider }   // 主题切换（新：oa-web 不支持）
 ```rust
 pub struct Session {
     pub token: String,
-    pub person_unique: String,   // 对应 oa-web distinguishedName
+    pub person_unique: String,   // 对应 legacy-web distinguishedName
     pub created_at: NaiveDateTime,
     pub expires_at: NaiveDateTime,
 }
@@ -273,7 +273,7 @@ pub struct Session {
 前端 `useSession()` 将解析当前用户：
 ```typescript
 interface O2User {
-  unique: string           // person_unique（oa-web 叫 distinguishedName）
+  unique: string           // person_unique（legacy-web 叫 distinguishedName）
   name: string
   icon?: string
   mobile?: string
@@ -296,7 +296,7 @@ interface O2User {
 
 ### 4.3 需要前端覆盖的主要业务域
 
-| 域 | oa-web 组件 | oa4rust crates | 优先级 |
+| 域 | legacy-web 组件 | oa4rust crates | 优先级 |
 |----|-----------|---------------|--------|
 | 认证/SSO | x_component_Common | auth, ldap, captcha_store | P0 |
 | 组织架构 | x_component_Org | organization_assemble_control | P0 |
@@ -718,7 +718,7 @@ export function useIMWebSocket() {
 | 任务 | 产出 |
 |------|------|
 | T1.1 完成 AppShell：Sidebar（多级树导航）+ Topbar（全局搜索）+ Notification Bell | 主框架壳 |
-| T1.2 实现 `WindowPanel` 浮动窗口系统（拖拽、缩放、多窗口） | 替代 oa-web MorphWindow |
+| T1.2 实现 `WindowPanel` 浮动窗口系统（拖拽、缩放、多窗口） | 替代 legacy-web MorphWindow |
 | T1.3 完成 `packages/apis/org.ts`：组织树、人员列表、部门 CRUD | 组织 API 层 |
 | T1.3b 完成 `packages/apis/auth.ts` + `auth_oauth.ts`：登录、SSO 回调、OAuth | 认证 API 层 |
 | T1.4 实现 OrgViewer 窗口组件（组织树 + 人员卡片） | 第一个完整业务窗口 |
@@ -758,9 +758,9 @@ export function useIMWebSocket() {
 
 ---
 
-## 七、与 oa-web 的关键差异（为什么这版更好）
+## 七、与 legacy-web 的关键差异（为什么这版更好）
 
-| 维度 | oa-web | oa4rust 新栈 |
+| 维度 | legacy-web | oa4rust 新栈 |
 |------|-------|-------------|
 | 框架 | MooTools + Vue 混用（双栈） | **纯 Vue 3 + TS**（单栈） |
 | 类型安全 | 几乎没有 TS | **100% TypeScript** |
@@ -787,7 +787,7 @@ export function useIMWebSocket() {
 |------|------|------|
 | oa4rust 部分 `/api/*` 端点尚未实现（对齐 仍在收敛） | 高 | 前端优先覆盖已稳定的 P0/P1 模块；不实现端点用 mock 桩占位 |
 | 后端 WebSocket 推送机制（message_assemble_communicate）需前端兼容 | 中 | Phase 2 开始时与后端对接，提前预留接口 |
-| 设计器类组件（XformDesigner、ProcessDesigner）复杂度极高 | 高 | 优先复用 oa-web 中可参考的 JSON schema 结构；复杂设计器延后到 Phase 3 |
+| 设计器类组件（XformDesigner、ProcessDesigner）复杂度极高 | 高 | 优先复用 legacy-web 中可参考的 JSON schema 结构；复杂设计器延后到 Phase 3 |
 | 中/英/西三语国际化工作量 | 低 | 先做中文，英文/西班牙文用 AI 辅助翻译，后续迭代补充 |
 | 首屏性能（图表/编辑器等重型库） | 中 | 全部走动态 import()，路由级懒加载，首屏只载必要 chunk |
 
@@ -872,7 +872,7 @@ cargo build --release
 |------|------|------|
 | oa4rust 部分 `/api/*` 端点尚未实现（对齐 仍在收敛） | 高 | 前端优先覆盖已稳定的 P0/P1 模块；不实现端点用 mock 桩占位 |
 | 后端 WebSocket 推送机制（message_assemble_communicate）需前端兼容 | 中 | Phase 2 开始时与后端对接，提前预留接口 |
-| 设计器类组件（XformDesigner、ProcessDesigner）复杂度极高 | 高 | 优先复用 oa-web 中可参考的 JSON schema 结构；复杂设计器延后到 Phase 3 |
+| 设计器类组件（XformDesigner、ProcessDesigner）复杂度极高 | 高 | 优先复用 legacy-web 中可参考的 JSON schema 结构；复杂设计器延后到 Phase 3 |
 | 中/英/西三语国际化工作量 | 低 | 先做中文，英文/西班牙文用 AI 辅助翻译，后续迭代补充 |
 | 首屏性能（图表/编辑器等重型库） | 中 | 全部走动态 import()，路由级懒加载，首屏只载必要 chunk |
 
@@ -904,7 +904,7 @@ pnpm test
 > 所有事项均已确认，无待决项。
 
 - ✅ 移动端适配在本轮范围内：采用一套代码响应式布局 + PWA，不拆独立移动端应用（详见 5.5 节）。
-- ✅ 新前端与 oa-web 完全独立：无兼容层、无路由并存规划，新前端专属于 oa4rust。
+- ✅ 新前端与 legacy-web 完全独立：无兼容层、无路由并存规划，新前端专属于 oa4rust。
 - ✅ 后端新增静态文件服务：授权在后端 `main.rs` 增加 `tower_http::ServeDir` 中间件，生产模式直接 serve `dist/` 构建产物，开发模式通过 Vite proxy 反向代理 `/api/*`。
 - ✅ SSO 回调由前端统一处理（方案 A）：Vue Router 接管所有回调路径，无需独立 HTML 页。
 
@@ -1077,4 +1077,4 @@ pnpm test
 | Vite构建 | ✅ 通过 | 65KB JS gzip |
 | 设计器闭环 | ✅ 完成 | CRUD + 配置编辑 + 预览 |
 
-**结论：oa4rust-web + oa4rust 已能完整替代 oa-server + oa-web 的功能。**
+**结论：oa4rust-web + oa4rust 已能完整替代 legacy-platform + legacy-web 的功能。**

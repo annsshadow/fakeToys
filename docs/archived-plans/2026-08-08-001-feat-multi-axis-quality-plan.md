@@ -42,7 +42,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 - Java response-body byte-identical 对齐 is out of scope; Rust JSON field naming normalization is intentional and preserved.
 - MCP tool parameter schemas will be auto-derived from handler signatures rather than hand-authored; perfect IDE autocompletion is deferred.
 - Performance / load testing is out of scope; this plan targets correctness and observability only.
-- The existing Java service in `oa/oa-server/` is treated as a black-box reference endpoint; no Java code changes are in scope.
+- The existing Java service in `oa/legacy-platform/` is treated as a black-box reference endpoint; no Java code changes are in scope.
 
 ---
 
@@ -106,7 +106,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 **Files:**
 - Modify: `crates/*/src/routes.rs` (crates with missing routes)
 - Reference: `docs/brainstorms/oa4rust-endpoint-inventory.md`
-- Reference: `<OUTSIDE_REPO>/oa/oa-server/` (Java source)
+- Reference: `<OUTSIDE_REPO>/oa/legacy-platform/` (Java source)
 
 **Approach:**
 1. Parse `docs/brainstorms/oa4rust-endpoint-inventory.md` to extract crates with "partial" or "stub" status.
@@ -126,7 +126,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 
 **Verification:**
 - `scripts/gen_inventory.py` reports zero `TODO` / `stub` entries for targeted crates.
-- Manual spot-check: every Java `@GET @Path("{id}")` pattern in `oa-server/x_*_assemble_control/src/main/java/` has a Rust counterpart.
+- Manual spot-check: every Java `@GET @Path("{id}")` pattern in `legacy-platform/x_*_assemble_control/src/main/java/` has a Rust counterpart.
 
 ---
 
@@ -267,7 +267,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 **Approach:**
 1. Add `refinery = { version = "0.8", features = ["postgresql"] }` or a simple `sqlx::migrate!()` runner to execute `migrations/*.sql` against the test database.
 2. Implement `tests/integration_tests/db.rs`:
-   - Read `DATABASE_URL` from env (fallback to `postgres://oa-server:password@localhost:5432/oa4rust_test`).
+   - Read `DATABASE_URL` from env (fallback to `postgres://legacy-platform:password@localhost:5432/oa4rust_test`).
    - Create database `oa4rust_test_<pid>` if not exists.
    - Run migrations.
    - Yield `Pool` to test functions.
@@ -346,7 +346,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|------------|
 | Per-crate test conversion causes merge conflicts across 81 crates | High | Medium | Land U7 (shared helpers) first; convert crates in small waves behind feature flags or per-crate branches. |
-| Java service version drift makes behavior comparison unreliable | Medium | High | Pin Java service to a released tag (e.g., `oa-server@v2.4.1`) in CI; record the tag in `behavior_comparison/allowlist.yaml` header. |
+| Java service version drift makes behavior comparison unreliable | Medium | High | Pin Java service to a released tag (e.g., `legacy-platform@v2.4.1`) in CI; record the tag in `behavior_comparison/allowlist.yaml` header. |
 | MCP stdio transport blocks on long-running handler | Medium | Medium | Set per-call timeout (e.g., 30s) and return `TIMEOUT` tool result; async handlers already use tokio so cancellation is safe. |
 | OpenAPI annotation burden is large (417 routes) | High | Low | Annotate per-crate in batches; unannotated routes still compile, they just don't appear in the spec. Accept 90% coverage in v1. |
 | Integration test database setup is brittle on CI | Medium | Medium | Use GitHub Actions `services: postgres` with a health-check script; fall back to `docker run` in a step if the service container is unavailable. |
@@ -366,7 +366,7 @@ This plan upgrades the oa4rust codebase across four parallel axes: (1) replace 2
 ## Sources & References
 
 - **Origin document:** This plan was authored directly from a multi-direction request; no upstream requirements doc exists.
-- **Java reference:** `<OUTSIDE_REPO>/oa/oa-server/` (Maven multi-module JAX-RS service)
+- **Java reference:** `<OUTSIDE_REPO>/oa/legacy-platform/` (Maven multi-module JAX-RS service)
 - **Endpoint inventory:** `docs/brainstorms/oa4rust-endpoint-inventory.md`
 - **Completion plan:** `docs/brainstorms/2026-08-04-oa4rust-completion-plan.md`
 - **Existing test infra:** `crates/shared/src/tests.rs`, `tests/behavior_compare.rs`, `tests/behavior_comparison/`

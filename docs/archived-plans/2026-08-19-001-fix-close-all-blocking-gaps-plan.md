@@ -1,12 +1,12 @@
 ---
-title: fix: close all blocking gaps to production 对齐 with oa-server
+title: fix: close all blocking gaps to production 对齐 with legacy-platform
 type: fix
 status: completed
 date: 2026-08-19
 origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 ---
 
-# Fix: Close All Blocking Gaps to Production 对齐 with oa-server
+# Fix: Close All Blocking Gaps to Production 对齐 with legacy-platform
 
 ## Summary
 
@@ -28,7 +28,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 - **性能基线全 TBD**：压测脚本存在但未执行，文档无实际数据。
 - **进度口径不完整**：gen_inventory.py 有 null 计数，但无 db_touch_rate 真实化率指标。
 
-这些缺口直接导致 DoD 五项条件均未完全满足，o4rust 尚未达到"可生产接管 oa/oa-server"的程度。
+这些缺口直接导致 DoD 五项条件均未完全满足，o4rust 尚未达到"可生产接管 oa/legacy-platform"的程度。
 
 ---
 
@@ -120,7 +120,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 ### Deferred to Implementation
 
 - **Q: 各 crate Value::Null 替换的具体 SQL 查询细节？**  
-  A: 取决于实际 handler 的业务逻辑，由 implementer 在 Phase 2 执行时根据 oa-server Java 源码或业务文档补全。
+  A: 取决于实际 handler 的业务逻辑，由 implementer 在 Phase 2 执行时根据 legacy-platform Java 源码或业务文档补全。
 
 - **Q: CMS 164 个 stub handler 中，哪些优先级最高？**  
   A: 参照 `docs/audits/interface-alignment-report.json` 中高频 @Path 排序，由 implementer 在 U4 执行时按出现频次裁剪。
@@ -520,13 +520,13 @@ flowchart TD
 **Files:**
 - Modify: `docs/performance-baseline.md`
 - Modify: `scripts/benchmark.py`
-- Modify: `scripts/compare_oa-server.py`
+- Modify: `scripts/compare_legacy-platform.py`
 
 **Approach:**
 1. 启动 oa4rust + PostgreSQL 测试环境。
 2. 执行 `scripts/benchmark.py`，覆盖 login、work-start、cms 三个场景，收集 QPS/P50/P95/P99。
 3. 将实际数据填入 `docs/performance-baseline.md` 的表格。
-4. 若 oa-server Java 服务可用，执行 `scripts/compare_oa-server.py` 进行 Rust vs Java 对比。
+4. 若 legacy-platform Java 服务可用，执行 `scripts/compare_legacy-platform.py` 进行 Rust vs Java 对比。
 
 **Test scenarios:**
 - Happy path: benchmark.py 成功执行 → 输出 JSON 报告含 QPS/P50/P95/P99
@@ -590,7 +590,7 @@ flowchart TD
 | Value::Null 替换引入序列化行为变更 | Medium | High | 每 crate 单独 PR，集成测试验证响应体结构 |
 | LDAP 接入导致登录延迟增加 | Medium | Medium | LDAP 连接超时设置 2s，失败立即回退 DB 认证 |
 | timer 持久化表 schema 与现有约定冲突 | Low | Medium | 复用现有 `x_*` 命名约定，migration 前 review 表结构 |
-| gateway_fork 实现与 oa-server Java 行为不一致 | Medium | High | 参照 `docs/audits/interface-alignment-report.json` 中的 gateway 路径定义验收用例 |
+| gateway_fork 实现与 legacy-platform Java 行为不一致 | Medium | High | 参照 `docs/audits/interface-alignment-report.json` 中的 gateway 路径定义验收用例 |
 | OIDC 实现过于简化，无法覆盖真实场景 | Medium | Medium | 明确标注为最小可行实现，复杂场景（PKCE、refresh token）作为后续迭代 |
 
 ---
