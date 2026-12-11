@@ -39,12 +39,34 @@ pub struct PersonUpdateRequest {
     pub locked: Option<bool>,
 }
 
+/// 重置密码请求体（契约路径 PUT /person/{flag}/password）
+#[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
+pub struct ResetPasswordRequest {
+    /// 新密码（6-64 字符，至少一个字母和一个数字）
+    pub password: String,
+}
+
 /// 按 flag 解析人员（flag 可为 id、unique_id 或 name）
 fn person_flag_clause(param_index: usize) -> String {
     format!(
         "((id = ${param_index}) OR (unique_id = ${param_index}) OR (name = ${param_index}))",
         param_index = param_index
     )
+}
+
+/// 密码规则：6-64 字符且至少一个字母、一个数字。
+///
+/// 仅供 PUT /person/{flag}/password（reset_password）使用；create 的校验保持原有内联写法
+/// （R261 契约按源码形状守卫创建入口）。返回 `Some(message)` 表示不合规。
+fn password_rule_error(password: &str) -> Option<&'static str> {
+    let pw_len = password.chars().count();
+    let has_letter = password.chars().any(|c| c.is_alphabetic());
+    let has_digit = password.chars().any(|c| c.is_numeric());
+    if !(6..=64).contains(&pw_len) || !has_letter || !has_digit {
+        Some("password must be 6-64 characters and contain at least one letter and one digit")
+    } else {
+        None
+    }
 }
 
 #[utoipa::path(
@@ -66,7 +88,7 @@ pub async fn get(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // xadmin 是 O2OA 内置超级管理员，非数据库 person 记录；o2server 侧返回虚拟详情
+    // xadmin 是内置超级管理员，非数据库 person 记录；后端侧返回虚拟详情
     // （实测基准见 docs/audits/2026-08-24-001-behavior-compare-first-run.md），此处对齐该语义。
     if flag == "xadmin" {
         let data = Value::Object(serde_json::Map::from_iter([
@@ -82,11 +104,11 @@ pub async fn get(
             ("employee".to_string(), Value::String("xadmin".to_string())),
             (
                 "distinguishedName".to_string(),
-                Value::String("xadmin@o2oa@P".to_string()),
+                Value::String("xadmin@oa4rust@P".to_string()),
             ),
             (
                 "mail".to_string(),
-                Value::String("xadmin@o2oa.net".to_string()),
+                Value::String("xadmin@oa4rust.net".to_string()),
             ),
             ("weixin".to_string(), Value::String(String::new())),
             ("qq".to_string(), Value::String(String::new())),
@@ -461,3 +483,66 @@ pub async fn delete(
 
     Ok(Json(ActionResult::success(result)))
 }
+
+#[utoipa::path(
+    put,
+    path = "/person/{flag}/password",
+    params(
+        ("flag" = String, Path, description = "Person flag (id, unique_id, or name)")
+    ),
+    request_body = ResetPasswordRequest,
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+    tag = "control"
+)]
+#[allow(non_snake_case)]
+pub async fn reset_password(
+    pool: Extension<Pool>,
+    Path(flag): Path<String>,
+    Json(req): Json<ResetPasswordRequest>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 与 create 共用同一份密码规则与文案，避免两处校验漂移。
+    if let Some(message) = password_rule_error(&req.password) {
+        return Ok(Json(ActionResult::error(message)));
+    }
+
+    let client = shared::db::acquire(&pool).await?;
+
+    let password_hash = auth::password::hash_password(&req.password);
+    let where_clause = format!(
+        "UPDATE auth_person SET password_hash = $1, updated_at = NOW() WHERE {} AND deleted_at IS NULL",
+        person_flag_clause(2)
+    );
+    let result = client
+        .execute(&where_clause, &[&password_hash, &flag])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if result == 0 {
+        return Ok(Json(ActionResult::error("person not found")));
+    }
+
+    // 复用同一 client 回读（与 update 的读己之写模式一致），让调用方确认改的是哪个账号；
+    // 响应只含 id/uniqueId，绝不回显密码或 hash。
+    let where_clause = format!(
+        "SELECT id, unique_id FROM auth_person WHERE {} AND deleted_at IS NULL",
+        person_flag_clause(1)
+    );
+    let row = match client.query_one(&where_clause, &[&flag]).await {
+        Ok(row) => row,
+        Err(_) => return Ok(Json(ActionResult::error("person not found"))),
+    };
+
+    let result = Value::Object(serde_json::Map::from_iter([
+        ("value".to_string(), Value::Bool(true)),
+        ("id".to_string(), Value::String(row.get("id"))),
+        ("uniqueId".to_string(), Value::String(row.get("unique_id"))),
+    ]));
+
+    Ok(Json(ActionResult::success(result)))
+}
+

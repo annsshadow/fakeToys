@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { beijingNow, beijingWallClockToUtcNaive, buildTimerStartPayload } from './timerStart'
 
-// O27 守卫：定时器按钮此前提交空 body（{}）→ 后端 workId/fireAt 缺失，功能恒不可用。
+// 定时器按钮守卫：定时器按钮此前提交空 body（{}）→ 后端 workId/fireAt 缺失，功能恒不可用。
 // 这里锁定三件事：①本地北京时间 → 后端 UTC naive 契约的换算；②非法输入不发出半成品请求；
 // ③请求体字段名与后端 `start_timer` 读取的键（workId / fireAt）一致。
 // 破坏方式：把 `- BUSINESS_OFFSET_MS` 改成 0 或 `+` → 下面所有有效用例红。
@@ -45,7 +45,7 @@ const INVALID_CASES: Array<{ input: string; why: string }> = [
   { input: '', why: '空输入' },
 ]
 
-describe('O27 定时器按钮：北京时间 → 后端 UTC 契约', () => {
+describe('定时器按钮：北京时间 → 后端 UTC 契约', () => {
   it('用例表规模下限（防止守卫被悄悄删到只剩 1 条）', () => {
     expect(VALID_CASES.length).toBeGreaterThanOrEqual(4)
     expect(INVALID_CASES.length).toBeGreaterThanOrEqual(4)

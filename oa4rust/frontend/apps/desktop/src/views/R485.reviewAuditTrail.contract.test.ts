@@ -112,7 +112,7 @@ describe('R485 内容详情页审核轨迹', () => {
     expect(text).toContain('撤回')
     expect(text).toContain('同意发布，内容合规')
     expect(text).toContain('王审核')
-    expect(text).toContain('2026-12-09 10:00:00')
+    expect(text).toContain('2026-12-09 10:00')
     app.unmount(); host.remove()
   })
 

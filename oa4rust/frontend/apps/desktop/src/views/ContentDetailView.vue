@@ -6,6 +6,7 @@ import { StatusTag } from '@oa4rust/ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * P4-05：/content/detail/:id 专属内容详情页。
@@ -105,15 +106,21 @@ function reloadAudit(): void { void auditQuery.refetch() }
       <section class="o2-card summary-section" role="region" aria-label="文档概要">
         <h2>文档概要</h2>
         <dl class="kv">
-          <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '—') }}</dd>
-          <dt>栏目</dt><dd>{{ String(detail.category ?? detail.column ?? '—') }}</dd>
-          <dt>更新人</dt><dd>{{ String(detail.editor ?? detail.updater ?? '—') }}</dd>
-          <dt>更新时间</dt><dd>{{ String(detail.updateTime ?? detail.time ?? '—') }}</dd>
+          <dt>标题</dt><dd>{{ String(detail.title ?? detail.name ?? '').trim() ? String(detail.title ?? detail.name ?? '') : '未命名文档' }}</dd>
+          <dt>栏目</dt><dd>{{ String(detail.category_name ?? detail.category ?? detail.column ?? '').trim() || '—' }}</dd>
+          <dt>更新人</dt><dd>{{ isDocumentSource ? '—' : String(detail.editor ?? detail.updater ?? '—') }}</dd>
+          <dt>更新时间</dt><dd>{{ isDocumentSource ? '—' : (detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—') }}</dd>
           <dt v-if="isDocumentSource">状态</dt>
           <dd v-if="isDocumentSource"><StatusTag v-if="documentStatus" :status="documentStatus" /><span v-else>—</span></dd>
           <dt v-if="isDocumentSource">创建时间</dt>
-          <dd v-if="isDocumentSource">{{ String(detail.create_time ?? detail.createTime ?? '—') }}</dd>
+          <dd v-if="isDocumentSource">{{ detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—' }}</dd>
+          <dt v-if="isDocumentSource">发布时间</dt>
+          <dd v-if="isDocumentSource">{{ detail.publish_time ? formatBusinessDateTime(detail.publish_time) : (detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '—') }}</dd>
         </dl>
+        <p v-if="isDocumentSource" class="domain-note" role="note" data-testid="document-update-note">
+          文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。
+          <span v-if="detail.updateTime || detail.time" class="note-extra">接口本次返回时间：{{ formatBusinessDateTime(detail.updateTime || detail.time) }}（非文档库记录值）。</span>
+        </p>
       </section>
 
       <section class="o2-card body-section" role="region" aria-label="正文/数据">
@@ -144,7 +151,7 @@ function reloadAudit(): void { void auditQuery.refetch() }
             <StatusTag :status="auditAction(row)" :label-map="AUDIT_ACTION_LABELS" :tone-map="AUDIT_ACTION_TONES" />
             <p class="audit-opinion">{{ String(row.opinion ?? '（无审核意见）') }}</p>
             <p class="audit-meta">
-              操作人：{{ String(row.operatorName ?? row.operator ?? '—') }} · 时间：{{ String(row.createTime ?? '—') }}
+              操作人：{{ String(row.operatorName ?? row.operator ?? '—') }} · 时间：{{ row.createTime ? formatBusinessDateTime(row.createTime) : '—' }}
             </p>
           </li>
         </ul>

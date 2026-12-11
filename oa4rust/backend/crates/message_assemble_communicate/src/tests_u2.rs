@@ -139,7 +139,7 @@ mod u2_tests {
         );
     }
 
-    // ── 路由可达性：o2server 动词链式补齐（405 = 动词仍缺失）───────
+    // ── 路由可达性：契约动词链式补齐（405 = 动词仍缺失）───────
 
 
 
@@ -229,7 +229,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_mass_target_list_merges_and_dedups() {
         // 业务规则：personList/identityList/groupList/unitList 合并去重，
-        // 空串不算有效目标（对应 o2server ExceptionEmptyTarget）
+        // 空串不算有效目标（对应 ExceptionEmptyTarget）
         let targets = mass_target_list(&json!({
             "personList": ["u1", "u2"],
             "identityList": ["i1"],
@@ -253,7 +253,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_ws_create_reports_false_without_open_session_semantics() {
-        // ws_create 在无在线连接时如实返回 value=false（o2server 同义）；
+        // ws_create 在无在线连接时如实返回 value=false（既有契约同义）；
         // 无 DB 时连接查询失败 → Internal，绝不假成功
         let pool = mock_pool();
         let client_err = crate::ws_create(
@@ -265,5 +265,836 @@ mod u2_tests {
         )
         .await;
         assert!(matches!(client_err, Err(AppError::Unavailable(_))));
+    }
+
+    async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 65536).await.unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    async fn post_json(
+        app: axum::Router,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 65536).await.unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+        )
+    }
+
+    fn ids(j: &serde_json::Value) -> Vec<String> {
+        j["data"]
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .map(|r| r["id"].as_str().unwrap_or_default().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// t85：近期消息/未读读端按会话人过滤，count 是独立总数而不是当前页行数。
+    #[tokio::test]
+    async fn t85_currentperson_instant_reads_filter_by_session_person() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t85-owner@u2@P";
+        let other = "t85-other@u2@P";
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't85-%'", &[])
+            .await
+            .unwrap();
+        for (id, consume, consumed, mtype, ts) in [
+            ("t85-own-unread", owner, false, "text", "2026-04-01 00:00:01"),
+            ("t85-own-read", owner, true, "text", "2026-04-01 00:00:02"),
+            ("t85-own-im", owner, false, "im", "2026-04-01 00:00:03"),
+            ("t85-other-unread", other, false, "text", "2026-04-01 00:00:04"),
+            ("t85-other-read", other, true, "text", "2026-04-01 00:00:05"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$3,'t85-sender',$4,$5,$6,$6)",
+                &[&id, &consume, &format!("t85 {id}"), &consumed, &mtype, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let base = "/message/assemble/communicate/instant/list/currentperson";
+        let owner_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session(owner)))
+        };
+        let other_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session(other)))
+        };
+        let admin_app = || {
+            crate::router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session("admin")))
+        };
+
+        let cases: Vec<(String, usize, Vec<&str>)> = vec![
+            (format!("{base}/count/100/asc"), 3, vec!["t85-own-unread", "t85-own-read", "t85-own-im"]),
+            (format!("{base}/count/100/desc"), 3, vec!["t85-own-im", "t85-own-read", "t85-own-unread"]),
+            (format!("{base}/consumed/count/100/asc"), 1, vec!["t85-own-read"]),
+            (format!("{base}/consumed/count/100/desc"), 1, vec!["t85-own-read"]),
+            (format!("{base}/noim/count/100/desc"), 2, vec!["t85-own-read", "t85-own-unread"]),
+            (format!("{base}/not/consumed/count/100/asc"), 2, vec!["t85-own-unread", "t85-own-im"]),
+            (format!("{base}/not/consumed/count/100/desc"), 2, vec!["t85-own-im", "t85-own-unread"]),
+        ];
+        for (uri, expected_count, expected_ids) in &cases {
+            let (status, body) = get_json(owner_app(), uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} {body}");
+            let expected: Vec<String> = expected_ids.iter().map(|s| s.to_string()).collect();
+            assert_eq!(ids(&body), expected, "{uri} {body}");
+            assert_eq!(body["count"].as_i64(), Some(*expected_count as i64), "{uri} {body}");
+            assert!(!ids(&body).iter().any(|id| id.starts_with("t85-other")), "{uri} {body}");
+        }
+
+        // count 独立于分页：LIMIT 1 时 data 只有 1 行，count 仍是本人总数 3。
+        let (status, body) = get_json(owner_app(), &format!("{base}/count/1/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body).len(), 1, "{body}");
+        assert_eq!(body["count"].as_i64(), Some(3), "count 必须是总数: {body}");
+
+        // 双视角互换：他人只看到自己的行。
+        let (status, body) = get_json(other_app(), &format!("{base}/count/100/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t85-other-unread", "t85-other-read"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        let (status, body) = get_json(other_app(), &format!("{base}/not/consumed/count/100/asc")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t85-other-unread"], "{body}");
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        // admin 不特赦：只看自己 consume 的行，看不到 t85 种子。
+        for uri in [format!("{base}/count/100/asc"), format!("{base}/consumed/count/100/desc")] {
+            let (status, body) = get_json(admin_app(), &uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri} {body}");
+            assert!(!ids(&body).iter().any(|id| id.starts_with("t85-")), "admin 不特赦: {uri} {body}");
+        }
+
+        // 7 条路由无会话一律 401。
+        for (uri, _, _) in &cases {
+            let (status, _) = get_json(crate::router(pool.clone()), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri}");
+        }
+
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't85-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    /// t106：keyset 翻页族（instant/mass × next/prev）必须有会话门与归属谓词。
+    ///
+    /// 修复前三处失守（真机已复现）：无会话也能顺着任意 id 游标把全库消息翻出来。
+    /// 本用例三类断言：
+    ///   1. 本人会话只看到自己的行（instant 按 consume，mass 按 sender）；
+    ///   2. 匿名（无会话）一律 401，并且在任何 DB 读之前就挡下；
+    ///   3. 反向：mass 族对 admin 会话放开全量（MESSAGE_SENDER_OWNER_PREDICATE 语义），
+    ///      instant 族**不特赦**——consume 是收件人列，管理员身份不构成读他人收件箱的理由。
+    #[tokio::test]
+    async fn t106_keyset_paging_requires_session_and_owner() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t106-owner@u2@P";
+        let other = "t106-other";
+        let admin = "t106-admin@u2@P";
+        let c = pool.get().await.unwrap();
+
+        // 清干净本轮夹具（含上一轮残留）
+        for sql in [
+            "DELETE FROM x_message WHERE id LIKE 't106-%'",
+            "DELETE FROM x_message_consume WHERE id LIKE 't106-%'",
+        ] {
+            c.execute(sql, &[]).await.unwrap();
+        }
+
+        // x_message：本人 3 条（sender=owner）+ 他人 2 条（sender=t106-other），create_time 递增
+        for (id, sender, ts) in [
+            ("t106-m-own-1", owner, "2026-05-01 00:00:01"),
+            ("t106-m-own-2", owner, "2026-05-01 00:00:02"),
+            ("t106-m-own-3", owner, "2026-05-01 00:00:03"),
+            ("t106-m-other-1", other, "2026-05-01 00:00:04"),
+            ("t106-m-other-2", other, "2026-05-01 00:00:05"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, mass_id, content, sender, create_time) VALUES ($1,'t106-mass',$1,$2,$3)",
+                &[&id, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+
+        // x_message_consume：本人 2 条（consume=owner）+ 他人 2 条（consume=other）
+        for (id, consume, sender, ts) in [
+            ("t106-c-own-1", owner, "t106-sender-a", "2026-05-02 00:00:01"),
+            ("t106-c-own-2", owner, "t106-sender-a", "2026-05-02 00:00:02"),
+            ("t106-c-other-1", other, "t106-sender-b", "2026-05-02 00:00:03"),
+            ("t106-c-other-2", other, "t106-sender-b", "2026-05-02 00:00:04"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$1,$3,false,'text',$4,$4)",
+                &[&id, &consume, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+
+        // admin 夹具：auth_role(admin) + auth_person(unique_id=admin) + auth_person_role
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t106-role-admin', 'admin', false) \
+             ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+            &[],
+        )
+        .await
+        .unwrap();
+        shared::testing::upsert_fixture_person(&c, admin, admin, "t106 admin").await;
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1, 't106-role-admin', 't106-unit')",
+            &[&admin],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let mass_next = "/message/assemble/communicate/mass/list/t106-m-own-1/next/10";
+        let mass_prev = "/message/assemble/communicate/mass/list/t106-m-own-3/prev/10";
+        let instant_next = "/message/assemble/communicate/instant/list/t106-c-own-1/next/10";
+        let instant_prev = "/message/assemble/communicate/instant/list/t106-c-own-2/prev/10";
+
+        // ── 匿名：四个端点一律 401 ──
+        for uri in [mass_next, mass_prev, instant_next, instant_prev] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "无会话必须 401，不得顺游标读他人消息: {uri} {body}"
+            );
+        }
+
+        // ── 本人会话：只看得到自己的行 ──
+        let (status, body) = get_json(app(Some(owner)), mass_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert!(
+            seen.contains(&"t106-m-own-2".to_string())
+                && seen.contains(&"t106-m-own-3".to_string()),
+            "本人游标之后的消息必须可达: {body}"
+        );
+        assert!(
+            !seen.iter().any(|id| id.contains("other")),
+            "mass next 不得返回他人消息: {body}"
+        );
+        // count 语义保持「本批行数」，不是总数
+        assert_eq!(body["count"].as_i64(), Some(seen.len() as i64), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), mass_prev).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert!(
+            seen.contains(&"t106-m-own-1".to_string())
+                && seen.contains(&"t106-m-own-2".to_string()),
+            "本人游标之前的消息必须可达: {body}"
+        );
+        assert!(
+            !seen.iter().any(|id| id.contains("other")),
+            "mass prev 不得返回他人消息: {body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert_eq!(
+            seen,
+            vec!["t106-c-own-2".to_string()],
+            "instant next 只看本人 consume: {body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(1), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), instant_prev).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t106-c-own-1".to_string()],
+            "instant prev 只看本人 consume: {body}"
+        );
+
+        // 他人会话视角互换：只看到他人自己的行，看不到 owner 的
+        let (status, body) = get_json(app(Some(other)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let seen = ids(&body);
+        assert_eq!(
+            seen,
+            vec![
+                "t106-c-other-1".to_string(),
+                "t106-c-other-2".to_string()
+            ],
+            "他人会话沿同一游标只翻到自己的两行: {body}"
+        );
+        assert!(!seen.iter().any(|id| id.contains("own")), "{body}");
+
+        // ── 反向：admin 在 mass 族读全量（sender-or-admin 语义），instant 族不特赦 ──
+        let (status, body) = get_json(app(Some(admin)), mass_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(
+            ids(&body).contains(&"t106-m-other-1".to_string()),
+            "admin 在 mass 族应可读他人行（MESSAGE_SENDER_OWNER_PREDICATE 语义）: {body}"
+        );
+
+        let (status, body) = get_json(app(Some(admin)), instant_next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(
+            !ids(&body).iter().any(|id| id.starts_with("t106-")),
+            "instant 族不特赦：管理员身份不构成读他人收件箱的理由: {body}"
+        );
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM x_message WHERE id LIKE 't106-%'",
+            "DELETE FROM x_message_consume WHERE id LIKE 't106-%'",
+        ] {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&admin])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't106-role-admin'", &[])
+            .await
+            .unwrap();
+    }
+
+    /// t119：收件箱 7 个读端点必须有会话门并按会话人收窄到本人 consume。
+    ///
+    /// 修复前（真机已复现）：GET /receive/{他人} 无会话门，任意登录用户可读他人未读消息。
+    /// 本用例断言：本人可读自己的行；路径 consume 指向他人 → 403 且不返回他人行；
+    /// 匿名 → 401；instant 两族与 consume/type 只回本人行；admin 也不特赦。
+    #[tokio::test]
+    async fn t119_inbox_reads_require_session_and_owner() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t119_inbox_reads_require_session_and_owner: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t119-owner@u2@P";
+        let other = "t119-other@u2@P";
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't119-%'", &[])
+            .await
+            .unwrap();
+        for (id, consume, sender, consumed, mtype, ts) in [
+            ("t119-own-unread", owner, "t119-s1", false, "text", "2026-06-01 00:00:01"),
+            ("t119-own-read", owner, "t119-s1", true, "text", "2026-06-01 00:00:02"),
+            ("t119-own-im", owner, "t119-s2", false, "im", "2026-06-01 00:00:03"),
+            ("t119-own-self", owner, owner, false, "text", "2026-06-01 00:00:07"),
+            ("t119-other-unread", other, "t119-s1", false, "text", "2026-06-01 00:00:04"),
+            ("t119-other-read", other, "t119-s1", true, "text", "2026-06-01 00:00:05"),
+            ("t119-other-im", other, "t119-s2", false, "im", "2026-06-01 00:00:06"),
+            ("t119-other-self", other, other, false, "text", "2026-06-01 00:00:08"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_consume (id, consume, content, sender, consumed, type, create_time, consume_time) \
+                 VALUES ($1,$2,$1,$3,$4,$5,$6,$6)",
+                &[&id, &consume, &sender, &consumed, &mtype, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate";
+        let receive_own = format!("{base}/receive/{owner}");
+        let receive_other = format!("{base}/receive/{other}");
+        let list_own = format!("{base}/consume/list/{owner}/count/100");
+        let list_other = format!("{base}/consume/list/{other}/count/100");
+        let cur_own = format!("{base}/consume/list/{owner}/currentperson/count/100");
+        let cur_other = format!("{base}/consume/list/{other}/currentperson/count/100");
+        let person_own = format!("{base}/consume/list/{owner}/person/t119-s1/count/100");
+        let person_other = format!("{base}/consume/list/{other}/person/t119-s1/count/100");
+        let type_text = format!("{base}/consume/type/text");
+        let instant = format!("{base}/instant/currentperson/consumed");
+        let instant_all = format!("{base}/instant/currentperson/consumed/all");
+
+        // ── 匿名：7 个端点一律 401（在 acquire 之前）──
+        for uri in [&receive_own, &list_own, &cur_own, &person_own, &type_text, &instant, &instant_all] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+
+        // ── 本人会话：行形状与信封不变，且只回本人行 ──
+        let (status, body) = get_json(app(Some(owner)), &receive_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t119-own-unread".to_string(), "t119-own-im".to_string(), "t119-own-self".to_string()],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(3), "count 是本批行数: {body}");
+
+        let (status, body) = get_json(app(Some(owner)), &list_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-own-self".to_string(),
+                "t119-own-im".to_string(),
+                "t119-own-read".to_string(),
+                "t119-own-unread".to_string()
+            ],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(4), "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &cur_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-self".to_string()], "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &person_own).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t119-own-read".to_string(), "t119-own-unread".to_string()],
+            "{body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), &type_text).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-own-self".to_string(),
+                "t119-own-read".to_string(),
+                "t119-own-unread".to_string()
+            ],
+            "{body}"
+        );
+
+        let (status, body) = get_json(app(Some(owner)), &instant).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-read".to_string()], "{body}");
+
+        let (status, body) = get_json(app(Some(owner)), &instant_all).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-own-read".to_string()], "{body}");
+
+        // 双视角：other 只看到自己的行。
+        let (status, body) = get_json(app(Some(other)), &receive_other).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![
+                "t119-other-unread".to_string(),
+                "t119-other-im".to_string(),
+                "t119-other-self".to_string()
+            ],
+            "{body}"
+        );
+        let (status, body) = get_json(app(Some(other)), &instant).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(ids(&body), vec!["t119-other-read".to_string()], "{body}");
+
+        // ── 越权：路径 consume 指向他人 → 403，且响应不携带他人行 ──
+        for uri in [&receive_other, &list_other, &cur_other, &person_other] {
+            let (status, body) = get_json(app(Some(owner)), uri).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{uri} {body}");
+            assert!(
+                !body.to_string().contains("t119-other"),
+                "403 不得回带他人行: {uri} {body}"
+            );
+        }
+
+        // ── admin 也不特赦：收件箱是私人面（同 t106 instant 族口径）──
+        let (status, body) = get_json(app(Some("admin")), &receive_other).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message_consume WHERE id LIKE 't119-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    /// t123：收件箱三端点的会话门必须早于任何数据库访问。
+    /// mock_pool 无法建连：若没有会话门，handler 会先 acquire 失败返回 500；
+    /// 实测 401 才证明 require_session 在 pool.get() 之前。
+    #[tokio::test]
+    async fn t123_inbox_routes_require_session_before_db() {
+        let base = "/message/assemble/communicate/message/inbox";
+        assert_eq!(
+            status_of("GET", &format!("{base}/paging/1/size/10")).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            status_of("GET", &format!("{base}/unread/count")).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            status_of_json("POST", &format!("{base}/read"), "{}".to_string()).await,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+
+    /// t123（真库）：收件箱按会话成员可见；isRead / 未读计数来自 per-person
+    /// 水位表 x_message_conversation_ext.last_read_time，不用全局 consumed 列。
+    #[tokio::test]
+    async fn t123_inbox_membership_and_read_watermark() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t123_inbox_membership_and_read_watermark: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t123-me@u2@P";
+        let other = "t123-other@u2@P";
+        let conv_a = "t123-conv-a";
+        let conv_b = "t123-conv-b";
+        let msg_a_other = "t123-msg-a-other";
+        let msg_a_me = "t123-msg-a-me";
+        let msg_b_other = "t123-msg-b-other";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't123-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't123-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        for (id, name) in [(conv_a, "t123 A"), (conv_b, "t123 B")] {
+            c.execute(
+                "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, $2, 'group', NOW()::text)",
+                &[&id, &name],
+            )
+            .await
+            .unwrap();
+        }
+        // 会话 A：me 与 other 都是成员；会话 B：只有 other。
+        for (id, conv, person) in [
+            ("t123-mem-a-me", conv_a, me),
+            ("t123-mem-a-other", conv_a, other),
+            ("t123-mem-b-other", conv_b, other),
+        ] {
+            c.execute(
+                "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ($1, $2, $3, NOW()::text, NOW()::text)",
+                &[&id, &conv, &person],
+            )
+            .await
+            .unwrap();
+        }
+        for (id, conv, content, sender, ts) in [
+            (msg_a_other, conv_a, "t123 content a other", other, "2000-01-01 00:00:01"),
+            (msg_a_me, conv_a, "t123 content a me", me, "2000-01-01 00:00:02"),
+            (msg_b_other, conv_b, "t123 content b other", other, "2000-01-01 00:00:03"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, 'text', $5)",
+                &[&id, &conv, &content, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate/message/inbox";
+        let inbox = format!("{base}/paging/1/size/10");
+        let unread = format!("{base}/unread/count");
+        let read = format!("{base}/read");
+
+        // ── 匿名：三端点一律 401（真库路由，不是 mock）──
+        for uri in [&inbox, &unread] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+        let (status, body) = post_json(app(None), &read, json!({})).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{body}");
+
+        // ── 成员可见性：只回会话 A 的两条（B 只有 other，不是我的会话）──
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec![msg_a_me.to_string(), msg_a_other.to_string()],
+            "{body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(2), "{body}");
+        assert!(!body.to_string().contains("t123 content b other"), "{body}");
+        assert_eq!(body["data"][0]["conversationId"].as_str(), Some(conv_a), "{body}");
+        // t138 口径：data[0] 是我发的（恒已读），data[1] 是他人发的且无水位（未读）。
+        assert_eq!(body["data"][0]["isRead"].as_bool(), Some(true), "{body}");
+        assert_eq!(body["data"][1]["isRead"].as_bool(), Some(false), "{body}");
+
+        // ── 未读：只算别人发的（other 在 A 发 1 条；我自己那条不算；B 不是我的会话）──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["person"].as_str(), Some(me), "{body}");
+        // other 的视角：A 里我发的那条是他未读，B 里自己发的不算 → 也是 1。
+        let (status, body) = get_json(app(Some(other)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(1), "{body}");
+
+        // ── 非成员会话不得替它写水位 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({"conversationId": conv_b})).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+        // ── 标记全部：只对我的会话（A）写一行水位 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["updated"].as_i64(), Some(1), "{body}");
+        assert_eq!(body["data"]["person"].as_str(), Some(me), "{body}");
+        let c = pool.get().await.unwrap();
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id LIKE 't123-%' AND person = $1",
+                &[&me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 1, "per-person 水位只应有一行（A）");
+
+        // ── 标记后：未读归零、两条 isRead 均为 true ──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["count"].as_i64(), Some(0), "{body}");
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        for row in body["data"].as_array().unwrap() {
+            assert_eq!(row["isRead"].as_bool(), Some(true), "{body}");
+        }
+
+        // ── 已存在水位行时走 UPDATE，不产生第二行 ──
+        let (status, body) = post_json(app(Some(me)), &read, json!({"conversationId": conv_a})).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["data"]["updated"].as_i64(), Some(1), "{body}");
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[&conv_a, &me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 1);
+
+        // ── admin 不特赦：管理员不是成员就看不到 t123 的会话 ──
+        let (status, body) = get_json(app(Some("admin")), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!ids(&body).iter().any(|id| id.starts_with("t123-")), "{body}");
+
+        // ── 清理 ──
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t138（真库）：列表 isRead 与未读计数必须同口径——自发消息恒为已读。
+    ///
+    /// 缺陷现场：会话没有 x_message_conversation_ext 水位行时，列表 is_read 只判水位，
+    /// 把自己发的消息也标成未读，而 unread/count 有 sender<>actor 返回 0，同屏矛盾。
+    /// 本用例断言三态：自发无水位 → isRead=true 且不计未读；他人无水位 → isRead=false
+    /// 且计未读；匿名 → 401。
+    #[tokio::test]
+    async fn t138_inbox_isread_matches_unread_count() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("skipping t138_inbox_isread_matches_unread_count: DATABASE_URL not reachable");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t138-me@u2@P";
+        let other = "t138-other@u2@P";
+        let conv = "t138-conv";
+        let msg_me = "t138-msg-me";
+        let msg_other = "t138-msg-other";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't138-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't138-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, 't138 conv', 'group', NOW()::text)",
+            &[&conv],
+        )
+        .await
+        .unwrap();
+        for (id, person) in [("t138-mem-me", me), ("t138-mem-other", other)] {
+            c.execute(
+                "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ($1, $2, $3, NOW()::text, NOW()::text)",
+                &[&id, &conv, &person],
+            )
+            .await
+            .unwrap();
+        }
+        // 刻意不写 x_message_conversation_ext：无水位行是本缺陷的现场条件。
+        for (id, content, sender, ts) in [
+            (msg_me, "t138 content me", me, "2000-01-01 00:00:01"),
+            (msg_other, "t138 content other", other, "2000-01-01 00:00:02"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, 'text', $5)",
+                &[&id, &conv, &content, &sender, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        let ext_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[&conv, &me],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(ext_rows, 0, "前置条件：会话无水位行");
+        drop(c);
+
+        let app = |who: Option<&str>| {
+            let base = crate::router(pool.clone());
+            match who {
+                Some(p) => base.layer(axum::extract::Extension(shared::testing::test_session(p))),
+                None => base,
+            }
+        };
+        let base = "/message/assemble/communicate/message/inbox";
+        let inbox = format!("{base}/paging/1/size/10");
+        let unread = format!("{base}/unread/count");
+
+        // ── 匿名：401 ──
+        for uri in [&inbox, &unread] {
+            let (status, body) = get_json(app(None), uri).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} {body}");
+        }
+
+        // ── 自发无水位 = 已读；他人无水位 = 未读 ──
+        let (status, body) = get_json(app(Some(me)), &inbox).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let row_of = |body: &serde_json::Value, id: &str| {
+            body["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["id"].as_str() == Some(id))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null)
+        };
+        assert_eq!(
+            row_of(&body, msg_me)["isRead"].as_bool(),
+            Some(true),
+            "自发消息恒为已读: {body}"
+        );
+        assert_eq!(
+            row_of(&body, msg_other)["isRead"].as_bool(),
+            Some(false),
+            "他人消息无水位应为未读: {body}"
+        );
+        // 行字段形状零变化：既有键都在。
+        for key in [
+            "id",
+            "conversationId",
+            "content",
+            "sender",
+            "type",
+            "createTime",
+            "isRead",
+        ] {
+            assert!(row_of(&body, msg_me).get(key).is_some(), "缺字段 {key}: {body}");
+        }
+        let list_unread_rows = body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["isRead"].as_bool() == Some(false))
+            .count() as i64;
+
+        // ── 未读计数：只算他人发的（self 不计）──
+        let (status, body) = get_json(app(Some(me)), &unread).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let count = body["data"]["count"].as_i64().unwrap();
+        assert_eq!(count, 1, "只应计他人那 1 条: {body}");
+        assert_eq!(
+            list_unread_rows, count,
+            "顶部未读数必须等于列表里 isRead=false 的行数"
+        );
+
+        // ── 清理 ──
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
     }
 }

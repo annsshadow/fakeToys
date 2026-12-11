@@ -94,7 +94,7 @@ mod idor_matrix {
     /// 已知存量缺陷豁免（非 IDOR 面）：
     /// 这两条 legacy 上传路由的 handler 元数（3/4 参 Path）与路径槽位（1 参）
     /// 恒定不符（"Wrong number of path arguments" 500），已被 arity_probe 的
-    /// 棘轮基线收录。语义修复需先核 o2server 契约（reference/scale 双段字面量
+    /// 棘轮基线收录。语义修复需先核既定契约（reference/scale 双段字面量
     /// 无来源），按约定「核不到不开轮」——矩阵显式豁免并计数，防静默扩大。
     /// 后两条同理：注册路径字面量缺 `{param}` 但 handler 提取 Path（arity 家族，
     /// 与「表里有行」无关），同属 arity_probe 面，种子化扫描不重复计。
@@ -367,7 +367,7 @@ mod idor_matrix {
     /// 指向指定库的连接池（DATABASE_URL 解析后覆盖 dbname）
     fn pool_to(dbname: &str) -> deadpool_postgres::Pool {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut cfg: deadpool_postgres::tokio_postgres::Config =
             url.parse().expect("DATABASE_URL 解析失败");
         cfg.dbname(dbname);
@@ -381,7 +381,7 @@ mod idor_matrix {
     /// `DATABASE_URL` 解析后覆盖 dbname 的完整 URL（给 SeaORM 用）。
     fn db_url(dbname: &str) -> String {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut parsed = url::Url::parse(&url).expect("DATABASE_URL 解析失败");
         parsed.set_path(dbname);
         parsed.to_string()

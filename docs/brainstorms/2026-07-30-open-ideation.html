@@ -319,7 +319,7 @@
       </div>
       <div class="card-section">
         <div class="card-section-label">Downsides</div>
-        <p>需要 git 历史重写（<code>git filter-repo</code>）来彻底清除已提交的密钥；cool2.java 合并需要测试验证行为一致性；O2OA SSO 依赖方可能需要更新密钥分发方式。</p>
+        <p>需要 git 历史重写（<code>git filter-repo</code>）来彻底清除已提交的密钥；cool2.java 合并需要测试验证行为一致性；OA SSO 依赖方可能需要更新密钥分发方式。</p>
       </div>
       <div class="card-section">
         <div class="card-section-label">Meeting Test</div>
@@ -341,7 +341,7 @@
       </div>
       <div class="card-section">
         <div class="card-section-label">Basis</div>
-        <p><span class="basis-tag direct">direct:</span> <code>cool.java:162-166</code> — 硬编码的 O2OA SSO 生产凭证对是仓库中最严重的安全问题。<code>watering/config.yaml.example</code> 和 <code>train/enhanceTXT.py:30-31</code> 均有 env var 回退模式，但无机制阻止开发者提交真实值。<code>compile_all.bat:1-49</code> 是现有编译入口，可在末尾追加扫描步骤。</p>
+        <p><span class="basis-tag direct">direct:</span> <code>cool.java:162-166</code> — 硬编码的 OA SSO 生产凭证对是仓库中最严重的安全问题。<code>watering/config.yaml.example</code> 和 <code>train/enhanceTXT.py:30-31</code> 均有 env var 回退模式，但无机制阻止开发者提交真实值。<code>compile_all.bat:1-49</code> 是现有编译入口，可在末尾追加扫描步骤。</p>
       </div>
       <div class="card-section">
         <div class="card-section-label">Rationale</div>
@@ -630,7 +630,7 @@
     </div>
 
     <div class="combo-card">
-      <h4>动态文档基础设施 = #6 活文档引擎 + #16 o2server 结构扫描</h4>
+      <h4>动态文档基础设施 = #6 活文档引擎 + #16 平台模块结构扫描</h4>
       <p>将当前系统文档计划从纯人工改为"工具辅助+人工补充"。oa.md 的 57 模块架构图可以由扫描脚本自动生成，活文档引擎保持持续同步。</p>
     </div>
 

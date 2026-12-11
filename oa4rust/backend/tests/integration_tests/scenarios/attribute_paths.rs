@@ -129,7 +129,7 @@ async fn case_person_delete(client: &Client, base: &str, auth: &str, pool: &Arc<
         Some(json!({ "attributeValue": "after-delete" })),
     )
     .await;
-    // 该 handler 的「未命中」走 o2server 旧语义：HTTP 200 + `type=error`（与其它
+    // 该 handler 的「未命中」走参考语义：HTTP 200 + `type=error`（与其它
     // organization 路由一致），所以这里断言响应体而不是状态码。
     assert_eq!(
         raw.0,

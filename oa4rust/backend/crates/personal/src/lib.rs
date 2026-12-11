@@ -153,8 +153,8 @@ pub async fn edit_person(
 
 /// 构建个人中心模块路由
 ///
-/// 注册个人信息查询/更新、密码修改（o2server PasswordAction 契约）、
-/// 密码重置（o2server ResetAction 契约）等接口。
+/// 注册个人信息查询/更新、密码修改（PasswordAction 契约）、
+/// 密码重置（ResetAction 契约）等接口。
 ///
 /// 使用 main.rs 注入的共享 SessionManager，确保与 auth crate 登录会话互认。
 pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
@@ -208,7 +208,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
         // 头像端点
         .route("/person/icon/{person}", get(icon::get))
         .route("/person/icon/upload", post(icon::upload))
-        // ══ o2server x_organization_assemble_personal 契约补齐（u2）════════════
+        // ══ 个人域契约补齐（u2）════════════
         // PersonAction
         // 注：GET/PUT /person/icon 已由 personal_extend 提供同路径实现，
         // 此处仅补齐 octet-stream 上传与 mock 别名，避免跨 crate 路由冲突。
@@ -354,7 +354,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
         .route("/person/exmail/sso", get(u2::exmail_sso))
         .route("/person/exmail", get(u2::exmail_callback_get))
         .route("/person/exmail", post(u2::exmail_callback_post))
-        // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
+        // ── 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 契约（scripts/all_java_handlers.json 的 x_organization_assemble_personal，
         // 76 条）以 /organization/assemble/personal/ 为基路径；Rust 前端一直调
         // /person/* 与 /reset/*。此处把契约路径**原样委托同一 handler**，

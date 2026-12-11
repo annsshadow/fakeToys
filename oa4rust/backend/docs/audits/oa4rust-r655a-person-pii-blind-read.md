@@ -40,7 +40,7 @@
 - 不判 P1：需有效登录会话；纯读无写，不直接提权或篡改数据。
 - 不判 P3：mobile/email 为真 PII，且 unique_id 可由多处列表端点获取，非仅展示层无害错乱。
 - 不判 P0：无匿名未认证直达（生产挂 Authenticated），且无写操作。
-- 局限据实披露：未跑 GUI 端到端；匿名裸 handler 在生产被中间件拦截，真测直调 handler 用于坐实 handler 自身无身份门；前端消费链未逐行坐实（前端直接 grep `/api/person` 零命中，属 o2server 契约路径），据此不作为降 L1 依据。
+- 局限据实披露：未跑 GUI 端到端；匿名裸 handler 在生产被中间件拦截，真测直调 handler 用于坐实 handler 自身无身份门；前端消费链未逐行坐实（前端直接 grep `/api/person` 零命中，属 legacy 契约路径），据此不作为降 L1 依据。
 
 ## 六、校验口径
 

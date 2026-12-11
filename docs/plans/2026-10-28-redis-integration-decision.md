@@ -186,7 +186,7 @@ cd oa4rust/backend
 cargo clippy --workspace --all-targets -- -D warnings
 
 # 单测（shared 需要 PG；用本机 15432 的 postgres:16 容器）
-DATABASE_URL=postgres://o2server:password@localhost:15432/oa4rust?sslmode=disable \
+DATABASE_URL=postgres://<user>:password@localhost:15432/oa4rust?sslmode=disable \
   cargo test -p shared --lib
 
 # 覆盖率
@@ -246,7 +246,7 @@ grep -ri redis --include=*.rs crates src   # 期望：无输出
 ```bash
 cd oa4rust/backend
 cargo clippy --workspace --all-targets -- -D warnings
-DATABASE_URL=postgres://o2server:password@localhost:15432/oa4rust?sslmode=disable \
+DATABASE_URL=postgres://<user>:password@localhost:15432/oa4rust?sslmode=disable \
   cargo test -p shared --lib
 DATABASE_URL=... cargo llvm-cov -p shared --lib --summary-only
 cargo tree -i redis

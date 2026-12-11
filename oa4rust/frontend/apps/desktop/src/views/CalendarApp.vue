@@ -114,7 +114,7 @@
           <div class="event-color" :style="{ background: evt.color || 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}</div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}</div>
           </div>
         </div>
       </div>
@@ -125,6 +125,15 @@
         <h2>{{ activeCal.name }} · 日程管理</h2>
         <button class="close-btn" aria-label="关闭日程管理" @click="closeCalendar">✕</button>
       </div>
+      <div class="evt-form cal-manage-actions">
+        <button type="button" class="today-btn" data-testid="calendar-rename-entry" @click="toggleRenameForm">改名</button>
+        <button type="button" class="cal-create-cancel" data-testid="calendar-remove-entry" :disabled="removingCal" @click="removeActiveCalendar">删除日历</button>
+      </div>
+      <form v-if="calRenameOpen" class="evt-form" data-testid="calendar-rename-form" @submit.prevent="renameActiveCalendar">
+        <input v-model="calRenameForm.name" class="evt-input" aria-label="日历名称" placeholder="请输入日历名称" />
+        <button type="submit" class="today-btn" :disabled="renamingCal">{{ renamingCal ? '保存中…' : '保存名称' }}</button>
+        <button type="button" class="cal-create-cancel" @click="calRenameOpen = false">取消</button>
+      </form>
       <div v-if="activeCalDetail" class="cal-meta">类型：{{ activeCalDetail.calendarType || activeCalDetail.type || '—' }} · 负责人：{{ activeCalDetail.createor || '—' }}</div>
       <div v-if="calMeta" class="cal-meta">{{ calMeta }}</div>
 
@@ -144,7 +153,7 @@
           <div class="event-color" :style="{ background: 'var(--brand)' }"></div>
           <div class="event-info">
             <div class="event-title">{{ evt.title }}</div>
-            <div class="event-time">{{ evt.startTime }} - {{ evt.endTime }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
+            <div class="event-time">{{ formatBusinessDateTime(evt.startTime) }} - {{ formatBusinessDateTime(evt.endTime) }}<span v-if="evt.location"> · 📍{{ evt.location }}</span></div>
           </div>
           <button class="evt-del" title="结束日程" :disabled="finishingEvent" @click="finishEvent(evt)">✓ 结束</button>
           <button class="evt-del" title="删除日程" :disabled="removingEvent" @click="removeEvent(evt)">✕</button>
@@ -168,7 +177,7 @@
           <div class="event-info">
             <div class="event-title">{{ m.title || '未命名留言' }}</div>
             <div class="event-body">{{ m.body || '（无正文）' }}</div>
-            <div class="event-time">{{ m.createTime || '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
+            <div class="event-time">{{ m.createTime ? formatBusinessDateTime(m.createTime) : '时间未知' }} · {{ calendarName(m.calendarId) }}</div>
           </div>
         </div>
       </div>
@@ -184,13 +193,12 @@
 </template>
 
 <script setup lang="ts">
-import { LocalPromptHost, localPrompt } from '../utils/localPrompt'
-// 契约注入口径保持不变：局部 prompt 别名统一走可访问 FormDialog。
-const prompt = localPrompt
+import { LocalPromptHost } from '../utils/localPrompt'
 import { api } from '@oa4rust/sdk'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
+import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -223,8 +231,13 @@ const pubCals = ref<CalItem[]>([])
 const calCreateOpen = ref(false)
 const creatingCal = ref(false)
 const calCreateForm = ref({ name: '', color: '#1462be' })
+// 选中日历的改名/删除：只操作 activeCal，端点 /calendar/calendar/update 与 /calendar/calendar/remove
+const calRenameOpen = ref(false)
+const calRenameForm = ref({ name: '' })
+const renamingCal = ref(false)
+const removingCal = ref(false)
 
-// rev388：日历 core/entity 日历建/改 + 事件建/改/删 + 日历删(calendar/calendar/remove 轨) 真实写路由（3 轨镜像择一轨接线，字段已核 CreateCalendarRequest/CreateEventRequest 等；规避守卫禁的 core/entity/calendar/remove，删日历改走 /calendar/calendar/remove）
+// 日历新建：走 /calendar/calendar/create（与「我的日历」列表同轨，避免另一套表在 legacy 列表不可见）。改名/删除日历见 renameActiveCalendar / removeActiveCalendar。
 async function calWriteCE(op: string) {
   try {
     if (op === 'calCreate') {
@@ -256,37 +269,57 @@ async function calWriteCE(op: string) {
       } finally {
         creatingCal.value = false
       }
-    } else if (op === 'calUpdate') {
-      const id = await prompt('日历 ID:', '') || ''
-      if (!id) return
-      const name = await prompt('新名称:', '') || ''
-      await api.post('/calendar/core/entity/calendar/update', { id, name })
-    } else if (op === 'calRemove') {
-      const id = await prompt('日历 ID:', '') || ''
-      if (!id) return
-      if (!(await confirmMsg('确定删除该日历？'))) return
-      await api.post('/calendar/calendar/remove', { id })
-    } else if (op === 'eventCreate') {
-      const calendarId = await prompt('所属日历 ID:', '') || ''
-      const title = await prompt('事件标题:', '') || ''
-      if (!title) return
-      await api.post('/calendar/core/entity/event/create', { calendar_id: calendarId, title })
-    } else if (op === 'eventUpdate') {
-      const id = await prompt('事件 ID:', '') || ''
-      if (!id) return
-      const title = await prompt('新标题:', '') || ''
-      await api.post('/calendar/core/entity/event/update', { id, title })
-    } else {
-      const id = await prompt('事件 ID:', '') || ''
-      if (!id) return
-      if (!(await confirmMsg('确定删除该事件？'))) return
-      await api.post('/calendar/core/entity/event/remove', { id })
     }
-    toast.success('日历写操作已提交')
   } catch (err: any) {
     toast.error(`日历操作失败: ${err?.message ?? ''}`)
   }
 }
+function toggleRenameForm(): void {
+  calRenameOpen.value = !calRenameOpen.value
+  if (calRenameOpen.value) calRenameForm.value.name = activeCal.value?.name ?? ''
+}
+
+async function renameActiveCalendar(): Promise<void> {
+  const cal = activeCal.value
+  if (!cal || renamingCal.value) return
+  const name = calRenameForm.value.name.trim()
+  if (!name) {
+    toast.error('请输入日历名称')
+    return
+  }
+  renamingCal.value = true
+  try {
+    await api.post('/calendar/calendar/update', { id: String(cal.id), name })
+    toast.success('日历已改名')
+    await loadCalendars('my')
+    activeCal.value = { ...cal, name }
+    calRenameOpen.value = false
+  } catch (err: any) {
+    toast.error(`日历改名失败: ${err?.message ?? ''}`)
+  } finally {
+    renamingCal.value = false
+  }
+}
+
+async function removeActiveCalendar(): Promise<void> {
+  const cal = activeCal.value
+  if (!cal || removingCal.value) return
+  const id = String(cal.id)
+  if (!(await confirmMsg('确定删除该日历？删除后不再出现在「我的日历」中。'))) return
+  removingCal.value = true
+  try {
+    await api.post('/calendar/calendar/remove', { id })
+    toast.success('日历已删除')
+    activeCal.value = null
+    calRenameOpen.value = false
+    await loadCalendars('my')
+  } catch (err: any) {
+    toast.error(`删除日历失败: ${err?.message ?? ''}`)
+  } finally {
+    removingCal.value = false
+  }
+}
+
 async function loadCalendars(scope: 'my' | 'public') {
   calScope.value = scope
   calListError.value = ''
@@ -444,13 +477,23 @@ function closeCalendar(): void {
   calEvents.value = []
 }
 
+/** legacy /calendar/event/list 的行是 snake_case（后端 CalendarEvent 无 serde rename）：归一时间键名；id/title/location 与未知键原样保留。 */
+function normalizeCalendarEvent(row: any): CalendarEvent {
+  return {
+    ...row,
+    startTime: String(row.startTime ?? row.start_time ?? ''),
+    endTime: String(row.endTime ?? row.end_time ?? ''),
+  }
+}
+
 async function loadCalEvents(): Promise<void> {
   if (!activeCal.value) return
   calEventsError.value = ''
   try {
     // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
     const r: any = await api.get(`/calendar/event/list/${activeCal.value.id}`)
-    calEvents.value = (r?.data ?? []) as CalendarEvent[]
+    const rows: any[] = Array.isArray(r?.data) ? r.data : []
+    calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
   } catch (e) {
     // 失败保留旧事件并显式报错，不能和「该日历确实没有事件」混成同一种空态。
     calEventsError.value = describeListError('日历事件加载失败', e)

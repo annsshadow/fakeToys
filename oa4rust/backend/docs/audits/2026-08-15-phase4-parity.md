@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-15
 **Scope:** Add a compile-checked, `#[ignore]`d parity-regression harness that records
-oa4rust READ endpoint responses into a corpus for later o2server comparison.
+oa4rust READ endpoint responses into a corpus for later legacy comparison.
 No production code, `integration_runner.rs`, or `integration_tests/scenarios/mod.rs` modified.
 **CI impact:** None — the new test is `#[ignore]`d and a separate `[[test]]` target
 (`parity_runner`), so the existing green gate is untouched.
@@ -12,10 +12,10 @@ No production code, `integration_runner.rs`, or `integration_tests/scenarios/mod
 ## 1. Why
 
 For **takeover verification** we eventually need to compare oa4rust endpoint responses
-against the original Java **o2server**. o2server is *not* available in this environment,
+against the original Java **legacy**. legacy is *not* available in this environment,
 so this scaffold implements **RECORD mode only**: it captures oa4rust behaviour into a
 corpus of JSON fixtures, and provides a real (but currently stubbed) `diff` so that the
-moment an o2server corpus exists, a genuine field-by-field comparison can run with no
+moment an legacy corpus exists, a genuine field-by-field comparison can run with no
 further scaffolding work.
 
 This is intentionally safe:
@@ -44,7 +44,7 @@ Mirrors `tests/integration_runner.rs` structure:
      and records `{ "path", "status", "body" }` into
      `tests/parity/corpus/oa4rust-<name>.json`.
 - A second `#[ignore]`d `#[test] fn parity_compare()` that demonstrates COMPARE mode
-  by loading each oa4rust corpus and diffing it against the (currently missing) o2server
+  by loading each oa4rust corpus and diffing it against the (currently missing) legacy
   corpus via `parity::diff`.
 
 To reuse the existing helpers verbatim **without** dragging the scenario module into this
@@ -70,10 +70,10 @@ Provides `pub fn diff(a: &serde_json::Value, b: &serde_json::Value) -> Vec<Strin
 - Performs a **real recursive, field-by-field** structural comparison (object keys,
   array lengths + elements, scalar values, and type mismatches) over `status`, `path`,
   and `body`.
-- **o2server stub:** when `b` is the missing sentinel (`"o2server corpus not provided"`),
-  `diff` returns exactly `vec!["o2server corpus not provided".into()]`.
+- **legacy stub:** when `b` is the missing sentinel (`"legacy corpus not provided"`),
+  `diff` returns exactly `vec!["legacy corpus not provided".into()]`.
 - Helpers: `load_corpus(prefix, name)` and `compare_corpora(name)` (loads
-  `oa4rust-<name>.json` vs `o2server-<name>.json`).
+  `oa4rust-<name>.json` vs `legacy-<name>.json`).
 - Includes three `#[cfg(test)]` unit tests validating the stub path and the real
   diff (key/scalar mismatch detection + equal-pass). These are pure and run without
   any database.
@@ -103,7 +103,7 @@ fixtures can be committed as a baseline.
 ## 3. How to run
 
 All commands require a local PostgreSQL reachable via `DATABASE_URL`
-(default `postgres://o2server:password@localhost:5432/postgres`), exactly like the
+(default `postgres://oa4rust:password@localhost:5432/postgres`), exactly like the
 integration harness.
 
 ### 3.1 RECORD (capture the oa4rust corpus)
@@ -142,10 +142,10 @@ are skipped). This is safe to run in any environment.
 
 ---
 
-## 4. How to run `diff` once an o2server corpus exists
+## 4. How to run `diff` once an legacy corpus exists
 
-1. Capture the equivalent o2server responses for the same endpoints and save them as
-   `tests/parity/corpus/o2server-<name>.json` in the **same `{path, status, body}` shape**
+1. Capture the equivalent legacy responses for the same endpoints and save them as
+   `tests/parity/corpus/legacy-<name>.json` in the **same `{path, status, body}` shape**
    (e.g. via a Java-side test client, or by replaying recorded traffic).
 2. Run:
 
@@ -153,24 +153,24 @@ are skipped). This is safe to run in any environment.
    cargo test --test parity_runner parity_compare -- --ignored --nocapture
    ```
 
-3. `parity::compare_corpora(name)` loads `oa4rust-<name>.json` and `o2server-<name>.json`,
-   then calls `diff`. With a real o2server corpus present, `diff` performs the genuine
+3. `parity::compare_corpora(name)` loads `oa4rust-<name>.json` and `legacy-<name>.json`,
+   then calls `diff`. With a real legacy corpus present, `diff` performs the genuine
    field-by-field comparison and prints lines such as:
 
    ```
    DIFF: program_applications —
-     - number mismatch at body.data.count: oa4rust=12 o2server=13
-     - missing in o2server: body.data.data[3].flag
+     - number mismatch at body.data.count: oa4rust=12 legacy=13
+     - missing in legacy: body.data.data[3].flag
    ```
 
-   When the o2server corpus is still absent, the output is simply:
+   When the legacy corpus is still absent, the output is simply:
 
    ```
    DIFF: program_applications —
-     - o2server corpus not provided
+     - legacy corpus not provided
    ```
 
-To make `diff` fully live, remove the `is_missing_o2server` guard in `tests/parity/mod.rs`
+To make `diff` fully live, remove the `is_missing_legacy` guard in `tests/parity/mod.rs`
 and the comparison will already run end-to-end against the two JSON fixtures.
 
 ---

@@ -31,7 +31,7 @@ mod tests_generated;
 
 /// 管理写操作门禁：本 crate 的系统配置/组织架构参考数据（维护模式、注册开关、
 /// 考勤范围、地区、安全等级、全局控制行）为管理台数据，仅 admin 可写。
-/// o2server 侧该族端点受管理员过滤器约束；Rust 侧 rbac 兜底 Authenticated，
+/// 既有侧该族端点受管理员过滤器约束；Rust 侧 rbac 兜底 Authenticated，
 /// 故门禁落在 handler 体内（先例：program_center 5fe82f1e7、meeting assemble U2）。
 #[allow(non_snake_case)]
 async fn require_admin(pool: &Pool, session: &shared::session::Session) -> Result<(), AppError> {
@@ -2465,9 +2465,9 @@ pub async fn securityclearance_system(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let _ = pool;
-    // W12 收敛：对齐 o2server ActionSystem——Wo extends WrapInteger（仅 value 键）。
-    // o2server 值来自 ternary 配置 Config.ternaryManagement().getSystemSecurityClearance()，
-    // 无自定义配置时回 O2OA 默认 400（TernaryManagement.DEFAULT_SYSTEMSECURITYCLEARANCE）。
+    // W12 收敛：对齐 ActionSystem 契约——Wo extends WrapInteger（仅 value 键）。
+    // 值来自 ternary 配置 Config.ternaryManagement().getSystemSecurityClearance()，
+    // 无自定义配置时回默认 400（TernaryManagement.DEFAULT_SYSTEMSECURITYCLEARANCE）。
     // 干净参考种子无 securityclearance 覆盖 → 双侧恒 400，返回默认值即可闭合。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
@@ -3198,9 +3198,9 @@ pub async fn worktime_minutesofworkday(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let _ = pool;
-    // W12 收敛：对齐 o2server ActionMinutesOfWorkDay——Wo extends WrapInteger（仅 value 键）。
-    // o2server 值 = Config.workTime().minutesOfWorkDay()，干净参考默认 420 分钟
-    // （上午 09:00-11:30=150 + 下午 13:00-17:30=270，O2OA WorkTime 缺省配置）。
+    // W12 收敛：对齐 ActionMinutesOfWorkDay 契约——Wo extends WrapInteger（仅 value 键）。
+    // 值 = Config.workTime().minutesOfWorkDay()，干净参考默认 420 分钟
+    // （上午 09:00-11:30=150 + 下午 13:00-17:30=270，WorkTime 缺省配置）。
     // 种子无 worktime 自定义 → 双侧恒 420，返回缺省值即可闭合。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(

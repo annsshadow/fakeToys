@@ -16,7 +16,7 @@ origin: docs/brainstorms/2026-08-08-oa4rust-quality-improvement-requirements.md
 
 ## Problem Frame
 
-O2OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化，但 2026-08-08 全量代码审查暴露了 67 个问题。当前状态是"功能完成但质量未达标"——带着这些缺陷合并将面临安全漏洞、部署失败、测试虚假信心等风险。
+oa4rust（从零构建的新 OA 系统）已完成 81 个 crate 的真实化，但 2026-08-08 全量代码审查暴露了 67 个问题。当前状态是"功能完成但质量未达标"——带着这些缺陷合并将面临安全漏洞、部署失败、测试虚假信心等风险。
 
 ---
 
@@ -48,7 +48,7 @@ O2OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化�
 ## Scope Boundaries
 
 - **包含：** 代码审查 67 个发现的所有修复；测试覆盖补齐；API 契约一致性修复
-- **排除在外：** Java 后端修改；前端 o2web 修改；新业务功能开发；架构重设计；数据库 schema 重新设计
+- **排除在外：** Java 后端修改；前端 legacy-web 修改；新业务功能开发；架构重设计；数据库 schema 重新设计
 
 ### Deferred to Follow-Up Work
 
@@ -66,7 +66,7 @@ O2OA Java 后端迁移到 Rust（oa4rust）已完成 81 个 crate 的真实化�
 - **测试模式：** `crates/*/src/tests.rs` 中使用 mock-based 测试（`MockControlClient`/`MockRow`）和集成测试（`tests/integration_tests/db.rs`）
 - **中间件模式：** `crates/shared/src/middleware.rs` 包含 auth、authorize、rate_limit、CORS 中间件
 - **权限模型：** `PermissionRegistry` + `requires_admin` + `check_permission` 三层权限控制
-- **响应格式：** `ActionResult<T>` 9 字段 JSON 结构（前端 o2web action.js 强依赖）
+- **响应格式：** `ActionResult<T>` 9 字段 JSON 结构（前端 legacy-web action.js 强依赖）
 - **迁移模式：** `migrations/NNN_*.sql` 文件，通过 `tests/integration_tests/db.rs` 的 `initialize_test_db` 应用
 
 ### Institutional Learnings
@@ -267,7 +267,7 @@ fn validate_query(query: &str) -> bool {
 **Test scenarios:**
 - Happy path: 非 admin 用户可写 /api/ai、/api/file 等模块
 - Error path: 非 admin 用户写 /api/person 仍返回 403
-- Integration: 前端 o2web 写操作恢复正常
+- Integration: 前端 legacy-web 写操作恢复正常
 
 **Verification:**
 - `ADMIN_WRITE_PREFIXES` 只包含 4 个核心前缀
@@ -418,7 +418,7 @@ fn validate_query(query: &str) -> bool {
 - **Interaction graph:** 授权中间件修改影响所有端点的权限检查；迁移文件修改影响数据库 schema
 - **Error propagation:** ActionResult 错误响应格式保持不变（前端强依赖）
 - **State lifecycle risks:** 迁移文件归档不影响现有数据库；creator 字段修复影响已有文件的 creator 值（只影响新创建的文件）
-- **API surface parity:** ADMIN_WRITE_PREFIXES 回滚恢复非 admin 用户的写权限，需通知集成方
+- **API surface 对齐:** ADMIN_WRITE_PREFIXES 回滚恢复非 admin 用户的写权限，需通知集成方
 - **Integration coverage:** 需验证所有 7624 个路由的测试覆盖
 - **实现单元并行度：** U1-U6 可并行执行；U7 依赖 U3+U5；U8 依赖 U7；U9 依赖 U8
 

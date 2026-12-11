@@ -23,6 +23,9 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/authentication/captcha',
   // 改密（personal crate PUT /person/password，mine 页与桌面 Personal 同端点）
   '/person/password',
+  // 自助资料（personal_extend routes.rs：GET /personal/info 读原始值、PUT /personal/update 写；t83 H5 我的页接入）
+  '/personal/info',
+  '/personal/update',
   // 流程 surface 列表（processplatform_assemble_surface/routes.rs，GET/POST 见后端注册）
   '/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}',
   '/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}',
@@ -86,10 +89,13 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/calendar/event/list/{calendarId}',
   '/calendar/event/create',
   '/calendar/event/remove',
+  // 日历本体改名/删除（calendar/routes.rs:25-26，t210 H5 入口；后端按 createor 校验属主）
+  '/calendar/calendar/update',
+  '/calendar/calendar/remove',
   // 组织增强：单位 / 群组 / 身份 / 角色——F1
-  '/unit/list/all',
+  '/unit/list/all/object',
   '/unit/list/unit/tree',
-  '/organization/assemble/control/group/list/like',
+  '/organization/assemble/control/group/list/like/mockputtopost',
   '/organization/assemble/control/group/list/{flag}/sub/nested',
   '/organization/assemble/control/identity/list/person/{personFlag}',
   '/organization/assemble/control/role/list/person/{personFlag}',
@@ -142,6 +148,15 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/document/publish/{id}/cancel',
   // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
   '/document/publish/{id}/cancel/review',
+  // t91 消息中心（message/src/routes.rs:21-22 真实注册；页面已不再调用，门面的 markRead 保留）
+  '/message/mark_read/{id}',
+  // t125 收件箱读面（t123：message_assemble_communicate/src/routes.rs:80-82 真实注册）
+  '/message/assemble/communicate/message/inbox/paging/{page}/size/{size}',
+  '/message/assemble/communicate/message/inbox/unread/count',
+  '/message/assemble/communicate/message/inbox/read',
+  // t110 H5 草稿箱（processplatform_assemble_surface/src/routes.rs:438/:900/:902 真实注册）
+  '/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}',
+  '/processplatform/assemble/surface/draft/{id}',
 ]
 
 const mobileSrcRoot = resolve(import.meta.dirname, '../../mobile/src')
