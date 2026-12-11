@@ -117,12 +117,12 @@
         </template>
         <template #group-other>
           <div class="hr">
-              <button class="eb" @click="attCoreEntity('recordCreate')">建考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordUpdate')">改考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordDelete')">删考勤记录</button>
-              <button class="eb" @click="attCoreEntity('ruleCreate')">建考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleUpdate')">改考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleDelete')">删考勤规则</button>
+              <button class="eb" @click="openConfigForm('recordCreate')">建考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordUpdate')">改考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordDelete')">删考勤记录</button>
+              <button class="eb" @click="openConfigForm('ruleCreate')">建考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleUpdate')">改考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleDelete')">删考勤规则</button>
               <button class="eb" @click="attWrite3('reqlogCreate')">建统计日志</button>
               <button class="eb" @click="attWrite3('reqlogDelete')">删统计日志</button>
               <button class="eb" @click="attWrite3('cycleDelete')">删统计周期</button>
@@ -325,6 +325,42 @@
           <div class="cfg-field">
             <label for="att-cycle-month">月份</label>
             <input id="att-cycle-month" v-model="configForm.cycleMonth" type="number" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordCreate'">
+          <div class="cfg-field">
+            <label for="att-core-user">人员账号</label>
+            <input id="att-core-user" v-model="configForm.userId" class="cfg-input" placeholder="必填，如 admin" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-checkin">打卡时间</label>
+            <input id="att-core-checkin" v-model="configForm.checkInTime" class="cfg-input" placeholder="必填，如 2026-11-22 09:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordUpdate' || configForm.kind==='recordDelete'">
+          <div class="cfg-field">
+            <label for="att-core-record-id">记录 ID</label>
+            <input id="att-core-record-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleCreate'">
+          <div class="cfg-field">
+            <label for="att-core-rule-name">规则名称</label>
+            <input id="att-core-rule-name" v-model="configForm.ruleName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-start">开始时间</label>
+            <input id="att-core-rule-start" v-model="configForm.startTime" class="cfg-input" placeholder="必填，如 09:00" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-end">结束时间</label>
+            <input id="att-core-rule-end" v-model="configForm.endTime" class="cfg-input" placeholder="必填，如 18:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleUpdate' || configForm.kind==='ruleDelete'">
+          <div class="cfg-field">
+            <label for="att-core-rule-id">规则 ID</label>
+            <input id="att-core-rule-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
           </div>
         </template>
         <p v-if="configForm.error" class="cfg-error" data-testid="attendance-config-error" role="alert">{{ configForm.error }}</p>
@@ -1030,33 +1066,47 @@ async function attStatFilters(): Promise<void> {
 }
 // rev355：考勤核心实体 记录/规则 建改删 真实写（shape 已核：record{userId,checkInTime,status}、rule{name,startTime,endTime}；删走 GET by id）
 async function attCoreEntity(op: string) {
+  const form = configForm.value
+  form.error = ''
   try {
     if (op === 'recordCreate') {
-      const userId = await prompt('人员 ID:', '') || ''
-      const checkInTime = await prompt('打卡时间:', '') || ''
+      const userId = String(form.userId ?? '').trim()
+      const checkInTime = String(form.checkInTime ?? '').trim()
+      if (!userId) { form.error = '请输入人员账号'; return }
+      if (!checkInTime) { form.error = '请输入打卡时间'; return }
       await guardedWrite(
         api.post('/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
       )
     } else if (op === 'recordUpdate') {
-      const id = await prompt('记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
     } else if (op === 'recordDelete') {
-      const id = await prompt('要删除的记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       if (!(await confirmMsg('确定删除该考勤记录？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, {}))
     } else if (op === 'ruleCreate') {
-      const name = await prompt('规则名称:', '') || ''
-      const startTime = await prompt('开始时间:', '') || ''
-      const endTime = await prompt('结束时间:', '') || ''
+      const name = String(form.ruleName ?? '').trim()
+      const startTime = String(form.startTime ?? '').trim()
+      const endTime = String(form.endTime ?? '').trim()
+      if (!name) { form.error = '请输入规则名称'; return }
+      if (!startTime) { form.error = '请输入开始时间'; return }
+      if (!endTime) { form.error = '请输入结束时间'; return }
       await guardedWrite(api.post('/attendance/core/entity/rule/create', { name, startTime, endTime }))
     } else if (op === 'ruleUpdate') {
-      const id = await prompt('规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, {}))
     } else {
-      const id = await prompt('要删除的规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       if (!(await confirmMsg('确定删除该考勤规则？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, {}))
     }
+    loadData()
+    loadRules()
+    configForm.value.kind = ''
     toast.success('考勤核心实体操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -1646,7 +1696,7 @@ async function loadWorkplaces() {
     workplaceError.value = describeListError('打卡地点加载失败', e)
   }
 }
-type ConfigFormKind = '' | 'workplace' | 'setting' | 'group' | 'shift' | 'leave' | 'holiday' | 'cycle'
+type ConfigFormKind = '' | 'workplace' | 'setting' | 'group' | 'shift' | 'leave' | 'holiday' | 'cycle' | 'recordCreate' | 'recordUpdate' | 'recordDelete' | 'ruleCreate' | 'ruleUpdate' | 'ruleDelete'
 const configForm = ref({
   kind: '' as ConfigFormKind,
   error: '',
@@ -1666,6 +1716,12 @@ const configForm = ref({
   holidayReason: '',
   cycleYear: String(new Date().getFullYear()),
   cycleMonth: String(new Date().getMonth() + 1),
+  userId: '',
+  checkInTime: '',
+  id: '',
+  ruleName: '',
+  startTime: '',
+  endTime: '',
 })
 function openConfigForm(kind: ConfigFormKind) {
   configForm.value.kind = kind
@@ -1684,6 +1740,12 @@ const configSubmitText = computed(() => {
     leave: '新建请假',
     holiday: '提交假期申请',
     cycle: '新建统计周期',
+    recordCreate: '新建考勤记录',
+    recordUpdate: '修改考勤记录',
+    recordDelete: '删除考勤记录',
+    ruleCreate: '新建考勤规则',
+    ruleUpdate: '修改考勤规则',
+    ruleDelete: '删除考勤规则',
   }
   return texts[configForm.value.kind] ?? '提交'
 })
@@ -1696,6 +1758,7 @@ async function submitConfigForm() {
   else if (kind === 'leave') await addLeave()
   else if (kind === 'holiday') await addSelfHoliday()
   else if (kind === 'cycle') await addCycle()
+  else if (kind === 'recordCreate' || kind === 'recordUpdate' || kind === 'recordDelete' || kind === 'ruleCreate' || kind === 'ruleUpdate' || kind === 'ruleDelete') await attCoreEntity(kind)
 }
 async function addWorkplace() {
   const name = String(configForm.value.name ?? '').trim()
