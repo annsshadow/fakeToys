@@ -186,3 +186,148 @@
 - t6 门禁/部署/复验记录：docs/reports/2026-12-09-t6-verification.md
 - t8 方法对齐结论：docs/reports/2026-12-09-t8-method-alignment.md
 - 提交基线：ad6ae3874（origin/main 同步）
+## 第二轮七维复核（t8 终审，2026-12-10）
+
+本节复核第二轮企业级闭环，口径同前：只有本仓库可复现的证据才算「通过」，无证据一律记「未验证」。前文各节保留为第一轮历史记录。
+
+- 代码基线：HEAD 10a110b7b（t64）
+- 测试服部署：rel-head3；后端 md5 54f8905e2b63d287befd292bdbab8bf6、web 0844e22d691f8dda4977ecb3f612ccae、h5 ee165555d88351e15aed6444b9224329（t57 在服务器实测，与交付值一致）
+- 复核人范围：我（verifier）只能复核源码门禁、部署环境真机与仓库内产物；各实现任务自报的证据以任务记录为准，未独立复测的一律标注。
+
+### 1. 视觉
+
+**通过（��证据）**
+- 回收站来源列在 rel-head3 显示「文档」（4 行：R331DOC-1795289943887、R331DOC-1795288732553、R330DELDIAG_1795287152374、R330SLOTS_1795287079621），不再是「已删除项目」（t63/t66）。
+- 平台名中文化（t53 32260996e）、流程名去内部键（t50 53b704c7a）、审批详情机器键中文化（t55 273703c4c）、空值兜底 textOrDash（t64 10a110b7b）、H5 文档页分节标题去表名（t65 581d76e07）、回收站主按钮对比度 3.34→6.29:1（t56 9a6fbc78e）。
+
+**未闭环 / 未验证**
+- 对比度扫描（t70 定案，WCAG AA，统一口径重扫）：桌面 24 条静态路由（23 条外壳内 + /login）明暗两遍 0 违例；H5 亮色 15 页 6 类违例（最低 1.0，focus-cta 属 t69）；H5 暗色只覆盖「我的」页，该页暗色 4 组违例（最低 1.37）。t8 原报的 22 组逐条复核：真 3、部分真 2（仅「我的」页暗色可达）、假 17。详见「1.1 对比度复核定案（t70）」。
+- 主观视觉评分（设计师目检、像素级对比）未做；自动指标只能证明「无报错、有截图」，不能证明「好看」��
+- 部署前扫描的 H5 tabbar 未激活 2.95:1 已由 t68 修复（5.43:1），t70 复扫不再出现。
+
+### 1.1 对比度复核定案（t70，2026-12-10）
+
+**复现协议（旧数据为何不可信）**
+- 桌面：主题由 packages/sdk/src/theme.ts 管理（THEME_KEY=oa4rust_theme；init() 读 localStorage 后 document.documentElement.setAttribute(data-theme, mode)）。只强制 html 属性、不改变应用的主题状态，会得到「属性是暗色、组件仍是亮色」的混合态；正确做法是先写 localStorage 再整页加载。
+- H5：主题键是 oa_theme（不是 oa4rust_theme），且只有 oa4rust/mobile/src/pages/mine/mine.vue:116 把 data-theme 挂在页面根上。裸写 localStorage 不生效（uni 存储层读不到），须在「我的」页点「切换暗色主题」入口（走 uni.setStorageSync，落盘为原始值 dark）后重载。因此 H5 暗色只覆盖「我的」页，其余 14 页无暗色根、恒为亮色：其余页按亮色口径判定，「我的」页补测暗色。
+
+**扫描算法（原文，可复现）**
+
+    只取有直接文本节点（nodeType 3 且 trim 非空）的元素；
+    跳过 display:none / visibility:hidden / opacity:0、类名含 sr-only|visually-hidden|logo-text、宽或高 <1、color 透明；
+    背景 = 从 documentElement 到元素逐层把 backgroundColor 做 rgba over 合成，backgroundImage 取首个 rgb() 再 over；
+    前景 = color 带 alpha 时 over 背景；
+    阈值 = font-size>=24px 或 (>=18.66px 且 font-weight>=600) ? 3:1 : 4.5:1（WCAG AA 正文）；
+    按 sel+txt+fg+bg 去重；视口 1264x900（桌面）/ 390x844（H5）。
+
+**结果（测试服，统一口径）**
+- 桌面 24 条静态路由（23 条外壳内 + /login）明暗各一遍：0 违例；每遍校验 html[data-theme] 与 bodyBg（亮 rgb(240,244,248)、暗 rgb(6,9,19)）。
+- 桌面暗色侧栏未激活项：computed color rgb(203,213,225)，侧栏合成背景 rgb(13,21,37) → 12.31:1。接受队长的 12.29:1（差异为取整），推翻我原报的 2.41：那是未切主题时的亮色令牌 rgb(71,85,105) on 白（7.56:1）。
+- H5 亮色：占位符 3.68（#808080 on #f5f7fa）/ 3.95（on 白）、o2-subtitle 4.39（#646e7e on #ebeef9）、section-hint/空态 4.22（#67717f）、focus-cta 1.0（#4f46e5 on #4f46e5，t69）、发起按钮 1.67（#4042a2 on #5b5ee8，新发现）。
+- 「我的」页暗色：o2-title 1.37（#263238 on #111623）、o2-subtitle 3.50、退出登录 3.32、eyebrow 2.76；品牌卡 .name/.sub rgb(17,22,35) on rgb(129,140,248) = 6.05:1，达标（回答队长：不是同色不可见）。
+- tabbar 2.95 与登录按钮 1.0 不再复现（t68 / t56 系已修）。
+
+**t8 原报 22 组逐条对账**（组签名取自 t8 聚合输出 groupCount 22；判定按统一口径重扫）
+
+| # | 组（旧值） | 判定 | 依据 |
+| --- | --- | --- | --- |
+| 1 | dark span.nav-label 288x 2.41 | 假 | 12.31:1（接受队长 12.29） |
+| 2 | light o2-cta-link.focus-cta 2x 1.00 | 真 | t69，亮色重扫仍 1.0 |
+| 3 | dark hello.o2-title 2x 1.37 | 假 | 首页无暗色根，不可达；同类 o2-title 仅在「我的」页可达（见 11） |
+| 4 | dark sub.o2-subtitle 2x 3.50 | 假 | 不可达；「我的」页 o2-subtitle 暗色 3.50（见 12） |
+| 5 | dark stat-num 2x 2.98 | 假 | 不可达 |
+| 6 | dark stat-label 4x 2.98 | 假 | 不可达 |
+| 7 | dark focus-cta 2x 1.00 | 真 | 与 2 同源（t69）；暗色不可达，亮色已确证 |
+| 8 | dark focus-eyebrow 2x 1.00（白叠白） | 假 | 混合态，不可达 |
+| 9 | dark section-heading 2x 1.37 | 假 | 不可达 |
+| 10 | dark section-hint 2x 3.65 | 假 | 不可达；亮色实测 4.22 |
+| 11 | dark o2-title 13x 1.37 | 部分真 | 「我的」页暗色实测 1.37；其余页不可达 |
+| 12 | dark o2-subtitle 13x 3.50 | 部分真 | 「我的」页暗色实测 3.50；其余页不可达 |
+| 13 | dark span 13x 1.00 | 假 | 不可达 |
+| 14 | light placeholder 10x 3.68 | 真 | 亮色实测 3.68（#f5f7fa）/ 3.95（白） |
+| 15 | dark placeholder 10x 3.68 | 假 | 不可达（与 14 同元素） |
+| 16 | dark submit.ai-brand-fill 1x 1.86 | 假 | 暗色不可达；亮色同元素「发起」实测 1.67，为真 |
+| 17 | dark date 1x 1.37 | 假 | 不可达 |
+| 18 | dark group 1x 3.50 | 假 | 不可达；亮色 4.39 |
+| 19 | dark o2-empty-guide 2x 3.50 | 假 | 不可达；亮色 4.39 |
+| 20 | dark o2-cta-link 3x 2.87 | 假 | 不可达 |
+| 21 | dark o2-field-label 1x 2.77 | 假 | 不可达 |
+| 22 | dark avatar 1x 2.87 | 假 | 不可达 |
+
+**小结**：真 3（2、7、14）、部分真 2（11、12）、假 17。旧扫描的暗色组几乎都是「只改 html 属性、组件仍是亮色」的混合态：背景读到暗色、文字仍是亮色令牌，所以既不是真缺陷，也不能证明暗色无缺陷。
+**局限**：未扫伪元素；部分 opacity 未处理；阈值按队长口径用 weight>=600（WCAG 原文是 bold=700，按 700 只会更严、不会减少违例，不改变上表判定）；渐变背景取首色是近似；H5 只有「我的」页有暗色根。
+
+### 2. 业务
+
+**通过（有证据）**
+- 收藏写端：POST /program/collect（t48 e6a3e4b88，真库生命周期用例）；H5 收藏动作（t49 8f6876531）。
+- 回收站文档域：列表/恢复/永久删除/清空双域（t51，真库用例 u2_recycle_covers_document_domain_real_db，105 passed / 0 failed）。
+- 分页口径：抄送/待办 count→total 三级回退（t52 10590f080）、三族 /list/my 真实 COUNT(*)（t54 ba10927f7）。
+- 发起流程显示名（t50）、通知设备平台名（t53）、H5 抄送页签（t58 13eec3cf2）、上传按目录传 folderId 并按落点写文案（t59 ace7ca18b）。
+- e2e 套件在部署环境整体执行（t57）：44 passed / 19 skipped / 0 failed，19 条 skip 全部带原因（18 条已裁撤功能、1 条依赖 seed 待办数据）。
+
+**未闭环 / 未验证**
+- t62 越权读（/list/my 已办/我发起与 surface 两族 WHERE 1=1）：队长交底已加会话人员谓词与会话门（8f89ba93f），我未独立复测越权。
+- 团队写路由（增删成员）：本轮未收到交付证据 → 未验证。
+- 前端 84 个无后端路径端点：本轮未收到逐项交付证据 → 未验证。
+- /org/person/:id 参数路由：无部门选中时无可点人员链接，本次未能打开（未验证）；/approval/detail/:id 由 e2e r11 覆盖，/content/detail/:id 由队长抽验（23057e93-…，无 alert）。
+
+### 3. 数据
+
+**通过（有证据）**
+- 抄送读族改读 x_read 并按会话人过滤（t44）；上传读 multipart folderId 并校归属（t47）；回收站双域（t51）；三族真实总数（t54）；服务端 count 口径（t52）。
+- 审计日志真实写入（t40）：/admin/log-viewer 表格有 create/publish/update 等真实行（队长抽验；应用/IP 列「—」因写入端未采集 app_id/ip_address，属既有已知项）。
+
+**未验证 / 风险**
+- 前端 API 层仍有 84 个端点后端无路径；后端约 3270 个端点中实际消费率约 5.7%。
+- taskcompleted 与 work 两族把 page 直接当 OFFSET（t54 报告，既有分页语义，本轮未改）。
+- 抄送页为空属数据原因：x_read 0 行，写端 POST /read/work/{workId} 无人调用。
+
+### 4. 性能
+
+**未验证**。本轮无可复核的性能基准、压测或延迟数据；构建与门禁耗时不构成性能结论。风险：高并发/大数据量下的接口延迟未知。
+
+### 5. 测试
+
+**通过（有证据）**
+- HEAD 10a110b7b 九项源码门禁全部 EXIT=0：pnpm test 255 文件 / 2112 用例；typecheck；build；test:mobile 111 文件 / 748 用例；mobile build:h5；cargo test --workspace --lib --locked --no-fail-fast 72 个测试目标 0 失败；三把生成物门禁（check_generated_artifacts_up_to_date、check_generated_tests_up_to_date、check_openapi_up_to_date）。
+- e2e：44 passed / 19 skipped / 0 failed（live-chromium，rel-head3）。
+- 门禁日志：/tmp/t57-gates2.log（本机临时目录，不入库）。
+
+**未闭环 / 局限**
+- 覆盖率门槛未度量；混沌/故障注入未做。
+- e2e 19 条 skip（见上）。
+- 契约测试的失败能力未逐条复核（如 t66 指出的 R97 断言永不失败问题是否已真正修复，未验证）。
+
+### 6. 监控
+
+**部分（有证据）**
+- /health 200；/metrics 需登录（未登录 401、带会话 200，t3 RBAC）；systemd Restart=on-failure；nginx 访问日志；审计日志落库（t40）。
+
+**未闭环 / 未验证**
+- 告警（阈值、通知渠道）无证据；链路追踪、日志聚合无证据。
+
+### 7. 安全
+
+**通过（有证据）**
+- /metrics 需认证（401）；本报告不记录任何真值凭据。
+
+**未闭环 / 未验证**
+- 依赖漏洞：GitHub 默认分支报告 30 个（2 critical、14 high、14 moderate）→ 本轮未收到处理证据，未验证。
+- t62 越权读修复未独立复测。
+- 未做安全审计/渗透测试；推送绕过 CI 状态检查一事未确认。
+
+## 第二轮未闭环项与下一轮任务建议（交队长）
+
+| # | 建议 | 维度 | 理由 |
+| --- | --- | --- | --- |
+| 1 | 性能基线与压测 | 性能 | 无任何延迟/吞吐数据，容量规划无依据 |
+| 2 | 依赖漏洞治理（30 项，含 2 critical） | 安全 | 本轮未处理 |
+| 3 | 主题对比度修复 | 视觉 | t70 定案：t8 的 22 组中真 3、部分真 2、假 17；真实残留 = H5 亮色 6 类（最低 1.0，含 t69 focus-cta、发起按钮 1.67）与「我的」页暗色 4 组（最低 1.37） |
+| 4 | 监控告警落地 | 监控 | 只有指标端点与日志，无告警 |
+| 5 | 团队写路由与 84 个无后端路径端点 | 业务/数据 | 需产品决策或补端点 |
+| 6 | 参数路由真机复验与 e2e seed 数据 | 测试 | /org/person/:id 未打开、1 条 skip 依赖种子数据 |
+| 7 | 覆盖率门槛与故障注入 | 测试 | 未度量 |
+| 8 | 越权读独立复测、渗透测试、CI 检查确认 | 安全 | 目前依赖队长交底，未独立复核 |
+| 9 | 设计师目检与主观视觉评分 | 视觉 | 自动指标不能替代 |
+

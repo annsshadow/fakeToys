@@ -103,7 +103,7 @@ git cat-file -p HEAD:oa4rust/scripts/deepen_form.cjs | head -c 60 | od -c  # 索
 
 ### 修法
 
-按索引内容把文件重写一遍（内容与索引完全一致，因此**不产生 diff**）：
+按索引内容把文件改写一遍（内容与索引完全一致，因此**不产生 diff**）：
 
 ```bash
 git cat-file -p HEAD:oa4rust/scripts/deepen_form.cjs > oa4rust/scripts/deepen_form.cjs
@@ -118,7 +118,7 @@ git ls-files -s oa4rust/scripts/deepen_form.cjs
 
 本机 `git config` 三层不一致：PortableGit 的**系统级** gitconfig 是 `core.autocrlf=true`，用户级与仓库级都是 `false`；而根 `.gitattributes` 只强制了 `*.sh/*.ts/*.tsx/*.vue/*.json/*.mjs/*.css/*.html/*.rs/*.toml/*.md/*.py/*.yml/*.yaml/*.sql`，**没有 `*.js` / `*.cjs`**。于是这几个后缀的文件既没有强制 LF 规则，又可能被某个环节（历史检出、脚本写入、编辑器）写成 CRLF。
 
-**不要**为了让这一条消失就往 `.gitattributes` 里加 `*.js text eol=lf`：那会让所有现存 `*.js`/`*.cjs` 在下一次检出处触发重规范化，产生大规模无意义 diff。正确做法是按需把**被污染的那一个文件**按索引内容重写。
+**不要**为了让这一条消失就往 `.gitattributes` 里加 `*.js text eol=lf`：那会让所有现存 `*.js`/`*.cjs` 在下一次检出处触发重规范化，产生大规模无意义 diff。正确做法是按需把**被污染的那一个文件**按索引内容改写。
 
 ### 为什么这条值得记
 

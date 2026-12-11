@@ -209,7 +209,14 @@ pub async fn mark_read(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let marked_read = if !rows.is_empty() {
-        let owner = rows[0].get::<_, String>("xconsumer");
+        // t122：xconsumer 列可空（真库存在 NULL 行），按非空 String 取会在 NULL 上崩溃成 500。
+        // 空归属不送归属门（空串只会被 admin 分支放行，等于把数据缺陷洗成放行），
+        // 与消息消费端点对缺失归属的口径一致：回错误信封，不 500、不 403 误判。
+        let owner = rows[0].get::<_, Option<String>>("xconsumer");
+        let owner = owner.unwrap_or_default();
+        if owner.trim().is_empty() {
+            return Ok(Json(ActionResult::error("consume not found")));
+        }
         shared::middleware::require_owner(&pool, &sess, &owner).await?;
         client
             .execute(

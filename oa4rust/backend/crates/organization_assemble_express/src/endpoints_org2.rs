@@ -3,7 +3,7 @@
 
 //! plan002 U2 收尾 (part 5): identity 剩余 9 个端点。
 //!
-//! 对齐 o2server IdentityAction 其余方法。x_org_identity.person_id/major 由迁移
+//! 对齐 IdentityAction 其余方法。x_org_identity.person_id/major 由迁移
 //! 066 提供；群组维度经由 x_org_group_member(person) 关联解析。
 
 use axum::{
@@ -74,7 +74,7 @@ async fn identities_of_persons_full(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /identity/list/unit/person (o2server ActionListWithPersonWithUnit，
+/// POST /identity/list/unit/person (ActionListWithPersonWithUnit，
 /// Wi{personList, unitList})：指定人员 ∩ 指定组织（直接所属）的身份。
 pub async fn identity_list_unit_person(
     pool: Extension<Pool>,
@@ -160,7 +160,7 @@ async fn identities_in_groups(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /identity/list/group (o2server ActionListWithGroup)：群组(含子群组)包含的身份。
+/// POST /identity/list/group (ActionListWithGroup)：群组(含子群组)包含的身份。
 pub async fn identity_list_group(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -203,7 +203,7 @@ async fn major_identities_of_persons(
     finish_identity_rows(rows, objects)
 }
 
-/// POST /identity/list/major/person (o2server ActionListMajorWithPerson)：主身份。
+/// POST /identity/list/major/person (ActionListMajorWithPerson)：主身份。
 pub async fn identity_list_major_person(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -219,7 +219,7 @@ pub async fn identity_list_major_person_object(
     major_identities_of_persons(&pool, body, true).await
 }
 
-/// POST /identity/list/person/object (o2server ActionListWithPersonObject)。
+/// POST /identity/list/person/object (ActionListWithPersonObject)。
 pub async fn identity_list_person_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

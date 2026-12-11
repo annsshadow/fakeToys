@@ -516,7 +516,7 @@ mod tests {
     /// 用 DATABASE_URL 的凭据连到指定库名（scratch 库专用）。
     fn pool_to_db(dbname: &str) -> Pool {
         let raw = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust".to_string());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
         let url = url::Url::parse(&raw).expect("invalid DATABASE_URL");
         let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
         cfg.host(url.host_str().unwrap_or("localhost"))

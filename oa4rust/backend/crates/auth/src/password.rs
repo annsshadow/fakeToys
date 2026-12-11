@@ -54,7 +54,7 @@ fn bcrypt_cost() -> u32 {
 }
 
 /// AES-GCM-256 SSO 密钥标识前缀，用于从 DB 查表选择密钥。
-/// o2server 3DES-ECB 仅作历史解密兼容，新加密一律走 AES-GCM。
+/// 3DES-ECB 仅作历史解密兼容，新加密一律走 AES-GCM。
 pub const AES_GCM_PREFIX: &str = "{aesgcm256}";
 
 /// 密码验证结果短期缓存（避免对同一 (hash, plain) 重复做 bcrypt）。
@@ -109,7 +109,7 @@ pub fn hash_password(plain: &str) -> String {
 
 /// 遗留 MD5/DES 密码格式兼容开关。
 ///
-/// o2server 迁移历史沉淀中部分存量账号密码以无盐 MD5 或 DES 加密存储。为支持一次性
+/// 历史存量数据中部分账号密码以无盐 MD5 或 DES 加密存储。为支持一次性
 /// 数据迁移，这些旧格式在登录后通过 `rehash_password` 自动升级为 bcrypt。在不开启
 /// 兼容开关时，所有非 bcrypt 格式均被拒绝（fail-closed），避免彩虹表/离线暴力破解。
 ///
@@ -227,7 +227,7 @@ pub(crate) fn des_encrypt(plain: &str, key: &str) -> Result<Vec<u8>, ()> {
 // ──────────────────────────────────────────────────────────────────────────────
 // 3DES EDE (Encrypt-Decrypt-Encrypt) for SSO token encryption
 //
-// o2server SSO uses 3DES with a 16-byte (EDE2) or 24-byte (EDE3) key.
+// Historical SSO data uses 3DES with a 16-byte (EDE2) or 24-byte (EDE3) key.
 // Token format: base64(3DES_encrypt(credential#timestamp))
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -284,7 +284,7 @@ pub(crate) fn des3_decrypt_ede2(encrypted: &[u8], key: &str) -> Result<Vec<u8>, 
 // ──────────────────────────────────────────────────────────────────────────────
 // AES-GCM-256 SSO token encryption (replaces DES/3DES-ECB for new tokens)
 //
-// o2server 3DES EDE2 (ECB, zero-pad) 仅作历史解密兼容，安全审计（2026-10）：
+// 3DES EDE2 (ECB, zero-pad) 仅作历史解密兼容，安全审计（2026-10）：
 // 新生成的 SSO/andes token 一律走 AES-GCM-256，附带随机 nonce + 认证标签，
 // 避免 ECB 模式的模式泄露与 3DES 56 位密钥暴力破解风险。
 //
@@ -455,7 +455,7 @@ mod tests {
         assert_eq!(ct.len(), 16); // 16 字节明文 + 0 填充 = 2 个块
         let pt = des3_decrypt_ede2(&ct, key).unwrap();
         assert_eq!(pt, "token#1700000000".as_bytes());
-        // 短 key 必须拒绝（o2server 3DES 密钥 ≥ 16 字节）。
+        // 短 key 必须拒绝（3DES 密钥 ≥ 16 字节）。
         assert!(des3_encrypt_ede2("x", "short").is_err());
         assert!(des3_decrypt_ede2(&[0u8; 8], "short").is_err());
         // 密文非 8 字节倍数：尾部不足块被忽略（chunks_exact 语义，不 panic）。

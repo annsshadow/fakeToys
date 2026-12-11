@@ -155,4 +155,70 @@ mod tests {
 
         cleanup(&pool, &fb).await;
     }
+
+    async fn list(pool: &Pool, actor: Option<&str>) -> Result<serde_json::Value, AppError> {
+        let res = crate::device_list(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+        )
+        .await?;
+        Ok(serde_json::to_value(&res.0).expect("t103 list body"))
+    }
+
+    /// t103（P0 越权读）：设备列表只回会话人本人的行，admin 不特赦；
+    /// 无会话 401 先于读库；详情他人 403、不存在保持原信封。
+    #[tokio::test]
+    async fn t103_jpush_device_list_is_session_scoped() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let da = format!("t103-a-{}", uuid::Uuid::new_v4());
+        let db = format!("t103-b-{}", uuid::Uuid::new_v4());
+        seed_device(&pool, &da, A).await;
+        seed_device(&pool, &db, B).await;
+
+        let body = list(&pool, Some(A)).await.expect("A list ok");
+        let rows = body["data"].as_array().expect("data array");
+        assert!(
+            rows.iter().any(|r| r["id"].as_str() == Some(da.as_str())),
+            "本人设备必须可见: {body}"
+        );
+        assert!(
+            !rows.iter().any(|r| r["id"].as_str() == Some(db.as_str())),
+            "他人设备不得出现在列表: {body}"
+        );
+        assert!(
+            rows.iter().all(|r| r["userId"].as_str() == Some(A)),
+            "列表只含本人行: {body}"
+        );
+
+        // admin 不特赦：列表同样只回管理员自己的设备。
+        let body = list(&pool, Some(ADMIN)).await.expect("admin list ok");
+        let rows = body["data"].as_array().expect("data array");
+        assert!(
+            rows.iter().all(|r| r["userId"].as_str() == Some(ADMIN)),
+            "admin 也只回本人行: {body}"
+        );
+
+        // 无会话：dead pool 也必 401（门在 pool.get() 之前）。
+        assert!(
+            matches!(list(&dead_pool(), None).await, Err(AppError::Unauthorized)),
+            "无会话必须 401"
+        );
+
+        // 详情：他人 403、不存在 404 原信封。
+        assert!(
+            matches!(read(&pool, Some(A), &db).await, Err(AppError::Forbidden)),
+            "他人设备详情必须 403"
+        );
+        let missing = format!("t103-missing-{}", uuid::Uuid::new_v4());
+        assert!(
+            matches!(read(&pool, Some(A), &missing).await, Err(AppError::NotFound)),
+            "不存在保持 404 信封"
+        );
+
+        cleanup(&pool, &da).await;
+        cleanup(&pool, &db).await;
+    }
 }

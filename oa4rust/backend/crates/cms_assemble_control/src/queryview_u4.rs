@@ -18,7 +18,7 @@
 //!   `shared::response::page_window`（size 1..=200，越界 400），错误一律
 //!   `AppError` 信封。
 //!
-//! 说明：本仓没有 O2OA 实体数据引擎（x_query_item / 实体数据映射），execute
+//! 说明：本仓没有实体数据引擎（x_query_item / 实体数据映射），execute
 //! 端点返回视图运行时定义（content/bundle/excel 为 JSON 时解析后返回），
 //! 不伪造查询结果行。
 

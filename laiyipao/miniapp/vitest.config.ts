@@ -44,7 +44,7 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          isCustomElement: (tag) => UNI_CUSTOM_TAGS.has(tag),
+          isCustomElement: (tag: string) => UNI_CUSTOM_TAGS.has(tag),
         },
       },
     }),

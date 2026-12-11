@@ -692,7 +692,7 @@ mod security_gate_tests {
     // 门夹在 SQL 之前还会改变既有契约测试的期望码（500 → 401），那一处返工在 tests_u2.rs。
 
     /// 注册模板里的「{id}」「{job}」换成实际 xid、「{pathN}」换成固定哨兵段。
-    /// 注意 job 族还有一档 GET 别名写成字面量「/data/job/job/mockputtopost」（o2server 的
+    /// 注意 job 族还有一档 GET 别名写成字面量「/data/job/job/mockputtopost」（既有的
     /// {job} 位被写死成 "job"），它没有占位符可替换——SQL 绑到的 xid 就是字符串 "job"，
     /// 所以那一档只用于「门有没有盖住这条注册点」，不用于 DB 落库取证。
     fn ppc_uri_at(xid: &str, tpl: &str) -> String {
@@ -1116,7 +1116,7 @@ mod security_gate_tests {
     /// `xperson` 与 `xcreatorPerson` 都不存在。所以「行上没有可认的属主列」是这张表的实测事实：
     /// 臂②里「被 seed 的那个人也 403」证的正是「把 record 改成归属档」不可行——
     /// 改回去要么全拒（假收口），要么 42703 变 500，两种都会在臂②当场红。
-    /// 兜底建表只在裸库生效（真库里这些 o2server 表已存在，CREATE IF NOT EXISTS 是无操作）。
+    /// 兜底建表只在裸库生效（真库里这些表已存在，CREATE IF NOT EXISTS 是无操作）。
     async fn seed_mock_row(
         pool: &deadpool_postgres::Pool,
         table: &str,

@@ -24,7 +24,7 @@
    - x_message：`SELECT coalesce(nullif(trim(sender), ''), '') AS owner FROM x_message WHERE id = $1`，空/不存在属主 fail-closed。
    - x_message_instant：`SELECT coalesce(nullif(trim(person), ''), '') AS owner FROM x_message_instant WHERE id = $1`，同语义。
    - 每条 `shared::middleware::require_owner(&pool, sess, &owner).await?`，任一越权即 403，全部通过后才执行批量 UPDATE。
-3. 原 UPDATE 语句保持不变（先授权后写的顺序门），批量语义与 o2server WrapNumber/WrapBoolean 回传一致。
+3. 原 UPDATE 语句保持不变（先授权后写的顺序门），批量语义与 legacy WrapNumber/WrapBoolean 回传一致。
 4. SQL 与回传结构零改；路由、前端、其他 handler 零改。
 
 ## 真测试证据（独占 scratch PG，oneshot 直调 pub router）

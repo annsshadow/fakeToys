@@ -5,17 +5,17 @@
 //
 // Parity regression suite (Phase 4 U4.1).
 //
-// For each o2server 路径注解 mapped in docs/audits/o2server-parity-report.json,
+// For each 接口路径注解 mapped in docs/audits/interface-alignment-report.json,
 // this file contains a test that verifies the the corresponding Rust axum route
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2807   Tests: 2806
+// Crates: 51   Routes: 2812   Tests: 2811
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
 
-    // ── x_attendance_assemble_control → attendance_assemble_control (229 routes) ──
+    // ── x_attendance_assemble_control → attendance_assemble_control (230 routes) ──
     #[tokio::test]
     async fn parity__attendance_assemble_control__attendanceadmin_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
@@ -4087,6 +4087,28 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
+    async fn parity__attendance_assemble_control__v2_group_update() {
+        let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/attendance/assemble/control/v2/group")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/group (PUT)"
+        );
+    }
+    #[tokio::test]
     async fn parity__attendance_assemble_control__v2_group_list_page_size() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
         let response = router
@@ -4460,7 +4482,7 @@ use tower::util::ServiceExt;
             "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/mobile/check (POST)"
         );
     }
-    // skipped: request path not representable as a URI (o2server parity quirk): /attendance/assemble/control/v2/mobile/check/ from/out (POST)
+    // skipped: request path not representable as a URI (parity quirk): /attendance/assemble/control/v2/mobile/check/ from/out (POST)
 
     #[tokio::test]
     async fn parity__attendance_assemble_control__v2_mobile_check_from_out_1() {
@@ -27007,7 +27029,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_message_assemble_communicate → message_assemble_communicate (41 routes) ──
+    // ── x_message_assemble_communicate → message_assemble_communicate (44 routes) ──
     #[tokio::test]
     async fn parity__message_assemble_communicate__connector_create() {
         let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
@@ -27732,6 +27754,72 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on message_assemble_communicate: /message/assemble/communicate/message/custom/create (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__message_inbox_paging_page_size_size() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/message/inbox/paging/test-id/size/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/message/inbox/paging/{{page}}/size/{{size}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__message_inbox_mark_read() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/message/inbox/read")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/message/inbox/read (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__message_inbox_unread_count() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/message/inbox/unread/count")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/message/inbox/unread/count (GET)"
         );
     }
     #[tokio::test]
@@ -29081,7 +29169,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_organization_assemble_control → control (25 routes) ──
+    // ── x_organization_assemble_control → control (26 routes) ──
     #[tokio::test]
     async fn parity__control__create() {
         let router = oa4rust::control::control_router(shared::testing::test_pool());
@@ -29344,6 +29432,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on control: /person/{{flag}} (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__control__reset_password() {
+        let router = oa4rust::control::control_router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/person/test-id/password")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on control: /person/{{flag}}/password (PUT)"
         );
     }
     #[tokio::test]
@@ -42559,7 +42669,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__draft_id() {
+    async fn parity__processplatform_assemble_surface__draft_id_delete() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -42581,7 +42691,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__draft_id_1() {
+    async fn parity__processplatform_assemble_surface__draft_id() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -61826,5 +61936,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2806 > 0, "no parity tests generated — check the Python script output");
+    assert!(2811 > 0, "no parity tests generated — check the Python script output");
 }

@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { h, inject } from 'vue'
-import type { O2Desktop } from './types.js'
+import type { OADesktop } from './types.js'
 import { defineWidget, renderWidget } from './widget'
 
 const renderFnComp = {
@@ -27,7 +27,7 @@ describe('renderWidget mount path', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
 
-    renderWidget(container, 'w-override', { value: 'ovr' }, { app: 'main' } as unknown as O2Desktop)
+    renderWidget(container, 'w-override', { value: 'ovr' }, { app: 'main' } as unknown as OADesktop)
 
     expect(container.textContent).toBe('ovr|w-override|1')
   })

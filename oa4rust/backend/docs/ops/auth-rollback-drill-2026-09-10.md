@@ -42,17 +42,17 @@ Notes surfaced by the drill:
 
 Both proxy only `/api/(authentication|person|password|reset|secret)` to their
 upstream; the Rust config points at `127.0.0.1:3000`, the Java config at the
-o2server host. The switch is "replace the active auth-route config and
+legacy host. The switch is "replace the active auth-route config and
 `nginx -t` then `nginx -s reload`".
 
 ## Java fallback — DOCUMENTED, NOT EXECUTED (EXTERNAL/BLOCKED)
-Switching auth to the Java (o2server) side is an operational step that was not
+Switching auth to the Java (legacy) side is an operational step that was not
 performed here. Known degradations that must be accepted before it is done:
 1. Rust `oa4rust_session` cookies are NOT valid on the Java side (separate
    token formats/stores) — users must re-authenticate.
 2. Java restores JSON-token and legacy-cookie behavior (the thing this plan
    removes); CSRF/Origin enforcement is not equivalent to the Rust strict check.
-3. Requires a running o2server (fixed-digest image `o2oa/o2server@sha256:0735...`)
+3. Requires a running legacy (fixed-digest image `legacy/legacy@sha256:0735...`)
    with its secret initialized.
 4. OAuth/SSO provider configs must be re-validated on the Java side.
 
