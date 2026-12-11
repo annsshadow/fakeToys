@@ -6,7 +6,7 @@
  *
  * 端点路径以 oa4rust 后端实际注册的 axum 路由为准（各 crate 的 routes.rs /
  * u2_router.rs / lib.rs 中的 .route 注册）：有真实路由的方法已对齐；
- * 后端未实现的遗留 o2web 表面用 @dead 注释标出（调用将 404）。
+ * 后端未实现的遗留 旧前端 表面用 @dead 注释标出（调用将 404）。
  * 注意：桌面端视图实际直接经 @oa4rust/sdk 的 api 调字面路径，本包当前无视图消费方。
  */
 
@@ -50,7 +50,7 @@ export const authApi = {
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
     api.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
   logout: () => api.post('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
-  who: () => api.get<import('@oa4rust/sdk').O2User>('/authentication/who', { requireAuth: false }),
+  who: () => api.get<import('@oa4rust/sdk').OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => api.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
   captcha: () => api.get<{ image: string; id: string }>('/authentication/captcha', { requireAuth: false }),
   captchaSize: (w: number, h: number) =>
@@ -61,7 +61,7 @@ export const authApi = {
   sso: (data: unknown) => api.post('/authentication/sso', data),
   twoFactor: (data: unknown) => api.post('/authentication/two_factor', data),
   switchUser: (targetUnique: string) =>
-    api.post<{ data: import('@oa4rust/sdk').O2User }>('/authentication/switchuser', { targetUnique }),
+    api.post<{ data: import('@oa4rust/sdk').OAUser }>('/authentication/switchuser', { targetUnique }),
   groupList: () => api.get('/authentication/group/list'),
   roleList: () => api.get('/authentication/role/list'),
   unitList: () => api.get('/authentication/unit/list'),
@@ -97,7 +97,7 @@ export const orgApi = {
    * 这里不要套 `PagedResponse`——那是另一套字段名，读 `total` 会永远 undefined。
    */
   personList: (page: number, size: number, _keyword?: string) =>
-    api.post<{ count: number; page: number; size: number; data: import('@oa4rust/sdk').O2User[] }>(
+    api.post<{ count: number; page: number; size: number; data: import('@oa4rust/sdk').OAUser[] }>(
       `/organization/assemble/control/person/list/filter/${page}/size/${size}`,
       {},
     ),

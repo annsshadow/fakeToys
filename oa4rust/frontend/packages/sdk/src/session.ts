@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia'
 import { computed, readonly, ref } from 'vue'
 import { AuthenticationError, api } from './api.js'
-import type { O2User, SessionState } from './types.js'
+import type { OAUser, SessionState } from './types.js'
 
 const LEGACY_STORAGE_KEYS = ['oa4rust_session']
 let initPromise: Promise<void> | null = null
@@ -25,7 +25,7 @@ function clearLegacyStorage(): void {
   }
 }
 
-function isAuthenticatedUser(user: O2User | null | undefined): user is O2User {
+function isAuthenticatedUser(user: OAUser | null | undefined): user is OAUser {
   return Boolean(user?.unique)
 }
 
@@ -52,7 +52,7 @@ export const useSessionStore = defineStore('session', () => {
 
   async function restoreCurrentUser(ticket: number): Promise<void> {
     try {
-      const resp = await api.get<O2User & { roleList?: unknown }>('/authentication/who', {
+      const resp = await api.get<OAUser & { roleList?: unknown }>('/authentication/who', {
         requireAuth: false,
       })
       // 旧请求（被 force 取代）即使后返回，也不得覆盖新身份。
@@ -92,7 +92,7 @@ export const useSessionStore = defineStore('session', () => {
     password: string,
     captchaId?: string,
     captchaAnswer?: string,
-  ): Promise<O2User> {
+  ): Promise<OAUser> {
     await api.post<never>(
       '/authentication/login',
       { credential, password, captchaId, captchaAnswer },
@@ -123,7 +123,7 @@ export const useSessionStore = defineStore('session', () => {
     await init(true)
   }
 
-  async function switchUser(targetUnique: string): Promise<O2User> {
+  async function switchUser(targetUnique: string): Promise<OAUser> {
     await api.post('/authentication/switchuser', { targetUnique }, { discardResponse: true })
     await init(true)
     if (!state.value.user) throw new AuthenticationError('User switch did not create a session')

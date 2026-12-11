@@ -40,7 +40,7 @@ afterEach(() => {
 describe('useRouter', () => {
   it('throws a helpful error when no router is installed yet', () => {
     setRouter(null as never)
-    expect(() => useRouter()).toThrow('Call createO2App() first')
+    expect(() => useRouter()).toThrow('Call createOAApp() first')
   })
 })
 

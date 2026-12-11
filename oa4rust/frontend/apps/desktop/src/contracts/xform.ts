@@ -223,7 +223,7 @@ const MODULE_TO_FIELD: Record<string, string> = {
 }
 
 /**
- * O2 模块类型 → 桌面设计器控件类型（纯函数，便于跨端一致性单测）。
+ * 模块类型 → 桌面设计器控件类型（纯函数，便于跨端一致性单测）。
  * 未知类型回退 'text'。文件类模块（image/signature/file/upload/attachment/oofiles）
  * 不得退化为 text——这是与移动端 uiTypeOf 对齐的跨端不变量。
  */

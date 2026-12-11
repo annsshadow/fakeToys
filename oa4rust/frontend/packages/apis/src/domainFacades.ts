@@ -95,7 +95,7 @@ export const approvalTaskService = {
   // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改接口形状。
   listDone: (page = 0, size = 20) =>
     guardEnvelope(api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`)),
-  // 我发起的 work 列表在 o2server 契约为 POST（与 task/taskcompleted 的 GET 不同）。
+  // 我发起的 work 列表在后端契约为 POST（与 task/taskcompleted 的 GET 不同）。
   listStarted: () => guardEnvelope(api.post(`${SURFACE}/work/list/my/paging/1/size/20`)),
   // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
   getTaskDetail: (taskId: string) =>

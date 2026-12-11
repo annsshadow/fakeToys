@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// O27：流程引擎「定时器」按钮的请求构造。
+// 流程引擎「定时器」按钮的请求构造。
 //
 // 后端契约（`processplatform_service_processing::start_timer`）：
 //   POST /processplatform/service/processing/timer/start
@@ -9,7 +9,7 @@
 // `fire_at` 落 `TIMESTAMP`，ticker 用 `Utc::now().naive_utc()` 比较（见 lib.rs:4105），
 // 因此 **fireAt 必须是 UTC naive 时间**；而用户在界面里填写的是北京时间（UTC+8）。
 // 两者相差 8 小时：直接提交本地时间会让任务晚 8 小时触发，故在此统一换算。
-// 业务时区固定 UTC+8，与 O26-1 的业务日界口径一致。
+// 业务时区固定 UTC+8，与业务日界口径一致。
 
 export const BUSINESS_UTC_OFFSET_HOURS = 8
 const BUSINESS_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000

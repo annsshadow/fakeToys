@@ -113,7 +113,7 @@ export function formatBusinessDateTime(value: unknown): string {
 }
 
 /**
- * 业务日界常量：业务时区固定 UTC+8（与 views/timerStart.ts 的 beijingNow、O26-1 一致）。
+ * 业务日界常量：业务时区固定 UTC+8（与 views/timerStart.ts 的 beijingNow 一致）。
  */
 const BUSINESS_UTC_OFFSET_HOURS = 8
 const BUSINESS_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000

@@ -12,7 +12,7 @@
  * clearReconnectState 后不再重放。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { O2WebSocketClient } from './websocket'
+import { OAWebSocketClient } from './websocket'
 
 class FakeWebSocket {
   static readonly OPEN = 1
@@ -49,14 +49,14 @@ class FakeWebSocket {
   }
 }
 
-let client: O2WebSocketClient
+let client: OAWebSocketClient
 
 beforeEach(() => {
   FakeWebSocket.instances = []
   vi.stubGlobal('WebSocket', FakeWebSocket)
   vi.stubGlobal('window', { location: { protocol: 'https:', host: 'oa.example' } })
   vi.spyOn(Math, 'random').mockReturnValue(1)
-  client = new O2WebSocketClient()
+  client = new OAWebSocketClient()
 })
 
 afterEach(() => {
@@ -66,7 +66,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openLatest(target: O2WebSocketClient = client): Promise<FakeWebSocket> {
+async function openLatest(target: OAWebSocketClient = client): Promise<FakeWebSocket> {
   const p = target.connect()
   const ws = FakeWebSocket.instances[FakeWebSocket.instances.length - 1]
   ws.simulateOpen()
@@ -88,7 +88,7 @@ describe('意外断线重连重放应用层状态', () => {
   it('重连后自动重新声明身份并重新加入房间', async () => {
     // R260 缺口：registerReconnectState 尚不存在时，本行在旧代码上直接抛错 → RED。
     const t = await import('./websocket')
-    const proto = t.O2WebSocketClient.prototype as unknown as { registerReconnectState?: unknown }
+    const proto = t.OAWebSocketClient.prototype as unknown as { registerReconnectState?: unknown }
     expect(typeof proto.registerReconnectState).toBe('function')
 
     let currentSender: string | undefined = 'alice'
