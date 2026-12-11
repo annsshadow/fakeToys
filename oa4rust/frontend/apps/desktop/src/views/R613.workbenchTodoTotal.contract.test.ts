@@ -1,0 +1,218 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * R613 今日概览「待我处理」卡：值必须来自后端信封 count（真实总数），不得用当前页行数（每页 ≤20）伪装总数。
+ * 根因：WorkbenchToday.vue 的 todos queryFn 只回数组，cards.todo 用 .length 当总数；
+ *      后端 task/list/my/paging 已回 legacy_success(rows, COUNT(*), 0)，count 被整段丢弃。
+ * 修复：queryFn 返回 { rows, total }，total = r?.data?.count ?? r?.data?.total ?? r?.total（非数字→null），
+ *      cards.todo 取 total；无 total 显示占位符「—」，绝不回退数组长度。
+ */
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, h, nextTick, ref } from 'vue'
+
+const VDIR = import.meta.dirname
+const VIEW = resolve(VDIR, 'WorkbenchToday.vue')
+const SOURCE = readFileSync(VIEW, 'utf8')
+const TODOS_PATH = '/task/list/my/paging/1/size/20'
+
+const H = vi.hoisted(() => ({
+  todos: { data: { data: [] as unknown[], count: 0 } } as Record<string, unknown>,
+  getCalls: [] as string[],
+}))
+
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: vi.fn(async (path: string) => {
+      H.getCalls.push(path)
+      if (path.includes('/task/list/my/paging')) return H.todos
+      return { data: {} }
+    }),
+    post: vi.fn(async () => ({ data: [], type: 'success' })),
+    put: vi.fn(async () => ({ data: {} })),
+    delete: vi.fn(async () => ({ data: {} })),
+  },
+  useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
+  ApiError: class ApiError extends Error {
+    status: number
+    payload: unknown
+    constructor(message: string, status = 0, payload?: unknown) {
+      super(message)
+      this.name = 'ApiError'
+      this.status = status
+      this.payload = payload
+    }
+  },
+  extractErrorMessage: (resp: unknown) => {
+    const r = resp as { message?: unknown; data?: { message?: unknown } } | null | undefined
+    return String(r?.message ?? r?.data?.message ?? '')
+  },
+  isRequestCancelled: () => false,
+}))
+
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: { queryFn: () => Promise<unknown> }) => {
+    const data = ref(null as unknown)
+    const error = ref(null as unknown)
+    const isLoading = ref(false)
+    const isError = ref(false)
+    Promise.resolve(opts.queryFn())
+      .then((v: unknown) => {
+        data.value = v
+      })
+      .catch((e: unknown) => {
+        error.value = e
+        isError.value = true
+      })
+    return { data, error, isLoading, isError, refetch: () => {} }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+}))
+
+beforeEach(() => {
+  H.getCalls.length = 0
+  H.todos = { data: { data: [], count: 0 } }
+})
+
+const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `task-${i}`, title: `待办 ${i}` }))
+
+/** cards computed 里 todo 那一行——取值判据与三条反证的唯一锚点。 */
+function todoValueLine(src: string): string {
+  return (src.match(/^\s*todo: (?!\{)[^\n]*/m)?.[0] ?? '').trim()
+}
+
+/** 取值表达式合格：来自 todos.data.value、取 total、不含 length、不写死数字。 */
+function valueExprOk(src: string): boolean {
+  const line = todoValueLine(src)
+  return (
+    line.includes('todos.data.value') &&
+    line.includes('total') &&
+    !line.includes('length') &&
+    !/:\s*\d+\s*,?\s*$/.test(line)
+  )
+}
+
+/** queryFn 是否真的做了「信封 count 三层回退」。 */
+function extractsEnvelopeCount(src: string): boolean {
+  return src.includes('r?.data?.count ?? r?.data?.total ?? r?.total')
+}
+
+async function mountView() {
+  const { default: View } = await import('./WorkbenchToday.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.component('router-link', {
+    props: ['to'],
+    setup(props: any, { slots }: any) {
+      return () => h('a', { href: props.to }, slots.default?.())
+    },
+  })
+  app.mount(host)
+  for (let i = 0; i < 60; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
+  const card = host.querySelector('[data-testid="today-card-todo"]')
+  const valueEl = host.querySelector('[data-testid="today-card-todo"] .today-card-value')
+  const text = (valueEl?.textContent ?? '').trim()
+  const unmount = () => {
+    app.unmount()
+    host.remove()
+  }
+  return { host, card, valueEl, text, unmount }
+}
+
+describe('R613 今日概览待我处理卡：真实总数来自信封 count，不得用页内行数冒充', () => {
+  it('①取值必须来自 total（不含 length、不写死）且 queryFn 返回 { rows, total }', () => {
+    expect(todoValueLine(SOURCE), 'cards.todo 取值行缺失').toContain('todos.data.value')
+    expect(valueExprOk(SOURCE), 'todo 卡必须取后端 total，不得回退当前页行数 .length').toBe(true)
+    expect(SOURCE, '占位符「—」被删').toContain("{{ card.value ?? '—' }}")
+    expect(SOURCE, 'queryFn 必须返回 { rows, total } 结构').toMatch(/return\s*\{\s*rows/)
+    expect(extractsEnvelopeCount(SOURCE), 'count 三层回退口径被改').toBe(true)
+  })
+
+  it('②行数 20 < count 137 → 卡片显示 137（真 DOM，旧实现显示 20 即红）', async () => {
+    H.todos = { data: { data: rows(20), count: 137 } }
+    const { text, host, unmount } = await mountView()
+    expect(
+      H.getCalls.some((p) => p.endsWith(TODOS_PATH)),
+      '挂载后未调真端点',
+    ).toBe(true)
+    expect(host.querySelector('[data-testid="today-card-todo"]'), '待我处理卡片缺失').not.toBeNull()
+    expect(text, '卡片必须显示后端真实总数 137').toBe('137')
+    unmount()
+  })
+
+  it('③三层回退：data.total 与根 total 都能取到（count 缺失时逐层下探）', async () => {
+    H.todos = { data: { data: rows(5), total: 88 } }
+    const a = await mountView()
+    expect(a.text, '第二层 data.total 未被采用').toBe('88')
+    a.unmount()
+
+    H.todos = { total: 99, data: { data: rows(3) } }
+    const b = await mountView()
+    expect(b.text, '第三层根 total 未被采用').toBe('99')
+    b.unmount()
+  })
+
+  it('④count 缺失或非数字 → total 为 null → 显示「—」，绝不回退行数（真 DOM）', async () => {
+    H.todos = { data: { data: rows(20) } }
+    const a = await mountView()
+    expect(a.text, 'count 缺失时必须显示占位符').toBe('—')
+    expect(a.card?.querySelector('.placeholder'), '占位符样式类必须生效').not.toBeNull()
+    expect(a.valueEl?.className ?? '', '占位符 class 必须挂在值节点上').toContain('placeholder')
+    a.unmount()
+
+    H.todos = { data: { data: rows(7), count: 'abc' } }
+    const b = await mountView()
+    expect(b.text, 'count 非数字时必须显示占位符').toBe('—')
+    b.unmount()
+  })
+
+  it('⑤空数组但 count>0 也要如实显示 count（不得因无行显示 0 /「—」）', async () => {
+    H.todos = { data: { data: [], count: 42 } }
+    const { text, unmount } = await mountView()
+    expect(text, '空页仍必须显示真实总数 42').toBe('42')
+    unmount()
+  })
+
+  it('⑥服务端 error 信封经 guardEnvelope 抛错：错误横幅出现、卡片不显示任何数字（不得把行数当总数）', async () => {
+    H.todos = { type: 'error', message: '服务端炸了', data: { data: rows(20) } }
+    const { text, host, unmount } = await mountView()
+    const alert = host.querySelector('[role="alert"]')
+    expect(alert, '错误横幅未出现').not.toBeNull()
+    expect(alert?.textContent ?? '', '错误文案应含服务端原文').toContain('服务端炸了')
+    expect(text, '错误态卡片必须回到占位符').toBe('—')
+    unmount()
+  })
+
+  it('反证①：取值改回数组长度后，valueExprOk 必须失守', () => {
+    const line = todoValueLine(SOURCE)
+    const regressed = SOURCE.replace(line, 'todo: todos.data.value ? (todos.data.value as any).rows.length : null,')
+    expect(regressed, '替换未命中，反证无效').not.toBe(SOURCE)
+    expect(valueExprOk(regressed), '反证①必须判红：改回 length 仍被当成合格实现').toBe(false)
+  })
+
+  it('反证②：删掉信封 count 提取（queryFn 只回数组）后，三层回退判据必须失守', () => {
+    const body = SOURCE.slice(
+      SOURCE.indexOf("queryKey: ['r4', 'workbench', 'todos']"),
+      SOURCE.indexOf("queryKey: ['r4', 'workbench', 'unread']"),
+    )
+    const regressed = SOURCE.replace(
+      body,
+      "const todos = useQuery({ queryKey: ['r4', 'workbench', 'todos'], queryFn: async () => { const r: any = await workbenchService.listMyTodos(1, 20); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })\n",
+    )
+    expect(regressed, '替换未命中，反证无效').not.toBe(SOURCE)
+    expect(extractsEnvelopeCount(regressed), '反证②必须判红：删掉 count 提取后仍被当成合格实现').toBe(false)
+  })
+
+  it('反证③：把 total 写死 20 后，valueExprOk 必须失守', () => {
+    const line = todoValueLine(SOURCE)
+    const regressed = SOURCE.replace(line, 'todo: 20,')
+    expect(regressed, '替换未命中，反证无效').not.toBe(SOURCE)
+    expect(valueExprOk(regressed), '反证③必须判红：写死 20 仍被当成合格实现').toBe(false)
+  })
+})
