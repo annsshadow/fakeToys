@@ -79,11 +79,11 @@ describe('R52 whoami 字段错配修复（运行时活断言）', () => {
     expect(AUTH_LIB).toContain('"mail"')
     expect(AUTH_LIB).toContain('"topUnitList"')
     // email 来自 DDL 001_create_auth_tables.sql:9 auth_person.email 真列（对照 login :229/:243）
-    // mail 空串保留用于 O2OA 对齐；mobile 真列优先、空串按缺失回退 mail（t87）
+    // mail 空串保留用于字段契约对齐；mobile 真列优先、空串按缺失回退 mail（t87）
     expect(AUTH_LIB).toMatch(/map\.insert\(\s*"email"/)
   })
 
-  it('映射后 O2User.roles/email 真恢复，mobile/unique/name 原样保留', async () => {
+  it('映射后 OAUser.roles/email 真恢复，mobile/unique/name 原样保留', async () => {
     mocked.who.mockReturnValue(ok(realWhoPayload()))
     const session = useSession()
     await session.init()

@@ -15,12 +15,12 @@ export {
   type QueryOptions,
   RequestCancelledError,
 } from './api'
-export { createO2App } from './app'
+export { createOAApp } from './app'
 export { getLocale, registerMessages, type SupportedLocale, setLocale, useI18n, useI18nInstance } from './i18n'
 export { useRouter } from './router'
 export { DEFAULT_LANDING, resolveLandingPath, resolveSafeRedirect } from './safeRedirect'
 export { useSession, useSessionStore } from './session'
 export { createThemeProvider, type ThemeMode, useTheme } from './theme'
-export type { O2Desktop, O2User, O2WebSocket, OrgGroup, SessionState } from './types'
-export { O2WebSocketClient, setWebSocketBase, useWebSocket, type WebSocketMessage } from './websocket'
+export type { OADesktop, OAUser, OAWebSocket, OrgGroup, SessionState } from './types'
+export { OAWebSocketClient, setWebSocketBase, useWebSocket, type WebSocketMessage } from './websocket'
 export { defineWidget, getAllWidgets, type WidgetDefinition } from './widget'

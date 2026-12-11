@@ -50,7 +50,7 @@ if (typeof addEventListener === 'function') {
 
 /**
  * 主题管理
- * o2web 不支持主题切换，这是新栈的增强能力
+ * 主题切换与系统跟随
  */
 export function createThemeProvider() {
   /** 只更新内存与 <html> 属性，不落盘（系统跟随是隐式的）。 */

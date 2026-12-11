@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createApp, type DefineComponent } from 'vue'
-import type { O2Desktop } from './types.js'
+import type { OADesktop } from './types.js'
 
 export interface WidgetDefinition {
   name: string
@@ -34,7 +34,7 @@ export function renderWidget(
   container: HTMLElement,
   name: string,
   options?: Record<string, unknown>,
-  desktop?: O2Desktop,
+  desktop?: OADesktop,
 ): void {
   const widget = widgets.get(name)
   if (!widget) {
