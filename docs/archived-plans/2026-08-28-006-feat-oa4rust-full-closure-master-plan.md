@@ -1,9 +1,9 @@
 ---
-title: "feat: OA4Rust 100% 替代 o2server 全残差闭环总计划"
+title: "feat: OA4Rust 100% 替代 oa-server 全残差闭环总计划"
 type: feat
 status: superseded
 date: 2026-08-28
-origin: docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md
+origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md
 superseded_by:
   - docs/archived-plans/2026-09-11-001-assess-oa4rust-web-full-replacement-gap-plan.md   # FAIL 收敛/上线判据/S4 移除（rev15 收官）
   - docs/archived-plans/2026-09-20-001-audit-oa4rust-three-ends-completeness-plan.md     # 三端契约/消费率长期推进（rev120 进行中）
@@ -24,17 +24,17 @@ superseded_by:
 > | U19 部署剧本演练 | ⛔ 随 R1 一并移除（无旧系统后剧本作废） | deploy/ 现存 toggle_module.sh + auth-rollback-drill.sh |
 > | U20/U21/U22 文档收口 | ✅ 由 09-11 计划 rev15 批次闭环 | W13 manifest（`docs/audits/w13-w14-repository-closure.manifest.json`）+ campaign doc 口径已刷新 |
 
-# OA4Rust 100% 替代 o2server 全残差闭环总计划
+# OA4Rust 100% 替代 oa-server 全残差闭环总计划
 
 ## Summary
 
-本计划整合所有残差项，系统性推进 oa4rust 达到 100% 替代 o2server 的目标。当前状态：端点注册 99.77%（3085/3092，28/30 模块 100%），行为对比 1242 PASS / 806 FAIL / 1996 SKIP，测试覆盖率 ~15%。计划覆盖三层目标：L1 端点注册补齐、L2 行为语义收敛（806 FAIL → ≤400）、L3 生产切流预备。核心工作包括：FAIL 分类修复（6 类）、Express POST 与深层逻辑端点补全、信封统一收尾、测试覆盖率冲刺（15% → ≥95%）、BAM 模块深度对齐、生成器与 CI 基础设施完善。唯一外部阻塞为 R1 生产影子流量灰度验证（需运维排期 ≥2 周观察期）。
+本计划整合所有残差项，系统性推进 oa4rust 达到 100% 替代 oa-server 的目标。当前状态：端点注册 99.77%（3085/3092，28/30 模块 100%），行为对比 1242 PASS / 806 FAIL / 1996 SKIP，测试覆盖率 ~15%。计划覆盖三层目标：L1 端点注册补齐、L2 行为语义收敛（806 FAIL → ≤400）、L3 生产切流预备。核心工作包括：FAIL 分类修复（6 类）、Express POST 与深层逻辑端点补全、信封统一收尾、测试覆盖率冲刺（15% → ≥95%）、BAM 模块深度对齐、生成器与 CI 基础设施完善。唯一外部阻塞为 R1 生产影子流量灰度验证（需运维排期 ≥2 周观察期）。
 
 ---
 
 ## Problem Frame
 
-2026-08-28 时点，oa4rust 已在端点注册层接近完成（99.77%），但 "可替代 o2server" 的判定仍受限于三个层面：
+2026-08-28 时点，oa4rust 已在端点注册层接近完成（99.77%），但 "可替代 oa-server" 的判定仍受限于三个层面：
 
 1. **行为一致性缺口**：4044 个端点行为对比，仅 1242 PASS (30.7%)，806 FAIL 散落多类（R500J200:29、R401J200:93、R200J200:279、R403J500:25、R200J405:16、R200J415:15），剩余为业务语义差异与数据依赖类。
 2. **测试覆盖严重不足**：整体 handler 级测试覆盖率约 15%，5 个零测试 crate（ldap、auth、personal、organization_assemble_authentication、organization_assemble_personal），核心大模块 cms(1%)、processplatform_assemble_surface(3%)、program_center(3%) 覆盖率极低。
@@ -47,7 +47,7 @@ superseded_by:
 ## Requirements
 
 - **R1.** 生产环境按 playbook 执行模块级灰度与影子流量比对，观察期 ≥2 周且无核心链路差异后完成切流，归档报告。（外部阻塞，代码层不依赖）
-- **R2.** 产出并维护"可替代 o2server"的正式判定结论文档，明确接管范围、前提与已知限制。
+- **R2.** 产出并维护"可替代 oa-server"的正式判定结论文档，明确接管范围、前提与已知限制。
 - **R9.** 收敛 handler 行为语义一致性：借行为对比框架持续比对，将剩余 FAIL 从 806 收敛至 ≤400，结构性差异（信封、包装、字段形状）逐类修正或留档。
 - **R-test-coverage.** 整体测试覆盖率从 ~15% 提升至 ≥95%，零测试 crate 清零。
 - **R-bam.** BAM 模块深度对齐：核验 Java 131 @Path 与 Rust 80+ 路由差异，实现 P0 核心监控端点，分阶段验收。
@@ -63,7 +63,7 @@ superseded_by:
 | 806 FAIL 的系统性分类修复 | 工作流引擎核心逻辑（processplatform service/processing 信号/回滚/事件） |
 | 信封统一、Express POST、深层逻辑缺口补全 | CMS `mockdeletetoget` 模式语义待确认 |
 | 测试覆盖率 15% → ≥95%，零测试 crate 清零 | 国产库（达梦/金仓）适配验证 |
-| CI behavior-compare 真实化 + 报告留存 | 新增 o2server 不存在的功能 |
+| CI behavior-compare 真实化 + 报告留存 | 新增 oa-server 不存在的功能 |
 | BAM P0 端点实现 + 差异清单 | IM/XMPP/WebRTC 完整协议（R6 已排除） |
 | 生成器与工具链完善 | 数据不对称类 FAIL（需真实业务数据/共享种子） |
 | 行为差异 backlog 固化与治理机制 | 真实生产切流执行（R1，运维排期） |
@@ -84,7 +84,7 @@ superseded_by:
 - **行为对比基线 V4**：`oa4rust/target/debug/behavior-report.md`（2026-08-27T09:27:20，1242 PASS / 806 FAIL / 1996 SKIP）
 - **已完成计划**：
   - `2026-08-25-001-oa4rust-residual-gaps-closure-plan.md`（R3-R10 收官，completed）
-  - `2026-08-26-001-feat-parity-convergence-phase2-plan.md`（CI 真实化，completed）
+  - `2026-08-26-001-feat-capability-convergence-phase2-plan.md`（CI 真实化，completed）
   - `2026-08-26-002-oa4rust-fail-closure-master-plan.md`（信封统一三线，completed）
   - `2026-08-28-005-fix-residual-fail-endpoints-plan.md`（FAIL 分类修复，active）
 
@@ -108,7 +108,7 @@ superseded_by:
 - `integration-issues/nested-tokio-runtime-panic.md`：router factory 为 sync fn，SeaORM 连接须 `catch_unwind` 包裹
 - `best-practices/auto-generate-rust-handler-tests.md`：含 Session 的 handler 被测试生成器跳过（105 个），需补 router-based 或手测
 - `best-practices/single-source-of-truth-migration-status.md`：状态汇报以 `final-coverage-sweep.md` 为权威
-- `oa4rust-o2server-parity-closure-campaign-2026-08-25.md`：包装模式战役方法论（`java_success` 统一、小批重测）
+- `oa4rust-api-contract-closure-campaign-2026-08-25.md`：包装模式战役方法论（`java_success` 统一、小批重测）
 
 ---
 
@@ -120,7 +120,7 @@ superseded_by:
 | **信封统一仅改列表端点** | 单对象 `success(data)` 与 Java 行为一致（count=0, size=0），避免过度改动；Phase 1 经验验证 |
 | **不手改 endpoints.rs** | 自动生成文件，必须通过生成器消费的路由面登记后重新生成，否则下次重建丢失 |
 | **allowlist 仅收"同义异名"** | 种子轮聚类证明 401 候选全为结构性差异，入库会粉饰真实问题；结构性差异必须 handler 层修正 |
-| **测试覆盖率采用"生成器优先 + 关键路径人工"** | `generate_parity_tests.py` 批量基线测试，人工仅补核心业务流；含 Session handler 强制人工补充 |
+| **测试覆盖率采用"生成器优先 + 关键路径人工"** | `generate_alignment_tests.py` 批量基线测试，人工仅补核心业务流；含 Session handler 强制人工补充 |
 | **R1 生产切流不阻塞代码层工作** | R7/U5/U9/U13-U22 可并行推进；R1 仅需运维排期，代码交付不等待 |
 | **BAM P0/P1/P2 分阶段** | Java 131 @Path 中 P0 核心监控 ~20-30 端点优先补齐；P1 多维聚合进 backlog 标注优先级；P2 高级能力（告警/报表）明确留档 |
 
@@ -177,7 +177,7 @@ superseded_by:
 
 #### U2. CI behavior-compare 真实化持久化：种子步骤 + 报告产物留存
 
-**Goal**：每次 PR 产出真实 parity 数字，基线有守护、退化可见。
+**Goal**：每次 PR 产出真实 对齐 数字，基线有守护、退化可见。
 
 **Requirements**：R9（支撑持续收敛）
 
@@ -468,7 +468,7 @@ superseded_by:
 **Approach**：
 1. 优先级：`auth`（认证核心）> `personal` > `ldap` > `org_assemble_auth` > `org_assemble_personal`
 2. 策略：
-   - `generate_parity_tests.py` 批量生成基线测试（路由挂载+Schema 校验）
+   - `generate_alignment_tests.py` 批量生成基线测试（路由挂载+Schema 校验）
    - 含 Session handler 补 router-based 测试（绕过生成器跳过）
    - 核心业务流（login/logout/whoami/captcha/oauth）补手写集成测试
 3. 目标：每 crate 覆盖 ≥80%
@@ -543,7 +543,7 @@ superseded_by:
 **Dependencies**：U1、U2
 
 **Files**：
-- Read: `oa/o2server/x_processplatform_assemble_bam/`（Java 源码）
+- Read: `oa/oa-server/x_processplatform_assemble_bam/`（Java 源码）
 - Modify: `crates/processplatform_assemble_bam/src/routes.rs`、`lib.rs`
 
 **Approach**：
@@ -634,7 +634,7 @@ superseded_by:
 **Dependencies**：U17、U18
 
 **Files**：
-- Modify: `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
+- Modify: `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
 - Modify: `docs/audits/2026-08-24-002-final-coverage-sweep.md`
 
 **Approach**：
@@ -671,7 +671,7 @@ superseded_by:
 
 #### U23. 生产环境影子流量灰度验证与切流（R1）
 
-**Goal**：在生产环境执行 ≥2 周影子流量比对，零核心差异后切流下线 o2server。
+**Goal**：在生产环境执行 ≥2 周影子流量比对，零核心差异后切流下线 oa-server。
 
 **Requirements**：R1、AE1
 
@@ -684,12 +684,12 @@ superseded_by:
 2. 按 playbook 模块级灰度：processplatform(10%→50%→100%)、bam、cms、org 等核心模块
 3. `shadow-traffic.sh` 并行比对 Rust/Java 响应，观察期 ≥2 周
 4. 差异报告为空则执行切流；否则回滚（5 分钟 RTO）
-5. 切流后监控无回归，o2server 下线确认
+5. 切流后监控无回归，oa-server 下线确认
 6. 归档完整比对报告
 
 **External Dependencies**：运维排期、生产环境准入、≥2 周观察窗口
 
-**Verification**：比对报告归档；o2server 可下线且切流后监控无回归
+**Verification**：比对报告归档；oa-server 可下线且切流后监控无回归
 
 ---
 
@@ -749,7 +749,7 @@ superseded_by:
 | `docs/audits/2026-08-29-001-behavior-divergence-backlog.md` | U22 创建，季度更新 | 深层逻辑缺口清单与治理 |
 | `docs/audits/2026-08-29-002-bam-alignment-gap.md` | U17 创建 | BAM 模块差异清单与 P0/P1/P2 分类 |
 | `docs/REPLACEABLE-oa4rust-2026-08-25.md` | U20 阶段性更新 | "可替代"判定声明迭代 |
-| `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md` | U21 刷新 | 消除"平台限制"误分类 |
+| `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md` | U21 刷新 | 消除"平台限制"误分类 |
 | `docs/audits/2026-08-24-002-final-coverage-sweep.md` | U21 刷新 | 端点覆盖率口径一致性 |
 | `oa4rust/deploy/rollback-playbook.md` | U19 追加 | 部署剧本本地演练记录 |
 
@@ -757,15 +757,15 @@ superseded_by:
 
 ## Sources & References
 
-- **源需求**：[docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md](../brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md)
+- **源需求**：[docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md](../brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md)
 - **权威基线**：[docs/audits/2026-08-24-002-final-coverage-sweep.md](../audits/2026-08-24-002-final-coverage-sweep.md) (99.77%, 2026-08-23)
 - **行为基线**：`oa4rust/target/debug/behavior-report.md` (V4, 1242/806/1996)
 - **已完成计划**：
   - [docs/archived-plans/2026-08-25-001-oa4rust-residual-gaps-closure-plan.md](../archived-plans/2026-08-25-001-oa4rust-residual-gaps-closure-plan.md) (completed)
-  - [docs/archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md](../archived-plans/2026-08-26-001-feat-parity-convergence-phase2-plan.md) (completed)
+  - [docs/archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md](../archived-plans/2026-08-26-001-feat-capability-convergence-phase2-plan.md) (completed)
   - [docs/archived-plans/2026-08-26-002-oa4rust-fail-closure-master-plan.md](../archived-plans/2026-08-26-002-oa4rust-fail-closure-master-plan.md) (completed)
   - [docs/archived-plans/2026-08-28-005-fix-residual-fail-endpoints-plan.md](../archived-plans/2026-08-28-005-fix-residual-fail-endpoints-plan.md) (active)
-- **方法论沉淀**：[docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md](../solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md)
+- **方法论沉淀**：[docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md](../solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md)
 - **机构学习**：
   - `docs/solutions/security-issues/idor-vulnerability-write-handlers.md`
   - `docs/solutions/architecture-patterns/actionresult-9-field-contract.md`

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * who() 邮箱列透传契约（t87）。
- * 后端 GET /authentication/who 同时返回 auth_person.email 真列（R127 起）与 O2OA 兼容列 mail。
+ * 后端 GET /authentication/who 同时返回 auth_person.email 真列（R127 起）与兼容列 mail。
  * 映射规则：真列优先、空串按缺失处理、真列缺失时回退 mail、两列皆空为 undefined。
  * 反证：映射若退回 raw.mail 单源，第一条「真列优先」必须失守；静态守卫同步锁住取值顺序。
  */
@@ -30,7 +30,7 @@ vi.mock('@/services/http', () => ({
 
 import { useSession } from './session'
 
-/** 与后端 who() 真实列名一致；email 为真列，mail 为 O2OA 兼容列。 */
+/** 与后端 who() 真实列名一致；email 为真列，mail 为兼容列。 */
 function whoPayload(overrides: Record<string, unknown> = {}) {
   return {
     id: 'person-admin',

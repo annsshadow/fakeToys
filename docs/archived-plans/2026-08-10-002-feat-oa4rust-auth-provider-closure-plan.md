@@ -36,7 +36,7 @@ origin: docs/brainstorms/2026-08-10-oa4rust-auth-and-toolchain-closure-requireme
 - R12. `cargo test --workspace --lib` 全部通过
 - R13. `cargo check --workspace` 无新增 error
 
-**Origin actors:** A1（开发者）, A2（前端 o2web）, A3（AI Agent / MCP 客户端）
+**Origin actors:** A1（开发者）, A2（前端 oa-web）, A3（AI Agent / MCP 客户端）
 **Origin flows:** F1（第三方 OAuth 登录流程）, F2（SSO 浏览器重定向登录流程）, F3（工具链扩展流程）
 **Origin acceptance examples:** AE1（OAuth 端点行为）, AE2（SSO GET 行为）, AE3（数据库迁移验证）, AE4（MCP 工具覆盖）, AE5（OpenAPI 文档）
 
@@ -56,7 +56,7 @@ origin: docs/brainstorms/2026-08-10-oa4rust-auth-and-toolchain-closure-requireme
 
 ### Outside this product's identity
 
-- 前端 o2web 的重写或现代化改造
+- 前端 oa-web 的重写或现代化改造
 - 独立的 OAuth 提供商 SDK 发布
 - Java 服务的永久下线
 
@@ -447,7 +447,7 @@ GET /api/authentication/sso/client/{client}/token/{token}:
 - **Interaction graph：** 新增 OAuth 提供方不改变现有认证中间件链；SSO GET 端点复用现有 SessionManager
 - **Error propagation：** 所有新端点使用 `shared::error::AppError` 统一错误处理，返回 `ActionResult<T>` 9 字段结构
 - **State lifecycle risks：** `sso_client` 表需确保 key 字段的安全存储（不在日志中输出）
-- **API surface parity：** 新增端点与 Java 端点对齐，前端 o2web 可通过新增路由发现新登录方式
+- **API surface 对齐：** 新增端点与 Java 端点对齐，前端 oa-web 可通过新增路由发现新登录方式
 - **Unchanged invariants：** `auth_person` 表的 `unique_id` 唯一约束不受影响；现有 OAuth 提供方（qywx/dingding）不受影响
 
 ---
@@ -474,7 +474,7 @@ GET /api/authentication/sso/client/{client}/token/{token}:
 
 - **Origin document:** [docs/brainstorms/2026-08-10-oa4rust-auth-and-toolchain-closure-requirements.md](../brainstorms/2026-08-10-oa4rust-auth-and-toolchain-closure-requirements.md)
 - **Related code:** `crates/auth/src/oauth.rs`, `crates/auth/src/sso.rs`, `scripts/gen_mcp_tools.py`, `scripts/gen_openapi_paths.py`
-- **Java reference:** `oa/o2server/x_organization_assemble_authentication/` 对应 Action 类
+- **Java reference:** `oa/oa-server/x_organization_assemble_authentication/` 对应 Action 类
 
 ---
 

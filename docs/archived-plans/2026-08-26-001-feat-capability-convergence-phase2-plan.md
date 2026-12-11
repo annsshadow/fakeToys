@@ -1,11 +1,11 @@
 ---
-title: "feat: Parity 收敛第二阶段——CI 真实化与字段映射层"
+title: "feat: 对齐 收敛第二阶段——CI 真实化与字段映射层"
 type: feat
 status: completed
 date: 2026-08-26
 ---
 
-# Parity 收敛第二阶段——CI 真实化与字段映射层
+# 对齐 收敛第二阶段——CI 真实化与字段映射层
 
 ## Summary
 
@@ -27,7 +27,7 @@ date: 2026-08-26
 - R4. 部署剧本（shadow-traffic / toggle_module / rollback）在本地双栈完成一次端到端演练，产出演练记录；发现的脚本缺陷按最小修复原则处理或留档。
 - R5. 深层逻辑缺口从对比报告中固化为独立排序 backlog 文档，每条含端点、证据摘录、疑似缺失能力、建议归属 crate。
 
-**Origin actors:** 延续需求文档口径——技术负责人（签核 allowlist 扩充与 backlog 优先级）、运维（接收 U5 演练记录用于 R1 排期）；角色编号见原文档 Actors 节。（see origin: docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md）
+**Origin actors:** 延续需求文档口径——技术负责人（签核 allowlist 扩充与 backlog 优先级）、运维（接收 U5 演练记录用于 R1 排期）；角色编号见原文档 Actors 节。（see origin: docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md）
 
 ## Scope Boundaries
 
@@ -48,7 +48,7 @@ date: 2026-08-26
 
 ### Relevant Code and Patterns
 
-- `oa4rust/.github/workflows/ci.yml` behavior-compare job（postgres 服务容器 + o2server 容器冷启 ~10min + 就绪探针 + `cargo test --test behavior_compare`）：本轮改造点；注意该 job 的 `DATABASE_URL` 库名与单测 job 不同，执行期核对服务容器的 `POSTGRES_DB` 与之一致。
+- `oa4rust/.github/workflows/ci.yml` behavior-compare job（postgres 服务容器 + oa-server 容器冷启 ~10min + 就绪探针 + `cargo test --test behavior_compare`）：本轮改造点；注意该 job 的 `DATABASE_URL` 库名与单测 job 不同，执行期核对服务容器的 `POSTGRES_DB` 与之一致。
 - `oa4rust/tests/behavior_comparison/seeds/seed_fixtures.sql`（19 条幂等 INSERT，组织域 + 内容域）与 `seed_fixtures_java.http.md`（xadmin 登录 + REST 配方）——U1 直接复用，U4 修订对象。
 - `oa4rust/tests/behavior_comparison/comparator.rs`：45s 超时、java_war 空 SKIP、路由级 404 SKIP、空数组≈缺字段等价——方法论已冻结，本计划不改其规则。
 - `oa4rust/tests/behavior_comparison/allowlist.yaml`：字段改名对制（rust_field/java_field/reason），现有约 26+65 行——U3 的扩展点。
@@ -57,7 +57,7 @@ date: 2026-08-26
 
 ### Institutional Learnings
 
-- `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`：信封 Gson 对齐、包装模式战役的方法论与教训。
+- `docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`：信封 Gson 对齐、包装模式战役的方法论与教训。
 - `docs/solutions/security-issues/idor-vulnerability-write-handlers.md`：handler 改动时的所有权门禁要求（U3 触碰 handler 时适用）。
 - `docs/solutions/architecture-patterns/actionresult-9-field-contract.md`：任何响应形状修正的契约基准。
 - 终扫 §六 种子轮归因：appinfo 按 name 命中 ✓、unit 报"不存在"、分类/论坛/会议 REST 创建路径未命中——U4 的起点清单。
@@ -68,7 +68,7 @@ date: 2026-08-26
 
 - **种子在 CI 以步骤执行（仅 Rust 侧）**：org/content 种子是跨库数据前提，无法由测试进程安全自建；Java 容器侧 REST 种子编排成本高且不稳定，不进 CI——因此 CI 的 FAIL 基线天然高于本地双栈全播种环境，此偏差在 job 输出中显式标注，避免误读。
 - **聚类脚本只产候选、不动 allowlist**：种子轮教训（盲目对齐会粉饰真实差异）制度化——脚本输出 TSV/Markdown 候选与证据摘录，入库前必须经评审（人或代理）逐条确认；脚本自身保持只读分析工具定位。
-- **flag 语义以 o2server 源码为准**：黑盒 curl 只做验证，解析链结论必须落到对应 Action 类源码（如按 id→unique→name 的实际顺序），杜绝猜测性补种。
+- **flag 语义以 oa-server 源码为准**：黑盒 curl 只做验证，解析链结论必须落到对应 Action 类源码（如按 id→unique→name 的实际顺序），杜绝猜测性补种。
 - **演练发现即处置**：U5 发现的脚本缺陷若为 ≤10 行级修复则当场修，否则记入演练记录交运维，不在本计划内展开。
 - **backlog 单文件制**：集中 `docs/audits/2026-08-29-001-behavior-divergence-backlog.md`，按出现频率排序，避免散落多个文档难以排期。
 
@@ -106,7 +106,7 @@ graph TB
 
 ### U1. CI behavior-compare 真实化：种子接入 + 报告产物
 
-**Goal:** PR 级持续产出真实 parity 数字，基线有守护、退化可见。
+**Goal:** PR 级持续产出真实 对齐 数字，基线有守护、退化可见。
 
 **Requirements:** R1
 
@@ -210,7 +210,7 @@ graph TB
 
 **Approach:**
 - 建 probe 矩阵：对每个已播种字面标识符 × 相关 war 的 GET 端点，curl 取证（hit/error + 错误类型）。
-- 对 error 项读 o2server 对应 Action 类源码（`oa/o2server/x_*_assemble_*/src/main/java/.../api/*/Action*.java` 的 get/list-by-flag 实现），书面确定解析链（查什么列、什么顺序），写入 http.md 新增「FLAG_SEMANTICS」附录。
+- 对 error 项读 oa-server 对应 Action 类源码（`oa/oa-server/x_*_assemble_*/src/main/java/.../api/*/Action*.java` 的 get/list-by-flag 实现），书面确定解析链（查什么列、什么顺序），写入 http.md 新增「FLAG_SEMANTICS」附录。
 - 按链修正种子（调整 name/unique 值或 REST payload），补齐 category/forum 的创建路径；meeting 等 flag 仅认 id 且 REST 无法指定 id 的实体，明确记为"Java 侧不可种"及原因。
 - Rust 侧同步核对影子表查询的字面匹配假设（S1 曾静态核对 control 域，express 域抽查即可）。
 
@@ -277,7 +277,7 @@ graph TB
 - **Interaction graph:** U3 触碰 handler 投影会影响 openapi/mcp 生成器消费的路由描述面的间接一致性——投影改动不注册/注销路由，理论无影响，重跑 `regen_endpoints.py` 校验零漂移作为保险。
 - **Error propagation:** CI 种子失败采用 fail-fast，错误数据前提不会流入对比报告。
 - **State lifecycle risks:** 种子幂等（ON CONFLICT/NOT EXISTS），重放安全；U5 灰度演练操作 `.module_routing.env` 与 nginx 配置，rollback 步骤必须最后执行以防本地栈残留状态。
-- **API surface parity:** allowlist 扩充改变"结构等价"判定口径——每条带证据是为可审计性，防止口径漂移掩盖真实回归。
+- **API surface 对齐:** allowlist 扩充改变"结构等价"判定口径——每条带证据是为可审计性，防止口径漂移掩盖真实回归。
 - **Unchanged invariants:** 比较器方法论规则、endpoints.rs 生成路径、ActionResult 9 字段契约均不变；本计划全部工作在其上叠加。
 
 ---
@@ -288,7 +288,7 @@ graph TB
 |------|------------|
 | 子代理/上游服务不稳定（本会话已多次发生） | 执行期允许任一单元降级为主会话直做，计划不依赖并行代理架构 |
 | allowlist 误扩粉饰真实差异 | 三态评审门 + 每条证据 + 小批重测 + 误入库回退流程（U3 场景覆盖） |
-| o2server 冷启 ~10min 拖慢 CI | 既有 job 已并行编译预热；本轮不新增串行等待 |
+| oa-server 冷启 ~10min 拖慢 CI | 既有 job 已并行编译预热；本轮不新增串行等待 |
 | Java flag 根因深藏框架内部超出时间盒 | probe 矩阵逐 war 留痕，未决项显式标 UNKNOWN 而非猜结论 |
 | U5 演练污染本地双栈状态 | 严格 rollback 收尾；bc-postgres 可整体重建（迁移+种子重放） |
 
@@ -305,7 +305,7 @@ graph TB
 ## Sources & References
 
 - 证据基座：`docs/audits/2026-08-24-002-final-coverage-sweep.md` §六（实跑终态 1212/836/1996 + 种子轮三层归因）
-- 方法论沉淀：`docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
+- 方法论沉淀：`docs/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
 - 种子资产：`oa4rust/tests/behavior_comparison/seeds/`（提交 37307ac9）
 - 实跑框架：提交 611e0e1a / 9d81b8ca / b201144f 及其对话记录
-- 上游需求（已收官的背景）：`docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md`
+- 上游需求（已收官的背景）：`docs/brainstorms/2026-08-25-oa4rust-oa-server-residual-gaps-requirements.md`

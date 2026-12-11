@@ -2809,8 +2809,8 @@ pub async fn config_is_file_manager(
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let _ = pool;
-    // W12 收敛：对齐 o2server ActionIsManager——Wo extends WrapBoolean，仅 value 键。
-    // o2server 语义 controlAble(当前人)：登录人（管理员）为 true，匿名会话为 false，
+    // W12 收敛：对齐 ActionIsManager 契约——Wo extends WrapBoolean，仅 value 键。
+    // 既定语义 controlAble(当前人)：登录人（管理员）为 true，匿名会话为 false，
     // 与"已认证即会话存在"一致。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
@@ -3984,7 +3984,7 @@ pub async fn folder2_batch_download(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server 语义：批量打包下载 —— 无参 GET 版按当前用户全部未删文件打包。
+    // 既定语义：批量打包下载 —— 无参 GET 版按当前用户全部未删文件打包。
     let Some(Extension(session)) = session else {
         return Err(AppError::Unauthorized);
     };
@@ -4082,7 +4082,7 @@ pub async fn folder2_id_download(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    // o2server 语义：文件夹打包下载 —— 把该文件夹内全部文件打包为 zip。
+    // 既定语义：文件夹打包下载 —— 把该文件夹内全部文件打包为 zip。
     let client = shared::db::acquire(&pool).await?;
     let folder = client
         .query_opt(
@@ -4148,8 +4148,8 @@ pub async fn recycle_empty(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let _ = result;
-    // W12 收敛：对齐 o2server ActionEmpty——Wo extends WrapBoolean，成功路径恒回 value=true
-    // （即便回收站为空，o2server 也先 setValue(true) 再短路返回）
+    // W12 收敛：对齐 ActionEmpty 契约——Wo extends WrapBoolean，成功路径恒回 value=true
+    // （即便回收站为空，也先 setValue(true) 再短路返回）
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(true))]),
     ))))
@@ -4891,20 +4891,20 @@ pub async fn share_id(
 // share 族 GET /{id}/password/{password}（口令入 URL，泄入访问日志）已按
 // 九类安全重设计先例删除，改由 POST /file/share/password/verify 承接。
 
-// ════════════ plan002 U2：file 模块端点全量闭合（o2server o2server 105 端点对齐） ════════════
+// ════════════ plan002 U2：file 模块端点全量闭合（契约 105 端点对齐） ════════════
 // 语义红线（沿用 processplatform_assemble_surface U2-b 先例，禁止假成功壳）：
 //   - 新上传 = BlobStorage put + 回读校验。FS 后端真实落盘；STORAGE_BACKEND=db 时
 //     DbBlobStorage.put 为 no-op、get 必然 Err → 显式 501 + warn（不写内容必丢的元数据行）。
 //     FS 模式下同时回写 FILE_FILE.content(base64)，保证既有下载/预览路径语义不变。
 //   - 元数据管理（改名/删除/分享/保存到文件夹）：真实参数化 SQL + IDOR 门禁
-//     （require_owner；o2server manager-only 操作用 is_admin）。
+//     （require_owner；manager-only 操作用 is_admin）。
 //   - 无引擎能力（zip 打包批量下载、文件夹打包下载、系统级配置写入）：
 //     显式 501 NotImplemented + tracing::warn（fail loud）。
 //
 // 跨 crate 裁决记录：GET /file/{id} 已被 cms_assemble_control 以相同方法注册
 // （语义为 CMS 文件，不可复用），本模块该端点由既有模块前缀路由
 // /file/assemble/control/file/{id} 闭合，不再裸注册以免引入跨 crate 冲突；
-// 其余缺口一律按 o2server 真实路径注册（经归一化查重无跨 crate 占用）。
+// 其余缺口一律按契约真实路径注册（经归一化查重无跨 crate 占用）。
 
 // ── zip 打包下载（folder2 batch / folder2 {id} download）─────────────────────
 
@@ -5511,7 +5511,7 @@ pub async fn u2_file_delete_by_id(
     ))))
 }
 
-/// o2server FileAction.delete(referenceType, reference)：manager-only，按引用批量清除。
+/// FileAction.delete(referenceType, reference)：manager-only，按引用批量清除。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_file_delete_by_reference(
@@ -5539,7 +5539,7 @@ pub async fn u2_file_delete_by_reference(
     ))))
 }
 
-/// o2server ActionListReferenceType：当前用户各 referenceType 的文件计数。
+/// ActionListReferenceType：当前用户各 referenceType 的文件计数。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_file_list_reference_types(
@@ -5707,7 +5707,7 @@ pub async fn u2_folder_delete(
     ))))
 }
 
-// ── 分享族（FILE_SHARE 真实 CRUD；字段对齐 o2server personal.Share） ────────────
+// ── 分享族（FILE_SHARE 真实 CRUD；字段对齐 personal.Share 契约） ────────────
 
 fn u2_share_row_to_json(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     let mut map = serde_json::Map::from_iter([
@@ -5762,7 +5762,7 @@ pub async fn u2_share_create(
     Extension(session): Extension<shared::session::Session>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 输入校验先于任何 DB 访问（与 o2server ActionCreate 一致：fileId/shareType 必填，
+    // 输入校验先于任何 DB 访问（与 ActionCreate 契约一致：fileId/shareType 必填，
     // password 型分享必须带密码）。
     let file_id = body
         .get("fileId")
@@ -5799,7 +5799,7 @@ pub async fn u2_share_create(
     }
 
     let client = shared::db::acquire(&pool).await?;
-    // 与 o2server 一致的 upsert：同人同文件已有分享则更新，否则新建。
+    // 既定 upsert 语义：同人同文件已有分享则更新，否则新建。
     let existing = client
         .query_opt(
             "SELECT id FROM FILE_SHARE WHERE person = $1 AND file_id = $2",
@@ -5901,7 +5901,7 @@ pub async fn u2_share_delete(
     ))))
 }
 
-/// 屏蔽分享：将 validTime 置为过去时刻（o2server shield 语义 = 使分享失效）。
+/// 屏蔽分享：将 validTime 置为过去时刻（shield 语义 = 使分享失效）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn u2_share_shield(
@@ -6022,7 +6022,7 @@ pub async fn u2_share_save_to_folder(
 
 // ── 配置族（无配置存储引擎 → 显式 501 + warn） ─────────────────────────────
 
-/// o2server 真实路径为 /list/type/{page}/size/{size}（2 段参数）；既有 handler 为历史
+/// 契约真实路径为 /list/type/{page}/size/{size}（2 段参数）；既有 handler 为历史
 /// 字面路由设计的 3 元组 —— 以适配器复用其查询逻辑，不改动原函数。
 #[axum::debug_handler]
 #[allow(non_snake_case)]

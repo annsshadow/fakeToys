@@ -1,13 +1,13 @@
 ---
-title: refactor: O2OA 后端 Rust 改写
+title: refactor: OA 后端 Rust 改写
 type: refactor
 status: superseded
 date: 2026-08-03
 <!-- Superseded by: docs/archived-plans/2026-08-07-001-feat-oa4rust-4wave-realization-plan.md -->
-origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
+origin: docs/brainstorms/2026-08-03-oa-server-rust-rewrite-requirements.md
 ---
 
-# O2OA 后端 Rust 改写
+# OA 后端 Rust 改写
 
 ## Summary
 
@@ -17,7 +17,7 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 ## Problem Frame
 
-`o2server` 是 O2OA 的 Java 后端，57+ Maven 模块运行在 Jetty + OpenJPA 栈上，需要持续维护且技术栈锁定在 Java 生态。本次改写以「边运行边替换」策略逐步将模块迁移到 Rust 单体服务，第一个目标是认证模块——它是所有业务模块的基础依赖，替换成功后为后续模块提供可复用的 Rust 侧认证基础设施。
+`oa-server` 是 OA 的 Java 后端，57+ Maven 模块运行在 Jetty + OpenJPA 栈上，需要持续维护且技术栈锁定在 Java 生态。本次改写以「边运行边替换」策略逐步将模块迁移到 Rust 单体服务，第一个目标是认证模块——它是所有业务模块的基础依赖，替换成功后为后续模块提供可复用的 Rust 侧认证基础设施。
 
 ---
 
@@ -25,7 +25,7 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 **来自上游需求文档的溯源：**
 
-- **R1** — 扫描 `o2server/` 下全部 Maven 模块的 `pom.xml`，产出完整的模块依赖图谱（见 U1）
+- **R1** — 扫描 `oa-server/` 下全部 Maven 模块的 `pom.xml`，产出完整的模块依赖图谱（见 U1）
 - **R2** — 基于依赖图谱进行优先级排序，形成模块替换路线图（见 U1）
 - **R3** — 每个模块在落地文档中包含标准化卡片（见 U1）
 - **R4** — Rust 后端编译为单一进程单体服务（见 U2）
@@ -40,9 +40,9 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 - **R13** — 数据迁移脚本需在切换窗口期执行（切换窗口期定义为：低峰期时间段，具体时段根据业务特性确定），迁移完成后进行数据一致性校验，校验通过后才允许切换流量（见 U5）
 - **R14** — 每个模块的替换遵循四步流程，四步之间允许回滚（见 U5、U6）。四步流程定义为：1）数据迁移（U5 执行迁移脚本）→ 2）Rust 服务部署（U2/U3/U4 部署验证）→ 3）nginx 切流（U6 切换路由）→ 4）验证观察（U6 观察期）。
 - **R15** — 在 Rust 服务运行期间，Java 服务持续正常运行（见 U6）
-- **R16** — `docs/brainstorms/o2server-module-index.md` 作为跟踪清单（见 U1）
+- **R16** — `docs/brainstorms/oa-server-module-index.md` 作为跟踪清单（见 U1）
 
-**Origin actors:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 o2web）
+**Origin actors:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 oa-web）
 
 **Origin flows:** F1（模块梳理与优先级排序）、F2（Rust 服务独立开发与测试）、F3（数据迁移与流量切换）
 
@@ -52,11 +52,11 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 ## Scope Boundaries
 
-- 不修改前端 `o2web` 的任何代码，仅通过 nginx 前缀路由适配后端切换
+- 不修改前端 `oa-web` 的任何代码，仅通过 nginx 前缀路由适配后端切换
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行
 - 不包含 Rust 性能压测或与 Java 的基准对比
-- 不迁移 `o2web` 前端
+- 不迁移 `oa-web` 前端
 - 认证模块首批替换范围限定于 HTTP 接口层，定时任务（Quartz）和后台作业的迁移延后到后续模块
 
 ### Deferred to Follow-Up Work
@@ -64,7 +64,7 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 - 非认证模块的 Rust 实现（考勤、流程、CMS 等）
 - 定时任务/批处理框架的 Rust 迁移
 - 文件存储（本地/NAS/对象存储）的迁移方案
-- 前端 `o2web` 现代化
+- 前端 `oa-web` 现代化
 - 性能压测与基准对比
 
 ---
@@ -73,11 +73,11 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 ### Relevant Code and Patterns
 
-- **模块依赖结构**：`oa/o2server/pom.xml` 声明 57 个 Maven 模块，按 `x_base_core_project` → `x_*_core_entity` → `x_*_core_express` → `x_*_assemble_control` → `x_*_assemble_surface` → `x_*_service_processing` 的层级排列。认证模块（`x_organization_assemble_control`、`x_organization_assemble_authentication`）位于中层，依赖 `x_organization_core_entity` 和 `x_base_core_project`。
-- **前端 API 调用模式**：`oa/o2web/source/x_init/src/common/action.js` 定义通用 `get()` / `post()` 方法，统一从响应 JSON 中提取 `json.data` 字段。前端硬编码的认证相关路径包括 `/api/secret/check`（密码验证，来自 `x_program_init` 模块）和 `/api/person/*`（人员信息，来自 `x_organization_assemble_control` 模块）。这意味着 Rust 侧必须保持与 Java 侧完全一致的 JSON 响应结构——Java `ActionResult<T>` 实际包含 9 个字段：`data, type, message, date, spent, size, count, position, prompt`。
-- **Java Action 基类**：`oa/o2server/x_base_core_project/src/main/java/com/x/base/core/project/api/StandardJaxrsAction.java` 定义了统一的异常处理和响应包装逻辑，Rust 侧需要在中间件层复现这一行为。
+- **模块依赖结构**：`oa/oa-server/pom.xml` 声明 57 个 Maven 模块，按 `x_base_core_project` → `x_*_core_entity` → `x_*_core_express` → `x_*_assemble_control` → `x_*_assemble_surface` → `x_*_service_processing` 的层级排列。认证模块（`x_organization_assemble_control`、`x_organization_assemble_authentication`）位于中层，依赖 `x_organization_core_entity` 和 `x_base_core_project`。
+- **前端 API 调用模式**：`oa/oa-web/source/x_init/src/common/action.js` 定义通用 `get()` / `post()` 方法，统一从响应 JSON 中提取 `json.data` 字段。前端硬编码的认证相关路径包括 `/api/secret/check`（密码验证，来自 `x_program_init` 模块）和 `/api/person/*`（人员信息，来自 `x_organization_assemble_control` 模块）。这意味着 Rust 侧必须保持与 Java 侧完全一致的 JSON 响应结构——Java `ActionResult<T>` 实际包含 9 个字段：`data, type, message, date, spent, size, count, position, prompt`。
+- **Java Action 基类**：`oa/oa-server/x_base_core_project/src/main/java/com/x/base/core/project/api/StandardJaxrsAction.java` 定义了统一的异常处理和响应包装逻辑，Rust 侧需要在中间件层复现这一行为。
 - **认证模块结构**：`x_organization_assemble_control` 包含 `jaxrs/` 子目录下的多个 Action 类（如 `PersonAction`），使用 `@Path`、`@GET`、`@POST` 注解，继承 `StandardJaxrsAction`。
-- **部署方式**：当前系统通过 `oa/o2server/start_linux.sh` 启动，使用 bundled JRE，默认 4GB 堆内存，端口 20020。无 Docker 或 K8s 配置，原生裸机 + systemd 部署。
+- **部署方式**：当前系统通过 `oa/oa-server/start_linux.sh` 启动，使用 bundled JRE，默认 4GB 堆内存，端口 20020。无 Docker 或 K8s 配置，原生裸机 + systemd 部署。
 - **Swagger 覆盖率**：约 20%（11/55 模块），API 文档主要依赖源码阅读和 action JSON 文件。
 
 ### Institutional Learnings
@@ -131,7 +131,7 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 ## Output Structure
 
-    o2server-rust/
+    oa-server-rust/
     ├── Cargo.toml                 # workspace 根
     ├── crates/
     │   ├── shared/
@@ -166,17 +166,17 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 
 ### U1. 模块梳理与落地文档
 
-**Goal:** 扫描 `oa/o2server/` 下全部 Maven 模块的 `pom.xml`，产出 `docs/brainstorms/o2server-module-index.md`，包含模块依赖图谱、优先级排序和认证模块迁移策略。
+**Goal:** 扫描 `oa/oa-server/` 下全部 Maven 模块的 `pom.xml`，产出 `docs/brainstorms/oa-server-module-index.md`，包含模块依赖图谱、优先级排序和认证模块迁移策略。
 
 **Requirements:** R1, R2, R3, R16
 
 **Dependencies:** 无
 
 **Files:**
-- Create: `docs/brainstorms/o2server-module-index.md`
+- Create: `docs/brainstorms/oa-server-module-index.md`
 
 **Approach:**
-- 解析 `oa/o2server/pom.xml` 中的 `<modules>` 声明，提取全部 57+ 个模块名
+- 解析 `oa/oa-server/pom.xml` 中的 `<modules>` 声明，提取全部 57+ 个模块名
 - 对每个模块读取其 `pom.xml`，提取 `<dependencies>` 中的模块依赖关系
 - 构建有向依赖图：节点为模块，边为依赖方向
 - 按三个维度评分：依赖少（入度低）、业务清晰（已有文档或接口明确）、替换杠杆高（被依赖多）
@@ -187,7 +187,7 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 - Edge case: 遇到条件编译或父 POM 继承的依赖时，正确解析并记录
 
 **Verification:**
-- 新加入的开发者阅读 `docs/brainstorms/o2server-module-index.md` 后，能理解替换路线图和认证模块的定位
+- 新加入的开发者阅读 `docs/brainstorms/oa-server-module-index.md` 后，能理解替换路线图和认证模块的定位
 
 ---
 
@@ -200,13 +200,13 @@ origin: docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md
 **Dependencies:** 无
 
 **Files:**
-- Create: `o2server-rust/Cargo.toml`（workspace 根）
-- Create: `o2server-rust/crates/shared/Cargo.toml`
-- Create: `o2server-rust/crates/auth/Cargo.toml`
-- Create: `o2server-rust/src/main.rs`
-- Create: `o2server-rust/.env.example`
-- Create: `o2server-rust/README.md`
-- Create: `o2server-rust/migrations/`（sqlx-cli 初始化）
+- Create: `oa-server-rust/Cargo.toml`（workspace 根）
+- Create: `oa-server-rust/crates/shared/Cargo.toml`
+- Create: `oa-server-rust/crates/auth/Cargo.toml`
+- Create: `oa-server-rust/src/main.rs`
+- Create: `oa-server-rust/.env.example`
+- Create: `oa-server-rust/README.md`
+- Create: `oa-server-rust/migrations/`（sqlx-cli 初始化）
 
 **Approach:**
 - workspace 根 `Cargo.toml` 声明 `shared` 和 `auth` 两个成员 crate
@@ -248,11 +248,11 @@ main.rs
 **Dependencies:** U2
 
 **Files:**
-- Create: `o2server-rust/crates/shared/src/response.rs`
-- Create: `o2server-rust/crates/shared/src/error.rs`
-- Create: `o2server-rust/crates/shared/src/middleware.rs`
-- Create: `o2server-rust/crates/shared/src/db.rs`
-- Test: `o2server-rust/crates/shared/src/response.rs`（同一文件内测试）
+- Create: `oa-server-rust/crates/shared/src/response.rs`
+- Create: `oa-server-rust/crates/shared/src/error.rs`
+- Create: `oa-server-rust/crates/shared/src/middleware.rs`
+- Create: `oa-server-rust/crates/shared/src/db.rs`
+- Test: `oa-server-rust/crates/shared/src/response.rs`（同一文件内测试）
 
 **Approach:**
 - `response.rs`：定义 `ActionResult<T>` 结构体，序列化为 `{data, type, message, count, size}`，与 Java 侧完全一致
@@ -297,12 +297,12 @@ pub struct ActionResult<T> {
 **Dependencies:** U2, U3
 
 **Files:**
-- Create: `o2server-rust/crates/auth/src/lib.rs`
-- Create: `o2server-rust/crates/auth/src/secret.rs`
-- Create: `o2server-rust/crates/auth/src/person.rs`
-- Create: `o2server-rust/crates/auth/src/model.rs`
-- Test: `o2server-rust/crates/auth/src/secret.rs`
-- Test: `o2server-rust/crates/auth/src/person.rs`
+- Create: `oa-server-rust/crates/auth/src/lib.rs`
+- Create: `oa-server-rust/crates/auth/src/secret.rs`
+- Create: `oa-server-rust/crates/auth/src/person.rs`
+- Create: `oa-server-rust/crates/auth/src/model.rs`
+- Test: `oa-server-rust/crates/auth/src/secret.rs`
+- Test: `oa-server-rust/crates/auth/src/person.rs`
 
 **Approach:**
 - `secret.rs`：实现 `/api/secret/check` 端点，接收前端密码验证请求，返回与 Java 侧一致的响应格式
@@ -320,8 +320,8 @@ Axum Router
 ```
 
 **Patterns to follow:**
-- `oa/o2server/x_program_init/src/main/java/com/x/program/init/api/secret/SecretAction.java`（/api/secret/* 端点的实际位置）
-- `oa/o2server/x_organization_assemble_control/src/main/java/com/x/organization/assemble/control/api/person/PersonAction.java`
+- `oa/oa-server/x_program_init/src/main/java/com/x/program/init/api/secret/SecretAction.java`（/api/secret/* 端点的实际位置）
+- `oa/oa-server/x_organization_assemble_control/src/main/java/com/x/organization/assemble/control/api/person/PersonAction.java`
 
 **Test scenarios:**
 - Happy path: POST `/api/secret/check` 返回与 Java 侧一致的 `ActionResult` 结构
@@ -346,10 +346,10 @@ Axum Router
 **Dependencies:** U1（依赖模块梳理确认数据表范围）、U4（依赖 Rust 侧 schema 定义）
 
 **Files:**
-- Create: `o2server-rust/migrations/001_create_auth_tables.sql`
-- Create: `o2server-rust/migrations/002_seed_auth_data.sql`
-- Create: `o2server-rust/scripts/migrate_auth_data.py`
-- Create: `o2server-rust/scripts/verify_auth_data.py`
+- Create: `oa-server-rust/migrations/001_create_auth_tables.sql`
+- Create: `oa-server-rust/migrations/002_seed_auth_data.sql`
+- Create: `oa-server-rust/scripts/migrate_auth_data.py`
+- Create: `oa-server-rust/scripts/verify_auth_data.py`
 
 **Approach:**
 - `001_create_auth_tables.sql`：定义 Rust 侧认证模块所需的数据库表（用户、角色、组织），与 Java 侧 JPA 实体对应
@@ -390,7 +390,7 @@ Axum Router
 **Dependencies:** U4（认证模块上线）、U5（数据迁移完成）
 
 **Files:**
-- Create: `o2server-rust/deploy/nginx-auth-routes.conf`
+- Create: `oa-server-rust/deploy/nginx-auth-routes.conf`
 - Modify: （系统 nginx 配置，路径取决于部署环境）
 
 **Approach:**
@@ -415,7 +415,7 @@ location /api/ {
 
 **Patterns to follow:**
 - `docs/oa/deployment/linux.md` 中的 nginx 配置示例
-- `oa/o2server/start_linux.sh` 中的系统启动脚本模式
+- `oa/oa-server/start_linux.sh` 中的系统启动脚本模式
 
 **Test scenarios:**
 - Happy path: 请求 `/api/secret/check` 被路由到 Rust 服务，返回正确响应
@@ -435,7 +435,7 @@ location /api/ {
 - **Interaction graph:** Rust 认证服务接收前端直接发起的认证请求（登录、密码验证、人员查询）；Java 服务继续处理所有未迁移模块的请求。两个服务在认证模块切换期间互不调用。
 - **Error propagation:** Rust 服务中间件层统一处理 panic 和错误，输出与 Java 侧一致的 `ActionResult` 格式，前端无需区分后端来源。
 - **State lifecycle risks:** 认证模块数据在切换窗口期从 MySQL 迁移到 PostgreSQL，迁移完成后 Java 侧停止写入。回滚时通过 nginx 路由切回 Java，Java 侧数据保持原样。
-- **API surface parity:** 认证模块首批覆盖的 API 路径（`/api/secret/check`、`/api/person/*`）必须与 Java 侧的请求方法、响应结构和错误码完全一致。
+- **API surface 对齐:** 认证模块首批覆盖的 API 路径（`/api/secret/check`、`/api/person/*`）必须与 Java 侧的请求方法、响应结构和错误码完全一致。
 - **Unchanged invariants:** 未迁移模块的所有 API 路径和行为不受影响，继续由 Java 服务处理。
 
 ---
@@ -455,8 +455,8 @@ location /api/ {
 
 ## Documentation / Operational Notes
 
-- 模块梳理文档（`docs/brainstorms/o2server-module-index.md`）是所有后续模块替换的跟踪依据，每完成一个模块后更新状态
-- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/o2server/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
+- 模块梳理文档（`docs/brainstorms/oa-server-module-index.md`）是所有后续模块替换的跟踪依据，每完成一个模块后更新状态
+- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/oa-server/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
 - 四步流程：1）数据迁移 → 2）Rust 服务部署 → 3）nginx 切流 → 4）验证观察。每步之间允许回滚。
 - 切换窗口期：低峰期时间段（具体时段根据业务特性确定），操作流程为：低峰期 → 执行迁移脚本 → 一致性校验 → nginx 切流 → 观察 30 分钟 → 确认无误。
 - 回滚流程：nginx 路由切回 Java 服务，Rust 服务停止接收流量但不终止（便于调试）。
@@ -465,7 +465,7 @@ location /api/ {
 
 ## Sources & References
 
-- **Origin document:** [docs/brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md](../brainstorms/2026-08-03-o2server-rust-rewrite-requirements.md)
-- Related code: `oa/o2server/pom.xml`, `oa/o2server/x_organization_assemble_control/`, `oa/o2web/source/x_init/src/common/action.js`
+- **Origin document:** [docs/brainstorms/2026-08-03-oa-server-rust-rewrite-requirements.md](../brainstorms/2026-08-03-oa-server-rust-rewrite-requirements.md)
+- Related code: `oa/oa-server/pom.xml`, `oa/oa-server/x_organization_assemble_control/`, `oa/oa-web/source/x_init/src/common/action.js`
 - Related docs: `docs/oa/architecture.md`, `docs/oa/deployment/linux.md`
 - Related plans: `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md`

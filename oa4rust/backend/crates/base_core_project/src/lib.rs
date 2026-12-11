@@ -90,7 +90,7 @@ pub async fn sysresource_filepath(
 pub fn base_core_project_router() -> Router {
     Router::new()
         .route("/cache", post(cache_post))
-        // 前端（packages/apis index.ts:392-393）以 POST 触发刷新；o2server 侧
+        // 前端（packages/apis index.ts:392-393）以 POST 触发刷新；既有侧
         // 同一能力 GET/POST 均可。保留 GET 兼容既有调用方，补 POST 消除方法不一致。
         .route(
             "/cache/config/flush",

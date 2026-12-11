@@ -7,20 +7,20 @@ topic: oa4rust-final-gap-closure
 
 ## Summary
 
-修复阻碍 `cargo test` 通过的 portal 测试编译错误，补全 WeChat 模板消息发送和注册短信发送两个 stub，统一 processplatform_service_processing 和 cms_assemble_control 中"记录不存在"的响应格式，使 oa4rust 在所有功能和业务逻辑上完全代替 o2server。
+修复阻碍 `cargo test` 通过的 portal 测试编译错误，补全 WeChat 模板消息发送和注册短信发送两个 stub，统一 processplatform_service_processing 和 cms_assemble_control 中"记录不存在"的响应格式，使 oa4rust 在所有功能和业务逻辑上完全代替 oa-server。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册，核心业务逻辑与 Java o2server 高度对齐。但深度扫描揭示四个残余缺口：`portal/tests.rs` 引用了已重命名的函数导致测试套件编译失败；`auth/mpweixin.rs` 中的微信小程序模板消息发送仍是 stub；`personal/regist.rs` 中的注册短信发送仅有存库逻辑而未实际发送；processplatform_service_processing 和 cms_assemble_control 在记录不存在时返回 `Value::Null` 而非结构化的错误响应，与 Java 端行为不一致。这些缺口虽不影响主干编译（`cargo check` 通过），但阻塞测试验证并导致部分端点在找不到记录时返回结构不统一。
+oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册，核心业务逻辑与 Java oa-server 高度对齐。但深度扫描揭示四个残余缺口：`portal/tests.rs` 引用了已重命名的函数导致测试套件编译失败；`auth/mpweixin.rs` 中的微信小程序模板消息发送仍是 stub；`personal/regist.rs` 中的注册短信发送仅有存库逻辑而未实际发送；processplatform_service_processing 和 cms_assemble_control 在记录不存在时返回 `Value::Null` 而非结构化的错误响应，与 Java 端行为不一致。这些缺口虽不影响主干编译（`cargo check` 通过），但阻塞测试验证并导致部分端点在找不到记录时返回结构不统一。
 
 ---
 
 ## Actors
 
 - A1. **开发者**：修复测试编译错误、补全 stub、统一响应格式
-- A2. **前端 o2web**：依赖一致的错误响应结构，`Value::Null` 可能导致前端渲染异常
+- A2. **前端 oa-web**：依赖一致的错误响应结构，`Value::Null` 可能导致前端渲染异常
 - A3. **CI 流水线**：`cargo test --workspace` 必须全部通过
 - A4. **微信小程序用户**：需要模板消息发送功能用于业务通知
 
@@ -103,8 +103,8 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册，核心�
 - 短信发送仅实现基础 API 调用，不实现复杂模板管理和发送状态回调
 - 模板消息仅实现微信官方 API 调用，不实现消息队列和异步发送
 - 响应格式统一仅处理"记录不存在"场景，不修改其他业务的错误处理逻辑
-- 前端 o2web 的代码修改不在范围内
-- Java o2server 的代码修改不在范围内
+- 前端 oa-web 的代码修改不在范围内
+- Java oa-server 的代码修改不在范围内
 
 ### Deferred for later
 
@@ -115,7 +115,7 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册，核心�
 
 ### Outside this product's identity
 
-- 前端 o2web 的重写或现代化改造
+- 前端 oa-web 的重写或现代化改造
 - 独立的短信服务商 SDK 发布
 - Java 服务的永久下线决策
 
@@ -135,7 +135,7 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册，核心�
 - 微信小程序 API 密钥已通过环境变量配置（`MPWEXIN_APP_ID`、`MPWEXIN_APP_SECRET`）
 - 短信服务商 API 密钥已通过环境变量配置
 - 现有 `code_store` 机制支持短信发送扩展
-- 前端 o2web 对错误响应的结构有隐式依赖，新增错误格式需保持兼容
+- 前端 oa-web 对错误响应的结构有隐式依赖，新增错误格式需保持兼容
 
 ---
 

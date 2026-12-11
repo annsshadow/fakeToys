@@ -1,16 +1,16 @@
 ---
-title: fix: close all blocking gaps to production parity with o2server
+title: fix: close all blocking gaps to production 对齐 with oa-server
 type: fix
 status: completed
 date: 2026-08-19
 origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 ---
 
-# Fix: Close All Blocking Gaps to Production Parity with o2server
+# Fix: Close All Blocking Gaps to Production 对齐 with oa-server
 
 ## Summary
 
-基于对 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 的逐单元审计，Phase 2–4 存在 10 项阻塞项未关闭，涵盖静默空数据、认证生态缺口、BPMN 执行语义不完整、测试基础设施虚设、parity 套件深度不足、性能基线缺失。本计划以最小可行闭环为目标，按依赖顺序组织 10 个实现单元，在现有 crate 和脚本边界内补齐缺口，最终使 oa4rust 满足 DoD #1–#5 的出关条件。
+基于对 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 的逐单元审计，Phase 2–4 存在 10 项阻塞项未关闭，涵盖静默空数据、认证生态缺口、BPMN 执行语义不完整、测试基础设施虚设、对齐 套件深度不足、性能基线缺失。本计划以最小可行闭环为目标，按依赖顺序组织 10 个实现单元，在现有 crate 和脚本边界内补齐缺口，最终使 oa4rust 满足 DoD #1–#5 的出关条件。
 
 ---
 
@@ -24,11 +24,11 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 - **BPMN 执行语义残缺**：gateway fork 完全缺失；timer 无持久化/取消/周期调度；测试全为 mock pool 路由可达性。
 - **CMS 假成功泛滥**：312 个 handler 中 164 个静默返回 `Value::Bool(true)`，无 DB 操作。
 - **分布式替代未完成**：auth_token_threshold 表轮询未被事件驱动替代；`check_token_threshold` 为死代码 stub。
-- **parity 测试深度不足**：785 条测试仅断言路由不返回 404，不验证行为契约。
+- **对齐 测试深度不足**：785 条测试仅断言路由不返回 404，不验证行为契约。
 - **性能基线全 TBD**：压测脚本存在但未执行，文档无实际数据。
 - **进度口径不完整**：gen_inventory.py 有 null 计数，但无 db_touch_rate 真实化率指标。
 
-这些缺口直接导致 DoD 五项条件均未完全满足，o4rust 尚未达到"可生产接管 oa/o2server"的程度。
+这些缺口直接导致 DoD 五项条件均未完全满足，o4rust 尚未达到"可生产接管 oa/oa-server"的程度。
 
 ---
 
@@ -47,7 +47,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 - R2. 核心模块（auth/org/processplatform/cms/portal/query）handler 级功能测试 ≥ 95%，且测试连真实库验证数据（非仅路由可达）。
 - R3. `Value::Null` 从 198 处归零；`auth_token_threshold` 表轮询被事件驱动替代；`check_token_threshold` 死代码修复或删除。
 - R4. 认证生态闭环：LDAP 接入登录流程 + two_factor 绕过修复；BPMN gateway fork 实现 + timer 持久化；CMS 核心路径 stub 归零。
-- R5. parity 套件从"路由存在性检查"升级为"行为契约验证"；性能基线文档填充实际压测数据；gen_inventory 增加 db_touch_rate 指标。
+- R5. 对齐 套件从"路由存在性检查"升级为"行为契约验证"；性能基线文档填充实际压测数据；gen_inventory 增加 db_touch_rate 指标。
 
 **Origin actors:** 系统管理员、终端用户、审计员  
 **Origin flows:** F1 登录认证、F2 流程发起/流转、F3 CMS 发布/查询  
@@ -100,7 +100,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 - **Value::Null 消除策略**：在 `crates/shared/src/response.rs` 中新增 `row_opt_json` 和 `option_to_json` 两个 helper，统一将 `Option<T>` 序列化为 `Value::Object`（省略 None 字段）而非 `Value::Null`。按 crate 分批替换，每批一个 crate，保持 PR 原子性。
 - **auth_token_threshold 替代策略**：不删除现有 `broadcast_logout` DB 查询逻辑，而是在 `SessionManager::new()` 中启动 tokio 间隔任务（默认 60s），定期全量扫描 `auth_token_threshold` 表，对每个有过期 session 的用户调用 `broadcast_logout`。`check_token_threshold` 死代码同步修复为实际逻辑。
 - **BPMN timer 持久化策略**：新增 `x_timer_job` 表，`TimerRegistry::start()` 注册时 INSERT，进程重启时从 DB 恢复。不引入新的外部依赖，复用现有 pool + dialect 抽象。
-- **parity 测试升级策略**：在 `parity_test!` 宏中增加断言层级：对已知业务路径（如 login 返回 token、list 返回数组），构造合法请求体后断言返回 2xx 且响应体含必要字段。对未知路径保持现有 404 检查。不生成 100% 行为契约（工作量过大），只升级 Top 100 高频路由。
+- **对齐 测试升级策略**：在 `alignment_test!` 宏中增加断言层级：对已知业务路径（如 login 返回 token、list 返回数组），构造合法请求体后断言返回 2xx 且响应体含必要字段。对未知路径保持现有 404 检查。不生成 100% 行为契约（工作量过大），只升级 Top 100 高频路由。
 
 ---
 
@@ -120,10 +120,10 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 ### Deferred to Implementation
 
 - **Q: 各 crate Value::Null 替换的具体 SQL 查询细节？**  
-  A: 取决于实际 handler 的业务逻辑，由 implementer 在 Phase 2 执行时根据 o2server Java 源码或业务文档补全。
+  A: 取决于实际 handler 的业务逻辑，由 implementer 在 Phase 2 执行时根据 oa-server Java 源码或业务文档补全。
 
 - **Q: CMS 164 个 stub handler 中，哪些优先级最高？**  
-  A: 参照 `docs/audits/o2server-parity-report.json` 中高频 @Path 排序，由 implementer 在 U4 执行时按出现频次裁剪。
+  A: 参照 `docs/audits/interface-alignment-report.json` 中高频 @Path 排序，由 implementer 在 U4 执行时按出现频次裁剪。
 
 ---
 
@@ -154,14 +154,14 @@ crates/
   cms_assemble_control/
     src/
       lib.rs              ← 164 个 stub 真实化（按业务域分批）
-  parity/
+  对齐/
     src/
-      lib.rs              ← 升级 parity_test! 宏断言逻辑
+      lib.rs              ← 升级 alignment_test! 宏断言逻辑
       generated_tests.rs  ← 升级 Top 100 高频路由断言
 scripts/
   gen_inventory.py       ← 新增 db_touch_rate 指标
 tests/
-  parity_suite.rs        ← 保留，升级为行为契约 runner
+  alignment_suite.rs        ← 保留，升级为行为契约 runner
 docs/
   performance-baseline.md ← 填充实际压测数据
 ```
@@ -180,7 +180,7 @@ flowchart TD
     U1 --> U5["U5: CMS 164 stub 真实化"]
     U3 --> U6["U6: LDAP 接入登录 + two_factor 修复"]
     U6 --> U7["U7: OAuth2/OIDC 标准协议"]
-    U1 --> U8["U8: parity 测试行为契约升级"]
+    U1 --> U8["U8: 对齐 测试行为契约升级"]
     U1 --> U9["U9: 性能基线填充"]
     U1 --> U10["U10: gen_inventory db_touch_rate"]
 ```
@@ -371,7 +371,7 @@ flowchart TD
 - Integration: 含 gateway_fork + gateway_join 的流程端到端跑通
 
 **Verification:**
-- `gateway_fork` 路由注册成功（parity 测试不报 404）
+- `gateway_fork` 路由注册成功（对齐 测试不报 404）
 - timer 重启后恢复测试通过
 - `cargo test --workspace -p processplatform_service_processing` 全绿
 
@@ -471,31 +471,31 @@ flowchart TD
 
 **Verification:**
 - `cargo test --workspace -p auth` 中 OIDC 相关测试全绿
-- 路由注册成功（parity 测试不报 404）
+- 路由注册成功（对齐 测试不报 404）
 
 ---
 
-### U8. parity 测试从路由存在性升级为行为契约验证
+### U8. 对齐 测试从路由存在性升级为行为契约验证
 
-**Goal:** 将 parity 套件从"断言非 404"升级为"断言返回 2xx + 必要响应体字段"。
+**Goal:** 将 对齐 套件从"断言非 404"升级为"断言返回 2xx + 必要响应体字段"。
 
 **Requirements:** R5
 
 **Dependencies:** U1
 
 **Files:**
-- Modify: `crates/parity/src/lib.rs`
-- Modify: `crates/parity/src/generated_tests.rs`
-- Modify: `tests/parity_suite.rs`
+- Modify: `crates/alignment/src/lib.rs`
+- Modify: `crates/alignment/src/generated_tests.rs`
+- Modify: `tests/alignment_suite.rs`
 
 **Approach:**
-1. 在 `parity_test!` 宏中增加 `behavior` 参数：
+1. 在 `alignment_test!` 宏中增加 `behavior` 参数：
    - `behavior: "route_exists"` → 现有 404 检查（保持向后兼容）
    - `behavior: "login_returns_token"` → 断言 2xx + 响应体含 `token` 字段
    - `behavior: "list_returns_array"` → 断言 2xx + 响应体 `success=true` + `data` 为数组
-2. 对 Top 100 高频路由（参照 `docs/audits/o2server-parity-report.json` 排序），从 `route_exists` 升级为具体 behavior。
+2. 对 Top 100 高频路由（参照 `docs/audits/interface-alignment-report.json` 排序），从 `route_exists` 升级为具体 behavior。
 3. 其余 685 条路由保持 `route_exists`。
-4. `tests/parity_suite.rs` 从 placeholder 改为实际 runner，输出测试报告（通过/失败/缺失路由数）。
+4. `tests/alignment_suite.rs` 从 placeholder 改为实际 runner，输出测试报告（通过/失败/缺失路由数）。
 
 **Test scenarios:**
 - Happy path: login 路由 → 200 + 响应体含 token
@@ -504,7 +504,7 @@ flowchart TD
 - Missing route: 路由不存在 → 404，标记为 MissingRoute
 
 **Verification:**
-- `cargo test -p parity` 输出：785 个测试，X 个 route_exists 通过，Y 个 behavior 验证通过，Z 个 MissingRoute/WrongStatus
+- `cargo test -p alignment` 输出：785 个测试，X 个 route_exists 通过，Y 个 behavior 验证通过，Z 个 MissingRoute/WrongStatus
 - 无回归：现有 404 检查逻辑保留
 
 ---
@@ -520,13 +520,13 @@ flowchart TD
 **Files:**
 - Modify: `docs/performance-baseline.md`
 - Modify: `scripts/benchmark.py`
-- Modify: `scripts/compare_o2server.py`
+- Modify: `scripts/compare_oa-server.py`
 
 **Approach:**
 1. 启动 oa4rust + PostgreSQL 测试环境。
 2. 执行 `scripts/benchmark.py`，覆盖 login、work-start、cms 三个场景，收集 QPS/P50/P95/P99。
 3. 将实际数据填入 `docs/performance-baseline.md` 的表格。
-4. 若 o2server Java 服务可用，执行 `scripts/compare_o2server.py` 进行 Rust vs Java 对比。
+4. 若 oa-server Java 服务可用，执行 `scripts/compare_oa-server.py` 进行 Rust vs Java 对比。
 
 **Test scenarios:**
 - Happy path: benchmark.py 成功执行 → 输出 JSON 报告含 QPS/P50/P95/P99
@@ -577,7 +577,7 @@ flowchart TD
 - **Interaction graph:** U1 修改 `shared::testing`，影响所有 crate 的测试入口；U2 修改 `shared::response`，影响所有 handler 的 JSON 序列化；U3 修改 `shared::session`，影响所有登录/会话相关流程。
 - **Error propagation:** U3 的 `check_token_threshold` 从硬编码 true 改为实际查询，可能在新用户首次创建 session 时因 DB 查询延迟增加 1-2ms；需确保错误处理不阻塞 session 创建。
 - **State lifecycle risks:** U4 的 timer 持久化引入新表 `x_timer_job`，需在 migrations 中定义 schema 并确保与现有 `x_work` 表的外键一致性。
-- **API surface parity:** U7 新增 OIDC 路由，不影响现有 auth router 的其他路由；U6 修改 login handler 的调用顺序（LDAP 优先），不改变返回格式。
+- **API surface 对齐:** U7 新增 OIDC 路由，不影响现有 auth router 的其他路由；U6 修改 login handler 的调用顺序（LDAP 优先），不改变返回格式。
 - **Integration coverage:** U1 的关键路径连库测试覆盖了 login → validate_session → logout 完整链路，是其他单元验证的基座。
 - **Unchanged invariants:** ActionResult<T> 9 字段、RBAC 权限模型、双池架构（ControlPool + raw Pool）、Extension<Pool> 注入方式均不改变。
 
@@ -590,7 +590,7 @@ flowchart TD
 | Value::Null 替换引入序列化行为变更 | Medium | High | 每 crate 单独 PR，集成测试验证响应体结构 |
 | LDAP 接入导致登录延迟增加 | Medium | Medium | LDAP 连接超时设置 2s，失败立即回退 DB 认证 |
 | timer 持久化表 schema 与现有约定冲突 | Low | Medium | 复用现有 `x_*` 命名约定，migration 前 review 表结构 |
-| gateway_fork 实现与 o2server Java 行为不一致 | Medium | High | 参照 `docs/audits/o2server-parity-report.json` 中的 gateway 路径定义验收用例 |
+| gateway_fork 实现与 oa-server Java 行为不一致 | Medium | High | 参照 `docs/audits/interface-alignment-report.json` 中的 gateway 路径定义验收用例 |
 | OIDC 实现过于简化，无法覆盖真实场景 | Medium | Medium | 明确标注为最小可行实现，复杂场景（PKCE、refresh token）作为后续迭代 |
 
 ---
@@ -609,7 +609,7 @@ flowchart TD
 
 ### Phase 3（第 5–6 周）：认证生态 + 验证升级
 - U7：OAuth2/OIDC 标准协议
-- U8：parity 测试行为契约升级
+- U8：对齐 测试行为契约升级
 
 ### Phase 4（第 7 周）：基线 + 口径收尾
 - U9：性能基线填充
@@ -638,7 +638,7 @@ flowchart TD
 
 - **Origin document:** `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md`
 - Related code: `crates/shared/src/session.rs`, `crates/auth/src/lib.rs`, `crates/processplatform_service_processing/src/lib.rs`
-- Related audits: `docs/audits/o2server-parity-report.json`
+- Related audits: `docs/audits/interface-alignment-report.json`
 - Institutional learning: `docs/solutions/2026-08-18-sql-dialect-abstraction.md`
 
 ---
@@ -654,7 +654,7 @@ flowchart TD
 - U4 BPMN gateway_fork + timer 持久化：bpmn_process 集成场景覆盖 agree/transfer/return/disagree 全语义
 - U6 LDAP 接入登录流程 + two_factor 绕过修复：ldap crate + auth/ldap_auth.rs；提交 3b718b8d
 - U7 OAuth2/OIDC 标准协议：`crates/auth/src/oidc.rs` 在档，JWT 验证修复（3b718b8d）
-- U8 parity 行为契约验证升级：`tests/behavior_comparison/`（endpoints.rs 1012 端点定义 + comparator + allowlist）
+- U8 对齐 行为契约验证升级：`tests/behavior_comparison/`（endpoints.rs 1012 端点定义 + comparator + allowlist）
 - U9 性能基线填充：`oa4rust/docs/performance-baseline.md` 在档，login P99 优化（948b33d1）
 - U10 gen_inventory db_touch_rate 指标：`scripts/measure_routed_db_touch.py` + report 在档
 

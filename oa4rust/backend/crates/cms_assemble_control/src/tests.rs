@@ -25,7 +25,7 @@ fn test_action_result_success_serialization() {
 }
 
 #[test]
-fn form_definition_roundtrips_o2oa_fields_without_loss() {
+fn form_definition_roundtrips_definition_fields_without_loss() {
     let definition = json!({
         "pcData": {
             "json": {
@@ -170,7 +170,7 @@ async fn test_get_data_document_id_array_data() {
     let pool = build_test_pool();
     let app = crate::cms_assemble_control_router(pool);
 
-    // o2server DataAction：array/data 为 POST（ActionUpdateArrayDataWithDocument）
+    // DataAction：array/data 为 POST（ActionUpdateArrayDataWithDocument）
     let response = app
         .oneshot(
             Request::builder()
@@ -422,7 +422,7 @@ async fn test_document_soft_delete() {
         return;
     }
 
-    // o2server ActionDeleteWithDocument 语义：删除的是文档数据（字段行），
+    // ActionDeleteWithDocument 语义：删除的是文档数据（字段行），
     // 而非文档实体；且需要文档编辑者会话（IDOR 门禁）。
     let owner = "test-doc-softdelete-owner";
     let doc_id = "test-doc-softdelete-001";
@@ -634,7 +634,7 @@ mod tests {
     }
 
     // ── cms/assemble/control/* 斜杠路径家族路由注册 ─────────────────────────
-    // 这 4 条是前端 o2server 斜杠口径调用、此前未注册（桌面契约守卫 KNOWN_BACKEND_GAPS）的端点；
+    // 这 4 条是前端斜杠口径调用、此前未注册（桌面契约守卫 KNOWN_BACKEND_GAPS）的端点；
     // 现在补齐真实 list handler，此测试锁定"已注册"（非 404），DB 缺数据时返回 500/200 而非 404。
     async fn get_status(app: &axum::Router, uri: &str) -> StatusCode {
         app.clone()

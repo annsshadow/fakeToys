@@ -1,19 +1,19 @@
 ---
 date: 2026-08-03
-topic: o2server-rust-rewrite
+topic: oa-server-rust-rewrite
 ---
 
-# O2OA 后端 Rust 改写
+# OA 后端 Rust 改写
 
 ## Summary
 
-将 O2OA 后端（`o2server`）从 Java/Maven 逐步迁移到 Rust，前端保持不变。采用「边运行边替换」策略，以单体服务形态运行 Rust 后端，通过 nginx 或等价反向代理前缀路由接入，数据迁移采用一次性切换窗口。第一步产出模块梳理与落地文档，作为后续逐模块替换的实施依据和跟踪清单。
+将 OA 后端（`oa-server`）从 Java/Maven 逐步迁移到 Rust，前端保持不变。采用「边运行边替换」策略，以单体服务形态运行 Rust 后端，通过 nginx 或等价反向代理前缀路由接入，数据迁移采用一次性切换窗口。第一步产出模块梳理与落地文档，作为后续逐模块替换的实施依据和跟踪清单。
 
 ---
 
 ## Problem Frame
 
-`o2server` 是 O2OA 的 Java 后端，包含 57+ Maven 模块，是整套 OA 系统的核心。Java 运行时（Jetty + OpenJPA + H2/MySQL）需要持续维护，长期技术栈锁定在 Java 生态。技术探索的目标是验证 Rust 作为企业后端服务语言的可维护性和工程可行性，以单体服务形态逐步替代各 Java 模块，降低长期运行成本和依赖复杂度。
+`oa-server` 是 OA 的 Java 后端，包含 57+ Maven 模块，是整套 OA 系统的核心。Java 运行时（Jetty + OpenJPA + H2/MySQL）需要持续维护，长期技术栈锁定在 Java 生态。技术探索的目标是验证 Rust 作为企业后端服务语言的可维护性和工程可行性，以单体服务形态逐步替代各 Java 模块，降低长期运行成本和依赖复杂度。
 
 目前缺乏面向改写的全局模块依赖梳理，没有明确的模块替换优先级和落地跟踪机制，这是启动改写前必须解决的前提。
 
@@ -21,7 +21,7 @@ topic: o2server-rust-rewrite
 
 ## Terminology
 
-- **Maven 模块**：`o2server/` 下的 Java 技术单元，以 `pom.xml` 为单位，共 57+ 个，是模块梳理和优先级排序的基本单位。
+- **Maven 模块**：`oa-server/` 下的 Java 技术单元，以 `pom.xml` 为单位，共 57+ 个，是模块梳理和优先级排序的基本单位。
 - **业务域**：按功能边界划分的逻辑域（如组织、考勤、流程），用于 Rust 侧 crate 划分的依据。
 - **迁移模块**：本需求中「模块替换」的基本粒度，与 Maven 模块的映射关系（1:1 或 N:1）在模块梳理阶段确定。
 
@@ -31,7 +31,7 @@ topic: o2server-rust-rewrite
 
 - A1. 开发者（单人）：负责模块梳理、Rust 编码、数据迁移和部署切换的全流程。
 - A2. 现有 Java 后端：改写过程中持续运行的服务，作为 Rust 模块替换前的稳定依赖源。
-- A3. 前端 `o2web`：通过 nginx 或等价反向代理访问后端，对后端实现无感知，只关心 URL 前缀路由规则。
+- A3. 前端 `oa-web`：通过 nginx 或等价反向代理访问后端，对后端实现无感知，只关心 URL 前缀路由规则。
 
 ---
 
@@ -40,8 +40,8 @@ topic: o2server-rust-rewrite
 - F1. 模块梳理与优先级排序
   - **Trigger:** 启动改写项目
   - **Actors:** A1
-  - **Steps:** 扫描所有 `o2server` Maven 模块的 pom.xml 依赖关系 → 构建模块依赖图谱 → 按「依赖少、业务清晰、替换杠杆高」排序 → 确定模块替换优先级
-  - **Outcome:** 产出 `docs/brainstorms/o2server-module-index.md`（模块梳理与落地文档），包含模块列表、依赖关系、替换优先级和每模块迁移策略
+  - **Steps:** 扫描所有 `oa-server` Maven 模块的 pom.xml 依赖关系 → 构建模块依赖图谱 → 按「依赖少、业务清晰、替换杠杆高」排序 → 确定模块替换优先级
+  - **Outcome:** 产出 `docs/brainstorms/oa-server-module-index.md`（模块梳理与落地文档），包含模块列表、依赖关系、替换优先级和每模块迁移策略
   - **Covered by:** R1, R2
 
 - F2. Rust 服务独立开发与测试
@@ -70,8 +70,8 @@ topic: o2server-rust-rewrite
 ## Requirements
 
 **模块梳理与落地文档**
-- R1. 扫描 `o2server/` 下全部 Maven 模块的 `pom.xml`，产出完整的模块依赖图谱，覆盖所有 57+ 模块及其依赖方向。
-- R2. 基于依赖图谱，按「依赖少、业务清晰、替换杠杆高」三个维度对模块进行优先级排序，形成模块替换路线图，输出到 `docs/brainstorms/o2server-module-index.md`。
+- R1. 扫描 `oa-server/` 下全部 Maven 模块的 `pom.xml`，产出完整的模块依赖图谱，覆盖所有 57+ 模块及其依赖方向。
+- R2. 基于依赖图谱，按「依赖少、业务清晰、替换杠杆高」三个维度对模块进行优先级排序，形成模块替换路线图，输出到 `docs/brainstorms/oa-server-module-index.md`。
 - R3. 每个模块在落地文档中包含一张标准化卡片，记录：模块名、职责描述、核心对外接口摘要、依赖的其他模块列表、对应的数据库表（如可识别）、替换优先级、迁移策略备注。模块依赖关系以表格形式呈现（至少包含模块名、依赖列表、被依赖列表三列）；优先级排序需注明「依赖少、业务清晰、替换杠杆高」三个维度的评分规则。
 
 **Rust 项目初始化和架构**
@@ -95,13 +95,13 @@ topic: o2server-rust-rewrite
 - R15. 在 Rust 服务运行期间，Java 服务持续正常运行，承担未迁移模块的请求处理。
 
 **可追溯性**
-- R16. `docs/brainstorms/o2server-module-index.md` 作为跟踪清单，记录每个模块的替换状态（待迁移 / 迁移中 / 已完成 / 已下线）。
+- R16. `docs/brainstorms/oa-server-module-index.md` 作为跟踪清单，记录每个模块的替换状态（待迁移 / 迁移中 / 已完成 / 已下线）。
 
 ---
 
 ## Acceptance Examples
 
-- AE1. **Covers R1, R2.** 扫描完成所有 `o2server` 模块的 `pom.xml` 后，落地文档中包含 57+ 个模块条目，每个条目标注了直接依赖的模块列表和优先级排序，开发者能通过文档看出替换顺序。
+- AE1. **Covers R1, R2.** 扫描完成所有 `oa-server` 模块的 `pom.xml` 后，落地文档中包含 57+ 个模块条目，每个条目标注了直接依赖的模块列表和优先级排序，开发者能通过文档看出替换顺序。
 - AE2. **Covers R9, R10.** 将考勤模块迁移到 Rust 后，前端访问考勤相关接口的 URL 路径保持不变（如仍为 `/api/x_attendance_*`），nginx 内部将请求路由到 Rust 服务，前端页面无需任何代码改动，功能正常。
 - AE3. **Covers R12, R14.** 组织管理模块切换时，迁移脚本成功将 Java 侧 MySQL 中组织相关数据导入 Rust 侧数据库，校验通过后切流，Java 侧组织模块停止接收写入请求，整个过程可回滚至切流前状态。
 
@@ -119,11 +119,11 @@ topic: o2server-rust-rewrite
 
 ## Scope Boundaries
 
-- 不修改前端 `o2web` 的任何代码，仅通过 URL 前缀路由适配后端切换。
+- 不修改前端 `oa-web` 的任何代码，仅通过 URL 前缀路由适配后端切换。
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口。
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行。
 - 不包含 Rust 性能压测或与 Java 的基准对比，可行性验证通过功能正确性和可维护性来判断。
-- 不迁移 `o2web` 前端，该部分保持现状，后续独立评估是否需要现代化。
+- 不迁移 `oa-web` 前端，该部分保持现状，后续独立评估是否需要现代化。
 
 ---
 

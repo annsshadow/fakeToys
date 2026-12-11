@@ -88,7 +88,7 @@ pub async fn get(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // xadmin 是 O2OA 内置超级管理员，非数据库 person 记录；o2server 侧返回虚拟详情
+    // xadmin 是内置超级管理员，非数据库 person 记录；后端侧返回虚拟详情
     // （实测基准见 docs/audits/2026-08-24-001-behavior-compare-first-run.md），此处对齐该语义。
     if flag == "xadmin" {
         let data = Value::Object(serde_json::Map::from_iter([
@@ -104,11 +104,11 @@ pub async fn get(
             ("employee".to_string(), Value::String("xadmin".to_string())),
             (
                 "distinguishedName".to_string(),
-                Value::String("xadmin@o2oa@P".to_string()),
+                Value::String("xadmin@oa4rust@P".to_string()),
             ),
             (
                 "mail".to_string(),
-                Value::String("xadmin@o2oa.net".to_string()),
+                Value::String("xadmin@oa4rust.net".to_string()),
             ),
             ("weixin".to_string(), Value::String(String::new())),
             ("qq".to_string(), Value::String(String::new())),

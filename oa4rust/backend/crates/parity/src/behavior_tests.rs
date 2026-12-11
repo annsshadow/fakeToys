@@ -119,7 +119,7 @@ parity_test!(
 );
 
 // oauth/name/{provider} with an unconfigured provider correctly answers the
-// O2OA error envelope (400, no `data` field) — no offline provider can mint a
+// Error envelope (400, no `data` field) — no offline provider can mint a
 // token, so this sibling of oauth_4/5/7 asserts route existence only.
 parity_test!(
     crate: auth,

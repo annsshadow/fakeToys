@@ -14,7 +14,7 @@ origin: docs/brainstorms/2026-08-11-oa4rust-full-gap-closure-requirements.md
 
 ## Problem Frame
 
-oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026-08-11 深度审计揭示：端点路由层面的"存在"不等于业务逻辑对齐。认证模块缺少 locked/banned/passwordExpired 安全检查，双因素登录采用单请求合并模式而非 Java 的两阶段流程，check_token 端点缺乏管理员鉴权且返回结构不符，safe_logout 缺失多实例广播，switch_user 响应字段残缺。个人模块完全缺失电子签名和头像端点。correlation 和 hotpic 模块的 delete handler 返回 `Value::Null` 而非符合 Java 契约的对象。PersonInfo 仅有 3 个字段而 Java Person 有 10+ 字段。LDAP 集成和批量查询功能完全缺失。这些差距导致前端 o2web 无法正常联调，外部系统集成时行为不一致。
+oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026-08-11 深度审计揭示：端点路由层面的"存在"不等于业务逻辑对齐。认证模块缺少 locked/banned/passwordExpired 安全检查，双因素登录采用单请求合并模式而非 Java 的两阶段流程，check_token 端点缺乏管理员鉴权且返回结构不符，safe_logout 缺失多实例广播，switch_user 响应字段残缺。个人模块完全缺失电子签名和头像端点。correlation 和 hotpic 模块的 delete handler 返回 `Value::Null` 而非符合 Java 契约的对象。PersonInfo 仅有 3 个字段而 Java Person 有 10+ 字段。LDAP 集成和批量查询功能完全缺失。这些差距导致前端 oa-web 无法正常联调，外部系统集成时行为不一致。
 
 ## Context & Research
 
@@ -53,7 +53,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 ## Scope Boundaries
 
 - 仅补全 oa4rust 与 Java OA 的业务逻辑差距，不修改 Java 端代码
-- 前端 o2web 的修改不在范围内
+- 前端 oa-web 的修改不在范围内
 - LDAP 仅用于认证，不实现 LDAP 用户自动同步
 - 批量查询端点仅实现核心的 list 变体（按 ID 列表查询），不实现深度递归查询
 - 授权管理仅实现 personal 模块下的 empower 端点
@@ -147,7 +147,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 ## Scope Boundaries
 
 - 仅补全 oa4rust 与 Java OA 的业务逻辑差距，不修改 Java 端代码
-- 前端 o2web 的修改不在范围内
+- 前端 oa-web 的修改不在范围内
 - LDAP 仅用于认证，不实现 LDAP 用户自动同步
 - 批量查询端点仅实现核心的 list 变体（按 ID 列表查询），不实现深度递归查询
 - 授权管理仅实现 personal 模块下的 empower 端点
@@ -163,7 +163,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 
 ### Outside this product's identity
 
-- 前端 o2web 的重写或现代化改造
+- 前端 oa-web 的重写或现代化改造
 - 独立的 OAuth 提供商 SDK 发布
 - Java 服务的永久下线决策
 
@@ -565,7 +565,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 - **Interaction graph：** U1-U3 扩展 auth crate，影响 auth/lib.rs 的 router 组装；U4-U6 扩展 person crate，影响个人设置相关前端流程；U7 扩展 express crate，影响批量查询 API；U8 扩展 ldap crate，影响认证流程；U9 扩展 empower crate，影响授权管理端点集成；U10 修复 correlation/hotpic crate 的 null 桩
 - **Error propagation：** 新增认证端点需正确传递 AppError（Unauthorized/Forbidden/Internal），中间件层自动转换为 HTTP 状态码
 - **State lifecycle risks：** 安全注销需确保 SessionManager 的 session 移除是原子操作，避免并发注销导致 session 残留
-- **API surface parity：** 新增端点需保持与 Java 端的响应结构一致（ActionResult<T> 9 字段），确保前端 o2web 无需适配
+- **API surface 对齐：** 新增端点需保持与 Java 端的响应结构一致（ActionResult<T> 9 字段），确保前端 oa-web 无需适配
 - **Integration coverage：** U7 行为对比测试是全量回归的安全网，确保新增端点与 Java 端行为等效
 - **Unchanged invariants：** ActionResult<T> 9 字段结构不变；PermissionRegistry 扩展（新增路径注册）。SessionManager 需新增 `remove_sessions_by_person` 方法（U1 包含此修改）。
 
@@ -579,7 +579,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 | empower 数据表 x_empower schema 缺失 | Medium | Medium | 在 migrations 目录确认 x_empower 表已存在；迁移脚本需幂等 |
 | 批量查询端点无认证时并发安全 | Low | Medium | 数据库 UNIQUE 约束 + 应用层预检查，并发时由 DB 约束兜底 |
 | 数据库迁移失败导致服务中断 | Low | High | 迁移脚本需幂等；先执行迁移验证再切换 |
-| 响应结构变化导致前端 o2web 渲染异常 | Medium | Medium | 保持 ActionResult<T> 9 字段结构一致，所有端点返回相同结构 |
+| 响应结构变化导致前端 oa-web 渲染异常 | Medium | Medium | 保持 ActionResult<T> 9 字段结构一致，所有端点返回相同结构 |
 
 ## Documentation / Operational Notes
 

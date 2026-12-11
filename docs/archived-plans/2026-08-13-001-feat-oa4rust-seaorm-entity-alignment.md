@@ -10,7 +10,7 @@ origin: 延续 oa4rust block_on 反模式清除与 AI/BBS/CMS 实体对账工作
 
 ## Summary
 
-延续 oa4rust 对 O2OA（oa/o2server）的 Rust 重写工作。在清除 `tokio::runtime::Handle::current().block_on(shared::db::create_sea_orm_pool())` 反模式（此前已完成，但遗留 8 个路由被错误 transform 清空、AI/BBS 实体映射偏差）的基础上，本阶段系统性消除了 **SeaORM 实体 `table_name` 与已部署 PostgreSQL 表之间的全部对账缺口**，使所有已注册的 SeaORM `list` 端点在运行时不再 500。
+延续 oa4rust 对 OA（oa/oa-server）的 Rust 实现工作。在清除 `tokio::runtime::Handle::current().block_on(shared::db::create_sea_orm_pool())` 反模式（此前已完成，但遗留 8 个路由被错误 transform 清空、AI/BBS 实体映射偏差）的基础上，本阶段系统性消除了 **SeaORM 实体 `table_name` 与已部署 PostgreSQL 表之间的全部对账缺口**，使所有已注册的 SeaORM `list` 端点在运行时不再 500。
 
 ## Problem Frame
 
@@ -40,11 +40,11 @@ oa4rust 使用 `*_core_entity` crate 定义 SeaORM 实体（`#[sea_orm(table_nam
 - `migrations/030_add_missing_columns_core_entity.sql` — 补齐 `x_script`/`x_org_group`/`x_org_identity` 缺失列
 - `migrations/031_add_type_column_org_identity.sql` — 补齐 `x_org_identity.type_`
 - 实体改动：`crates/calendar_core_entity/src/entities/cal_calendar.rs`、`crates/organization_core_entity/src/entities/org_definition.rs`、`org_identity.rs` 增加 `column_name = "type_"`
-- `scripts/parity_sweep.sh` — 可复用的端到端点对账回归闸门（登录 + 41 个 list 端点断言 `type=="success"`，任一失败非零退出）
+- `scripts/alignment_sweep.sh` — 可复用的端到端点对账回归闸门（登录 + 41 个 list 端点断言 `type=="success"`，任一失败非零退出）
 
 ## Verification
 
-`bash scripts/parity_sweep.sh`（携带缓存 TOKEN）结果：**0 failure(s) / 41 endpoint(s) — PARITY OK**。
+`bash scripts/alignment_sweep.sh`（携带缓存 TOKEN）结果：**0 failure(s) / 41 endpoint(s) — PARITY OK**。
 
 覆盖基线（前期阶段）：AI app/model/conversation、BBS forum/section/subject、MEETING room、CMS category/article。
 覆盖核心实体模块（32 端点）：program_center(5)、correlation、general(3)、hotpic、jpush(2)、mind(2)、message、organization(5)、portal(4)、processplatform(3)、query、attendance(2)、calendar(2)。
@@ -53,15 +53,15 @@ oa4rust 使用 `*_core_entity` crate 定义 SeaORM 实体（`#[sea_orm(table_nam
 
 ## Open Questions / Remaining Work
 
-本次仅闭环 **`_core_entity` 类实体的 list 端点**对账。距「100% 替换 oa/o2server」仍余大量工作，按价值排序：
+本次仅闭环 **`_core_entity` 类实体的 list 端点**对账。距「100% 替换 oa/oa-server」仍余大量工作，按价值排序：
 
-1. **扩大对账面**：`*_assemble_control` / `*_express` / `*_service_processing` 等模块的路由同样可能 500（`parity_sweep.sh` 的端点清单需持续扩展）。
+1. **扩大对账面**：`*_assemble_control` / `*_express` / `*_service_processing` 等模块的路由同样可能 500（`alignment_sweep.sh` 的端点清单需持续扩展）。
 2. **消除 201 处 `Value::Null` 静默空标记**：部分响应用 JSON null 占位而非真实数据/错误，需查清是未实现还是数据缺失。
 3. **真实业务逻辑的 list 之外**：list 返回 200 但多为空数据；create/update/复杂聚合（工作流、CMS 文档、组织递归导航）仍需真实实现与种子数据。
 4. **认证生态**：LDAP / 企业微信 / 钉钉 认证 provider 接入。
 5. **多数据库适配、分布式/缓存/搜索**：架构层能力。
-6. **灰度和切换**：从 Java o2server 到 oa4rust 的灰度切换方案与回滚。
-7. **真实 DB 集成测试基座**：将 `parity_sweep.sh` 固化为集成测试，并入 CI。
+6. **灰度和切换**：从 Java oa-server 到 oa4rust 的灰度切换方案与回滚。
+7. **真实 DB 集成测试基座**：将 `alignment_sweep.sh` 固化为集成测试，并入 CI。
 
 ---
 
@@ -72,13 +72,13 @@ oa4rust 使用 `*_core_entity` crate 定义 SeaORM 实体（`#[sea_orm(table_nam
 ### 已验证完成
 
 - migrations 026-031 全部实测在档（含 rollback 配对）
-- `scripts/parity_sweep.sh` 在档
+- `scripts/alignment_sweep.sh` 在档
 - 实体 column_name 修正（cal_calendar / org_definition / org_identity）随实体层落地
 
 ### 原 Remaining Work 的去向
 
 - #4 认证生态（LDAP/企微/钉钉）：已由后续认证提供方计划全量落地
 - #5 多数据库/分布式/搜索：MySQL 集成测试修复、Redis session 默认（7710d8af）、全文检索 migration 058 均已落地
-- #7 parity 固化为集成测试：已由 `tests/behavior_comparison/` 行为契约对比套件升级承接
+- #7 对齐 固化为集成测试：已由 `tests/behavior_comparison/` 行为契约对比套件升级承接
 - #2 Value::Null 清理：201 处降至实测 15 处，残留待清理
 - #1 扩大对账面 / #3 list 之外的真实业务逻辑 / #6 灰度切换：持续性问题，汇入剩余工作汇总计划统一追踪

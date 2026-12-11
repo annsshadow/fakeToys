@@ -1,130 +1,118 @@
 ---
-title: "Strangler Fig Migration Pattern for OA4Rust"
+title: "渐进式模块切流（incremental module cutover）模式"
 date: 2026-08-10
+last_refreshed: 2026-12-11
 category: architecture-patterns
-module: oa4rust/
+module: general
 problem_type: architecture_pattern
 component: development_workflow
 severity: high
 symptoms:
-  - "Large Java monolith needs gradual replacement without downtime"
-  - "Frontend must not break during backend migration"
-  - "Need ability to roll back quickly if Rust implementation has issues"
-root_cause: config_error
+  - "大型单体后端需要渐进替换且不能停机"
+  - "切换期间前端不能中断"
+  - "新实现出问题时要能快速回滚"
+root_cause: deployment_ownership_boundary
 resolution_type: workflow_improvement
-tags: [strangler-fig, migration, nginx, java-rust, gradual-migration]
-related_components:
-  - oa4rust/src/main.rs
-  - oa/o2server/
-  - oa/o2web/
+tags: [incremental-cutover, module-routing, rollback, contract-preservation]
 applies_when:
-  - "Migrating a large Java backend to Rust incrementally"
-  - "Frontend must remain functional throughout migration"
-  - "Need rollback capability at module granularity"
+  - "把大型单体逐模块搬迁到新实现"
+  - "切换期间前端必须保持可用"
+  - "需要模块粒度的回滚能力"
+related_components:
+  - "网关/反向代理路由"
+  - "共享会话与鉴权"
 ---
 
-# Strangler Fig Migration Pattern for OA4Rust
+# 渐进式模块切流模式
 
 ## Context
 
-The O2OA platform's Java backend (`o2server`, 57+ Maven modules) is being gradually replaced by a Rust monolith (`oa4rust`, 81 crates). The Strangler Fig pattern enables this migration without downtime: Rust and Java run in parallel, nginx routes requests to the appropriate backend based on URL prefix, and modules are switched one by one.
+一个大型单体后端要被新实现逐步接管：两套后端并行运行，网关按 URL 前缀把请求路由到其中一套，模块逐个切换。目标是不停机、可回滚、前端零改动。
 
 ## Guidance
 
-### Architecture
+### 架构
 
 ```
-                    ┌─────────────┐
-                    │    nginx    │
-                    │ (router)    │
-                    └──────┬──────┘
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-        /api/control  /api/auth   /api/cms
-          → Rust         → Rust       → Java
-        (port 3000)   (port 3000)   (port 20020)
+            ┌──────────────┐
+            │   网关/代理   │
+            └──────┬───────┘
+                   │
+         ┌─────────┼─────────┐
+         ▼         ▼         ▼
+   /api/control /api/auth /api/cms
+     → 新实现    → 新实现   → 既有实现
+   (<new-host>) (<new-host>) (<existing-host>)
 ```
 
-### Step-by-Step Migration Flow
+地址与端口一律用占位符，真值从部署环境配置读取，不写入文档或仓库。
 
-Each module follows a 4-step process, with rollback possible at each step:
+### 分步切流
 
-1. **Data Migration** — Migrate data from MySQL (Java) to PostgreSQL (Rust)
-2. **Rust Deployment** — Deploy and verify the Rust implementation
-3. **Traffic Switch** — Update nginx config to route the module to Rust
-4. **Observation** — Monitor for 30+ minutes, verify correctness
+每个模块四步，每步都可回滚：
 
-### Nginx Configuration
+1. **数据准备** — 确认新实现能读到需要的数据，明确写归属（同一张表同一时间只能有一套写入者）。
+2. **新实现部署与验证** — 健康检查通过后先接只读流量。
+3. **流量切换** — 更新网关路由，把该模块前缀指向新实现。
+4. **观察** — 至少 30 分钟看错误率、延迟、数据一致性，再切下一个模块。
+
+### 网关配置（示意）
 
 ```nginx
-# Rust-handled modules
-location ~ ^/api/(control|auth|personal|program_init)/ {
-    proxy_pass http://127.0.0.1:3000;
+# 已切换的模块
+location ~ ^/api/(control|auth|personal)/ {
+    proxy_pass http://<new-backend>:<port>;
     proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
 }
 
-# Java-handled modules (default)
+# 其余默认走既有实现
 location /api/ {
-    proxy_pass http://127.0.0.1:20020;
+    proxy_pass http://<existing-backend>:<port>;
     proxy_set_header Host $host;
 }
 ```
 
-### Rollback Procedure
+### 回滚
 
-Define clear rollback triggers and procedure:
+| 触发条件 | 动作 | RTO |
+|---|---|---|
+| 发现数据损坏 | 网关切回既有实现 | 分钟级 |
+| 错误率超阈值 | 同上 | 分钟级 |
+| 性能退化 | 同上 | 分钟级 |
+| 前端不兼容 | 同上 | 分钟级 |
 
-| Trigger | Action | RTO |
-|---------|--------|-----|
-| Data corruption detected | Cut nginx back to Java | 5 minutes |
-| Error rate > threshold | Cut nginx back to Java | 5 minutes |
-| Performance degradation | Cut nginx back to Java | 5 minutes |
-| Frontend incompatibility | Cut nginx back to Java | 5 minutes |
+回滚 = 恢复上一版路由配置并 reload；配置必须版本化、可审计，回滚脚本与切流脚本同等对待。
 
-```bash
-# Rollback script: switch all routes back to Java
-# (modify nginx config to remove Rust location blocks)
-nginx -s reload
-```
+### 关键决策
 
-### Key Decisions
-
-1. **Session token interoperability** — Rust-issued sessions must be valid for Java modules and vice versa. Decision: share JWT signing key or keep login on Java side until auth module is fully migrated
-2. **Concurrent write prevention** — During migration, disable Java writes to tables that Rust has taken over, using application-level feature flags or DB triggers
-3. **Frontend contract preservation** — Rust must return the exact same JSON shape (`ActionResult<T>` 9 fields) as Java to avoid frontend changes
+1. **会话互操作** — 两侧签发的会话必须互相可用（共享签名密钥），或登录先留在既有实现，直到认证模块完全切换。
+2. **写并发防护** — 已被接管的表只能有一套写入者，用应用层开关或数据库约束保证，而不是口头约定。
+3. **契约保持** — 新实现返回与既有实现完全相同的 JSON 形状（如 ActionResult 9 字段），前端零改动是切流的前提。
 
 ## Why This Matters
 
-- Enables zero-downtime migration of a 57-module Java system
-- Module-by-module switching limits blast radius of any single module's issues
-- Rollback in 5 minutes provides safety net for production issues
-- Frontend remains untouched — the contract is preserved at the API level
+- 支持大型系统的零停机搬迁；
+- 模块粒度控制爆炸半径；
+- 分钟级回滚是生产安全网；
+- 前端保持不动，契约在 API 层守恒。
 
 ## When to Apply
 
-- Migrating any large monolith to a new technology stack
-- When zero-downtime is a hard requirement
-- When the new implementation needs to coexist with the old during verification
+- 任何大型单体搬迁到新技术栈；
+- 零停机是硬要求；
+- 新实现需要与既有实现共存验证。
 
 ## Examples
 
-**Wave-based migration order (oa4rust):**
-- Wave 0: Migration safety preparation (behavior comparison framework, rollback plan)
-- Wave 1: Security hardening + 6 complete crates (auth, control, personal, personal_extend, message, program_init)
-- Wave 2: File, calendar, attendance, general
-- Wave 3: Meeting, portal, process, query, cms
-- Wave 4: Remaining 8 crates with no database queries
+波次式顺序（按依赖排序的通用做法）：
+- Wave 0：安全准备（行为对比框架、回滚剧本）；
+- Wave 1：认证/控制/个人等基础模块；
+- Wave 2：文件、日历、考勤等；
+- Wave 3：流程、门户、查询、内容等；
+- Wave 4：无数据库查询的剩余模块。
 
 ## Related
 
 - [Plan Document Lifecycle Management](../development-workflow/plan-status-lifecycle.md)
 - [SeaORM Dual-Pool Coexistence](seaorm-dual-pool-coexistence.md)
 - [Single Source of Truth: Migration Status](../best-practices/single-source-of-truth-migration-status.md)
-- **Origin:** `docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md`
-- **Plan:** `docs/archived-plans/2026-08-07-001-feat-oa4rust-4wave-realization-plan.md`
-- **Rollback plan:** `docs/archived-plans/2026-08-10-001-prod-readiness-plan.md` (deferred: rollback playbook)
-- **Campaign retrospective:** `docs/solutions/best-practices/oa4rust-o2server-parity-closure-campaign-2026-08-25.md`
-- **Residual gaps:** `docs/brainstorms/2026-08-25-oa4rust-o2server-residual-gaps-requirements.md`
-- **Current parity state:** `docs/audits/2026-08-24-002-final-coverage-sweep.md` (99.77% as of 2026-08-23)

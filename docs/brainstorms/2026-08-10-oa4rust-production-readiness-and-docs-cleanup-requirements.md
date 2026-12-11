@@ -15,11 +15,11 @@ topic: oa4rust-production-readiness-and-docs-cleanup
 
 oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM 迁移，`cargo test --workspace --lib` 全部通过。但存在三个维度的生产就绪缺口：
 
-**计划目录混乱。** `docs/plans/` 中存在 3 个已被后续计划完全取代的旧计划（2026-08-05 comprehensive-advancement、2026-08-06 full-realization、2026-08-03 o2server-rust-rewrite）仍标记为 `status: active`，以及 2 个已完成但未更新 status 的计划（2026-08-07 4-wave-realization、2026-08-09 orm-migration），造成规划追踪失真。
+**计划目录混乱。** `docs/plans/` 中存在 3 个已被后续计划完全取代的旧计划（2026-08-05 comprehensive-advancement、2026-08-06 full-realization、2026-08-03 oa-server-rust-rewrite）仍标记为 `status: active`，以及 2 个已完成但未更新 status 的计划（2026-08-07 4-wave-realization、2026-08-09 orm-migration），造成规划追踪失真。
 
 **写操作不完整。** 8 个 `core_entity` crate 中 7 个已补全 POST/PUT/DELETE 写操作，但 `program_center_core_entity` 仅有 5 个 GET 查询端点（application/script/invoke/agent/structure list），缺少完整的 CRUD 能力。这意味着程序中心模块在前端只能查看不能编辑。
 
-**文档骨架完整但内容空白。** `docs/oa/` 目录已建立完整的脚手架结构（README、架构、模块卡片、API 文档、部署指南、业务功能指南），Python 生成脚本也已就位。但 55 张 o2server 模块卡片的 "Responsibility" 字段全部为空（脚本仅生成骨架），API 自动提取仅覆盖 14/55+ 模块，新成员无法通过文档快速了解系统。
+**文档骨架完整但内容空白。** `docs/oa/` 目录已建立完整的脚手架结构（README、架构、模块卡片、API 文档、部署指南、业务功能指南），Python 生成脚本也已就位。但 55 张 oa-server 模块卡片的 "Responsibility" 字段全部为空（脚本仅生成骨架），API 自动提取仅覆盖 14/55+ 模块，新成员无法通过文档快速了解系统。
 
 ---
 
@@ -35,7 +35,7 @@ oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM
 
 **计划清理**
 - R1. 将 `docs/archived-plans/2026-08-07-001-feat-oa4rust-4wave-realization-plan.md` 和 `docs/archived-plans/2026-08-09-001-refact-oa4rust-orm-migration-plan.md` 的 `status` 从 `active` 更新为 `completed`
-- R2. 将 `docs/archived-plans/2026-08-05-001-feat-oa4rust-comprehensive-advancement-plan.md`、`docs/archived-plans/2026-08-06-001-feat-oa4rust-full-realization-plan.md`、`docs/archived-plans/2026-08-03-001-refactor-o2server-rust-rewrite-plan.md` 的 `status` 更新为 `superseded`，并在文件头部添加注释说明被哪个计划取代
+- R2. 将 `docs/archived-plans/2026-08-05-001-feat-oa4rust-comprehensive-advancement-plan.md`、`docs/archived-plans/2026-08-06-001-feat-oa4rust-full-realization-plan.md`、`docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md` 的 `status` 更新为 `superseded`，并在文件头部添加注释说明被哪个计划取代
 - R3. 将 `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md` 的 `status` 更新为 `completed`（delivery.md 已确认所有单元完成）
 
 **program_center_core_entity 写操作补全**
@@ -46,9 +46,9 @@ oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM
 - R8. `cargo test --workspace --lib` 全部通过
 
 **OA 文档内容完善**
-- R9. 为 `docs/oa/modules/o2server/` 下所有 55 张模块卡片的 "Responsibility" 字段填充人类编写的内容（每卡 1-3 句话描述模块职责）
-- R10. 为有 REST 端点的模块卡片填充 "REST Endpoints" 字段（基于 `oa/o2server/o2_core/o2/xAction/services/` 中的 action JSON 文件）
-- R11. 扩展 `docs/oa/scripts/generate_api_docs.py` 覆盖全部 55+ 个 o2server 模块的 API 文档生成
+- R9. 为 `docs/oa/modules/oa-server/` 下所有 55 张模块卡片的 "Responsibility" 字段填充人类编写的内容（每卡 1-3 句话描述模块职责）
+- R10. 为有 REST 端点的模块卡片填充 "REST Endpoints" 字段（基于 `oa/oa-server/o2_core/o2/xAction/services/` 中的 action JSON 文件）
+- R11. 扩展 `docs/oa/scripts/generate_api_docs.py` 覆盖全部 55+ 个 oa-server 模块的 API 文档生成
 - R12. 验证 `docs/oa/` 下所有链接可正常解析，README 目录与现有文件一致
 
 ---
@@ -67,8 +67,8 @@ oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM
 
 - `docs/plans/` 中无过期 `active` 状态的计划文件
 - `program_center_core_entity` crate 包含完整的 CRUD 端点，`cargo test --workspace --lib` 通过
-- `docs/oa/modules/o2server/` 中所有模块卡片的 Responsibility 字段非空
-- `docs/oa/api/auto/` 覆盖全部 55+ 个 o2server 模块
+- `docs/oa/modules/oa-server/` 中所有模块卡片的 Responsibility 字段非空
+- `docs/oa/api/auto/` 覆盖全部 55+ 个 oa-server 模块
 - 新成员阅读 `docs/oa/README.md` 后能在 10 分钟内建立系统整体心智模型
 
 ---
@@ -80,7 +80,7 @@ oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM
 
 ### Deferred for later
 
-- `docs/oa/modules/o2web/` 下 86 张组件卡片的 Responsibility 填充
+- `docs/oa/modules/oa-web/` 下 86 张组件卡片的 Responsibility 填充
 - `openapi` crate 中 14 个未使用函数的清理
 - CI 中集成文档生成脚本的定期刷新
 - `docs/oa/reference/data-models.md` 中实体关系图的完善
@@ -92,14 +92,14 @@ oa4rust 项目在 2026-08-09 已完成全部 81 个 crate 的真实化和 SeaORM
 - **只补全 program_center_core_entity 写操作：** 其余 7 个 core_entity crate 已有完整 CRUD，无需重复工作。program_center_core_entity 是唯一遗漏的。
 - **文档填充优先 Responsibility 而非架构调整：** `docs/oa/` 的目录结构已完整，只需填充内容。不重新设计文档体系。
 - **计划清理通过更新 frontmatter status 实现：** 不删除文件，保留历史追溯。已取代计划保留但标记 `superseded` 并说明被哪个计划取代。
-- **API 文档使用 action JSON 作为数据源：** `generate_api_docs.py` 从 `oa/o2web/source/o2_core/o2/xAction/services/*.json` 提取端点信息，不依赖 Swagger（覆盖率不足）。
+- **API 文档使用 action JSON 作为数据源：** `generate_api_docs.py` 从 `oa/oa-web/source/o2_core/o2/xAction/services/*.json` 提取端点信息，不依赖 Swagger（覆盖率不足）。
 
 ---
 
 ## Dependencies / Assumptions
 
 - `program_center_core_entity` 的数据库表结构已随 SeaORM 迁移完成，entity 定义存在于 `crates/program_center_core_entity/src/entities/`
-- `oa/o2server/o2_core/o2/xAction/services/` 中的 action JSON 文件可作为 API 文档的数据源
+- `oa/oa-server/o2_core/o2/xAction/services/` 中的 action JSON 文件可作为 API 文档的数据源
 - 新成员的主要阅读路径是 `docs/oa/README.md` → 架构 → 模块卡片，因此模块卡片的 Responsibility 字段是最优先填充的内容
 
 ---

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Seed the o2server reference container per seed_fixtures_java.http.md.
+"""Seed the Java reference container per seed_fixtures_java.http.md.
 
 Non-idempotent creations: HTTP 500 (duplicate) = "already seeded", ignore.
 Usage:
@@ -8,6 +8,7 @@ Usage:
   python scripts/seed_java.py --process-form   # + §7 process/form from migration 091
 """
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -36,19 +37,19 @@ def read_migration_091() -> str:
 
 BASE = "http://127.0.0.1:18080"
 CREDENTIAL = "xadmin"
-PASSWORD = "o2oa@2022"
+PASSWORD = os.environ.get("JAVA_CONTAINER_PASSWORD", "<YOUR_REFERENCE_PASSWORD>")
 
 
 class JavaSideUnavailable(RuntimeError):
     """Java 参考容器不可用/未就绪。
 
-    与 CI workflow 中 `Wait for o2server readiness` 步骤的既定语义保持一致：
+    与 CI workflow 中等待参考容器就绪的步骤的既定语义保持一致：
     该步骤超时后只发 `::warning::` 并明确写明
     "behavior comparison will SKIP Java side"，不判定失败。
     因此本脚本在未显式要求初始化（`--init`）时，遇到 Java 侧不可用应当
     同样优雅跳过，而不是 SystemExit 掉整个 job。
 
-    o2server 是冷启动约 10 分钟的 Java 容器，在 GitHub runner 上按 30 分钟
+    Java 参考容器冷启动约 10 分钟，在 GitHub runner 上按 30 分钟
     的 job 超时常常无法就绪——旧实现会因此让 behavior-compare 必然失败。
     """
 
@@ -72,22 +73,22 @@ def call(method: str, path: str, body: dict | None = None, token: str | None = N
 
 
 def init_fresh_container() -> None:
-    """全新 o2server 的无头初始化（docs/ops/reference-container.md）。
+    """全新 Java 参考容器的无头初始化（docs/ops/reference-container.md）。
 
     secret/set 幂等：已初始化容器上重复调用返回错误响应，忽略即可。
     server/execute 触发部署建表，首次约 10 分钟。
     """
-    print("initializing o2server (secret/set + server/execute)...")
+    print("initializing Java reference container (secret/set + server/execute)...")
     call("POST", "/jaxrs/secret/set", {"secret": PASSWORD})
     call("GET", "/jaxrs/server/execute")
     for attempt in range(90):
         status, payload = call("POST", "/x_organization_assemble_authentication/jaxrs/authentication",
                                {"credential": CREDENTIAL, "password": PASSWORD})
         if status == 200 and payload.get("type") == "success":
-            print(f"o2server ready after ~{attempt * 10}s")
+            print(f"Java reference container ready after ~{attempt * 10}s")
             return
         time.sleep(10)
-    raise SystemExit("o2server did not become ready within 15 minutes")
+    raise SystemExit("Java reference container did not become ready within 15 minutes")
 
 
 def login() -> str:
@@ -256,7 +257,7 @@ def main() -> int:
             raise SystemExit(str(e))
         print(f"::warning::Java side unavailable ({e}); skipping Java-side seed. "
               "Behavior comparison will run with Java side absent "
-              "(same contract as the 'Wait for o2server readiness' CI step).")
+              "(same contract as the wait-for-reference-container-readiness CI step).")
         return 0
     seed_testadmin(token)
     seed_org_domain(token)

@@ -12,7 +12,7 @@ use crate::{group, person, role, unit};
 
 /// 构建 control 模块路由
 ///
-/// 路径对齐 o2server Action 契约（PersonAction/GroupAction/RoleAction/UnitAction）：
+/// 路径对齐 Action 契约（PersonAction/GroupAction/RoleAction/UnitAction）：
 /// - 创建: POST /{entity}
 /// - 单条: GET/PUT/DELETE /{entity}/{flag}
 /// - 游标分页: GET /{entity}/list/{flag}/next|prev/{count}

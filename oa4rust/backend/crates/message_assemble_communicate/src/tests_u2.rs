@@ -139,7 +139,7 @@ mod u2_tests {
         );
     }
 
-    // ── 路由可达性：o2server 动词链式补齐（405 = 动词仍缺失）───────
+    // ── 路由可达性：契约动词链式补齐（405 = 动词仍缺失）───────
 
 
 
@@ -229,7 +229,7 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_mass_target_list_merges_and_dedups() {
         // 业务规则：personList/identityList/groupList/unitList 合并去重，
-        // 空串不算有效目标（对应 o2server ExceptionEmptyTarget）
+        // 空串不算有效目标（对应 ExceptionEmptyTarget）
         let targets = mass_target_list(&json!({
             "personList": ["u1", "u2"],
             "identityList": ["i1"],
@@ -253,7 +253,7 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_ws_create_reports_false_without_open_session_semantics() {
-        // ws_create 在无在线连接时如实返回 value=false（o2server 同义）；
+        // ws_create 在无在线连接时如实返回 value=false（既有契约同义）；
         // 无 DB 时连接查询失败 → Internal，绝不假成功
         let pool = mock_pool();
         let client_err = crate::ws_create(

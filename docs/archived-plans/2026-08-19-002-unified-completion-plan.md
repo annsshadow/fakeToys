@@ -8,20 +8,20 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 # OA4Rust 全面收尾与生产就绪计划
 
-> 统一承接 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 与 `docs/archived-plans/2026-08-19-001-fix-close-all-blocking-gaps-plan.md`，将两份计划中未完成项、测试缺口、生产就绪项、o2server 缺失功能整合为可执行的新计划。
+> 统一承接 `docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md` 与 `docs/archived-plans/2026-08-19-001-fix-close-all-blocking-gaps-plan.md`，将两份计划中未完成项、测试缺口、生产就绪项、oa-server 缺失功能整合为可执行的新计划。
 
 ---
 
 ## 0. 目标与出关判定
 
-**目标**：使 oa4rust 在测试通过率、功能完整度、生产可运维性三个维度达到可接管 oa/o2server 的程度。
+**目标**：使 oa4rust 在测试通过率、功能完整度、生产可运维性三个维度达到可接管 oa/oa-server 的程度。
 
 **出关条件（DoD）**：
 1. `cargo test --workspace --lib -- --test-threads=1` 通过率 ≥ 99%（仅保留极少数已知外部依赖导致的 skip）
 2. `Value::Null` 归零；CMS 核心路径 stub 归零
 3. 集成测试在 PostgreSQL + MySQL 双库下均可运行
 4. 生产基础设施就绪：Redis 会话存储、Tantivy 全文检索、性能基线达标
-5. 核心 o2server 功能缺口补齐：IM 实时消息、PDF 签章完整链路
+5. 核心 oa-server 功能缺口补齐：IM 实时消息、PDF 签章完整链路
 
 ---
 
@@ -42,7 +42,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 | 类别 | 未完成项 | 数量 | 严重程度 |
 |------|----------|------|----------|
-| 测试缺口 | parity 行为契约失败 | 49 | P0 |
+| 测试缺口 | 对齐 行为契约失败 | 49 | P0 |
 | 静默空数据 | 剩余 `Value::Null` | 100 | P1 |
 | CMS 真实化 | 剩余 `Value::Bool(true)` stub | 96 | P1 |
 | 生产就绪 | Tantivy 集成（网络阻塞） | 1 | P1 |
@@ -58,7 +58,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 本次计划
 ├── Phase A：测试基线修复（4.1-4.3）
 │   ├── U-A1: Value::Null 归零（Top 10 crate）
-│   ├── U-A2: parity 49 失败修复
+│   ├── U-A2: 对齐 49 失败修复
 │   └── U-A3: CMS 96 stub 真实化
 │
 ├── Phase B：生产就绪基础设施（4.4-4.6）
@@ -66,7 +66,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 │   ├── U-B2: Redis 会话存储接入生产
 │   └── U-B3: MySQL 集成测试真正跑通
 │
-└── Phase C：o2server 缺失功能补齐（4.7-4.9）
+└── Phase C：oa-server 缺失功能补齐（4.7-4.9）
     ├── U-C1: IM 实时消息 33 端点
     ├── U-C2: PDF 签章完整链路
     └── U-C3: 其他缺失功能补齐
@@ -98,16 +98,16 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 ---
 
-#### U-A2. parity 49 失败修复
+#### U-A2. 对齐 49 失败修复
 
-**目标**：将 parity 测试从 49 失败降至 0。
+**目标**：将 对齐 测试从 49 失败降至 0。
 
 **策略**：
-1. 对每个失败测试，读取 `crates/parity/src/lib.rs` 中的行为契约定义
+1. 对每个失败测试，读取 `crates/alignment/src/lib.rs` 中的行为契约定义
 2. 修复对应 handler 使其返回契约期望的响应体结构
 3. 对无法修复的（外部依赖不可用），标记为 `#[ignore]` 并记录原因
 
-**验收**：`cargo test -p parity --lib -- --test-threads=1` 全绿
+**验收**：`cargo test -p alignment --lib -- --test-threads=1` 全绿
 
 ---
 
@@ -174,11 +174,11 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 ---
 
-### Phase C：o2server 缺失功能补齐
+### Phase C：oa-server 缺失功能补齐
 
 #### U-C1. IM 实时消息 33 端点
 
-**目标**：实现 o2server `ImAction` 下的 33 个消息端点。
+**目标**：实现 oa-server `ImAction` 下的 33 个消息端点。
 
 **现状**：`crates/realtime` 已有 WebSocket 基础框架，但仅支持通用 room broadcast。
 
@@ -187,7 +187,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 2. 支持单聊、群聊、已读回执、消息撤回、文件消息
 3. 消息持久化到 `x_message` 表
 
-**验收**：parity 测试覆盖全部 33 个 IM 端点
+**验收**：对齐 测试覆盖全部 33 个 IM 端点
 
 ---
 
@@ -211,7 +211,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 
 #### U-C3. 其他缺失功能补齐
 
-**目标**：补齐 o2server 有但 oa4rust 缺失的功能。
+**目标**：补齐 oa-server 有但 oa4rust 缺失的功能。
 
 **候选清单**：
 1. `crates/captcha_store` 验证码生成/校验（已有框架，需接入 auth 登录）
@@ -251,7 +251,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 | `cargo test` 通过率 | 94.7% (838/887) | ≥ 99% |
 | `Value::Null` 数量 | 100 | 0 |
 | CMS `Value::Bool(true)` | 96 | 0 |
-| parity 失败数 | 49 | 0 |
+| 对齐 失败数 | 49 | 0 |
 | 集成测试覆盖数据库 | PostgreSQL only | PostgreSQL + MySQL |
 | 会话存储 | 纯内存 + DB | Redis + DB（多实例一致） |
 | 全文检索 | PG `to_tsvector` | Tantivy（网络恢复后） |
@@ -278,7 +278,7 @@ origin: docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md
 - U-C1 IM 实时消息端点：提交 d972e010（implement IM endpoints）
 - U-C2 PDF 签章完整链路：提交 ae911482（PDF cert chain verification）
 - U-C3 captcha/sms/jpush/AI 链路：提交 ae911482（jpush push + AI SSE streaming + SMS gateway）
-- U-A2 parity 失败修复：已由 phase-a 系列提交处理（d83a80e5，82 个文件），最终失败数未在静态审计中实测
+- U-A2 对齐 失败修复：已由 phase-a 系列提交处理（d83a80e5，82 个文件），最终失败数未在静态审计中实测
 
 ### 未完成 / 遗留 → 待汇入剩余工作汇总计划
 

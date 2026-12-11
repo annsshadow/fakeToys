@@ -1,17 +1,17 @@
 ---
-title: OA4Rust 能否 100% 替代 oa/o2server —— 现状对比与功能缺口分析
+title: OA4Rust 能否 100% 替代 oa/oa-server —— 现状对比与功能缺口分析
 type: analysis
 status: completed
 date: 2026-08-13
-scope: oa/o2server (Java 参考实现) vs oa4rust (Rust 重写)
-evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust-endpoint-inventory.md, docs/brainstorms/oa4rust-migration-status.md, findings_correctness.json, migrations-review-result.json, cargo_err.txt, build_errors.txt, crates/** 源码静态核查
+scope: oa/oa-server (Java 参考实现) vs oa4rust (Rust 实现)
+evidence: docs/audits/interface-alignment-report.{md,json}, docs/brainstorms/oa4rust-endpoint-inventory.md, docs/brainstorms/oa4rust-migration-status.md, findings_correctness.json, migrations-review-result.json, cargo_err.txt, build_errors.txt, crates/** 源码静态核查
 ---
 
-# OA4Rust 能否 100% 替代 oa/o2server —— 现状对比与功能缺口分析
+# OA4Rust 能否 100% 替代 oa/oa-server —— 现状对比与功能缺口分析
 
 ## 0. 结论（先行）
 
-**结论：以"能否端到端承担 o2server 的生产职责"为替代标准，当前 oa4rust 不能 100% 替代 oa/o2server。差距不是"差几个接口"，而是结构性、多维度、量级上的差距。** 同名路由 ≠ 同等功能，这是本次分析的核心判定口径。
+**结论：以"能否端到端承担 oa-server 的生产职责"为替代标准，当前 oa4rust 不能 100% 替代 oa/oa-server。差距不是"差几个接口"，而是结构性、多维度、量级上的差距。** 同名路由 ≠ 同等功能，这是本次分析的核心判定口径。
 
 三条硬阻断证据（均在源码/构建产物中可直接复现）：
 
@@ -25,7 +25,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ### 1.1 规模与工程基线
 
-| 维度 | oa/o2server（Java） | oa4rust（Rust） | 差距 |
+| 维度 | oa/oa-server（Java） | oa4rust（Rust） | 差距 |
 |------|--------------------|----------------|------|
 | 构建系统 | Maven（55 个 `x_*` 模块） | Cargo workspace（88 crate） | — |
 | 源码规模 | 12,834 个 `.java` 文件（src 内 7,851，~756,263 LOC） | 88 crate，handler 约 2,593–2,625 | Java 功能密度约为 Rust 当前实现的 **10–20 倍** |
@@ -36,7 +36,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ### 1.2 运行架构与基础设施
 
-| 能力 | oa/o2server | oa4rust | 备注 |
+| 能力 | oa/oa-server | oa4rust | 备注 |
 |------|------------|---------|------|
 | HTTP 容器 | 内嵌 Jetty | axum (tokio) | 对等 |
 | 内置库 | H2（开发/演示） | 无（直连 PG） | Rust 无默认库，需外部 PG |
@@ -49,7 +49,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ### 1.3 认证与单点登录
 
-| 能力 | oa/o2server | oa4rust | 状态 |
+| 能力 | oa/oa-server | oa4rust | 状态 |
 |------|------------|---------|------|
 | 账号/密码/token | ✅ 完整 | auth crate ~45 handler（但 7 处 Value::Null） | 部分可用 |
 | LDAP / AD | ✅ | ldap crate **1 handler、0 测试** | 基本空白 |
@@ -65,7 +65,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ### 1.4 高级引擎与业务模块
 
-| 模块 | oa/o2server | oa4rust | 判定 |
+| 模块 | oa/oa-server | oa4rust | 判定 |
 |------|------------|---------|------|
 | BPMN 工作流 + 表单设计器 | processplatform（work/task/workCompleted 执行引擎） | 有 487 handler 但多为 CRUD 薄壳；**工作流执行语义未证实** | 高风险 |
 | 门户/页面设计器 | portal designer + surface | 56+48 handler | 待验证深度 |
@@ -84,7 +84,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 因此：
 - 项目"测试通过"= 编译通过 + 路由接线存在，**零功能校验**。
-- `ldap`、`organization_assemble_authentication`、`organization_assemble_personal` 等 crate **0 测试**（parity report）。
+- `ldap`、`organization_assemble_authentication`、`organization_assemble_personal` 等 crate **0 测试**（对齐 report）。
 - 2026-08-13 的"handler 测试 99% 覆盖"计划，即使达成，也是**无库覆盖**，不消除功能风险。
 
 ---
@@ -103,7 +103,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 ### P1 — 重度缺口（核心能力不可用，生产无法接管）
 
 5. **CMS 实质空白**：311 handler 仅 11 个查库（3.5%），约 96% 假成功壳（源码含 `// ─── appinfo_* stubs ───` 注释）。【cms_assemble_control】
-6. **BPMN 工作流执行语义未证实**：processplatform 是 o2server 核心卖点；Rust 侧 487 handler 中大部分为 CRUD 薄壳（`attendancedetail_analyse` 仅 `UPDATE ... SET analysed=true`，无计算），会签/退回/并行网关/定时器流转未证实。
+6. **BPMN 工作流执行语义未证实**：processplatform 是 oa-server 核心卖点；Rust 侧 487 handler 中大部分为 CRUD 薄壳（`attendancedetail_analyse` 仅 `UPDATE ... SET analysed=true`，无计算），会签/退回/并行网关/定时器流转未证实。
 7. **认证生态缺失**：LDAP（0 测试）、企业微信、钉钉、政务钉钉、飞书、公众号、andfx、短信、验证码全部缺失或空白。
 8. **全文检索缺失**：Lucene 221 引用对应的检索能力在 Rust 侧零对等实现（grep `lucene` 命中 0）。
 
@@ -111,7 +111,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 9. **多数据库适配缺失**：仅 PostgreSQL；国产达梦/金仓、Oracle、SQLServer、DB2、Informix 均未支持，迁移可行性依赖 SQL 方言抽象层。
 10. **分布式/集群缺失**：无 Redis 缓存、无 MQ（Kafka/ActiveMQ）、无 Quartz 调度、无 Center/Application/Node 拓扑；多实例仅靠 `auth_token_threshold` 表轮询失效（DB 轮询 hack，非真正分布式缓存）。
-11. **Office 预览 / 电子签章缺失**：o2server 有 70+ 文件签名/PDF 与 OfficeAction；Rust 侧无证据。
+11. **Office 预览 / 电子签章缺失**：oa-server 有 70+ 文件签名/PDF 与 OfficeAction；Rust 侧无证据。
 12. **IM/WebSocket 实时能力未证实**：`x_message` 有 `ImAction`×33；Rust message crate 实时推送链路未验证。
 13. **高频模块覆盖偏低**：attendance_assemble_control 89 handler 仅 5 测试(6%)、bbs 57 handler、general 61 handler(7%)、meeting 59(20%)，且均为无库测试。
 
@@ -146,7 +146,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ## 4. 关键不确定性 / 分析局限
 
-- **"handler 数"不能直接等同功能**：o2server 一个 `@Path` 背后可能是复杂工作流；oa4rust 一个 `pub async fn` 可能是 `SELECT *` 薄壳。本分析已用 `pool.get()` 调用数与 `Value::Null` 数交叉验证浅层程度。
+- **"handler 数"不能直接等同功能**：oa-server 一个 `@Path` 背后可能是复杂工作流；oa4rust 一个 `pub async fn` 可能是 `SELECT *` 薄壳。本分析已用 `pool.get()` 调用数与 `Value::Null` 数交叉验证浅层程度。
 - **部分 P1/P2 模块的"真实度"需逐 handler 审计**：本次为抽样核查（重点 cms/processplatform/attendance），未穷举 2,625 个 handler。
 - **运行态未实测**：本环境无 PostgreSQL，无法实际启动 oa4rust 验证登录/检索/工作流端到端行为；以上结论基于静态代码+构建产物+已有审计报告。
 - **Java 侧全量功能以 `@Path` 计数近似**：13,560 含 build 重复，唯一 5,858；实际业务逻辑量更大（JPA 实体、服务层、引擎类未计入）。
@@ -161,7 +161,7 @@ evidence: docs/audits/o2server-parity-report.{md,json}, docs/brainstorms/oa4rust
 
 ### 已验证完成
 
-- 本计划为纯分析文档，交付物 `docs/audits/2026-08-12-002-o2server-parity-report.md` 与 `.json` 实测存在，后续承接计划 `2026-08-13-003-oa4rust-completion-plan.md` 在档
+- 本计划为纯分析文档，交付物 `docs/audits/2026-08-12-002-interface-alignment-report.md` 与 `.json` 实测存在，后续承接计划 `2026-08-13-003-oa4rust-completion-plan.md` 在档
 - 分析所列缺口的后续落地情况：P0 编译/迁移器已修复（提交 1d866b66 等）；Value::Null 由 201 降至 15 处；认证生态（LDAP/企微/钉钉/政务钉钉/验证码/短信）已全量落地；全文检索 migration 058 在档；IM/PDF 签章/Redis session/MySQL 集成测试均有对应提交
 
 ### 未完成 / 遗留 → 待汇入剩余工作汇总计划
