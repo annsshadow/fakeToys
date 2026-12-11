@@ -56,6 +56,14 @@ function draftProcessName(row: Record<string, unknown>): string {
   const raw = String(row.processName ?? row.xprocessName ?? '').trim()
   return raw || '—'
 }
+const DRAFT_PROCESS_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+/** 流程名展示：机器键映射中文，空串/缺失回落破折号，未知非空与中文原值原样（语义与 t234/t236/t239 一致）。 */
+function displayDraftProcessName(raw?: string | null): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return DRAFT_PROCESS_NAME_LABELS[key] ?? value
+}
 function draftTime(row: Record<string, unknown>): string {
   // 后端时间戳带微秒与时区后缀：统一到分钟（YYYY-MM-DD HH:mm），空值保留「—」。
   const raw = String(row.createTime ?? row.xcreateTime ?? '').trim()
@@ -138,7 +146,7 @@ async function confirmDelete(): Promise<void> {
             <template #cell-title="{ row }">
               <span class="draft-title">{{ draftTitle(row) }}</span>
             </template>
-            <template #cell-processName="{ row }">{{ draftProcessName(row) }}</template>
+            <template #cell-processName="{ row }">{{ displayDraftProcessName(draftProcessName(row)) }}</template>
             <template #cell-createTime="{ row }">{{ draftTime(row) }}</template>
             <template #cell-status="{ row }">
               <StatusTag :status="draftStatus(row)" :label-map="DRAFT_STATUS_LABELS" />
