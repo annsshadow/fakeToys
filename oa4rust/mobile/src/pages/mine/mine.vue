@@ -4,7 +4,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { authApi, clientDeviceToken, pushApi } from '@/services'
+import { authApi, clientDeviceToken, messageApi, pushApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated, LOGIN_PAGE } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
@@ -16,7 +16,10 @@ const themeDark = ref(uni.getStorageSync('oa_theme') === 'dark')
 
 function toggleTheme() {
   themeDark.value = !themeDark.value
-  uni.setStorageSync('oa_theme', themeDark.value ? 'dark' : 'light')
+  const theme = themeDark.value ? 'dark' : 'light'
+  uni.setStorageSync('oa_theme', theme)
+  // 全局容器（App.vue onLaunch 监听）负责应用主题，各页不复制 data-theme。
+  uni.$emit('oa-theme-change', theme)
   feedback.success(themeDark.value ? '已切换暗色主题' : '已切换浅色主题')
 }
 
@@ -30,6 +33,7 @@ function refreshGroups() {
 onShow(async () => {
   if (!(await ensureAuthenticated())) return
   refreshGroups()
+  await refreshUnread()
 })
 
 async function logout() {
@@ -39,6 +43,37 @@ async function logout() {
 
 function goCollect() {
   uni.navigateTo({ url: '/pages/collect/collect' })
+}
+function goMessages() {
+  uni.navigateTo({ url: '/pages/message/message' })
+}
+function goDrafts() {
+  uni.navigateTo({ url: '/pages/draft/draft' })
+}
+
+// 未读徽标：0 条必须不渲染（v-if=unreadBadge），避免空红点或 0。
+const unreadCount = ref(0)
+
+function unreadBadgeText(count: number): string {
+  return count > 0 ? String(count) : ''
+}
+
+const unreadBadge = computed(() => unreadBadgeText(unreadCount.value))
+
+async function refreshUnread() {
+  const unique = session.user?.unique
+  if (!unique) {
+    unreadCount.value = 0
+    return
+  }
+  try {
+    const resp = await messageApi.unreadCount(unique)
+    const count = resp?.data?.count
+    unreadCount.value = typeof count === 'number' && count > 0 ? count : 0
+  } catch {
+    // 徽标只是增强：未读数读取失败不阻断我的页，也不伪造数字。
+    unreadCount.value = 0
+  }
 }
 
 // MOB-SCOPE-1：仅管理员显示只读系统概览，不暴露任何管理编辑页或设计器。
@@ -109,10 +144,102 @@ async function changePassword() {
     pwdSaving.value = false
   }
 }
+
+// ── 个人资料自助编辑（GET /personal/info / PUT /personal/update，对齐桌面 Personal.vue）──
+// 后端 Option 语义：请求里省略的字段保留原值，传空串才是清空；因此只提交脏字段。
+const profileOpen = ref(false)
+const profileSaving = ref(false)
+const profileError = ref('')
+const profileOriginal = ref({ name: '', mobile: '', email: '' })
+const profileForm = ref({ name: '', mobile: '', email: '' })
+
+// 校验只提示、不阻断保存：手机非空时形如 11 位数字，邮箱非空时含 @。
+const profileWarnings = computed(() => {
+  const warnings: string[] = []
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile && !/^\d{11}$/.test(mobile)) warnings.push('手机号通常为 11 位数字')
+  const email = profileForm.value.email.trim()
+  if (email && !email.includes('@')) warnings.push('邮箱通常包含 @')
+  return warnings
+})
+
+async function toggleProfileEdit() {
+  if (profileOpen.value) {
+    profileOpen.value = false
+    profileError.value = ''
+    return
+  }
+  profileError.value = ''
+  let info: any = null
+  try {
+    info = await authApi.info()
+  } catch {
+    // 读不到服务器原始值就退回会话身份，不阻断编辑；保存时后端仍会校验。
+    info = null
+  }
+  const body = info?.data ?? info ?? {}
+  profileOriginal.value = {
+    name: typeof body.name === 'string' ? body.name : (session.user?.name ?? ''),
+    mobile: typeof body.mobile === 'string' ? body.mobile : (session.user?.mobile ?? ''),
+    email: typeof body.email === 'string' ? body.email : (session.user?.email ?? ''),
+  }
+  profileForm.value = { ...profileOriginal.value }
+  profileOpen.value = true
+}
+
+// 只收集被改动的字段：把未改字段也发过去会覆盖原值（尤其空串会清空）。
+function dirtyProfileFields(): Record<string, string> {
+  const original = profileOriginal.value
+  const patch: Record<string, string> = {}
+  const name = profileForm.value.name.trim()
+  if (name !== (original.name ?? '')) patch.name = name
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile !== (original.mobile ?? '')) patch.mobile = mobile
+  const email = profileForm.value.email.trim()
+  if (email !== (original.email ?? '')) patch.email = email
+  return patch
+}
+
+const profileDirty = computed(() => Object.keys(dirtyProfileFields()).length > 0)
+
+async function saveProfile() {
+  if (profileSaving.value) return
+  profileError.value = ''
+  const patch = dirtyProfileFields()
+  if (Object.keys(patch).length === 0) {
+    profileError.value = '没有改动需要保存'
+    return
+  }
+  profileSaving.value = true
+  try {
+    const resp: any = await authApi.updateProfile(patch)
+    // HTTP 200 也可能带业务错误信封，不得进入成功分支。
+    if (resp?.type === 'error' || resp?.success === false) {
+      profileError.value = resp?.message || '资料保存失败'
+      return
+    }
+    // 服务器权威态：强制刷新会话身份，档案区读的是 session.user。
+    await session.init(true)
+    refreshGroups()
+    profileOriginal.value = { ...profileForm.value }
+    profileOpen.value = false
+    feedback.success('资料已更新')
+  } catch (e: unknown) {
+    profileError.value = e instanceof Error ? e.message : '资料保存失败'
+  } finally {
+    profileSaving.value = false
+  }
+}
 </script>
 
+
 <template>
-  <view class="page ai-surface-gradient" :data-theme="themeDark ? 'dark' : 'light'">
+  <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">账户</view>
+      <view class="o2-title">我的</view>
+      <view class="o2-subtitle">档案 / 快捷入口 / 系统设置</view>
+    </view>
     <view class="profile-section" role="region" aria-label="我的档案">
       <view class="card ai-brand-fill">
         <view class="avatar">{{ (session.user?.name || 'U').slice(0, 1).toUpperCase() }}</view>
@@ -136,9 +263,35 @@ async function changePassword() {
           <text class="v">{{ groups.length ? groups.join('、') : '—' }}</text>
         </view>
       </view>
+
+      <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="编辑资料" @tap="toggleProfileEdit" @keydown.enter="toggleProfileEdit" @keydown.space.prevent="toggleProfileEdit">
+        <text class="entry-k">编辑资料</text>
+        <text class="entry-arrow">{{ profileOpen ? '⌃' : '›' }}</text>
+      </view>
+
+      <view v-if="profileOpen" class="card profile-card" role="form" aria-label="编辑个人资料">
+        <view class="pwd-title">编辑资料</view>
+        <input v-model="profileForm.name" class="pwd-input" type="text" placeholder="姓名" aria-label="姓名" />
+        <input v-model="profileForm.mobile" class="pwd-input" type="text" placeholder="手机号（留空表示清除）" aria-label="手机号" />
+        <input v-model="profileForm.email" class="pwd-input" type="text" placeholder="邮箱（留空表示清除）" aria-label="邮箱" />
+        <view class="profile-hint">留空并保存表示清除该字段；未改动的字段不会提交。</view>
+        <view v-if="profileWarnings.length" class="profile-warn" role="note">{{ profileWarnings.join('；') }}</view>
+        <view v-if="profileError" class="profile-error" role="alert">{{ profileError }}</view>
+        <button class="pwd-btn" :disabled="profileSaving || !profileDirty" @tap="saveProfile">
+          {{ profileSaving ? '保存中…' : '保存资料' }}
+        </button>
+      </view>
     </view>
 
     <view class="profile-section" role="region" aria-label="快捷设置">
+      <view class="card entry-card" role="button" tabindex="0" aria-label="消息中心" @tap="goMessages" @keydown.enter.prevent="goMessages" @keydown.space.prevent="goMessages">
+        <text class="entry-k">消息中心</text>
+        <view class="entry-right">
+          <text v-if="unreadBadge" class="entry-badge">{{ unreadBadge }}</text>
+          <text class="entry-arrow">›</text>
+        </view>
+      </view>
+
       <view class="card entry-card" role="button" tabindex="0" aria-label="我的收藏" @tap="goCollect" @keydown.enter.prevent="goCollect" @keydown.space.prevent="goCollect">
         <text class="entry-k">我的收藏</text>
         <text class="entry-arrow">›</text>
@@ -151,6 +304,11 @@ async function changePassword() {
 
       <view class="card entry-card" role="button" tabindex="0" aria-label="内容审核" @tap="uni.navigateTo({ url: '/pages/review/review' })" @keydown.enter="uni.navigateTo({ url: '/pages/review/review' })" @keydown.space.prevent="uni.navigateTo({ url: '/pages/review/review' })">
         <text class="entry-k">内容审核</text>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="card entry-card ai-pressable" role="button" tabindex="0" aria-label="草稿箱" @tap="goDrafts" @keydown.enter.prevent="goDrafts" @keydown.space.prevent="goDrafts">
+        <text class="entry-k">草稿箱</text>
         <text class="entry-arrow">›</text>
       </view>
 
@@ -179,7 +337,7 @@ async function changePassword() {
           class="pwd-input"
           password
           type="text"
-          placeholder="新密码（至少 10 位）"
+          placeholder="新密码（6-64 位，含字母和数字）"
           aria-label="新密码"
         />
         <input
@@ -262,6 +420,19 @@ async function changePassword() {
   font-size: 24rpx;
   color: var(--color-text-secondary);
 }
+/* 品牌渐变上的文字必须有高对比前景：白字对亮端 #5b5ee8 为 4.99:1、暗端 #4f46e5 为 6.29:1（WCAG AA 需 4.5:1）；
+   暗色主题品牌填充变浅紫 #818cf8，改用深色前景 6.06:1。 */
+.card.ai-brand-fill .name,
+.card.ai-brand-fill .sub {
+  color: var(--color-surface);
+}
+[data-theme='dark'] .card.ai-brand-fill .name,
+[data-theme='dark'] .card.ai-brand-fill .sub {
+  color: var(--dark-surface);
+}
+[data-theme='dark'] .avatar {
+  color: var(--dark-surface);
+}
 .rows {
   background: var(--color-surface);
   border-radius: 20rpx;
@@ -285,6 +456,25 @@ async function changePassword() {
   color: var(--color-text-primary);
   font-size: 28rpx;
 }
+.profile-card {
+  display: block;
+  padding: 32rpx 40rpx;
+}
+.profile-hint {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.profile-warn {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.profile-error {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: var(--color-error);
+}
 .theme-card { margin-top: var(--space-2); }
 .theme-state {
   color: var(--color-primary);
@@ -304,6 +494,23 @@ async function changePassword() {
 .entry-arrow {
   color: var(--color-text-secondary);
   font-size: 32rpx;
+}
+.entry-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.entry-badge {
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 10rpx;
+  border-radius: 999rpx;
+  background: var(--color-error);
+  color: var(--color-surface);
+  font-size: 22rpx;
+  line-height: 36rpx;
+  text-align: center;
+  box-sizing: border-box;
 }
 .overview-card {
   margin-bottom: 24rpx;

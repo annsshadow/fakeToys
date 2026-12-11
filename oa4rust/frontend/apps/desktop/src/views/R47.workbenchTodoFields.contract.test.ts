@@ -70,7 +70,8 @@ describe('R47 待办字段吞噬回归：真字段进 DOM + 空洞注入转红',
   beforeEach(() => { calls.length = 0; todoResponse = REAL_TODOS })
 
   it('①门面 getMyTodos 仍是原端点原动词，顶层 Object.assign 五键零破', () => {
-    expect(facade).toMatch(/getMyTodos:\s*\(\s*page:\s*number,\s*size:\s*number\s*\)\s*=>\s*api\.get\(`\$\{SURFACE\}\/task\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
+    expect(facade).toMatch(/getMyTodos:\s*\(\s*page:\s*number,\s*size:\s*number\s*\)\s*=>/)
+    expect(facade, 'getMyTodos 原端点/动词被改').toMatch(/api\.get\(`\$\{SURFACE\}\/task\/list\/my\/paging\/\$\{page\}\/size\/\$\{size\}`\)/)
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length).toBe(1)
     for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService', 'systemAdmin: systemAdminService']) {
       expect(facade, '顶层键被改 ' + key).toContain(key)
@@ -92,9 +93,12 @@ describe('R47 待办字段吞噬回归：真字段进 DOM + 空洞注入转红',
     expect(row, '待办行未渲染').not.toBeNull()
     const text = row?.textContent ?? ''
     // 真实 4 列（标题/流程/状态/时间）按名进 DOM，非 — 占位、非伪造
-    for (const value of [REAL_TODOS[0].title, REAL_TODOS[0].processName, REAL_TODOS[0].taskStatus, REAL_TODOS[0].createTime]) {
+    for (const value of [REAL_TODOS[0].title, REAL_TODOS[0].processName, REAL_TODOS[0].createTime]) {
       expect(text, '真实字段未渲染：' + value).toContain(value)
     }
+    // t27：taskStatus 原值以 data-* 承载可机器核验（防写死常量），文本走 StatusTag 中文标签
+    expect(row?.getAttribute('data-task-status'), '原值必须可达且非伪造').toBe(REAL_TODOS[0].taskStatus)
+    expect(text, '界面必须中文化').toContain('处理中')
     // 端点不提供截止时间：诚实降级 —，不得伪造
     expect(text, '截止时间必须诚实显示 —').toContain('截止：—')
     // 数据限制说明在页面上，证明 — 是降级而非 bug

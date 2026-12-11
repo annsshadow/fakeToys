@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾：对齐 o2server x_organization_assemble_personal 残余端点。
+//! plan002 U2 收尾：补齐个人域残余端点契约。
 //!
-//! 路径约定：沿用本仓库既有前缀 `/person/**`（o2server war 前缀为
+//! 路径约定：沿用本仓库既有前缀 `/person/**`（既有 war 前缀为
 //! `/x_organization_assemble_personal/**`，类路径逐段映射）。
 //!
 //! 覆盖组：
@@ -36,7 +36,7 @@ use crate::resolve_current_person_unique;
 // PUT /person/icon（multipart）、POST /person/icon（octet-stream）及其 mock 别名
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// GET /person/icon —— 当前登录用户头像（o2server ActionGetIcon）
+/// GET /person/icon —— 当前登录用户头像（ActionGetIcon）
 #[allow(non_snake_case)]
 pub async fn get_my_icon(
     pool: Extension<Pool>,
@@ -66,7 +66,7 @@ pub async fn get_my_icon(
     }
 }
 
-/// POST /person/icon（application/octet-stream，o2server ActionSetIconOctetStream）
+/// POST /person/icon（application/octet-stream，ActionSetIconOctetStream）
 ///
 /// 请求体即图片字节；base64 后写入当前用户 auth_person.icon。
 #[allow(non_snake_case)]
@@ -129,7 +129,7 @@ pub async fn regist_mode() -> Result<Json<ActionResult<Value>>, AppError> {
     let enabled = std::env::var("PERSON_REGISTER")
         .map(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         .unwrap_or(false);
-    // o2server Wo 为 WrapString："true"/"false"
+    // Wo 为 WrapString："true"/"false"
     Ok(Json(ActionResult::success(
         json!({ "value": if enabled { "enable" } else { "disable" } }),
     )))
@@ -153,7 +153,7 @@ pub async fn regist_code_mobile(
 
 /// POST /person/regist/check/password
 ///
-/// 对齐 o2server：不满足密码策略时返回策略提示文案；满足时无 data。
+/// 对齐既定契约：不满足密码策略时返回策略提示文案；满足时无 data。
 /// 十类功能1 安全重设计：口令改由 POST body 传递（口令不入 URL）。
 #[allow(non_snake_case)]
 pub async fn regist_check_password(
@@ -177,7 +177,7 @@ pub async fn regist_check_password(
 // GET /reset/mockputtopost 等 mock 别名直接注册既有 reset_password 处理器。
 
 // ═════════════════════════════════════════════════════════════════════════════
-// CustomAction —— 个性化数据（x_custom：name/person/value 列对应 o2server name/person/data）
+// CustomAction —— 个性化数据（x_custom：name/person/value 列对应契约 name/person/data）
 // ═════════════════════════════════════════════════════════════════════════════
 
 const SIGNATURE_NAME_PREFIX: &str = "SIGNATURE_";
@@ -288,7 +288,7 @@ pub async fn custom_delete(
     };
     let person = resolve_current_person_unique(&session_manager, &headers).await?;
     let client = shared::db::acquire(&pool).await?;
-    // W12 收敛：对齐 o2server CustomAction#delete——Wo extends WoId，命中回 {id}，
+    // W12 收敛：对齐 CustomAction#delete 契约——Wo extends WoId，命中回 {id}，
     // 未命中回空 data {}（WoId.id 为 null 时跳过序列化）。
     let found = client
         .query_opt(
@@ -516,7 +516,7 @@ pub async fn definition_delete(
         return Ok(Json(ActionResult::error("name is required")));
     };
     let client = shared::db::acquire(&pool).await?;
-    // W12 收敛：对齐 o2server DefinitionAction#delete——Wo extends WoId，命中回 {id}，
+    // W12 收敛：对齐 DefinitionAction#delete 契约——Wo extends WoId，命中回 {id}，
     // 未命中回空 data {}。
     let found = client
         .query_opt(
@@ -870,7 +870,7 @@ async fn log_paging(
     let mut where_parts: Vec<String> = Vec::new();
     let mut params: Vec<String> = Vec::new();
 
-    // 对齐 o2server ActionManagerListPaging：管理员可按 fromPerson 过滤；非管理员仅见本人
+    // 对齐 ActionManagerListPaging 契约：管理员可按 fromPerson 过滤；非管理员仅见本人
     if admin_view && is_admin(pool, person).await {
         if let Some(fp) = wi
             .from_person
@@ -951,7 +951,7 @@ async fn log_paging(
     )))
 }
 
-/// LIKE 关键字转义（% _ \），对齐 o2server StringTools.escapeSqlLikeKey
+/// LIKE 关键字转义（% _ \），对齐 StringTools.escapeSqlLikeKey 语义
 fn escape_like_key(key: &str) -> String {
     key.replace('\\', "\\\\")
         .replace('%', "\\%")
@@ -997,7 +997,7 @@ pub async fn log_manager_paging(
     log_paging(&pool, &person, true, &wi, page, size, false).await
 }
 
-/// DELETE /person/empowerlog/{id} —— 管理员删除（o2server isNotManager 拒绝）
+/// DELETE /person/empowerlog/{id} —— 管理员删除（非管理员拒绝）
 #[allow(non_snake_case)]
 pub async fn log_delete(
     pool: Extension<Pool>,
@@ -1295,7 +1295,7 @@ fn extract_token_from_headers_pub(headers: &HeaderMap) -> Option<String> {
 
 /// GET /person/signature/list/person/{flag}
 ///
-/// 对齐 o2server ActionManagerList：管理员查看指定人员的电子签名列表
+/// 对齐 ActionManagerList 契约：管理员查看指定人员的电子签名列表
 /// （x_custom 中 name LIKE 'SIGNATURE_%' 的行）。
 #[allow(non_snake_case)]
 pub async fn signature_list_person(

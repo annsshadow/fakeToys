@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { fileApi } from '@/services'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { listState } from '@/utils/loadList'
 import { docMetaSize, loadDocLists } from './docFeed'
 
@@ -26,7 +27,9 @@ const attachView = computed(() =>
 )
 
 function myFolder(): string {
-  return session.user?.unique ?? ''
+  // 后端上传端把缺省/空/root 一律落根目录字面量 "root"（file_assemble_control/src/lib.rs），
+  // 人的 unique 不是目录 id，拿它查文档库只会恒空。
+  return 'root'
 }
 
 function nameOf(row: Record<string, unknown>): string {
@@ -39,7 +42,7 @@ function metaOf(row: Record<string, unknown>): string {
   if (sizeText) parts.push(sizeText)
   for (const k of ['createTime', 'creator']) {
     const v = row[k]
-    if (typeof v === 'string' && v) parts.push(v)
+    if (typeof v === 'string' && v) parts.push(k === 'createTime' ? formatDateTime(v) : v)
   }
   return parts.join(' · ')
 }
@@ -51,7 +54,7 @@ async function load() {
   filesError.value = ''
   attachError.value = ''
   const { files, attachments } = await loadDocLists(
-    { fileList: () => fileApi.fileList(unique), attachmentList: () => fileApi.attachmentList(unique) },
+    { fileList: () => fileApi.fileList(myFolder()), attachmentList: () => fileApi.attachmentList(unique) },
     { files: rows.value, attachments: attachRows.value },
   )
   rows.value = files.rows
@@ -168,8 +171,14 @@ function pickFromFilePicker(): void {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">文档</view>
+      <view class="o2-title">我的文档</view>
+      <view class="o2-subtitle">附件存储与文档库 · 来源已标注</view>
+    </view>
     <view class="upload-section" role="region" aria-label="上传入口">
       <view class="toolbar">
         <button class="tool" size="mini" :disabled="uploading" @tap="pickFromAlbumOrCamera">
@@ -187,31 +196,31 @@ function pickFromFilePicker(): void {
     <view v-else class="page-body">
       <view class="attach-section" role="region" aria-label="我的附件">
       <view class="section">
-        <view class="section-title">我的附件（附件存储 FILE_FILE，上传落点）</view>
+        <view class="section-title">我的附件（本地上传，存于附件区）</view>
         <view v-if="attachView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
         </view>
-        <view v-else-if="attachView === 'error'" class="tip tip-error">
-          <view class="error-text">{{ attachError }}</view>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <view v-else-if="attachView === 'error'" class="o2-error-banner">
+          <view class="o2-error-text">{{ attachError }}</view>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
         </view>
-        <view v-else-if="attachView === 'empty'" class="empty-guide ai-brand-fill">
+        <view v-else-if="attachView === 'empty'" class="o2-empty-guide">
           <view class="empty-guide-emoji" aria-hidden="true">📎</view>
-          <text class="empty-guide-text">还没有附件</text>
-          <text class="empty-guide-hint">拍照或上传文件后，附件会显示在这里</text>
+          <text class="o2-empty-text">还没有附件</text>
+          <text class="o2-empty-hint">拍照或上传文件后，附件会显示在这里</text>
           <view class="empty-guide-actions">
             <button class="o2-btn" size="mini" @tap="pickFromAlbumOrCamera">拍照 / 相册</button>
             <button class="o2-btn" size="mini" @tap="pickFromFilePicker">上传文件</button>
-            <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
+            <view class="o2-cta-link" role="button" tabindex="0" aria-label="刷新" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
           </view>
         </view>
-        <view v-if="attachError && attachRows.length > 0" class="tip-error error-banner">
-          <text class="error-text">{{ attachError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <view v-if="attachError && attachRows.length > 0" class="o2-error-banner">
+          <text class="o2-error-text">{{ attachError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
         </view>
         <view v-if="attachRows.length > 0" class="list">
-          <view v-for="(row, i) in attachRows" :key="'att' + i" class="item" role="button" tabindex="0" :aria-label="'查看' + nameOf(row) + '附件'" @tap="downloadAttachment(row)" @keydown.enter="downloadAttachment(row)" @keydown.space.prevent="downloadAttachment(row)">
+          <view v-for="(row, i) in attachRows" :key="'att' + i" class="o2-list-row" role="button" tabindex="0" :aria-label="'查看' + nameOf(row) + '附件'" @tap="downloadAttachment(row)" @keydown.enter="downloadAttachment(row)" @keydown.space.prevent="downloadAttachment(row)">
             <text class="icon">📎</text>
             <view class="body">
               <view class="title">{{ nameOf(row) }}</view>
@@ -223,30 +232,30 @@ function pickFromFilePicker(): void {
       </view>
       <view class="files-section" role="region" aria-label="我的文件">
       <view class="section">
-        <view class="section-title">我的文件（文档库 x_file）</view>
+        <view class="section-title">我的文件（文档库）</view>
         <view v-if="filesView === 'loading'" class="ai-skeleton-list" aria-hidden="true">
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
         </view>
-        <view v-else-if="filesView === 'error'" class="tip tip-error">
-          <view class="error-text">{{ filesError }}</view>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <view v-else-if="filesView === 'error'" class="o2-error-banner">
+          <view class="o2-error-text">{{ filesError }}</view>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
         </view>
-        <view v-else-if="filesView === 'empty'" class="empty-guide">
+        <view v-else-if="filesView === 'empty'" class="o2-empty-guide">
           <view class="empty-guide-emoji" aria-hidden="true">📄</view>
-          <text class="empty-guide-text">文档库暂无文件</text>
-          <text class="empty-guide-hint">上传一份文件，或刷新查看最新文档</text>
+          <text class="o2-empty-text">文档库暂无文件</text>
+          <text class="o2-empty-hint">上传一份文件，或刷新查看最新文档</text>
           <view class="empty-guide-actions">
             <button class="o2-btn" size="mini" @tap="pickFromFilePicker">上传文件</button>
-            <view class="empty-guide-link ai-pressable" role="button" tabindex="0" aria-label="刷新" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
+            <view class="o2-cta-link" role="button" tabindex="0" aria-label="刷新" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">刷新</view>
           </view>
         </view>
-        <view v-if="filesError && rows.length > 0" class="tip-error error-banner">
-          <text class="error-text">{{ filesError }}</text>
-          <view class="retry-btn" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <view v-if="filesError && rows.length > 0" class="o2-error-banner">
+          <text class="o2-error-text">{{ filesError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
         </view>
         <view v-if="rows.length > 0" class="list">
-          <view v-for="(row, i) in rows" :key="i" class="item" role="button" tabindex="0" :aria-label="'查看' + nameOf(row) + '文档'" @tap="downloadAndOpen(row)" @keydown.enter="downloadAndOpen(row)" @keydown.space.prevent="downloadAndOpen(row)">
+          <view v-for="(row, i) in rows" :key="i" class="o2-list-row" role="button" tabindex="0" :aria-label="'查看' + nameOf(row) + '文档'" @tap="downloadAndOpen(row)" @keydown.enter="downloadAndOpen(row)" @keydown.space.prevent="downloadAndOpen(row)">
             <text class="icon">📄</text>
             <view class="body">
               <view class="title">{{ nameOf(row) }}</view>
@@ -396,5 +405,12 @@ function pickFromFilePicker(): void {
 .attach-section,
 .files-section {
   margin-bottom: 24rpx;
+}
+
+/* 暗色：uni-app 原生按钮仍是浅色底，用既有主题令牌覆写（不新增色值）。
+   亮色侧由 App.vue 的 .o2-btn 规则保持不变。 */
+[data-theme='dark'] .o2-btn {
+  background: var(--dark-surface-2);
+  color: var(--color-text-primary);
 }
 </style>

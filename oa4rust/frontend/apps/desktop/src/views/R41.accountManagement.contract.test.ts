@@ -26,9 +26,9 @@ const src = readFileSync(V, 'utf8')
 const main = readFileSync(M, 'utf8')
 const facade = readFileSync(F, 'utf8')
 
-const A_OPEN = '<section class="glass-card am-overview" role="region" aria-label="账号概览">'
-const B_OPEN = '<section class="glass-card am-accounts" role="region" aria-label="账号列表">'
-const C_OPEN = '<section class="glass-card am-back" role="region" aria-label="返回通讯录">'
+const A_OPEN = '<section class="o2-card am-overview" role="region" aria-label="账号概览">'
+const B_OPEN = '<section class="o2-card am-accounts" role="region" aria-label="账号列表">'
+const C_OPEN = '<section class="o2-card am-back" role="region" aria-label="返回通讯录">'
 function between(start: string, end: string): string {
   const a = src.indexOf(start)
   if (a < 0) throw new Error('missing start anchor: ' + start)
@@ -37,17 +37,17 @@ function between(start: string, end: string): string {
   return src.slice(a, b + end.length)
 }
 
-// R41b 运行时 mock：GET /users/list 返回后端 u2_org.rs 真实字段形状。
+// R41b 运行时 mock：GET /person/list/-/next/100 返回 auth_person 真实字段形状（含服务端 locked）。
 // usersResponse 为可变开关，用于同一测试内切换真实数据/空数据两态。
 const REAL_USERS = [
-  { id: 'u-1', name: '张三', mobile: '13800000001', email: 'zhang@example.test', unitId: 'd-1' },
-  { id: 'u-2', name: '李四', mobile: '13800000002', email: 'li@example.test', unitId: 'd-2' },
+  { id: 'u-1', uniqueId: 'zhangsan', name: '张三', mobile: '13800000001', email: 'zhang@example.test', locked: false },
+  { id: 'u-2', uniqueId: 'lisi', name: '李四', mobile: '13800000002', email: 'li@example.test', locked: true },
 ]
 let usersResponse: unknown[] = REAL_USERS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/users/list') return { data: usersResponse }; return { data: [] } }),
+    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); if (path === '/person/list/-/next/100') return { data: usersResponse }; return { data: [] } }),
     post: vi.fn(async (path: string) => { calls.push({ verb: 'post', path }); return { data: null } }),
     put: vi.fn(async () => ({ data: [] })),
     delete: vi.fn(async () => ({ data: [] })),
@@ -78,12 +78,11 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     expect(block).toContain("component: () => import('./views/AccountManagementView.vue')")
     expect(block).toContain("title: '账号管理'")
     expect(block).not.toContain('redirect:')
-    const aliases = [...main.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 条 admin 别名一字不动').toBe(58)
+    const redirects = [...main.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(main).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    expect(main).toContain("{ path: '', redirect: '/admin/control-panel' }")
-    expect(main).toContain("name: 'SystemOperationsView'")
-    expect(main).toContain("name: 'StudioHub'")
+    expect(main, '裁撤页 SystemOperationsView 残留').not.toContain("name: 'SystemOperationsView'")
+    expect(main, '裁撤页 StudioHub 残留').not.toContain("name: 'StudioHub'")
     expect(main).toContain("path: '/org/directory'")
   })
 
@@ -102,27 +101,28 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
 
   it('③账号列表四态链 loading→error→empty→normal 严格相邻', () => {
     const listSlice = between(B_OPEN, C_OPEN)
-    const opens = listSlice.split('\n').filter((l) => /^ {6}<(p|div|ul)\b/.test(l))
-    const i = opens.findIndex((l) => l.includes('accountsQuery.isLoading.value'))
-    expect(i, '缺 loading 态').toBeGreaterThanOrEqual(0)
-    expect(opens[i + 1], 'error 未紧随 loading').toContain('accountsLoadError')
-    expect(opens[i + 2], 'empty 未紧随 error').toContain('accounts.length === 0')
-    expect(opens[i + 3], 'normal 未紧随 empty').toContain('am-list')
+    const opens = listSlice.split('\n').filter((l) => /^\s*<(AsyncState|EmptyState|ul)\b/.test(l))
+    const i = opens.findIndex((l) => l.includes('<AsyncState'))
+    expect(i, '缺 AsyncState 统一异步态').toBeGreaterThanOrEqual(0)
+    expect(opens[i + 1], 'empty 未紧随异步态').toContain('accounts.length === 0')
+    expect(opens[i + 2], 'normal 未紧随 empty').toContain('am-list')
+    expect(listSlice, 'AsyncState 必须消费 loading/error/retry').toMatch(/<AsyncState[^>]*accountsQuery\.isLoading\.value[^>]*accountsLoadError[^>]*@retry="reloadAccounts"/s)
   })
 
   it('④字段按真实列按名取值禁位置拆分；门面复用+真端点', () => {
     const list = between(B_OPEN, C_OPEN)
-    for (const f of ['row.name', 'row.mobile', 'row.email', 'row.unitId']) expect(list, '缺真实字段 ' + f).toContain(f)
+    for (const f of ['row.name', 'row.mobile', 'row.email', 'row.locked']) expect(list, '缺真实字段 ' + f).toContain(f)
     expect(list).toContain('accountKey(row)')
     for (const bad of ['.split(', '.parts[', '[0]', '[1]']) expect(src).not.toContain(bad)
-    expect(src).toContain('orgPersonService.listUsers()')
+    expect(src).toContain('orgPersonService.listLoginAccounts()')
     expect(src).not.toContain('searchPeople({})')
     expect(src).not.toContain('api.get(')
     expect(src).not.toContain('api.post(')
     const aStart = facade.indexOf('export const orgPersonService')
     const aEnd = facade.indexOf('\n}', aStart)
     const aBlock = facade.slice(aStart, aEnd)
-    expect(aBlock, 'listUsers 缺失').toMatch(/listUsers:\s*\(\)\s*=>\s*api\.get\('\/users\/list'\)/)
+    expect(aBlock, 'listLoginAccounts 缺失').toMatch(/listLoginAccounts:\s*\(\)\s*=>/)
+    expect(aBlock, 'listLoginAccounts 端点/动词被改').toMatch(/api\.get\('\/person\/list\/-\/next\/100'\)/)
     for (const m of ['getDepartmentTree', 'searchPeople', 'getPersonDetail']) expect(aBlock, '既有方法 ' + m + ' 被改').toContain(m + ':')
     expect([...facade.matchAll(/Object\.assign\(apis,/g)].length, '顶层 Object.assign 计数被改').toBe(1)
   })
@@ -131,14 +131,18 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     const list = between(B_OPEN, C_OPEN)
     expect(list).toContain(':key="accountKey(row)"')
     expect(src).toContain('function accountKey(row: Row): string')
-    expect(src).toContain('String(row.id ?? row.unique ?? row.name ??')
+    expect(src).toContain('String(row.id ?? row.uniqueId ?? row.name ??')
   })
 
   it('⑥诚实占位与真链接，真消费无死控件', () => {
     expect(src).toContain('—')
     expect(src).toContain('数据源')
+    // 异步错误由 AsyncState 的 role="alert" 提供；空态/说明由 EmptyState/NoticeBar 的 role="note" 提供。
+    expect(src, '统一异步组件须消费 AsyncState 错误态').toContain('<AsyncState')
     expect(src).toContain('role="alert"')
-    expect(src).toContain('role="status"')
+    // role=note 由共享组件提供；视图须消费 NoticeBar/EmptyState 而非内联写死。
+    expect(src, '说明须用 NoticeBar（内含 role=note）').toContain('<NoticeBar')
+    expect(src, '空态须用 EmptyState（内含 role=note）').toContain('<EmptyState')
     expect(src).toContain('@click="reloadAccounts"')
     expect(src).toContain('to="/org/directory"')
     expect(src).toContain('data-testid="account-management-view"')
@@ -149,10 +153,10 @@ describe('R41b 账号管理：真端点真渲染 + 原三分区契约', () => {
     usersResponse = REAL_USERS
     const { host, app } = await mountAccounts()
     await flush()
-    expect(calls.some((c) => c.verb === 'get' && c.path === '/users/list'), '未调 GET /users/list').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === '/person/list/-/next/100'), '未调 GET /person/list/-/next/100').toBe(true)
     expect(calls.some((c) => c.verb === 'post'), 'R41-F1 空 body POST 未清零').toBe(false)
     const text = host.textContent ?? ''
-    for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.unitId])) {
+    for (const value of REAL_USERS.flatMap((u) => [u.name, u.mobile, u.email, u.locked ? '已锁定' : '启用'])) {
       expect(text, '真实字段 ' + value + ' 未渲染进 DOM').toContain(value)
     }
     app.unmount(); host.remove()

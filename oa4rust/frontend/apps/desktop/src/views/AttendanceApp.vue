@@ -2,41 +2,36 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="attendance-view modern-page ai-page" data-testid="attendance-page">
-    <header class="view-header glass-card modern-hero ai-panel ai-page">
+  <div class="attendance-view page-shell page-shell" data-testid="attendance-page">
+    <header class="view-header o2-card modern-hero o2-card page-shell">
       <div class="hero-copy">
         <h1>考勤管理</h1>
-        <p class="subtitle">按月查看出勤、请假与排班，更多维护操作可展开高级操作。</p>
+        <p class="subtitle">按月查看出勤、请假与排班，并维护打卡地点与考勤设置。</p>
       </div>
       <div class="hr">
-        <input v-model="month" type="month" class="mi" @change="loadData" />
-        <button class="eb eb-primary" data-testid="advanced-operations-toggle" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? '收起高级操作' : '⚙ 高级操作' }}</button>
+        <input v-model="month" type="month" class="mi" @change="onMonthChange" />
+        <button class="eb eb-primary" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
+        <button class="eb eb-primary" @click="loadAttOverview">📊 汇总</button>
       </div>
-      <div v-if="showAdvanced" class="advanced-operations" data-testid="advanced-operations-panel">
-        <div class="modern-grid advanced-groups">
-          <section class="advanced-group modern-section glass-card">
-            <h2>汇总导出</h2>
-            <div class="hr">
+      <EndpointFold :groups="advancedGroups" :total-count="84">
+        <template #group-summary>
+          <div class="hr">
               <button class="eb" :disabled="exporting" @click="exportData">{{ exporting ? '导出中…' : '📤 导出' }}</button>
               <button class="eb" @click="loadAttOverview">📊 汇总</button>
               <button class="eb" @click="loadAttOrg">🏢 按单位/同步</button>
-              <button class="eb" @click="loadAttTwin">🔁 孪生端点</button>
-              <button class="eb" @click="loadAttTwin2">🔁 孪生端点B</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>排班配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-schedule>
+          <div class="hr">
               <button class="eb" @click="loadV2Meta">⚙️ v2配置/控件/请假模板</button>
               <button class="eb" @click="loadV2Schedule">🗓️ v2排班/群组</button>
               <button class="eb" @click="loadV2AppealRecord">📝 v2申诉/记录</button>
               <button class="eb" @click="loadScheduleDetail">📅 排班设置明细</button>
               <button class="eb" @click="loadV2ConfigTpl">🧾 v2配置/模板/统计</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>打卡记录</h2>
-            <div class="hr">
+        </template>
+        <template #group-records>
+          <div class="hr">
               <button class="eb" @click="loadAttBase">🗂️ 打卡/周期/员工</button>
               <button class="eb" @click="loadCoreLists">🧩 核心记录/规则</button>
               <button class="eb" @click="reciveMobileDetail">📱 移动端接收考勤</button>
@@ -57,10 +52,9 @@
               <button class="eb" @click="attWrite3('detailAnalyseId')">按ID分析</button>
               <button class="eb" @click="attWrite3('detailArchive')">明细归档</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>申诉假期</h2>
-            <div class="hr">
+        </template>
+        <template #group-appeal>
+          <div class="hr">
               <button class="eb" @click="checkMyRestDate">🏖️ 我的休息日校验</button>
               <button class="eb" @click="attAppealWrite('analyseRedo')">🔁 明细重算</button>
               <button class="eb" @click="attAppealWrite('appealById')">📣 发起申诉</button>
@@ -80,10 +74,9 @@
               <button class="eb" @click="attV2Ops('appealArchive')">申诉归档(工作流)</button>
               <button class="eb" @click="attWrite3('v2AppealMgr')">v2申诉管理</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>统计</h2>
-            <div class="hr">
+        </template>
+        <template #group-stat>
+          <div class="hr">
               <button class="eb" @click="loadStatisticShow">📈 统计展示筛选</button>
               <button class="eb" @click="loadStatisticAggregates">📊 统计聚合/平台</button>
               <button class="eb" @click="loadPersonMonthStats">📈 人员月统计</button>
@@ -92,10 +85,9 @@
               <button class="eb" @click="attWrite3('statDo')">执行统计</button>
               <button class="eb" @click="attV2Ops('checkCycle')">周期核对</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>管理员与员工配置</h2>
-            <div class="hr">
+        </template>
+        <template #group-admin>
+          <div class="hr">
               <button class="eb" @click="attWrite3('adminCreate')">建管理员</button>
               <button class="eb" @click="attWrite3('adminDelete')">删管理员</button>
               <button class="eb" @click="attWrite3('empCreate')">建员工配置</button>
@@ -114,44 +106,42 @@
               <button class="eb" @click="attV2Write('scheduleListFilter')">排班筛选</button>
               <button class="eb" @click="attV2Write('shiftUpdate')">改班次</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>导入导出</h2>
-            <div class="hr">
+        </template>
+        <template #group-import>
+          <div class="hr">
               <button class="eb" @click="importLeave">📥 批量导入请假</button>
               <button class="eb" @click="importAttV2Records('rows')">📥 导入打卡记录</button>
               <button class="eb" @click="importAttV2Records('daily')">📥 按日导入打卡</button>
               <button class="eb" @click="attWrite3('importDelete')">删导入文件</button>
             </div>
-          </section>
-          <section class="advanced-group modern-section glass-card">
-            <h2>其它</h2>
-            <div class="hr">
-              <button class="eb" @click="attCoreEntity('recordCreate')">建考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordUpdate')">改考勤记录</button>
-              <button class="eb" @click="attCoreEntity('recordDelete')">删考勤记录</button>
-              <button class="eb" @click="attCoreEntity('ruleCreate')">建考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleUpdate')">改考勤规则</button>
-              <button class="eb" @click="attCoreEntity('ruleDelete')">删考勤规则</button>
+        </template>
+        <template #group-other>
+          <div class="hr">
+              <button class="eb" @click="openConfigForm('recordCreate')">建考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordUpdate')">改考勤记录</button>
+              <button class="eb" @click="openConfigForm('recordDelete')">删考勤记录</button>
+              <button class="eb" @click="openConfigForm('ruleCreate')">建考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleUpdate')">改考勤规则</button>
+              <button class="eb" @click="openConfigForm('ruleDelete')">删考勤规则</button>
               <button class="eb" @click="attWrite3('reqlogCreate')">建统计日志</button>
               <button class="eb" @click="attWrite3('reqlogDelete')">删统计日志</button>
               <button class="eb" @click="attWrite3('cycleDelete')">删统计周期</button>
               <button class="eb" @click="attWrite3('v2DetailList')">v2明细列表</button>
               <button class="eb" @click="attWrite3('uuid')">UUID</button>
             </div>
-          </section>
-        </div>
-        <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
-      </div>
+        </template>
+      </EndpointFold>
+      <span v-if="attStatText" class="app-meta">{{ attStatText }}</span>
       <div v-if="attOverviewText" class="att-note">{{ attOverviewText }}</div>
     </header>
     <section class="stats-row modern-grid" data-testid="attendance-stats">
-      <div v-for="s in stats" :key="s.label" class="stat-card modern-stat glass-card">
+      <div v-for="s in stats" :key="s.label" class="stat-card modern-stat o2-card">
         <div class="sn" :style="{color:s.color}">{{s.value}}</div>
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel" role="table">
+    <p v-if="leaveError" class="state error-state" role="alert" data-testid="attendance-leave-error">{{ leaveError }}</p>
+    <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
       <div v-else-if="records.length===0" class="es" data-testid="attendance-empty-cta"><div class="ei">📋</div><p>暂无考勤记录，可刷新后查看最新数据</p><button class="eb eb-primary" @click="loadData">刷新记录</button></div>
@@ -161,7 +151,7 @@
           <span class="td" role="cell">{{fmtDate(r.date)}}</span>
           <span class="td cit" role="cell">{{r.checkInTime||'—'}}</span>
           <span class="td cot" role="cell">{{r.checkOutTime||'—'}}</span>
-          <span class="td hw" role="cell">{{r.workHours??'—'}}</span>
+          <span class="td hw" role="cell">{{workHoursText(r.workHours)}}</span>
           <span class="td" role="cell"><span class="badge" :class="statusClass(r.status)">{{statusTxt(r.status)}}</span></span>
           <span class="td rec-act" role="cell">
             <button class="cfg-mini" @click="detailInfo(r)">详情</button>
@@ -170,6 +160,8 @@
             <button class="cfg-mini danger" @click="deleteDetail(r)">删除</button>
           </span>
         </div>
+        <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。</p>
+        <p v-if="totalCount>0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
@@ -177,7 +169,7 @@
         <button class="pgb" aria-label="下一页" :disabled="page>=totalPages" @click="page++">›</button>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel" data-testid="attendance-leaves">
+    <section class="modern-section o2-card content-panel" data-testid="attendance-leaves">
       <div class="pt">请假申请</div>
       <ListLoadError v-if="appeals.length > 0 && appealsError" mode="banner" :message="appealsError" @retry="loadAppeals" />
       <ListLoadError v-else-if="appeals.length===0 && appealsError" mode="empty" :message="appealsError" @retry="loadAppeals" />
@@ -199,10 +191,10 @@
         </div>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel" data-testid="attendance-workplaces">
+    <section class="modern-section o2-card content-panel" data-testid="attendance-workplaces">
       <div class="pt cfg-pt">
         <span>打卡地点</span>
-        <button class="mini-add" @click="addWorkplace">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('workplace')">+ 新增</button>
       </div>
       <ListLoadError v-if="workplaces.length > 0 && workplaceError" mode="banner" :message="workplaceError" @retry="loadWorkplaces" />
       <ListLoadError v-else-if="workplaces.length === 0 && workplaceError" mode="empty" :message="workplaceError" @retry="loadWorkplaces" />
@@ -214,10 +206,10 @@
         </div>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel" data-testid="attendance-settings">
+    <section class="modern-section o2-card content-panel" data-testid="attendance-settings">
       <div class="pt cfg-pt">
         <span>考勤设置项</span>
-        <button class="mini-add" @click="addSetting">+ 新增</button>
+        <button class="mini-add" @click="openConfigForm('setting')">+ 新增</button>
       </div>
       <ListLoadError v-if="settings.length > 0 && settingError" mode="banner" :message="settingError" @retry="loadSettings" />
       <ListLoadError v-else-if="settings.length === 0 && settingError" mode="empty" :message="settingError" @retry="loadSettings" />
@@ -229,7 +221,7 @@
         </div>
       </div>
     </section>
-    <section class="modern-section glass-card content-panel" data-testid="attendance-schedule-config">
+    <section class="modern-section o2-card content-panel" data-testid="attendance-schedule-config">
       <div class="pt cfg-pt">
         <span>排班与配置</span>
         <span class="cfg-tabs" role="group" aria-label="排班与配置切换">
@@ -238,7 +230,6 @@
           <button class="cfg-tab" :aria-pressed="moreTab==='holiday'" :class="{on:moreTab==='holiday'}" @click="switchMore('holiday')">自助假期</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='workday'" :class="{on:moreTab==='workday'}" @click="switchMore('workday')">工作日</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='admin'" :class="{on:moreTab==='admin'}" @click="switchMore('admin')">管理员</button>
-          <button class="cfg-tab" :aria-pressed="moreTab==='importlog'" :class="{on:moreTab==='importlog'}" @click="switchMore('importlog')">导入记录</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='statlog'" :class="{on:moreTab==='statlog'}" @click="switchMore('statlog')">统计日志</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='cycle'" :class="{on:moreTab==='cycle'}" @click="switchMore('cycle')">统计周期</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='v2wp'" :class="{on:moreTab==='v2wp'}" @click="switchMore('v2wp')">v2地点</button>
@@ -246,12 +237,139 @@
           <button class="cfg-tab" :aria-pressed="moreTab==='v2shift'" :class="{on:moreTab==='v2shift'}" @click="switchMore('v2shift')">v2班次</button>
           <button class="cfg-tab" :aria-pressed="moreTab==='v2leave'" :class="{on:moreTab==='v2leave'}" @click="switchMore('v2leave')">v2请假</button>
         </span>
-        <button class="mini-add" v-if="moreTab==='cycle'" @click="addCycle">+ 新建周期</button>
-        <button class="mini-add" v-if="moreTab==='holiday'" @click="addSelfHoliday">+ 申请假期</button>
-        <button class="mini-add" v-if="moreTab==='v2group'" @click="addGroup">+ 新建考勤组</button>
-        <button class="mini-add" v-if="moreTab==='v2shift'" @click="addShift">+ 新建班次</button>
-        <button class="mini-add" v-if="moreTab==='v2leave'" @click="addLeave">+ 新建请假</button>
+        <button class="mini-add" v-if="moreTab==='cycle'" @click="openConfigForm('cycle')">+ 新建周期</button>
+        <button class="mini-add" v-if="moreTab==='holiday'" @click="openConfigForm('holiday')">+ 申请假期</button>
+        <button class="mini-add" v-if="moreTab==='v2group'" @click="openConfigForm('group')">+ 新建考勤组</button>
+        <button class="mini-add" v-if="moreTab==='v2shift'" @click="openConfigForm('shift')">+ 新建班次</button>
+        <button class="mini-add" v-if="moreTab==='v2leave'" @click="openConfigForm('leave')">+ 新建请假</button>
       </div>
+      <form
+        v-if="configForm.kind"
+        class="o2-searchbar cfg-form"
+        data-testid="attendance-config-form"
+        @submit.prevent="submitConfigForm"
+      >
+        <template v-if="configForm.kind==='workplace'">
+          <div class="cfg-field">
+            <label for="att-name">打卡地点名称</label>
+            <input id="att-name" v-model="configForm.name" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-address">地址（可选）</label>
+            <input id="att-address" v-model="configForm.address" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='setting'">
+          <div class="cfg-field">
+            <label for="att-code">设置项编码</label>
+            <input id="att-code" v-model="configForm.code" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-setting-name">名称（可选）</label>
+            <input id="att-setting-name" v-model="configForm.settingName" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-value">值（可选）</label>
+            <input id="att-value" v-model="configForm.value" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='group'">
+          <div class="cfg-field">
+            <label for="att-group-name">考勤组名称</label>
+            <input id="att-group-name" v-model="configForm.groupName" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='shift'">
+          <div class="cfg-field">
+            <label for="att-shift-name">班次名称</label>
+            <input id="att-shift-name" v-model="configForm.shiftName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-on-duty">上班时间</label>
+            <input id="att-on-duty" v-model="configForm.onDutyTime" type="time" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-off-duty">下班时间</label>
+            <input id="att-off-duty" v-model="configForm.offDutyTime" type="time" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='leave'">
+          <div class="cfg-field">
+            <label for="att-leave-type">请假类型</label>
+            <input id="att-leave-type" v-model="configForm.leaveType" class="cfg-input" placeholder="必填，如 事假/病假" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-start">开始时间</label>
+            <input id="att-leave-start" v-model="configForm.leaveStart" type="datetime-local" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-leave-end">结束时间</label>
+            <input id="att-leave-end" v-model="configForm.leaveEnd" type="datetime-local" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='holiday'">
+          <div class="cfg-field">
+            <label for="att-holiday-date">假期日期</label>
+            <input id="att-holiday-date" v-model="configForm.holidayDate" type="date" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-holiday-reason">事由</label>
+            <input id="att-holiday-reason" v-model="configForm.holidayReason" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='cycle'">
+          <div class="cfg-field">
+            <label for="att-cycle-year">年份</label>
+            <input id="att-cycle-year" v-model="configForm.cycleYear" type="number" class="cfg-input" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-cycle-month">月份</label>
+            <input id="att-cycle-month" v-model="configForm.cycleMonth" type="number" class="cfg-input" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordCreate'">
+          <div class="cfg-field">
+            <label for="att-core-user">人员账号</label>
+            <input id="att-core-user" v-model="configForm.userId" class="cfg-input" placeholder="必填，如 admin" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-checkin">打卡时间</label>
+            <input id="att-core-checkin" v-model="configForm.checkInTime" class="cfg-input" placeholder="必填，如 2026-11-22 09:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='recordUpdate' || configForm.kind==='recordDelete'">
+          <div class="cfg-field">
+            <label for="att-core-record-id">记录 ID</label>
+            <input id="att-core-record-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleCreate'">
+          <div class="cfg-field">
+            <label for="att-core-rule-name">规则名称</label>
+            <input id="att-core-rule-name" v-model="configForm.ruleName" class="cfg-input" placeholder="必填" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-start">开始时间</label>
+            <input id="att-core-rule-start" v-model="configForm.startTime" class="cfg-input" placeholder="必填，如 09:00" />
+          </div>
+          <div class="cfg-field">
+            <label for="att-core-rule-end">结束时间</label>
+            <input id="att-core-rule-end" v-model="configForm.endTime" class="cfg-input" placeholder="必填，如 18:00" />
+          </div>
+        </template>
+        <template v-else-if="configForm.kind==='ruleUpdate' || configForm.kind==='ruleDelete'">
+          <div class="cfg-field">
+            <label for="att-core-rule-id">规则 ID</label>
+            <input id="att-core-rule-id" v-model="configForm.id" class="cfg-input" placeholder="必填" />
+          </div>
+        </template>
+        <p v-if="configForm.error" class="cfg-error" data-testid="attendance-config-error" role="alert">{{ configForm.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">{{ configSubmitText }}</button>
+          <button type="button" class="cfg-cancel" @click="closeConfigForm">取消</button>
+        </div>
+      </form>
+      <p class="sync-note">导入记录：当前系统无导入文件产生方，该能力未启用（导入接口只接收行数组，不产生导入文件）。</p>
       <ListLoadError v-if="moreItems.length > 0 && moreError" mode="banner" :message="moreError" @retry="switchMore(moreTab)" />
       <ListLoadError v-else-if="moreItems.length === 0 && moreError" mode="empty" :message="moreError" @retry="switchMore(moreTab)" />
       <div v-else-if="moreItems.length === 0" class="es-sm"><p>暂无数据</p></div>
@@ -260,6 +378,10 @@
           <div class="cfg-main"><span class="cfg-name">{{ it.name || it.ruleName || it.id }}</span><span class="cfg-sub">{{ it.id }}</span></div>
           <div class="cfg-act" v-if="moreTab==='v2group' || moreTab==='v2shift'">
             <button class="cfg-mini" @click="viewMore(it)">详情</button>
+            <template v-if="moreTab==='v2group'">
+              <button class="cfg-mini" data-testid="att-group-edit" @click="openGroupEdit(it)">编辑</button>
+              <button class="cfg-mini" data-testid="att-group-refresh" @click="refreshGroupParticipate(it)">刷新参与人</button>
+            </template>
             <button class="cfg-mini danger" @click="deleteMore(it)">删除</button>
           </div>
           <div class="cfg-act" v-else-if="moreTab==='admin' || moreTab==='employee' || moreTab==='workday'">
@@ -270,8 +392,50 @@
           </div>
         </div>
       </div>
+      <p v-if="moreTab==='v2group' && groupUnresolved.length" class="cfg-note" data-testid="att-group-unresolved" role="note">
+        {{ groupUnresolved.length }} 个组织人员未关联登录账号，已跳过：{{ groupUnresolved.slice(0, 5).join('、') }}<template v-if="groupUnresolved.length > 5"> 等 {{ groupUnresolved.length }} 个</template>
+      </p>
+      <form
+        v-if="moreTab==='v2group' && groupEdit.open && configForm.kind !== 'group'"
+        class="o2-searchbar cfg-form cfg-group-form"
+        data-testid="att-group-form"
+        @submit.prevent="submitGroupEdit"
+      >
+        <div class="cfg-field">
+          <label for="att-group-name">考勤组名称</label>
+          <input id="att-group-name" v-model="groupEdit.groupName" class="cfg-input" placeholder="必填" />
+        </div>
+        <div class="cfg-field cfg-field-wide">
+          <label for="att-group-units">参与单位</label>
+          <textarea id="att-group-units" v-model="groupUnitsText" class="cfg-input" rows="2" placeholder="多个单位用逗号分隔；也可在下方列表勾选"></textarea>
+          <select id="att-group-unit-picker" v-model="groupUnitSelection" multiple class="cfg-input cfg-multi" aria-label="选择参与单位">
+            <option v-for="u in groupUnits" :key="u.id" :value="u.id">{{ u.name || '未命名单位' }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-shift">班次</label>
+          <select id="att-group-shift" v-model="groupEdit.shiftId" class="cfg-input">
+            <option value="">不设班次</option>
+            <option v-for="s in groupShiftOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-start">生效开始日期</label>
+          <input id="att-group-start" v-model="groupEdit.startDate" type="date" class="cfg-input" />
+        </div>
+        <div class="cfg-field">
+          <label for="att-group-end">生效结束日期</label>
+          <input id="att-group-end" v-model="groupEdit.endDate" type="date" class="cfg-input" />
+        </div>
+        <p v-if="groupLookupError" class="cfg-error">{{ groupLookupError }}</p>
+        <p v-if="groupEdit.error" class="cfg-error" data-testid="att-group-error" role="alert">{{ groupEdit.error }}</p>
+        <div class="cfg-form-actions">
+          <button type="submit" class="cfg-submit">保存考勤组</button>
+          <button type="button" class="cfg-cancel" @click="closeGroupEdit">取消编辑</button>
+        </div>
+      </form>
     </section>
-    <section class="modern-section glass-card content-panel" data-testid="attendance-external-sync">
+    <section class="modern-section o2-card content-panel" data-testid="attendance-external-sync">
       <div class="pt cfg-pt"><span>外部考勤同步（钉钉/企微，管理员）</span></div>
       <div class="cfg-list sync-row">
         <button class="cfg-mini" @click="syncDingding">钉钉同步打卡</button>
@@ -281,9 +445,13 @@
       </div>
       <p class="sync-note">同步与统计按日期区间触发；未配置钉钉/企微凭据时后端如实返回错误。</p>
     </section>
+    <LocalPromptHost />
   </div>
 </template>
 <script setup lang="ts">
+import { LocalPromptHost, localPrompt } from '../utils/localPrompt'
+// 契约注入口径保持不变：局部 prompt 别名统一走可访问 FormDialog。
+const prompt = localPrompt
 function writeSucceeded(resp: any): boolean {
   if (!resp || typeof resp !== 'object') return false
   if (resp.type === 'error' || resp.success === false) return false
@@ -297,17 +465,28 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
 
 import { api, useSession } from '@oa4rust/sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
 import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
+import { EndpointFold } from '../components/admin'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
+import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 
 const session = useSession()
-const showAdvanced = ref(false)
+const advancedGroups = [
+  { key: 'summary', label: '汇总导出' },
+  { key: 'schedule', label: '排班配置' },
+  { key: 'records', label: '打卡记录' },
+  { key: 'appeal', label: '申诉假期' },
+  { key: 'stat', label: '统计' },
+  { key: 'admin', label: '管理员与员工配置' },
+  { key: 'import', label: '导入导出' },
+  { key: 'other', label: '其它' },
+]
 
 interface R {
   id: string
@@ -332,16 +511,19 @@ interface A {
 const month = ref(businessTodayYM()),
   page = ref(1),
   records = ref<R[]>([]),
+  leaveRows = ref<Array<Record<string, unknown>>>([]),
+  leaveError = ref(''),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
+  totalCount = ref(0),
   appealsError = ref(''),
   qc = useQueryClient()
 /**
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
  * 明细为空时四项归零，不再展示与明细不一致的固定 45/42/3/2。
  */
-function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number; color: string }> {
+function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label: string; value: number; color: string }> {
   const keyOf = (r: R) => `${(r.personName ?? r.name ?? r.id ?? '').trim()}|${(r.date ?? '').slice(0, 10)}`
   const unique = new Map<string, R>()
   for (const r of rows) {
@@ -359,15 +541,34 @@ function deriveAttendanceStats(rows: R[]): Array<{ label: string; value: number;
   )
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
+  // 真实请假在 x_attendance_v2_leave（明细 status 值域无「3」）；不传 leaves 时保持旧口径兼容。
+  const leaveCount = leaves.length > 0 ? leaves.length : leave.length
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
-    { label: '实际出勤', value: actual.length, color: 'var(--color-success)' },
+    { label: '实际出勤', value: actual.length, color: 'var(--success)' },
     { label: '迟到', value: late.length, color: 'var(--color-warning)' },
-    { label: '请假', value: leave.length, color: 'var(--color-accent)' },
+    { label: '请假', value: leaveCount, color: 'var(--brand)' },
   ]
 }
 
-const stats = computed(() => deriveAttendanceStats(records.value))
+function monthPrefixOf(value: unknown): string {
+  return String(value ?? '').trim().slice(0, 7)
+}
+function isLeaveInMonth(row: Record<string, unknown>, monthValue: string): boolean {
+  if (!monthValue) return false
+  const start = monthPrefixOf(row.start_time ?? row.startTime)
+  const end = monthPrefixOf(row.end_time ?? row.endTime)
+  if (!start && !end) return false
+  if (start === monthValue || end === monthValue) return true
+  // 区间跨越该月：开始不晚于月末且结束不早于月初（YYYY-MM-DD 前缀字符串比较）。
+  const firstDay = `${monthValue}-01`
+  const lastDay = `${monthValue}-31`
+  const from = start || end
+  const to = end || start
+  return from <= lastDay && to >= firstDay
+}
+const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeaveInMonth(row, month.value)))
+const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
 useQuery({
   queryKey: ['att', 'recs', month, page],
   queryFn: () =>
@@ -388,8 +589,26 @@ useQuery({
         // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
         const safePage = clampPage(page.value, totalPages.value)
         if (safePage !== page.value) page.value = safePage
+        totalCount.value = total
         return r
       }),
+})
+// 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
+// month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。
+useQuery({
+  queryKey: ['att', 'leaves', month],
+  queryFn: async () => {
+    try {
+      const r: any = await api.post('/attendance/assemble/control/v2/leave/list/1/size/50', {})
+      const d = r?.data?.data ?? r?.data
+      leaveRows.value = Array.isArray(d) ? d : []
+      leaveError.value = ''
+      return r
+    } catch (e) {
+      leaveError.value = describeListError('请假列表加载失败', e)
+      return null
+    }
+  },
 })
 useQuery({
   queryKey: ['att', 'apps'],
@@ -398,6 +617,15 @@ useQuery({
 })
 function loadData() {
   void reloadListQueries(qc, ['att', 'recs', month.value, page.value])
+}
+function onMonthChange() {
+  // 换月必须回到第 1 页，否则会停在越界页看到空表。
+  page.value = 1
+  loadData()
+}
+function workHoursText(value?: number | null): string {
+  if (value === null || value === undefined) return '—'
+  return `${value} 分钟`
 }
 function fmtDate(d?: string) {
   if (!d) return '—'
@@ -504,7 +732,7 @@ async function archiveAppeal(a: A) {
   }
 }
 async function toggleAttType() {
-  const code = prompt('考勤类型编码:', '')
+  const code = await prompt('考勤类型编码:', '')
   if (!code) return
   const enabled = await confirmMsg(`「${code}」确定=启用，取消=禁用`)
   try {
@@ -686,15 +914,15 @@ async function loadAttBase() {
 async function attV2Write(op: string) {
   try {
     if (op === 'workplaceCreate') {
-      const name = prompt('打卡点名称:', '') || ''
-      const address = prompt('地址:', '') || ''
+      const name = await prompt('打卡点名称:', '') || ''
+      const address = await prompt('地址:', '') || ''
       await guardedWrite(api.post('/attendance/assemble/control/v2/workplace', { name, address }))
     } else if (op === 'workplaceDelete') {
-      const id = prompt('要删除的打卡点 ID:', '') || ''
+      const id = await prompt('要删除的打卡点 ID:', '') || ''
       if (!(await confirmMsg('确定删除该打卡点？'))) return
       await guardedWrite(api.delete(`/attendance/assemble/control/v2/workplace/${encodeURIComponent(id)}`))
     } else if (op === 'workplaceListIds') {
-      const ids = (prompt('打卡点 ID（逗号分隔）:', '') || '')
+      const ids = (await prompt('打卡点 ID（逗号分隔）:', '') || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
@@ -702,27 +930,27 @@ async function attV2Write(op: string) {
     } else if (op === 'scheduleListFilter') {
       await guardedWrite(api.post('/attendance/assemble/control/v2/groupschedule/list/filter', {}))
     } else if (op === 'shiftUpdate') {
-      const id = prompt('班次 ID:', '') || ''
-      const shiftName = prompt('班次名称:', '') || ''
+      const id = await prompt('班次 ID:', '') || ''
+      const shiftName = await prompt('班次名称:', '') || ''
       await guardedWrite(api.post('/attendance/assemble/control/v2/shift/update', { id, shiftName }))
     } else if (op === 'appealStart') {
-      const id = prompt('申诉 ID:', '') || ''
+      const id = await prompt('申诉 ID:', '') || ''
       await guardedWrite(
         api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {}),
       )
     } else if (op === 'appealEnd') {
-      const id = prompt('申诉 ID:', '') || ''
+      const id = await prompt('申诉 ID:', '') || ''
       await guardedWrite(
         api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {}),
       )
     } else if (op === 'detailStat') {
       await guardedWrite(api.post('/attendance/assemble/control/v2/detail/statistic/filter', {}))
     } else if (op === 'selfHolidayDelete') {
-      const id = prompt('要删除的自定义假期 ID:', '') || ''
+      const id = await prompt('要删除的自定义假期 ID:', '') || ''
       if (!(await confirmMsg('确定删除该自定义假期？'))) return
       await guardedWrite(api.delete(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(id)}`))
     } else {
-      const docId = prompt('要删除的简易假期 docId:', '') || ''
+      const docId = await prompt('要删除的简易假期 docId:', '') || ''
       if (!(await confirmMsg('确定删除该简易假期？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`),
@@ -838,33 +1066,47 @@ async function attStatFilters(): Promise<void> {
 }
 // rev355：考勤核心实体 记录/规则 建改删 真实写（shape 已核：record{userId,checkInTime,status}、rule{name,startTime,endTime}；删走 GET by id）
 async function attCoreEntity(op: string) {
+  const form = configForm.value
+  form.error = ''
   try {
     if (op === 'recordCreate') {
-      const userId = prompt('人员 ID:', '') || ''
-      const checkInTime = prompt('打卡时间:', '') || ''
+      const userId = String(form.userId ?? '').trim()
+      const checkInTime = String(form.checkInTime ?? '').trim()
+      if (!userId) { form.error = '请输入人员账号'; return }
+      if (!checkInTime) { form.error = '请输入打卡时间'; return }
       await guardedWrite(
         api.post('/attendance/core/entity/record/create', { userId, checkInTime, status: 'normal' }),
       )
     } else if (op === 'recordUpdate') {
-      const id = prompt('记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/update`, {}))
     } else if (op === 'recordDelete') {
-      const id = prompt('要删除的记录 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入记录 ID'; return }
       if (!(await confirmMsg('确定删除该考勤记录？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, {}))
     } else if (op === 'ruleCreate') {
-      const name = prompt('规则名称:', '') || ''
-      const startTime = prompt('开始时间:', '') || ''
-      const endTime = prompt('结束时间:', '') || ''
+      const name = String(form.ruleName ?? '').trim()
+      const startTime = String(form.startTime ?? '').trim()
+      const endTime = String(form.endTime ?? '').trim()
+      if (!name) { form.error = '请输入规则名称'; return }
+      if (!startTime) { form.error = '请输入开始时间'; return }
+      if (!endTime) { form.error = '请输入结束时间'; return }
       await guardedWrite(api.post('/attendance/core/entity/rule/create', { name, startTime, endTime }))
     } else if (op === 'ruleUpdate') {
-      const id = prompt('规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, {}))
     } else {
-      const id = prompt('要删除的规则 ID:', '') || ''
+      const id = String(form.id ?? '').trim()
+      if (!id) { form.error = '请输入规则 ID'; return }
       if (!(await confirmMsg('确定删除该考勤规则？'))) return
       await guardedWrite(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, {}))
     }
+    loadData()
+    loadRules()
+    configForm.value.kind = ''
     toast.success('考勤核心实体操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
@@ -875,13 +1117,13 @@ async function attWrite3(op: string) {
   try {
     if (op === 'adminCreate') await guardedWrite(api.post('/attendance/assemble/control/attendanceadmin', {}))
     else if (op === 'adminDelete') {
-      const id = prompt('管理员 ID:', '') || ''
+      const id = await prompt('管理员 ID:', '') || ''
       if (!(await confirmMsg('确定删除该考勤管理员？'))) return
       await guardedWrite(api.delete(`/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`))
     } else if (op === 'empCreate')
       await guardedWrite(api.post('/attendance/assemble/control/attendanceemployeeconfig', {}))
     else if (op === 'empDelete') {
-      const id = prompt('员工配置 ID:', '') || ''
+      const id = await prompt('员工配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该员工配置？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`),
@@ -889,7 +1131,7 @@ async function attWrite3(op: string) {
     } else if (op === 'schedCreate')
       await guardedWrite(api.post('/attendance/assemble/control/attendanceschedulesetting', {}))
     else if (op === 'schedDelete') {
-      const id = prompt('排班设置 ID:', '') || ''
+      const id = await prompt('排班设置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该排班设置？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`),
@@ -897,7 +1139,7 @@ async function attWrite3(op: string) {
     } else if (op === 'workdayCreate')
       await guardedWrite(api.post('/attendance/assemble/control/attendanceworkdayconfig', {}))
     else if (op === 'workdayDelete') {
-      const id = prompt('工作日配置 ID:', '') || ''
+      const id = await prompt('工作日配置 ID:', '') || ''
       if (!(await confirmMsg('确定删除该工作日配置？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`),
@@ -907,19 +1149,19 @@ async function attWrite3(op: string) {
     else if (op === 'reqlogCreate')
       await guardedWrite(api.post('/attendance/assemble/control/attendancestatisticrequirelog', {}))
     else if (op === 'reqlogDelete') {
-      const id = prompt('统计要求日志 ID:', '') || ''
+      const id = await prompt('统计要求日志 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计要求日志？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`),
       )
     } else if (op === 'cycleDelete') {
-      const id = prompt('统计周期 ID:', '') || ''
+      const id = await prompt('统计周期 ID:', '') || ''
       if (!(await confirmMsg('确定删除该统计周期？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`),
       )
     } else if (op === 'importDelete') {
-      const id = prompt('导入文件 ID:', '') || ''
+      const id = await prompt('导入文件 ID:', '') || ''
       if (!(await confirmMsg('确定删除该导入文件？'))) return
       await guardedWrite(
         api.delete(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`),
@@ -929,31 +1171,31 @@ async function attWrite3(op: string) {
     else if (op === 'appealCheck')
       await guardedWrite(api.put('/attendance/assemble/control/attendanceappealInfo/check', {}))
     else if (op === 'appealDo') {
-      const id = prompt('申诉 ID:', '') || ''
+      const id = await prompt('申诉 ID:', '') || ''
       await guardedWrite(
         api.put(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, {}),
       )
     } else if (op === 'appealArchive') {
-      const id = prompt('申诉 ID:', '') || ''
+      const id = await prompt('申诉 ID:', '') || ''
       await guardedWrite(
         api.get(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`),
       )
     } else if (op === 'appealDelete') {
-      const id = prompt('申诉 ID:', '') || ''
+      const id = await prompt('申诉 ID:', '') || ''
       if (!(await confirmMsg('确定删除该申诉？'))) return
       await guardedWrite(api.delete(`/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`))
     } else if (op === 'detailAnalyse')
       await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/analyse', {}))
     else if (op === 'detailAnalyseId') {
-      const id = prompt('明细 ID:', '') || ''
+      const id = await prompt('明细 ID:', '') || ''
       await guardedWrite(
         api.get(`/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`),
       )
     } else if (op === 'detailArchive') {
-      const id = prompt('明细 ID:', '') || ''
+      const id = await prompt('明细 ID:', '') || ''
       await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`))
     } else if (op === 'ruleToggle') {
-      const id = prompt('规则 ID:', '') || ''
+      const id = await prompt('规则 ID:', '') || ''
       await guardedWrite(api.post(`/attendance/assemble/control/rule/${encodeURIComponent(id)}/toggle`, {}))
     } else if (op === 'statDo') await guardedWrite(api.post('/attendance/assemble/control/statistic/do', {}))
     else if (op === 'v2Config') await guardedWrite(api.post('/attendance/assemble/control/v2/config', {}))
@@ -972,45 +1214,45 @@ async function attWrite3(op: string) {
 // rev383：考勤 v2 申诉管理/重置状态、明细/群组按人重建、群组刷新参与、按人删记录、明细分析(GET)/周期核对(GET)/过滤游标(GET)、申诉归档、规则开关、移动明细删 真实路由（Path-only 读 + 已核体写，用户触发）
 async function attV2Ops(op: string) {
   try {
-    const id = () => encodeURIComponent(prompt('目标 ID:', '') || '')
+    const id = async () => encodeURIComponent((await prompt('目标 ID:', '')) || '')
     if (op === 'appealMgrStatus')
-      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${id()}/manager/status`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${await id()}/manager/status`))
     else if (op === 'appealResetStatus')
-      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${id()}/reset/status`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/appeal/${await id()}/reset/status`))
     else if (op === 'detailRebuild') {
-      const p = encodeURIComponent(prompt('人员:', '') || '')
-      const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
+      const p = encodeURIComponent(await prompt('人员:', '') || '')
+      const d = encodeURIComponent(await prompt('日期(YYYY-MM-DD):', '') || '')
       await guardedWrite(api.get(`/attendance/assemble/control/v2/detail/rebuild/person/${p}/date/${d}`))
     } else if (op === 'groupRebuild') {
-      const g = encodeURIComponent(prompt('群组 ID:', '') || '')
-      const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
+      const g = encodeURIComponent(await prompt('群组 ID:', '') || '')
+      const d = encodeURIComponent(await prompt('日期(YYYY-MM-DD):', '') || '')
       await guardedWrite(api.get(`/attendance/assemble/control/v2/group/rebuild/detail/group/${g}/date/${d}`))
     } else if (op === 'groupRefresh')
-      await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${id()}/refresh/participate`))
+      await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${await id()}/refresh/participate`))
     else if (op === 'recordDelete') {
-      const p = encodeURIComponent(prompt('人员:', '') || '')
-      const d = encodeURIComponent(prompt('日期(YYYY-MM-DD):', '') || '')
+      const p = encodeURIComponent(await prompt('人员:', '') || '')
+      const d = encodeURIComponent(await prompt('日期(YYYY-MM-DD):', '') || '')
       if (!(await confirmMsg('确定删除该人当日记录？'))) return
       await guardedWrite(api.get(`/attendance/assemble/control/v2/record/delete/people/${p}/date/${d}`))
     } else if (op === 'analyse') {
-      const sd = encodeURIComponent(prompt('开始日期(YYYY-MM-DD):', '') || '')
-      const ed = encodeURIComponent(prompt('结束日期(YYYY-MM-DD):', '') || '')
+      const sd = encodeURIComponent(await prompt('开始日期(YYYY-MM-DD):', '') || '')
+      const ed = encodeURIComponent(await prompt('结束日期(YYYY-MM-DD):', '') || '')
       await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/analyse/${sd}/${ed}`))
     } else if (op === 'checkCycle') {
-      const y = encodeURIComponent(prompt('周期年:', '') || '')
-      const mo = encodeURIComponent(prompt('周期月:', '') || '')
+      const y = encodeURIComponent(await prompt('周期年:', '') || '')
+      const mo = encodeURIComponent(await prompt('周期月:', '') || '')
       await guardedWrite(
         api.get(`/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${y}/${mo}`),
       )
     } else if (op === 'filterNext') {
       const cnt = 20
-      await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/filter/list/${id()}/next/${cnt}`))
+      await guardedWrite(api.get(`/attendance/assemble/control/attendancedetail/filter/list/${await id()}/next/${cnt}`))
     } else if (op === 'appealArchive') {
       if (!(await confirmMsg('确定归档该申诉？'))) return
-      await guardedWrite(api.post(`/attendance/appeal/archive/${id()}`, {}))
+      await guardedWrite(api.post(`/attendance/appeal/archive/${await id()}`, {}))
     } else {
       if (!(await confirmMsg('确定删除该移动明细？'))) return
-      await guardedWrite(api.delete(`/attendance/assemble/control/attendancedetail/mobile/${id()}`))
+      await guardedWrite(api.delete(`/attendance/assemble/control/attendancedetail/mobile/${await id()}`))
     }
     toast.success('考勤操作已提交')
   } catch (e: any) {
@@ -1085,7 +1327,7 @@ async function loadV2ConfigTpl() {
 // rev432：移动端接收考勤明细 POST attendancedetail/mobile/recive（body {personId,date}，UPDATE x_attendance_detail received=true；用户输入真实人员/日期触发）
 // rev434：考勤明细 按id接收(POST recive UPDATE received by id)·新建明细(POST attendancedetail INSERT x_attendance_detail) 真实写（reciveSingle 与 recive 同 SQL 属孪生已跳过）
 async function reciveDetailById() {
-  const id = prompt('考勤明细 ID:', '') || ''
+  const id = await prompt('考勤明细 ID:', '') || ''
   if (!id.trim()) return
   try {
     await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/recive', { id }))
@@ -1096,10 +1338,10 @@ async function reciveDetailById() {
 }
 async function createAttDetail() {
   // R371: 自包含信封守卫——兼容 R324 老契约的精简桩环境（不注入外部 guardedWrite）
-  const personId = prompt('人员标识:', '') || ''
+  const personId = await prompt('人员标识:', '') || ''
   if (!personId.trim()) return
-  const date = prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
-  const status = prompt('状态(如 normal/late):', 'normal') || 'normal'
+  const date = await prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
+  const status = await prompt('状态(如 normal/late):', 'normal') || 'normal'
   try {
     const resp = await api.post('/attendance/assemble/control/attendancedetail', { personId, date, status })
     const ok =
@@ -1116,9 +1358,9 @@ async function createAttDetail() {
   }
 }
 async function reciveMobileDetail() {
-  const personId = prompt('人员标识:', '') || ''
+  const personId = await prompt('人员标识:', '') || ''
   if (!personId.trim()) return
-  const date = prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
+  const date = await prompt('日期(YYYY-MM-DD):', businessTodayYMD()) || ''
   try {
     await guardedWrite(api.post('/attendance/assemble/control/attendancedetail/mobile/recive', { personId, date }))
     toast.success('移动端接收已提交')
@@ -1128,7 +1370,7 @@ async function reciveMobileDetail() {
 }
 // rev436：移动端「我的」考勤明细（attendancedetail_mobile_my 仅取 Json 无 Path、按 personId 查 x_attendance_detail，字面量路由匹配；用户以真实 personId 触发）
 async function myMobileDetail() {
-  const personId = prompt('人员标识:', '') || ''
+  const personId = await prompt('人员标识:', '') || ''
   if (!personId.trim()) return
   try {
     const r: any = await guardedWrite(
@@ -1141,9 +1383,9 @@ async function myMobileDetail() {
   }
 }
 async function importLeave() {
-  const leaveType = prompt('请假类型(如 annual/sick):', '') || ''
+  const leaveType = await prompt('请假类型(如 annual/sick):', '') || ''
   if (!leaveType.trim()) return
-  const person = prompt('人员标识:', '') || ''
+  const person = await prompt('人员标识:', '') || ''
   try {
     await guardedWrite(api.post('/attendance/assemble/control/v2/leave/import', { rows: [{ leaveType, person }] }))
     toast.success('请假导入已提交')
@@ -1155,11 +1397,11 @@ async function importLeave() {
 async function importAttV2Records(mode: string) {
   try {
     if (mode === 'daily') {
-      const date = prompt('导入日期(YYYY-MM-DD):', businessTodayYMD()) || ''
+      const date = await prompt('导入日期(YYYY-MM-DD):', businessTodayYMD()) || ''
       if (!date.trim()) return
-      const userId = prompt('人员标识(userId):', '') || ''
+      const userId = await prompt('人员标识(userId):', '') || ''
       if (!userId.trim()) return
-      const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
+      const checkInType = await prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
       const r: any = await guardedWrite(
         api.post('/attendance/assemble/control/v2/record/import/daily', {
           date,
@@ -1168,10 +1410,10 @@ async function importAttV2Records(mode: string) {
       )
       toast.success(`按日导入：${(r as any)?.data?.inserted ?? 0} 条`)
     } else {
-      const userId = prompt('人员标识(userId):', '') || ''
+      const userId = await prompt('人员标识(userId):', '') || ''
       if (!userId.trim()) return
-      const checkInType = prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
-      const recordDateString = prompt('打卡日期(YYYY-MM-DD):', businessTodayYMD()) || ''
+      const checkInType = await prompt('打卡类型(如 OnDuty/OffDuty):', 'OnDuty') || 'OnDuty'
+      const recordDateString = await prompt('打卡日期(YYYY-MM-DD):', businessTodayYMD()) || ''
       const r: any = await guardedWrite(
         api.post('/attendance/assemble/control/v2/record/import', {
           rows: [{ userId, checkInType, recordDateString }],
@@ -1187,20 +1429,20 @@ async function importAttV2Records(mode: string) {
 async function attAppealWrite(op: string) {
   try {
     if (op === 'analyseRedo') {
-      const personId = prompt('人员标识(留空为全体):', '') || ''
+      const personId = await prompt('人员标识(留空为全体):', '') || ''
       const r: any = await guardedWrite(
         api.post('/attendance/assemble/control/attendancedetail/analyse/redo', { personId }),
       )
       toast.success(`重新分析已提交：${((r as any)?.data?.count ?? (r as any)?.data) ? '完成' : ''}`)
     } else if (op === 'appealById') {
-      const id = prompt('申诉记录 ID:', '') || ''
+      const id = await prompt('申诉记录 ID:', '') || ''
       if (!id.trim()) return
       await guardedWrite(
         api.post(`/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`, {}),
       )
       toast.success('申诉流程已发起')
     } else {
-      const appealId = prompt('申诉记录 ID:', '') || ''
+      const appealId = await prompt('申诉记录 ID:', '') || ''
       if (!appealId.trim()) return
       await guardedWrite(api.post('/attendance/assemble/control/attendanceappealInfo/workflow/sync', { appealId }))
       toast.success('申诉流程状态已同步')
@@ -1210,7 +1452,7 @@ async function attAppealWrite(op: string) {
   }
 }
 async function checkMyRestDate() {
-  const date = prompt('校验日期(YYYY-MM-DD):', businessTodayYMD()) || ''
+  const date = await prompt('校验日期(YYYY-MM-DD):', businessTodayYMD()) || ''
   try {
     await guardedWrite(api.post('/attendance/assemble/control/v2/my/rest/date/check', { date }))
     toast.success('休息日校验已提交')
@@ -1309,8 +1551,8 @@ async function loadAppealDetailFilters() {
     toast.error(`加载申诉/明细游标失败: ${e?.message ?? ''}`)
   }
 }
-// 假期/设置明细族 7 条真实 distinct（rev194，各读独立表/维度）：selfholiday filter/list next(id>)+prev(id<)+{id}
-// + setting/{id}（WHERE id）+ setting/code/{code}（WHERE code）+ importfileinfo/{id} + statisticrequirelog/{id}。
+// 假期/设置明细族 6 条真实 distinct（rev194，各读独立表/维度）：selfholiday filter/list next(id>)+prev(id<)+{id}
+// + setting/{id}（WHERE id）+ setting/code/{code}（WHERE code）+ statisticrequirelog/{id}（导入文件读端已下线，不再调用）。
 async function loadHolidaySettingDetails() {
   const nx = '0'
   const pv = '999999999'
@@ -1324,17 +1566,16 @@ async function loadHolidaySettingDetails() {
     const shId = shRows[0] ? String(shRows[0].id ?? '0') : '0'
     const setId = settings.value[0] ? String(settings.value[0].id ?? '0') : '0'
     const setCode = settings.value[0] ? String((settings.value[0] as any).code ?? 'default') : 'default'
-    const [shPrev, shOne, setById, setByCode, impInfo, reqLog] = await Promise.all([
+    const [shPrev, shOne, setById, setByCode, reqLog] = await Promise.all([
       s(api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${pv}/prev/${c}`)),
       s(api.get(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(shId)}`)),
       s(api.get(`/attendance/assemble/control/attendancesetting/${encodeURIComponent(setId)}`)),
       s(api.get(`/attendance/assemble/control/attendancesetting/code/${encodeURIComponent(setCode)}`)),
-      s(api.get(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(setId)}`)),
       s(api.get(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(setId)}`)),
     ])
     const n = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
     const has = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
-    attOverviewText.value = `自助假期：正序 ${shRows.length}·逆序 ${n(shPrev)}·详情 ${has(shOne)} | 设置 by-id ${has(setById)}·by-code ${has(setByCode)} | 导入文件 ${has(impInfo)}·统计需求日志 ${has(reqLog)}`
+    attOverviewText.value = `自助假期：正序 ${shRows.length}·逆序 ${n(shPrev)}·详情 ${has(shOne)} | 设置 by-id ${has(setById)}·by-code ${has(setByCode)} | 统计需求日志 ${has(reqLog)}`
   } catch (e: any) {
     toast.error(`加载假期/设置明细失败: ${e?.message ?? ''}`)
   }
@@ -1417,49 +1658,6 @@ async function loadRules() {
     ruleList.value = []
   }
 }
-async function createRule() {
-  const name = prompt('规则名称:')
-  if (!name) return
-  try {
-    // 后端 create_control_rule 读取 ruleName/ruleType/enabled/description
-    await api.post('/attendance/assemble/control/rule/create', {
-      ruleName: name,
-      ruleType: 'normal',
-      enabled: true,
-      description: '',
-    })
-    loadRules()
-  } catch (e: any) {
-    toast.error(`创建失败: ${e?.message ?? ''}`)
-  }
-}
-async function deleteRule(rule: any) {
-  if (!(await confirmMsg(`确定删除规则「${rule.name || rule.id}」？`))) return
-  try {
-    await api.delete(`/attendance/assemble/control/rule/${rule.id}`)
-    loadRules()
-  } catch (e: any) {
-    toast.error(`删除失败: ${e?.message ?? ''}`)
-  }
-}
-async function submitAppeal() {
-  const type = prompt('请假类型 (sick/personal/vacation):', 'sick')
-  if (!type) return
-  const start = prompt('开始日期:', businessTodayYMD())
-  const end = prompt('结束日期:', businessTodayYMD())
-  if (!start || !end) return
-  try {
-    // 后端 appeal/submit 契约：appealDate + reason；申诉人/创建者以会话登录人为事实源（防冒充），
-    // 不再随请求体下发 personId/creator（单日期，无结束日字段）
-    await api.post('/attendance/appeal/submit', {
-      appealDate: start,
-      reason: type,
-    })
-    loadAppeals()
-  } catch (e: any) {
-    toast.error(`申请失败: ${e?.message ?? ''}`)
-  }
-}
 async function loadAppeals() {
   appealsError.value = ''
   try {
@@ -1498,13 +1696,79 @@ async function loadWorkplaces() {
     workplaceError.value = describeListError('打卡地点加载失败', e)
   }
 }
+type ConfigFormKind = '' | 'workplace' | 'setting' | 'group' | 'shift' | 'leave' | 'holiday' | 'cycle' | 'recordCreate' | 'recordUpdate' | 'recordDelete' | 'ruleCreate' | 'ruleUpdate' | 'ruleDelete'
+const configForm = ref({
+  kind: '' as ConfigFormKind,
+  error: '',
+  name: '',
+  address: '',
+  code: '',
+  settingName: '',
+  value: '',
+  groupName: '',
+  shiftName: '',
+  onDutyTime: '09:00',
+  offDutyTime: '18:00',
+  leaveType: '',
+  leaveStart: '',
+  leaveEnd: '',
+  holidayDate: '',
+  holidayReason: '',
+  cycleYear: String(new Date().getFullYear()),
+  cycleMonth: String(new Date().getMonth() + 1),
+  userId: '',
+  checkInTime: '',
+  id: '',
+  ruleName: '',
+  startTime: '',
+  endTime: '',
+})
+function openConfigForm(kind: ConfigFormKind) {
+  configForm.value.kind = kind
+  configForm.value.error = ''
+}
+function closeConfigForm() {
+  configForm.value.kind = ''
+  configForm.value.error = ''
+}
+const configSubmitText = computed(() => {
+  const texts: Record<string, string> = {
+    workplace: '新增打卡地点',
+    setting: '新增设置项',
+    group: '新建考勤组',
+    shift: '新建班次',
+    leave: '新建请假',
+    holiday: '提交假期申请',
+    cycle: '新建统计周期',
+    recordCreate: '新建考勤记录',
+    recordUpdate: '修改考勤记录',
+    recordDelete: '删除考勤记录',
+    ruleCreate: '新建考勤规则',
+    ruleUpdate: '修改考勤规则',
+    ruleDelete: '删除考勤规则',
+  }
+  return texts[configForm.value.kind] ?? '提交'
+})
+async function submitConfigForm() {
+  const kind = configForm.value.kind
+  if (kind === 'workplace') await addWorkplace()
+  else if (kind === 'setting') await addSetting()
+  else if (kind === 'group') await addGroup()
+  else if (kind === 'shift') await addShift()
+  else if (kind === 'leave') await addLeave()
+  else if (kind === 'holiday') await addSelfHoliday()
+  else if (kind === 'cycle') await addCycle()
+  else if (kind === 'recordCreate' || kind === 'recordUpdate' || kind === 'recordDelete' || kind === 'ruleCreate' || kind === 'ruleUpdate' || kind === 'ruleDelete') await attCoreEntity(kind)
+}
 async function addWorkplace() {
-  const name = prompt('打卡地点名称:')
-  if (!name) return
-  const address = prompt('地址（可选）:', '') ?? ''
+  const name = String(configForm.value.name ?? '').trim()
+  if (!name) { configForm.value.error = '请输入打卡地点名称'; return }
+  const address = String(configForm.value.address ?? '').trim()
   try {
     // 后端 workplace_create 读取 name(必填)/address(可选)，creator 取自会话
-    await api.post('/attendance/assemble/control/workplace', { name, address })
+    await guardedWrite(api.post('/attendance/assemble/control/workplace', { name, address }))
+    toast.success('已新增打卡地点')
+    configForm.value.kind = ''
     loadWorkplaces()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1530,13 +1794,15 @@ async function loadSettings() {
   }
 }
 async function addSetting() {
-  const code = prompt('设置项编码 (code):')
-  if (!code) return
-  const name = prompt('名称（可选）:', '') ?? ''
-  const value = prompt('值（可选）:', '') ?? ''
+  const code = String(configForm.value.code ?? '').trim()
+  if (!code) { configForm.value.error = '请输入设置项编码'; return }
+  const name = String(configForm.value.settingName ?? '').trim()
+  const value = String(configForm.value.value ?? '').trim()
   try {
     // 后端 attendancesetting_create 读取 code(必填)/name/value
-    await api.post('/attendance/assemble/control/attendancesetting', { code, name, value })
+    await guardedWrite(api.post('/attendance/assemble/control/attendancesetting', { code, name, value }))
+    toast.success('已新增设置项')
+    configForm.value.kind = ''
     loadSettings()
   } catch (e: any) {
     toast.error(`新增失败: ${e?.message ?? ''}`)
@@ -1558,7 +1824,6 @@ type MoreTabKey =
   | 'holiday'
   | 'workday'
   | 'admin'
-  | 'importlog'
   | 'statlog'
   | 'cycle'
   | 'v2wp'
@@ -1574,13 +1839,14 @@ const moreEndpoints: Record<string, string> = {
   holiday: '/attendance/assemble/control/attendanceselfholiday/list/all',
   workday: '/attendance/assemble/control/attendanceworkdayconfig/list/all',
   admin: '/attendance/assemble/control/attendanceadmin/list/all',
-  importlog: '/attendance/assemble/control/attendanceimportfileinfo/list/all',
   statlog: '/attendance/assemble/control/attendancestatisticrequirelog/list/all',
   v2wp: '/attendance/assemble/control/v2/workplace/list/all',
 }
 async function switchMore(t: MoreTabKey) {
   moreTab.value = t
   moreError.value = ''
+  configForm.value.kind = ''
+  configForm.value.error = ''
   if (t === 'cycle') {
     // 统计周期无 list/all 端点，仅支持按 id 建/删；切到该标签清空列表，由新建后展示
     moreItems.value = []
@@ -1631,13 +1897,14 @@ async function switchMore(t: MoreTabKey) {
 
 // v2 考勤组：新建（groupName 必填，admin 门禁，落 x_attendance_v2_group）
 async function addGroup() {
-  const groupName = prompt('考勤组名称 (groupName):', '')
-  if (!groupName) return
+  const groupName = String(configForm.value.groupName ?? '').trim()
+  if (!groupName) { configForm.value.error = '请输入考勤组名称'; return }
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/group', { groupName, checkType: 'field', status: 1 }),
     )
     toast.success('已新建考勤组')
+    configForm.value.kind = ''
     switchMore('v2group')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1645,10 +1912,10 @@ async function addGroup() {
 }
 // v2 班次：新建（shiftName 必填，admin 门禁，落 x_attendance_v2_shift）
 async function addShift() {
-  const shiftName = prompt('班次名称 (shiftName):', '')
-  if (!shiftName) return
-  const onDutyTime = prompt('上班时间 (onDutyTime, 如 09:00):', '09:00') || ''
-  const offDutyTime = prompt('下班时间 (offDutyTime, 如 18:00):', '18:00') || ''
+  const shiftName = String(configForm.value.shiftName ?? '').trim()
+  if (!shiftName) { configForm.value.error = '请输入班次名称'; return }
+  const onDutyTime = String(configForm.value.onDutyTime ?? '')
+  const offDutyTime = String(configForm.value.offDutyTime ?? '')
   try {
     await guardedWrite(
       api.post('/attendance/assemble/control/v2/shift/create', {
@@ -1659,6 +1926,7 @@ async function addShift() {
       }),
     )
     toast.success('已新建班次')
+    configForm.value.kind = ''
     switchMore('v2shift')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1666,14 +1934,15 @@ async function addShift() {
 }
 // v2 请假：新建（leaveType 必填，person 缺省取会话，落 x_attendance_v2_leave）
 async function addLeave() {
-  const leaveType = prompt('请假类型 (leaveType，如 事假/病假):', '')
-  if (!leaveType) return
-  const startTime = prompt('开始时间 (startTime, 如 2026-09-22 09:00):', '') || ''
-  const endTime = prompt('结束时间 (endTime, 如 2026-09-22 18:00):', '') || ''
+  const leaveType = String(configForm.value.leaveType ?? '').trim()
+  if (!leaveType) { configForm.value.error = '请输入请假类型'; return }
+  const startTime = String(configForm.value.leaveStart ?? '')
+  const endTime = String(configForm.value.leaveEnd ?? '')
   try {
     // POST v2/leave —— 新建请假
     await guardedWrite(api.post('/attendance/assemble/control/v2/leave', { leaveType, startTime, endTime }))
     toast.success('已新建请假')
+    configForm.value.kind = ''
     switchMore('v2leave')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1683,12 +1952,13 @@ async function addLeave() {
 // ── 十类功能7：自助假期申请 + 外部考勤同步 ─────────────────────────────────
 // 申请假期（POST attendanceselfholiday，INSERT x_attendance_selfholiday；personId 缺省取会话）
 async function addSelfHoliday() {
-  const holidayDate = prompt('假期日期 (holidayDate, 如 2026-10-09):', '')
-  if (!holidayDate) return
-  const reason = prompt('事由 (reason):', '') || ''
+  const holidayDate = String(configForm.value.holidayDate ?? '').trim()
+  if (!holidayDate) { configForm.value.error = '请选择假期日期'; return }
+  const reason = String(configForm.value.holidayReason ?? '').trim()
   try {
     await guardedWrite(api.post('/attendance/assemble/control/attendanceselfholiday', { holidayDate, reason }))
     toast.success('假期申请已提交')
+    configForm.value.kind = ''
     switchMore('holiday')
   } catch (e: any) {
     toast.error(`申请失败: ${e?.message ?? ''}`)
@@ -1697,8 +1967,8 @@ async function addSelfHoliday() {
 
 // 钉钉打卡同步（GET dingding/sync/from/{from}/to/{to}/start，admin）
 async function syncDingding() {
-  const from = prompt('开始日期 (YYYY-MM-DD):', '') || ''
-  const to = prompt('结束日期 (YYYY-MM-DD):', '') || ''
+  const from = await prompt('开始日期 (YYYY-MM-DD):', '') || ''
+  const to = await prompt('结束日期 (YYYY-MM-DD):', '') || ''
   if (!from || !to) return
   try {
     await guardedWrite(
@@ -1714,8 +1984,8 @@ async function syncDingding() {
 
 // 企微打卡同步（GET qywx/sync/from/{from}/to/{to}/start）
 async function syncQywx() {
-  const from = prompt('开始日期 (YYYY-MM-DD):', '') || ''
-  const to = prompt('结束日期 (YYYY-MM-DD):', '') || ''
+  const from = await prompt('开始日期 (YYYY-MM-DD):', '') || ''
+  const to = await prompt('结束日期 (YYYY-MM-DD):', '') || ''
   if (!from || !to) return
   try {
     await guardedWrite(
@@ -1731,8 +2001,8 @@ async function syncQywx() {
 
 // 钉钉个人月统计触发（GET dingding/statistic/person/year/{year}/month/{month}，admin）
 async function statDingdingPerson() {
-  const year = prompt('年份 (YYYY):', String(new Date().getFullYear())) || ''
-  const month = prompt('月份 (MM):', String(new Date().getMonth() + 1).padStart(2, '0')) || ''
+  const year = await prompt('年份 (YYYY):', String(new Date().getFullYear())) || ''
+  const month = await prompt('月份 (MM):', String(new Date().getMonth() + 1).padStart(2, '0')) || ''
   if (!year || !month) return
   try {
     await guardedWrite(
@@ -1748,9 +2018,9 @@ async function statDingdingPerson() {
 
 // v2 群排班同步（POST v2/groupschedule，admin；groupId/userId/月份）
 async function syncGroupSchedule() {
-  const groupId = prompt('考勤组 ID (groupId):', '') || ''
-  const userId = prompt('用户 ID (userId):', '') || ''
-  const month = prompt('排班月份 (scheduleMonthString, 如 2026-10):', '') || ''
+  const groupId = await prompt('考勤组 ID (groupId):', '') || ''
+  const userId = await prompt('用户 ID (userId):', '') || ''
+  const month = await prompt('排班月份 (scheduleMonthString, 如 2026-10):', '') || ''
   if (!groupId || !month) {
     toast.info('考勤组与月份必填')
     return
@@ -1782,7 +2052,15 @@ async function viewMore(it: MoreItem) {
       r = await api.get(`/attendance/assemble/control/v2/shift/${it.id}`)
     }
     const d = r.data ?? {}
-    toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    if (moreTab.value === 'v2group') {
+      const participants = String(d.participateList ?? '')
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean).length
+      toast.success(`详情: ${d.groupName || '未命名考勤组'} · 考勤类型: ${d.checkType || '未设置'} · 参与人数: ${participants} · 班次: ${d.shiftId || '未设置'}`)
+    } else {
+      toast.success(`详情: ${d.groupName || d.shiftName || d.personId || d.workDate || it.name || it.id}`)
+    }
   } catch (e: any) {
     toast.error(`加载详情失败: ${e?.message ?? ''}`)
   }
@@ -1805,11 +2083,164 @@ async function deleteMore(it: MoreItem) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
+// t207：v2 考勤组的编辑与「刷新参与人」。后端已有 PUT /attendance/assemble/control/v2/group 与
+// GET /attendance/assemble/control/v2/group/{id}/refresh/participate（只注册 GET，POST 会 405）；
+// 前端此前零调用。刷新结果里的 reason 必须原样透出，不得用自造文案覆盖。
+type GroupEditValues = { groupName: string; unitIds: string[]; shiftId: string; startDate: string; endDate: string }
+type GroupRefreshResult = { refreshed?: unknown; written?: unknown; matched?: unknown; reason?: unknown }
+const groupEdit = ref({ open: false, id: '', groupName: '', unitIds: [] as string[], shiftId: '', startDate: '', endDate: '', error: '' })
+const groupOriginal = ref<GroupEditValues>({ groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' })
+const groupUnits = ref<Array<{ id: string; name: string }>>([])
+const groupShifts = ref<Array<{ id: string; name: string }>>([])
+const groupLookupError = ref('')
+const groupUnresolved = ref<string[]>([])
+const groupUnitsText = computed({
+  get: () => groupEdit.value.unitIds.join(','),
+  set: (value: string) => { groupEdit.value.unitIds = String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean) },
+})
+const groupUnitSelection = computed({
+  get: () => groupEdit.value.unitIds.filter((id) => groupUnits.value.some((u) => u.id === id)),
+  set: (ids: string[]) => {
+    const known = new Set(groupUnits.value.map((u) => u.id))
+    const hidden = groupEdit.value.unitIds.filter((id) => !known.has(id))
+    groupEdit.value.unitIds = [...hidden, ...ids]
+  },
+})
+const groupShiftOptions = computed(() => {
+  const rows = [...groupShifts.value]
+  if (groupEdit.value.shiftId && !rows.some((s) => s.id === groupEdit.value.shiftId)) {
+    rows.unshift({ id: groupEdit.value.shiftId, name: '当前班次（不在前 50 个班次中）' })
+  }
+  return rows
+})
+watch(moreTab, () => { groupEdit.value.open = false; groupEdit.value.error = ''; groupUnresolved.value = [] })
+
+function unitIdsOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean)
+  return String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+}
+function dateInputValue(value: unknown): string {
+  const text = String(value ?? '').trim()
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : ''
+}
+async function loadGroupUnits() {
+  try {
+    const r: any = await orgPersonService.getDepartmentTree()
+    const rows = (r?.data?.data ?? r?.data ?? r ?? []) as Array<Record<string, unknown>>
+    const flat: Array<{ id: string; name: string }> = []
+    const walk = (nodes: Array<Record<string, unknown>>) => {
+      for (const row of nodes) {
+        const id = String(row.id ?? row.unitId ?? '')
+        const name = String(row.name ?? row.unitName ?? '')
+        if (id) flat.push({ id, name: name || id })
+        const children = row.children
+        if (Array.isArray(children)) walk(children as Array<Record<string, unknown>>)
+      }
+    }
+    walk(rows)
+    groupUnits.value = flat
+  } catch (e: any) {
+    groupUnits.value = []
+    groupLookupError.value = '单位列表加载失败，可直接在多行文本中填写单位标识：' + String(e?.message ?? '')
+  }
+}
+async function loadGroupShifts() {
+  try {
+    const r: any = await api.post('/attendance/assemble/control/v2/shift/list/1/size/50', { name: '' })
+    const rows = (r.data?.data ?? r.data ?? []) as Array<Record<string, unknown>>
+    groupShifts.value = rows.map((row) => ({ id: String(row.id ?? ''), name: String(row.shiftName ?? row.name ?? '未命名班次') })).filter((s) => s.id)
+  } catch (e: any) {
+    groupShifts.value = []
+    groupLookupError.value = '班次列表加载失败，可留空不设班次：' + String(e?.message ?? '')
+  }
+}
+async function openGroupEdit(it: MoreItem) {
+  configForm.value.kind = ''
+  groupUnresolved.value = []
+  groupLookupError.value = ''
+  groupOriginal.value = { groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '' }
+  groupEdit.value = { open: true, id: it.id, groupName: '', unitIds: [], shiftId: '', startDate: '', endDate: '', error: '' }
+  try {
+    const r: any = await api.get(`/attendance/assemble/control/v2/group/${it.id}`)
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const values: GroupEditValues = {
+      groupName: String(d.groupName ?? it.name ?? ''),
+      unitIds: unitIdsOf(d.unitList),
+      shiftId: String(d.shiftId ?? ''),
+      startDate: dateInputValue(d.startDate),
+      endDate: dateInputValue(d.endDate),
+    }
+    groupOriginal.value = values
+    groupEdit.value = { open: true, id: it.id, ...values, error: '' }
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '考勤组详情加载失败')
+  }
+  await Promise.all([loadGroupUnits(), loadGroupShifts()])
+}
+function closeGroupEdit() {
+  groupEdit.value.open = false
+  groupEdit.value.error = ''
+}
+function buildGroupUpdateBody(id: string, original: GroupEditValues, draft: GroupEditValues): Record<string, unknown> {
+  const body: Record<string, unknown> = { id }
+  const name = String(draft.groupName ?? '').trim()
+  if (name !== String(original.groupName ?? '').trim()) body.groupName = name
+  if (draft.unitIds.join(',') !== original.unitIds.join(',')) body.unitList = draft.unitIds
+  if (draft.shiftId !== original.shiftId) body.shiftId = draft.shiftId
+  if (draft.startDate !== original.startDate) body.startDate = draft.startDate
+  if (draft.endDate !== original.endDate) body.endDate = draft.endDate
+  return body
+}
+function groupRefreshOutcome(res: GroupRefreshResult): { kind: 'success' | 'info'; text: string } {
+  if (res?.refreshed === true) {
+    return { kind: 'success', text: `已刷新参与人：新增 ${Number(res.written ?? 0)} 人，匹配 ${Number(res.matched ?? 0)} 人` }
+  }
+  const reason = String(res?.reason ?? '').trim()
+  return { kind: 'info', text: reason || '没有可新增的参与人' }
+}
+async function submitGroupEdit() {
+  groupEdit.value.error = ''
+  const draft: GroupEditValues = {
+    groupName: groupEdit.value.groupName,
+    unitIds: [...groupEdit.value.unitIds],
+    shiftId: groupEdit.value.shiftId,
+    startDate: groupEdit.value.startDate,
+    endDate: groupEdit.value.endDate,
+  }
+  if (!String(draft.groupName ?? '').trim()) { groupEdit.value.error = '考勤组名称不能为空'; return }
+  const body = buildGroupUpdateBody(groupEdit.value.id, groupOriginal.value, draft)
+  if (Object.keys(body).length === 1) { toast.info('没有改动需要保存'); return }
+  try {
+    await guardedWrite(api.put('/attendance/assemble/control/v2/group', body))
+    toast.success('考勤组已更新')
+    groupEdit.value.open = false
+    await switchMore('v2group')
+  } catch (e: any) {
+    groupEdit.value.error = String(e?.message ?? '保存失败')
+  }
+}
+async function refreshGroupParticipate(it: MoreItem) {
+  groupUnresolved.value = []
+  try {
+    const r: any = await guardedWrite(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(it.id)}/refresh/participate`))
+    const d: any = r?.data?.data ?? r?.data ?? {}
+    const outcome = groupRefreshOutcome(d)
+    if (outcome.kind === 'success') {
+      toast.success(outcome.text)
+      await switchMore('v2group')
+    } else {
+      toast.info(outcome.text)
+    }
+    const unresolved = Array.isArray(d?.unresolved) ? d.unresolved.map((v: unknown) => String(v)) : []
+    if (unresolved.length > 0) groupUnresolved.value = unresolved
+  } catch (e: any) {
+    toast.error(String(e?.message ?? '刷新参与人失败'))
+  }
+}
 async function addCycle() {
-  const cycleYear = prompt('周期年份 (cycleYear):', String(new Date().getFullYear()))
-  if (!cycleYear) return
-  const cycleMonth = prompt('周期月份 (cycleMonth):', String(new Date().getMonth() + 1))
-  if (!cycleMonth) return
+  const cycleYear = String(configForm.value.cycleYear ?? '').trim()
+  const cycleMonth = String(configForm.value.cycleMonth ?? '').trim()
+  if (!cycleYear || !cycleMonth) { configForm.value.error = '请填写统计周期年份和月份'; return }
   try {
     // 后端 attendancestatisticalcycle_create 读 cycleYear/cycleMonth(必填)/topUnitName/unitName/description
     const r: any = await guardedWrite(
@@ -1819,6 +2250,8 @@ async function addCycle() {
       }),
     )
     const id = r.data?.id
+    configForm.value.kind = ''
+    await switchMore('cycle')
     if (id) {
       // 回读一次确认（GET {id}）
       const g: any = await guardedWrite(api.get(`/attendance/assemble/control/attendancestatisticalcycle/${id}`))
@@ -1834,14 +2267,6 @@ loadWorkplaces()
 loadSettings()
 switchMore('schedule')
 
-async function loadStatistics() {
-  try {
-    const r = await api.get(`/attendance/assemble/control/statistics/list?month=${month.value}`)
-    attStats.value = r.data ?? []
-  } catch {
-    attStats.value = []
-  }
-}
 
 // 考勤明细逐行操作（x_attendance_detail，各为 distinct handler）：
 //   详情 GET {id}、分析 POST analyse/id/{id}（analysed=true）、
@@ -1890,123 +2315,86 @@ async function deleteDetail(r: R) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
   }
 }
-// rev476（用户裁定放宽双计口径）：考勤域镜像/方法孪生真注册路由 14 条（arity 已校验；同路径 GET 已消费，此处接 PUT/POST 双轨位）
-async function loadAttTwin() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.put('/attendance/assemble/control/rule/0/toggle', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/filter/list/0/prev/0', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/appeal/0', {})),
-      s(api.put('/attendance/assemble/control/attendanceappealInfo/workflow/sync', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/analyse/redo', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/analyse/0/0', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/0/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/next/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/filter/list/0/prev/0', {})),
-      s(api.put('/attendance/assemble/control/attendancedetail/mobile/filter/list/page/0/count/0', {})),
-      s(api.post('/attendance/assemble/control/attendancedetail/mobile/mobilepreview', {})),
-      s(api.put('/attendance/assemble/control/attendanceworkdayconfig/filter', {})),
-      s(api.get('/attendance/assemble/control/statistic/do')),
-    ])
-    toast.success(`考勤孪生端点 ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`考勤孪生端点失败: ${e?.message ?? ''}`)
-  }
-}
-// rev482（放宽双计口径·第二波）：考勤 1 条真写路由（reciveSingle：body{id} UPDATE x_attendance_detail received=true，owner 语义，
-// 双轨 v2 mobile check 畸形路径（URL 含字面空格）2 条为注册残迹不接，记档）
-async function loadAttTwin2() {
-  const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
-  try {
-    const rs = await Promise.all([
-      s(api.post('/attendance/assemble/control/attendancedetail/reciveSingle', { id: '0' })),
-      // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 考勤游标双轨 PUT（handler 2 参 arity 匹配）
-      s(api.put('/attendance/assemble/control/dingding/attendance/list/0/next/0', {})),
-      s(api.put('/attendance/assemble/control/qywx/attendance/list/0/next/0', {})),
-      // rev486（588 分诊重审·源码 arity 精确核）：钉钉/企微 明细清空（arity 0 真 DML；
-      //  v2/mobile/check 空格路径 2 条为注册残迹，reconcile 404，记档不接）
-      s(api.delete('/attendance/assemble/control/dingding/all')),
-      s(api.delete('/attendance/assemble/control/qywx/all')),
-    ])
-    toast.success(`考勤孪生端点B ${rs.length} 条已提交`)
-  } catch (e: any) {
-    toast.error(`考勤孪生端点B失败: ${e?.message ?? ''}`)
-  }
-}
 </script>
 <style scoped>
-.attendance-view{display:flex;flex-direction:column;gap:var(--ai-grid-2);height:100%}
-.ai-page .view-header{background:var(--ai-gradient-surface);border:1px solid var(--ai-glass-border);backdrop-filter:var(--ai-glass-blur)}
-.ai-page .stat-card{background:var(--ai-glass-bg);border:1px solid var(--ai-glass-border);transition:transform var(--ai-motion-fast) var(--ai-ease-spring)}
-.ai-page .eb-primary{background:var(--ai-gradient-brand);color:#fff}
-.ai-page .sk{background:linear-gradient(90deg,var(--ai-skeleton-base) 25%,var(--ai-skeleton-shine) 50%,var(--ai-skeleton-base) 75%)}
-.ai-page .advanced-groups{gap:var(--ai-grid-2)}
-.view-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;flex-wrap:wrap;gap:12px}
+.attendance-view{display:flex;flex-direction:column;gap:var(--space-4);height:100%}
+.page-shell .view-header{background:var(--surface);border:1px solid var(--hairline);backdrop-filter:none}
+.page-shell .stat-card{background:var(--surface);border:1px solid var(--hairline);transition:transform var(--duration-fast) var(--ease-out)}
+.page-shell .eb-primary{background:var(--brand);color:#fff}
+.page-shell .sk{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%)}
+.view-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;flex:0 0 auto}
 .hero-copy{min-width:0}
 .hero-copy h1{white-space:nowrap}
 .subtitle{line-height:1.5;max-width:48ch}
 .hr{flex-wrap:wrap;gap:6px}
-.eb-primary{border-color:var(--color-primary);color:var(--color-primary);font-weight:600}
-.advanced-operations{margin-top:12px;border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;flex-direction:column;gap:12px}
-.advanced-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.advanced-group{padding:12px;border-radius:var(--radius-md)}
-.advanced-group h2{font-size:13px;color:var(--color-primary);margin:0 0 8px;font-weight:600}
-.stat-card{border-radius:var(--radius-md);padding:12px;text-align:center}
+.eb-primary{border-color:var(--brand);color:var(--brand);font-weight:600}
+.stat-card{border-radius:var(--radius-md);text-align:center}
 .modern-section{border-radius:var(--radius-md)}
-.view-header h1{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:20px;color:var(--color-primary);margin:0 0 4px;text-shadow:0 0 15px var(--color-primary-glow)}
-.subtitle{font-size:12px;color:var(--text-muted);margin:0;font-family:'JetBrains Mono',monospace}
 .hr{display:flex;align-items:center;gap:10px}
-.mi{background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 12px;color:var(--text-primary);font-size:13px;outline:none}
-.eb{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--color-primary);background:var(--color-primary-soft);color:var(--color-primary);cursor:pointer;font-size:13px}
+.mi{background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 12px;color:var(--ink);font-size:13px;outline:none}
+.mi:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.eb{padding:6px 14px;border-radius:var(--radius-md);border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);cursor:pointer;font-size:13px}
 .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.stat-card{padding:16px;text-align:center}
-.sn{font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
-.sl{font-size:12px;color:var(--text-muted);margin-top:4px}
-.content-panel{flex:1;overflow-y:auto;padding:16px}
-.pt{font-size:14px;color:var(--color-primary);font-weight:600;margin-bottom:12px;font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
-.th{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
-.tr{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px 1fr;gap:4px;padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;color:var(--text-primary);transition:all var(--transition-fast)}
-.tr:hover{background:var(--color-primary-soft)}
-.td{color:var(--text-primary)}
+.stat-card{text-align:center}
+.sn{font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);font-size:28px;font-weight:700}
+.sl{font-size:12px;color:var(--ink-muted);margin-top:4px}
+.content-panel{flex:0 0 auto;overflow:visible}
+.pt{font-size:14px;color:var(--brand);font-weight:600;margin-bottom:12px;font-family: var(--font-family-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif)}
+.pt[role="row"]{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px minmax(180px,1fr);gap:8px;align-items:center;padding:0 12px 8px;margin-bottom:6px;border-bottom:1px solid var(--border-subtle)}
+.th{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:1px}
+.tr{display:grid;grid-template-columns:80px 80px 90px 90px 60px 70px 1fr;gap:4px;padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;color:var(--ink);transition:all var(--duration-fast)}
+.content-panel .tr{align-items:center;border-bottom:1px solid var(--border-subtle)}
+.rec-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tr:hover{background:var(--brand-soft)}
+.td{color:var(--ink)}
 .td.cit.late{color:var(--color-warning)}
 .badge{padding:2px 8px;border-radius:8px;font-size:11px;font-weight:600}
-.badge.normal,.badge.approved{background:var(--color-success-glow);color:var(--color-success)}
+.badge.normal,.badge.approved{background:var(--success-glow);color:var(--success)}
 .badge.late,.badge.pending{background:var(--color-warning-glow);color:var(--color-warning)}
 .badge.rejected{background:var(--color-error-glow);color:var(--color-error)}
 .al{display:flex;flex-direction:column;gap:8px}
-.ai{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-md)}
-.ai-info{display:flex;gap:12px;flex:1;font-size:13px;color:var(--text-secondary)}
-.an{font-weight:600;color:var(--text-primary)}
-.at{background:var(--color-accent-soft);color:var(--color-accent);padding:2px 8px;border-radius:8px;font-size:11px}
-.ad{font-size:12px;color:var(--text-muted)}
+.ai{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-md)}
+.ai-info{display:flex;gap:12px;flex:1;font-size:13px;color:var(--ink-secondary)}
+.an{font-weight:600;color:var(--ink)}
+.at{background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:8px;font-size:11px}
+.ad{font-size:12px;color:var(--ink-muted)}
 .aa{display:flex;gap:6px}
-.ba{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--color-success);background:var(--color-success-soft);color:var(--color-success);cursor:pointer;font-size:12px}
+.ba{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--success);background:var(--success-soft);color:var(--success);cursor:pointer;font-size:12px}
 .br{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--color-error);background:var(--color-error-glow);color:var(--color-error);cursor:pointer;font-size:12px}
 .pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle)}
-.pgb{width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);cursor:pointer;font-size:16px}
+.pgb{width:32px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:16px}
 .pgb:disabled{opacity:.3;cursor:not-allowed}
-.pgi{font-size:13px;color:var(--text-muted)}
+.pgi{font-size:13px;color:var(--ink-muted)}
 .cfg-pt{display:flex;align-items:center;justify-content:space-between}
-.mini-add{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--color-primary);background:var(--color-primary-soft);color:var(--color-primary);cursor:pointer;font-size:12px}
+.mini-add{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);cursor:pointer;font-size:12px}
 .cfg-list{display:flex;flex-direction:column;gap:8px}
-.cfg-item{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-md)}
+.cfg-item{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-md)}
 .cfg-main{display:flex;flex-direction:column;gap:2px;flex:1}
-.cfg-name{font-weight:600;color:var(--text-primary);font-size:13px}
-.cfg-sub{font-size:12px;color:var(--text-muted)}
+.cfg-name{font-weight:600;color:var(--ink);font-size:13px}
+.cfg-sub{font-size:12px;color:var(--ink-muted)}
 .cfg-act,.rec-act{display:flex;gap:6px;flex-wrap:wrap}
-.cfg-mini{padding:4px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);cursor:pointer;font-size:12px}
+.cfg-mini{padding:4px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:12px}
 .cfg-mini.danger{border-color:var(--color-error);color:var(--color-error)}
 .sync-row{flex-direction:row;flex-wrap:wrap;gap:8px}
-.sync-note{font-size:11px;color:var(--text-muted);margin:8px 0 0;font-family:'JetBrains Mono',monospace}
+.sync-note{font-size:11px;color:var(--ink-muted);margin:8px 0 0;font-family:'JetBrains Mono',monospace}
 .cfg-del{padding:4px 12px;border-radius:var(--radius-sm);border:1px solid var(--color-error);background:var(--color-error-glow);color:var(--color-error);cursor:pointer;font-size:12px}
-.es,.ls,.es-sm{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--text-muted);gap:12px}
+.es,.ls,.es-sm{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--ink-muted);gap:12px}
 .ei{font-size:48px;opacity:0.4}
-.sk{height:36px;border-radius:var(--radius-sm);margin-bottom:6px;background:var(--bg-elevated)}
+.sk{height:36px;border-radius:var(--radius-sm);margin-bottom:6px;background:var(--surface-2)}
 @media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr)}.tr{grid-template-columns:60px 60px 70px 70px 50px 60px 1fr}}
 .cfg-tabs{display:flex;gap:4px}
-.cfg-tab{padding:2px 10px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-muted);cursor:pointer;font-size:11px}
-.cfg-tab.on{border-color:var(--color-primary);color:var(--color-primary);background:var(--color-primary-soft)}
-.att-note{margin:8px 0;padding:6px 12px;border-radius:var(--radius-md);background:var(--bg-elevated);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary)}
+.cfg-tab{padding:2px 10px;border-radius:10px;border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-muted);cursor:pointer;font-size:11px}
+.cfg-tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cfg-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;padding:12px;margin:8px 0}
+.cfg-field{display:flex;flex-direction:column;gap:4px}
+.cfg-field label{font-size:12px;color:var(--ink-muted)}
+.cfg-input{min-width:150px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink);font-size:13px}
+.cfg-error{flex-basis:100%;margin:0;font-size:12px;color:var(--color-error)}
+.cfg-form-actions{display:flex;gap:8px;margin-left:auto}
+.cfg-submit{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer;font-size:13px}
+.cfg-cancel{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--surface-2);color:var(--ink-secondary);cursor:pointer;font-size:13px}
+.cfg-note{margin:0;font-size:12px;color:var(--ink-muted)}
+.cfg-field-wide{flex-basis:100%}
+.cfg-multi{min-width:220px;min-height:72px}
+.att-note{margin:8px 0;padding:6px 12px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink-secondary)}
 </style>

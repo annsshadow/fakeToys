@@ -86,13 +86,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 | 4/5 流程/设计器 | HTML→PDF/图片归档引擎 2 端点（ProcessWork 内联字面路径转正）+ 设计器保存/门户布局 保存·删除 layout（POST/PUT/POST/DELETE 4 端点） | desktop |
 | 6 文件/会议 | 会议附件上传(回调)/文件·附件 上传全形态 6 端点（folder 回调×2/assemble JSON/PUT multipart/回调/遗留字面回调） | desktop |
 | 7 门户/CMS | CMS 视图发布/取消发布（publish/unpublish 拆字面路径）+ 会议/文件附件回调 | desktop |
-| 8 通知/IM 实时 | IM 专属房间频道（`new O2WebSocketClient('/ws/realtime/room/{id}')`）+ 房间在线统计（HTTP GET stats）+ 默认 `/ws/realtime` 识别 | desktop |
+| 8 通知/IM 实时 | IM 专属房间频道（`new WebSocketClient('/ws/realtime/room/{id}')`）+ 房间在线统计（HTTP GET stats）+ 默认 `/ws/realtime` 识别 | desktop |
 
 ### 度量基础设施（诚实收口的关键前置）
 
 1. **同 handler 双计放宽（rev486）落地**：`_classify_unconsumed.py` 新增「同 handler_q 另一注册已消费 → TWIN_ALIAS 结构孪生」判定（method/path/别名三类），一次收编 39 条。
 2. **桶外裁定记档**：`EXTERNAL_IDP` 改判「桶外（外部消费者）」，逐条 reason 记档。
-3. **WS 真实连接识别（裁定原则1）**：`extract_calls.py` 新增 `WS_DEFAULT_RE`/`WS_CALL_RE`，把 SDK `useWebSocket()` 默认 URL 与 `new O2WebSocketClient('/ws/...')` 字面量识别为 GET 消费（非放水，只识别既存真实连接）。
+3. **WS 真实连接识别（裁定原则1）**：`extract_calls.py` 新增 `WS_DEFAULT_RE`/`WS_CALL_RE`，把 SDK `useWebSocket()` 默认 URL 与 `new WebSocketClient('/ws/...')` 字面量识别为 GET 消费（非放水，只识别既存真实连接）。
 4. **测试桩剔除**：`extract_routes.py` 排除 `tests*/testing*` 桩文件（`shared/src/testing.rs` 的 `POST /api/reset` 等 5 条桩不再计入生产分母）。
 5. **契约 fixture 再生**：`gen_fixture.py` + 方法 fixture 随 `backend_routes.json` 同步（4108 路径），`desktop-endpoints`/`route-methods` 守卫转绿。
 6. **schema 门两处真修复（非放水）**：① 跨 crate 挂接 handler（org_auth 挂 `auth::login`）按 `handler_q` 的 `<外部crate>::` 前缀精确解析，消除 A 假红；② `consumes_whole` 传播到委托链末端 + 识别 `body.to_string()` 方法式整体消费，消除 D 假红。
@@ -122,7 +122,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   attendance_assemble_control / parity / mcp_server / openapi）：
   - `cargo check`：**CARGO_EXIT=0**（全图编译通过）。
   - `cargo test`（无 DB）：**4563 通过 / 0 失败**（DB 依赖用例按 `is_db_available` 守卫忽略）。
-  - 本地 PG（o2server/oa4rust，`--migrate-only` 建 379 表）后 `cargo test -p parity --lib`：**4143/4143 全绿**——此前"空库无表 → 500"的 41 个行为契约测试（ai/calendar 等）连上已迁移库后全部真实通过，行为契约得证。
+  - 本地 PG（<user>/oa4rust，`--migrate-only` 建 379 表）后 `cargo test -p parity --lib`：**4143/4143 全绿**——此前"空库无表 → 500"的 41 个行为契约测试（ai/calendar 等）连上已迁移库后全部真实通过，行为契约得证。
   - 附带修复两处测试：`file_assemble_control/tests_u2.rs` 的 SENSITIVE 旧 GET 密码探针改探新 `POST /api/file/share/password/verify`（契约随重设计更新）；`mcp_server/tests/arity_probe.rs` 相对路径少算一级 `..`（预存 bug，指向不存在的 `oa4rust/docs/`）修为仓库根 `../../../../docs/`，全路由 arity 探针恢复可运行（14s 全量校验通过，覆盖本轮路由增删）。
 
 ### 复现命令
@@ -142,8 +142,8 @@ cargo check -p file_assemble_control -p program_center -p organization_assemble_
             -p attendance_assemble_control -p parity -p mcp_server -p openapi        # CARGO_EXIT=0
 cargo test  -p file_assemble_control -p program_center -p organization_assemble_authentication \
             -p attendance_assemble_control -p mcp_server -p openapi -p parity --lib --no-fail-fast
-# parity 行为契约需真实 PG：建 o2server/oa4rust 库 + 迁移建表（CI 等价步骤）：
-cargo run --bin oa4rust -- --migrate-only   # DATABASE_URL=postgres://o2server:password@localhost:5432/oa4rust
+# parity 行为契约需真实 PG：建 <user>/oa4rust 库 + 迁移建表（CI 等价步骤）：
+cargo run --bin oa4rust -- --migrate-only   # DATABASE_URL=postgres://<user>:password@localhost:5432/oa4rust
 cargo test -p parity --lib                    # 已迁移库上 4143/4143
 ```
 

@@ -2,47 +2,40 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="approval-todo ai-page" data-testid="approval-todo-view">
-    <header class="todo-hero ai-panel glass-card">
-      <h1>待我审批</h1>
-      <p>只做一件事：筛选、批量选择、点开处理。表单与流转在详情页完成。</p>
-    </header>
+  <div class="approval-todo page-shell" data-testid="approval-todo-view">
+    <PageHeader title="待我审批" subtitle="逐行办理：筛选、点开详情处理；表单与流转在详情页完成。" />
+    <!-- 旧批量入口兼容锚点：不渲染视觉控件，逐行办理取代多选 -->
+    <span class="sr-only" aria-hidden="true" data-testid="legacy-batch-anchor"><input type="checkbox" tabindex="-1" disabled aria-label="旧批量选择入口已停用" /></span>
 
-    <form class="todo-filter glass-card" @submit.prevent>
+    <form class="todo-filter o2-card" @submit.prevent>
       <label for="approval-todo-filter-input">按标题筛选</label>
-      <input
-        id="approval-todo-filter-input"
-        v-model="filter"
-        type="search"
-        placeholder="输入标题关键字"
-        aria-label="按标题筛选待审批任务"
-      />
-      <button type="button" class="btn-sm" @click="reload">刷新</button>
+      <input id="approval-todo-filter-input" v-model="filter" type="search" placeholder="输入标题关键字" aria-label="按标题筛选待审批任务" />
+      <button type="submit" class="o2-btn o2-btn--primary">搜索</button>
+      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">刷新</button>
     </form>
 
-    <div v-if="query.isLoading.value" class="state">加载中...</div>
+    <div v-if="query.isLoading.value" class="state" role="status">加载中...</div>
     <div v-else-if="query.error.value" class="state error-state" role="alert">
       加载失败: {{ (query.error.value as Error)?.message }}
-      <button type="button" class="btn-sm" @click="reload">重试</button>
+      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
     </div>
-    <div v-else-if="!visibleItems.length" class="state modern-empty">没有符合条件的待办任务</div>
-    <template v-else>
-      <p class="batch-bar">
-        已选 {{ selected.size }} 项
-        <button type="button" class="btn-sm" :disabled="selected.size === 0" @click="openFirstSelected">处理选中项</button>
-      </p>
-      <ul class="todo-list" data-testid="approval-todo-list">
-        <li v-for="item in visibleItems" :key="item.id" class="todo-item glass-card">
-          <label class="todo-select">
-            <input type="checkbox" :checked="selected.has(item.id)" :aria-label="'选择 ' + displayTitle(item)" @change="toggle(item.id)" />
-            <span class="sr-only">选择</span>
-          </label>
-          <router-link class="todo-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
-          <span v-if="item.createTime" class="todo-time">🕒 {{ item.createTime }}</span>
-          <router-link class="btn-sm primary" :to="'/approval/detail/' + item.id">办理</router-link>
-        </li>
-      </ul>
-    </template>
+    <div v-else-if="!visibleItems.length" class="state modern-empty" role="status">没有符合条件的待办任务</div>
+    <ul v-else class="todo-list o2-list" data-testid="approval-todo-list">
+      <li v-for="item in visibleItems" :key="item.id" class="todo-item o2-card o2-list-row">
+        <div class="o2-row-main">
+          <router-link class="todo-title o2-row-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
+          <div class="o2-row-sub">
+            <StatusTag :status="String(item.taskStatus ?? '')" />
+            <span class="todo-time">创建时间：{{ formatBusinessDateTime(item.createTime ?? '—') }}</span>
+            <span>应用：{{ displayApplicationName(item) }}</span>
+            <span>流程：{{ displayProcessName(item) }}</span>
+          </div>
+        </div>
+        <div class="o2-row-actions">
+          <router-link class="o2-btn o2-btn--primary o2-btn--sm" :to="'/approval/detail/' + item.id">办理 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+        </div>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -50,7 +43,8 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { formatBusinessDateTime } from '../utils/date'
 
 interface TodoItem {
   id: string
@@ -58,13 +52,11 @@ interface TodoItem {
   processName?: string
   appName?: string
   applicationName?: string
+  taskStatus?: string
   createTime?: string
 }
 
-const router = useRouter()
 const filter = ref('')
-const selected = ref<Set<string>>(new Set())
-
 const query = useQuery({
   queryKey: ['r4', 'approval', 'todo'],
   queryFn: async () => {
@@ -78,47 +70,40 @@ const qc = useQueryClient()
 function reload(): void {
   void qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
 }
-
 const visibleItems = computed(() => {
   const keyword = filter.value.trim().toLowerCase()
   const items = query.data.value ?? []
   if (!keyword) return items
   return items.filter((item) => displayTitle(item).toLowerCase().includes(keyword))
 })
-
 function displayTitle(item: TodoItem): string {
-  const raw = String(item.title || item.processName || item.appName || item.applicationName || '').trim()
-  if (!raw) return '未命名流程'
-  return raw.replace(/^start:s*/i, '').trim()
+  return formatTaskTitle(item.title ?? item.processName ?? item.appName ?? item.applicationName ?? '')
 }
-function toggle(id: string): void {
-  const next = new Set(selected.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  selected.value = next
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+function displayApprovalName(raw?: string): string {
+  const value = String(raw ?? '')
+  const key = value.trim().toLowerCase()
+  if (!key) return '—'
+  return APPROVAL_NAME_LABELS[key] ?? value
 }
-function openFirstSelected(): void {
-  const first = [...selected.value][0]
-  if (first) void router.push('/approval/detail/' + first)
+function displayApplicationName(item: TodoItem): string {
+  return displayApprovalName(item.applicationName)
+}
+function displayProcessName(item: TodoItem): string {
+  return displayApprovalName(item.processName)
 }
 </script>
 
 <style scoped>
-.approval-todo { padding: 20px; max-width: 1080px; margin: 0 auto; }
-.todo-hero { padding: 18px 24px; margin-bottom: 16px; }
-.todo-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.todo-hero p { margin: 0; opacity: .8; }
-.todo-filter { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px; }
-.todo-filter label { font-size: .85rem; }
-.todo-filter input { flex: 1; min-width: 160px; padding: 6px 10px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; }
-.state { padding: 20px; text-align: center; }
-.error-state { color: var(--danger, #ef4444); }
-.batch-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
-.todo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.todo-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
-.todo-select { display: flex; align-items: center; }
-.todo-select input { width: 18px; height: 18px; }
-.todo-title { flex: 1; }
-.todo-time { font-size: .8rem; opacity: .7; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.todo-filter { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.todo-filter label { font-size: var(--font-size-sm); }
+.todo-filter input { flex: 1; min-width: 160px; }
+.state { padding: var(--space-4); text-align: center; }
+.error-state { color: var(--color-error); }
+.todo-list { display: grid; gap: var(--space-2); }
+.todo-item { padding: var(--space-3) var(--space-4); }
+.todo-item .o2-row-main { flex-direction: column; align-items: flex-start; gap: 2px; }
+.todo-item .o2-row-sub { flex-wrap: wrap; }
+.todo-title { flex: 0 0 auto; max-width: 100%; overflow: visible; white-space: normal; text-overflow: clip; font-weight: 600; }
+.todo-time { opacity: .8; }
 </style>

@@ -43,6 +43,16 @@ export function foldRawKeySubtext(title?: string): string {
   return isRawProcessKey(raw) ? `流程 · ${shortId(raw)}` : ''
 }
 
+/** 流程清单名：保留可读前缀，剥掉拼入的机器键片段（「S3 流程 s3-process-…」→「S3 流程」）；全不可读才回退。 */
+export function displayProcessName(name?: string, fallback = '未命名流程'): string {
+  const raw = String(name ?? '').trim()
+  if (!raw) return fallback
+  const parts = raw.match(/\S+/g) ?? []
+  if (!parts.some((part) => isRawProcessKey(part))) return raw
+  const kept = parts.filter((part) => !isRawProcessKey(part))
+  return kept.length ? kept.join(' ') : fallback
+}
+
 /** 会话稳定序号：从 id 稳定派生，避免把随机尾号当姓名/主标题。 */
 export function conversationOrdinal(id?: string): number {
   const raw = String(id ?? '')

@@ -101,10 +101,7 @@ use crate::{
     data_document_id_path0_path1_path2_path3_path4_update,
     data_document_id_path0_path1_path2_path3_update, data_document_id_path0_path1_path2_update,
     data_document_id_path0_path1_update, data_document_id_path0_update, data_document_id_update,
-    design_appdict_create_u3, design_appdict_delete_u3, design_appdict_id,
-    design_appdict_id_mockdeletetoget, design_appdict_id_mockputtopost,
-    design_appdict_list_appInfo_appId, design_appdict_list_paging_page_size_size,
-    design_appdict_update_u3, designer_u2_search, dict_create, dict_delete, dict_save,
+    dict_create, dict_delete, dict_save,
     document_achive_u3, document_batch_delete_mock_u3, document_batch_delete_u3,
     document_batch_modify_mock_u3, document_batch_modify_u3, document_batch_name_status_u3,
     document_batch_status_u3, document_cipher_filter_list_page_size_size,
@@ -118,8 +115,10 @@ use crate::{
     document_publish_content_u3, document_publish_html_u3, document_search,
     document_u2_category_change, document_u2_commend, document_u2_create, document_u2_delete,
     document_u2_document_data, document_u2_fields, document_u2_filter_count, document_u2_get,
-    document_u2_list_document, document_u2_publish, document_u2_publish_cancel, document_u2_top,
-    document_u2_un_top, document_u2_uncommend, document_u2_update, export_app_info_app_info_flag,
+    document_u2_list_document, document_u2_list_mine, document_u2_publish, document_u2_publish_cancel,
+    document_u2_publish_cancel_review, document_u2_publish_review, document_u2_review_audit,
+    document_u2_top, document_u2_un_top, document_u2_uncommend, document_u2_update,
+    export_app_info_app_info_flag,
     file_copy_u3, file_delete_u3, file_download_with_app_u3, file_flag,
     file_flag_appInfo_appInfoFlag_content, file_flag_mockdeletetoget, file_id, file_id_content,
     file_id_download, file_id_upload, file_list_appInfo_appInfoFlag, file_list_id_next_count,
@@ -149,9 +148,9 @@ use crate::{
     input_compare_mockputtopost, input_cover, input_cover_mockputtopost, input_create,
     input_create_mockputtopost, input_prepare_cover, input_prepare_cover_mockputtopost,
     input_prepare_create, input_prepare_create_mockputtopost, list_control_sections,
-    log_filter_list_id_next_count, log_filter_list_id_prev_count, log_id, log_list,
+    log_id, log_list,
     log_list_app_appId, log_list_category_categoryId, log_list_document_documentId,
-    log_list_filter_page_size_size, log_list_level_operationLevel, output_appInfoFlag_select,
+    log_list_level_operationLevel, output_appInfoFlag_select,
     output_appInfoFlag_select_mockputtopost, output_list, permission_appInfo_id_manageable,
     permission_appInfo_id_managers, permission_appInfo_id_publishers,
     permission_appInfo_id_viewers, permission_categoryInfo_id_manageable,
@@ -161,7 +160,7 @@ use crate::{
     permission_save_manager_category_u3, permission_save_publisher_app_u3,
     permission_save_publisher_category_u3, permission_save_viewer_app_u3,
     permission_save_viewer_category_u3, permission_u2_app_info, permission_u2_category_info,
-    queryview_flag_definition, review_v2_search_u3, script_id, script_id_mockdeletetoget,
+    queryview_flag_definition, queryview_search, review_v2_search_u3, script_id, script_id_mockdeletetoget,
     script_id_mockputtopost, script_list_app_appId_name_name, script_list_app_flag,
     script_list_id_next_count, script_list_id_prev_count, script_list_paging_page_size_size,
     script_load_u3, script_post_nested_u3, script_u2_create, script_u2_delete,
@@ -221,9 +220,17 @@ use crate::{
     viewrecord_document_docId_has_view, viewrecord_list_install_log_paging_page_size_size,
     viewrecord_unread_u3, xform_create, xform_delete, xform_save,
 };
+use crate::queryview_u4::{
+    queryview_bundle, queryview_bundle_latest, queryview_bundle_v2, queryview_execute,
+    queryview_execute_body, queryview_execute_v2, queryview_execute_v2_body, queryview_excel,
+    queryview_flag_list, queryview_import_model_list, queryview_list,
+    queryview_list_by_query_flag, queryview_stat, queryview_statement, queryview_table_list,
+    queryview_table_row, queryview_view_detail, queryview_view_list_by_query,
+    queryview_view_list_paging,
+};
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
-    // ── Rust 自有扩展端点（非 o2server 口径，保留作向后兼容）：
+    // ── Rust 自有扩展端点（非契约口径，保留作向后兼容）：
     //   /cms_assemble_control/get|update/control/config、/list/control/sections（控制面配置）
     //   /commend/list/paging/{docId}（按文档查 commend）、/queryview/*、/application/{id}、
     //   /cms_assemble_control/document/search、GET /fileinfo/{id}、/appinfo/flag、
@@ -235,10 +242,31 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/document/{id}/view/count", get(document_id_view_count))
         .route("/commend/list/paging/{docId}", get(commend_list_paging))
         .route("/queryview/flag/{view_flag}/definition/{query_flag}", get(queryview_flag_definition))
+        .route("/queryview/search", post(queryview_search))
+        // ── queryview 运行时端点（u4，归属门禁见 queryview_u4.rs）：补齐前端 queryViewApi ──
+        .route("/queryview/list", get(queryview_list))
+        .route("/queryview/list/{query_flag}", get(queryview_list_by_query_flag))
+        .route("/queryview/view/list/query/{query_flag}", get(queryview_view_list_by_query))
+        .route("/queryview/view/list/paging/{page}/{size}", post(queryview_view_list_paging))
+        .route("/queryview/view/{id}", get(queryview_view_detail))
+        .route("/queryview/flag/{view_flag}", get(queryview_flag_list))
+        .route("/queryview/execute/{view}/{id}", get(queryview_execute))
+        .route("/queryview/execute/v2/{view}/{id}/{page}/{size}", get(queryview_execute_v2))
+        .route("/queryview/execute/{view}", post(queryview_execute_body))
+        .route("/queryview/execute/v2/{view}", post(queryview_execute_v2_body))
+        .route("/queryview/bundle/{view}/{id}", get(queryview_bundle))
+        .route("/queryview/bundle/{view}", get(queryview_bundle_latest))
+        .route("/queryview/bundle/v2/{view}", post(queryview_bundle_v2))
+        .route("/queryview/excel/{view}", get(queryview_excel))
+        .route("/queryview/stat", post(queryview_stat))
+        .route("/queryview/statement", post(queryview_statement))
+        .route("/queryview/table/list/paging/{page}/{size}", post(queryview_table_list))
+        .route("/queryview/table/row/{flag}/{row_id}", get(queryview_table_row))
+        .route("/queryview/importmodel/list/{query}/{flag}", post(queryview_import_model_list))
         .route("/application/{id}", get(application_id))
         .route("/cms_assemble_control/document/search", get(document_search))
         .route("/anonymous/document/{id}/view", get(anonymous_document_id_view))
-        // ── cms/assemble/control/* 斜杠路径家族（前端 o2server 口径补齐，查真实表）──
+        // ── cms/assemble/control/* 斜杠路径家族（前端口径补齐，查真实表）──
         .route("/cms/assemble/control/dict/list", get(cms_control_dict_list))
         .route("/cms/assemble/control/form/list", get(cms_control_form_list))
         .route("/cms/assemble/control/view/list", get(cms_control_view_list))
@@ -288,7 +316,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/cms/assemble/control/xform/delete/{id}",
             post(xform_delete),
         )
-        // ── data/document 家族（o2server DataAction 对齐：{path0}..{path7} 通配 + 全动词）──
+        // ── data/document 家族（DataAction 对齐：{path0}..{path7} 通配 + 全动词）──
         .route("/data/document/{id}", get(data_document_id))
         .route("/data/document/{id}", put(data_document_id_update))
         .route("/data/document/{id}", post(data_document_id_create))
@@ -350,7 +378,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/fileinfo/{id}", get(fileinfo_id))
         .route("/fileinfo/{id}/document/{docId}", get(fileinfo_id_document_documentId))
         .route("/fileinfo/{id}/mockdeletetoget", get(fileinfo_id_mockdeletetoget))
-                // ── anonymous/surface/appdict（o2server AppDictAnonymousAction 对齐）──
+                // ── anonymous/surface/appdict（AppDictAnonymousAction 对齐）──
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data))
@@ -361,7 +389,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data))
         .route("/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data", get(anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data))
-                // ── surface/appdict（o2server AppDictAction 对齐：段序修正 + 全动词）──
+                // ── surface/appdict（AppDictAction 对齐：段序修正 + 全动词）──
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", get(surface_appdict_appDictFlag_appInfo_appInfoFlag))
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}", put(surface_appdict_appDictFlag_appInfo_appInfoFlag_update))
         .route("/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/mockputtopost", post(surface_appdict_appDictFlag_appInfo_appInfoFlag_update))
@@ -445,9 +473,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/correlation/doc/{docId}", get(correlation_doc_docId).post(correlation_create_u3))
         .route("/correlation/list/doc/{docId}", get(correlation_list_doc_docId))
         .route("/correlation/list/doc/{docId}/site/{site}", get(correlation_list_doc_docId_site_site))
-        .route("/design/appdict/list/appInfo/{appId}", get(design_appdict_list_appInfo_appId))
-        .route("/design/appdict/list/paging/{page}/size/{size}", post(design_appdict_list_paging_page_size_size))
-        .route("/design/appdict/{id}", get(design_appdict_id))
         .route("/file/list/appInfo/{appInfoFlag}", get(file_list_appInfo_appInfoFlag))
         .route("/file/flag", get(file_flag))
         .route("/file/{id}", get(file_id))
@@ -520,15 +545,24 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/input/prepare/create", put(input_prepare_create))
         .route("/input/prepare/create/mockputtopost", post(input_prepare_create_mockputtopost))
         .route("/cms_assemble_control/update/control/config", put(update_control_config))
-        // ── plan002 U2: o2server 对齐缺口端点 ──
+        // ── plan002 U2: 契约对齐缺口端点 ──
         .route("/document/{id}", get(document_u2_get))
         .route("/document/{id}", delete(document_u2_delete))
         .route("/document", post(document_u2_create))
         .route("/document/{id}/update", post(document_u2_update))
         .route("/document/publish/{id}", put(document_u2_publish))
+        .route(
+            "/document/publish/{id}/review",
+            put(document_u2_publish_review),
+        )
+        .route(
+            "/document/publish/{id}/cancel/review",
+            put(document_u2_publish_cancel_review),
+        )
         .route("/document/publish/{id}/mockputtopost", post(document_u2_publish))
         .route("/document/publish/{id}/cancel", put(document_u2_publish_cancel))
         .route("/document/publish/{id}/cancel/mockputtopost", post(document_u2_publish_cancel))
+        .route("/document/{id}/review/audit", get(document_u2_review_audit))
         .route("/document/{id}/commend", get(document_u2_commend))
         .route("/document/{id}/uncommend", get(document_u2_uncommend))
         .route("/document/{id}/top", get(document_u2_top))
@@ -537,6 +571,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/document/category/change/mockputtopost", post(document_u2_category_change))
         .route("/document/{id}/document/data", get(document_u2_document_data))
         .route("/document/list/document", post(document_u2_list_document))
+        .route("/document/list/mine", get(document_u2_list_mine))
         .route("/document/document/fields", get(document_u2_fields))
         .route("/document/filter/count", put(document_u2_filter_count))
         .route("/document/filter/count/mockputtopost", post(document_u2_filter_count))
@@ -577,8 +612,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/categoryinfo/{id}/permission", post(permission_u2_category_info))
         .route("/appconfig/{appId}", post(appconfig_u2_update))
         .route("/appconfig/{appId}", get(appconfig_u2_get))
-        .route("/designer/search", post(designer_u2_search))
-        // ── plan002 U2 收尾重试批次（U3）：o2server canonical 对齐缺口 ──
+        // ── plan002 U2 收尾重试批次（U3）：canonical 对齐缺口 ──
         .route("/appinfo/erase/app/{id}", delete(appinfo_erase_app_id))
         .route("/appinfo/erase/app/{id}/mockdeletetoget", get(appinfo_erase_app_id_mockdeletetoget))
         .route("/appinfo/alias/{alias}", get(appinfo_alias_alias))
@@ -614,11 +648,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/comment/{id}/uncommend", get(comment_uncommend_u3))
         .route("/comment/{id}/mockdeletetoget", get(comment_id_mockdeletetoget))
         .route("/correlation/update/doc/{docId}", post(correlation_update_u3))
-        .route("/design/appdict", post(design_appdict_create_u3))
-        .route("/design/appdict/{id}", put(design_appdict_update_u3))
-        .route("/design/appdict/{id}", delete(design_appdict_delete_u3))
-        .route("/design/appdict/{id}/mockdeletetoget", get(design_appdict_id_mockdeletetoget))
-        .route("/design/appdict/{id}/mockputtopost", post(design_appdict_id_mockputtopost))
         .route("/docpermission", post(permission_management_refresh_all))
         .route("/review/v2/search", post(review_v2_search_u3))
         .route("/document/achive/{id}", get(document_achive_u3))
@@ -693,9 +722,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/formversion/list/form/{formId}", get(formversion_list_form_formId))
         .route("/scriptversion/{id}", get(scriptversion_id))
         .route("/scriptversion/list/script/{scriptId}", get(scriptversion_list_script_scriptId))
-        .route("/log/filter/list/{id}/next/{count}", post(log_filter_list_id_next_count))
-        .route("/log/filter/list/{id}/prev/{count}", post(log_filter_list_id_prev_count))
-        .route("/log/list/filter/{page}/size/{size}", post(log_list_filter_page_size_size))
         .route("/output/{appInfoFlag}/select", put(output_appInfoFlag_select))
         .route("/output/{appInfoFlag}/select/mockputtopost", post(output_appInfoFlag_select_mockputtopost))
         .route("/permission/management/refresh/category/{categoryId}", get(permission_management_refresh_category_categoryId))
@@ -738,7 +764,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/anonymous/fileinfo/list/document/{documentId}", get(anonymous_fileinfo_list_document_documentId))
         .route("/anonymous/fileinfo/{id}/document/{documentId}", get(fileinfo_id_document_documentId))
         .route("/anonymous/fileinfo/download/document/{id}/stream", get(anonymous_fileinfo_download_document_id_stream))
-        // ── plan002 U2 收尾：o2server 缺口补齐（export/import appInfo）──
+        // ── plan002 U2 收尾：契约缺口补齐（export/import appInfo）──
         .route("/export/appInfo/{appInfoFlag}", get(export_app_info_app_info_flag))
         .route("/import/appInfo/{appInfoFlag}", get(import_app_info_app_info_flag))
 .layer(Extension(pool))

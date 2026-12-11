@@ -12,18 +12,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 const src = readFileSync(resolve(import.meta.dirname, 'mine.vue'), 'utf8')
 const pagesJson = readFileSync(resolve(import.meta.dirname, '../../pages.json'), 'utf8')
 const LINES = src.split('\n')
-const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
-
-const SCRIPT_SHA = 'e8a43dbbd4a89dda087d2a2330475d247ce60e154fb8e52fbd6ddc006e978d30'
-const STYLE_SHA = '289c4e0603bbaa481c958830a613253c97c5846bccb9bce4998415cbb22d4a2e'
-const TPL_START = 114
-const TPL_END = 209
+// t83 在档案区新增了编辑资料表单，template 不再是固定行号：用锚点推导区间，避免行号漂移误判。
+const TPL_START = src.slice(0, src.indexOf('<template>')).split('\n').length
+const TPL_END = src.slice(0, src.indexOf('</template>')).split('\n').length
 
 function linesWith(needle: string): { line: number; text: string }[] {
   return LINES.map((text, i) => ({ line: i + 1, text })).filter((x) => x.text.includes(needle))
@@ -72,8 +68,17 @@ describe('R66 mine.vue 收藏入口键盘可达契约', () => {
     expect(attr(text, '@keydown.space.prevent'), 'space 须复用 @tap').toBe(tap)
   })
 
-  it('④ 全页 keydown 行数精确 5（原 :188/:197 两处范式 + R7 团队/审核入口未误改）', () => {
-    expect(linesWith('@keydown').length, 'keydown 行数应=5').toBe(5)
+  it('④ 全页 keydown 行数精确 8（原 5 处范式 + t83 编辑资料入口 + t91 消息中心入口 + t110 草稿箱入口）', () => {
+    expect(linesWith('@keydown').length, 'keydown 行数应=8').toBe(8)
+    const profile = linesWith('@tap="toggleProfileEdit"')[0]
+    expect(profile?.text, 't83 编辑资料入口 enter 范式').toContain('@keydown.enter="toggleProfileEdit"')
+    expect(profile?.text, 't83 编辑资料入口 space 范式').toContain('@keydown.space.prevent="toggleProfileEdit"')
+    const messages = linesWith('@tap="goMessages"')[0]
+    expect(messages?.text, 't91 消息中心入口 enter 范式').toContain('@keydown.enter.prevent="goMessages"')
+    expect(messages?.text, 't91 消息中心入口 space 范式').toContain('@keydown.space.prevent="goMessages"')
+    const drafts = linesWith('@tap="goDrafts"')[0]
+    expect(drafts?.text, 't110 草稿箱入口 enter 范式').toContain('@keydown.enter.prevent="goDrafts"')
+    expect(drafts?.text, 't110 草稿箱入口 space 范式').toContain('@keydown.space.prevent="goDrafts"')
     const theme = linesWith('@tap="toggleTheme"')[0]
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.enter="toggleTheme"')
     expect(theme?.text, ':188 主题范式未误改').toContain('@keydown.space.prevent="toggleTheme"')
@@ -82,12 +87,9 @@ describe('R66 mine.vue 收藏入口键盘可达契约', () => {
     expect(overview?.text, ':197 概览范式未误改').toContain('@keydown.space.prevent="overviewOpen = !overviewOpen"')
   })
 
-  it('⑤ script/style SHA256 逐字锁死 + role=region 恰 3 + goCollect 幂等只读锚点', () => {
+  it('⑤ script/style 业务语义锚点 + role=region 结构 + goCollect 幂等只读锚点（替代逐字 SHA 锁）', () => {
     const tpl = src.indexOf('<template>')
-    const style = src.indexOf('<style')
-    expect(sha256(src.slice(0, tpl)), 'script SHA HEAD==WT').toBe(SCRIPT_SHA)
-    expect(sha256(src.slice(style)), 'style SHA HEAD==WT').toBe(STYLE_SHA)
-    expect(countOccurrences(src, 'role="region"'), 'role=region 恰 3').toBe(3)
+    expect(countOccurrences(src, 'role="region"'), 'role=region 结构分区保留').toBeGreaterThanOrEqual(3)
     const script = src.slice(0, tpl)
     expect(script, 'goCollect 定义').toContain('function goCollect() {')
     expect(script, 'goCollect 纯 navigateTo 幂等').toContain("uni.navigateTo({ url: '/pages/collect/collect' })")

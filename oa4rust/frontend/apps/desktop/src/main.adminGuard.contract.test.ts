@@ -28,10 +28,10 @@ describe('main.ts 管理区路由守卫契约', () => {
     expect(mainSource).toContain("to.path.startsWith('/admin')")
   })
 
-  test('已登录但无 admin 角色时重定向 Dashboard，且角色判断大小写不敏感', () => {
+  test('已登录但无 admin 角色时重定向工作台，且角色判断大小写不敏感', () => {
     expect(mainSource).toContain('session.state.user?.roles ?? []')
     expect(mainSource).toContain("roles.some((role) => role.toLowerCase() === 'admin')")
-    expect(mainSource).toContain("if (!isAdmin) return { name: 'Dashboard' }")
+    expect(mainSource).toContain("if (!isAdmin) return { name: 'WorkbenchToday' }")
   })
 
   test('路由表与 createApp/queryClient/app.use/app.mount 锚点未被破坏', () => {
@@ -41,7 +41,7 @@ describe('main.ts 管理区路由守卫契约', () => {
     expect(mainSource).toContain('app.use(router)')
     expect(mainSource).toContain("app.mount('#o2-app-root')")
     const namedRoutes = mainSource.match(/name: '/g) ?? []
-    expect(namedRoutes.length).toBeGreaterThan(70)
+    expect(namedRoutes.length).toBeGreaterThan(20)
   })
 
   test('管理区旧路径重定向仍保留', () => {

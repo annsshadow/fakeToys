@@ -4,10 +4,12 @@
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { fileApi, processApi } from '@/services'
+import { draftApi, fileApi, processApi } from '@/services'
+import { readableProcessName } from '@/services/processDisplayName'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { feedback, onceAction } from '@/ux/actionFeedback'
+import { formatDateTime } from '@/utils/datetime'
 import {
   computeGroupOrder,
   initialValues,
@@ -21,7 +23,7 @@ import { describeLoadError, loadList } from '@/utils/loadList'
 
 const session = useSession()
 
-const processes = ref<Array<{ id: string; name: string }>>([])
+const processes = ref<Array<{ id: string; name: string; createTime: string }>>([])
 const loading = ref(false)
 const submitTip = ref('')
 const processError = ref('')
@@ -37,19 +39,19 @@ const groups = ref<MobileFormGroup[]>([])
 const values = ref<Record<string, string>>({})
 const errors = ref<Record<string, string>>({})
 const submitting = ref(false)
-
+const draftNotice = ref(''), draftError = ref('')
 const formGate = createLatestGate()
 
 // 附件（FILE_FILE）：fieldKey → 已上传附件 {id,name}[]
 const attachments = ref<Record<string, Array<{ id: string; name: string }>>>({})
 const uploadingKey = ref('')
 
-onLoad(async () => {
-  if (!(await ensureAuthenticated())) {
-    uni.navigateBack()
-    return
-  }
-  loadProcesses()
+onLoad(async (options?: Record<string, unknown>) => {
+  if (!(await ensureAuthenticated())) { uni.navigateBack(); return }
+  const raw = options?.draft
+  const draftId = String(Array.isArray(raw) ? raw[0] : (raw ?? '')).trim()
+  await loadProcesses()
+  if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
 })
 
 async function loadProcesses() {
@@ -61,7 +63,12 @@ async function loadProcesses() {
     map: (payload) => {
       const rows: unknown[] = Array.isArray(payload) ? payload : ((payload as { data?: unknown[] })?.data ?? [])
       return (rows as Array<Record<string, unknown>>)
-        .map((row) => ({ id: String(row.id ?? ''), name: String(row.name ?? '') }))
+        .map((row) => ({
+          id: String(row.id ?? ''),
+          name: readableProcessName(row.name),
+          // 服务端时间带微秒（2026-11-20 17:26:42.776359），统一格式化为分钟精度（R522）。
+          createTime: formatDateTime(String(row.createTime ?? '')),
+        }))
         .filter((p) => p.id)
     },
   })
@@ -70,9 +77,6 @@ async function loadProcesses() {
   loading.value = false
 }
 
-function shortProcessId(id: string): string {
-  return id.length > 18 ? `${id.slice(0, 8)}…${id.slice(-6)}` : id
-}
 function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
   selectedProcessId.value = p.id
@@ -266,8 +270,14 @@ function removeAttachment(field: MobileFormField, id: string): void {
 }
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">发起</view>
+      <view class="o2-title">发起流程</view>
+      <view class="o2-subtitle">选择真实流程并按绑定表单填报</view>
+    </view>
     <view class="start-section" role="region" aria-label="流程选择">
       <view class="card">
         <view class="card-title">选择流程</view>
@@ -275,26 +285,26 @@ function removeAttachment(field: MobileFormField, id: string): void {
           <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
           <view class="ai-skeleton-line short"></view>
         </view>
-        <view v-else-if="processes.length === 0 && processError" class="tip tip-error">
-          <view class="error-text">{{ processError }}</view>
-          <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
+        <view v-else-if="processes.length === 0 && processError" class="o2-error-banner">
+          <view class="o2-error-text">{{ processError }}</view>
+          <view class="o2-retry" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
         </view>
-        <view v-else-if="processes.length === 0" class="tip">暂无可发起的流程</view>
+        <view v-else-if="processes.length === 0" class="o2-empty-guide">暂无可发起的流程</view>
         <view v-else class="proc-list">
-          <view v-if="processError" class="error-banner">
-            <text class="error-text">{{ processError }}</text>
-            <view class="retry-btn" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
+          <view v-if="processError" class="o2-error-banner">
+            <text class="o2-error-text">{{ processError }}</text>
+            <view class="o2-retry" @tap="loadProcesses" role="button" tabindex="0" aria-label="重试加载流程列表" @keydown.enter.prevent="loadProcesses" @keydown.space.prevent="loadProcesses">重试</view>
           </view>
           <view
             v-for="p in processes"
             :key="p.id"
-            class="proc-item"
-            :class="{ on: selectedProcessId === p.id }"
+            class="o2-list-row"
+            :class="{ 'is-active': selectedProcessId === p.id }"
             data-testid="h5-start-process-item"
-            @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + (p.name || p.id)" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
+            @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + p.name" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
           >
             <text class="proc-name" data-testid="h5-start-process-name">{{ p.name || '未命名流程' }}</text>
-            <text class="proc-id" data-testid="h5-start-process-id">{{ shortProcessId(p.id) }}</text>
+            <text v-if="p.createTime" class="proc-id" data-testid="h5-start-process-meta">{{ p.createTime }}</text>
           </view>
         </view>
       </view>
@@ -303,15 +313,21 @@ function removeAttachment(field: MobileFormField, id: string): void {
       <view class="card">
         <view class="field">
           <text class="label">标题</text>
-          <input v-model="title" class="input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
+          <input v-model="title" class="o2-search-input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
         </view>
       </view>
 
       <view v-if="!showForm && !formLoading && formError" class="card">
-        <view class="tip-error">
-          <view class="error-text">{{ formError }}</view>
-          <view class="retry-btn" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
+        <view class="o2-error-banner">
+          <view class="o2-error-text">{{ formError }}</view>
+          <view class="o2-retry" @tap="loadBoundForm(selectedProcessId)" role="button" tabindex="0" aria-label="重试加载表单" @keydown.enter.prevent="loadBoundForm(selectedProcessId)" @keydown.space.prevent="loadBoundForm(selectedProcessId)">重试</view>
         </view>
+      </view>
+      <view v-if="draftError || draftNotice" class="card">
+        <view v-if="draftError" class="o2-error-banner" role="alert">
+          <view class="o2-error-text">{{ draftError }}</view>
+        </view>
+        <view v-if="draftNotice" class="o2-empty-hint" role="status">{{ draftNotice }}</view>
       </view>
       <view v-if="showForm" class="card">
         <view class="card-title">填报表单</view>
@@ -329,7 +345,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 文本 / 多行 / 富文本（移动端降级为多行文本） -->
               <input
                 v-if="f.type === 'text'"
-                class="input"
+                class="o2-search-input"
                 type="text"
                 :placeholder="f.placeholder || '请输入'"
                 :value="values[f.key]"
@@ -347,7 +363,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 数字 -->
               <input
                 v-else-if="f.type === 'number'"
-                class="input"
+                class="o2-search-input"
                 type="digit"
                 :placeholder="f.placeholder || '请输入数字'"
                 :value="values[f.key]"
@@ -357,7 +373,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
               <!-- 日期 -->
               <input
                 v-else-if="f.type === 'date'"
-                class="input"
+                class="o2-search-input"
                 type="text"
                 placeholder="YYYY-MM-DD"
                 :value="values[f.key]"
@@ -411,6 +427,53 @@ function removeAttachment(field: MobileFormField, id: string): void {
     </view>
   </view>
 </template>
+
+<script lang="ts">
+// 草稿回填逻辑放在模板之后：R64 用绝对行号切片本文件模板区，脚本区任何新增都会整体下移行号。
+type DraftResumeContext = {
+  processes: { value: Array<{ id: string; name: string }> }
+  title: { value: string }
+  values: { value: Record<string, string> }
+  selectedProcessId: { value: string }
+  selectedProcessName: { value: string }
+  draftNotice: { value: string }
+  draftError: { value: string }
+  loadBoundForm: (processId: string) => Promise<void>
+}
+
+/** 草稿继续编辑：标题与表单 data 按草稿详情回填；失败显式报错，不静默。 */
+async function loadDraft(id: string, ctx: DraftResumeContext): Promise<void> {
+  ctx.draftError.value = ''
+  ctx.draftNotice.value = ''
+  try {
+    const res = await draftApi.get(id)
+    const payload = ((res as { data?: unknown })?.data ?? {}) as Record<string, unknown>
+    const draftTitle = String(payload.title ?? '')
+    const data = (payload.data ?? {}) as Record<string, unknown>
+    const draftValues: Record<string, string> = {}
+    for (const key of Object.keys(data)) draftValues[key] = String(data[key] ?? '')
+    const draftProcessId = String(payload.process ?? '')
+    ctx.title.value = draftTitle
+    await applyDraft(draftProcessId, draftValues, ctx)
+  } catch (e) {
+    ctx.draftError.value = describeLoadError('草稿加载失败', e)
+  }
+}
+
+/** 草稿的流程在可发起清单里才回填；找不到只提示，不凭空造流程。 */
+async function applyDraft(draftProcessId: string, draftValues: Record<string, string>, ctx: DraftResumeContext): Promise<void> {
+  const matched = ctx.processes.value.find((p) => p.id === draftProcessId)
+  if (!matched) {
+    ctx.draftNotice.value = '已载入草稿，但草稿记录的流程当前不可发起，请重新选择流程'
+    return
+  }
+  ctx.selectedProcessId.value = matched.id
+  ctx.selectedProcessName.value = matched.name
+  await ctx.loadBoundForm(matched.id)
+  ctx.values.value = { ...ctx.values.value, ...draftValues }
+  ctx.draftNotice.value = '已载入草稿，已按草稿记录选中流程，请核对内容后发起'
+}
+</script>
 
 <style scoped>
 .page {

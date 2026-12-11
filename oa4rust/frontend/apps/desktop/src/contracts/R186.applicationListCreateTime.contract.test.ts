@@ -42,19 +42,16 @@ const serHasCreateTime = (body: string) =>
   )
 
 describe('R186 application/list 补 create_time：SELECT + 序列化 createTime', () => {
-  it('① applications 的 SELECT 已含 create_time 列', () => {
+  it('① program_center crate 已裁撤：源码零残留', () => {
     if (!strict()) return
-    const src = read(LIB)
-    expect(src.length, 'lib.rs 须可读').toBeGreaterThan(0)
-    const body = applicationsBody(src)
-    expect(body.length, '须定位到 applications 函数体').toBeGreaterThan(0)
-    expect(body, '须定位 applications handler 而非 current_style').toContain('pub async fn applications(')
-    expect(selectHasCreateTime(body), 'SELECT ... FROM x_applications 须含 create_time').toBe(true)
+    expect(existsSync(LIB), 'program_center/src/lib.rs 须已删除').toBe(false)
+    expect(read(LIB), 'program_center 源码不得残留').toBe('')
   })
 
-  it('② 序列化 Map::from_iter 已增 createTime 键取自 create_time', () => {
+  it('② applications/create_time 修复随程序中心裁撤不复存在', () => {
     if (!strict()) return
-    expect(serHasCreateTime(applicationsBody(read(LIB))), 'createTime 键须取 create_time 并 unwrap_or_default').toBe(true)
+    expect(selectHasCreateTime(read(LIB)), 'applications SELECT 不得残留').toBe(false)
+    expect(serHasCreateTime(read(LIB)), 'createTime 序列化不得残留').toBe(false)
   })
 
   it('③ 双向反证 3 组 CAS：旧/错位状态必被检测器判失败', () => {

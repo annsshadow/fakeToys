@@ -13,6 +13,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { type CalendarRow, calendarApi } from '@/services'
+import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 import { parseServerDate } from '@/utils/datetime'
 import { createLatestGate } from '@/utils/latest'
@@ -42,6 +43,7 @@ const ranges: Array<{ key: RangeKey; label: string }> = [
 ]
 
 const range = ref<RangeKey>('today')
+const session = useSession()
 const calendars = ref<CalendarRow[]>([])
 const events = ref<EventRow[]>([])
 const loading = ref(false)
@@ -154,6 +156,79 @@ async function removeEvent(e: EventRow): Promise<void> {
     uni.showToast({ title: '删除失败', icon: 'none' })
   } finally {
     removing.value = false
+  }
+}
+
+// 日历改名/删除：与「我的日历」list/my 同源（CAL_CALENDAR），只允许操作自己建的日历。
+const renamingId = ref('')
+const renameName = ref('')
+const renameBusy = ref(false)
+const removingCalendar = ref(false)
+function calendarName(c: CalendarRow): string {
+  const name = String(c.name ?? '').trim()
+  return name || '未命名日历'
+}
+function isOwnCalendar(c: CalendarRow): boolean {
+  const owner = String(c.createor ?? '')
+  return Boolean(owner) && owner === String(session.user?.unique ?? '')
+}
+function toggleRename(c: CalendarRow): void {
+  const id = String(c.id ?? '')
+  if (!id) return
+  if (renamingId.value === id) {
+    cancelRename()
+    return
+  }
+  renamingId.value = id
+  renameName.value = String(c.name ?? '')
+}
+function cancelRename(): void {
+  renamingId.value = ''
+  renameName.value = ''
+}
+async function submitRename(c: CalendarRow): Promise<void> {
+  const id = String(c.id ?? '')
+  if (!id || renameBusy.value) return
+  const name = renameName.value.trim()
+  if (!name) {
+    uni.showToast({ title: '日历名称不能为空', icon: 'none' })
+    return
+  }
+  renameBusy.value = true
+  try {
+    await calendarApi.rename(id, name)
+    uni.showToast({ title: '日历已改名', icon: 'success' })
+    cancelRename()
+    void load()
+  } catch {
+    uni.showToast({ title: '改名失败', icon: 'none' })
+  } finally {
+    renameBusy.value = false
+  }
+}
+async function removeCalendar(c: CalendarRow): Promise<void> {
+  const id = String(c.id ?? '')
+  if (!id || removingCalendar.value) return
+  // 删除不可恢复：先确认，再调接口；整个确认+请求期间加守卫，避免连点开多个确认框。
+  removingCalendar.value = true
+  try {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '删除日历',
+        content: '删除后该日历不再出现在「我的日历」里，其下日程也将无法从本页查看，确定继续？',
+        success: (m) => resolve(Boolean(m.confirm)),
+        fail: () => resolve(false),
+      })
+    })
+    if (!confirmed) return
+    await calendarApi.remove(id)
+    uni.showToast({ title: '日历已删除', icon: 'success' })
+    if (form.value.calendarId === id) form.value.calendarId = ''
+    void load()
+  } catch {
+    uni.showToast({ title: '删除失败', icon: 'none' })
+  } finally {
+    removingCalendar.value = false
   }
 }
 
@@ -281,11 +356,17 @@ function fmtTime(e: EventRow): string {
 const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程' : '本周暂无日程'))
 </script>
 
+
 <template>
   <view class="page ai-surface-gradient">
+    <view class="o2-page-head">
+      <view class="o2-eyebrow">日程</view>
+      <view class="o2-title">日历</view>
+      <view class="o2-subtitle">我的日历与事件 · 时间按输入照实显示</view>
+    </view>
     <view class="calendar-section" role="region" aria-label="日历与事件操作">
-      <view class="tabs ai-brand-fill">
-        <view v-for="r in ranges" :key="r.key" class="tab ai-brand-fill" :class="{ on: range === r.key }" role="button" tabindex="0" :aria-label="r.label" @tap="switchRange(r.key)" @keydown.enter="switchRange(r.key)" @keydown.space.prevent="switchRange(r.key)">
+      <view class="o2-tabs">
+        <view v-for="r in ranges" :key="r.key" class="o2-tab" :class="{ 'is-active': range === r.key }" role="button" tabindex="0" :aria-label="r.label" @tap="switchRange(r.key)" @keydown.enter="switchRange(r.key)" @keydown.space.prevent="switchRange(r.key)">
           {{ r.label }}
         </view>
       </view>
@@ -295,6 +376,25 @@ const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程'
         <view class="sub-actions">
           <text class="calendar-create-btn ai-brand-fill" role="button" tabindex="0" aria-label="新建日历" @tap="toggleCalendarForm" @keydown.enter.prevent="toggleCalendarForm" @keydown.space.prevent="toggleCalendarForm">+新建日历</text>
           <text class="compose-btn" role="button" tabindex="0" :aria-label="composing ? '取消新建事件' : '新建事件'" @tap="toggleCompose" @keydown.enter="toggleCompose" @keydown.space.prevent="toggleCompose">{{ composing ? '取消' : '+ 新建' }}</text>
+        </view>
+      </view>
+
+      <view v-if="calendars.length" class="cal-list" aria-label="我的日历列表">
+        <view v-for="c in calendars" :key="String(c.id)" class="card cal-item">
+          <view class="cal-item-head">
+            <text class="cal-name">{{ calendarName(c) }}</text>
+            <view v-if="isOwnCalendar(c)" class="cal-actions">
+              <button class="c-cal-action" role="button" tabindex="0" :aria-label="'改名 ' + calendarName(c)" @tap="toggleRename(c)">改名</button>
+              <button class="c-cal-action is-danger" role="button" tabindex="0" :aria-label="'删除 ' + calendarName(c)" @tap="removeCalendar(c)">删除</button>
+            </view>
+          </view>
+          <view v-if="renamingId === String(c.id)" class="cal-rename">
+            <input v-model="renameName" class="c-input" placeholder="日历名称" aria-label="修改后的日历名称" />
+            <view class="cal-rename-actions">
+              <button class="c-submit" :class="{ disabled: renameBusy }" role="button" tabindex="0" aria-label="保存日历名称" @tap="submitRename(c)">保存</button>
+              <button class="c-cancel" role="button" tabindex="0" aria-label="取消改名" @tap="cancelRename()">取消</button>
+            </view>
+          </view>
         </view>
       </view>
 
@@ -325,14 +425,14 @@ const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程'
         <view v-for="i in 3" :key="i" class="ai-skeleton-line"></view>
         <view class="ai-skeleton-line short"></view>
       </view>
-      <view v-else-if="eventsView === 'error'" class="tip tip-error">
-        <view class="error-text">{{ loadError }}</view>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+      <view v-else-if="eventsView === 'error'" class="o2-error-banner">
+        <view class="o2-error-text">{{ loadError }}</view>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
       </view>
-      <view v-else-if="eventsView === 'empty'" class="tip">{{ emptyText }}</view>
+      <view v-else-if="eventsView === 'empty'" class="o2-empty-guide">{{ emptyText }}</view>
       <view v-if="loadError && events.length > 0" class="tip tip-error error-banner">
-        <text class="error-text">{{ loadError }}</text>
-        <view class="retry-btn" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
+        <text class="o2-error-text">{{ loadError }}</text>
+        <view class="o2-retry" role="button" tabindex="0" aria-label="重新加载日程" @tap="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试</view>
       </view>
 
       <view v-for="e in events" :key="e.id" class="card" role="button" tabindex="0" :aria-label="'查看 ' + (e.title || '未命名日程') + ' 详情'" @tap="openEvent(e)" @keydown.enter="openEvent(e)" @keydown.space.prevent="openEvent(e)">
@@ -535,5 +635,68 @@ const emptyText = computed(() => (range.value === 'today' ? '今日暂无日程'
   color: var(--color-error);
   font-size: 26rpx;
   border-radius: 12rpx;
+}
+
+.cal-list {
+  margin-top: 8rpx;
+}
+.cal-item {
+  margin-top: 12rpx;
+  padding: 18rpx 20rpx;
+}
+.cal-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.cal-name {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.cal-actions {
+  display: flex;
+  gap: 12rpx;
+}
+.c-cal-action {
+  margin: 0;
+  padding: 8rpx 18rpx;
+  font-size: 24rpx;
+  line-height: 1.4;
+  border-radius: 8rpx;
+  border: 1rpx solid var(--color-primary);
+  color: var(--color-primary);
+  background: transparent;
+}
+.c-cal-action::after {
+  border: none;
+}
+.c-cal-action.is-danger {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+.cal-rename {
+  margin-top: 12rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.cal-rename-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.c-cancel {
+  flex: 1;
+  margin: 0;
+  padding: 14rpx 0;
+  font-size: 26rpx;
+  border-radius: 12rpx;
+  border: 1rpx solid var(--color-text-secondary);
+  color: var(--color-text-secondary);
+  background: transparent;
+}
+.c-cancel::after {
+  border: none;
 }
 </style>

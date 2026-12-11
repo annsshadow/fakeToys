@@ -338,6 +338,59 @@ async fn test_delete_correlation_route_exists() {
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 }
 
+/// 前端以 PUT /.../save/{id} 与 DELETE /.../delete/{id} 调用（index.ts:374-376）；
+/// 方法别名与 POST 指向同一 handler：无库时都应走到取库失败（500）而不是 405。
+#[tokio::test]
+async fn test_correlation_method_aliases_registered() {
+    let app = crate::router(build_test_pool());
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/correlation/service/processing/save/test-id")
+                .method(Method::PUT)
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"target_id":"t2"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/correlation/service/processing/delete/test-id")
+                .method(Method::DELETE)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+/// unlink 的 DELETE 别名与 POST 同一 handler、同一 admin 门：非 admin 会话
+/// 在无库时也是 403 而不是 405。
+#[tokio::test]
+async fn test_unlink_service_accepts_delete() {
+    let app = crate::router(build_test_pool()).layer(axum::extract::Extension(
+        shared::testing::test_session("u-t8-nonadmin-unlink-delete"),
+    ));
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/correlation/service/processing/unlink/message/msg-1/process/proc-1")
+                .method(Method::DELETE)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
 #[tokio::test]
 async fn test_correlation_delete_type_cms_document_route_exists() {
     let pool = build_test_pool();
@@ -725,7 +778,7 @@ fn test_correlation_service_processing_router_builds() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// plan002 U2：o2server CorrelationAction 契约端点（u2 模块）行为测试
+// plan002 U2：CorrelationAction 契约端点（u2 模块）行为测试
 //
 // 这些测试编码业务意图：
 //  1. create 是 upsert —— 同 (from,target,site) 不产生重复行；
@@ -1050,7 +1103,7 @@ mod u2_contract {
         assert!(bundles.contains(&"t-new".to_string()), "新目标应写入");
     }
 
-    /// Wi 字段名兼容 o2server 历史拼写 doucment
+    /// Wi 字段名兼容历史拼写 doucment
     #[tokio::test]
     async fn u2_readable_cms_accepts_doucment_field() {
         let wi: u2::ReadableCmsWi =

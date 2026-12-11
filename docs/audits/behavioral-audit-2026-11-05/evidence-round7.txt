@@ -861,7 +861,7 @@ suspect = 41
    2469|     pool: Extension<Pool>,
    2470|     session: Extension<Session>,
    2471| ) -> Result<Json<ActionResult<Value>>, AppError> {
-   2472|     // W12 收敛：对齐 o2server ActionUpgradeAll——Wo extends WrapBoolean（仅 value 键）。
+   2472|     // W12 收敛：对齐参考实现 ActionUpgradeAll——Wo extends WrapBoolean（仅 value 键）。
    2473|     // 语义 = effectivePerson.isManager()：管理员执行全量流程 edition 升级并回 true，
    2474|     // 非管理员跳过升级回 false。比对恒以 testadmin（管理员）发起 → value:true。
    2475|     let is_manager = shared::middleware::is_admin(&pool, &session.person_unique).await;

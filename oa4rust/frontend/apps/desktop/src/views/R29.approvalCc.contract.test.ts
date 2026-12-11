@@ -37,9 +37,9 @@ const tpl = () => {
   return t.slice(t.indexOf('<template>'), t.lastIndexOf('</template>'))
 }
 
-const A_OPEN = '<section class="glass-card overview-section" role="region" aria-label="待阅概览">'
-const B_OPEN = '<section class="glass-card list-section" role="region" aria-label="待阅列表">'
-const C_OPEN = '<section class="glass-card back-section" role="region" aria-label="返回审批">'
+const A_OPEN = '<section class="o2-card overview-section" role="region" aria-label="待阅概览">'
+const B_OPEN = '<section class="o2-card list-section" role="region" aria-label="待阅列表">'
+const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回审批">'
 
 function between(start: string, end: string): string {
   const text = tpl()
@@ -95,12 +95,8 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(MAIN_TS, 'cc 路由仍为 redirect').not.toMatch(/path: '\/approval\/cc',\s*redirect:/)
     expect(MAIN_TS, '审批详情路由被破坏').toMatch(/path: '\/approval\/detail\/:id',\s*name: 'ApprovalTaskDetail'/)
     expect(MAIN_TS, '已办路由被破坏').toMatch(/path: '\/approval\/done',\s*name: 'ApprovalDoneView'/)
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length, '58 条 admin 别名被改').toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
   })
 

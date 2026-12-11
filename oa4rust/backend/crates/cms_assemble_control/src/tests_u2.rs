@@ -64,9 +64,10 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_document_read_routes_reachable() {
+        // /document/{id} 现在带会话门：无会话在 handler 内 401，不再落到死池。
         assert_eq!(
             status_of("GET", "/document/d-1").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", "/document/d-1/document/data").await,
@@ -238,35 +239,6 @@ mod u2_tests {
         );
     }
 
-    #[tokio::test]
-    async fn u2_appinfo_categoryinfo_permission_appconfig_designer_reachable() {
-        for uri in [
-            "/appinfo",
-            "/categoryinfo",
-            "/appinfo/a-1/permission",
-            "/categoryinfo/c-1/permission",
-            "/appconfig/app-1",
-            "/designer/search",
-        ] {
-            assert_ne!(
-                status_of("POST", uri).await,
-                StatusCode::NOT_FOUND,
-                "POST {uri}"
-            );
-        }
-        assert_eq!(
-            status_of("DELETE", "/appinfo/a-1").await,
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-        assert_eq!(
-            status_of("DELETE", "/categoryinfo/c-1").await,
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-        assert_eq!(
-            status_of("GET", "/appconfig/a-1").await,
-            StatusCode::SERVICE_UNAVAILABLE
-        );
-    }
 
     // ── 2. 门禁单元测试（mock pool，fail-closed） ──────────────
 
@@ -472,8 +444,14 @@ mod u2_tests {
                 .unwrap();
         }
 
-        // 读：无会话可读
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        // 读：详情带归属门，所有者可读
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
         assert_eq!(json["data"]["title"], "U2 Lifecycle");
@@ -489,7 +467,13 @@ mod u2_tests {
         assert_eq!(status, StatusCode::OK, "publish: {json}");
         assert_eq!(json["data"]["published"], true);
 
-        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (_, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(json["data"]["status"], "published");
 
         // 过滤计数命中刚发布的文档（此时仍是 published）
@@ -512,7 +496,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK);
-        let (_, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (_, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(json["data"]["status"], "draft");
 
         // top 标记真实落库
@@ -535,7 +525,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "delete: {json}");
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "error");
         assert_eq!(json["message"], "document not found");
@@ -572,7 +568,13 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        let (status, json) = call("GET", &format!("/document/{doc_id}"), None, None).await;
+        let (status, json) = call(
+            "GET",
+            &format!("/document/{doc_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(json["type"], "success");
 
@@ -755,50 +757,6 @@ mod u2_tests {
             .unwrap();
     }
 
-    #[tokio::test]
-    async fn u2_designer_search_real_db() {
-        if !is_db_available().await {
-            eprintln!("skipping u2_designer_search_real_db: db not reachable");
-            return;
-        }
-        {
-            let client = test_pool().get().await.unwrap();
-            client
-                .execute(
-                    "DELETE FROM x_cms_form WHERE id = 'u2test-form-searchprobe'",
-                    &[],
-                )
-                .await
-                .unwrap();
-            client
-                .execute(
-                    "INSERT INTO x_cms_form (id, app_id, name, creator) VALUES ('u2test-form-searchprobe', 'probe-app', 'U2SearchProbeForm', 'system')",
-                    &[],
-                )
-                .await
-                .unwrap();
-        }
-        let (status, json) = call(
-            "POST",
-            "/designer/search",
-            Some(json!({"keyword": "U2SearchProbe"})),
-            None,
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "search: {json}");
-        assert!(json["data"]["count"].as_i64().unwrap() >= 1);
-        assert_eq!(json["data"]["data"][0]["kind"], "form");
-
-        let _ = test_pool()
-            .get()
-            .await
-            .unwrap()
-            .execute(
-                "DELETE FROM x_cms_form WHERE id = 'u2test-form-searchprobe'",
-                &[],
-            )
-            .await;
-    }
 
     #[tokio::test]
     async fn u2_appconfig_roundtrip_real_db() {
@@ -999,5 +957,617 @@ mod u2_tests {
             ],
         )
         .await;
+    }
+
+    /// t88：POST /queryview/search 要真正覆盖文档 / 流程 / 组织三域。
+    /// 信封只增不改 —— designList/viewList 保持既有形状，新增 docList/processList/personList。
+    #[tokio::test]
+    async fn u2_queryview_search_covers_document_process_person_real_db() {
+        use shared::testing::test_pool as tp;
+        if !is_db_available().await {
+            eprintln!("skipping u2_queryview_search_covers_document_process_person_real_db: db not reachable");
+            return;
+        }
+        // 唯一检索词，避免与库里既有数据互相干扰。
+        const KEY: &str = "t88srch";
+        let pub_doc = "t88srch-doc-published";
+        let draft_doc = "t88srch-doc-draft";
+        let dead_doc = "t88srch-doc-deleted";
+        let proc_id = "t88srch-proc";
+        let person_by_name = "t88srch-person-name";
+        let person_by_mobile = "t88srch-person-mobile";
+        // 只用于证明「mobile 参与匹配」，不属于任何真实号码段。
+        let mobile_token = "t88srch-mobile-token";
+
+        {
+            let client = tp().get().await.unwrap();
+            cleanup(
+                &client,
+                &[
+                    "DELETE FROM x_cms_data_document WHERE id LIKE 't88srch-doc-%'",
+                    "DELETE FROM x_process_definition WHERE id = 't88srch-proc'",
+                    "DELETE FROM x_org_person WHERE id LIKE 't88srch-person-%'",
+                ],
+            )
+            .await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status)                      VALUES ($1, $2, '', $3, 'published')",
+                    &[&pub_doc, &"T88SRCH Published Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status)                      VALUES ($1, $2, '', $3, 'draft')",
+                    &[&draft_doc, &"T88SRCH Draft Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, creator, status, deleted_at)                      VALUES ($1, $2, '', $3, 'published', NOW())",
+                    &[&dead_doc, &"T88SRCH Deleted Doc", &OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_process_definition (id, name, category) VALUES ($1, $2, $3)",
+                    &[&proc_id, &"T88SRCH Process", &"t88srch-cat"],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
+                    &[&person_by_name, &"T88SRCH Person", &"00000000000", &"t88srch-unit"],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
+                    &[&person_by_mobile, &"Ordinary Name", &mobile_token, &"t88srch-unit"],
+                )
+                .await
+                .unwrap();
+        }
+
+        let search = |sess: Option<Session>| async move {
+            call(
+                "POST",
+                "/queryview/search",
+                Some(json!({ "key": KEY })),
+                sess,
+            )
+            .await
+        };
+        let ids = |list: &serde_json::Value| -> Vec<String> {
+            match list.as_array() {
+                Some(rows) => rows
+                    .iter()
+                    .filter_map(|r| r.get("id").and_then(|v| v.as_str()).map(str::to_string))
+                    .collect(),
+                None => Vec::new(),
+            }
+        };
+
+        // ── 属主视角：published + 自己的 draft 可见，软删文档不可见 ──
+        let (status, json) = search(Some(session(OWNER))).await;
+        assert_eq!(status, StatusCode::OK, "owner search: {json}");
+        let data = &json["data"];
+        assert!(data["docList"].is_array(), "docList must be an array");
+        assert!(data["processList"].is_array(), "processList must be an array");
+        assert!(data["personList"].is_array(), "personList must be an array");
+        // 信封只增不改：designList/viewList 仍是数组。
+        assert!(data["designList"].is_array());
+        assert!(data["viewList"].is_array());
+        // 匿名与登录两种视角下 designList/viewList 必须逐字一致（既有行为不变）。
+        let owner_design = data["designList"].clone();
+        let owner_views = data["viewList"].clone();
+
+        let own_docs = ids(&data["docList"]);
+        assert!(own_docs.contains(&pub_doc.to_string()), "published doc: {json}");
+        assert!(own_docs.contains(&draft_doc.to_string()), "own draft doc: {json}");
+        assert!(!own_docs.contains(&dead_doc.to_string()), "soft-deleted doc must not match: {json}");
+        let pub_row = data["docList"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == pub_doc)
+            .expect("published doc row");
+        assert_eq!(pub_row["title"], "T88SRCH Published Doc");
+        assert_eq!(pub_row["status"], "published");
+        assert_eq!(pub_row["category"], "");
+        assert!(pub_row.get("content").is_none(), "doc body must never be projected");
+
+        // ── 流程域：真实 category 列透出 ──
+        let proc_row = data["processList"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == proc_id)
+            .unwrap_or_else(|| panic!("process row missing: {json}"));
+        assert_eq!(proc_row["name"], "T88SRCH Process");
+        assert_eq!(proc_row["category"], "t88srch-cat");
+
+        // ── 组织域：id/name/category/unitName 四键，绝不带 PII ──
+        let person_rows = data["personList"].as_array().unwrap();
+        let by_name_row = person_rows
+            .iter()
+            .find(|r| r["id"] == person_by_name)
+            .unwrap_or_else(|| panic!("person row missing: {json}"));
+        assert_eq!(by_name_row["name"], "T88SRCH Person");
+        assert_eq!(by_name_row["category"], "t88srch-unit");
+        let row_keys: Vec<&str> = by_name_row
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            row_keys.len(),
+            4,
+            "person row must only carry id/name/category/unitName: {by_name_row}"
+        );
+        assert!(row_keys.contains(&"unitName"), "unitName key required: {by_name_row}");
+        assert!(!row_keys.contains(&"mobile"), "personList must not leak mobile: {by_name_row}");
+        assert!(!row_keys.contains(&"email"), "personList must not leak email: {by_name_row}");
+        // mobile 参与匹配（只命中不投影）。
+        assert!(
+            person_rows.iter().any(|r| r["id"] == person_by_mobile),
+            "mobile should participate in matching: {json}"
+        );
+        let serialized = data["personList"].to_string();
+        assert!(
+            !serialized.contains(mobile_token),
+            "matched mobile value must never surface: {serialized}"
+        );
+
+        // ── 他人视角：draft 不可见，published 仍可见 ──
+        let (status, json) = search(Some(session(STRANGER))).await;
+        assert_eq!(status, StatusCode::OK, "stranger search: {json}");
+        let stranger_docs = ids(&json["data"]["docList"]);
+        assert!(stranger_docs.contains(&pub_doc.to_string()), "published doc visible to all: {json}");
+        assert!(
+            !stranger_docs.contains(&draft_doc.to_string()),
+            "draft doc must stay hidden from others: {json}"
+        );
+
+        // ── 匿名：三组空数组、不 500 不 403，designList/viewList 行为不变 ──
+        let (anon_status, anon_json) = search(None).await;
+        assert_eq!(anon_status, StatusCode::OK, "anonymous search: {anon_json}");
+        assert_eq!(anon_json["type"], "success");
+        for field in ["docList", "processList", "personList"] {
+            assert_eq!(
+                anon_json["data"][field].as_array().map(Vec::len),
+                Some(0),
+                "anonymous {field} must be empty: {anon_json}"
+            );
+        }
+        assert_eq!(anon_json["data"]["designList"], owner_design);
+        assert_eq!(anon_json["data"]["viewList"], owner_views);
+
+        // ── 空 key：三组空数组，不因 %% 把全库搜出来 ──
+        let (empty_key_status, empty_key_json) = call(
+            "POST",
+            "/queryview/search",
+            Some(json!({ "key": "   " })),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(empty_key_status, StatusCode::OK, "empty key: {empty_key_json}");
+        for field in ["docList", "processList", "personList"] {
+            assert_eq!(
+                empty_key_json["data"][field].as_array().map(Vec::len),
+                Some(0),
+                "empty key must yield empty {field}: {empty_key_json}"
+            );
+        }
+
+        cleanup(
+            &tp().get().await.unwrap(),
+            &[
+                "DELETE FROM x_cms_data_document WHERE id LIKE 't88srch-doc-%'",
+                "DELETE FROM x_process_definition WHERE id = 't88srch-proc'",
+                "DELETE FROM x_org_person WHERE id LIKE 't88srch-person-%'",
+            ],
+        )
+        .await;
+    }
+
+    /// t151：文档列表/详情的 category_name 由 x_cms_column 解析（LEFT JOIN + 软删），
+    /// 解析不到给空串、绝不回退裸 category_id。
+    #[tokio::test]
+    async fn t151_document_category_name_projection_real_db() {
+        if !is_db_available().await {
+            eprintln!("skipping t151_document_category_name_projection_real_db: db not reachable");
+            return;
+        }
+        const HIT: &str = "t151-doc-hit";
+        const MISS: &str = "t151-doc-miss";
+        const COL: &str = "t151-col";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t151-doc-hit', 't151-doc-miss')",
+            "DELETE FROM x_cms_column WHERE id = 't151-col'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) VALUES ($1, 't151 栏目', 'active')",
+                    &[&COL],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't151 hit', 't151 body', $3, $2, $3, 'draft'), ($4, 't151 miss', 't151 body', $3, '', $3, 'draft')",
+                    &[&HIT, &COL, &OWNER, &MISS],
+                )
+                .await
+                .unwrap();
+        }
+
+        // 列表：命中解析出栏目名；空 category_id 给空串；既有键原样保留。
+        let (status, json) = call(
+            "GET",
+            "/document/list/mine?page=1&size=50",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "list: {json}");
+        let rows = json["data"].as_array().expect("list data array").clone();
+        let find = |id: &str| {
+            rows.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("row {id} not in list: {json}"))
+        };
+        let hit = find(HIT);
+        assert_eq!(hit["category_name"], "t151 栏目");
+        assert_eq!(hit["category_id"], COL, "category_id must stay the raw value");
+        assert_eq!(hit["title"], "t151 hit");
+        assert_eq!(hit["status"], "draft");
+        assert!(hit.get("create_time").is_some(), "create_time key kept");
+        assert!(hit.get("publish_time").is_some(), "publish_time key kept");
+        let miss = find(MISS);
+        assert_eq!(miss["category_name"], "");
+        assert_eq!(miss["category_id"], "");
+
+        // 详情 /document/{id}：同样带 category_name，既有列都还在。
+        let (status, json) = call("GET", &format!("/document/{HIT}"), None, Some(session(OWNER))).await;
+        assert_eq!(status, StatusCode::OK, "detail: {json}");
+        assert_eq!(json["data"]["category_name"], "t151 栏目");
+        assert_eq!(json["data"]["id"], HIT);
+        assert_eq!(json["data"]["category_id"], COL);
+        assert_eq!(json["data"]["title"], "t151 hit");
+        assert_eq!(json["data"]["content"], "t151 body", "content key kept");
+        assert_eq!(json["data"]["author_id"], OWNER, "author_id key kept");
+        assert!(json["data"].get("create_time").is_some(), "create_time key kept");
+
+        // 栏目软删：LEFT JOIN 的 deleted_at 条件生效 → 变空串，绝不回退裸 id。
+        test_pool()
+            .get()
+            .await
+            .unwrap()
+            .execute("UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1", &[&COL])
+            .await
+            .unwrap();
+        let (_, json) = call(
+            "GET",
+            "/document/list/mine?page=1&size=50",
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        let rows = json["data"].as_array().unwrap().clone();
+        let hit = rows.iter().find(|r| r["id"] == HIT).expect("hit row present");
+        assert_eq!(hit["category_name"], "", "soft-deleted column must not resolve");
+        assert_eq!(hit["category_id"], COL, "raw id still returned");
+        let (_, json) = call("GET", &format!("/document/{HIT}"), None, Some(session(OWNER))).await;
+        assert_eq!(json["data"]["category_name"], "");
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
+
+    /// t164：document/filter/list/{page}/size/{size}/manager 的每行带 category_name，
+    /// 由 x_cms_column 批量解析（软删栏目与空 category_id 都为空串、绝不回退裸 id），
+    /// 且只增键；同路径的非 manager 端点仍返回 SELECT * 原样行。
+    #[tokio::test]
+    async fn t164_document_filter_manager_projects_category_name_real_db() {
+        if !is_db_available().await {
+            eprintln!(
+                "skipping t164_document_filter_manager_projects_category_name_real_db: db not reachable"
+            );
+            return;
+        }
+        const ADMIN: &str = "t164-admin";
+        const HIT: &str = "t164-doc-hit";
+        const GONE: &str = "t164-doc-gone";
+        const EMPTY: &str = "t164-doc-empty";
+        const COL: &str = "t164-col";
+        const COL_GONE: &str = "t164-col-gone";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t164-doc-hit', 't164-doc-gone', 't164-doc-empty')",
+            "DELETE FROM x_cms_column WHERE id IN ('t164-col', 't164-col-gone')",
+            "DELETE FROM auth_person_role WHERE person_id = 't164-admin'",
+            "DELETE FROM auth_person WHERE id = 't164-admin'",
+            "DELETE FROM auth_role WHERE id = 't164-admin-role'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            // is_admin 依据 auth_person + auth_person_role + auth_role.name = 'admin'。
+            client
+                .execute(
+                    "INSERT INTO auth_role (id, name) VALUES ('t164-admin-role', 'admin')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                     VALUES ($1, $1, 'T164 Admin', 't164-fixture-noop')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                     VALUES ($1, 't164-admin-role', 't164-unit')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) \
+                     VALUES ($1, 't164 栏目', 'active'), ($2, 't164 已删栏目', 'active')",
+                    &[&COL, &COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1",
+                    &[&COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't164 hit', 't164 body', $4, $2, $4, 'draft'), \
+                            ($5, 't164 gone', 't164 body', $4, $3, $4, 'draft'), \
+                            ($6, 't164 empty', 't164 body', $4, '', $4, 'draft')",
+                    &[&HIT, &COL, &COL_GONE, &ADMIN, &GONE, &EMPTY],
+                )
+                .await
+                .unwrap();
+        }
+
+        // manager 筛选列表：每行都带 category_name，命中/软删/空串三种解析结果正确。
+        let (status, json) = call(
+            "POST",
+            "/document/filter/list/1/size/50/manager",
+            Some(json!({})),
+            Some(session(ADMIN)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "manager filter: {json}");
+        let rows = json["data"].as_array().expect("manager data array").clone();
+        assert!(
+            rows.iter().all(|r| r.get("category_name").is_some()),
+            "every row must carry category_name: {json}"
+        );
+        let find = |id: &str| {
+            rows.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("row {id} not in manager list: {json}"))
+        };
+        let hit = find(HIT);
+        assert_eq!(hit["category_name"], "t164 栏目");
+        assert_eq!(hit["category_id"], COL, "category_id must stay the raw value");
+        assert_eq!(hit["title"], "t164 hit");
+        assert_eq!(hit["status"], "draft");
+        assert!(hit.get("create_time").is_some(), "create_time key kept");
+        let gone = find(GONE);
+        assert_eq!(
+            gone["category_name"], "",
+            "soft-deleted column must not resolve"
+        );
+        assert_eq!(gone["category_id"], COL_GONE, "raw id still returned");
+        let empty = find(EMPTY);
+        assert_eq!(empty["category_name"], "");
+        assert_eq!(empty["category_id"], "");
+
+        // 非 manager 端点不在本单范围：仍返回 SELECT * 原样行；
+        // manager 行必须 = 原行全部键值 + 仅新增的 category_name。
+        let (status, json) = call(
+            "PUT",
+            "/document/filter/list/1/size/50",
+            Some(json!({})),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "plain filter: {json}");
+        let plain = json["data"].as_array().expect("plain data array").clone();
+        for id in [HIT, GONE, EMPTY] {
+            let plain_row = plain
+                .iter()
+                .find(|r| r["id"] == id)
+                .unwrap_or_else(|| panic!("row {id} not in plain list: {json}"));
+            assert!(
+                plain_row.get("category_name").is_none(),
+                "plain document_filter_paging_u3 must stay untouched: {plain_row}"
+            );
+            let manager_row = find(id);
+            for (key, value) in plain_row.as_object().unwrap() {
+                assert_eq!(
+                    manager_row.get(key),
+                    Some(value),
+                    "existing key {key} changed for {id}: {manager_row}"
+                );
+            }
+            let extra: Vec<&str> = manager_row
+                .as_object()
+                .unwrap()
+                .keys()
+                .filter(|k| plain_row.get(*k).is_none())
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                extra,
+                vec!["category_name"],
+                "only category_name may be added: {manager_row}"
+            );
+        }
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
+
+
+    /// t188：全局搜索 POST /queryview/search 的 docList / personList 带可展示副标题来源：
+    /// docList 追加 categoryName（x_cms_column.name，软删/空 id → 空串），
+    /// personList 追加 unitName（x_org_unit.name，空 unit → 空串）；既有键逐字不变。
+    #[tokio::test]
+    async fn t188_search_subtitle_sources_real_db() {
+        if !is_db_available().await {
+            eprintln!("skipping t188_search_subtitle_sources_real_db: db not reachable");
+            return;
+        }
+        const DOC_HIT: &str = "t188-doc-hit";
+        const DOC_GONE: &str = "t188-doc-gone";
+        const DOC_EMPTY: &str = "t188-doc-empty";
+        const COL: &str = "t188-col";
+        const COL_GONE: &str = "t188-col-gone";
+        const PERSON_HIT: &str = "t188-person-hit";
+        const PERSON_EMPTY: &str = "t188-person-empty";
+        const UNIT: &str = "t188-unit";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_data_document WHERE id IN ('t188-doc-hit', 't188-doc-gone', 't188-doc-empty')",
+            "DELETE FROM x_cms_column WHERE id IN ('t188-col', 't188-col-gone')",
+            "DELETE FROM x_org_person WHERE id IN ('t188-person-hit', 't188-person-empty')",
+            "DELETE FROM x_org_unit WHERE id = 't188-unit'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_column (id, name, status) VALUES ($1, 't188 栏目', 'active'), ($2, 't188 已删栏目', 'active')",
+                    &[&COL, &COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "UPDATE x_cms_column SET deleted_at = NOW() WHERE id = $1",
+                    &[&COL_GONE],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, content, author_id, category_id, creator, status) \
+                     VALUES ($1, 't188 hit', 't188 body', $4, $2, $4, 'draft'), \
+                            ($5, 't188 gone', 't188 body', $4, $3, $4, 'draft'), \
+                            ($6, 't188 empty', 't188 body', $4, '', $4, 'draft')",
+                    &[&DOC_HIT, &COL, &COL_GONE, &OWNER, &DOC_GONE, &DOC_EMPTY],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_unit (id, name) VALUES ($1, 't188 部门')",
+                    &[&UNIT],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, unit_id) VALUES ($1, 't188 person hit', $3), ($2, 't188 person empty', NULL)",
+                    &[&PERSON_HIT, &PERSON_EMPTY, &UNIT],
+                )
+                .await
+                .unwrap();
+        }
+
+        let (status, json) = call(
+            "POST",
+            "/queryview/search",
+            Some(json!({ "key": "t188" })),
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "search: {json}");
+        let docs = json["data"]["docList"]
+            .as_array()
+            .expect("docList array")
+            .clone();
+        let find_doc = |id: &str| {
+            docs.iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("doc {id} not in docList: {json}"))
+        };
+        let hit = find_doc(DOC_HIT);
+        assert_eq!(hit["categoryName"], "t188 栏目");
+        assert_eq!(
+            hit["category"], "",
+            "existing category key must stay empty string"
+        );
+        assert_eq!(hit["title"], "t188 hit");
+        assert_eq!(hit["status"], "draft");
+        assert_eq!(
+            find_doc(DOC_GONE)["categoryName"],
+            "",
+            "soft-deleted column must not resolve"
+        );
+        assert_eq!(find_doc(DOC_EMPTY)["categoryName"], "");
+
+        let persons = json["data"]["personList"]
+            .as_array()
+            .expect("personList array")
+            .clone();
+        let find_person = |id: &str| {
+            persons
+                .iter()
+                .find(|r| r["id"] == id)
+                .cloned()
+                .unwrap_or_else(|| panic!("person {id} not in personList: {json}"))
+        };
+        let p = find_person(PERSON_HIT);
+        assert_eq!(p["unitName"], "t188 部门");
+        assert_eq!(
+            p["category"], UNIT,
+            "existing category key must stay the raw unit_id"
+        );
+        assert_eq!(p["name"], "t188 person hit");
+        let pe = find_person(PERSON_EMPTY);
+        assert_eq!(pe["unitName"], "");
+        assert_eq!(pe["category"], "");
+
+        // 匿名：三组仍是空数组且不报错（既有行为不得弱化）。
+        let (status, json) =
+            call("POST", "/queryview/search", Some(json!({ "key": "t188" })), None).await;
+        assert_eq!(status, StatusCode::OK, "anonymous: {json}");
+        for key in ["docList", "processList", "personList"] {
+            assert_eq!(
+                json["data"][key],
+                json!([]),
+                "anonymous {key} must stay empty: {json}"
+            );
+        }
+
+        cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
     }
 }

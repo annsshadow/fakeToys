@@ -4,7 +4,7 @@
  * R170 RED 契约测试：task_id_expire handler 整体删除（test-first）。
  *
  * 业务意图（why）：
- * task_id_expire 是 o2server 契约的任务过期短路径，与 task_id_pass_expired（另一条真实端点）
+ * task_id_expire 是 既定契约的任务过期短路径，与 task_id_pass_expired（另一条真实端点）
  * 名字相邻但语义不同。R170 授权整体删除 task_id_expire：函数 + 写副作用 + 两条路由 +
  * 生成物两条 tool_name + security_gate_tests 引用必须一起归零，不能只删函数留下孤儿登记
  * （否则虚增 MCP 契约面）。受保护的 task_id_pass_expired 必须原样保留，防止整体删除误伤。

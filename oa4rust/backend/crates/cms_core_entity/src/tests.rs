@@ -391,4 +391,294 @@ mod tests {
             "以下 cms/core/entity 写面无会话未回 401（出现 Internal 就是门插在读库之后）：{leaked:?}"
         );
     }
+
+    // ── t160：column list 输出 camelCase 键；create/save 真正持久化 parentId/sortOrder ──
+    // 真机根因：未加引号别名被 PostgreSQL 折叠成 parentid/sortorder（前端 row.parentId 恒 undefined）；
+    // create 的 INSERT 没列 sort_order、save 的 SET 缺 parent_id/sort_order。
+    #[tokio::test]
+    async fn t160_column_list_camel_case_and_create_save_persist_parent_sort() {
+        use axum::extract::Extension;
+
+        /// 发一次请求并按真实会话装配 Extension（None = 匿名）。
+        async fn call(
+            app: axum::Router,
+            method: axum::http::Method,
+            uri: &str,
+            session: Option<shared::session::Session>,
+            payload: Option<serde_json::Value>,
+        ) -> (StatusCode, serde_json::Value) {
+            let mut builder = Request::builder().uri(uri).method(method);
+            let body = match payload {
+                Some(v) => {
+                    builder = builder.header("content-type", "application/json");
+                    Body::from(serde_json::to_vec(&v).unwrap())
+                }
+                None => Body::empty(),
+            };
+            let req = builder.body(body).unwrap();
+            let app = match session {
+                Some(s) => app.layer(Extension(s)),
+                None => app,
+            };
+            let resp = app.oneshot(req).await.unwrap();
+            let status = resp.status();
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            let val = if bytes.is_empty() {
+                serde_json::Value::Null
+            } else {
+                serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null)
+            };
+            (status, val)
+        }
+
+        if !shared::testing::is_db_available().await {
+            eprintln!("t160 跳过：PostgreSQL 不可达（list 键名 / create / save 真库断言未执行）");
+            return;
+        }
+
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.expect("t160: 取连接失败");
+        // 前缀清理：id / name / parent_id 任一为 t160- 的行都算本用例数据（create 的 id 是随机 UUID）。
+        const T160_TAG: &str = "'t160-%'";
+        let wipe = format!(
+            "DELETE FROM x_cms_column WHERE id LIKE {T160_TAG} OR name LIKE {T160_TAG} OR parent_id LIKE {T160_TAG}"
+        );
+        client.execute(&wipe, &[]).await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_cms_column (id, name, parent_id, sort_order, description, status, create_time, update_time)                  VALUES ('t160-col-seed', 't160 栏目', 't160-parent', 3, 't160 描述', 'active', NOW(), NOW())",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        let app = crate::cms_core_entity_router(shared::testing::mock_db().await, pool.clone());
+        let admin = shared::testing::test_session("admin");
+
+        // ① 键名臂：四个 camelCase 键齐全、全小写旧键不得出现
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::GET,
+            "/cms/core/entity/column/list",
+            Some(admin.clone()),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "column/list 应 200：{body}");
+        let rows = body["data"]
+            .as_array()
+            .unwrap_or_else(|| panic!("column/list data 必须是数组：{body}"))
+            .clone();
+        let seed = rows
+            .iter()
+            .find(|r| r["id"] == serde_json::json!("t160-col-seed"))
+            .unwrap_or_else(|| panic!("column/list 必须含 t160-col-seed：{body}"));
+        for key in ["parentId", "sortOrder", "createTime", "updateTime"] {
+            assert!(
+                seed.get(key).is_some(),
+                "column/list 行必须带 camelCase 键 {key}（前端 ContentChannelsView 读 row.parentId/row.sortOrder/row.updateTime）：{seed}"
+            );
+        }
+        for key in ["parentid", "sortorder", "createtime", "updatetime"] {
+            assert!(
+                seed.get(key).is_none(),
+                "column/list 行不得再出现全小写键 {key}（未加引号别名被 PostgreSQL 折叠）：{seed}"
+            );
+        }
+        assert_eq!(seed["parentId"], serde_json::json!("t160-parent"));
+        assert_eq!(seed["sortOrder"], serde_json::json!(3));
+
+        // ② create 臂：JSON number 7 → 7；数字字符串 "12" → 12；非法 "abc" 与缺省 → NULL
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::POST,
+            "/cms/core/entity/column/create",
+            Some(admin.clone()),
+            Some(serde_json::json!({
+                "name": "t160-col-num",
+                "parentId": "t160-parent-num",
+                "sortOrder": 7,
+                "description": "d"
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "column/create 应 200：{body}");
+        let id_num = body["data"]["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("create 必须回 id：{body}"))
+            .to_string();
+
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::POST,
+            "/cms/core/entity/column/create",
+            Some(admin.clone()),
+            Some(serde_json::json!({
+                "name": "t160-col-str",
+                "parentId": "t160-parent-str",
+                "sortOrder": "12"
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "create（数字串）应 200：{body}");
+        let id_str = body["data"]["id"].as_str().unwrap().to_string();
+
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::POST,
+            "/cms/core/entity/column/create",
+            Some(admin.clone()),
+            Some(serde_json::json!({
+                "name": "t160-col-bad",
+                "parentId": "t160-parent-bad",
+                "sortOrder": "abc"
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "create（非法 sortOrder）应 200：{body}");
+        let id_bad = body["data"]["id"].as_str().unwrap().to_string();
+
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::POST,
+            "/cms/core/entity/column/create",
+            Some(admin.clone()),
+            Some(serde_json::json!({
+                "name": "t160-col-absent",
+                "parentId": "t160-parent-absent"
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "create（缺省 sortOrder）应 200：{body}");
+        let id_absent = body["data"]["id"].as_str().unwrap().to_string();
+
+        async fn pick(
+            client: &deadpool_postgres::Client,
+            id: &str,
+        ) -> (Option<String>, Option<i64>) {
+            let row = client
+                .query_one(
+                    "SELECT parent_id, sort_order FROM x_cms_column WHERE id = $1",
+                    &[&id],
+                )
+                .await
+                .expect("t160: 查回落库行");
+            (
+                row.get::<_, Option<String>>("parent_id"),
+                row.get::<_, Option<i64>>("sort_order"),
+            )
+        }
+        let (p_num, s_num) = pick(&client, &id_num).await;
+        assert_eq!(p_num.as_deref(), Some("t160-parent-num"));
+        assert_eq!(
+            s_num,
+            Some(7),
+            "create 的 JSON number sortOrder 必须落库 7"
+        );
+        let (_, s_str) = pick(&client, &id_str).await;
+        assert_eq!(
+            s_str,
+            Some(12),
+            "create 的数字字符串 sortOrder 必须落库 12"
+        );
+        let (_, s_bad) = pick(&client, &id_bad).await;
+        assert_eq!(
+            s_bad, None,
+            "非法 sortOrder 必须落 NULL（不得落 0）"
+        );
+        let (_, s_absent) = pick(&client, &id_absent).await;
+        assert_eq!(
+            s_absent, None,
+            "缺省 sortOrder 必须落 NULL（不得落 0）"
+        );
+
+        // ③ save 臂：parentId 与 sortOrder 真正进 SET，name/description 同批更新
+        let (status, body) = call(
+            app.clone(),
+            axum::http::Method::PUT,
+            &format!("/cms/core/entity/column/save/{id_num}"),
+            Some(admin.clone()),
+            Some(serde_json::json!({
+                "name": "t160-col-saved",
+                "description": "d2",
+                "parentId": "t160-parent-2",
+                "sortOrder": 99
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "column/save 应 200：{body}");
+        assert_eq!(body["data"]["saved"], serde_json::json!(true));
+        let saved = client
+            .query_one(
+                "SELECT name, description, parent_id, sort_order FROM x_cms_column WHERE id = $1",
+                &[&id_num],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            saved.get::<_, Option<String>>("parent_id").as_deref(),
+            Some("t160-parent-2"),
+            "save 必须持久化 parentId"
+        );
+        assert_eq!(
+            saved.get::<_, Option<i64>>("sort_order"),
+            Some(99),
+            "save 必须持久化 sortOrder"
+        );
+        assert_eq!(
+            saved.get::<_, Option<String>>("name").as_deref(),
+            Some("t160-col-saved")
+        );
+        assert_eq!(
+            saved.get::<_, Option<String>>("description").as_deref(),
+            Some("d2")
+        );
+
+        // ④ 匿名臂：list 与 create 未带会话一律 401（门在任何 db 调用之前）
+        let (status, _) = call(
+            app.clone(),
+            axum::http::Method::GET,
+            "/cms/core/entity/column/list",
+            None,
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "list 族保持公开只读（t160 未改其门禁），匿名应仍 200"
+        );
+        let (status, _) = call(
+            app.clone(),
+            axum::http::Method::POST,
+            "/cms/core/entity/column/create",
+            None,
+            Some(serde_json::json!({"name": "t160-col-anon"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 create 必须 401");
+        let (status, _) = call(
+            app.clone(),
+            axum::http::Method::PUT,
+            &format!("/cms/core/entity/column/save/{id_str}"),
+            None,
+            Some(serde_json::json!({"name": "t160-col-anon"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 save 必须 401");
+
+        // 清理并断言前缀数据归零
+        client.execute(&wipe, &[]).await.unwrap();
+        let left = client
+            .query_one(
+                &format!("SELECT COUNT(*) AS n FROM x_cms_column WHERE id LIKE {T160_TAG} OR name LIKE {T160_TAG} OR parent_id LIKE {T160_TAG}"),
+                &[],
+            )
+            .await
+            .unwrap()
+            .get::<_, i64>("n");
+        assert_eq!(left, 0, "t160 清理后残留行数必须为 0");
+    }
 }

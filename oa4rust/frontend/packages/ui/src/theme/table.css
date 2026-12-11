@@ -1,0 +1,20 @@
+/* Copyright (C) 2026 annsshadow */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.o2-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+.o2-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.o2-table thead th { position: sticky; top: 0; z-index: var(--z-sticky); text-align: left; padding: var(--space-3) var(--space-4); background: var(--color-primary-soft); color: var(--text-primary); font-weight: var(--font-weight-semibold); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.o2-table tbody td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: middle; }
+.o2-table tbody tr { transition: background var(--duration-fast) var(--ease-out); }
+.o2-table tbody tr:hover { background: var(--color-primary-soft); }
+.o2-table tbody tr:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.o2-table tbody tr.is-selected { background: var(--color-primary-soft); box-shadow: inset 3px 0 0 var(--color-primary); }
+.o2-table tbody tr[data-clickable="true"] { cursor: pointer; }
+.o2-cell-strong { color: var(--text-primary); font-weight: var(--font-weight-semibold); }
+.o2-cell-empty { color: var(--text-muted); }
+.o2-cell-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+/* 列对齐工具：表头与单元格共用，视图直接消费，不再各自重写 text-align。 */
+.o2-table th.align-right, .o2-table td.align-right { text-align: right; }
+.o2-table th.align-center, .o2-table td.align-center { text-align: center; }
+.o2-table .o2-cell-num { text-align: right; font-variant-numeric: tabular-nums; }
+.o2-table .o2-cell-actions.align-right { justify-content: flex-end; }

@@ -36,7 +36,8 @@ describe('SearchApp 业务视图契约', () => {
 
   it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
     expect(template).not.toContain('/api/')
-    expect(template).not.toContain('loadSearchTwin')
+    // t11：loadSearchTwin 已删除；断言升级为「函数定义不存在」，加回源码即变红。
+    expect(source).not.toContain('function loadSearchTwin(')
     expect(template).not.toContain('孪生端点')
   })
 })

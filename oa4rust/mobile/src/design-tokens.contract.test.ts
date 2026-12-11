@@ -9,22 +9,17 @@ import { describe, expect, it } from 'vitest'
 const src = (relative: string): string => readFileSync(resolve(import.meta.dirname, relative), 'utf8')
 
 const app = src('App.vue')
-const bbs = src('pages/bbs/bbs.vue')
+const shared = src('theme/mobile-components.css')
 const login = src('pages/login/login.vue')
 const mine = src('pages/mine/mine.vue')
 const start = src('pages/process/start.vue')
 const process = src('pages/process/process.vue')
-const meeting = src('pages/meeting/meeting.vue')
 const calendar = src('pages/calendar/calendar.vue')
 const contacts = src('pages/contacts/contacts.vue')
 const attendance = src('pages/attendance/attendance.vue')
 const index = src('pages/index/index.vue')
-const chat = src('pages/chat/chat.vue')
 const recycle = src('pages/recycle/recycle.vue')
-const topic = src('pages/bbs/topic.vue')
 const browse = src('pages/browse/browse.vue')
-const bbsNew = src('pages/bbs/new.vue')
-const message = src('pages/message/message.vue')
 
 /** 从页面 <style scoped> 中按选择器+属性取值，确保断言绑定在实际渲染规则上。 */
 function styleValue(page: string, selector: string, property: string): string {
@@ -72,39 +67,8 @@ describe('移动端设计 token 语义落地契约', () => {
   })
 
   it('App.vue 的 page 背景也走 token，避免全局色与 token 双源分叉', () => {
-    expect(styleValue(app, 'page', 'background-color')).toBe('var(--color-bg-page)')
-  })
-
-  it('bbs 页面：正文标题归一到主文字色 token，且不再硬编码旧灰阶', () => {
-    expect(styleValue(bbs, '.toolbar-title', 'color')).toBe('var(--color-text-primary)')
-    expect(styleValue(bbs, '.topic-title', 'color')).toBe('var(--color-text-primary)')
-    expect(bbs).not.toContain('color: #1f2733')
-  })
-
-  it('bbs 页面：错误态颜色与背景走语义 token，不再硬编码', () => {
-    expect(styleValue(bbs, '.tip-error', 'color')).toBe('var(--color-error)')
-    expect(styleValue(bbs, '.error-banner', 'color')).toBe('var(--color-error)')
-    expect(styleValue(bbs, '.error-banner', 'background')).toBe('var(--color-error-bg)')
-    expect(styleValue(bbs, '.retry-btn', 'border')).toBe('1px solid var(--color-error)')
-    expect(styleValue(bbs, '.retry-btn', 'color')).toBe('var(--color-error)')
-    expect(bbs).not.toContain('color: #c0392b')
-    expect(bbs).not.toContain('background: #fdecea')
-  })
-
-  it('bbs 页面：主蓝按钮与卡片表面归一到 token，无遗留次高频蓝', () => {
-    expect(styleValue(bbs, '.new-btn', 'background')).toBe('var(--color-primary)')
-    expect(styleValue(bbs, '.new-btn', 'color')).toBe('var(--color-surface)')
-    expect(styleValue(bbs, '.topic', 'background')).toBe('var(--color-surface)')
-    expect(bbs).not.toContain('background: #2f6bff')
-    expect(bbs).not.toContain('background: #ffffff')
-  })
-
-  it('bbs 页面：提示与摘要灰阶归一到对应 token', () => {
-    expect(styleValue(bbs, '.tip', 'color')).toBe('var(--color-text-muted)')
-    expect(styleValue(bbs, '.topic-meta', 'color')).toBe('var(--color-text-muted)')
-    expect(styleValue(bbs, '.topic-excerpt', 'color')).toBe('var(--color-text-secondary)')
-    expect(bbs).not.toContain('color: #8a94a6')
-    expect(bbs).not.toContain('color: #5a6478')
+    const pageBlock = app.match(/page\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(pageBlock).toMatch(/background-color:\s*var\(--color-bg-page\)/)
   })
 
   it('login 页面：品牌与提交按钮主蓝归一到 token', () => {
@@ -168,41 +132,25 @@ describe('移动端设计 token 语义落地契约', () => {
 
   it('process/process 页面：28 处硬编码色全部归一到语义 token', () => {
     expect(styleValue(process, '.page', 'background')).toBe('var(--color-bg-page)')
-    expect(styleValue(process, '.tabs', 'background')).toBe('var(--color-surface)')
-    expect(styleValue(process, '.tab.on', 'color')).toBe('var(--color-primary)')
-    expect(styleValue(process, '.tab.on', 'border-bottom')).toBe('4rpx solid var(--color-primary)')
-    expect(styleValue(process, '.tip-error', 'color')).toBe('var(--color-error)')
-    expect(styleValue(process, '.error-banner', 'background')).toBe('var(--color-error-tint)')
-    expect(styleValue(process, '.item', 'border-bottom')).toBe('1px solid var(--color-divider)')
-    expect(styleValue(process, '.fab', 'background')).toBe('var(--color-primary)')
+    expect(styleValue(shared, '.o2-tab', 'background')).toBe('var(--surface)')
+    expect(styleValue(shared, '.o2-tab.is-active', 'color')).toBe('var(--surface)')
+    expect(styleValue(shared, '.o2-error-banner', 'color')).toBe('var(--danger)')
+    expect(styleValue(shared, '.o2-error-banner', 'background')).toBe('var(--color-error-bg)')
+    expect(styleValue(shared, '.o2-list-row', 'border')).toBe('1rpx solid var(--hairline)')
+    expect(styleValue(process, '.fab', 'background')).toBe('var(--brand)')
     expect(process).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
   })
 
   it('contacts 页面：27 处硬编码色全部归一到语义 token', () => {
     expect(styleValue(contacts, '.page', 'background')).toBe('var(--color-bg-page)')
-    expect(styleValue(contacts, '.search', 'background')).toBe('var(--color-surface)')
-    expect(styleValue(contacts, '.input', 'border')).toBe('1px solid var(--color-border)')
-    expect(styleValue(contacts, '.error-banner', 'background')).toBe('var(--color-error-tint)')
-    expect(styleValue(contacts, '.item', 'border-bottom')).toBe('1px solid var(--color-divider)')
-    expect(styleValue(contacts, '.avatar', 'background')).toBe('var(--color-primary)')
-    expect(styleValue(contacts, '.mode', 'color')).toBe('var(--color-text-body)')
-    expect(styleValue(contacts, '.mode.on', 'background')).toBe('var(--color-primary)')
-    expect(styleValue(contacts, '.detail-empty', 'color')).toBe('var(--color-placeholder)')
+    expect(styleValue(shared, '.o2-searchbar', 'background')).toBe('var(--surface)')
+    expect(styleValue(shared, '.o2-searchbar', 'border')).toBe('1rpx solid var(--hairline)')
+    expect(styleValue(shared, '.o2-error-banner', 'background')).toBe('var(--color-error-bg)')
+    expect(styleValue(shared, '.o2-list-row', 'border')).toBe('1rpx solid var(--hairline)')
+    expect(styleValue(shared, '.o2-tab.is-active', 'background')).toBe('var(--brand)')
+    expect(styleValue(shared, '.o2-tab', 'color')).toBe('var(--ink-secondary)')
+    expect(styleValue(contacts, '.detail-empty', 'color')).toBe('var(--ink-tertiary)')
     expect(contacts).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
-  })
-
-  it('meeting 页面：27 处硬编码色全部归一到语义 token', () => {
-    expect(styleValue(meeting, '.btn', 'background')).toBe('var(--color-primary)')
-    expect(styleValue(meeting, '.btn.ghost', 'color')).toBe('var(--color-text-body)')
-    expect(styleValue(meeting, '.btn.ghost', 'border')).toBe('1px solid var(--color-border-strong)')
-    expect(meeting).toContain('.btn[disabled] {\n  background: var(--color-placeholder);')
-    expect(styleValue(meeting, '.tip-error', 'color')).toBe('var(--color-error)')
-    expect(styleValue(meeting, '.error-banner', 'background')).toBe('var(--color-error-tint)')
-    expect(styleValue(meeting, '.error-banner', 'border-bottom')).toBe('1px solid var(--color-divider)')
-    expect(styleValue(meeting, '.code-dialog', 'background')).toBe('var(--color-surface)')
-    expect(styleValue(meeting, '.code-title', 'color')).toBe('var(--color-text-primary)')
-    expect(styleValue(meeting, '.code-body', 'color')).toBe('var(--color-primary)')
-    expect(meeting).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
   })
 
   it('calendar 页面：25 处硬编码色全部归一到语义 token', () => {
@@ -256,35 +204,13 @@ describe('移动端设计 token 语义落地契约', () => {
     expect(recycle).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
   })
 
-  it('chat 页面：20 处硬编码色全部归一到语义 token（含离线提示色）', () => {
-    expect(styleValue(chat, '.chat', 'background')).toBe('var(--color-bg-page)')
-    expect(styleValue(chat, '.new-msg', 'background')).toBe('var(--color-primary)')
-    expect(styleValue(chat, '.head', 'color')).toBe('var(--color-text-primary)')
-    expect(styleValue(chat, '.offline-banner', 'background')).toBe('var(--color-warning-bg)')
-    expect(styleValue(chat, '.offline-banner', 'color')).toBe('var(--color-warning-text)')
-    expect(styleValue(chat, '.tip-error', 'color')).toBe('var(--color-error)')
-    expect(styleValue(chat, '.load-older', 'color')).toBe('var(--color-primary)')
-    expect(styleValue(chat, '.input', 'border')).toBe('1px solid var(--color-border)')
-    expect(chat).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
-  })
-
-  it('bbs/topic 页面：18 处硬编码色全部归一到语义 token', () => {
-    expect(topic).toContain('<style scoped>')
-    expect(topic).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
-  })
-
   it('browse 页面：17 处硬编码色全部归一到语义 token', () => {
     expect(browse).toContain('<style scoped>')
     expect(browse).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
   })
 
-  it('bbs/new 页面：9 处硬编码色全部归一到语义 token', () => {
-    expect(bbsNew).toContain('<style scoped>')
-    expect(bbsNew).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/)
-  })
-
   it('两页面 style 仍为 scoped 纯 CSS，未偷偷引入 sass/lang', () => {
-    for (const page of [bbs, login]) {
+    for (const page of [login]) {
       expect(page).toContain('<style scoped>')
       expect(page).not.toContain('lang="scss"')
       expect(page).not.toContain('lang="sass"')
@@ -333,13 +259,6 @@ describe('移动端状态文字对比度契约（WCAG 2.1 AA / 1.4.3）', () => 
     expect(styleValue(attendance, '.rec-result', 'color')).toBe('var(--color-success-text)')
   })
 
-  it('chat / message 离线横幅背景一致，且无 var() 后拼接的无效 CSS', () => {
-    expect(styleValue(chat, '.offline-banner', 'background')).toBe('var(--color-warning-bg)')
-    expect(styleValue(message, '.offline-banner', 'background')).toBe('var(--color-warning-bg)')
-    for (const page of [chat, message]) {
-      expect(page).not.toMatch(/var\(--color-[a-z-]+\)[0-9a-fA-F]{3,8}/)
-    }
-  })
 })
 
 describe('移动端全局 color-scheme 契约（原生控件配色一致）', () => {

@@ -35,11 +35,11 @@ echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, Can
 
 /** 图表调色板从主题令牌读取，亮/暗主题切换后自动跟随；令牌缺失时才回退。 */
 const CHART_PALETTE = [
-  '--color-primary',
+  '--brand',
   '--color-warning',
-  '--color-success',
+  '--success',
   '--color-error',
-  '--color-accent',
+  '--brand',
   '--color-info',
 ]
 function readPalette(): string[] {
@@ -84,9 +84,9 @@ watch(
         xAxis: {
           type: 'category',
           data: props.data.map((r: any) => r[dims[0]] || r['']),
-          axisLabel: { color: 'var(--text-muted)', fontSize: 10 },
+          axisLabel: { color: 'var(--ink-muted)', fontSize: 10 },
         },
-        yAxis: { type: 'value', axisLabel: { color: 'var(--text-muted)', fontSize: 10 } },
+        yAxis: { type: 'value', axisLabel: { color: 'var(--ink-muted)', fontSize: 10 } },
         series: metrics.map((m: string, i: number) => ({
           name: m,
           type: 'bar',
@@ -103,7 +103,7 @@ watch(
             type: 'pie',
             radius: ['40%', '70%'],
             data: props.data.map((r: any) => ({ name: r[dims[0]] || '', value: Number(r[metrics[0]]) || 1 })),
-            label: { color: 'var(--text-muted)', fontSize: 10 },
+            label: { color: 'var(--ink-muted)', fontSize: 10 },
             itemStyle: {
               color: (params: any) => readPalette()[params.dataIndex % 6],
             },
@@ -117,9 +117,9 @@ watch(
         xAxis: {
           type: 'category',
           data: props.data.map((r: any) => r[dims[0]] || ''),
-          axisLabel: { color: 'var(--text-muted)', fontSize: 10 },
+          axisLabel: { color: 'var(--ink-muted)', fontSize: 10 },
         },
-        yAxis: { type: 'value', axisLabel: { color: 'var(--text-muted)', fontSize: 10 } },
+        yAxis: { type: 'value', axisLabel: { color: 'var(--ink-muted)', fontSize: 10 } },
         series: metrics.map((m: string, i: number) => ({
           name: m,
           type: 'line',

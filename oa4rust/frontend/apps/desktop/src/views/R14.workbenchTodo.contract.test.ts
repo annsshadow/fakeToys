@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * R14 P1-02 我的待办契约：/workbench/todo 去 redirect 空壳。
+ * R14 P1-02 我的待办契约：/workbench/todo 权威真视图（旧 redirect 空壳已裁撤）。
  * 一页聚合所有需要我处理的事（审批/待阅/抄送），列表(标题/来源/截止时间/状态)+筛选+排序+点开详情。
  * 借鉴 R6-F1（死控件）/R11-F1（位置拆分）/R2-F1（未注册端点）教训：
  * 交互必须真消费响应式状态、字段按名取值、门面端点必须命中 fixture 已注册路由。
@@ -50,15 +50,16 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     const text = src()
     expect(text).toContain('workbenchService.getMyTodos(')
     expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
-    expect(text, '空态 role=alert').toMatch(/role="alert"/)
+    expect(text, '空态/异步错误均有 role=alert 无障碍提示').toMatch(/role="alert"/)
     expect(text, '无造假占位').toMatch(/暂无|—/)
     expect(text, '列表行标识').toContain('workbench-todo-row')
   })
 
   it('筛选真消费：keyword→onSearch→appliedKeyword，matchKw 谓词由 appliedKeyword 参与（非死控件）', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '筛选输入未绑定 keyword').toMatch(/v-model="keyword"/)
+    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
+    expect(tpl, '筛选输入未绑定 keyword').toMatch(/id="workbench-todo-keyword"[^>]*v-model="keyword"/)
+    expect(text, '共享组件仅负责布局，筛选控件仍由视图真实绑定').toContain('workbench-todo-filter')
     expect(tpl, '筛选提交未绑定 onSearch').toMatch(/@submit\.prevent="onSearch"|@click="onSearch"/)
     const filterBody = text.match(/const visibleTodos = computed\(\(\) => \{[\s\S]*?\n\}\)/)?.[0] ?? ''
     expect(filterBody, 'visibleTodos computed 未找到').not.toBe('')
@@ -69,8 +70,9 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
 
   it('排序真消费：sortBy→computed 排序，模板消费 sortedTodos（非死控件）', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '排序控件未绑定 sortBy').toMatch(/v-model="sortBy"/)
+    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
+    expect(tpl, '排序控件未绑定 sortBy').toMatch(/id="workbench-todo-sort-select"[^>]*v-model="sortBy"/)
+    expect(tpl, '排序区块仍由视图消费').toContain('workbench-todo-sort')
     expect(text, '排序未由 computed 实现').toMatch(/const sortedTodos = computed\(\(\) => \{/)
     // R14b/R14-F1：旧断言 /const sortedTodos[\s\S]*?sortBy\.value/ 会跨函数误匹配到 sortLabel 的 sortBy.value，
     // 删掉 sortedTodos 排序逻辑仍 GREEN。改为锚点切片限定在 sortedTodos 计算块内，块内校验 sortBy.value 与排序调用。
@@ -80,13 +82,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(sortBlock, 'sortedTodos 计算块未找到').not.toBe('')
     expect(sortBlock, 'sortedTodos 块内未引用 sortBy').toMatch(/sortBy\.value/)
     expect(sortBlock, 'sortedTodos 块内未执行排序（.sort( 或等价 sort 调用）').toMatch(/\.sort\(/)
-    expect(tpl, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
+    expect(text, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
   })
 
-  it('点开真消费：router-link 指向 /approval/detail/:id，行 id 按名读取', () => {
+  it('点开真消费：有 id 的行由 detailPath 给出 /approval/detail/:id，行 id 按名读取', () => {
     const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.indexOf('</template>'))
-    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="[^"]*\/approval\/detail\/' \+ row\.id/)
+    const tpl = text.slice(text.indexOf('<ul v-else class="workbench-todo-list"'), text.indexOf('</ul>'))
+    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="detailPath\(row\)"/)
+    const block = text.slice(text.indexOf('function detailPath('), text.indexOf('\n}', text.indexOf('function detailPath(')))
+    expect(block, 'detailPath 必须按行 id 生成审批详情入口').toMatch(/'\/approval\/detail\/' \+ encodeURIComponent\([^)]*row\.id[^)]*\)/)
     expect(text, '行 id 未按名读取').toContain('row.id')
   })
 
@@ -113,17 +117,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(source, 'content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
   })
 
-  it('/workbench/todo 真改 component；旧 /process、58 别名、/login 兜底零改；ProcessWork/ApprovalTodo 未改', () => {
+  it('/workbench/todo 权威 component；裁撤页与旧别名彻底删除；login 兜底保留；ApprovalTodo 仍在', () => {
     expect(MAIN_TS).toMatch(/path: '\/workbench\/todo',\s*name: 'WorkbenchTodo',\s*component: \(\) => import\('\.\/views\/WorkbenchTodo\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/workbench\/todo',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
-    expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // R35 workbench/started 改 component 后 process redirect 全局清零至 0 条；断言不删不软化
-    expect([...MAIN_TS.matchAll(/redirect: '\/process'/g)].length, 'R35 workbench/started component 化后 process redirect 全局清零基线 0').toBe(0)
-    expect(MAIN_TS).toContain("component: () => import('./views/ProcessWork.vue')")
-    expect(readFileSync(resolve(VDIR, 'ProcessWork.vue'), 'utf8')).toContain('pressTask')
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '仅 AppShellHome 与 login 兜底两处合法 redirect').toEqual(['/login', '/workbench/today'])
+    for (const name of ['ProcessWork', 'BBSForum', 'IMChat', 'MeetingApp', 'FormDesigner', 'ProcessDesigner', 'StudioHubView']) {
+      expect(MAIN_TS, '裁撤路由残留 ' + name).not.toContain(name)
+      expect(existsSync(resolve(VDIR, name + '.vue')), '裁撤视图残留 ' + name).toBe(false)
+    }
     expect(readFileSync(resolve(VDIR, 'ApprovalTodo.vue'), 'utf8')).toContain('approval-todo-view')
   })
 })

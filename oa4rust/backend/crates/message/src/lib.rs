@@ -49,8 +49,13 @@ pub struct CreateMessageRequest {
 
 pub async fn consume_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((consume, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
+    // F7：consume 路径参数必须与当前登录人同源（t6 已把前端改为 currentPersonUnique）。
+    // require_owner 做 trim().to_lowercase() 归一化比较且 admin 放行，杜绝按固定消费组读到他人消息。
+    shared::middleware::require_owner(&pool.0, &sess, &consume).await?;
     let count = shared::response::page_size(count)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -204,7 +209,14 @@ pub async fn mark_read(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let marked_read = if !rows.is_empty() {
-        let owner = rows[0].get::<_, String>("xconsumer");
+        // t122：xconsumer 列可空（真库存在 NULL 行），按非空 String 取会在 NULL 上崩溃成 500。
+        // 空归属不送归属门（空串只会被 admin 分支放行，等于把数据缺陷洗成放行），
+        // 与消息消费端点对缺失归属的口径一致：回错误信封，不 500、不 403 误判。
+        let owner = rows[0].get::<_, Option<String>>("xconsumer");
+        let owner = owner.unwrap_or_default();
+        if owner.trim().is_empty() {
+            return Ok(Json(ActionResult::error("consume not found")));
+        }
         shared::middleware::require_owner(&pool, &sess, &owner).await?;
         client
             .execute(
@@ -228,8 +240,12 @@ pub async fn mark_read(
 
 pub async fn unread_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(consume): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
+    // F7：同上，未读数按当前登录人归属统计，禁止读取他人消费组。
+    shared::middleware::require_owner(&pool.0, &sess, &consume).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
