@@ -31,7 +31,7 @@ python-multipart>=0.0.34
 # ============ 多模型后端 (可选) ============
 # 注意：gemini 后端走 httpx REST（augmentor/models/gemini.py），不 import
 # google-generativeai —— 该依赖已从清单移除（零消费，第 36 轮）。
-anthropic>=2.14.0
+anthropic>=2.17.0
 
 # ============ 向量数据库 (可选) ============
 # chromadb 1.x 仍提供 PersistentClient/Client 入口（源码调用面未变）。
