@@ -142,7 +142,7 @@ pub fn verify_wechat_signature(token: &str, signature: &str, timestamp: &str, no
 /// 算法：HMAC-SHA256(secret + timestamp) → hex，与 signature 对比（常量时间）。
 ///
 /// 注：钉钉文档算法为 `sign = base64(hmac_sha256(timestamp\napp_secret))`。此实现用
-/// `hex(hmac_sha256(app_secret + timestamp))`，与 o2server 历史约定保持一致；
+/// `hex(hmac_sha256(app_secret + timestamp))`，与既有历史约定保持一致；
 /// 如需对接钉钉新版回调请参考钉钉官方文档调整 message 编码。比较改为常量时间。
 pub fn verify_dingtalk_signature(
     app_secret: &str,

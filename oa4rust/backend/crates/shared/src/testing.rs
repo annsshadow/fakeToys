@@ -39,7 +39,7 @@ pub fn mock_pool() -> Pool {
 /// DbErr → AppError::Internal（500），测试结果与环境无关。
 pub async fn mock_db() -> sea_orm::DatabaseConnection {
     let mut opt = sea_orm::ConnectOptions::new(
-        "postgres://o2server:password@127.0.0.1:1/oa4rust".to_string(),
+        "postgres://oa4rust:password@127.0.0.1:1/oa4rust".to_string(),
     );
     opt.connect_lazy(true)
         .max_connections(1)
@@ -51,22 +51,22 @@ pub async fn mock_db() -> sea_orm::DatabaseConnection {
 }
 
 /// 连接到 PostgreSQL 的 deadpool_postgres::Pool，用于单元测试。
-/// 默认使用 oa4rust 测试库（postgres://o2server:password@localhost:5432/oa4rust）。
+/// 默认使用 oa4rust 测试库（postgres://oa4rust:password@localhost:5432/oa4rust）。
 /// 连接是延迟建立的——pool.get().await 时才实际建连。
 /// 若 PG 不可达，pool 仍可构建，首次 get() 返回错误。
 ///
 /// 支持通过 `DATABASE_URL` 环境变量覆盖连接目标（解析 host/port/user/password/dbname，
 /// 任一缺失则回退到上面的默认值）。本地用非标准端口（如 Docker 15432）跑测试时，
-/// 设 `DATABASE_URL=postgres://o2server:password@localhost:15432/oa4rust` 即可，
+/// 设 `DATABASE_URL=postgres://oa4rust:password@localhost:15432/oa4rust` 即可，
 /// 不影响 CI（CI 不设该变量，回退 5432）。
 pub fn test_pool() -> Pool {
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
     let url = url::Url::parse(&database_url).expect("invalid DATABASE_URL");
     let host = url.host_str().unwrap_or("localhost");
     let port = url.port().unwrap_or(5432);
     let user = if url.username().is_empty() {
-        "o2server"
+        "oa4rust"
     } else {
         url.username()
     };
@@ -160,7 +160,7 @@ pub fn is_unique_violation(e: &deadpool_postgres::tokio_postgres::Error) -> bool
 /// 与 [`test_pool`] 一致，支持 `DATABASE_URL` 覆盖连接目标（缺省回退默认 5432 库）。
 pub async fn test_sea_orm_pool() -> Result<DatabaseConnection, String> {
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust".to_string());
+        .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
     let mut options = ConnectOptions::new(database_url);
     options.max_connections(5).sqlx_logging(false);
     Database::connect(options).await.map_err(|e| e.to_string())

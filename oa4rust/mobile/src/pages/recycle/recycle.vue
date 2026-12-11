@@ -10,6 +10,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { recycleApi } from '@/services'
 import { ensureAuthenticated } from '@/utils/auth-guard'
+import { formatDateTime } from '@/utils/datetime'
 import { createLatestGate } from '@/utils/latest'
 import { listState, loadList } from '@/utils/loadList'
 
@@ -45,7 +46,8 @@ function nameOf(r: Row): string {
 }
 function metaOf(r: Row): string {
   const t = r.deletedAt ?? r.deleteTime ?? r.createTime
-  return t ? String(t) : ''
+  // 服务端时间带微秒（2026-11-22 03:39:09.735046），统一格式化为分钟精度（R522）。
+  return t ? formatDateTime(String(t)) : ''
 }
 
 /** 彻底删除写链信封判定：type 为主不强求 bool；后端成功字段为 id/deleted:true 无统一权威 bool 名。 */

@@ -19,7 +19,7 @@
 #   .gray_state          — 灰度状态快照（用于回滚）
 #
 # 注意: 流量比例调整通过修改 nginx include 文件实现，需 nginx -s reload 生效。
-#       配合 nginx.conf 中的 o2server_backend fallback 实现 5 分钟 RTO 回滚。
+#       配合 nginx.conf 中的 legacy_backend fallback 实现 5 分钟 RTO 回滚。
 # ──────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 

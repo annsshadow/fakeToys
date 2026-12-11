@@ -4,7 +4,10 @@
 // path(归一 {} 占位、小写、去尾斜杠) -> 后端注册的 HTTP 方法集。前端方法契约守卫用。
 
 export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
+  '/ai/assemble/control/ann/create': ['POST'],
+  '/ai/assemble/control/ann/delete/{}': ['POST'],
   '/ai/assemble/control/ann/list': ['GET'],
+  '/ai/assemble/control/ann/update': ['POST'],
   '/andfx/moa/sso/token/{}/enter/{}': ['GET'],
   '/anonymous/document/filter/list/{}/next/{}': ['PUT'],
   '/anonymous/document/filter/list/{}/next/{}/mockputtopost': ['POST'],
@@ -237,7 +240,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/attendance/assemble/control/v2/detail/statistic/export/filter': ['POST'],
   '/attendance/assemble/control/v2/detail/statistic/filter': ['POST'],
   '/attendance/assemble/control/v2/detail/statistic/{}/list/record': ['GET'],
-  '/attendance/assemble/control/v2/group': ['POST'],
+  '/attendance/assemble/control/v2/group': ['POST', 'PUT'],
   '/attendance/assemble/control/v2/group/list/{}/size/{}': ['POST'],
   '/attendance/assemble/control/v2/group/person/{}/date/{}': ['GET'],
   '/attendance/assemble/control/v2/group/rebuild/detail/group/{}/date/{}': ['GET'],
@@ -1081,6 +1084,9 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/message/assemble/communicate/mass/{}': ['DELETE', 'GET'],
   '/message/assemble/communicate/mass/{}/mockdeletetoget': ['DELETE', 'GET'],
   '/message/assemble/communicate/message/custom/create': ['POST'],
+  '/message/assemble/communicate/message/inbox/paging/{}/size/{}': ['GET'],
+  '/message/assemble/communicate/message/inbox/read': ['POST'],
+  '/message/assemble/communicate/message/inbox/unread/count': ['GET'],
   '/message/assemble/communicate/message/list/paging/{}/size/{}': ['GET', 'POST'],
   '/message/assemble/communicate/receive/{}': ['GET'],
   '/message/assemble/communicate/send': ['POST'],
@@ -1507,6 +1513,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/person/signature/save': ['POST'],
   '/person/signature/upload': ['POST'],
   '/person/{}': ['DELETE', 'GET', 'PUT'],
+  '/person/{}/password': ['PUT'],
   '/personal/detail/{}': ['GET'],
   '/personal/face/create': ['POST'],
   '/personal/face/delete/{}': ['DELETE', 'POST'],

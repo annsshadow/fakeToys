@@ -2,34 +2,34 @@
 
 ---
 
-## 现量复核（2026-11-16）
+## 文档口径（2026-12-11 复核）
 
-> 权威现量入口：`docs/ops/current-state.md`（2026-11-15 复核）。本分册历史正文保留不改；以下只记与现量不一致、已收口的部分。
+> 本册以当前仓库代码为事实来源：结构与签名以 `oa4rust/backend/crates/shared/src` 与各 crate 源码为准，业务 API 全量以 `/openapi.json` 为准。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| 迁移完成度 | 90/90 业务 crate 已真实化（原写 88/90），2645 个 handler；`sms` / `captcha_store` 已核实完整实现 | `docs/ops/current-state.md` §八 |
-| API 文档路由 | `/swagger-ui/` 已挂载（L345），用 `Config::new(["/openapi.json"])` 指向既有带缓存的 `/openapi.json`，不重复注册文档路由 | `docs/ops/current-state.md` §六 |
+| crate 与脚本 | `crates/` 下 71 个 crate；`create_app()` 内 65 处 Router `.merge()`；`migrations/` 227 个 `.sql`（121 正向 + 106 回滚） | 目录实测、`oa4rust/backend/src/lib.rs` |
+| API 文档路由 | `/swagger-ui/` 已挂载，用 `Config::new(["/openapi.json"])` 指向带缓存的 `/openapi.json`，不重复注册文档路由 | `oa4rust/backend/src/main.rs` |
 
 ## 1. 统一响应信封 `ActionResult<T>`
 
-定义：`oa4rust/backend/crates/shared/src/response.rs`。**所有 API 响应的统一 JSON 结构**，字段与 o2server v9（Gson）实测对齐，`None` 字段跳过序列化：
+定义：`oa4rust/backend/crates/shared/src/response.rs`。**所有 API 响应的统一 JSON 结构**，`None` 字段跳过序列化：
 
 ```jsonc
 // 成功（非分页，ActionResponse::success）
 {
   "data": { /* 业务数据 */ },
   "type": "success",
-  "message": "",            // 成功时为空串（与 o2server 一致）
+  "message": "",            // 成功时为空串
   "date": "2026-10-14 12:00:00",  // 服务器时间 yyyy-MM-dd HH:mm:ss
-  "spent": 0,               // 耗时 ms（此处恒 0；精确耗时尚未实现，保持对齐 o2server v9 的信封行为）
+  "spent": 0,               // 耗时 ms（此处恒 0；精确耗时尚未实现）
   "size": 0,
   "count": 0,
   "position": 0
 }
-// 分页端点使用 legacy_success(count, size) 填真实计数；非分页传 (0, -1)
+// 分页端点使用分页信封填真实计数（count/size）；非分页传 (0, -1)
 
-// 错误：无 data 字段；prompt 承载 o2server 异常类名风格字符串
+// 错误：无 data 字段；prompt 承载异常类名风格字符串
 {
   "type": "error",
   "message": "具体错误描述",
@@ -65,7 +65,6 @@
   - `AUTH_COOKIE_SECURE`：生产必须 `true`（HTTPS）；
   - `SESSION_TTL_SECONDS`：会话 TTL（默认 7200）；
   - `RUST_ENV=production` 时上述项显式必填。
-- **迁移期兼容**：`AUTH_LEGACY_COMPAT=true` 接受旧 MD5/DES 密码哈希与 3DES SSO 令牌（一次性，启动打 warn）。
 
 ### 核心 auth API（`crates/auth/src/lib.rs`，节选）
 
@@ -101,7 +100,7 @@
 | `POST /mcp` | MCP JSON-RPC（仅 `--http` 启动参数时挂载，复用会话认证） |
 | `/*`（其余） | SPA 静态托管：命中静态文件原样返回，未命中回 `index.html`；`/api/**`、`/ws/**` 未知路径保持 404 |
 
-业务 API 全量清单：以 `/openapi.json` 与 `backend/docs/brainstorms/oa4rust-endpoint-inventory.md` 为准（2645 handler，88/90 crate done）。
+业务 API 全量清单：以 `/openapi.json` 与 `oa4rust/tests/contracts/` 下的路由 fixture 为准。
 
 ## 5. 核心横切接口（shared）
 
@@ -112,7 +111,7 @@
 | `SessionManager` | `with_pool_and_config(pool, auth_config)`、`init_redis() -> bool` | 会话存取 |
 | `RateLimiter` | `new()`、`init_redis() -> bool` | 限流（内存/Redis 双模） |
 | `SqlDialect`（trait） | `quote_ident / param / json_type / cast_text / ilike_op / format_sql` … | PG/MySQL 方言切换（`db/dialect.rs`） |
-| `rewrite_pg_to_mysql` | `db/rewriter.rs` | PG SQL → MySQL 兼容重写 |
+| `rewrite_pg_to_mysql` | `db/rewriter.rs` | PG SQL → MySQL 兼容改写 |
 | `BlobStorage`（trait） | 实现：`FsBlobStorage` / `PgBlobStorage` / `DbBlobStorage`；`storage_from_env()` | 文件二进制存储抽象 |
 | `MessageBus`（trait） | `InMemoryBus` / `RedisPubSubBus`；`TokenThresholdEvent` | 进程内/跨进程事件总线 |
 | `CrudSpec` + `crud_create/save/delete` | `crud.rs` | 通用真实化 CRUD handler 生成 |
@@ -132,12 +131,12 @@
 - 鉴权：透传调用方 `Authorization` 头，复用现有会话认证，无重复逻辑（`main.rs::mcp_app`）。
 - 工具桥：`tool_bridge::ToolBridge`——把后端已注册业务路由封装为 MCP 工具（清单见 `generated_routes.rs`，可用 `backend/scripts/gen_mcp_tools.py` 生成）。
 
-## 8. 数据库迁移约定
+## 8. 数据库 schema 脚本约定
 
-- 目录：`oa4rust/backend/migrations/`（顶层 213 个 `.sql` 文件，其中 114 正向 + 99 `*_rollback.sql`；正向编号至 112；历史归档在 `archive/`）。
+- 目录：`oa4rust/backend/migrations/`（227 个 `.sql` 文件，其中 121 正向 + 106 `*_rollback.sql`；历史归档在 `archive/`）。
 - 命名：正向 `NNN_description.sql`；回滚 `NNN_description_rollback.sql`（启动时**忽略**）；历史归档 `archive/`（忽略）。
-- 执行：启动自动幂等执行（`run_migrations`），无需手工 SQL；`--migrate-only` 仅跑迁移后退出（CI/部署流水线用）。
-- **成对约定**：新增正向迁移必须同时提供 `*_rollback.sql`（001–021 等 15 个早期迁移无回滚文件，其余历史迁移均为成对文件）。
+- 执行：启动自动幂等执行（`run_migrations`），无需手工 SQL；`--migrate-only` 仅执行脚本后退出（CI/部署流水线用）。
+- **成对约定**：新增正向脚本必须同时提供 `*_rollback.sql`（001–021 等 15 个早期脚本无回滚文件，其余均为成对文件）。
 
 ## 9. 前端契约类型（TypeScript）
 

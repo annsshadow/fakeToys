@@ -7,8 +7,8 @@
  */
 
 /** 当前登录用户信息（来自 /authentication/who） */
-export interface O2User {
-  /** person_unique，等价于 o2web 的 distinguishedName */
+export interface OAUser {
+  /** person_unique（人员唯一标识） */
   unique: string
   name: string
   icon?: string
@@ -29,28 +29,28 @@ export interface OrgGroup {
 
 /** 会话状态 */
 export interface SessionState {
-  user: O2User | null
+  user: OAUser | null
   loading: boolean
   initialized: boolean
   /** 系统是否处于未初始化状态（首次安装需要设置 secret） */
   systemUninitialized: boolean
 }
 
-/** 桌面布局上下文（等价于 o2web layout.desktop） */
-export interface O2Desktop {
+/** 桌面布局上下文 */
+export interface OADesktop {
   /** 当前会话用户 */
   session: {
-    user: O2User
+    user: OAUser
   }
   /** WebSocket 实例 */
-  socket: O2WebSocket
+  socket: OAWebSocket
   /** 当前打开的应用 ID */
   currentApp?: string
   /** 导航到指定应用 */
   navigate: (appId: string, params?: Record<string, unknown>) => void
 }
 
-export interface O2WebSocket {
+export interface OAWebSocket {
   /** 连接状态 */
   connected: boolean
   /** 添加 IM 消息监听 */
@@ -62,7 +62,7 @@ export interface O2WebSocket {
 }
 
 /** 应用初始化选项 */
-export interface O2AppOptions {
+export interface OAAppOptions {
   /** API 基础 URL，默认 /api */
   apiBase?: string
   /** WebSocket 基础 URL，默认 ws:// 同域 /ws */
