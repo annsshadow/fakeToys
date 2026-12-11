@@ -67,7 +67,8 @@ const ROLE_CARDS: Record<RoleKey, string[]> = {
 const roleCards = computed<string[]>(() => ROLE_CARDS[roleLabel.value])
 // R613：后端 task/list/my/paging 的 legacy_success 信封里已带真实总数 COUNT(*)，
 // 之前 queryFn 只回数组，导致「待我处理」卡把当前页行数（≤20）当总数显示。
-// 这里同时返回 rows 与 total：total 按 count → data.total → 根 total 三层回退，
+// 这里同时返回 rows 与 total：total 按 count → data.total → 根 total → 根 count 四层回退
+// （真机后端是单信封 { data: [数组], count }，count 与 data 平级，必须兜住 r.count），
 // 取不到数字时置 null（卡片保留占位符「—」），绝不把 rows.length 冒充成总数。
 const todos = useQuery({
   queryKey: ['r4', 'workbench', 'todos'],
@@ -75,7 +76,7 @@ const todos = useQuery({
     const r: any = await workbenchService.listMyTodos(1, 20)
     const raw = r?.data?.data ?? r?.data ?? []
     const rows = Array.isArray(raw) ? raw : []
-    const total = r?.data?.count ?? r?.data?.total ?? r?.total
+    const total = r?.data?.count ?? r?.data?.total ?? r?.total ?? r?.count
     return { rows, total: typeof total === 'number' && Number.isFinite(total) ? total : null }
   },
 })
