@@ -355,4 +355,398 @@ mod tests {
             c.execute(stmt, &[]).await.unwrap();
         }
     }
+
+    /// t92：FILE_PERMISSION 真正生效——readers 授权读面、fail closed、ACL 读不放宽。
+    #[tokio::test]
+    async fn file_read_allowed_honors_readers_and_fails_closed_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::extract::Query;
+        use std::collections::HashMap;
+
+        const ADMIN: &str = "t92-admin";
+        const OWNER: &str = "t92-owner";
+        const READER: &str = "t92-reader";
+        const STRANGER: &str = "t92-stranger";
+        const FOLDER_READER: &str = "t92-folder-reader";
+        const FILE: &str = "t92-file-1";
+        const FILE2: &str = "t92-file-2";
+        const DELETED: &str = "t92-file-deleted";
+        const FOLDER: &str = "t92-folder-1";
+        const FOLDER2: &str = "t92-folder-2";
+
+        async fn set(
+            pool: deadpool_postgres::Pool,
+            target_type: &str,
+            target_id: &str,
+            permissions: serde_json::Value,
+        ) {
+            let r = crate::permission_set(
+                Extension(pool),
+                Some(Extension(shared::testing::test_session("t92-admin"))),
+                Json(serde_json::json!({
+                    "targetType": target_type,
+                    "targetId": target_id,
+                    "permissions": permissions,
+                })),
+            )
+            .await;
+            assert!(r.is_ok(), "admin 权限写必须成功: {:?}", r.err());
+        }
+
+        async fn allowed(
+            pool: deadpool_postgres::Pool,
+            person: &str,
+            file_id: &str,
+            owner: &str,
+            superior: &str,
+        ) -> bool {
+            let session = shared::testing::test_session(person);
+            crate::file_read_allowed(&pool, &session, file_id, owner, superior)
+                .await
+                .expect("授权判定不应报错")
+        }
+
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        let cleanup: [&str; 6] = [
+            "DELETE FROM FILE_PERMISSION WHERE target_id LIKE 't92-%'",
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't92-%'",
+            "DELETE FROM FILE_FILE WHERE id LIKE 't92-%'",
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't92-%'",
+            "DELETE FROM auth_person WHERE id LIKE 't92-%'",
+            "DELETE FROM auth_role WHERE id = 't92-role-admin'",
+        ];
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t92-role-admin','admin',false)",
+            &[],
+        )
+        .await
+        .unwrap();
+        for pid in [ADMIN, OWNER, READER, STRANGER, FOLDER_READER] {
+            shared::testing::upsert_fixture_person(&c, pid, pid, pid).await;
+        }
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ($1,'t92-role-admin','t92-unit')",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        for (fid, sup) in [(FOLDER, None::<&str>), (FOLDER2, None)] {
+            c.execute(
+                "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES ($1,$2,$3,$4)",
+                &[&fid, &format!("t92 folder {fid}"), &OWNER, &sup],
+            )
+            .await
+            .unwrap();
+        }
+        for (file_id, sup, deleted) in [
+            (FILE, FOLDER, false),
+            (FILE2, FOLDER2, false),
+            (DELETED, FOLDER, true),
+        ] {
+            c.execute(
+                "INSERT INTO FILE_FILE (id, name, person, reference_type, extension, length, superior, deleted_at) VALUES ($1,$2,$3,'file','txt',3,$4, CASE WHEN $5 THEN NOW() ELSE NULL END)",
+                &[&file_id, &format!("t92 {file_id}"), &OWNER, &sup, &deleted],
+            )
+            .await
+            .unwrap();
+        }
+
+        // A：文件级 readers 放行；未授权的他人仍不可读；owner/admin 照旧。
+        set(
+            pool.clone(),
+            "file",
+            FILE,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        assert!(allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+        assert!(!allowed(pool.clone(), STRANGER, FILE, OWNER, FOLDER).await);
+        assert!(allowed(pool.clone(), ADMIN, FILE, OWNER, FOLDER).await);
+        assert!(allowed(pool.clone(), OWNER, FILE, OWNER, FOLDER).await);
+
+        // B：目录级 readers（folder target = file.superior）放行；目录不匹配不放行。
+        set(
+            pool.clone(),
+            "folder",
+            FOLDER,
+            serde_json::json!({"readers": [FOLDER_READER]}),
+        )
+        .await;
+        set(
+            pool.clone(),
+            "folder",
+            FOLDER2,
+            serde_json::json!({"readers": ["t92-folder2-reader"]}),
+        )
+        .await;
+        assert!(allowed(pool.clone(), FOLDER_READER, FILE, OWNER, FOLDER).await);
+        assert!(!allowed(pool.clone(), FOLDER_READER, FILE2, OWNER, FOLDER2).await);
+        assert!(!allowed(pool.clone(), FOLDER_READER, FILE, OWNER, FOLDER2).await);
+
+        // C：{}、空数组、非数组、非法 JSON 文本一律 fail closed，且 owner 不受影响。
+        for perms in [
+            serde_json::json!({}),
+            serde_json::json!({"readers": []}),
+            serde_json::json!({"readers": READER}),
+            serde_json::json!({"readers": "t92-reader"}),
+        ] {
+            set(pool.clone(), "file", FILE, perms).await;
+            assert!(!allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+            assert!(allowed(pool.clone(), OWNER, FILE, OWNER, FOLDER).await);
+        }
+        c.execute(
+            r#"UPDATE FILE_PERMISSION SET permissions = '"not-json"'::jsonb WHERE target_type = 'file' AND target_id = $1"#,
+            &[&FILE],
+        )
+        .await
+        .unwrap();
+        assert!(!allowed(pool.clone(), READER, FILE, OWNER, FOLDER).await);
+
+        // E：ACL 读不放宽给读者（readers 只获得读文件本身的能力）。
+        set(
+            pool.clone(),
+            "file",
+            FILE,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        let mut params = HashMap::new();
+        params.insert("targetType".to_string(), "file".to_string());
+        params.insert("targetId".to_string(), FILE.to_string());
+        let acl = crate::permission_get(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(READER))),
+            Query(params),
+        )
+        .await;
+        assert!(
+            matches!(acl, Err(AppError::Forbidden)),
+            "读者不得读 ACL: {:?}",
+            acl.err()
+        );
+
+        // D：软删文件不因授权复活（读面仍走 not found 信封）。
+        set(
+            pool.clone(),
+            "file",
+            DELETED,
+            serde_json::json!({"readers": [READER]}),
+        )
+        .await;
+        let deleted = file_download(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(READER)),
+            axum::extract::Path(DELETED.to_string()),
+        )
+        .await
+        .expect("软删文件走 not found 信封");
+        let deleted_json = serde_json::to_value(&deleted.0).unwrap();
+        assert_eq!(deleted_json["type"], "error", "{deleted_json}");
+
+        // 读面端到端：授权 reader 可下载；未授权者 403；owner/admin 照旧。
+        let ok = file_download(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(READER)),
+            axum::extract::Path(FILE.to_string()),
+        )
+        .await
+        .expect("授权 reader 应可读");
+        assert_eq!(serde_json::to_value(&ok.0).unwrap()["type"], "success");
+        assert!(matches!(
+            file_download(
+                Extension(pool.clone()),
+                Extension(shared::testing::test_session(STRANGER)),
+                axum::extract::Path(FILE.to_string()),
+            )
+            .await,
+            Err(AppError::Forbidden)
+        ));
+        for person in [OWNER, ADMIN] {
+            let r = file_download(
+                Extension(pool.clone()),
+                Extension(shared::testing::test_session(person)),
+                axum::extract::Path(FILE.to_string()),
+            )
+            .await;
+            assert!(r.is_ok(), "{person} 应可读");
+        }
+
+        for stmt in cleanup {
+            c.execute(stmt, &[]).await.unwrap();
+        }
+    }
+
+    // t219：新建文件夹的归属人必须来自会话身份，body 的 person 不再影响落库值。
+    #[tokio::test]
+    async fn t219_folder_create_owner_from_session_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        const ALICE: &str = "t219-alice";
+        const BOB: &str = "t219-bob";
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM FILE_FOLDER WHERE name LIKE 't219-%'", &[])
+            .await
+            .unwrap();
+
+        // ① 会话 alice 建目录 → 库 person = alice。
+        let created = folder_create(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ALICE))),
+            Json(serde_json::json!({"name": "t219-alice-folder"})),
+        )
+        .await
+        .expect("alice 建目录成功");
+        let created_json = serde_json::to_value(&created.0).unwrap();
+        let id = created_json["data"]["id"].as_str().unwrap().to_string();
+        let person: String = c
+            .query_one("SELECT person FROM FILE_FOLDER WHERE id = $1", &[&id])
+            .await
+            .unwrap()
+            .get("person");
+        assert_eq!(person, ALICE, "新建目录归属人必须是会话身份");
+
+        // ② 会话 alice 但 body 带 person=bob → 不报错，仍落 alice。
+        let spoof = folder_create(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ALICE))),
+            Json(serde_json::json!({"name": "t219-spoof-folder", "person": BOB})),
+        )
+        .await
+        .expect("带 person 的建目录请求不得报错");
+        let spoof_json = serde_json::to_value(&spoof.0).unwrap();
+        let spoof_id = spoof_json["data"]["id"].as_str().unwrap().to_string();
+        let spoof_person: String = c
+            .query_one("SELECT person FROM FILE_FOLDER WHERE id = $1", &[&spoof_id])
+            .await
+            .unwrap()
+            .get("person");
+        assert_eq!(spoof_person, ALICE, "body 的 person 不得影响落库值");
+
+        // ③ 匿名 → 401，且不得落库。
+        let anon = folder_create(
+            Extension(pool.clone()),
+            None,
+            Json(serde_json::json!({"name": "t219-anon-folder"})),
+        )
+        .await;
+        assert!(
+            matches!(anon, Err(AppError::Unauthorized)),
+            "匿名建目录必须 401: {:?}",
+            anon.err()
+        );
+        let anon_rows: i64 = c
+            .query_one(
+                "SELECT COUNT(*) AS n FROM FILE_FOLDER WHERE name = 't219-anon-folder'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get("n");
+        assert_eq!(anon_rows, 0, "匿名请求不得落库");
+
+        c.execute("DELETE FROM FILE_FOLDER WHERE name LIKE 't219-%'", &[])
+            .await
+            .unwrap();
+    }
+
+    // t219：/file/folder/list/top 同名路由的生效方证据。
+    // file crate 的 routes.rs 并未注册 folder_list_top；单file router 内该路径由动态段
+    // /file/folder/list/{id} 命中（folder_list_with_folder，id=top）。合并进 create_app 后，
+    // file_assemble_control 的静态路由与参数段并存，axum/matchit 静态段优先，
+    // 因此生产生效的是 assemble 侧（带会话门 + 非 admin 只回本人），folder_list_top 是死代码。
+    #[tokio::test]
+    async fn t219_list_top_route_resolution_evidence() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use tower::ServiceExt;
+
+        // ① file::router 单独：/file/folder/list/top 命中动态段（superior = "top"）。
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "DELETE FROM FILE_FOLDER WHERE id IN ('t219-list-top-static','t219-list-top-param')",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO FILE_FOLDER (id, name, person, superior) \
+             VALUES ('t219-list-top-static','t219-static','t219-alice',NULL), \
+                    ('t219-list-top-param','t219-param','t219-alice','top')",
+            &[],
+        )
+        .await
+        .unwrap();
+        let app = file_router(pool.clone());
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri("/file/folder/list/top")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: Value = serde_json::from_slice(&bytes).unwrap();
+        let names: Vec<String> = json["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap_or_default().to_string())
+            .collect();
+        assert!(
+            names.iter().any(|n| n == "t219-param"),
+            "file::router 内该路径必须由 /file/folder/list/{{id}} 动态段命中: {json}"
+        );
+        assert!(
+            !names.iter().any(|n| n == "t219-static"),
+            "file::router 内没有静态 folder_list_top 路由: {json}"
+        );
+
+        // ② axum 合并静态段与参数段：静态段优先（生产里 assemble 的静态路由生效）。
+        async fn dynamic() -> &'static str {
+            "dynamic"
+        }
+        async fn stat() -> &'static str {
+            "static"
+        }
+        let merged = axum::Router::new()
+            .route("/probe/list/{id}", axum::routing::get(dynamic))
+            .merge(axum::Router::new().route("/probe/list/top", axum::routing::get(stat)));
+        let resp = merged
+            .oneshot(
+                Request::builder()
+                    .uri("/probe/list/top")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(&bytes[..], b"static", "合并后静态段必须优先于参数段");
+
+        c.execute(
+            "DELETE FROM FILE_FOLDER WHERE id IN ('t219-list-top-static','t219-list-top-param')",
+            &[],
+        )
+        .await
+        .unwrap();
+    }
 }

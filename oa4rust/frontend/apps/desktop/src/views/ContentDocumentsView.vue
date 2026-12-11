@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, ConfirmDialog } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+import { formatBusinessDateTime } from '../utils/date'
 
 /**
  * 内容中心 · 文档页：列表/详情全部走 document 域真实读写端点，
@@ -37,17 +38,36 @@ const rows = computed(() => asRows(listQuery.data.value))
 const total = computed(() => Number((listQuery.data.value as any)?.count ?? 0))
 const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
 
+// 栏目下拉选项：与栏目页同一读端，但通过独立门面方法，避免改动被 R31 锁定的 listColumns。
+const columnOptionsQuery = useQuery({
+  queryKey: ['r7', 'content', 'column-options'],
+  queryFn: async () => requireSuccess(await contentCenterService.listColumnOptions()),
+})
+function asColumnOptions(value: unknown): Array<{ id: string; name: string }> {
+  const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
+  return Array.isArray(list)
+    ? list.map((c: any) => ({ id: String(c?.id ?? ''), name: String(c?.name ?? '') })).filter((c) => !!c.id)
+    : []
+}
+const columnOptions = computed(() => asColumnOptions(columnOptionsQuery.data.value))
+const columnOptionsFailed = computed(() => columnOptionsQuery.isError.value)
+
 const selectedDocument = ref<Record<string, unknown> | null>(null)
 const selectedId = computed(() => String(selectedDocument.value?.id ?? ''))
 const detailQuery = useQuery({
   queryKey: computed(() => ['r7', 'content', 'document', selectedId.value]),
   enabled: computed(() => !!selectedId.value),
-  queryFn: async () => requireSuccess(await contentCenterService.getDocumentDetail(selectedId.value)),
+  // 详情接口返回 ActionResult 信封（data 内才是文档），必须解包后再给计算属性；
+  // requireSuccess 仍负责把 type=error 抛出来。与 ContentDetailView.vue 的详情读取同口径。
+  queryFn: async () => {
+    const response: any = requireSuccess(await contentCenterService.getDocumentDetail(selectedId.value))
+    return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+  },
 })
 // 详情接口为真值来源：列表行仅用于选中态，不覆盖详情字段。
 const documentDetail = computed<Record<string, unknown>>(() => {
   const raw = (detailQuery.data.value ?? selectedDocument.value ?? {}) as Record<string, unknown>
-  return { ...raw, categoryId: String(raw.categoryId ?? raw.category_id ?? '') }
+  return { ...raw, categoryId: String(raw.categoryId ?? raw.category_id ?? ''), categoryName: String(raw.category_name ?? raw.categoryName ?? '') }
 })
 function selectDocument(row: Record<string, unknown>): void {
   selectedDocument.value = row
@@ -78,6 +98,13 @@ const formTitle = ref('')
 const formCategory = ref('')
 const formContent = ref('')
 const formError = ref('')
+// 编辑详情：列表不投影正文，必须按 id 拉详情；未取到详情前禁止保存，避免空正文覆盖库中内容。
+const editDetailLoading = ref(false)
+const editDetailError = ref('')
+const editDetailReady = ref(true)
+const editFormBlocked = computed(() => !!editingId.value && (editDetailLoading.value || !editDetailReady.value || !!editDetailError.value))
+// 编辑回填的栏目可能已被删除：保留原值提交，并在选择器上给出提示。
+const categoryMissing = computed(() => !!formCategory.value && !columnOptions.value.some((c) => c.id === formCategory.value))
 
 function openCreate(): void {
   editingId.value = ''
@@ -85,15 +112,40 @@ function openCreate(): void {
   formCategory.value = ''
   formContent.value = ''
   formError.value = ''
+  editDetailLoading.value = false
+  editDetailError.value = ''
+  editDetailReady.value = true
   editorOpen.value = true
 }
 function openEdit(row: Record<string, unknown>): void {
   editingId.value = String(row.id ?? '')
+  // 列表行先回填它确实拥有的字段，避免抽屉空白闪烁；正文等详情返回。
   formTitle.value = String(row.title ?? '')
   formCategory.value = String(row.category_id ?? row.categoryId ?? '')
-  formContent.value = String(row.content ?? '')
+  formContent.value = ''
   formError.value = ''
+  editDetailError.value = ''
+  editDetailReady.value = false
   editorOpen.value = true
+  void loadEditDetail(editingId.value)
+}
+// 详情是正文的唯一来源：列表端点不投影 content，直接用行数据会把空串写回库。
+async function loadEditDetail(id: string): Promise<void> {
+  if (!id) { editDetailReady.value = true; return }
+  editDetailLoading.value = true
+  try {
+    const response: any = requireSuccess(await contentCenterService.getDocumentDetail(id))
+    const detail = (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+    if (editingId.value !== id) return // 期间已切换编辑对象：丢弃过期结果
+    formTitle.value = String(detail.title ?? formTitle.value)
+    formCategory.value = String(detail.category_id ?? detail.categoryId ?? formCategory.value)
+    formContent.value = String(detail.content ?? '')
+    editDetailReady.value = true
+  } catch (error) {
+    editDetailError.value = describeFailure('加载文档详情失败', error)
+  } finally {
+    editDetailLoading.value = false
+  }
 }
 function closeEditor(): void { if (busyKey.value) return; editorOpen.value = false }
 
@@ -114,6 +166,10 @@ function requestCreate(): void {
   confirmOpen.value = true
 }
 function requestUpdate(): void {
+  if (editFormBlocked.value) {
+    formError.value = editDetailError.value || (editDetailLoading.value ? '正在加载文档详情，请稍候再保存' : '正文尚未取到，暂不能保存')
+    return
+  }
   if (!validateForm()) return
   pendingWrite.value = { kind: 'update', id: editingId.value, title: formTitle.value.trim() }
   confirmOpen.value = true
@@ -175,6 +231,10 @@ async function confirmWrite(): Promise<void> {
       await qc.invalidateQueries({ queryKey: ['r7', 'content'] })
       if (newId) selectedDocument.value = { id: newId, title: formTitle.value.trim(), status: 'draft' }
     } else if (pending.kind === 'update') {
+      if (editFormBlocked.value) {
+        writeError.value = editDetailError.value || '正文尚未取到，不能保存'
+        return
+      }
       requireSuccess(
         await contentCenterService.updateDocument(pending.id, {
           title: formTitle.value.trim(),
@@ -244,10 +304,10 @@ async function confirmWrite(): Promise<void> {
             <thead><tr><th>标题</th><th>栏目</th><th>提交人</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="(d, i) in rows" :key="String(d.id ?? i)" data-testid="content-document-row" :class="{ selected: selectedDocument === d }" @click="selectDocument(d)">
-                <td class="o2-cell-strong">{{ String(d.title ?? '—') }}</td>
-                <td>{{ String(d.category_id ?? d.categoryId ?? '—') }}</td>
+                <td class="o2-cell-strong">{{ String(d.title ?? '').trim() ? String(d.title) : '未命名文档' }}</td>
+                <td>{{ String(d.category_name ?? d.categoryName ?? '') || '—' }}</td>
                 <td>{{ String(d.creator ?? '—') }}</td>
-                <td>{{ String(d.create_time ?? d.createTime ?? '—') }}</td>
+                <td>{{ formatBusinessDateTime(d.create_time ?? d.createTime ?? '—') }}</td>
                 <td><StatusTag :status="String(d.status ?? '')" :label-map="STATUS_LABELS" /></td>
                 <td class="o2-cell-actions">
                   <button v-if="canEdit(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="openEdit(d)">编辑</button>
@@ -272,10 +332,10 @@ async function confirmWrite(): Promise<void> {
         <p v-else-if="detailQuery.isError.value" class="state error-state" role="alert">{{ detailQuery.error.value?.message ?? '详情加载失败，请重试' }}</p>
         <dl v-else class="kv o2-kv">
           <dt>标题</dt><dd>{{ String(documentDetail.title ?? '—') }}</dd>
-          <dt>栏目</dt><dd>{{ String(documentDetail.categoryId ?? '') || '—' }}</dd>
+          <dt>栏目</dt><dd :data-category-id="String(documentDetail.categoryId ?? '')">{{ String(documentDetail.categoryName ?? '') || '—' }}</dd>
           <dt>提交人</dt><dd>{{ String(documentDetail.creator ?? '—') }}</dd>
-          <dt>创建时间</dt><dd>{{ String(documentDetail.create_time ?? documentDetail.createTime ?? '—') }}</dd>
-          <dt>状态</dt><dd>{{ String(documentDetail.status ?? '—') }}</dd>
+          <dt>创建时间</dt><dd>{{ formatBusinessDateTime(documentDetail.create_time ?? documentDetail.createTime ?? '—') }}</dd>
+          <dt>状态</dt><dd><StatusTag :status="String(documentDetail.status ?? '')" :label-map="STATUS_LABELS" /></dd>
         </dl>
       </section>
     </AsyncState>
@@ -289,14 +349,25 @@ async function confirmWrite(): Promise<void> {
       <div class="editor-form">
         <label class="field-label" for="doc-title">标题（必填）</label>
         <input id="doc-title" v-model="formTitle" class="o2-input" aria-label="文档标题" placeholder="请输入文档标题" />
-        <label class="field-label" for="doc-category">栏目 ID（可选）</label>
-        <input id="doc-category" v-model="formCategory" class="o2-input" aria-label="栏目 ID" placeholder="请输入栏目 ID" />
+        <label class="field-label" for="doc-category">栏目（可选）</label>
+        <select v-if="!columnOptionsFailed" id="doc-category" v-model="formCategory" class="o2-input" aria-label="所属栏目">
+          <option value="">不指定栏目</option>
+          <option v-for="c in columnOptions" :key="c.id" :value="c.id">{{ c.name || c.id }}</option>
+          <option v-if="categoryMissing" :value="formCategory">原栏目已不存在（保留原值）</option>
+        </select>
+        <template v-else>
+          <input id="doc-category" v-model="formCategory" class="o2-input" aria-label="栏目 ID" placeholder="请输入栏目 ID" />
+          <p class="field-hint" role="status">栏目列表加载失败，暂用手动填写栏目 ID；保存时仍按所填值提交。</p>
+        </template>
+        <p v-if="categoryMissing && !columnOptionsFailed" class="field-hint" role="status">原栏目已不存在：可重新选择，或保留原值继续保存。</p>
         <label class="field-label" for="doc-content">正文</label>
-        <textarea id="doc-content" v-model="formContent" class="o2-input" rows="6" aria-label="文档正文" placeholder="请输入正文内容"></textarea>
+        <textarea id="doc-content" v-model="formContent" class="o2-input" rows="6" aria-label="文档正文" placeholder="请输入正文内容" :disabled="!!editingId && editDetailLoading"></textarea>
       </div>
+      <p v-if="editingId && editDetailLoading" class="state" role="status" data-testid="edit-detail-loading">正在加载文档详情（正文以服务端为准）…</p>
+      <p v-else-if="editingId && editDetailError" class="state error-state" role="alert" data-testid="edit-detail-error">{{ editDetailError }}</p>
       <p v-if="formError" class="state error-state" role="alert">{{ formError }}</p>
       <div class="action-buttons">
-        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="!!busyKey" @click="editingId ? requestUpdate() : requestCreate()">{{ editingId ? '保存修改' : '创建文档' }}</button>
+        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :disabled="!!busyKey || editFormBlocked" @click="editingId ? requestUpdate() : requestCreate()">{{ editingId ? '保存修改' : '创建文档' }}</button>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click="closeEditor">取消</button>
       </div>
     </section>
@@ -322,4 +393,5 @@ async function confirmWrite(): Promise<void> {
 .editor-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .field-label { color: var(--ink-muted); font-size: var(--font-size-sm); }
 .action-buttons { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.field-hint { color: var(--ink-muted); font-size: var(--font-size-sm); margin: 0; }
 </style>

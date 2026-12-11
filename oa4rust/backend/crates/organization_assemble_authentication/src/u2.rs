@@ -1,10 +1,10 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾：对齐 o2server x_organization_assemble_authentication 残余端点。
+//! plan002 U2 收尾：补齐认证域残余端点契约。
 //!
 //! 路径约定：沿用本仓库前缀 `/organization/assemble/authentication/**`，
-//! o2server 类路径逐段映射（AuthenticationAction 的 `authentication` 段保留）：
+//! 类路径逐段映射（AuthenticationAction 的 `authentication` 段保留）：
 //!   GET  authentication/mode                          登录模式开关（配置投影）
 //!   POST authentication                               登录（别名，直连 auth::login）
 //!   GET  authentication                               当前用户（别名，直连 auth::whoami）
@@ -54,7 +54,7 @@ pub async fn mode() -> Result<Json<ActionResult<Value>>, AppError> {
 
 // ── mockdeletetoget（GET 版登出）────────────────────────────────────────────
 
-/// GET authentication/mockdeletetoget —— o2server MockDeleteToGet 语义：GET 触发登出。
+/// GET authentication/mockdeletetoget —— MockDeleteToGet 语义：GET 触发登出。
 /// 独立实现以避免复用带 JSON body 提取器的 logout 处理器。
 #[allow(non_snake_case)]
 pub async fn logout_get(
@@ -185,8 +185,8 @@ pub async fn captcha_login(
 
 /// GET safe/logout —— 安全注销：当前人全部会话过期 + 注销本次令牌
 ///
-/// o2server ActionSafeLogout 通过 TokenThreshold 广播实现；此处等价地按人撤销全部会话。
-/// 未认证时返回成功（对齐 o2server 行为）。
+/// ActionSafeLogout 通过 TokenThreshold 广播实现；此处等价地按人撤销全部会话。
+/// 未认证时返回成功（对齐既定行为）。
 #[allow(non_snake_case)]
 pub async fn safe_logout_get(
     pool: Extension<Pool>,
@@ -248,7 +248,7 @@ pub async fn captcha_default_alias() -> Result<Json<ActionResult<Value>>, AppErr
 
 /// GET sso/encrypt/client/{client}/key/{key}/credential/{credential}
 ///
-/// 与 POST /sso/encrypt 同义（o2server 提供两种入口），复用 auth crate 的加密逻辑。
+/// 与 POST /sso/encrypt 同义（契约提供两种入口），复用 auth crate 的加密逻辑。
 #[allow(non_snake_case)]
 pub async fn sso_encrypt_get(
     Path((client, key, credential)): Path<(String, String, String)>,

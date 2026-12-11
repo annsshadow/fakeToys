@@ -43,10 +43,10 @@
 | SQLx 完全移除 | 低 | ORM 为默认路径，复杂查询可保留 SQLx 并存 |
 | 数据库连接池优化 | 低 | Deadpool 参数调优 |
 | ORM 层支持多数据库后端 | 低 | 规划中 |
-| 前端兼容性端到端验证 | 中 | 需与 o2web 联调 |
+| 前端兼容性端到端验证 | 中 | 需与 legacy-web 联调 |
 | behavior_compare 测试全量覆盖 | 中 | 当前 ~79/7624 端点，需扩展至全量 |
 | `openapi` crate 端点注解补全 | 低 | 当前 14 个占位，7624 端点缺失 |
-| `docs/oa/modules/o2web/` 组件卡片 Responsibility 填充 | 已完成 | ✅ 2026-08-10 |
+| `docs/oa/modules/legacy-web/` 组件卡片 Responsibility 填充 | 已完成 | ✅ 2026-08-10 |
 | `docs/oa/reference/data-models.md` 实体关系图完善 | 已完成 | ✅ 2026-08-10 |
 
 ---

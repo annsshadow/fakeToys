@@ -39,3 +39,21 @@ export function parseServerDate(value: unknown): Date | null {
   const parsed = new Date(text)
   return Number.isNaN(parsed.valueOf()) ? null : parsed
 }
+
+/**
+ * 把服务端时间格式化为本地 `YYYY-MM-DD HH:mm`（分钟精度，去微秒/秒）。
+ *
+ * 后端会回 `2026-11-22 03:39:09.735046` 这类带小数的秒，直出对用户无意义（R522）。
+ * 先剥掉秒的小数部分再交给 parseServerDate：iOS WebView 不认带微秒的写法，
+ * 直接 new Date 会 Invalid Date（见 R152）。
+ * 解析失败（含空值）时回落原串；空值回落空串，绝不显示 Invalid Date。
+ */
+export function formatDateTime(value?: string): string {
+  if (!value) return ''
+  const text = String(value).trim()
+  if (!text) return ''
+  const date = parseServerDate(text.replace(/(\d{2}:\d{2}:\d{2})\.\d+/, '$1'))
+  if (!date) return String(value)
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}

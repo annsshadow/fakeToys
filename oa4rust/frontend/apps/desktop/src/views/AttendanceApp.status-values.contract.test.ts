@@ -97,6 +97,12 @@ describe('R650 考勤状态英文值域兼容契约', () => {
     expect(val([backendRow('c', 'late', '2026-11-01')], '请假')).toBe(0)
   })
 
+  it('传入 leaves 时优先按真实请假行计数', () => {
+    const rows = [backendRow('c', 'normal', '2026-11-01')]
+    expect((derive as any)?.(rows, [{ id: 'l1' }, { id: 'l2' }]).find((s: any) => s.label === '请假')?.value).toBe(2)
+    expect(val(rows, '请假')).toBe(0)
+  })
+
   it('未知值回退破折号/空串', () => {
     expect(statusTxt?.('weird')).toBe('—')
     expect(statusTxt?.(undefined)).toBe('—')

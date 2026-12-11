@@ -237,7 +237,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     crate::cms_assemble_control_router(pool)
 }
 
-/// O2OA 表单定义以 JSON 文本落库，但 API 始终读写 JSON 对象。
+/// 表单定义以 JSON 文本落库，但 API 始终读写 JSON 对象。
 /// 自定义 Serialize/Deserialize 同时兼容旧调用方传入 JSON 字符串。
 #[derive(Debug, Clone, PartialEq)]
 struct FormDefinition(Value);
@@ -385,7 +385,7 @@ async fn list_from_table(
     ])))
 }
 
-// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 #[allow(clippy::too_many_arguments)]
 #[allow(dead_code)]
 async fn list_from_table_legacy(
@@ -482,7 +482,7 @@ async fn list_from_table_filtered(
     ])))
 }
 
-// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 async fn list_from_table_filtered_legacy(
     pool: &Pool,
     table: &str,
@@ -903,7 +903,7 @@ pub async fn appinfo_list_all(
     list_from_table_filtered_legacy(&pool, "x_cms_appinfo", "deleted_at IS NULL", &[]).await
 }
 
-// ── cms/assemble/control/* 斜杠路径家族（前端按 o2server 斜杠口径调用，此处补齐精确路由）──
+// ── cms/assemble/control/* 斜杠路径家族（前端按斜杠口径调用，此处补齐精确路由）──
 // dict → x_cms_surface_appdict（应用数据字典）；form / xform → x_cms_form；view → x_cms_view。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -2622,17 +2622,56 @@ pub async fn correlation_update_doc_docId(
 
 // ─── data_document_* stubs ──────────────────────────────────────────────────
 
+/// GET data/document/{id} —— 按 id 读单篇文档（含正文）。
+///
+/// 安全口径（t101 收口）：本端点此前**完全忽略** path 里的 id，直接
+/// `list_from_table_filtered_legacy(.., "x_cms_data_document", "deleted_at IS NULL", &[])`
+/// 全表返回——任意登录用户一次请求即可读走所有人的草稿与正文（真机 200 返回全表 8 行，
+/// 含 creator=e2e_test / person-u3 的他人草稿）。现改为：按 id 单篇 + 会话门 + CMS 文档 ACL。
+///
+/// 与同文件 `cms_gate_document_read` 的既有调用（document_* 族，已发布可匿名读）相比，
+/// 这里**更严一档**：先用 `require_session` 把匿名请求直接判 401，已发布文档也不向匿名开放。
+/// 可以更严的依据：/data/document 一族在桌面端与 H5 均无调用点（桌面走 /document/{id}，
+/// 移动端 SDK 仅定义未调用），收紧不影响既有业务；且 t101 合同点名匿名必须 401。
+/// 后来的维护者注意：这不是漏对齐 ACL，而是有意收紧，改回匿名可读会重新打开该泄漏面。
+///
+/// 不存在（含软删）返回 `ActionResult::error("document not found")` 错误信封，
+/// **不再**用空数组/全表掩盖；非属主草稿由 ACL 判 403。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_opt(
+            "SELECT * FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 门与读之间可能被并发删除：仍按「不存在」给错误信封，不回空数组。
+    let Some(row) = row else {
+        return Ok(Json(ActionResult::error("document not found")));
+    };
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(vec![row_to_json(&row)]),
+        1,
+        0,
+    )))
 }
 
-// ─── data/document 通配族共享 helpers（o2server DataAction 对齐） ────────────────
+// ─── data/document 通配族共享 helpers（DataAction 对齐） ────────────────
 //
-// o2server 语义：data/document/{id}/{path0}/.../{pathN} 是文档数据的嵌套路径。
+// 既定语义：data/document/{id}/{path0}/.../{pathN} 是文档数据的嵌套路径。
 // 本端口用 x_cms_data_document_field 扁平行模型承载：多级路径折叠为
 // field_name = "p0.p1...pn"（一级路径与既有行为一致，无点号）。
 
@@ -2918,15 +2957,30 @@ async fn write_doc_field_path(
     }
 }
 
+/// 路径级读端点族（{id}/{path0}..{path7}）的宏生成器。
+///
+/// 安全口径（t101 收口）：这些端点此前既不看会话也不校验文档归属，任何已认证用户
+/// （甚至匿名，因为路由是 Public）都能按任意 doc_id 读出他人文档的字段值。现统一
+/// 在查字段之前：① `require_session` 无会话 → 401（比 `cms_gate_document_read` 的
+/// 匿名放行更严，理由见 `data_document_id` 的文档注释：/data/document 一族零前端调用点）；
+/// ② `cms_gate_document_read` 按 id 判 CMS 文档 ACL —— 不存在 → `document not found`
+/// 错误信封，非属主草稿 → 403，其余放行。
 macro_rules! data_path_read_handler {
     ($name:ident, $arity:literal) => {
         #[axum::debug_handler]
         pub async fn $name(
             pool: Extension<Pool>,
+            session: Option<Extension<shared::session::Session>>,
             axum::extract::Path(paths): axum::extract::Path<[String; $arity]>,
         ) -> Result<Json<ActionResult<Value>>, AppError> {
             let (doc_id, rest) = paths.split_first().expect("non-empty path tuple");
             let field_name = compose_field_path(rest);
+            let actor = require_session(session)?;
+            match cms_gate_document_read(&pool, Some(&actor), doc_id).await? {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let data = query_doc_fields_by_name(&pool, doc_id, &field_name).await?;
             let count = data.len() as i64;
             Ok(Json(ActionResult::legacy_success(
@@ -3072,7 +3126,7 @@ macro_rules! data_path_write_handlers {
 
 // ── 基座层（data/document/{id}，无路径段）写端点 ──
 
-/// POST data/document/{id}：o2server ActionCreateWithDocument —— 新增数据，
+/// POST data/document/{id}：ActionCreateWithDocument 契约 —— 新增数据，
 /// 仅填充不存在的字段 key（跳过已有）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3085,7 +3139,7 @@ pub async fn data_document_id_create(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Create).await
 }
 
-/// PUT data/document/{id}：o2server ActionUpdateWithDocument —— 更新数据
+/// PUT data/document/{id}：ActionUpdateWithDocument 契约 —— 更新数据
 /// （顶层 key 全量 upsert）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3098,7 +3152,7 @@ pub async fn data_document_id_update(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Update).await
 }
 
-/// DELETE data/document/{id}：o2server ActionDeleteWithDocument —— 删除文档数据。
+/// DELETE data/document/{id}：ActionDeleteWithDocument 契约 —— 删除文档数据。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_delete(
@@ -3296,7 +3350,7 @@ pub async fn data_document_id_array_data(
 }
 
 /// GET data/document/{id}/mockdeletetoget：DELETE data/document/{id} 的动词别名。
-/// o2server ActionDeleteWithDocument 语义：删除文档数据（字段行），而非文档实体本身；
+/// ActionDeleteWithDocument 语义：删除文档数据（字段行），而非文档实体本身；
 /// 需要会话且为文档编辑者（IDOR 门禁）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -3309,7 +3363,7 @@ pub async fn data_document_id_mockdeletetoget(
 }
 
 /// POST data/document/{id}/mockputtopost：PUT data/document/{id} 的动词别名
-/// （o2server ActionUpdateWithDocument）：顶层 key 全量 upsert 到文档数据字段。
+/// （ActionUpdateWithDocument）：顶层 key 全量 upsert 到文档数据字段。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_mockputtopost(
@@ -3321,12 +3375,23 @@ pub async fn data_document_id_mockputtopost(
     write_doc_fields_base(&pool, &session, &id, &body, FieldWriteMode::Update).await
 }
 
+/// GET data/document/{id}/{path0} —— 读单字段值（与宏族同口径）。
+///
+/// 同 `data_document_id`：先 `require_session`（匿名 401）再 `cms_gate_document_read`
+/// 按 id 判 ACL（不存在 → document not found 错误信封、非属主草稿 → 403）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn data_document_id_path0(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((doc_id, path0)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -6892,13 +6957,13 @@ pub async fn searchfilter_list_publish_filter_category_categoryId(
     .await
 }
 
-// ─── surface_appdict 家族（o2server AppDictAction / AppDictAnonymousAction 对齐）──
+// ─── surface_appdict 家族（AppDictAction / AppDictAnonymousAction 对齐）──
 //
-// o2server 语义：surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}[/{path0}.../]{data}
+// 既定语义：surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}[/{path0}.../]{data}
 // 是栏目级数据字典 JSON 树的读写。本端口用 x_cms_surface_appdict 行模型承载：
 // 每行 = (app_dict_flag, app_info_flag, path_levels TEXT[], data_value)。
 // 读端点按 path_levels 位置前缀精确匹配（返回子树行）；写端点按整路径精确匹配。
-// 动词别名（mockputtopost/mockdeletetoget）与主动词共用同一 handler，与 o2server
+// 动词别名（mockputtopost/mockdeletetoget）与主动词共用同一 handler，与既有契约
 // 复用同一 Action 的做法一致。
 
 fn appdict_row_to_value(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
@@ -7302,8 +7367,8 @@ pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_data(
 }
 
 /// PUT surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}：
-/// o2server ActionUpdate —— 更新字典根数据；POST .../mockputtopost 为其动词别名，
-/// 与 o2server ActionUpdateMockPutToPost 复用 ActionUpdate 一致。
+/// ActionUpdate 契约 —— 更新字典根数据；POST .../mockputtopost 为其动词别名，
+/// 与 ActionUpdateMockPutToPost 复用 ActionUpdate 一致。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_update(
@@ -7326,7 +7391,7 @@ pub async fn surface_appdict_appDictFlag_appInfo_appInfoFlag_update(
 }
 
 /// GET anonymous/surface/appdict/list/appInfo/{appInfoFlag}：
-/// o2server ActionListWithAppInfo —— 按栏目过滤字典列表。
+/// ActionListWithAppInfo 契约 —— 按栏目过滤字典列表。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_surface_appdict_list_appInfo_appInfoFlag(
@@ -7834,8 +7899,8 @@ pub async fn viewrecord_document_docId_has_view(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let count: i64 = row.map(|r| r.get("cnt")).unwrap_or(0);
-    // W12 收敛：对齐 o2server ActionQueryHasViewDocument 信封——Wo extends WrapBoolean，
-    // 键名为 `value`（非 `hasView`）。o2server 按 viewerName=当前用户 DN 计数；当前
+    // W12 收敛：对齐 ActionQueryHasViewDocument 信封——Wo extends WrapBoolean，
+    // 键名为 `value`（非 `hasView`）。按 viewerName=当前用户 DN 计数；当前
     // 种子无 x_cms_viewrecord 数据，双侧对任意 docId 均为 value:false，键名对齐即可闭合。
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(count > 0))]),
@@ -7951,7 +8016,7 @@ pub async fn image_resize_id_id_width_width_height_height(
     ))))
 }
 
-// STUB: export_app_info_app_info_flag - U2 收尾对齐：o2server GET /export/appInfo/{appInfoFlag}
+// STUB: export_app_info_app_info_flag - U2 收尾对齐：GET /export/appInfo/{appInfoFlag}
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn export_app_info_app_info_flag(
@@ -7960,7 +8025,7 @@ pub async fn export_app_info_app_info_flag(
     list_from_table_filtered_legacy(&pool, "x_cms_appinfo", "deleted_at IS NULL", &[]).await
 }
 
-// STUB: import_app_info_app_info_flag - U2 收尾对齐：o2server GET /import/appInfo/{appInfoFlag}
+// STUB: import_app_info_app_info_flag - U2 收尾对齐：GET /import/appInfo/{appInfoFlag}
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn import_app_info_app_info_flag(
@@ -7970,7 +8035,7 @@ pub async fn import_app_info_app_info_flag(
 }
 
 // ─── W12：CMS 导入（input）族 ───────────────────────────────────────────────
-// 对齐 o2server x_cms_assemble_control o2server/input（ActionCompare/Cover/Create/
+// 对齐 cms 域 input 契约（ActionCompare/Cover/Create/
 // PrepareCover/PrepareCreate）。WrapCms 载荷：{id, appName, appAlias, ...}。
 // 说明：x_cms_appinfo 无 appName 列，名称解析按 alias 承载（与既有
 // appinfo 处理器一致）；prepare 族完整导入对账逻辑属 CMS 导入子系统，
@@ -7994,7 +8059,7 @@ fn input_app_alias(body: &Value) -> Option<&str> {
         .filter(|s| !s.is_empty())
 }
 
-/// o2server BaseAction.getAppInfo 解析序：id → name → alias
+/// BaseAction.getAppInfo 解析序：id → name → alias
 async fn input_resolve_appinfo(
     client: &deadpool_postgres::Client,
     body: &Value,
@@ -8032,7 +8097,7 @@ async fn input_compare_impl(
     let client = shared::db::acquire(pool).await?;
     let existing = input_resolve_appinfo(&client, body).await?;
 
-    // o2server WrapCms 继承 JpaObject：id 缺省时自动生成唯一 token 并回显
+    // WrapCms 继承 JpaObject：id 缺省时自动生成唯一 token 并回显
     let echoed_id = input_app_id(body)
         .map(str::to_string)
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
@@ -8501,10 +8566,14 @@ pub async fn document_search(
 /// POST /queryview/search —— F2 断裂点修复：前端 SearchApp.vue:80、domainFacades.ts:500、
 /// mobile services/index.ts:417 均以 POST {key} 调用并读取信封 data.designList / data.viewList；
 /// 端点 URL 与请求/响应形状保持不变，数据来自真实表 x_process_surface / x_query_view。
+/// t88：信封只增不改 —— 在 designList/viewList 之外追加 docList（x_cms_data_document，
+/// 读门同 CMS_DOCUMENT_READ_ALLOWED_SQL）、processList（x_process_definition）、
+/// personList（x_org_person，只投影 id/name/category，绝不回 mobile/email）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn queryview_search(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(payload): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let key = payload
@@ -8576,9 +8645,182 @@ pub async fn queryview_search(
         })
         .collect();
 
+    // ── 文档 / 流程 / 组织三域投影（信封只增不改）────────────────────────────
+    // 匿名或空 key：三组一律空数组 —— 不 500、不 403，也不触碰这三张表。
+    let mut doc_list: Vec<Value> = Vec::new();
+    let mut process_list: Vec<Value> = Vec::new();
+    let mut person_list: Vec<Value> = Vec::new();
+    if let Some(sess) = opt_session(&session) {
+        if !key.is_empty() {
+            let person: Option<String> = Some(sess.person_unique.clone());
+            let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
+
+            // 文档域：正文只在 WHERE 里参与匹配，绝不投影到响应；读门与
+            // CMS_DOCUMENT_READ_ALLOWED_SQL 同口径（published 全员、draft 仅
+            // creator/author_id 本人、管理员全可读）。
+            let doc_rows = client
+                .query(
+                    "SELECT id, title, status, category_id FROM x_cms_data_document \
+                     WHERE deleted_at IS NULL AND (title ILIKE $1 OR content ILIKE $1) \
+                     AND (status = 'published' \
+                     OR ($2::text IS NOT NULL AND (creator = $2::text OR author_id = $2::text)) \
+                     OR $3::boolean) \
+                     ORDER BY create_time DESC LIMIT $4::bigint",
+                    &[&pattern, &person, &admin, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let doc_category_ids: Vec<String> = doc_rows
+                .iter()
+                .filter_map(|row| row.get::<_, Option<String>>("category_id"))
+                .filter(|id| !id.is_empty())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            let mut doc_category_names: HashMap<String, String> = HashMap::new();
+            if !doc_category_ids.is_empty() {
+                let column_rows = client
+                    .query(
+                        "SELECT id, name FROM x_cms_column WHERE id = ANY($1) AND deleted_at IS NULL",
+                        &[&doc_category_ids],
+                    )
+                    .await
+                    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+                for column in column_rows {
+                    doc_category_names.insert(
+                        column.get::<_, String>("id"),
+                        column.get::<_, Option<String>>("name").unwrap_or_default(),
+                    );
+                }
+            }
+            doc_list = doc_rows
+                .iter()
+                .map(|row| {
+                    let id = row.get::<_, String>("id");
+                    let title = row.get::<_, Option<String>>("title").unwrap_or_default();
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(id.clone())),
+                        // 标题为空时回退 id，避免搜索结果出现空行。
+                        (
+                            "title".to_string(),
+                            Value::String(if title.is_empty() { id } else { title }),
+                        ),
+                        (
+                            "status".to_string(),
+                            Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
+                        ),
+                        // x_cms_data_document 无 category 列，既有 category 键保持空串；
+                        // 新增 categoryName 由 category_id 批量解析 x_cms_column（t188）。
+                        ("category".to_string(), Value::String(String::new())),
+                        (
+                            "categoryName".to_string(),
+                            Value::String(
+                                doc_category_names
+                                    .get(&row.get::<_, Option<String>>("category_id").unwrap_or_default())
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            ),
+                        ),
+                    ]))
+                })
+                .collect();
+
+            // 流程域：category 是 x_process_definition 的真实列。
+            let process_rows = client
+                .query(
+                    "SELECT id, name, category FROM x_process_definition \
+                     WHERE deleted_at IS NULL AND name ILIKE $1 \
+                     ORDER BY create_time DESC LIMIT $2::bigint",
+                    &[&pattern, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            process_list = process_rows
+                .iter()
+                .map(|row| {
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                        (
+                            "name".to_string(),
+                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                        ),
+                        (
+                            "category".to_string(),
+                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                        ),
+                    ]))
+                })
+                .collect();
+
+            // 组织域：全公司可见面，只回 id/name/category(=unit_id)。mobile 仅参与
+            // 匹配、绝不投影；email 连查都不查 —— 避免 PII 进搜索结果。
+            let person_rows = client
+                .query(
+                    "SELECT id, name, COALESCE(unit_id, '') AS category FROM x_org_person \
+                     WHERE deleted_at IS NULL AND (name ILIKE $1 OR mobile ILIKE $1) \
+                     ORDER BY create_time DESC LIMIT $2::bigint",
+                    &[&pattern, &limit],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            let unit_ids: Vec<String> = person_rows
+                .iter()
+                .filter_map(|row| row.get::<_, Option<String>>("category"))
+                .filter(|id| !id.is_empty())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            let mut unit_names: HashMap<String, String> = HashMap::new();
+            if !unit_ids.is_empty() {
+                let unit_rows = client
+                    .query(
+                        "SELECT id, name FROM x_org_unit WHERE id = ANY($1) AND deleted_at IS NULL",
+                        &[&unit_ids],
+                    )
+                    .await
+                    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+                for unit in unit_rows {
+                    unit_names.insert(
+                        unit.get::<_, String>("id"),
+                        unit.get::<_, Option<String>>("name").unwrap_or_default(),
+                    );
+                }
+            }
+            person_list = person_rows
+                .iter()
+                .map(|row| {
+                    Value::Object(serde_json::Map::from_iter([
+                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
+                        (
+                            "name".to_string(),
+                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
+                        ),
+                        (
+                            "category".to_string(),
+                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                        ),
+                        // unitName：unit_id 批量解析 x_org_unit.name（软删/空 → 空串，t188）。
+                        (
+                            "unitName".to_string(),
+                            Value::String(
+                                unit_names
+                                    .get(&row.get::<_, Option<String>>("category").unwrap_or_default())
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            ),
+                        ),
+                    ]))
+                })
+                .collect();
+        }
+    }
+
     let data = Value::Object(serde_json::Map::from_iter([
         ("designList".to_string(), Value::Array(design_list)),
         ("viewList".to_string(), Value::Array(view_list)),
+        ("docList".to_string(), Value::Array(doc_list)),
+        ("processList".to_string(), Value::Array(process_list)),
+        ("personList".to_string(), Value::Array(person_list)),
     ]));
     Ok(Json(ActionResult::success(data)))
 }
@@ -8628,7 +8870,7 @@ pub async fn queryview_flag_definition(
 }
 
 // ════════════════════════════════════════════════════════════════════
-// plan002 U2 — o2server 对齐缺口端点（对照 o2server 静态提取全集补齐）
+// plan002 U2 — 契约对齐缺口端点（对照静态提取全集补齐）
 //
 // 表全部沿用既有 CMS 表；migration 064 幂等补两列：
 //   x_cms_data_document.is_top / x_cms_appinfo.config
@@ -8863,8 +9105,21 @@ pub async fn document_u2_get(
     let session = require_session(session)?;
     let caller = session.person_unique.clone();
     let admin = shared::middleware::is_admin(&pool, &caller).await;
-    let doc = match get_by_id(&pool, "x_cms_data_document", &id).await? {
-        Some(doc) => doc,
+    // 栏目名投影：category_id 指向栏目页维护的 x_cms_column（软删行不参与解析），
+    // 解析不到给空串，绝不回退裸 id；既有键由 d.* 原样保留。
+    let client = shared::db::acquire(&pool).await?;
+    let doc = match client
+        .query_opt(
+            "SELECT d.*, COALESCE(c.name, '') AS category_name \
+             FROM x_cms_data_document d \
+             LEFT JOIN x_cms_column c ON c.id = d.category_id AND c.deleted_at IS NULL \
+             WHERE d.id = $1 AND d.deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    {
+        Some(row) => row_to_json(&row),
         None => return Ok(Json(ActionResult::error("document not found"))),
     };
     let text_field = |key: &str| {
@@ -8912,24 +9167,26 @@ pub async fn document_u2_list_mine(
     }
 
     let mut binds: Vec<String> = Vec::new();
-    let mut clauses = vec!["deleted_at IS NULL".to_string()];
+    // 列名统一带 d. 前缀：行查询 LEFT JOIN x_cms_column 后，status/creator/create_time
+    // 等列在两张表同名，不加限定会歧义；COUNT 查询同样用 d 别名保持同一谓词。
+    let mut clauses = vec!["d.deleted_at IS NULL".to_string()];
     if !admin {
         binds.push(caller);
         let n = binds.len();
         clauses.push(format!(
-            "(status = 'published' OR creator = ${n} OR author_id = ${n})"
+            "(d.status = 'published' OR d.creator = ${n} OR d.author_id = ${n})"
         ));
     }
     if let Some(keyword) = params.get("keyword").filter(|v| !v.is_empty()) {
         binds.push(format!("%{keyword}%"));
-        clauses.push(format!("title ILIKE ${}", binds.len()));
+        clauses.push(format!("d.title ILIKE ${}", binds.len()));
     }
     if let Some(status) = params
         .get("status")
         .filter(|v| !v.is_empty() && v.as_str() != "all")
     {
         binds.push(status.clone());
-        clauses.push(format!("status = ${}", binds.len()));
+        clauses.push(format!("d.status = ${}", binds.len()));
     }
     let where_sql = clauses.join(" AND ");
     let filter_refs: Vec<&(dyn ToSql + Sync)> = binds.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
@@ -8937,7 +9194,7 @@ pub async fn document_u2_list_mine(
     let client = shared::db::acquire(&pool).await?;
     let total: i64 = client
         .query_one(
-            &format!("SELECT COUNT(*) FROM x_cms_data_document WHERE {where_sql}"),
+            &format!("SELECT COUNT(*) FROM x_cms_data_document d WHERE {where_sql}"),
             &filter_refs,
         )
         .await
@@ -8950,10 +9207,13 @@ pub async fn document_u2_list_mine(
     row_refs.push(&limit);
     row_refs.push(&offset_param);
     let sql = format!(
-        "SELECT id, app_id, category_id, title, creator, status, \
-         create_time::text AS create_time, publish_time::text AS publish_time \
-         FROM x_cms_data_document WHERE {where_sql} \
-         ORDER BY create_time DESC NULLS LAST, id LIMIT ${} OFFSET ${}",
+        "SELECT d.id, d.app_id, d.category_id, d.title, d.creator, d.status, \
+         d.create_time::text AS create_time, d.publish_time::text AS publish_time, \
+         COALESCE(c.name, '') AS category_name \
+         FROM x_cms_data_document d \
+         LEFT JOIN x_cms_column c ON c.id = d.category_id AND c.deleted_at IS NULL \
+         WHERE {where_sql} \
+         ORDER BY d.create_time DESC NULLS LAST, d.id LIMIT ${} OFFSET ${}",
         binds.len() + 1,
         binds.len() + 2
     );
@@ -8975,6 +9235,7 @@ pub async fn document_u2_list_mine(
                 ("status".to_string(), pick("status")),
                 ("create_time".to_string(), pick("create_time")),
                 ("publish_time".to_string(), pick("publish_time")),
+                ("category_name".to_string(), pick("category_name")),
             ]))
         })
         .collect();
@@ -9155,6 +9416,13 @@ async fn document_u2_status_response(
 /// 文档写操作审计日志：x_cms_log 的唯一生产入口（/log/list 只读消费）。
 ///
 /// doc_id 取文档 id，person 取会话身份，level/type/detail 由调用点按动作给出；
+/// app_id/category_id 由 doc_id 从 x_cms_data_document 读取后一并写入：
+/// 单点采集，全部调用点自动覆盖，调用点无需重复取值。
+/// ip_address 暂留空：可用的客户端 IP 提取只在
+/// shared::middleware::security::client_ip（&Request、pub(crate)、依赖
+/// TRUSTED_PROXY_IPS 白名单）里，cms handler 没有 request 上下文；直接写 socket
+/// 对端地址会在反代后记成代理地址而不是真实客户端。待反代/网关补齐 XFF 白名单、
+/// shared 把解析后的客户端 IP 透出（如请求扩展）后再接，当前不写、不造值。
 /// 写入失败必须上抛（不许吞错），避免「操作成功但没有审计」的静默缺口。
 async fn write_operation_log(
     pool: &Pool,
@@ -9165,11 +9433,36 @@ async fn write_operation_log(
     detail: &str,
 ) -> Result<(), AppError> {
     let client = shared::db::acquire(pool).await?;
+    // 分两条语句而不是在 INSERT 里复用 $1 做标量子查询：x_cms_log.doc_id 与
+    // x_cms_data_document.id 两处上下文会把 $1 推导成不同类型（实测
+    // "inconsistent types deduced for parameter $1: text versus character varying"）。
+    // 审计写入量很小，多一次往返换来与列类型无关的稳定行为。
+    let document = client
+        .query_opt(
+            "SELECT app_id, category_id FROM x_cms_data_document WHERE id = $1",
+            &[&doc_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let app_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("app_id"));
+    let category_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("category_id"));
     client
         .execute(
-            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail) \
-             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5)",
-            &[&doc_id, &person, &level, &operation_type, &detail],
+            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail, app_id, category_id) \
+             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7)",
+            &[
+                &doc_id,
+                &person,
+                &level,
+                &operation_type,
+                &detail,
+                &app_id,
+                &category_id,
+            ],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -11069,7 +11362,7 @@ pub async fn designer_u2_search(
     ))))
 }
 
-// ═══ plan002 U2 冲刺收尾（重试批次，U3）：o2server 对齐缺口端点 ═════════════════
+// ═══ plan002 U2 冲刺收尾（重试批次，U3）：契约对齐缺口端点 ═════════════════
 // 覆盖剩余缺口：document 管理面（batch/filter/draft/cipher/control/publish）、
 // file/fileinfo 规范路径、design/appdict CRUD、permission save 家族、review 搜索、
 // viewrecord unread、comment commend、correlation create/update、categoryinfo
@@ -12130,7 +12423,50 @@ pub async fn document_filter_paging_manager_u3(
     u2_require_admin(&pool, &session).await?;
     let (where_clause, params) = document_filter_where(body);
     let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await
+    let Json(mut result) =
+        list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await?;
+    // 栏目名投影：SELECT * 行里只有 category_id，这里批量解析 x_cms_column 注入
+    // category_name（只增键、既有键逐字不变）。软删栏目 / 空 id / 解析不到一律空串，
+    // 绝不回退裸 category_id（t164：审核列表「栏目」列直出 UUID）。
+    if let Some(Value::Array(rows)) = result.data.as_mut() {
+        let ids: Vec<String> = rows
+            .iter()
+            .filter_map(|row| row.get("category_id").and_then(Value::as_str))
+            .filter(|id| !id.is_empty())
+            .map(str::to_string)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let mut names: HashMap<String, String> = HashMap::new();
+        if !ids.is_empty() {
+            let client = shared::db::acquire(&pool).await?;
+            let column_rows = client
+                .query(
+                    "SELECT id, name FROM x_cms_column WHERE id = ANY($1) AND deleted_at IS NULL",
+                    &[&ids],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            for column in column_rows {
+                names.insert(
+                    column.get::<_, String>("id"),
+                    column.get::<_, Option<String>>("name").unwrap_or_default(),
+                );
+            }
+        }
+        for row in rows.iter_mut() {
+            if let Some(object) = row.as_object_mut() {
+                let name = object
+                    .get("category_id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| names.get(id))
+                    .cloned()
+                    .unwrap_or_default();
+                object.insert("category_name".to_string(), Value::String(name));
+            }
+        }
+    }
+    Ok(Json(result))
 }
 
 #[axum::debug_handler]
@@ -12186,15 +12522,15 @@ pub async fn document_notify_u3(
         U2Gate::NotFound => Ok(Json(ActionResult::error("document not found"))),
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
-            let client = shared::db::acquire(&pool).await?;
-            client
-                .execute(
-                    "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail) \
-                     VALUES (gen_random_uuid()::text, $1, $2, 'info', 'notify', 'publish notify')",
-                    &[&id, &session.person_unique],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            write_operation_log(
+                &pool,
+                &id,
+                &session.person_unique,
+                "info",
+                "notify",
+                "publish notify",
+            )
+            .await?;
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::from_iter([
                     ("id".to_string(), Value::String(id)),

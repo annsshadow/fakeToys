@@ -13,7 +13,7 @@ topic: oa4rust-comprehensive-advancement
 
 ## Problem Frame
 
-O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定在 Java 生态。oa4rust 项目已将全部 55 个 Java 模块映射为 81 个 Rust crate，编译通过且测试通过。目前全部 81 个 crate 已注册到 workspace 并在 `main.rs` 中挂载路由（7,618 个路由注册）。其中 73 个 crate 已完成真实化，handler 中包含 PostgreSQL 真实查询；剩余 8 个 crate（`ai`、`ai_core_entity`、`cms_express`、`correlation_core_entity`、`file_core_entity`、`organization_core_entity`、`program_center_core_entity`、`query_express`）已注册路由但 handler 中完全没有 PostgreSQL 查询调用，需从零实现真实业务逻辑。团队无法在 Rust 后端上推进这些模块的实际工作，迁移停滞的代价是持续维护 Java 运行时和技术栈锁定。本次迁移要求剩余 8 个 crate 的每一个端点都必须实现真实业务逻辑，无任何桩代码残留。
+OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定在 Java 生态。oa4rust 项目已将全部 55 个 Java 模块映射为 81 个 Rust crate，编译通过且测试通过。目前全部 81 个 crate 已注册到 workspace 并在 `main.rs` 中挂载路由（7,618 个路由注册）。其中 73 个 crate 已完成真实化，handler 中包含 PostgreSQL 真实查询；剩余 8 个 crate（`ai`、`ai_core_entity`、`cms_express`、`correlation_core_entity`、`file_core_entity`、`organization_core_entity`、`program_center_core_entity`、`query_express`）已注册路由但 handler 中完全没有 PostgreSQL 查询调用，需从零实现真实业务逻辑。团队无法在 Rust 后端上推进这些模块的实际工作，迁移停滞的代价是持续维护 Java 运行时和技术栈锁定。本次迁移要求剩余 8 个 crate 的每一个端点都必须实现真实业务逻辑，无任何桩代码残留。
 
 ---
 
@@ -90,7 +90,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - R48. 会话令牌必须加密签名、设置短期过期时间；刷新令牌必须安全存储（HttpOnly、Secure cookies）；令牌在刷新时必须轮换；登出时立即失效；禁止使用 localStorage 存储令牌
 
 **迁移策略**
-- R49. 沿用 Strangler Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
+- R49. 沿用 渐进替换 Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
 - R50. 迁移进度通过 `docs/brainstorms/oa4rust-migration-status-2026-08-08.md` 模块跟踪清单持续反映，每个模块标记为待迁移 / 迁移中 / 已完成
 - R51. 必须制定回滚计划：定义触发回滚的条件（数据损坏、性能下降超过阈值等）、回滚流程（切回 Java）、以及用于即时切换的特性开关
 - R52. 双轨运行期间必须进行数据库访问模式分析：记录事务隔离级别、识别并发写入风险、对正在迁移的表实施数据校验或禁用 Java 写入
@@ -130,11 +130,11 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 
 ## Scope Boundaries
 
-- 原则上不修改前端 `o2web` 的代码，仅通过 URL 前缀路由适配后端切换。若后端响应格式调整导致前端展示异常，允许在文档化并经前端团队确认后实施最小化前端适配，但核心业务逻辑和页面代码不得迁移
+- 原则上不修改前端 `legacy-web` 的代码，仅通过 URL 前缀路由适配后端切换。若后端响应格式调整导致前端展示异常，允许在文档化并经前端团队确认后实施最小化前端适配，但核心业务逻辑和页面代码不得迁移
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行
 - 不包含 Rust 性能压测或与 Java 的基准对比
-- 不迁移 `o2web` 前端核心代码，该部分保持现状
+- 不迁移 `legacy-web` 前端核心代码，该部分保持现状
 - Java 服务的永久下线脚本属于后续阶段，但必须制定迁移期间的 rollback 程序和特性开关，确保出现问题时可快速切回 Java
 - 不进行数据库 schema 变更或迁移脚本编写（沿用现有计划中的 schema）
 - 全部 81 个 crate 的桩代码必须在真实化阶段全部清除，不允许任何 crate 以桩代码状态进入生产
@@ -150,7 +150,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - **功能等效而非行为一致**：Rust 端点功能上与 Java 等效即可，允许在保持前端契约的前提下修复错误、简化逻辑和改进性能，建立行为兼容性测试套件而非逐字节一致性检查
 - **前端容忍度**：允许存在少量无法避免的前端调整（如字段排序、错误消息格式），文档化这些例外，并尽早让前端团队参与验收测试
 - **Rust 为唯一技术选项**：无替代方案（Go 等），迁移必须使用 Rust
-- **沿用 Strangler Fig 迁移策略**：双轨运行、按模块切换、灰度验证，已在前期计划中验证
+- **沿用 渐进替换 Fig 迁移策略**：双轨运行、按模块切换、灰度验证，已在前期计划中验证
 - **端点契约对齐**：每个 Rust 端点的请求/响应格式、字段名、类型、分页/游标/排序语义必须与对应 Java JAX-RS 端点保持一致，确保前端零改动
 - **剩余 8 个 crate 按依赖关系排序**：先实现 `organization_core_entity`（组织实体是其他模块的基础），再实现 `file_core_entity`，最后处理 `ai`/`ai_core_entity`、`cms_express`、`correlation_core_entity`、`program_center_core_entity`、`query_express` 等复杂模块
 - **职责边界明确**：`organization_core_entity` 需与 `control` 和 `organization_assemble_control` 明确边界；`file_core_entity` 需与 `file` 和 `file_assemble_control` 明确边界，避免功能重复
@@ -168,7 +168,7 @@ O2OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定
 - 已包含真实 PostgreSQL 查询代码的 crate 的真实查询逻辑可被复用，无需完全重写
 - 每个 Java JAX-RS 端点的业务逻辑可被独立还原，无需依赖 Java 侧实时运行
 - 全部 81 个 crate 的数据库表 schema 可通过现有迁移脚本或增量迁移补齐
-- 前端 `o2web` 的 `action.js` 对 `ActionResult<T>` 9 字段 JSON 结构的解析逻辑在 Rust 侧完全兼容
+- 前端 `legacy-web` 的 `action.js` 对 `ActionResult<T>` 9 字段 JSON 结构的解析逻辑在 Rust 侧完全兼容
 - 团队具备足够的 Rust 开发能力和人员配置，能够在合理时间内完成剩余 8 个 crate 的真实化工作
 - 并行运行期间数据库事务隔离级别足以防止 Rust 与 Java 之间的数据竞争
 

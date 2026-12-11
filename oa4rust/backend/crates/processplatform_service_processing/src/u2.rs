@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! plan002 U2 收尾：对齐 o2server x_processplatform_service_processing o2server/** 契约。
+//! plan002 U2 收尾：对齐 x_processplatform_service_processing 契约。
 //!
-//! 权威端点清单：docs/audits/o2server-endpoint-inventory.json 中
+//! 权威端点清单：docs/audits 下的端点清单 JSON 中
 //! x_processplatform_service_processing（127 动词注解 / 121 唯一端点，剥注释口径）。
 //! 本模块按 `{war}/<类路径>/<方法路径>` 形状补齐缺口路由；前缀沿用本 crate 惯例
 //! /processplatform/service/processing。既有契约形状一致的端点保持不动。
@@ -435,7 +435,7 @@ async fn data_put_whole(pool: &Pool, scope: &str, bundle: &str, body: Value) -> 
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }
 
-/// POST 语义：仅创建；已存在报错（o2server ExceptionDataAlreadyExist）
+/// POST 语义：仅创建；已存在报错（ExceptionDataAlreadyExist）
 async fn data_create_whole(
     pool: &Pool,
     scope: &str,
@@ -486,7 +486,7 @@ async fn data_update_whole(pool: &Pool, scope: &str, bundle: &str, body: Value) 
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }
 
-/// 单键写入：create 要求键不存在、update 要求键已存在（o2server parent/already-exist 异常语义）
+/// 单键写入：create 要求键不存在、update 要求键已存在（parent/already-exist 异常语义）
 async fn data_set_key(
     pool: &Pool,
     scope: &str,
@@ -1026,6 +1026,46 @@ async fn read_exists(
     Ok(n > 0)
 }
 
+/// t178：把抄送请求里的收件人归一化成登录账号（auth_person.unique_id）。
+///
+/// 前端搜索框可能给出两种身份：登录账号本身，或组织人员 id（x_org_person.id）。
+/// 读端 x_read.person 按登录账号过滤，写端不归一化就会静默丢数据。比较口径与
+/// is_admin / 会话一致：精确相等，不做大小写折叠。两跳都解析不到返回 None，
+/// 由调用方放进 unresolvedList，不写库。
+async fn resolve_read_person(client: &Client, value: &str) -> Result<Option<String>, AppError> {
+    let login = client
+        .query_opt(
+            "SELECT unique_id FROM auth_person WHERE unique_id = $1",
+            &[&value.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(row) = login {
+        return Ok(Some(row.get("unique_id")));
+    }
+    let mapped = client
+        .query_opt(
+            "SELECT person FROM x_org_person WHERE id = $1 AND deleted_at IS NULL",
+            &[&value.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|row| row.get::<_, Option<String>>("person"))
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty());
+    let Some(mapped) = mapped else {
+        return Ok(None);
+    };
+    let login = client
+        .query_opt(
+            "SELECT unique_id FROM auth_person WHERE unique_id = $1",
+            &[&mapped],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(login.map(|row| row.get("unique_id")))
+}
+
 async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_table: &str) -> H {
     let mut persons = body_str_list(&body, &["personList", "persons"]);
     if persons.is_empty() {
@@ -1041,7 +1081,13 @@ async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_t
     }
     let mut created = Vec::new();
     let mut skipped = Vec::new();
-    for person in persons {
+    let mut unresolved = Vec::new();
+    for raw in persons {
+        // t178：先归一化成登录账号再判重（顺序不能反，否则同一人换个 id 形态会重复写入）。
+        let Some(person) = resolve_read_person(&client, &raw).await? else {
+            unresolved.push(json!({ "id": raw, "reason": "该人员未关联登录账号" }));
+            continue;
+        };
         if read_exists(&client, bundle, &person, scope).await? {
             skipped.push(person);
             continue;
@@ -1056,7 +1102,7 @@ async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_t
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         created.push(json!({ "id": id, "person": person }));
     }
-    ok(json!({ "value": true, "createdList": created, "existList": skipped }))
+    ok(json!({ "value": true, "createdList": created, "existList": skipped, "unresolvedList": unresolved }))
 }
 
 /// POST read/work/{workId}
@@ -1377,7 +1423,7 @@ pub async fn record_edit(
     ok(row_to_json(&row))
 }
 
-/// DELETE record/{id}：物理删除（o2server Record delete 语义）
+/// DELETE record/{id}：物理删除（Record delete 语义）
 #[allow(non_snake_case)]
 pub async fn record_delete(
     pool: Extension<Pool>,
@@ -2346,7 +2392,7 @@ pub async fn work_edit(
     ok(row_to_json(&row))
 }
 
-/// DELETE work/{id}：物理删除工作及其任务（o2server delete 级联语义，事务内执行）
+/// DELETE work/{id}：物理删除工作及其任务（delete 级联语义，事务内执行）
 #[allow(non_snake_case)]
 pub async fn work_delete(
     pool: Extension<Pool>,
@@ -2392,7 +2438,7 @@ pub async fn work_delete(
     ok(json!({ "id": id, "value": true }))
 }
 
-/// DELETE work/{id}/draft：删除该工作的全部草稿；无草稿报错（o2server ExceptionDeleteDraft）
+/// DELETE work/{id}/draft：删除该工作的全部草稿；无草稿报错（ExceptionDeleteDraft）
 #[allow(non_snake_case)]
 pub async fn work_draft_delete(
     pool: Extension<Pool>,
@@ -2537,7 +2583,7 @@ pub async fn work_processing_signal(
     let tx = client.transaction().await?;
     let row = tx
         .query_opt(
-            "SELECT id, person FROM x_task \
+            "SELECT id, person, task_status FROM x_task \
              WHERE work = $1 AND activity_token = $2 AND deleted_at IS NULL FOR UPDATE",
             &[&id, &activity_token],
         )
@@ -2548,6 +2594,9 @@ pub async fn work_processing_signal(
     };
     let task_id: String = row.get("id");
     let assignee = opt_str(&row, "person");
+    // 投影幂等：只对「此前未完成」的任务落已办行。重复打信号仍然照旧刷新状态与写 signal 记录
+    // （既有语义不动），但不会给同一任务插第二行 pp_c_taskcompleted（该表索引全非唯一）。
+    let was_completed = opt_str(&row, "task_status") == "completed";
     u4_require_actor_of(&pool.0, &session, Some(&assignee)).await?;
     tx.execute(
         "UPDATE x_task SET task_status = 'completed', end_time = NOW() WHERE id = $1",
@@ -2555,6 +2604,22 @@ pub async fn work_processing_signal(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t113：完成信号同样是审批完成的一种，必须补已办投影 —— 否则这条路径完成的
+    // 任务在「已办」列表里缺席，surface 的撤回门禁（按 xjob + xperson 查该表）随之失效。
+    if !was_completed {
+        let completed_time = chrono::Local::now()
+            .naive_local()
+            .format("%Y-%m-%d %H:%M:%S")
+            .to_string();
+        crate::insert_taskcompleted_projection(
+            &tx,
+            &task_id,
+            &session.person_unique,
+            &completed_time,
+            "completed",
+        )
+        .await?;
+    }
     record_insert_tx(
         &tx,
         &id,

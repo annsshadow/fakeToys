@@ -24,19 +24,28 @@
           <dt>任务 ID</dt><dd>{{ taskId }}</dd>
           <dt>标题</dt><dd>{{ displayTaskTitle(basic.title) }}</dd>
           <dt>当前环节</dt><dd>{{ displayActivity(basic.activity) }}</dd>
-          <dt>处理人</dt><dd>{{ basic.person ?? '—' }}</dd>
+          <dt>处理人</dt><dd data-testid="task-person">{{ displayPerson(basic.person) }}</dd>
           <dt>任务状态</dt>
-          <dd>
-            <template v-if="basic.task_status">
-              <StatusTag :status="String(basic.task_status)" />
-              <span class="raw-token">{{ basic.task_status }}</span>
-            </template>
+          <dd data-testid="task-status">
+            <StatusTag
+              v-if="basic.task_status"
+              :status="String(basic.task_status)"
+              :label-map="TASK_STATUS_LABELS"
+              :tone-map="TASK_STATUS_TONES"
+            />
             <template v-else>—</template>
           </dd>
-          <dt>开始时间</dt><dd>{{ basic.start_time ?? '—' }}</dd>
-          <dt>截止时间</dt><dd>{{ basic.end_time ?? '—' }}</dd>
+          <dt>开始时间</dt><dd data-testid="task-start-time">{{ displayDateTime(basic.start_time) }}</dd>
+          <dt>截止时间</dt><dd data-testid="task-due-time">{{ displayDateTime(basic.due_time) }}</dd>
+          <template v-if="taskCompleted">
+            <dt>完成时间</dt><dd data-testid="task-completed-time"><span data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</span></dd>
+          </template>
+          <template v-else-if="basic.end_time">
+            <dt>结束时间</dt><dd data-testid="task-end-time">{{ displayDateTime(basic.end_time) }}</dd>
+          </template>
           <dt>工作编号</dt><dd>{{ basic.work ?? '—' }}</dd>
         </dl>
+        <p v-if="displayDateTime(basic.due_time) === '—'" class="detail-note" role="note" data-testid="task-due-note">任务未设置截止时间；完成后显示的是完成时间。</p>
       </section>
 
       <section class="o2-card detail-section" data-testid="task-form-attachments">
@@ -46,8 +55,9 @@
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
-            <input v-model="formValues[field.key]" :aria-label="field.label" />
+            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="!actionable" />
           </label>
+          <p v-if="!actionable" class="detail-note" role="note" data-testid="task-form-readonly-note">任务不可办理时表单为只读展示。</p>
         </form>
         <p v-else class="state">该任务暂无结构化表单字段，审批动作仍可提交处理意见。</p>
         <h3>附件</h3>
@@ -65,7 +75,16 @@
         <h2>流转记录</h2>
         <p v-if="flowLogs.length === 0" class="state">暂无流转记录</p>
         <ol v-else class="flow-log">
-          <li v-for="(row, i) in flowLogs" :key="i">{{ flowText(row) }}</li>
+          <li v-for="(row, i) in flowLogs" :key="i" class="flow-row" data-testid="flow-log-row" :title="flowText(row)">
+            <span class="flow-index">{{ i + 1 }}.</span>
+            <span class="flow-action">{{ flowAction(row) }}</span>
+            <span class="flow-person">办理人：{{ displayPerson(row.person) }}</span>
+            <span class="flow-time">
+              <time v-if="row.createTime" :datetime="String(row.createTime)">{{ flowTime(row) }}</time>
+              <template v-else>时间未知</template>
+            </span>
+            <span v-if="flowContent(row)" class="flow-content">意见：{{ flowContent(row) }}</span>
+          </li>
         </ol>
       </section>
 
@@ -74,9 +93,10 @@
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
         <p v-if="actionError" class="state error-state" role="alert">{{ actionError }}</p>
+        <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
-          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting" @click="submit('reject')">驳回</button>
-          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting" @click="submit('approve')">审批通过</button>
+          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
+          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
         </div>
       </section>
     </template>
@@ -89,7 +109,10 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { StatusTag } from '@oa4rust/ui'
+import { formatBusinessDateTime } from '../utils/date'
+import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
+import { TASK_STATUS_LABELS, TASK_STATUS_TONES, isTaskStatusActionable, taskStatusBlockReason } from '../utils/taskStatus'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
@@ -118,6 +141,21 @@ function asRows(value: unknown): Record<string, unknown>[] {
 const basic = computed<Record<string, unknown>>(() => query.data.value ?? {})
 const workId = computed(() => String(basic.value.work || basic.value.workId || basic.value.id || taskId.value))
 const loadError = computed(() => (query.error.value as Error | null)?.message ?? '')
+const actionable = computed(() => isTaskStatusActionable(basic.value.task_status))
+const blockReason = computed(() => (actionable.value ? '' : taskStatusBlockReason(basic.value.task_status)))
+/** 已完成任务的 end_time 是完成时间：追加「完成时间」行，原「截止时间」行按契约保留。 */
+const taskCompleted = computed(() => String(basic.value.task_status ?? '').trim().toLowerCase() === 'completed')
+
+/** 处理人空值（含空串）统一占位，不留空行。 */
+function displayPerson(person: unknown): string {
+  return String(person ?? '').trim() || '—'
+}
+
+/** 服务端时间可能带秒/微秒：业务时间统一截到分（YYYY-MM-DD HH:mm），空值占位。 */
+function displayDateTime(value: unknown): string {
+  const text = String(value ?? '').trim()
+  return text ? formatBusinessDateTime(text) : '—'
+}
 
 /** 活动 token → 可读名：已知 token 中文化，未登记的 token 原样保留，别把真实活动名吞掉。 */
 const ACTIVITY_LABELS: Record<string, string> = { start: '起始环节', end: '结束环节' }
@@ -137,17 +175,34 @@ function displayTaskTitle(title: unknown): string {
   return displayTodoTitle(stripped, undefined, '新审批')
 }
 
-const formFields = computed<Array<{ key: string; label: string }>>(() => {
+/** 表单值 → 可编辑文本：布尔/数字走 String()；null/undefined 视为无值（不把字面量 "null" 回写）；对象/数组不进入表单。 */
+function formValueText(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return ''
+  return String(value)
+}
+const formFields = computed<Array<{ key: string; label: string; value: string }>>(() => {
   const raw = basic.value.formData ?? basic.value.form ?? basic.value.data
   if (!raw || typeof raw !== 'object') return []
   return Object.entries(raw as Record<string, unknown>)
     .filter(([, value]) => typeof value !== 'object' || value === null)
-    .map(([key]) => ({ key, label: key }))
+    .map(([key, value]) => ({ key, label: formFieldLabel(key), value: formValueText(value) }))
 })
 const formValues = reactive<Record<string, string>>({})
+/** 加载时的字段值基线：提交时只回写与基线不同的键，避免把未改动的值再写一遍。 */
+const formBaseline = reactive<Record<string, string>>({})
 watch(formFields, (fields) => {
-  for (const field of fields) if (!(field.key in formValues)) formValues[field.key] = ''
+  for (const field of fields) {
+    if (!(field.key in formValues)) formValues[field.key] = field.value
+    if (!(field.key in formBaseline)) formBaseline[field.key] = field.value
+  }
 }, { immediate: true })
+/** 用户真正改过的键：与加载基线不同才算脏，未改动返回空对象。 */
+function dirtyFormValues(): Record<string, string> {
+  const changed: Record<string, string> = {}
+  for (const [key, value] of Object.entries(formValues)) if (value !== formBaseline[key]) changed[key] = value
+  return changed
+}
 const formLoading = computed(() => query.isLoading.value)
 const formError = computed(() => loadError.value)
 
@@ -181,21 +236,44 @@ function fileUrl(file: Record<string, unknown>): string {
     return ''
   }
 }
+/** 流转行摘要（悬浮提示）：动作（缺省环节名，再缺省标题）· 办理人；空值占位。 */
 function flowText(row: Record<string, unknown>): string {
-  if (row.title) return displayTaskTitle(row.title)
-  const raw = String(row.activityName || row.person || row.activity || '')
-  return raw ? displayActivity(raw) : '—'
+  const head = String(row.action || row.activityName || row.title || row.activity || '').trim()
+  const who = String(row.person || '').trim()
+  return [head, who].filter(Boolean).join(' · ') || '—'
+}
+/** 流转行动作：后端 action 已中文化；缺省用环节名，两者皆空才回落标题。 */
+function flowAction(row: Record<string, unknown>): string {
+  const action = String(row.action ?? '').trim()
+  if (action) return action
+  const activity = String(row.activityName || row.activity || '').trim()
+  if (activity) return displayActivity(activity)
+  const title = String(row.title ?? '').trim()
+  return title ? displayTaskTitle(title) : '动作未知'
+}
+/** 流转行时间：服务端时间截到分钟；缺值如实说未知，不伪造时间。 */
+function flowTime(row: Record<string, unknown>): string {
+  const raw = String(row.createTime ?? '').trim()
+  return raw ? formatBusinessDateTime(raw) : '时间未知'
+}
+/** 流转行意见：后端 content 原文；空值返回空串，模板据此整段隐藏。 */
+function flowContent(row: Record<string, unknown>): string {
+  return String(row.content ?? '').trim()
 }
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
   if (!taskId.value || submitting.value) return
+  if (!actionable.value) {
+    actionError.value = blockReason.value
+    return
+  }
   submitting.value = true
   actionError.value = ''
   const payload = { opinion: opinion.value }
   try {
     if (action === 'approve') requireSuccess(await approvalTaskService.approveTask(taskId.value, payload))
     else requireSuccess(await approvalTaskService.rejectTask(taskId.value, payload))
-    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
+    await saveChangedFormValues()
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
@@ -204,6 +282,21 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     actionError.value = describeFailure('提交失败', error)
   } finally {
     submitting.value = false
+  }
+}
+
+/**
+ * 只回写脏字段：先把 formValues 临时收窄为脏键、复用既有回写调用，再恢复界面状态；
+ * 无改动时完全跳过 saveFormData。
+ */
+async function saveChangedFormValues(): Promise<void> {
+  const snapshot = { ...formValues }
+  const changed = dirtyFormValues()
+  for (const key of Object.keys(formValues)) if (!(key in changed)) delete formValues[key]
+  try {
+    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
+  } finally {
+    Object.assign(formValues, snapshot)
   }
 }
 
@@ -217,6 +310,11 @@ function reload(): void {
 .approval-detail { display: flex; flex-direction: column; gap: var(--space-4); max-width: 1180px; }
 .opinion { box-sizing: border-box; width: 100%; min-height: 84px; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); resize: vertical; }
 .opinion:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
-/* 中文状态标签旁的原始枚举：保留可追踪的原值，视觉上弱化。 */
-.raw-token { margin-left: 6px; color: var(--ink-muted); font-size: var(--font-size-sm); }
+/* 不可办理状态的原因提示：与错误态区分，用告警色。 */
+.blocked-note { color: var(--color-warning); }
+/* 流转行：四要素在同一行内可换行；意见独占一行以便长文本阅读。 */
+.flow-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.flow-index { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.flow-content { flex-basis: 100%; color: var(--ink-secondary); }
+.detail-note { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 </style>

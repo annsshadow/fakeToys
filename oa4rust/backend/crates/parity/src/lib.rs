@@ -12,7 +12,7 @@
 //! ## How it works
 //!
 //! The Python script `scripts/generate_parity_tests.py` reads
-//! `docs/audits/o2server-parity-report.json`, scans each Rust crate for
+//! `docs/audits/interface-alignment-report.json`, scans each Rust crate for
 //! `.route("...", get(...))` registrations, and writes
 //! `crates/parity/src/generated_tests.rs`.  That file is
 //! `include!`-ed into the `generated_tests` module below, so it is compiled
