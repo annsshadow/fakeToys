@@ -166,7 +166,7 @@ A2 开放问题的取证结果见 §二.7（注册表 Public 与中间件兜底�
 | A3-N9 | 中 | `personal_extend/personal.rs:328/343/359` 经 `shared/crud.rs:35/76/115` | **任意用户创建/覆写/软删他人 `x_person_face` 生物特征行**；`CrudSpec` 通用写本身无 owner 谓词，波及 11 个 crate | 未复核（危害最大的一条通用面，优先级高） | `CrudSpec` 增 owner 列或 face 写 `require_admin` |
 | A3-N10 | 中 | `file:723 permission_set`、`:557/656/713/282` | 任意 upsert `FILE_PERMISSION`（本仓暂无读者 = 潜在 ACL 绕过）、按 id 改名/软删他人文件夹 | 未复核 | owner / admin 门 |
 | A3-N11 | 中低 | `bbs:318`、`calendar:100`、`jpush:105`、`mind:73` 的 `update_control_config` | 模块级全局开关（含 `allowAnonymous`）任意登录用户可翻 | 未复核 | `require_admin`（S5 先例） |
-| A3-N12 | 中低 | GET 注册的写端点跨切族（calendar/jpush 配置、meeting accept/confirm/checkin、attendance 两处） | 同时绕开 csrf（只覆盖 POST/PUT/PATCH/DELETE）与 `requires_admin`（`matches!(method, POST\|PUT\|DELETE)`） | **已验**（csrf 与 requires_admin 的方法口径本轮两处独立复核） | 改 POST/PUT/DELETE；若 o2server 对齐必须保留 GET，则 handler 层门 |
+| A3-N12 | 中低 | GET 注册的写端点跨切族（calendar/jpush 配置、meeting accept/confirm/checkin、attendance 两处） | 同时绕开 csrf（只覆盖 POST/PUT/PATCH/DELETE）与 `requires_admin`（`matches!(method, POST\|PUT\|DELETE)`） | **已验**（csrf 与 requires_admin 的方法口径本轮两处独立复核） | 改 POST/PUT/DELETE；若 legacy 对齐必须保留 GET，则 handler 层门 |
 | A3-N13 | 低 | `general_assemble_control:1837/1875/1913 invoice_upload*` | creator 取请求体 → 冒名归属 | 未复核 | `session.person_unique`（S2 先例） |
 
 ### 二.7 一条新的**跨切机制缺陷**：注册表 Public 早退吞掉中间件 admin 兜底（本轮自查 + 尺子升级取证）
@@ -221,14 +221,14 @@ A2 开放问题的取证结果见 §二.7（注册表 Public 与中间件兜底�
 
 跨切观察（应做成守卫，而非逐格修）：CSRF 中间件只覆盖 POST/PUT/PATCH/DELETE（`shared/src/middleware/token.rs:70-74`），而 F4/F6/F7 的写 handler 另有 **GET 注册**（`hotpic routes.rs:53`、`ai routes.rs:47`、`message routes.rs:19`）→ 这些状态变更 GET 完全不受 Origin 校验。建议加「写端点不得挂 GET」的普查守卫。
 死代码观察（非漏洞）：`portal/src/lib.rs:323 create_page` 全仓无路由注册（`tests_generated.rs:97` 亦记 not accessible），一旦挂载即成「creator 取请求体」缺陷。
-A4 开放问题：① F1 是否 o2server 侧本就以 job/document 创建者为隐含属主（需产品确认，否则按 ownerless 收 `require_admin`）；② F2/F3 与 S5 的 `portal_assemble_surface` 是否合并为单一「门户内容写 = admin」守卫点（两 crate 写同表 `x_portal_page`，列集不同）；③ `/api/ftsearch/*`、`/api/config/*`、`/api/server/deploy/*` 未在 `PermissionRegistry` 注册、只靠默认 Authenticated——是否显式注册前缀以防未来新增 `Public` 前缀误覆盖。
+A4 开放问题：① F1 是否 legacy 侧本就以 job/document 创建者为隐含属主（需产品确认，否则按 ownerless 收 `require_admin`）；② F2/F3 与 S5 的 `portal_assemble_surface` 是否合并为单一「门户内容写 = admin」守卫点（两 crate 写同表 `x_portal_page`，列集不同）；③ `/api/ftsearch/*`、`/api/config/*`、`/api/server/deploy/*` 未在 `PermissionRegistry` 注册、只靠默认 Authenticated——是否显式注册前缀以防未来新增 `Public` 前缀误覆盖。
 
 
 ### 二.5 R4 匿名可写 13 条的逐条定性
 
 - `auth` 的 6 条（`/api/authentication` POST/DELETE、`/login`、`/logout`、`/refresh`、`/code`）：登录族本身按设计匿名，**非漏洞**。
 - `personal POST /api/reset/password/anonymous`：匿名重置口令，须核其令牌/验证码前置（一轮已审该族，本轮未见回归证据）。
-- `program_init POST /api/secret/set`：初始化引导端点，handler 内 `has_person` 检查令系统已有用户时拒绝写入——设计内；残留风险是**空库窗口抢注**（先于管理员设置初始化密钥），与 o2server 对齐，属部署时序而非代码缺陷，留档。
+- `program_init POST /api/secret/set`：初始化引导端点，handler 内 `has_person` 检查令系统已有用户时拒绝写入——设计内；残留风险是**空库窗口抢注**（先于管理员设置初始化密钥），与 legacy 对齐，属部署时序而非代码缺陷，留档。
 - `general_assemble_control POST /api/general/assemble/control/invoice/upload`：尺子按 handler 名取体失败（该键写的是 `invoice_upload`，二轮 S2 的 creator 会话化改在包装层）——待 A2 报告定性。
 - `meeting_assemble_control` 2 条 `create_meeting`：同上盲区，待 A3 定性。
 - `processplatform_assemble_surface POST .../application/list/range`、`query_assemble_surface POST /api/queryview/morelikethis`：名为 list/morelikethis 却含写 SQL，须逐条看是否落库（待 A2）。
@@ -430,7 +430,7 @@ A4 开放问题：① F1 是否 o2server 侧本就以 job/document 创建者为�
 | `soft_delete_by_id` 族 14 把别名 + 2 把正档补归属门 | 同上（`appinfo` / `categoryinfo` / `comment` / `file` / `fileinfo` / `form` / `script` / `view` / `viewcategory` / `viewfieldconfig` 各档） | 判据一律**照抄同表正档**：`x_cms_appinfo.manager`、`x_cms_comment.person_id`、`x_cms_fileinfo.upload_person`、`x_cms_file.creator`、`form` / `script` / `view` / `viewcategory` 的 `creator`；两张派生表走 SQL 门（`U2_CATEGORY_OWNER_SQL` 经所属应用 manager、`U2_VIEW_FIELD_OWNER_SQL` 经所属视图 creator）。`appinfo_erase_app_id`、`categoryinfo_erase_category_id` 两把**正档**同批补门（本批矩阵里那 2 条 R7→R5 就是它们）。两处旧体顺手改掉的分叉：`fileinfo_id_mockdeletetoget` / `form_id_mockdeletetoget` 原来是手写 `UPDATE … RETURNING *`，`file_flag_mockdeletetoget` 原来删完还按**不带** `deleted_at IS NULL` 的回读把整行（含 `contentBase64`）吐回去 |
 | 新增形状 helper，正档与别名不再各写一份三态 | 同上 `:503-522` | `soft_delete_after_gate(pool, gate, table, id, not_found)`：Forbidden→403、NotFound→200+error、Allowed→`soft_delete_by_id` 后回 `{deleted:true}`。**只作形状、不作证**：`gateEvidence` 对「拒绝型 helper」只做预筛（缺陷 20 那格），所以没把它的名字塞进 `GATE_RE`——塞了会把「传入 `Allowed` 的调用者」也一起洗成有门 |
 | admin 档 3 把 | 同上 | `templateform_id_mockdeletetoget`（删的是 **`x_cms_form_v2`**，与 `templateform_u2_delete` 的 `x_cms_templateform` **不是同一张表** ⇒ 按表定级 admin）、`design_appdict_id_mockdeletetoget`（旧体是一份 68 行手写副本，且回读恒 `appdict not found`，给不出可用响应体）、`permission_management_refresh_category_categoryId`（GET 语义 = 软删该分类下**全部**权限行，与 `…_refresh_all` 同档）。三把一律 `u2_require_admin`，另两把非别名写（`file_copy_u3`、`fileinfo_…_seqnumber`）按 owner / 文档写者档 |
-| 定拍**不修** 5 把 | 同上 | `document_id_view_count`（只加浏览计数）、`document_u2_commend` / `document_u2_uncommend` / `comment_commend_u3` / `comment_uncommend_u3`（只动**本人** `person_id` 行）——按 o2server 语义任意已认证用户都可为，故留在原档不动 |
+| 定拍**不修** 5 把 | 同上 | `document_id_view_count`（只加浏览计数）、`document_u2_commend` / `document_u2_uncommend` / `comment_commend_u3` / `comment_uncommend_u3`（只动**本人** `person_id` 行）——按 legacy 语义任意已认证用户都可为，故留在原档不动 |
 | 尺子缺陷 23：`GATE_RE` 词表缺 `u2_gate_by_sql` | `scripts/audit_write_gating.mjs:352` | 该词缺席 ⇒ 凡**直接**用 `u2_gate_by_sql` 定门的档一律读成「无门」。两个方向都错过：`DELETE /api/categoryinfo/{id}`、`DELETE /api/viewfieldconfig/{id}` 在 HEAD 上长期挂 **R6 假阳**（本批矩阵迁移逐条证实，见 §四 第十四批读数），本批新加门的 3 把别名又一度挂 **K 桶假阴**（只 relabel 成 K2 而不出列）。修法补词 + 3 正向 / 1 反向见证，反向钉 `GET /api/document/{id}/view/count` 不许被拖进 GET 面。另查清：全 crate 15 处 `u2_gate_by_sql` 命中**没有一处只在注释里**（`grep` 计数 0），故本轮不存在「词表被散文喂假绿」的第四条缺陷 |
 | 缺陷 22 见证重钉（**见证过时 ≠ 判据退化**） | 同上 见证段 | 原正向 3 条钉「必须挂 K 桶」，代码修好之后它们出列 ⇒ 尺子当场退 1、喊「缺口 2 处」。这不是判据被摘，是见证把**读数**钉死了：改成钉「必须仍带写证据」（`indirectWrites` 成员断言），并把已加门的 3 把转成反向见证（不许被误判成 GET 写面）。run L 那次红是有效信号，按「见证钉判据、不钉读数」返工 |
 
@@ -528,7 +528,7 @@ A4 开放问题：① F1 是否 o2server 侧本就以 job/document 创建者为�
 | 新增 2 支臂，**逐把点名 16** | `src/security_gate_tests.rs:1340`（`mod r419_gate_tests`）、`:1578` / `:1597`（两支臂）、断言在 `:1590` / `:1611` / `:1629` / `:1640` | `r419_get_writes_reject_without_session`（`mock_pool()` + 无会话 ⇒ 必须全 401，失败消息直接把「出现 Internal」写成「门插在读库之后」的判据）与 `r419_get_writes_owner_gate_lands`（真库三段：他人会话按 ID touch 他人条目行必须 403 **且不落笔**、本人会话放行、空归属行只允许 admin）。两支都带 `assert_eq!(cases.len(), 16, "本批 16 把必须逐把点名，少一把即漏门")`；`call_all`（`:1364`）是 **16 次具名 handler 直调**（`one` / `two` 两个 Path 构造闭包），不靠 `ROWS` 表长顺带覆盖 |
 | 真库臂造数与自清：两遍幂等 + 零残留行 | `src/security_gate_tests.rs:1350`（`ROWS`：9 张表 × 属主列 × `r419-*` 主键）、`:1513 / :1530 / :1540 / :1553`（`seed_rows` / `clear_actor` / `unseed` / `seed_admin_role`） | seed 与 admin 角色链一律 `ON CONFLICT DO NOTHING / DO UPDATE`，臂体首尾各 `unseed`；本轮按纪律连跑两遍，两遍读数一致（不是「第二遍靠上一遍留下的数据才绿」），收口后再按 `xid LIKE 'r419-%'` 逐表数过 `PP_C_READ / PP_C_WORK / PP_C_DRAFT / PP_C_HANDOVER` **全 0 行**。`seed_admin_role` 走 `is_admin` 的真实口径造 `auth_role / auth_person / auth_person_role`，不造假列 |
 | 真缺陷①：**`draft/{id}/start` 必然 500**（早于本批存在，本批只加门不修） | `src/lib.rs:7689-7694` | SQL 是 `UPDATE PP_C_DRAFT SET xstatus = $1, "xupdateTime" = NOW() WHERE xid = $2`，参数却只绑一个 `&[&id]` ⇒ 报 `there is no parameter $2`；另外真库 `pp_c_draft` **没有 `xstatus` 这一列**（42703）。两个**互相独立**的成因，任一修掉另一个还在。真库臂因此对该把**明列豁免**：断言写成 `assert_eq!(broke, vec!["draft_id_start"], …)`（`:1626` 的失败消息把这条例外点名写死），既不放水成「整臂 skip」，也不让它的 `Internal` 冒充「门失效」 |
-| 真缺陷②：**`handover/{id}/cancel` 与 `handover/{id}/process` 函数体逐字全同** | `src/lib.rs:8455-8475` 与 `:8511-8531` | 两把都只做 `UPDATE PP_C_HANDOVER SET "xupdateTime" = NOW() WHERE xid = $1` 加回读时间 ⇒ 「取消交权」和「处理交权」在 Rust 侧**没有任何区别**（o2server 里是两个不同动作，一个撤销、一个接受）。本批的门两把都覆盖，行为缺陷单列待拍 |
+| 真缺陷②：**`handover/{id}/cancel` 与 `handover/{id}/process` 函数体逐字全同** | `src/lib.rs:8455-8475` 与 `:8511-8531` | 两把都只做 `UPDATE PP_C_HANDOVER SET "xupdateTime" = NOW() WHERE xid = $1` 加回读时间 ⇒ 「取消交权」和「处理交权」在 Rust 侧**没有任何区别**（legacy 里是两个不同动作，一个撤销、一个接受）。本批的门两把都覆盖，行为缺陷单列待拍 |
 | 旧账口径**订正**：`NOW()` 写进 TEXT 列**不报错**，touch 族真落笔 | 真库探针（`information_schema` 核列 + 事务内 `UPDATE` 后回滚） | §五 里那句「`NOW()` 写进 TEXT 列 79 处」原本按**可用性**缺陷记（预期撞 42804）。本轮探针证明 PostgreSQL 对赋值走 assignment I/O coercion，`NOW()` 写得进 TEXT、语句照落笔 ⇒ 那 79 处是**数据形状**缺陷（时间戳存成文本、精度/时区口径不保），不是「端点跑不通」。**这条订正直接决定本批门禁的定性**：touch 既然真改得动，未认证/他人请求就不是「只探到 500」而是**真的伪造了审计时间戳** |
 | 尺子轴：**本批一字未动** | `scripts/audit_write_gating.mjs` | GET 无门禁 −16 全部来自代码。**R 轴同步受益 4 行**：`draft/start/{id}`、`handover/{id}/cancel`、`handover/{id}/process`、`mode/delete/{id}` 这 4 把的 **POST 别名**从 R7 搬进 R5——`write_routes_matrix.tsv` 恰 4 行改桶、0 行丢失、0 行新增，`write_routes_ungated.tsv` −4，真落笔 461→**457**。两条判据必须分开记账：GET −16 是本批修的漏洞，R −4 是同一把 handler 双方法注册的镜像读数，**不是**又发现了 4 条新漏洞消失（与批 17 的「−19 与 −8 同源」、批 18 的「−18 与 0 并存」构成第三种形状） |
 
@@ -706,7 +706,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 
 | 项 | 位置 | 处置与口径 |
 | --- | --- | --- |
-| 类型覆盖补全（产品码） | `crates/shared/src/response.rs::row_to_json` | 原匹配臂只覆盖 BOOL / INT2·4·8 / FLOAT4·8 / TEXT / VARCHAR / NAME / BPCHAR，JSONB / JSON / DATE / TIMESTAMPTZ / NUMERIC 一律走 `_ => None` **静默丢列**（连键都不出现，与 NULL 列同形）。本批补三族：JSON·JSONB 原样透传为 `serde_json::Value`；UUID 转规范小写连字符字符串；TIMESTAMP / TIMESTAMPTZ / DATE / TIME 字符串化，口径对齐 `::text`（timestamp 无时区、timestamptz 带 `+00`、date `YYYY-MM-DD`、time `HH:MM:SS[.fff]`，`%.f` 无小数位时连点省略）。NULL 列与仍未知类型保持省略键（o2server/Gson 语义） |
+| 类型覆盖补全（产品码） | `crates/shared/src/response.rs::row_to_json` | 原匹配臂只覆盖 BOOL / INT2·4·8 / FLOAT4·8 / TEXT / VARCHAR / NAME / BPCHAR，JSONB / JSON / DATE / TIMESTAMPTZ / NUMERIC 一律走 `_ => None` **静默丢列**（连键都不出现，与 NULL 列同形）。本批补三族：JSON·JSONB 原样透传为 `serde_json::Value`；UUID 转规范小写连字符字符串；TIMESTAMP / TIMESTAMPTZ / DATE / TIME 字符串化，口径对齐 `::text`（timestamp 无时区、timestamptz 带 `+00`、date `YYYY-MM-DD`、time `HH:MM:SS[.fff]`，`%.f` 无小数位时连点省略）。NULL 列与仍未知类型保持省略键（legacy/Gson 语义） |
 | 特性开关（构建面） | `Cargo.toml`（`[workspace.dependencies]` 新增 `postgres-types` 条目）+ `crates/shared/Cargo.toml`（`postgres-types.workspace = true`） | 原先 `tokio-postgres` 的 workspace 特性条目**无人引用**（各 crate 经 `deadpool-postgres` 走 tokio-postgres 默认特性），故 `with-chrono-0_4` 一直未真正生效。改为 `shared` 直依 `postgres-types` 并开 `with-chrono-0_4` / `with-serde_json-1` / `with-uuid-1`——`tokio_postgres::types` 即 `postgres_types`，特性合一后 `Row::get` 的 `FromSql` 随即可用（`cargo tree -e features -i postgres-types` 复核三族生效） |
 | NUMERIC 残留（本批不覆盖，记账） | 同上 | `postgres-types` 0.2.14 **已移除 decimal 特性**（`with-bigdecimal-0_4` / `with-rust_decimal-1` 均不在可用列表）⇒ 客户端无 `FromSql` 可读 NUMERIC，`row.get::<_, Option<f64>>` 亦因类型不匹配不可用。要覆盖须在**调用面 SQL 侧**显式 `::float8` / `::text` 转写（或升 `postgres-types` 版本），属另一批；账本 §五 记明此残留 |
 | 验证（本批代码变更） | — | `shared` `152 passed / 0 failed / 11 ignored`（含新真库臂 `row_to_json_covers_jsonb_time_uuid_numeric`：jsonb 透传对象、timestamp/timestamptz/date/time 字符串化、uuid 规范化、NULL 列省略键）。**调用面 8 crate 无回归**：auth 99/0/3、cms_assemble_control 336/0/4、cms_core_entity 17/0/0、file_assemble_control 92/0/27、organization_assemble_control 151/0/0、query_assemble_designer 51/0/0、query_assemble_surface 48/0/0、processplatform_service_processing 68/0/17；`cargo check --workspace` EXIT 0。尺子 EXIT 0、GET 写 11 不变、15 张产物零漂移（本批不触路由） |
@@ -1220,7 +1220,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 | 验证（本批代码变更） | — | organization_assemble_personal 整 lib `11 passed / 0 failed / 0 ignored`：新增 `security_gate_tests_b75` 三臂——`b75_writes_reject_without_session`（dead pool + `None` 会话 → `Err(AppError::Unauthorized)`，门在 DB 访问前）+ `b75_writes_accept_valid_session_past_gate`（有效会话 + dead pool → `Err(AppError::Internal)`，证门在库前）+ `b75_require_session_gate_logic`（纯单元）。预存两个路由可达臂（`!= 404` 判据）不受影响（401 ≠ 404）。尺子：**R7 672→671（−1）**、含写 3→**2**（−1，印证 deadpool 字面量写）；复跑 3 次稳定；EXIT 0 |
 
 ### 三.76 — personal 密码重置 mock 别名 1 把收会话门（R7 671→670，含写 2→1）
-- **批次目标**：收 personal crate 唯一真写 R7：`POST /api/reset/mockputtopost`（o2server mock-PUT-to-POST 别名，handler `reset::reset_password` → `apply_reset` → `UPDATE auth_person SET password_hash = $1, updated_at = NOW() WHERE id = $2`）。
+- **批次目标**：收 personal crate 唯一真写 R7：`POST /api/reset/mockputtopost`（legacy mock-PUT-to-POST 别名，handler `reset::reset_password` → `apply_reset` → `UPDATE auth_person SET password_hash = $1, updated_at = NOW() WHERE id = $2`）。
 - **关键约束与拆法（共享 handler 不能直接动）**：`reset_password` handler 被两条路由共用——PUT `/api/reset`（`AUTH_EXEMPT_PATHS` 在册，自服务重置流程须认证前置可用，匿名流走这条）与 POST 别名（豁免表只列规范路径，别名不在册 ⇒ 中间件要求会话可达）。**若在共享 handler 内加门会打断可用的匿名重置流**，故采用路由级 wrapper：新增 `reset_password_mockputtopost`（会话存在档 + 转调原 handler），注册点由 `post(reset::reset_password)` 换为 wrapper；PUT 规范路径一行未动。
 - **§五 新增决策项（豁免表不对齐）**：mock 别名与规范路径的豁免状态不一致——别名认证-only，对"不能发 PUT 的客户端"形同死路（中间件先 401）。要么给豁免表补 `/api/reset/mockputtopost`（加宽前置面、与 PUT 对齐），要么保持认证-only，应显式决策；本批取"保持认证-only + handler 门"的最保守解。
 - **假阳性判定**：`check_password`（POST /api/reset/check/password，R7）为纯内存密码规则校验，无 DB 访问、无写——false-positive，不收门。
@@ -1235,7 +1235,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 - **批次目标**：收 file_assemble_control 最后一把真写 R7：`update_control_config`（PUT `/api/file/assemble/control/update/control/config`，`UPDATE x_file_assemble_control_config SET enabled/default_storage/max_upload_size WHERE id='global'`）。**本批同时兑现第六十二批记账的"接线缺陷待修"**。
 - **收口档**：admin 档（全局配置写属管理面，与 `calendar_assemble_control::update_control_config`、cms 同族口径一致）：无会话 401、非 admin 403（`is_admin` 查不到即 fail-closed），门置于 `pool.acquire()` 之前。
 - **接线修复（本批核心）**：4 把 control-config handler 取 `Extension<Arc<dyn ControlPool>>`，但 router 从未提供该扩展 ⇒ extraction 先于 handler 失败，四条路全 500 死态（静态分析仍读出无门写面 ⇒ 长挂 R7）。本批 router 补 `.layer(Extension(Arc::new(pool.clone()) as Arc<dyn ControlPool>))`（`Pool` 本身 `impl ControlPool`）；写面同批收 admin 门，读面三把（get_control_config / list_storage_pools / list_control_categories）随之复活。
-- **§五 新增 schema 漂移项（复活读面时发现，与 x_ai_file 族同型）**：`x_file_assemble_control_config` / `x_file_assemble_control_storage_pool` 的 `enabled` / `max_upload_size` 实为 **TEXT 列**（migrations/032 DDL 起即全 TEXT 列），而 handler 原按 `get_bool` / `get_i64` / bool·i64 绑定读写——复活后读会 panic、写会 42804。**本批修复**：读侧新增 `text_truthy` / `text_i64` 宽容解析助手；写侧按字符串绑定（"true"/"104857600"——对 TEXT 列直写，对将来迁回的 BOOLEAN/BIGINT 列亦有 PG assignment cast 兜底，两种 schema 都成立）。mock 单测同步改字符串值。**建议**：后续迁移把这些列归一为 BOOLEAN/BIGINT，或与 o2server 侧确认全 TEXT 列口径后让助手常驻。
+- **§五 新增 schema 漂移项（复活读面时发现，与 x_ai_file 族同型）**：`x_file_assemble_control_config` / `x_file_assemble_control_storage_pool` 的 `enabled` / `max_upload_size` 实为 **TEXT 列**（migrations/032 DDL 起即全 TEXT 列），而 handler 原按 `get_bool` / `get_i64` / bool·i64 绑定读写——复活后读会 panic、写会 42804。**本批修复**：读侧新增 `text_truthy` / `text_i64` 宽容解析助手；写侧按字符串绑定（"true"/"104857600"——对 TEXT 列直写，对将来迁回的 BOOLEAN/BIGINT 列亦有 PG assignment cast 兜底，两种 schema 都成立）。mock 单测同步改字符串值。**建议**：后续迁移把这些列归一为 BOOLEAN/BIGINT，或与 legacy 侧确认全 TEXT 列口径后让助手常驻。
 - **🎉 里程碑：尺子"含写 SQL"桶清零（0 条）**——全部 deadpool 字面量写路由收门完毕；R7 余 669 条全部落在"只读挂写方法"桶（真读假阳性 + ORM 盲区残查 + GET 写族另账）。
 
 | 门档 | 处理函数 | 路由 / 真写动作 | 加门说明 |
@@ -1274,7 +1274,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 ### 三.80 — ORM 盲区复查：organization_core_entity 12 把收会话门（R7 657→645，含写 0→0）
 - **批次目标**：organization_core_entity 的 R7 12 条全为真写（sea_orm CRUD）：definition/identity/custom/bind 四族 × create/update/delete。
 - **矩阵对照（分组收口）**：同 crate 的 group/person 6 写路由（POST/PUT/DELETE `/api/organization/group`、`/person`）分类为 **R1-中间件 admin**（挂 ADMIN_WRITE_PREFIXES，中间件层已拦 admin）——不在 R7、不在本批范围；本批只收 handler 无门的 12 把。
-- **收口档**：均 session 存在档（新增 crate 内 `require_session`，无会话 401，门在 `ActiveModel::insert/update/delete` 前）。组织定义/身份/自定义字段/绑定为组织管理面数据，任意已认证用户可写（是否进一步收 admin 留 §五——与 group/person 的中间件 admin 档存在档位差，需与 o2server 权威对齐）。
+- **收口档**：均 session 存在档（新增 crate 内 `require_session`，无会话 401，门在 `ActiveModel::insert/update/delete` 前）。组织定义/身份/自定义字段/绑定为组织管理面数据，任意已认证用户可写（是否进一步收 admin 留 §五——与 group/person 的中间件 admin 档存在档位差，需与 legacy 权威对齐）。
 - **接线缺陷口径同第七十八批**：router 不提供 `Extension<DatabaseConnection>`（§五 遗留 30）⇒ HTTP 面 500 死路，本批静态收门 + 直调臂验证。
 
 | 门档 | 处理函数 | 路由 / 真写动作 | 加门说明 |
@@ -1301,7 +1301,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 
 ### 三.82 — ORM 盲区复查：attendance_core_entity 4 把收会话门（R7 638→634，含写 0→0）
 - **批次目标**：attendance_core_entity 的 R7 4 条全为真写（sea_orm CRUD）：`record_create`（POST `/api/attendance/core/entity/record/create`）、`record_update`（POST `/api/attendance/core/entity/record/{id}/update`）、`rule_create`（POST `/api/attendance/core/entity/rule/create`）、`rule_update`（POST `/api/attendance/core/entity/rule/{id}/update`）。同 crate 的 record_delete / rule_delete handler 存在但**未注册路由**（矩阵无行），不在范围。
-- **收口档**：均 session 存在档（新增 crate 内 `require_session`，无会话 401，门在 `ActiveModel::insert/update` 前）。签到记录/考勤规则的创建与修改收会话档；注意与 `attendance_assemble_control` 的 admin 档（b63：workflow/analyse）是**同域两档**——实体 CRUD 会话档 vs 装配面运维 admin 档，口径差留 §五 与 o2server 权威对齐。
+- **收口档**：均 session 存在档（新增 crate 内 `require_session`，无会话 401，门在 `ActiveModel::insert/update` 前）。签到记录/考勤规则的创建与修改收会话档；注意与 `attendance_assemble_control` 的 admin 档（b63：workflow/analyse）是**同域两档**——实体 CRUD 会话档 vs 装配面运维 admin 档，口径差留 §五 与 legacy 权威对齐。
 - **接线缺陷口径同第七十八批**：router 不提供 `Extension<DatabaseConnection>`（§五 遗留 30）⇒ HTTP 面 extraction 先失败（500），本批静态收门 + 直调臂验证；预存路由臂（500）行为不变。
 
 | 门档 | 处理函数 | 路由 / 真写动作 | 加门说明 |
@@ -1735,7 +1735,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
 - **匿名写行动面 A1 从 3 条涨到 9 条并已钉成点名名单**（缺陷 16 的副产品）：新增 6 条全部是
   「写 SQL 在 helper 里、handler 本体只转发」的匿名入口——OAuth 三方登录 4 条经
   `provider_login` / `oauth_code_store`，密码重置 2 条经 `apply_reset`。**它们是否算洞本批未定拍**
-  （三方登录回写与匿名重置按 o2server 语义本就要求匿名可达），名单里逐条在册，进 §五。
+  （三方登录回写与匿名重置按 legacy 语义本就要求匿名可达），名单里逐条在册，进 §五。
   尺子的 A1 断言现读「实测 9 条 / 名单 9 条」，多一条少一条都红。
 - **判据见证（本批新增的尺子自证段）**：现读「缺陷 16 3 条 / 缺陷 17 3 条 / 缺陷 18 正向 6 条 +
   反向 4 条，**缺口 0 处**」；不齐即 `process.exitCode = 1`。
@@ -2324,7 +2324,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
      `DELETE /api/{appinfo/erase/app|categoryinfo/erase/category|categoryinfo|viewfieldconfig}/{id}`。
      全部经 `soft_delete_by_id` / `cms_entity_soft_delete` 落笔且**体内无归属门**：
      这是「登录即可删任意列定义 / 索引定义 / 模块定义」的元数据破坏面，比业务数据越权更靠内核，
-     但 `cms_core_entity` 是否按 o2server 语义就该限 admin，需要先读该 crate 的门禁口径再定拍。
+     但 `cms_core_entity` 是否按 legacy 语义就该限 admin，需要先读该 crate 的门禁口径再定拍。
   3. `processplatform_assemble_surface` 仍是 **79** 条居首（R6 25 / R7 54，`attachment_u2b` 20），尺子已量不出新东西，
      **下一批若不动它，就必须说明为什么先动 cms**——理由是本批浮出的 18 把 GET 别名处在 csrf / `requires_admin` 双盲区。
 - **沿用的待拍格与本批新增方法学缺口**：
@@ -2562,7 +2562,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
      「这一列不存在也没关系」——丢列不报错，等于把这类缺陷从可见面上抹掉。改前先核所有调用面的响应形状
      （与 openapi 契约 + 前端 TS 类型两层对账，可照 `ts-openapi-contract-guard` 的口径）。
   2. **program_center schema drift（42703）族**：三张表的 INSERT 必 500，属「端点从来没通过」一族；
-     修法要先定「补 migration 还是改 SQL」，两者对 o2server 行为对齐的影响不同，需拍板后才能动。
+     修法要先定「补 migration 还是改 SQL」，两者对 legacy 行为对齐的影响不同，需拍板后才能动。
      与旧账 `assert_eq!(status, 500)` 断言族 **272 处** 是同一件事的两面：那批断言里有多少钉的是坏端点而非
      错误处理，本批只坐实了 program_center 的 5 处，剩余要按 crate 逐格查。
   3. **路径参数不消费族**（本批新发现，尚未做全仓普查）：至少 5 条注册的 `{flag}` / `{enable}` / `{timeout}`
@@ -2721,7 +2721,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
 - **新增待拍（本批记账，未修）**：
   1. `{read|readcompleted|task|taskcompleted|work|workcompleted}/list/count/application/{applicationFlag}/process` 12 把
      **路径段名与实际语义不符**：`_core` 把 `applicationFlag` 直接绑进 `WHERE xid = $1`，「按应用计数」实际是「按行 ID touch 时间戳」。
-     与「路径参数不消费」族**相邻但不同**（这里参数被消费了，只是消费错了维度），要不要按 o2server 的 list/count 语义重写属产品决策。
+     与「路径参数不消费」族**相邻但不同**（这里参数被消费了，只是消费错了维度），要不要按 legacy 的 list/count 语义重写属产品决策。
   2. `handover/{id}/cancel` 与 `handover/{id}/process` **函数体逐字全同**：两个不同业务动作在 Rust 侧无区别，属**行为缺陷**，
      门已覆盖但语义未补。
   3. `draft/{id}/start` **必然 500**（`there is no parameter $2` + `pp_c_draft` 无 `xstatus` 列，两个独立成因）。
@@ -2815,7 +2815,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
   既是存储面投毒也是无界 CPU（渲染）。与同族的 `attachment_u2b_preview_pdf` / `_preview_image_page` 只差一步：
   后者经 `read_attachment_blob` → `u2_gate_att_or_business_error` 有门，前者自己不收门。下一批连门带臂一起做。
 - **新增待拍（本批记账，未修）**：
-  1. designer 这 14 把取**归属档**是否与 o2server 权威档位一致，尚未逐把核（批 19 已把 surface 的档位拍成归属，
+  1. designer 这 14 把取**归属档**是否与 legacy 权威档位一致，尚未逐把核（批 19 已把 surface 的档位拍成归属，
      但 designer 侧的 java 原义未查证）；`table_reload_dynamic` 是全批唯一的 admin 例外，理由是**无键全表写**。
   2. 尺子的 `super::` 限定符仍不解析（`route_handler_unresolved_refs.tsv` 里 process_designer / process_express /
      process_surface 共 13 行点名）。本批的修法只保证「`crate::` / 模块路径」这一族，`super::` 的**自然样本量未普查**，
@@ -2922,8 +2922,8 @@ cd oa4rust/backend && cargo test --lib -p <crate>
 - **新增待拍（本批记账，未修）**：
   1. **`x_attendance_detail` 一表两档**：既有 `delete` 走**归属**档，本批 `archive` / `analyse` 4 把走 **admin** 档。
      同表同族动作两档是真分歧，不是巧合——要么拍成「一张表一把 helper、按动作分档」的显式约定，
-     要么逐把回 o2server 原义对齐（与批 20 待拍 1 同族，合并处理更省）。
-  2. 本批 8 把 admin 档**逐把未与 o2server 权威档位核对**（批 17/18 收 admin 有 java 侧依据，本批只有当场理由）。
+     要么逐把回 legacy 原义对齐（与批 20 待拍 1 同族，合并处理更省）。
+  2. 本批 8 把 admin 档**逐把未与 legacy 权威档位核对**（批 17/18 收 admin 有 java 侧依据，本批只有当场理由）。
   3. 钉钉 / 企微 `sync/start` 拉起的是**外部副作用**（第三方 API + 批量任务），除档位之外是否要加防抖 / 配额待拍。
   4. **归属列口径两族并存**：本批 `v2_group_refresh_participate` 只读 `creator_person`，批 20 designer 用
      `coalesce(nullif(trim(creator_person),''), creator, '')`。两者对「空归属行」的效果都是 admin-only，

@@ -3,7 +3,7 @@
 
 /**
  * WebSocket 封装
- * 替代 o2web 的 layout.desktop.socket
+ * 实时消息通道封装
  */
 
 /** 子路径部署时的 WebSocket 前缀（如 '/oa4rust-ws'）；默认空串保持根路径兼容。 */
@@ -21,7 +21,7 @@ type MessageHandler = (data: unknown) => void
  * 用 getter 而非快照值：会话可在运行时切换（selectConversation），重连时必须读取当前值，
  * 否则会把 presence / 房间恢复到过期会话。返回空串表示当前无该状态、跳过发送。
  */
-export interface O2ReconnectState {
+export interface OAReconnectState {
   getSender?: () => string | undefined
   getRoomId?: () => string | undefined
 }
@@ -48,7 +48,7 @@ export interface WebSocketMessage {
   room?: string
 }
 
-export class O2WebSocketClient {
+export class OAWebSocketClient {
   /** 重连退避起点（R135）：第一次意外断开后 3s 重连。 */
   private static readonly RECONNECT_BASE_MS = 3_000
   /** 重连退避上限：长断网时不再拉长等待，保证恢复后能及时重连。 */
@@ -62,7 +62,7 @@ export class O2WebSocketClient {
    * 典型场景：IMChat 的在线身份声明（presence）与房间加入（join_room）。
    * 仅在 onopen 成功时重放，失败/未连接时不会发送，避免半连接状态。
    */
-  private reconnectStates: O2ReconnectState[] = []
+  private reconnectStates: OAReconnectState[] = []
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private _connected = false
@@ -163,7 +163,7 @@ export class O2WebSocketClient {
    * 每次自动重连成功后都能恢复 presence 与房间订阅。
    * 重复调用以最后一次注册为准（覆盖语义），不累积。
    */
-  registerReconnectState(state: O2ReconnectState): void {
+  registerReconnectState(state: OAReconnectState): void {
     this.reconnectStates = [state]
   }
 
@@ -245,8 +245,8 @@ export class O2WebSocketClient {
    */
   private nextReconnectDelay(): number {
     const backoff = Math.min(
-      O2WebSocketClient.RECONNECT_BASE_MS * 2 ** this.reconnectAttempts,
-      O2WebSocketClient.RECONNECT_MAX_MS,
+      OAWebSocketClient.RECONNECT_BASE_MS * 2 ** this.reconnectAttempts,
+      OAWebSocketClient.RECONNECT_MAX_MS,
     )
     this.reconnectAttempts += 1
     return backoff * (0.5 + Math.random() * 0.5)
@@ -262,18 +262,18 @@ export class O2WebSocketClient {
 }
 
 /** Composable 入口 */
-let _wsClient: O2WebSocketClient | null = null
+let _wsClient: OAWebSocketClient | null = null
 
-export function useWebSocket(url?: string): O2WebSocketClient {
+export function useWebSocket(url?: string): OAWebSocketClient {
   if (!_wsClient) {
-    _wsClient = new O2WebSocketClient(url)
+    _wsClient = new OAWebSocketClient(url)
   }
   return _wsClient
 }
 
 /**
  * IM 专用 WebSocket 快捷方法
- * 对应 o2web 的 layout.desktop.socket.addImListener()
+ * IM 消息监听的快捷入口
  */
 export function addImListener(event: string, handler: MessageHandler): void {
   useWebSocket().on(event, handler)

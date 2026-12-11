@@ -16,7 +16,7 @@ origin: docs/brainstorms/2026-08-11-oa4rust-full-gap-closure-comprehensive-requi
 
 ## Problem Frame
 
-oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大量 stub 实现：流程引擎的工单状态机（92 stub）、文件下载的 binary stream（79 stub）、BBS 的用户认证（39 stub）、组织控制的 CRUD（22 stub）均返回假数据。更严重的是，流程引擎所需的 x_work/x_task/x_review/x_snap/x_record 表在 migrations 中完全缺失，BBS 的表名与代码不匹配。这些 gap 导致 o2web 前端无法完成实际业务流程联调。
+oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大量 stub 实现：流程引擎的工单状态机（92 stub）、文件下载的 binary stream（79 stub）、BBS 的用户认证（39 stub）、组织控制的 CRUD（22 stub）均返回假数据。更严重的是，流程引擎所需的 x_work/x_task/x_review/x_snap/x_record 表在 migrations 中完全缺失，BBS 的表名与代码不匹配。这些 gap 导致 legacy-web 前端无法完成实际业务流程联调。
 
 ---
 
@@ -39,8 +39,8 @@ oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大�
 
 - 仅补全已有 stub 端点，不新增 Java 侧不存在的新功能
 - 补全深度为"业务逻辑对齐"：实现与 Java 一致的状态机、权限、查询逻辑
-- 前端 o2web 代码修改不在范围内
-- Java o2server 代码修改不在范围内
+- 前端 legacy-web 代码修改不在范围内
+- Java legacy-platform 代码修改不在范围内
 - 文件物理存储后端：Tier 2 暂使用 base64 BLOB 存 PostgreSQL
 - 流程引擎并发控制：使用 SELECT FOR UPDATE 行级锁
 
@@ -108,7 +108,7 @@ oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大�
 - Create: `migrations/020_create_processplatform_tables_rollback.sql`
 
 **Approach:**
-- 参考 Java o2server `x_processplatform_core_entity` 模块的实体定义
+- 参考 Java legacy-platform `x_processplatform_core_entity` 模块的实体定义
 - 创建核心表：`x_work`（工单）、`x_task`（任务）、`x_review`（审批）、`x_snap`（快照）、`x_record`（操作日志）、`x_workcompleted`（完成工单）、`x_draft`（草稿）、`x_read`（阅读记录）、`x_readcompleted`（已读完成）、`x_attachment`（附件）、`x_document_version`（文档版本）、`x_job`（待办任务）
 - 参考现有 migration 文件的 SQL 风格（CREATE TABLE IF NOT EXISTS，使用 IF NOT EXISTS 保证幂等）
 - 每张表包含标准字段：id, create_time, update_time, deleted_at（软删除）
@@ -464,8 +464,8 @@ oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大�
 - **Interaction graph：** U4 修改 file_assemble_control，可能影响 file crate 的 upload_file_record 复用；U5/U6 修改 processplatform 模块，影响流程引擎整体；U7 修改 BBS 模块，影响论坛功能；U8 修改组织控制模块，影响组织架构管理；U9 修改 query/console/cms 模块，影响系统管理功能
 - **Error propagation：** 所有新增端点通过 AppError 统一错误处理，中间件层自动转换为 HTTP 状态码
 - **State lifecycle risks：** 流程引擎的状态变更需确保事务完整性（x_work + x_task + x_record 同步更新）
-- **API surface parity：** 新增端点保持 ActionResult<T> 9 字段结构
-- **Integration coverage：** U5/U7 的行为对比测试需验证与 Java o2server 的响应一致性
+- **API surface 对齐：** 新增端点保持 ActionResult<T> 9 字段结构
+- **Integration coverage：** U5/U7 的行为对比测试需验证与 Java legacy-platform 的响应一致性
 - **Unchanged invariants：** ActionResult<T> 9 字段结构不变；PermissionRegistry 扩展；SessionManager 不变
 
 ---
@@ -488,7 +488,7 @@ oa4rust 已完成 86 个 crate 的路由挂载，但核心业务模块存在大�
 - **Origin document:** [docs/brainstorms/2026-08-11-oa4rust-full-gap-closure-comprehensive-requirements.md](../brainstorms/2026-08-11-oa4rust-full-gap-closure-comprehensive-requirements.md)
 - **Related completed plan:** [docs/archived-plans/2026-08-11-001-feat-oa4rust-full-gap-closure-plan.md](../archived-plans/2026-08-11-001-feat-oa4rust-full-gap-closure-plan.md)（status: completed）
 - **Related code:** `crates/processplatform_service_processing/`, `crates/processplatform_assemble_designer/`, `crates/file_assemble_control/`, `crates/bbs_assemble_control/`, `crates/organization_assemble_control/`, `crates/query_core_express/`, `crates/console/`, `crates/cms_express/`
-- **Java reference:** `oa/o2server/x_processplatform_service_processing/`, `oa/o2server/x_file_assemble_control/`, `oa/o2server/x_bbs_assemble_control/`, `oa/o2server/x_organization_assemble_control/`
+- **Java reference:** `oa/legacy-platform/x_processplatform_service_processing/`, `oa/legacy-platform/x_file_assemble_control/`, `oa/legacy-platform/x_bbs_assemble_control/`, `oa/legacy-platform/x_organization_assemble_control/`
 
 ---
 

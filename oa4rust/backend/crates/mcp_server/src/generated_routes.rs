@@ -1910,6 +1910,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group",
+        method: HttpMethod::Put,
+        path: "/attendance/assemble/control/v2/group",
+        description: "crate::v2_group_update handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_attendance_core_entity_attendance_core_entity_record_list",
         method: HttpMethod::Get,
         path: "/attendance/core/entity/record/list",
@@ -7590,6 +7598,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_control_person_flag_password",
+        method: HttpMethod::Put,
+        path: "/person/{flag}/password",
+        description: "person::reset_password handler",
+        path_params: &["flag"],
+        body_params: &["password"],
+    },
+    RouteDef {
         tool_name: "legacy_control_role_flag",
         method: HttpMethod::Put,
         path: "/role/{flag}",
@@ -11614,6 +11630,22 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_paging_page_size_size",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/message/inbox/paging/{page}/size/{size}",
+        description: "message_inbox_paging_page_size_size handler",
+        path_params: &["page", "size"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_unread_count",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/message/inbox/unread/count",
+        description: "message_inbox_unread_count handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/message/list/paging/{page}/size/{size}",
@@ -11714,6 +11746,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/message/custom/create",
         description: "message_custom_create handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_inbox_read",
+        method: HttpMethod::Post,
+        path: "/message/assemble/communicate/message/inbox/read",
+        description: "message_inbox_mark_read handler",
         path_params: &[],
         body_params: &[],
     },
@@ -16649,7 +16689,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/draft/{id}",
-        description: "draft_id handler",
+        description: "draft_id_delete handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -26182,6 +26222,30 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_search_ai_assemble_control_ann_create",
+        method: HttpMethod::Post,
+        path: "/ai/assemble/control/ann/create",
+        description: "ann_create handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_search_ai_assemble_control_ann_delete_id",
+        method: HttpMethod::Post,
+        path: "/ai/assemble/control/ann/delete/{id}",
+        description: "ann_delete handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_search_ai_assemble_control_ann_update",
+        method: HttpMethod::Post,
+        path: "/ai/assemble/control/ann/update",
+        description: "ann_update handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_search_ftsearch_create",
         method: HttpMethod::Post,
         path: "/ftsearch/create",
@@ -26296,4 +26360,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3286;
+pub const GENERATED_TOOL_COUNT: usize = 3294;

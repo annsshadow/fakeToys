@@ -4,7 +4,7 @@
 // R233 A 类：attendance v2 group/shift list 的 name 过滤把用户输入直接拼进
 // ILIKE ('%' || $1 || '%')。用户输入里的 % / _ 不被转义时，模糊检索变成
 // 通配注入：搜 "%" 命中全表、搜 "_" 命中任意单字符，既是语义错误也是全表
-// 扫描风险。共享层已有 shared::db::escape_like（对齐 o2server
+// 扫描风险。共享层已有 shared::db::escape_like（对齐 既有
 // StringTools.escapeSqlLikeKey），bbs/search 也是先转义再 format!("%{}%")。
 // 本测试编码 why：两处 filter_name 必须经过 escape_like 才能进入 pattern；
 // 静态 LIKE 字面量（b21 前缀、checkin_type 上下、参与人逗号边界）与已参数化

@@ -23,13 +23,17 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       H.calls.push({ method: 'get', path, body: undefined })
-      if (path === '/users/list') return Promise.resolve({ data: H.users })
-      if (path.endsWith('/unlock/u-1')) return Promise.resolve(H.unlockResponse)
-      if (path.endsWith('/reset/password')) return Promise.resolve(H.resetResponse)
+      if (path === '/person/list/-/next/100') return Promise.resolve({ data: H.users })
+      if (path.endsWith('/person/u-1/password')) return Promise.resolve(H.resetResponse)
       return Promise.resolve({ data: [] })
     },
     post: (path: string, body?: unknown) => { H.calls.push({ method: 'post', path, body }); return Promise.resolve(path.includes('/lock/') ? H.lockResponse : { data: [] }) },
-    put: (path: string, body?: unknown) => { H.calls.push({ method: 'put', path, body }); return Promise.resolve(H.putResponse) },
+    put: (path: string, body?: any) => {
+      H.calls.push({ method: 'put', path, body })
+      // 服务端真值：锁定/解锁写成功后列表里的 locked 随之变化，视图的状态列与按钮文案只读它。
+      if (body && typeof body === 'object' && 'locked' in body) H.users = H.users.map((u) => ({ ...u, locked: body.locked }))
+      return Promise.resolve(path.endsWith('/password') ? H.resetResponse : H.putResponse)
+    },
     delete: (path: string) => { H.calls.push({ method: 'delete', path, body: undefined }); return Promise.resolve({ data: [] }) },
   },
   ApiError: class ApiError extends Error { status: number; payload?: unknown; constructor(message: string, status = 0, payload?: unknown) { super(message); this.name = 'ApiError'; this.status = status; this.payload = payload } },
@@ -92,7 +96,7 @@ describe('t3 账号管理行操作', () => {
     setInput(host, '#am-edit-name', '张三丰')
     submitForm(host, '[data-testid="am-edit"]')
     await settle()
-    expect(H.calls).toContainEqual({ method: 'put', path: '/organization/assemble/control/person/u-1', body: { name: '张三丰', mobile: '13800000001', email: 'zhang@example.test' } })
+    expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1', body: { name: '张三丰', mobile: '13800000001', email: 'zhang@example.test' } })
     app.unmount(); host.remove()
   })
 
@@ -100,13 +104,17 @@ describe('t3 账号管理行操作', () => {
     const { host, app } = await mountView()
     click(actionButton(host, '锁定'))
     await settle()
-    expect(H.calls).toContainEqual({ method: 'post', path: '/organization/assemble/control/person/lock/u-1', body: { desc: '管理员在账号管理锁定', lockExpiredTime: '' } })
+    expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1', body: { locked: true } })
     click(actionButton(host, '解锁'))
     await settle()
-    expect(H.calls.some((c) => c.method === 'get' && c.path === '/organization/assemble/control/person/unlock/u-1')).toBe(true)
+    expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1', body: { locked: false } })
     click(actionButton(host, '重置密码'))
     await settle()
-    expect(H.calls.some((c) => c.method === 'get' && c.path === '/organization/assemble/control/person/u-1/reset/password')).toBe(true)
+    setInput(host, '#am-reset-password', 'Abc12345')
+    setInput(host, '#am-reset-confirm', 'Abc12345')
+    submitForm(host, '[data-testid="am-reset"]')
+    await settle()
+    expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1/password', body: { password: 'Abc12345' } })
     app.unmount(); host.remove()
   })
 

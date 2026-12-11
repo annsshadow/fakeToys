@@ -48,6 +48,18 @@ fn require_session(
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
 }
 
+/// 收件箱归属档：`consume` 是 `x_message_consume` 的收件人列，收件箱是私人面，
+/// admin 不特赦（同 t106 instant 族口径：管理员身份不构成读他人收件箱的理由）。
+/// 比较口径与 `shared::middleware::require_owner` 一致（trim + 小写）；不一致即 403，
+/// 且发生在任何 `pool.get()` 之前。
+fn require_inbox_owner(sess: &shared::session::Session, consume: &str) -> Result<(), AppError> {
+    if sess.person_unique.trim().to_lowercase() == consume.trim().to_lowercase() {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden)
+    }
+}
+
 #[allow(non_snake_case)]
 pub async fn send_message(
     pool: Extension<Pool>,
@@ -108,8 +120,13 @@ pub async fn send_message(
 #[allow(non_snake_case)]
 pub async fn receive_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(consume): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    require_inbox_owner(sess, &consume)?;
     let client = shared::db::acquire(&pool).await?;
 
     // 第 65 轮：收件箱未读列表加固定上限（同「会话成员列表 LIMIT 100」的
@@ -218,8 +235,13 @@ mod tests_manual;
 #[allow(non_snake_case)]
 pub async fn consume_list_consume_count_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((consume, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    require_inbox_owner(sess, &consume)?;
     let client = shared::db::acquire(&pool).await?;
 
     let limit = count.max(1);
@@ -270,8 +292,13 @@ pub async fn consume_list_consume_count_count(
 #[allow(non_snake_case)]
 pub async fn consume_list_consume_currentperson_count_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((consume, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    require_inbox_owner(sess, &consume)?;
     let client = shared::db::acquire(&pool).await?;
 
     let limit = count.max(1);
@@ -329,8 +356,14 @@ pub async fn consume_list_consume_currentperson_count_count(
 #[allow(non_snake_case)]
 pub async fn consume_list_consume_person_person_count_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((consume, person, count)): axum::extract::Path<(String, String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
+    // 归属只在 consume（收件人）上判：person 是 sender 过滤器，不是身份声明。
+    require_inbox_owner(sess, &consume)?;
     let client = shared::db::acquire(&pool).await?;
 
     let limit = count.max(1);
@@ -381,12 +414,16 @@ pub async fn consume_list_consume_person_person_count_count(
 #[allow(non_snake_case)]
 pub async fn consume_type_type(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(msg_type): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, type, sender, create_time FROM x_message_consume WHERE type = $1 ORDER BY create_time DESC", &[&msg_type])
+        .query("SELECT id, consume, content, type, sender, create_time FROM x_message_consume WHERE type = $1 AND consume = $2 ORDER BY create_time DESC", &[&msg_type, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -444,7 +481,7 @@ pub async fn consume_type_type_mockputtopost(
         return Err(AppError::Unauthorized);
     };
     let client = shared::db::acquire(&pool).await?;
-    // W12 收敛：对齐 o2server ActionUpdate（consume/type/{type}）——按 Wi.idList 定位
+    // W12 收敛：对齐 ActionUpdate（consume/type/{type}）——按 Wi.idList 定位
     // x_message、标记 consumed=true，WrapNumber 返回命中条数；空 body → 0。
     let id_list: Vec<String> = body
         .get("idList")
@@ -490,7 +527,7 @@ pub async fn consume_type_type_mockputtopost(
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        // o2server 回 os.size()（按 idList 命中）；UPDATE 影响行数为最接近的可观测代理
+        // 契约回 os.size()（按 idList 命中）；UPDATE 影响行数为最接近的可观测代理
         let _ = msg_type;
         n as i64
     };
@@ -1043,7 +1080,7 @@ pub async fn im_conversation_id_group_quit_self(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // o2server 仅允许群聊退出；IDOR：person 取自会话，只能退自己所在的群
+    // 仅允许群聊退出；IDOR：person 取自会话，只能退自己所在的群
     let conv_type = conversation_type(&client, &id).await?;
     if conv_type.as_deref() != Some("group") {
         return Ok(Json(ActionResult::error(
@@ -1113,7 +1150,7 @@ pub async fn im_conversation_id_read(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // o2server ActionConversationRead 校验会话成员；IDOR：仅成员可标记已读
+    // ActionConversationRead 校验会话成员；IDOR：仅成员可标记已读
     if !is_conversation_member(&client, &id, &session.person_unique).await? {
         return Ok(Json(ActionResult::error("not a conversation member")));
     }
@@ -1986,11 +2023,15 @@ pub async fn im_msg_upload_conversationId_type_type(
 #[allow(non_snake_case)]
 pub async fn instant_currentperson_consumed(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time DESC LIMIT 50", &[])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $1 ORDER BY consume_time DESC LIMIT 50", &[&sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2036,11 +2077,15 @@ pub async fn instant_currentperson_consumed(
 #[allow(non_snake_case)]
 pub async fn instant_currentperson_consumed_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(sess) = session.as_deref() else {
+        return Err(AppError::Unauthorized);
+    };
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time DESC", &[])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $1 ORDER BY consume_time DESC", &[&sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2141,8 +2186,8 @@ pub async fn instant_currentperson_consumed_mockputtopost(
         None
     };
 
-    // W12 收敛：对齐 o2server ActionCurrentPersonConsumed——Wo extends WrapBoolean，
-    // 成功路径恒 value=true（与 idList 是否为空无关，o2server 总是先 setValue(true)）
+    // W12 收敛：对齐 ActionCurrentPersonConsumed 契约——Wo extends WrapBoolean，
+    // 成功路径恒 value=true（与 idList 是否为空无关，总是先 setValue(true)）
     let _ = result;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(true))]),
@@ -2152,12 +2197,14 @@ pub async fn instant_currentperson_consumed_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_consumed_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $2 ORDER BY consume_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2192,10 +2239,17 @@ pub async fn instant_list_currentperson_consumed_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = true AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2203,12 +2257,14 @@ pub async fn instant_list_currentperson_consumed_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_consumed_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true ORDER BY consume_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, consume_time FROM x_message_consume WHERE consumed = true AND consume = $2 ORDER BY consume_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2243,10 +2299,17 @@ pub async fn instant_list_currentperson_consumed_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = true AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2254,12 +2317,14 @@ pub async fn instant_list_currentperson_consumed_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume ORDER BY create_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consume = $2 ORDER BY create_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2294,10 +2359,17 @@ pub async fn instant_list_currentperson_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2305,12 +2377,14 @@ pub async fn instant_list_currentperson_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2345,10 +2419,17 @@ pub async fn instant_list_currentperson_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2356,12 +2437,14 @@ pub async fn instant_list_currentperson_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_noim_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE type != 'im' ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE type != 'im' AND consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2396,10 +2479,17 @@ pub async fn instant_list_currentperson_noim_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE type != 'im' AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2407,12 +2497,14 @@ pub async fn instant_list_currentperson_noim_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_not_consumed_count_count_asc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false ORDER BY create_time ASC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false AND consume = $2 ORDER BY create_time ASC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2447,10 +2539,17 @@ pub async fn instant_list_currentperson_not_consumed_count_count_asc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = false AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2458,12 +2557,14 @@ pub async fn instant_list_currentperson_not_consumed_count_count_asc(
 #[allow(non_snake_case)]
 pub async fn instant_list_currentperson_not_consumed_count_count_desc(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(count): axum::extract::Path<i64>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
-        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false ORDER BY create_time DESC LIMIT $1", &[&count])
+        .query("SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE consumed = false AND consume = $2 ORDER BY create_time DESC LIMIT $1", &[&count, &sess.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2498,10 +2599,17 @@ pub async fn instant_list_currentperson_not_consumed_count_count_desc(
         })
         .collect();
 
-    let count = data.len() as i64;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_consume WHERE consumed = false AND consume = $1",
+            &[&sess.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -2509,18 +2617,21 @@ pub async fn instant_list_currentperson_not_consumed_count_count_desc(
 #[allow(non_snake_case)]
 pub async fn instant_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} AND consume = $3 ORDER BY {} LIMIT $2",
                 next_where(&created_at_keyset("x_message_consume")),
                 created_at_keyset("x_message_consume").order_by(false),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2567,18 +2678,21 @@ pub async fn instant_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn instant_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, consume, content, sender, create_time FROM x_message_consume WHERE {} AND consume = $3 ORDER BY {} LIMIT $2",
                 created_at_keyset("x_message_consume").predicate(false),
                 created_at_keyset("x_message_consume").order_by(true),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2656,18 +2770,21 @@ pub async fn mass_enable_type(
 #[allow(non_snake_case)]
 pub async fn mass_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
                 next_where(&created_at_keyset("x_message")),
                 created_at_keyset("x_message").order_by(false),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2714,18 +2831,21 @@ pub async fn mass_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn mass_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t106：keyset 读端与写面同档——无会话先 401，在任何 pool.get() 之前；归属谓词落 $3。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
                 created_at_keyset("x_message").predicate(false),
                 created_at_keyset("x_message").order_by(true),
             ),
-            &[&id, &count],
+            &[&id, &count, &actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2962,12 +3082,210 @@ pub async fn message_list_paging_page_size_size(
     )))
 }
 
+// ── t123：收件箱读面（列表 / 未读计数）与 per-person 已读水位 ──────────
+//
+// 语义：收件箱 = 「我是会话成员的消息」，不是「我发的消息」。因此刻意不复用
+// MESSAGE_SENDER_OWNER_PREDICATE（那条谓词按 sender 判归属、且 admin 特赦全表），
+// 改按 x_message_conversation_member 的成员关系收窄；admin 不特赦（同 t106/t119）。
+// 已读状态按人存储：x_message_conversation_ext.last_read_time（现成的 per-person
+// 水位表），不使用 x_message.consumed 这个全局布尔列。
+
+/// GET /message/inbox/paging/{page}/size/{size} — 我所在会话的消息（真分页）。
+#[allow(non_snake_case)]
+pub async fn message_inbox_paging_page_size_size(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 会话门先于任何 pool.get()：无会话直接 401（离线可证）。
+    let actor = require_session(session)?.person_unique;
+    let (limit, offset) = shared::response::page_window(page, size)?;
+    let client = shared::db::acquire(&pool).await?;
+
+    let rows = client
+        .query(
+            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $3 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
+            &[&limit, &offset, &actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let data: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            Value::Object(serde_json::Map::from_iter([
+                (
+                    "id".to_string(),
+                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
+                ),
+                (
+                    "conversationId".to_string(),
+                    Value::String(row.get::<_, Option<String>>("conversation_id").unwrap_or_default()),
+                ),
+                (
+                    "content".to_string(),
+                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
+                ),
+                (
+                    "sender".to_string(),
+                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
+                ),
+                (
+                    "type".to_string(),
+                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
+                ),
+                (
+                    "createTime".to_string(),
+                    Value::String(row.get::<_, Option<String>>("create_time").unwrap_or_default()),
+                ),
+                (
+                    "isRead".to_string(),
+                    Value::Bool(row.get::<_, Option<bool>>("is_read").unwrap_or(false)),
+                ),
+            ]))
+        })
+        .collect();
+
+    // count 与既有 message_list 同口径：本批行数（不是全表总数）。
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        size,
+    )))
+}
+
+/// GET /message/inbox/unread/count — 我所在会话里「别人发给我且未读」的条数。
+#[allow(non_snake_case)]
+pub async fn message_inbox_unread_count(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let client = shared::db::acquire(&pool).await?;
+
+    let row = client
+        .query_one(
+            "SELECT COUNT(*) AS count FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $1 WHERE m.deleted_at IS NULL AND m.sender <> $1 AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $1) AND (e.last_read_time IS NULL OR m.create_time > e.last_read_time)",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let count: i64 = row.get("count");
+
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            (
+                "count".to_string(),
+                Value::Number(serde_json::Number::from(count)),
+            ),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}
+
+/// POST /message/inbox/read — 推进我的已读水位；body 里的 conversationId 可选，
+/// 缺省表示我所在的全部会话。
+#[allow(non_snake_case)]
+pub async fn message_inbox_mark_read(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    body: Option<Json<Value>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let mut client = shared::db::acquire(&pool).await?;
+
+    let requested = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("conversationId"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+
+    // 会话枚举与所有水位写入在同一事务内：要么全部推进，要么一个都不动。
+    let tx = client.transaction().await?;
+    let conversations: Vec<String> = match requested {
+        Some(conversation_id) => {
+            let member = tx
+                .query_opt(
+                    "SELECT 1 FROM x_message_conversation_member WHERE conversation_id = $1 AND person_id = $2 LIMIT 1",
+                    &[&conversation_id, &actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            if member.is_none() {
+                // 非成员不得替该会话写水位（私人面，admin 不特赦）。
+                return Err(AppError::Forbidden);
+            }
+            vec![conversation_id]
+        }
+        None => tx
+            .query(
+                "SELECT DISTINCT conversation_id FROM x_message_conversation_member WHERE person_id = $1",
+                &[&actor],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .iter()
+            .filter_map(|row| row.get::<_, Option<String>>("conversation_id"))
+            .collect(),
+    };
+
+    let mut updated: i64 = 0;
+    for conversation_id in &conversations {
+        // x_message_conversation_ext 的主键是 id，没有 (conversation_id, person) 唯一约束：
+        // 先取既有行再决定 UPDATE / INSERT，不依赖 ON CONFLICT。
+        let existing = tx
+            .query_opt(
+                "SELECT id FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
+                &[conversation_id, &actor],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        match existing {
+            Some(row) => {
+                let id: String = row.get("id");
+                tx.execute(
+                    "UPDATE x_message_conversation_ext SET last_read_time = NOW(), update_time = NOW() WHERE id = $1",
+                    &[&id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            }
+            None => {
+                let id = Uuid::new_v4().to_string();
+                tx.execute(
+                    "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_read_time, create_time, update_time) VALUES ($1, $2, $3, false, NOW(), NOW(), NOW())",
+                    &[&id, conversation_id, &actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            }
+        }
+        updated += 1;
+    }
+    tx.commit()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            (
+                "updated".to_string(),
+                Value::Number(serde_json::Number::from(updated)),
+            ),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}
+
 // ══════════════════════════════════════════════════════════════════
-// plan002 U2 — o2server 对齐缺口端点（connector / ws / mass 家族 + 动词补齐）
+// plan002 U2 — 契约对齐缺口端点（connector / ws / mass 家族 + 动词补齐）
 //
 // 表：x_message_ws_session / x_message_conversation_ext（migration 063 幂等
 // 补建），其余沿用既有表。写操作按 IDOR 门禁：
-//   - 管理资源（mass 群发创建/删除）一律 require_admin（o2server 要求
+//   - 管理资源（mass 群发创建/删除）一律 require_admin（契约要求
 //     Manager/MessageManager 角色），is_admin 对不可用 DB fail-closed；
 //   - 会话内个人操作（退群/已读/单聊删除）person_unique 取自会话，
 //     操作前校验成员身份，禁止代他人操作。
@@ -3010,7 +3328,7 @@ async fn conversation_type(
     Ok(row.map(|r| r.get::<_, Option<String>>("type").unwrap_or_default()))
 }
 
-/// POST /connector — o2server ActionCreate：先落 Instant(consumed=false)，
+/// POST /connector — ActionCreate 契约：先落 Instant(consumed=false)，
 /// 再为每个启用的 consumer 展开一条 Message 落库。
 #[allow(non_snake_case)]
 pub async fn connector_create(
@@ -3084,7 +3402,7 @@ pub async fn connector_create(
     ))))
 }
 
-/// POST /ws — o2server ActionCreate：仅向当前打开的 ws 连接投递；
+/// POST /ws — ActionCreate 契约：仅向当前打开的 ws 连接投递；
 /// 有在线连接时落 ws 消费记录，返回 value=true，否则如实返回 false。
 #[allow(non_snake_case)]
 pub async fn ws_create(
@@ -3243,7 +3561,7 @@ fn mass_target_list(req: &Value) -> Vec<String> {
     targets
 }
 
-/// POST /mass — o2server ActionCreate：需 Manager/MessageManager 角色，
+/// POST /mass — ActionCreate 契约：需 Manager/MessageManager 角色，
 /// 目标人群与 body 必填，落 Mass 记录（creator_person 取自会话）。
 #[allow(non_snake_case)]
 pub async fn mass_create(
@@ -3341,7 +3659,7 @@ pub async fn mass_enable_type_get(
 }
 
 /// DELETE /mass/{id} 与 GET /mass/{id}/mockdeletetoget 共用：
-/// o2server ActionDelete 需 Manager/MessageManager 角色，删除前校验存在性。
+/// ActionDelete 需 Manager/MessageManager 角色，删除前校验存在性。
 #[allow(non_snake_case)]
 pub async fn mass_id_mockdeletetoget(
     pool: Extension<Pool>,
@@ -3374,7 +3692,7 @@ pub async fn mass_id_mockdeletetoget(
 }
 
 /// DELETE /im/conversation/{id}/single（及 GET mockdeletetoget）—
-/// o2server ActionDeleteSingleConversationVirtual：单聊虚拟删除（per-person ext 置位）。
+/// ActionDeleteSingleConversationVirtual：单聊虚拟删除（per-person ext 置位）。
 #[allow(non_snake_case)]
 pub async fn im_conversation_id_single_delete_virtual(
     pool: Extension<Pool>,
@@ -3436,7 +3754,7 @@ pub async fn im_conversation_id_single_delete_virtual(
     ))))
 }
 
-/// PUT /instant/currentperson/consumed — o2server PUT：将当前人员的 instant 标记已消费。
+/// PUT /instant/currentperson/consumed — PUT 契约：将当前人员的 instant 标记已消费。
 #[allow(non_snake_case)]
 pub async fn instant_currentperson_consumed_put(
     pool: Extension<Pool>,

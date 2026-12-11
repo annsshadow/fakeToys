@@ -220,7 +220,7 @@ impl PermissionRegistry {
         registry.register_prefix("/person/password", PermissionLevel::Authenticated);
         // R656: 头像读收敛为需认证（匿名读由 handler 身份门 + 此锁双层关闭）。
         registry.register_prefix("/person/icon", PermissionLevel::Authenticated);
-        // ── o2server 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
+        // ── 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 与 AUTH_EXEMPT_PATHS 的别名镜像严格配对（双锁一致性：豁免 ⟺ Public）。
         // 旧路径公开/自服务的形态，别名必须同权——少一条就是「豁免了但
         // 注册表不 Public」的 401 死态，多一条（如把 empower 族标 Public）
@@ -281,7 +281,9 @@ impl PermissionRegistry {
         // 与 AUTH_EXEMPT_PATHS 对齐：列表查询端点无需认证（R401J200 消除）
         // 注意：带 {param} 的路径段需逐项注册前缀，以覆盖 get_permission 的 prefix 匹配
         registry.register_prefix("/person/list", PermissionLevel::Public);
-        registry.register_prefix("/person/detail", PermissionLevel::Public);
+        // t114：/person/detail 返回 mobile/email（R143 契约），不再匿名；
+        // /person/list 保持 Public，其 includePii 分支由 handler 的会话门把守。
+        registry.register_prefix("/person/detail", PermissionLevel::Authenticated);
         registry.register_prefix("/person/has/role", PermissionLevel::Public);
         registry.register_prefix("/person/custom", PermissionLevel::Public);
         registry.register_prefix("/person/definition", PermissionLevel::Public);
@@ -291,7 +293,7 @@ impl PermissionRegistry {
         registry.register_prefix("/unit/list", PermissionLevel::Public);
         registry.register_prefix("/unit/check", PermissionLevel::Public);
         registry.register_prefix("/unit/identity", PermissionLevel::Public);
-        // 批量查询 / 汇总端点：o2server 侧无需认证（R401J200 消除）
+        // 批量查询 / 汇总端点：后端侧无需认证（R401J200 消除）
         registry.register_prefix("/document/batch", PermissionLevel::Public);
         registry.register_prefix(
             "/file/assemble/control/file/referencetype",
@@ -321,7 +323,7 @@ impl PermissionRegistry {
             "/processplatform/assemble/surface/application/list",
             PermissionLevel::Public,
         );
-        // 破坏性写（batch delete attachments）：o2server 对齐虽列 Public，但 Rust 侧
+        // 破坏性写（batch delete attachments）：既有契约虽列 Public，但 Rust 侧
         // handler 以 require_admin 门禁，故降为 Authenticated（登录用户 + admin 校验）。
         registry.register_prefix(
             "/program/adminlogin",
@@ -341,7 +343,7 @@ impl PermissionRegistry {
             "/qiyeweixin/update/person/detail/{code}",
             PermissionLevel::Public,
         );
-        // processplatform assemble/surface 查询端点：o2server 侧无需认证（消除 R401/R500）
+        // processplatform assemble/surface 查询端点：后端侧无需认证（消除 R401/R500）
         registry.register_prefix(
             "/processplatform/assemble/surface/application/list",
             PermissionLevel::Public,
@@ -450,7 +452,7 @@ impl PermissionRegistry {
         registry.register_prefix("/organization/identity", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/custom", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/bind", PermissionLevel::Authenticated);
-        // 通用 o2server 端点兜底
+        // 通用端点兜底
         registry.register_prefix("/api", PermissionLevel::Authenticated);
         registry
     }
@@ -870,7 +872,7 @@ mod security_audit_registry_tests {
         }
     }
 
-    /// 只读端点保持 Public（o2server 对齐），防止过度收紧破坏未登录读。
+    /// 只读端点保持 Public（与既定契约对齐），防止过度收紧破坏未登录读。
     #[test]
     fn readonly_paths_remain_public() {
         let reg = PermissionRegistry::with_defaults();

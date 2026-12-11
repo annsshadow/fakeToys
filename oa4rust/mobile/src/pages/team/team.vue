@@ -11,11 +11,11 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { orgApi } from '@/services'
-import type { O2User } from '@oa4rust/sdk'
+import type { OAUser } from '@oa4rust/sdk'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 
-type Row = O2User & {
+type Row = OAUser & {
   id?: string
   flag?: string
   leaderId?: string

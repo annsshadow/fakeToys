@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { statusLabel } from './statusLabels'
+import { formatDateTime } from '../utils/datetime'
 
 const KNOWN: Array<[string, string]> = [
   ['draft', '草稿'],
@@ -78,16 +79,17 @@ describe('process 页状态渲染契约', () => {
   it('metaOf 副标题把英文状态转成中文', () => {
     // 函数体是 TS 源码，去掉页面上唯一的类型标注后再交给 new Function 执行。
     const body = bodyOf(processSrc, 'function metaOf(').replace(/: string\[\]/g, '')
-    const metaOf = new Function('statusLabel', 'row', body) as (
+    const metaOf = new Function('statusLabel', 'formatDateTime', 'row', body) as (
       label: (v: unknown) => string,
+      format: (v?: string) => string,
       row: Record<string, unknown>,
     ) => string
-    const text = metaOf(statusLabel, {
+    const text = metaOf(statusLabel, formatDateTime, {
       applicationName: 'OA',
       taskStatus: 'active',
       createTime: '2026-11-20 17:23:24',
     })
-    expect(text).toBe('OA · 生效中 · 2026-11-20 17:23:24')
+    expect(text).toBe('OA · 生效中 · 2026-11-20 17:23')
     expect(text).not.toContain('active')
   })
 })

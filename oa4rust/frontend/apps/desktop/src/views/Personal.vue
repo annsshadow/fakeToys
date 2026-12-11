@@ -25,6 +25,30 @@
         <li class="info-row"><span class="info-label">手机</span><span class="info-value">{{ user?.mobile || '未设置' }}</span></li>
         <li class="info-row"><span class="info-label">邮箱</span><span class="info-value">{{ user?.email || '未设置' }}</span></li>
       </ul>
+      <div class="profile-edit" data-testid="personal-profile-edit">
+        <button v-if="!profileEditing" type="button" class="save-btn modern-btn ghost" @click="startProfileEdit">编辑资料</button>
+        <form v-else class="profile-form" @submit.prevent="saveProfile">
+          <div class="form-group">
+            <label for="profileName">姓名</label>
+            <input id="profileName" v-model="profileForm.name" class="form-input" autocomplete="name" placeholder="请输入姓名" />
+          </div>
+          <div class="form-group">
+            <label for="profileMobile">手机</label>
+            <input id="profileMobile" v-model="profileForm.mobile" class="form-input" inputmode="tel" autocomplete="tel" placeholder="未设置" />
+          </div>
+          <div class="form-group">
+            <label for="profileEmail">邮箱</label>
+            <input id="profileEmail" v-model="profileForm.email" class="form-input" type="email" autocomplete="email" placeholder="未设置" />
+          </div>
+          <p v-if="profileWarnings.length" class="form-hint" role="status">{{ profileWarnings.join('；') }}</p>
+          <div v-if="profileError" class="error-msg" data-oa-field-error>{{ profileError }}</div>
+          <div class="profile-actions">
+            <button type="submit" class="save-btn modern-btn primary" :disabled="profileSaving">{{ profileSaving ? '保存中...' : '保存资料' }}</button>
+            <button type="button" class="save-btn ghost" :disabled="profileSaving" @click="cancelProfileEdit">取消</button>
+          </div>
+        </form>
+        <p v-if="profileNotice" class="form-hint" role="status">{{ profileNotice }}</p>
+      </div>
     </section>
 
     <section class="pwd-card modern-section o2-card" data-testid="personal-password">
@@ -37,7 +61,8 @@
         <div class="form-row">
           <div class="form-group">
             <label for="newPwd">新密码</label>
-            <input id="newPwd" v-model="pwdForm.newPassword" type="password" class="form-input" autocomplete="new-password" placeholder="请输入新密码" />
+            <p class="form-hint" role="note" data-testid="personal-password-hint">新密码需为 6-64 位，且同时包含字母和数字。</p>
+            <input id="newPwd" v-model="pwdForm.newPassword" type="password" class="form-input" autocomplete="new-password" placeholder="6-64 位，含字母和数字" />
           </div>
           <div class="form-group">
             <label for="confirmPwd">确认密码</label>
@@ -101,7 +126,7 @@
 <script setup lang="ts">
 import { LocalPromptHost } from '../utils/localPrompt'
 import { api, useSession } from '@oa4rust/sdk'
-import { useMutation, useQuery } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -137,13 +162,113 @@ watch(
   { immediate: true },
 )
 
+// 个人资料自助编辑：读 /personal/info 取原始值，写 PUT /personal/update（只提交改动字段）。
+const profileQuery = useQuery({
+  queryKey: ['personal', 'info'],
+  queryFn: async () => {
+    const resp = await api.get('/personal/info')
+    // ActionResult 信封：{ type, data }；兼容后端直接回对象的旧形状。
+    const body = resp as any
+    const info = body?.data ?? body ?? {}
+    return {
+      name: (info.name ?? '') as string,
+      mobile: (info.mobile ?? '') as string,
+      email: (info.email ?? '') as string,
+    }
+  },
+})
+const queryClient = useQueryClient()
+const profileEditing = ref(false)
+const profileSaving = ref(false)
+const profileError = ref('')
+const profileNotice = ref('')
+const profileForm = ref({ name: '', mobile: '', email: '' })
+// 校验只做提示、不阻断保存：手机非空时形如 11 位数字，邮箱非空时含 @。
+const profileWarnings = computed(() => {
+  const warnings: string[] = []
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile && !/^\d{11}$/.test(mobile)) warnings.push('手机号通常为 11 位数字')
+  const email = profileForm.value.email.trim()
+  if (email && !email.includes('@')) warnings.push('邮箱通常包含 @')
+  return warnings
+})
+function startProfileEdit(): void {
+  const info = profileQuery.data.value ?? { name: '', mobile: '', email: '' }
+  profileForm.value = { name: info.name ?? '', mobile: info.mobile ?? '', email: info.email ?? '' }
+  profileError.value = ''
+  profileNotice.value = ''
+  profileEditing.value = true
+}
+function cancelProfileEdit(): void {
+  profileEditing.value = false
+  profileError.value = ''
+  profileNotice.value = ''
+}
+// 只收集被改动的字段：后端 Option 语义是「未提供则保留」，把未改字段也发过去会覆盖原值。
+function dirtyProfileFields(): Record<string, string> {
+  const original = profileQuery.data.value ?? { name: '', mobile: '', email: '' }
+  const patch: Record<string, string> = {}
+  const name = profileForm.value.name.trim()
+  if (name !== (original.name ?? '')) patch.name = name
+  const mobile = profileForm.value.mobile.trim()
+  if (mobile !== (original.mobile ?? '')) patch.mobile = mobile
+  const email = profileForm.value.email.trim()
+  if (email !== (original.email ?? '')) patch.email = email
+  return patch
+}
+async function saveProfile(): Promise<void> {
+  if (profileSaving.value) return
+  profileError.value = ''
+  profileNotice.value = ''
+  const patch = dirtyProfileFields()
+  if (Object.keys(patch).length === 0) {
+    profileError.value = '没有改动需要保存'
+    return
+  }
+  profileSaving.value = true
+  try {
+    const resp: any = await api.put('/personal/update', patch)
+    // R328 D1 先例：HTTP 200 也可能带业务错误信封，不得进入成功分支。
+    if (resp?.type === 'error') {
+      profileError.value = resp?.message ?? '资料保存失败'
+      return
+    }
+    profileEditing.value = false
+    profileNotice.value = '资料已保存'
+    // 服务器权威态：强制刷新会话身份并让 /personal/info 查询重拉，不能只改本地 ref。
+    await session.init(true)
+    await queryClient.invalidateQueries({ queryKey: ['personal', 'info'] })
+  } catch (err: any) {
+    profileError.value = err?.message ?? '资料保存失败'
+  } finally {
+    profileSaving.value = false
+  }
+}
+
 // 修改密码
+// 与 H5（mobile/src/utils/password.ts）同一口径：6-64 位、同时含字母和数字、且新密码不得与当前密码相同。
+function validateNewPassword(oldPassword: string, newPassword: string): string | null {
+  const trimmedOld = oldPassword.trim()
+  const trimmedNew = newPassword.trim()
+  const length = Array.from(trimmedNew).length
+  if (length < 6 || length > 64) return '新密码长度需为 6-64 位'
+  if (!/\p{L}/u.test(trimmedNew) || !/\p{N}/u.test(trimmedNew)) return '新密码需同时包含字母和数字'
+  if (trimmedOld === trimmedNew) return '新密码不能与当前密码相同'
+  return null
+}
 const pwdMutation = useMutation({
   mutationFn: (data: { oldPassword: string; newPassword: string }) => api.put('/person/password', data),
   onSuccess: (resp: any) => {
     // R328 D1: HTTP 200 仍可能携带业务错误信封（type:error），不得进入成功分支
     if (resp?.type === 'error') {
-      pwdError.value = resp?.message ?? '密码修改失败'
+      // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
+      const rawMessage = resp?.message ?? '密码修改失败'
+      pwdError.value =
+        rawMessage === 'password length must be between 6 and 64'
+          ? '新密码长度需为 6-64 位'
+          : rawMessage === 'password must contain at least one letter and one digit'
+            ? '新密码需同时包含字母和数字'
+            : rawMessage
       toast.error(pwdError.value)
       return
     }
@@ -164,6 +289,11 @@ function savePassword(): void {
     pwdError.value = '两次密码不一致'
     return
   }
+  const ruleError = validateNewPassword(pwdForm.value.oldPassword, pwdForm.value.newPassword)
+  if (ruleError) {
+    pwdError.value = ruleError
+    return
+  }
   pwdSaving.value = true
   pwdMutation.mutate(
     { oldPassword: pwdForm.value.oldPassword, newPassword: pwdForm.value.newPassword },
@@ -174,7 +304,14 @@ function savePassword(): void {
       onSuccess: (resp: any) => {
         // R328 D1: 业务错误信封不得弹成功提示、不得清空表单
         if (resp?.type === 'error') {
-          pwdError.value = resp?.message ?? '密码修改失败'
+          // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
+          const rawMessage = resp?.message ?? '密码修改失败'
+          pwdError.value =
+            rawMessage === 'password length must be between 6 and 64'
+              ? '新密码长度需为 6-64 位'
+              : rawMessage === 'password must contain at least one letter and one digit'
+                ? '新密码需同时包含字母和数字'
+                : rawMessage
           toast.error(pwdError.value)
           return
         }
@@ -331,6 +468,11 @@ loadEmpower('mine')
 .emp-acts{display:flex;gap:6px}
 .emp-btn{padding:3px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:transparent;color:var(--ink-secondary);cursor:pointer;font-size:12px}
 .emp-btn:hover{border-color:var(--brand);color:var(--brand)}
+.profile-edit{margin-top:12px}
+.profile-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;align-items:end}
+.profile-form .form-group{margin-bottom:0}
+.profile-form .form-hint{grid-column:1/-1;margin:0;color:var(--ink-muted);font-size:12px}
+.profile-actions{grid-column:1/-1;display:flex;gap:8px}
 .save-btn.ghost{background:transparent;border:1px solid var(--border-subtle);color:var(--ink-secondary);margin-left:8px}
 .sig-mgr-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .sig-mgr-chip{padding:2px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-subtle);font-size:12px;color:var(--ink)}

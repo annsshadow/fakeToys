@@ -5,7 +5,7 @@
 # The gate fails the build only on regression: observed FAIL > baseline.
 #
 # Baseline established 2026-09-13 (plan S2, docs/plans/2026-09-11-001 rev8):
-#   - Environment: fresh dual-stack containers (o2oa/o2server v9.5.2 + postgres),
+#   - Environment: fresh dual-stack containers (reference build + postgres),
 #     BOTH sides fully seeded — Java via scripts/seed_java.py --init --process-form
 #     (org domain + testadmin + process application/flow + CMS app/form from
 #     migration 091), Rust via auto-migrations + seed_fixtures.sql.
