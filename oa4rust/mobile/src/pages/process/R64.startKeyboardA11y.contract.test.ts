@@ -45,12 +45,12 @@ function countOccurrences(s: string, needle: string): number {
 }
 
 type Target = { name: string; start: number; end: number; tap: string; label: string; dynamic: boolean }
-// proc-item 聚合 L296-306（多行标签）；其余三处为单行元素。t34 清洗流程名后整体 +2 行。
+// proc-item 聚合 L298-308（多行标签）；其余三处为单行元素。t34 清洗流程名后整体 +2 行，t128 时间格式化再 +2 行。
 const TARGETS: Target[] = [
-  { name: 'retry-a',    start: 288, end: 288, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'retry-b',    start: 294, end: 294, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'proc-item',  start: 296, end: 306, tap: 'pickProcess(p)',                 label: '选择流程',         dynamic: true  },
-  { name: 'retry-form', start: 321, end: 321, tap: 'loadBoundForm(selectedProcessId)', label: '重试加载表单',   dynamic: false },
+  { name: 'retry-a',    start: 290, end: 290, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
+  { name: 'retry-b',    start: 296, end: 296, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
+  { name: 'proc-item',  start: 298, end: 308, tap: 'pickProcess(p)',                 label: '选择流程',         dynamic: true  },
+  { name: 'retry-form', start: 323, end: 323, tap: 'loadBoundForm(selectedProcessId)', label: '重试加载表单',   dynamic: false },
 ]
 function elem(t: Target): { startLine: number; endLine: number; text: string } {
   const text = LINES.slice(t.start - 1, t.end).join('\n')

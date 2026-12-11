@@ -15,7 +15,7 @@
 //!
 //! 或 `python scripts/security_regression_gate.py`（同一命令的薄封装）。
 //!
-//! 需要真实 PostgreSQL（默认 `postgres://o2server:password@localhost:5432/oa4rust_test`，
+//! 需要真实 PostgreSQL（默认 `postgres://oa4rust:password@localhost:5432/oa4rust_test`，
 //! 可用 `DATABASE_URL` 覆盖）。门禁自己建 scratch 库 `oa_par_gate`、跑全量迁移、
 //! 灌最小数据，跑完 DROP —— 不读、不写共享测试库。
 //!
@@ -176,7 +176,7 @@ mod security_regression {
 
     fn db_url(dbname: &str) -> String {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut parsed = url::Url::parse(&url).expect("DATABASE_URL 解析失败");
         parsed.set_path(dbname);
         parsed.to_string()
@@ -184,7 +184,7 @@ mod security_regression {
 
     fn pool_to(dbname: &str) -> deadpool_postgres::Pool {
         let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://o2server:password@localhost:5432/oa4rust_test".into());
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust_test".into());
         let mut cfg: deadpool_postgres::tokio_postgres::Config =
             url.parse().expect("DATABASE_URL 解析失败");
         cfg.dbname(dbname);

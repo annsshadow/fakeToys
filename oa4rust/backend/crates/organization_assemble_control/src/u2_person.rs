@@ -14,11 +14,11 @@ type PgRow = deadpool_postgres::tokio_postgres::Row;
 
 const PERSON_TABLE: &str = "x_org_person";
 const PERSON_COLS: &str =
-    "id, name, mobile, email, unit_id, icon, status, status_des, creator, create_time::text";
+    "id, name, mobile, email, unit_id, icon, status, status_des, creator, create_time::text, person";
 /// DISTINCT + JOIN 场景专用：裸列名在多表（x_org_group_member/sub_groups/auth_person_role
 /// 均含 id）下歧义（42702 → 500，O10 PG 日志实证），必须带 `p.` 前缀。
 const PERSON_COLS_P: &str =
-    "p.id, p.name, p.mobile, p.email, p.unit_id, p.icon, p.status, p.status_des, p.creator, p.create_time::text";
+    "p.id, p.name, p.mobile, p.email, p.unit_id, p.icon, p.status, p.status_des, p.creator, p.create_time::text, p.person";
 
 /// 人员读归属谓词（写进 SQL WHERE，NULL fail-closed）：
 /// 行的 `creator` 为本人，或调用者具备 admin 角色。
@@ -48,7 +48,7 @@ pub async fn resolve_person_id(
 /// （Session.person_unique，即 auth_person.unique_id），从不存 x_org_person.id。
 /// 接受的标识：
 /// - 会话身份：auth_person.unique_id 或 auth_person.id → 直接得到 unique_id；
-/// - 组织人员：x_org_person.id 或 name → 用 mobile/email 显式映射到 auth_person。
+/// - 组织人员：x_org_person.id 或 name → 关联列 x_org_person.person 优先于 mobile/email 映射。
 ///
 /// 返回 (unique_id, 组织人员行 id)。组织人员行 id 仅在能从 x_org_person 定位时给出，
 /// 供成员归属校验使用；映射不到或命中多条时返回 400，绝不静默写入读端匹配不上的值。
@@ -82,7 +82,7 @@ pub(crate) async fn resolve_team_leader(
     // 2) 组织人员口径：x_org_person.id 或 name → 显式映射成会话身份。
     let org_rows = client
         .query(
-            "SELECT id, mobile, email FROM x_org_person \
+            "SELECT id, mobile, email, person FROM x_org_person \
              WHERE (id = $1 OR name = $1) AND deleted_at IS NULL \
              ORDER BY (id = $1) DESC, id LIMIT 2",
             &[&flag],
@@ -99,6 +99,21 @@ pub(crate) async fn resolve_team_leader(
         }
     };
     let org_id: String = org.get("id");
+    // 关联列优先：person 存的就是 auth_person.unique_id，命中即用，不必再依赖
+    // mobile/email 的巧合重叠（真库 26 行 person 全 NULL 时自然落到下面的回落链）。
+    let linked: String = org.get::<_, Option<String>>("person").unwrap_or_default();
+    if !linked.is_empty() {
+        let hit = client
+            .query_opt(
+                "SELECT unique_id FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
+                &[&linked],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        if let Some(row) = hit {
+            return Ok(Some((row.get(0), Some(org_id))));
+        }
+    }
     let mobile: String = org.get::<_, Option<String>>("mobile").unwrap_or_default();
     let email: String = org.get::<_, Option<String>>("email").unwrap_or_default();
     if mobile.is_empty() && email.is_empty() {
@@ -138,6 +153,7 @@ fn person_row_json(row: &PgRow) -> Value {
         ("statusDes", "status_des"),
         ("creator", "creator"),
         ("createTime", "create_time"),
+        ("person", "person"),
     ] {
         let v: Option<String> = row.try_get(col).ok().flatten();
         if let Some(v) = v {
@@ -179,6 +195,26 @@ pub async fn person_get(
     }
 }
 
+/// person 关联列取值校验：非空账号必须命中 auth_person.unique_id（软删行不算）。
+async fn require_login_account(
+    client: &deadpool_postgres::Client,
+    account: &str,
+) -> Result<(), AppError> {
+    let hit = client
+        .query_opt(
+            "SELECT 1 FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
+            &[&account],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if hit.is_none() {
+        return Err(AppError::BadRequest(format!(
+            "person {account} is not an existing login account"
+        )));
+    }
+    Ok(())
+}
+
 #[allow(non_snake_case)]
 pub async fn person_create(
     pool: Extension<Pool>,
@@ -205,11 +241,21 @@ pub async fn person_create(
     let email = opt(&body, &["email"]).unwrap_or_default().to_string();
     let unit_id = opt(&body, &["unitId"]).unwrap_or_default().to_string();
     let creator = session.person_unique.clone();
+    // 可选 person 键：显式关联登录账号（auth_person.unique_id）。
+    // 不传或空串 → person 列写 NULL（与历史行为一致）；非空 → 必须先校验账号存在。
+    let person = match opt(&body, &["person"]) {
+        Some(raw) if !raw.trim().is_empty() => {
+            let account = raw.trim().to_string();
+            require_login_account(&client, &account).await?;
+            account
+        }
+        _ => String::new(),
+    };
     let id = uuid::Uuid::new_v4().to_string();
     client
         .execute(
-            "INSERT INTO x_org_person (id, name, mobile, email, unit_id, creator) VALUES ($1, $2, NULLIF($3,''), NULLIF($4,''), NULLIF($5,''), $6)",
-            &[&id, &name, &mobile, &email, &unit_id, &creator],
+            "INSERT INTO x_org_person (id, name, mobile, email, unit_id, creator, person) VALUES ($1, $2, NULLIF($3,''), NULLIF($4,''), NULLIF($5,''), $6, NULLIF($7,''))",
+            &[&id, &name, &mobile, &email, &unit_id, &creator, &person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -242,17 +288,51 @@ pub async fn person_edit(
     let pinyin = opt(&body, &["pinyinInitial"])
         .unwrap_or_default()
         .to_string();
-    let updated = client
-        .execute(
-            "UPDATE x_org_person SET
+    // person 键三态语义（显式区分「未提供」与「显式置空」，不能塞进上面的
+    // CASE WHEN $n = '' THEN 原值 链——那套语义表达不了「显式解除关联」）：
+    //   键不存在        → 保持原值（前端编辑表单不传 person，绝不清空既有挂接）
+    //   键为 null / 空串 → 解除关联，person 列写 NULL
+    //   键为非空串       → 校验 auth_person.unique_id 存在后写入该账号
+    let person_state: Option<Option<String>> = match body.get("person") {
+        None => None,
+        Some(Value::Null) => Some(None),
+        Some(Value::String(raw)) => {
+            let account = raw.trim().to_string();
+            if account.is_empty() {
+                Some(None)
+            } else {
+                require_login_account(&client, &account).await?;
+                Some(Some(account))
+            }
+        }
+        Some(_) => {
+            return Err(AppError::BadRequest(
+                "person must be a login account string or null".to_string(),
+            ))
+        }
+    };
+    // 单条 UPDATE 内拼 SET：person 键缺省时不出现该列，语义与其余字段一致。
+    let person_set = match &person_state {
+        None => "",
+        Some(None) => ", person = NULL",
+        Some(Some(_)) => ", person = $7",
+    };
+    let sql = format!(
+        "UPDATE x_org_person SET
                 name = CASE WHEN $2 = '' THEN name ELSE $2 END,
                 mobile = CASE WHEN $3 = '' THEN mobile ELSE NULLIF($3, '') END,
                 email = CASE WHEN $4 = '' THEN email ELSE NULLIF($4, '') END,
                 unit_id = CASE WHEN $5 = '' THEN unit_id ELSE NULLIF($5, '') END,
-                pinyin_initial = CASE WHEN $6 = '' THEN pinyin_initial ELSE $6 END
-             WHERE id = $1 AND deleted_at IS NULL",
-            &[&pid, &name, &mobile, &email, &unit_id, &pinyin],
-        )
+                pinyin_initial = CASE WHEN $6 = '' THEN pinyin_initial ELSE $6 END{person_set}
+             WHERE id = $1 AND deleted_at IS NULL"
+    );
+    let mut params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> =
+        vec![&pid, &name, &mobile, &email, &unit_id, &pinyin];
+    if let Some(Some(account)) = &person_state {
+        params.push(account);
+    }
+    let updated = client
+        .execute(&sql, &params)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     if updated == 0 {

@@ -3,7 +3,7 @@
 
 // @vitest-environment node
 /**
- * O2WebSocketClient 订阅生命周期契约（R198）：
+ * OAWebSocketClient 订阅生命周期契约（R198）：
  * IMChat 是路由页，每次挂载都往 useWebSocket() 单例塞入新的匿名 handler，
  * 卸载时只调用单例 close()。close() 若不清空 handlers，则旧闭包（捕获已卸载
  * 组件的 ref 与 queryClient）永久残留并在后续每条消息上重复触发。
@@ -13,7 +13,7 @@
  * 2. 意外断线自动重连（onclose → scheduleReconnect）= 保留订阅，消息照收。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { O2WebSocketClient, useWebSocket } from './websocket'
+import { OAWebSocketClient, useWebSocket } from './websocket'
 
 class FakeWebSocket {
   static readonly OPEN = 1
@@ -54,7 +54,7 @@ class FakeWebSocket {
   }
 }
 
-let client: O2WebSocketClient
+let client: OAWebSocketClient
 const imFrame = JSON.stringify({ type: 'im_create', data: { body: 'hi' }, sender: 'u-1' })
 
 beforeEach(() => {
@@ -62,7 +62,7 @@ beforeEach(() => {
   vi.stubGlobal('WebSocket', FakeWebSocket)
   vi.stubGlobal('window', { location: { protocol: 'https:', host: 'oa.example' } })
   vi.spyOn(Math, 'random').mockReturnValue(1)
-  client = new O2WebSocketClient()
+  client = new OAWebSocketClient()
 })
 
 afterEach(async () => {
@@ -73,7 +73,7 @@ afterEach(async () => {
   vi.useRealTimers()
 })
 
-async function openClient(target: O2WebSocketClient = client): Promise<FakeWebSocket> {
+async function openClient(target: OAWebSocketClient = client): Promise<FakeWebSocket> {
   const p = target.connect()
   const ws = FakeWebSocket.instances[FakeWebSocket.instances.length - 1]
   ws.simulateOpen()

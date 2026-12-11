@@ -7,6 +7,7 @@
     <section class="o2-card mt-overview" role="region" aria-label="名册概览">
       <h2>名册概览</h2>
       <p>本页数据来自团队名册；缺失字段以 — 占位。</p>
+      <p data-testid="mt-leader-precondition">设为负责人的前提是：该成员已关联登录账号，且你本人是本团队负责人或管理员。</p>
       <p>负责人：{{ leaderId || '未设置' }}</p>
     </section>
     <section class="o2-card mt-members" role="region" aria-label="团队成员">
@@ -37,7 +38,7 @@
                 <td :data-unit="String(row.unitId ?? '')">{{ unitLabel(row) }}</td>
                 <td class="o2-cell-actions">
                   <router-link class="o2-btn o2-btn--ghost o2-btn--sm" :to="'/org/person/' + String(row.id ?? '')">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
-                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy" @click="requestLeader(row)">设为负责人</button>
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy || !isLinked(row)" :title="isLinked(row) ? undefined : '该成员未关联登录账号，无法成为负责人'" @click="requestLeader(row)">设为负责人</button>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy" @click="requestRemove(row)">移出团队</button>
                 </td>
               </tr>
@@ -65,7 +66,8 @@
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy" @click="cancelWrite">取消</button>
           </div>
         </div>
-        <p v-if="writeError" class="mt-write-error" data-testid="mt-write-error" role="alert">{{ writeError }}</p>
+        <p v-if="writeError" class="mt-write-error" data-testid="mt-write-error" role="alert">{{ writeError }}<span v-if="writeErrorRaw" class="mt-write-raw">（系统返回：{{ writeErrorRaw }}）</span></p>
+        <p v-if="leaderErrorLink" class="mt-write-link" data-testid="mt-write-directory-link"><router-link to="/org/directory">前往通讯录关联登录账号</router-link></p>
         <p v-if="writeNotice" class="mt-write-notice" data-testid="mt-write-notice" role="status">{{ writeNotice }}</p>
         <div class="mt-maintenance-actions">
           <router-link class="o2-btn o2-btn--ghost o2-btn--sm" to="/org/directory">前往通讯录维护人员</router-link>
@@ -128,6 +130,20 @@ const unitNames = computed<Map<string, string>>(() => {
   return map
 })
 function unitLabel(row: Row): string { const id = String(row.unitId ?? ''); return id ? unitNames.value.get(id) ?? id : '—' }
+// 团队成员行不含登录账号列：读一次登录账号清单，按后端 resolve_team_leader 的同一口径
+// （person 列，或 mobile/email）判断成员是否已关联；清单为空或加载失败时不前置禁用，交给后端错误引导。
+const accountsQuery = useQuery({ queryKey: ['r45', 'org', 'login-accounts'], queryFn: async () => asRows(await orgPersonService.listLoginAccounts()) })
+const loginAccounts = computed(() => accountsQuery.data.value ?? [])
+function normKey(value: unknown): string { return String(value ?? '').trim().toLowerCase() }
+function isLinked(row: Row): boolean {
+  const accounts = loginAccounts.value
+  if (accounts.length === 0) return true
+  const person = normKey(row.person)
+  if (person) return accounts.some((a) => [a.uniqueId, a.unique, a.name, a.id].some((v) => normKey(v) === person))
+  const mobile = normKey(row.mobile)
+  const email = normKey(row.email)
+  return accounts.some((a) => (mobile !== '' && normKey(a.mobile) === mobile) || (email !== '' && normKey(a.email) === email))
+}
 const searchInput = ref(''); const appliedSearch = ref(''); const page = ref(1); const pageSize = ref(20)
 function onSearch(): void { appliedSearch.value = searchInput.value.trim(); page.value = 1 }
 function clearSearch(): void { searchInput.value = ''; appliedSearch.value = ''; page.value = 1 }
@@ -146,8 +162,10 @@ const addPersonId = ref('')
 const pending = ref<PendingWrite | null>(null)
 const writeBusy = ref(false)
 const writeError = ref('')
+const writeErrorRaw = ref('')
+const leaderErrorLink = ref(false)
 const writeNotice = ref('')
-function resetWriteFeedback(): void { writeError.value = ''; writeNotice.value = '' }
+function resetWriteFeedback(): void { writeError.value = ''; writeErrorRaw.value = ''; leaderErrorLink.value = false; writeNotice.value = '' }
 function requestAdd(): void {
   const personId = addPersonId.value.trim()
   resetWriteFeedback()
@@ -167,6 +185,25 @@ function requestLeader(row: Row): void {
   pending.value = { kind: 'leader', label: '确认把 ' + String(row.name ?? personId) + ' 设为团队负责人？', newLeaderId: personId }
 }
 function cancelWrite(): void { pending.value = null }
+
+/** 负责人写失败：把后端英文实现细节分类成可执行中文；原文由调用方另附一行，不吞掉。 */
+function leaderErrorText(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error)
+  const text = raw.toLowerCase()
+  if ((error as { status?: number } | null)?.status === 403 || text.includes('forbidden') || text.includes('exceptionaccessdenied')) {
+    return '你当前不是团队负责人，无法转移负责人；只有本团队负责人可以操作。'
+  }
+  if (text.includes('cannot be mapped to auth_person.unique_id')) {
+    return '该成员未关联登录账号，无法成为负责人；请先到通讯录人员详情里「关联登录账号」。'
+  }
+  if (text.includes('must be a member of the team')) {
+    return '该成员不在本团队，请先加入团队再设为负责人。'
+  }
+  if (text.includes('must differ from leaderid')) {
+    return '该成员已经是负责人，无需重复设置。'
+  }
+  return '操作失败：' + raw
+}
 async function confirmWrite(): Promise<void> {
   const action = pending.value
   if (!action || writeBusy.value) return
@@ -190,8 +227,16 @@ async function confirmWrite(): Promise<void> {
     // 成功后按服务器权威态刷新，不用本地拼接冒充结果。
     await membersQuery.refetch()
   } catch (error) {
-    // 保留 pending 便于重试；错误直接展示后端真实原因（guardEnvelope 抛出的 ApiError.message）。
-    writeError.value = error instanceof Error ? error.message : String(error)
+    // 保留 pending 便于重试；负责人写失败时翻译成可执行中文并保留原文，其余写操作仍直出后端原因。
+    const raw = error instanceof Error ? error.message : String(error)
+    if (action.kind === 'leader') {
+      const hint = leaderErrorText(error)
+      writeError.value = hint
+      writeErrorRaw.value = hint === '操作失败：' + raw ? '' : raw
+      leaderErrorLink.value = raw.toLowerCase().includes('cannot be mapped to auth_person.unique_id')
+    } else {
+      writeError.value = raw
+    }
   } finally {
     writeBusy.value = false
   }
@@ -227,4 +272,6 @@ function reloadAttendance(): void { void attendanceQuery.refetch() }
 .mt-confirm__actions { display: flex; gap: var(--space-2); }
 .mt-write-error { margin: 0 0 var(--space-3); color: #b42318; font-size: var(--font-size-xs); }
 .mt-write-notice { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
+.mt-write-raw { color: var(--ink-muted); }
+.mt-write-link { margin: 0 0 var(--space-3); font-size: var(--font-size-xs); }
 </style>

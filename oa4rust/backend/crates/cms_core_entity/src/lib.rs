@@ -395,7 +395,7 @@ pub async fn article_create(
     ))))
 }
 
-// ── cms/core/entity/* 斜杠路径家族（前端 o2server 斜杠口径补齐，查真实表 093 迁移）──
+// ── cms/core/entity/* 斜杠路径家族（前端斜杠口径补齐，查真实表 093 迁移）──
 /// 每表显式列映射：键名与 create/save payload 的 camelCase 口径一致；
 /// 时间戳走 ::text（tokio-postgres 在本栈里 NaiveDateTime 不实现 FromSql）。
 async fn list_cms_entity_table(
@@ -407,8 +407,8 @@ async fn list_cms_entity_table(
     let client = shared::db::acquire(pool).await?;
     let sql = match table {
         "x_cms_column" => {
-            "SELECT id, name, parent_id AS parentId, sort_order AS sortOrder, \
-             description, status, create_time::text AS createTime, update_time::text AS updateTime \
+            "SELECT id, name, parent_id AS \"parentId\", sort_order AS \"sortOrder\", \
+             description, status, create_time::text AS \"createTime\", update_time::text AS \"updateTime\" \
              FROM x_cms_column WHERE deleted_at IS NULL ORDER BY sort_order, id"
         }
         "x_cms_index" => {
@@ -533,11 +533,22 @@ async fn cms_entity_create(
             .unwrap_or("")
             .to_string()
     };
+    // t160：sortOrder 接受 JSON number 或数字字符串；缺省/非法 → 空串，SQL 侧 NULLIF 折叠成 NULL。
+    let so = |k: &str| {
+        payload
+            .get(k)
+            .and_then(|v| {
+                v.as_i64()
+                    .or_else(|| v.as_str().and_then(|x| x.trim().parse::<i64>().ok()))
+            })
+            .map(|v| v.to_string())
+            .unwrap_or_default()
+    };
     let (sql, values): (String, Vec<String>) = match table {
         "x_cms_column" => (
-            "INSERT INTO x_cms_column (id, name, parent_id, description, status, create_time, update_time) \
-             VALUES ($1,$2,$3,$4,'active',NOW(),NOW())".to_string(),
-            vec![id.clone(), s("name"), s("parentId"), s("description")],
+            "INSERT INTO x_cms_column (id, name, parent_id, sort_order, description, status, create_time, update_time) \
+             VALUES ($1,$2,$3,NULLIF($4,'')::text::bigint,$5,'active',NOW(),NOW())".to_string(),
+            vec![id.clone(), s("name"), s("parentId"), so("sortOrder"), s("description")],
         ),
         "x_cms_index" => (
             "INSERT INTO x_cms_index (id, name, target, description, create_time, update_time) \
@@ -585,10 +596,21 @@ async fn cms_entity_save(
             .unwrap_or("")
             .to_string()
     };
+    // t160：save 与 create 同口径——parentId 原样写入，sortOrder 支持 number/数字串，缺省/非法落 NULL。
+    let so = |k: &str| {
+        payload
+            .get(k)
+            .and_then(|v| {
+                v.as_i64()
+                    .or_else(|| v.as_str().and_then(|x| x.trim().parse::<i64>().ok()))
+            })
+            .map(|v| v.to_string())
+            .unwrap_or_default()
+    };
     let (sql, values): (String, Vec<String>) = match table {
         "x_cms_column" => (
-            "UPDATE x_cms_column SET name=$1, description=$2, update_time=NOW() WHERE id=$3 AND deleted_at IS NULL".to_string(),
-            vec![s("name"), s("description"), id.to_string()],
+            "UPDATE x_cms_column SET name=$1, description=$2, parent_id=$3, sort_order=NULLIF($4,'')::text::bigint, update_time=NOW() WHERE id=$5 AND deleted_at IS NULL".to_string(),
+            vec![s("name"), s("description"), s("parentId"), so("sortOrder"), id.to_string()],
         ),
         "x_cms_index" => (
             "UPDATE x_cms_index SET name=$1, target=$2, description=$3, update_time=NOW() WHERE id=$4 AND deleted_at IS NULL".to_string(),

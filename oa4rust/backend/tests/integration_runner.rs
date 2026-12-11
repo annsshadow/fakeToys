@@ -11,7 +11,7 @@
 //! ```
 //!
 //! 环境变量：
-//! - `DATABASE_URL` — 管理员连接 URL（默认 `postgres://o2server:password@localhost:5432/postgres`）
+//! - `DATABASE_URL` — 管理员连接 URL（默认 `postgres://oa4rust:password@localhost:5432/postgres`）
 //! - `SESSION_HMAC_SECRET` — 可选，会话 token HMAC 密钥（未设置时不签名）
 
 mod integration_tests;

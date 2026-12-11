@@ -29,6 +29,7 @@ export const TARGET_IA_ROUTES = [
   '/approval/done',
   '/approval/started',
   '/approval/start',
+  '/approval/draft',
   '/approval/cc',
   '/approval/detail/:id',
   '/org/directory',
@@ -40,10 +41,12 @@ export const TARGET_IA_ROUTES = [
   '/content/review',
   '/content/files',
   '/content/search',
+  '/content/collect',
   '/content/recycle',
   '/content/detail/:id',
   '/admin/settings',
   '/admin/notifications',
+  '/admin/announcements',
   '/admin/log-viewer',
 ] as const
 
@@ -67,6 +70,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
       { path: '/approval/started', label: '我发起的', icon: 'briefcase' },
       { path: '/approval/cc', label: '抄送我的', icon: 'messages' },
       { path: '/approval/start', label: '发起流程', icon: 'check-square' },
+      { path: '/approval/draft', label: '草稿箱', icon: 'note' },
     ],
   },
   {
@@ -87,6 +91,7 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
       { path: '/content/review', label: '内容审核', icon: 'check-square' },
       { path: '/content/files', label: '文件', icon: 'folder' },
       { path: '/content/search', label: '搜索', icon: 'search' },
+      { path: '/content/collect', label: '我的收藏', icon: 'note' },
       { path: '/content/recycle', label: '回收站', icon: 'trash' },
     ],
   },
@@ -95,7 +100,8 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
     icon: 'settings',
     items: [
       { path: '/admin/settings', label: '系统设置', icon: 'settings' },
-      { path: '/admin/notifications', label: '通知设置', icon: 'bell' },
+      { path: '/admin/notifications', label: '推送运维', icon: 'bell' },
+      { path: '/admin/announcements', label: '公告管理', icon: 'messages' },
     ],
   },
   {

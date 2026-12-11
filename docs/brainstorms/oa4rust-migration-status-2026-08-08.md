@@ -5,7 +5,7 @@
 **参照需求：** `docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md`
 **旧版文档：** `docs/brainstorms/oa4rust-migration-status.md`（2026-08-07 版，已过期，以本文档为准）
 
-> 本文档是团队追踪 O2OA（Java）→ OA4Rust 迁移进度的**单一信息源（Single Source of Truth）**。
+> 本文档是团队追踪 OA（Java）→ OA4Rust 迁移进度的**单一信息源（Single Source of Truth）**。
 > 每次 sprint 结束时按末尾「如何更新」一节对齐实际代码状态。若代码与本文档不一致，以本文档为准先更新，再排查代码。
 
 ---

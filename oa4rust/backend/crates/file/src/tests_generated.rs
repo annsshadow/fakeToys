@@ -205,4 +205,5 @@ mod tests {
 
     // SKIPPED: folder_list_top not accessible
     // SKIPPED: complex_top not accessible
+    // SKIPPED: file_read_allowed not accessible
 }
