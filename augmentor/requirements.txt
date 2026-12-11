@@ -35,7 +35,7 @@ anthropic>=2.17.0
 
 # ============ 向量数据库 (可选) ============
 # chromadb 1.x 仍提供 PersistentClient/Client 入口（源码调用面未变）。
-faiss-cpu>=1.16.0
+faiss-cpu>=1.16.1
 chromadb>=1.5.9
 
 # ============ 多模态处理 (可选) ============
